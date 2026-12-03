@@ -13,6 +13,10 @@ from eldorado.base.fluxo.nos import abrir_bancos
 from eldorado.motores.canal.estado import EstadoMotor
 from eldorado.motores.canal.motor import Configuracao
 
+# 03/12/2026 (decisão da titular em 03/12): o edital de exemplo fechava as inscrições em 30/11/2026 e, passada a data, a
+# régua dava estrela "sem" (encerrada) — o teste falhava pelo calendário, não pelo código. Só a data muda: o que se confere é o mesmo.
+EDITAL = EDITAL.replace("30/11/2026", "30/11/2099").replace("15/12/2026", "15/12/2099")
+
 
 def pdf(texto):
     d = pymupdf.open()
