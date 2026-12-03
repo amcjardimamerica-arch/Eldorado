@@ -48,3 +48,19 @@ def test_a_recepcao_parada_fecha_quando_todos_os_livros_seguiram():
     c.execute("INSERT INTO alarme VALUES (2, 'cartorio', '3 livro(s) parado(s) na recepção há mais de 24 h (2 seguiram à preparação): "
               "L-1 (desde 2026-11-05T17:17, entrou por: x)', '2026-11-26T02:28:21+00:00', NULL)")
     assert [a for a, _ in revisar(c)] == [1]          # o 2 tem um livro que não seguiu: fica aceso
+
+
+def test_o_aviso_da_marca_legislativa_fecha_e_outro_item_invalido_fica():
+    """03/12/2026 (al-8154): a marca {"lei", "motor"} não chega mais à Pertinência; o aviso antigo dela fecha."""
+    import sqlite3
+
+    from eldorado.base.cerebro.revisao_alarmes import revisar
+    c = sqlite3.connect(":memory:")
+    c.executescript("CREATE TABLE execucao_passo(no TEXT, estado TEXT, em TEXT); CREATE TABLE alarme(id INTEGER, modulo TEXT, mensagem TEXT, "
+                    "aberto_em TEXT, fechado_em TEXT);")
+    c.execute("INSERT INTO alarme VALUES (1, 'pertinencia', \"item inválido separado na Pertinência (ValidationError: Object missing "
+              "required field `id`); origem: congresso-nacional; conteúdo: {'lei': 'leg-x', 'motor': 'congresso-nacional'}\", "
+              "'2026-11-26T09:39:57+00:00', NULL)")
+    c.execute("INSERT INTO alarme VALUES (2, 'pertinencia', \"item inválido separado na Pertinência (ValidationError: x); origem: "
+              "espiao; conteúdo: {'titulo': 'y'}\", '2026-11-26T09:39:57+00:00', NULL)")
+    assert [a for a, _ in revisar(c)] == [1]

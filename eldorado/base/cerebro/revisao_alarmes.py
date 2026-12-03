@@ -57,6 +57,10 @@ def revisar(cer: sqlite3.Connection, expurgo: Path | None = None) -> list[tuple[
             # à preparação na mesma passagem —, mas nada o fechava (aberto desde 26/11, sem repetir). Fecha quando todos os
             # livros listados seguiram; se algum ficou, segue aceso. Livro parado de novo abre um aviso novo.
             fechar.append((aid, f"os {rp.group(1)} livro(s) parados na recepção seguiram à preparação"))
+        elif modulo == "pertinencia" and "item inválido separado" in msg and "conteúdo: {'lei': " in msg:
+            # 03/12/2026 (al-8154): a marca do ato legislativo (já registrado na tabela de leis) não chega mais à Pertinência
+            # como achado (pertinencia.no_decidir); o aviso antigo dela não tem mais causa. Outro item inválido segue aceso.
+            fechar.append((aid, "a marca do ato legislativo não é mais decidida pela Pertinência (a lei já estava registrada)"))
         elif modulo == "analise-externa" and "triagem-aprendida" in msg:
             # 10/11/2026 (parecer, passo 1; R53): a triagem do próprio sistema não passa mais pela conferência do Chrome (R41)
             fechar.append((aid, "a triagem aprendida é do sistema: a entrega completa do Chrome (R41) não se aplica a ela"))
