@@ -63,14 +63,36 @@ for i in 1 2 3 4; do
   pulados=0; n=0
   while read -r f; do
     [ -f "$f" ] || continue
-    tam=$(stat -c %s "$f")
+    fonte="$f"
+    # 03/12/2026 (manutenção da Sala, R35): o diário de NOME FIXO (o Espião, o Interceptador, a máquina…) recebe acréscimos
+    # de mais de um ciclo no mesmo dia: o bloco novo começa antes de o anterior terminar de gravar, e cada um subia a SUA
+    # cópia do arquivo — a última gravação apagava as linhas da outra (5 quedas por dia em cada piloto, 46 mil eventos de
+    # 26/11 a 03/12, entre eles os achados que a passagem já tinha decidido: os 5 «evento recusado» vermelhos da Sala). O
+    # arquivo de eventos só recebe acréscimos, então a gravação sobe a UNIÃO: as linhas do repositório que faltam aqui,
+    # depois as daqui. Nada se perde, e reler nunca duplica (o gravador ignora o evento já aplicado).
+    case "$f" in
+      eventos/*.jsonl|operacao/*.jsonl)
+        if remoto=$(git rev-parse -q --verify "$base:$f" 2>/dev/null) && [ "$remoto" != "$(git hash-object "$f")" ]; then
+          faltam=$(mktemp)
+          git cat-file blob "$remoto" | awk 'NR==FNR { if (length($0)) tem[$0] = 1; next } length($0) && !($0 in tem) && !($0 in visto) { visto[$0] = 1; print }' "$f" - > "$faltam"
+          if [ -s "$faltam" ]; then        # a união, na ordem dos eventos (toda linha começa pelo id, que segue o tempo)
+            fonte=$(mktemp)
+            cat "$faltam" "$f" | LC_ALL=C sort > "$fonte"
+            echo "união com o repositório: $f ($(wc -l < "$faltam") linha(s) de outro ciclo preservada(s))"
+          fi
+          rm -f "$faltam"
+        fi;;
+    esac
+    tam=$(stat -c %s "$fonte")
     if [ "$tam" -gt "$LIMITE" ]; then
       pulados=$((pulados + 1))
       case "$f" in dados/*.db) echo "banco acima de 95 MB não vai ao repositório (o ciclo o reconstrói dos eventos): $f ($((tam / 1048576)) MB)";;
                    *) avisar "arquivo acima de 95 MB não gravado (o GitHub recusaria a gravação inteira): $f ($((tam / 1048576)) MB)";; esac
+      [ "$fonte" = "$f" ] || rm -f "$fonte"
       continue
     fi
-    blob=$(git hash-object -w "$f") && git update-index --add --cacheinfo "100644,$blob,$f" && n=$((n + 1))
+    blob=$(git hash-object -w "$fonte") && git update-index --add --cacheinfo "100644,$blob,$f" && n=$((n + 1))
+    [ "$fonte" = "$f" ] || rm -f "$fonte"
   done < "$LISTA"
   # a consolidação dos bancos (R08): os bancos paralelos que não existem mais saem do repositório
   git ls-files dados/motores dados/especial.db 2>/dev/null | while read -r f; do [ -e "$RAIZ/$f" ] || git update-index --force-remove "$f"; done
