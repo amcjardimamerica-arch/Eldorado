@@ -51,6 +51,12 @@ def revisar(cer: sqlite3.Connection, expurgo: Path | None = None) -> list[tuple[
             # aceso para sempre; fecha quando o Espião pousou de um voo depois do alarme (o sinal «pousou» do piloto)
             if _espiao_pousou_depois(cer, aberto):
                 fechar.append((aid, "o Espião voltou a voar e pousou depois do alarme"))
+        elif modulo == "cartorio" and (rp := re.match(r"(\d+) livro\(s\) parado\(s\) na recepção .*?\((\d+) seguiram à preparação\)", msg)) \
+                and rp.group(1) == rp.group(2):
+            # 03/12/2026 (manutenção da Sala, al-8133): o aviso da recepção parada (C-10) já traz a solução — cada livro seguiu
+            # à preparação na mesma passagem —, mas nada o fechava (aberto desde 26/11, sem repetir). Fecha quando todos os
+            # livros listados seguiram; se algum ficou, segue aceso. Livro parado de novo abre um aviso novo.
+            fechar.append((aid, f"os {rp.group(1)} livro(s) parados na recepção seguiram à preparação"))
         elif modulo == "analise-externa" and "triagem-aprendida" in msg:
             # 10/11/2026 (parecer, passo 1; R53): a triagem do próprio sistema não passa mais pela conferência do Chrome (R41)
             fechar.append((aid, "a triagem aprendida é do sistema: a entrega completa do Chrome (R41) não se aplica a ela"))

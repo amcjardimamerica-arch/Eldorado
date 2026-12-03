@@ -55,6 +55,10 @@ def no_decidir(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
         ja = {i.get("id") for i in itens}
         itens = list(itens) + [x for x in pendentes_sem_decisao(Path(parametros.get("dados", "dados")), int(parametros.get("recuperar_pendentes")))
                                if x["id"] not in ja]
+    # 03/12/2026 (al-8154, 7 repetições): o ato legislativo que não abre oportunidade já foi à tabela de leis (lei.registrada,
+    # em Encaminhamento._entregar), que devolve só a marca {"lei", "motor"}; ela não é achado e não se decide (antes, cada
+    # uma virava «item inválido separado» com alarme). Qualquer outro item sem id continua separado com alarme (C-09).
+    itens = [i for i in itens if not (isinstance(i, dict) and i.get("lei") and "id" not in i)]
     for item in itens:
         try:
             achado = msgspec.convert({k: v for k, v in item.items() if not k.startswith("_")}, Achado)

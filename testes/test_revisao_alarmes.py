@@ -33,3 +33,18 @@ def test_o_veredito_recusado_fecha_quando_o_lote_e_importado(tmp_path):
     (tmp_path / "vereditos" / "importados").mkdir(parents=True)
     (tmp_path / "vereditos" / "importados" / "veredito-lote-chrome-documentos-2026-11-05-auto.json").write_text("{}")
     assert [a for a, _ in revisar(c, tmp_path)] == [1]
+
+
+def test_a_recepcao_parada_fecha_quando_todos_os_livros_seguiram():
+    """03/12/2026 (al-8133): o aviso da recepção parada já trazia a solução (os livros seguiram) e ficava aceso para sempre."""
+    import sqlite3
+
+    from eldorado.base.cerebro.revisao_alarmes import revisar
+    c = sqlite3.connect(":memory:")
+    c.executescript("CREATE TABLE execucao_passo(no TEXT, estado TEXT, em TEXT); CREATE TABLE alarme(id INTEGER, modulo TEXT, mensagem TEXT, "
+                    "aberto_em TEXT, fechado_em TEXT);")
+    c.execute("INSERT INTO alarme VALUES (1, 'cartorio', '8 livro(s) parado(s) na recepção há mais de 24 h (8 seguiram à preparação): "
+              "op-bdda6f400ec9 (desde 2026-11-05T17:17, entrou por: o prazo está aberto)', '2026-11-26T02:28:21+00:00', NULL)")
+    c.execute("INSERT INTO alarme VALUES (2, 'cartorio', '3 livro(s) parado(s) na recepção há mais de 24 h (2 seguiram à preparação): "
+              "L-1 (desde 2026-11-05T17:17, entrou por: x)', '2026-11-26T02:28:21+00:00', NULL)")
+    assert [a for a, _ in revisar(c)] == [1]          # o 2 tem um livro que não seguiu: fica aceso
