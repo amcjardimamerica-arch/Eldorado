@@ -84,6 +84,10 @@ for i in 1 2 3 4; do
         fi;;
     esac
     tam=$(stat -c %s "$fonte")
+    if [ "$tam" -gt "$LIMITE" ] && [ "$fonte" != "$f" ]; then   # a união passaria do limite: sobe a daqui, como antes
+      avisar "a união com o repositório passaria de 95 MB; gravado só o arquivo deste ciclo: $f"
+      rm -f "$fonte"; fonte="$f"; tam=$(stat -c %s "$f")
+    fi
     if [ "$tam" -gt "$LIMITE" ]; then
       pulados=$((pulados + 1))
       case "$f" in dados/*.db) echo "banco acima de 95 MB não vai ao repositório (o ciclo o reconstrói dos eventos): $f ($((tam / 1048576)) MB)";;
