@@ -1,0 +1,72 @@
+{
+ "lote": "lote-2026-12-10-parte-6",
+ "lote_gerado_em": "2026-12-10T20:31:06+00:00",
+ "vereditos": [
+  {
+   "livro_id": "L-e42013f507483be6",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: página de tag do GT Agenda 2030 cujo único item é o RESULTADO (10/02/2026) do VI Edital de Seleção Interna de Projetos (seleção interna da rede, recursos da União Europeia). O prazo registrado 2027-02-20 não existe na página.",
+   "como_encontrou": "Leitura direta do link conhecido.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Páginas /tag/ agregam posts antigos; o único post era resultado de seleção interna (só membros da rede GT A2030). | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5+R1+R4\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"URL de tag com post de resultado aceita e com prazo de 2027 inventado (10/02 + 10 dias + 1 ano?)\", \"parametro_novo\": \"vetar URLs '/tag/'; vetar 'CONFIRA O RESULTADO' e 'Seleção Interna'; prazo só de data literal precedida de 'inscrições até'/'prazo'\"}",
+   "link_original": "https://gtagenda2030.org.br/tag/edital-de-projetos/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-f515308bd8678688",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: notícia do Sesc Roraima (22/09/2026) sobre a distribuição já feita de alimentos arrecadados num evento em Boa Vista a cerca de 20 instituições já cadastradas no Mesa Brasil de Roraima. Fato passado, sem chamada nem prazo; o prazo registrado (2027-02-20) não existe na página.",
+   "como_encontrou": "Leitura direta do link conhecido (site oficial do Sesc Roraima).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Notícia de doação executada em outro estado virou livro com prazo inventado. Pista não verificada aqui: o Mesa Brasil tem cadastro de instituições por regional do Sesc, e o caminho útil seria a página do Mesa Brasil do Sesc Goiás, não notícias de outros estados. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"notícia de distribuição já realizada (outro estado) aceita como oportunidade e com prazo fabricado\", \"parametro_novo\": \"veto de verbos de fato consumado no título ('destinam', 'entregam', 'distribuem', 'beneficiadas'); veto R3 para domínios sesc<UF> com UF != GO; nunca gerar prazo quando a página não traz data de inscrição\"}",
+   "link_original": "https://www.sescrr.com.br/sesc-mesa-brasil-e-roraima-moto-clube-destinam-cerca-de-20-toneladas-de-alimentos-a-instituicoes-sociais-do-estado/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-b602379f81f1a8d1",
+   "decisao": "arquivar",
+   "motivo": "Chamada PROFIX FAPESP/CNPq/CAPES 2026/2027 (Programa FICA-SP) está aberta no Ciclo 2 até 26/02/2027 (prazo confere), mas é para pesquisadores recém-doutores em início de carreira, a serem fixados em universidades e institutos de pesquisa paulistas; não cabe a associação comunitária. (prazo oficial: 2027-02-26)",
+   "como_encontrou": "DuckDuckGo 'site:fapesp.br PROFIX FICA-SP chamada 2026 2027' -> fapesp.br/18238/... (oficial).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "FICA-SP/PROFIX: bolsa e auxílio a recém-doutor em SP; ruído recorrente de agregador de fomento científico. | Motor: {\"motor\": \"site-alteditais\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"site:fapesp.br + nome do programa\", \"ponto_a_mudar\": \"Chamada de bolsa para pesquisador em SP virou livro\", \"parametro_novo\": \"Vetar títulos com 'PROFIX', 'FAPESP', 'CAPES', 'bolsa', 'recém-doutor'; vetar 'Território elegível' só 'Sudeste, SP'\"}",
+   "link_original": "https://alteditais.com.br/oportunidades/chamada-de-propostas-profix-fapesp-cnpq-capes-2026-2027-edital-do-programa-fica-sp-fixacao-e-inc--65f66fd4-b290-462c-992d-409439695870",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-87c044c363a93cf7",
+   "decisao": "encerrada",
+   "motivo": "Notícia da ONU Brasil (PNUD) de 30/01/2024 sobre o Prêmio Equatorial 2024, com inscrições até 26/02/2024. O site oficial da Iniciativa Equatorial não mostra chamada aberta hoje (destaca o Equator Prize 2025, já concedido; prêmio bienal). Prazo 2027-02-26 foi projetado a partir de '26 de fevereiro'. Perfil também é estreito: iniciativas lideradas por comunidades locais/povos indígenas com soluções baseadas na natureza. (prazo oficial: 2024-02-26)",
+   "como_encontrou": "Leitura direta da notícia (PNUD/ONU Brasil) e do site oficial equatorinitiative.org (home: 'The Equator Prize 2025', 'awarded biennially').",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Equator Prize é bienal; próxima chamada (se houver) deve abrir no início de 2027 — vale monitorar equatorinitiative.org. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"leitura direta + equatorinitiative.org\", \"ponto_a_mudar\": \"'26 de fevereiro' de notícia de 2024 projetado para 2027\", \"parametro_novo\": \"ler a data de publicação da notícia (30 janeiro 2024) e o ano do prazo no corpo ('26 de fevereiro de 2024'); nunca projetar além do ano escrito\"}",
+   "link_original": "https://brasil.un.org/pt-br/259214-prêmio-equatorial-recebe-inscrições-de-projetos-para-açãoclimática",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-1b544bfad35f8072",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade atual: notícia do IBRAM de 12/01/2016 sobre o Programa de Apoio a Projetos Locais do Instituto Alcoa, com envio até 26/02/2016 e só para localidades onde a Alcoa está. O prazo 2027-02-26 registrado é o dia/mês de 2016 com ano inventado.",
+   "como_encontrou": "Leitura da notícia no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Notícia de 2016 virou prazo de 2027. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4 (ano do prazo inventado sobre notícia de 2016) + R8\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"usar o ano da data de publicação da página para o prazo e descartar se vencido\", \"parametro_novo\": \"regra: prazo sem ano herda o ano da publicação; se publicação < 2026 => descartar\"}",
+   "link_original": "https://ibram.org.br/noticia/programa-da-alcoa-da-apoio-a-projetos-locais/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-b3848e06f11feab4",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade de recurso: 6ª edição do Programa de Mentorias da ABCR (Associação Brasileira de Captadores de Recursos), mentoria profissional voltada a associados da ABCR, sem recurso financeiro; inscrições até 27/02/2026 (notícia de 25/02/2026), já vencidas. O 2027-02-27 registrado tem ano inventado. (prazo oficial: 2026-02-27)",
+   "como_encontrou": "Leitura da notícia no Chrome (URL datada 2026/02/25).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Programa de mentoria para captadores (pessoas) não é financiamento; data sem ano jogada para 2027. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4 (ano inventado) + R5 (mentoria, não recurso)\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"ano do prazo = ano da URL/publicação; vetar 'mentoria' sem recurso\", \"parametro_novo\": \"regra: data '/AAAA/MM/DD/' na URL define o ano do prazo; veto 'Programa de Mentorias'|'mentorados'\"}",
+   "link_original": "https://economiapr.com.br/2026/02/25/programa-de-mentorias-recebe-inscricoes-ate-27-02/",
+   "edicoes_anteriores": []
+  }
+ ]
+}
