@@ -1,0 +1,371 @@
+{
+ "lote": "lote-2026-12-10-parte-20",
+ "lote_gerado_em": "2026-12-10T17:24:25+00:00",
+ "vereditos": [
+  {
+   "livro_id": "L-58dcbf8762ed8684",
+   "decisao": "encerrada",
+   "motivo": "Mesmo lote oficial de L-1f6b13c7c2876b95: Edital nº 011/2026 – Difusão em Circo Tradicional e Circo Teatro de Repertório 2027 da Fundação Cultural de Curitiba (FMCC), com inscrições de 29/04/2026 a 28/05/2026, encerradas; programa municipal de Curitiba. (prazo oficial: 2026-05-28)",
+   "como_encontrou": "Página do INAD como pista; o edital consta no aviso oficial da Fundação Cultural de Curitiba que abre as inscrições dos 21 editais do FMCC 2026 (lido no Chrome).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Editais FMCC Curitiba 2026: todos encerrados em 28/05/2026. | Motor: {\"motor\": \"fundacoes-nacionais\", \"perdeu_ou_ruido\": \"R4+R3+R8\", \"busca_que_funcionou\": \"botão 'Acessar Edital' do INAD leva ao PDF em fundacaoculturaldecuritiba.com.br; o aviso oficial lista os 21 editais do FMCC com o período\", \"ponto_a_mudar\": \"o motor lê o agregador institutoinad.org.br (que mostra o selo 'Encerrado') e não descarta pelo selo nem pelo território municipal\", \"parametro_novo\": \"em institutoinad.org.br/editais/*: descartar quando a página tiver o selo 'Encerrado' ou 'Inscrições encerradas em: <data passada>'; vetar 'Proponente elegível: ... domiciliadas no Município de <cidade ≠ Goiânia>'; seguir o href 'Acessar Edital' como link oficial\"}",
+   "link_original": "https://institutoinad.org.br/editais/edital-no-011-2026-difusao-em-circo-tradicional-e-circo-teatro-de-repertorio-2027/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-b08d606d3448f2a2",
+   "decisao": "encerrada",
+   "motivo": "Edital nº 010/2026 – Difusão em Circo Contemporâneo e Formação em Técnicas Circenses 2027: edital da Fundação Cultural de Curitiba (Fundo Municipal da Cultura, proponentes de Curitiba-PR); inscrições encerradas em 28/05/2026 12h. Também fora do território (só Curitiba). (prazo oficial: 2026-05-28)",
+   "como_encontrou": "Agregador INAD indica 'Instituição: Fundação Cultural de Curitiba (FCC)'; DuckDuckGo 'Fundação Cultural de Curitiba edital 021/2026 apresentações musicais infantis' -> aviso oficial FCC 'Início de inscrição 21 Editais do FMCC' (publicação 29.04.2026). Mesmo aviso oficial de L-6ff5361037482bd0 (21 editais do FMCC 2026, mesmo prazo).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Os editais 0xx/2026 do INAD com títulos de linguagem artística + '2027' são do FMCC Curitiba, prazo único 28/05/2026; restritos a Curitiba. | Motor: {\"motor\": \"fundacoes-nacionais\", \"perdeu_ou_ruido\": \"R3+R4+R8\", \"busca_que_funcionou\": \"'Fundação Cultural de Curitiba edital 0NN/2026' -> fundacaoculturaldecuritiba.com.br/leideincentivo/aviso-21-editais-fmcc-2026/\", \"ponto_a_mudar\": \"motor colhe páginas do agregador institutoinad.org.br marcadas 'Encerrado' e de fomento municipal de outro estado, com uf BR\", \"parametro_novo\": \"vetar em institutoinad.org.br quando houver 'Encerrado' ou 'Inscrições encerradas em <data passada>' e quando 'Instituição:' for Fundação Cultural de Curitiba/FCC ou 'domiciliadas no Município de' outro que não Goiânia\"}",
+   "link_original": "https://institutoinad.org.br/editais/edital-no-010-2026-difusao-em-circo-contemporaneo-e-formacao-em-tecnicas-circenses-2027/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-1ea4bd17bc79d227",
+   "decisao": "encerrada",
+   "motivo": "Oficial lido (Fundação Cultural de Curitiba, página do Edital nº 030/2026): 'Período de inscrição: Das 18h do dia 29 de abril de 2026 até as 12h do dia 28 de maio de 2026'; resultado final já publicado (Edital nº 083/2026). Além disso, só para proponentes domiciliados em Curitiba.",
+   "como_encontrou": "1) Abri a divulgação do Instituto INAD (selo 'Encerrado', 'Inscrições encerradas em: 28/05/2026'). 2) Localizei nela o link 'Acessar Edital' (fundacaoculturaldecuritiba.com.br/pub/file/multimidia/pdf/1727-5536-edital-030-2026.pdf) e 'Clique para baixar o anexo' (página /leideincentivo/edital030-2026/). 3) DuckDuckGo: Fundação Cultural de Curitiba edital 030/2026 Carnaval 2027 -> PDF e página oficial (FUNCIONOU). 4) Li a página oficial da FCC com todas as publicações.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O Instituto INAD é um agregador (republica editais de terceiros, com resumo e selo de status). O oficial é a página do edital na FCC (/leideincentivo/edital0NN-AAAA/), que lista inscrição, habilitação, recurso e resultado final. Edição anterior: Edital nº 035/2025 (Carnaval de Curitiba 2026), data não confirmada. O motor deveria ler o selo 'Encerrado' do próprio INAD e seguir o link 'Acessar Edital'. | Motor: {\"motor\": \"fundacoes-nacionais\", \"perdeu_ou_ruido\": \"R8 link de agregador (institutoinad.org.br) como fonte + R4 (inscrições encerradas em 28/05/2026) + R3 (Curitiba-PR)\", \"busca_que_funcionou\": \"link 'Acessar Edital' da própria página do INAD; DuckDuckGo: Fundação Cultural de Curitiba edital 030/2026 Carnaval 2027\", \"ponto_a_mudar\": \"config/missao/republicadores.json e eldorado/motores/canal/config/fundacoes-nacionais.toml\", \"parametro_novo\": \"Adicionar institutoinad.org.br à lista 'agregador' de republicadores; ler o selo 'Encerrado'/'Inscrições encerradas em: DD/MM/AAAA' do INAD como prazo; seguir o link 'Acessar Edital' até o domínio do órgão.\"}",
+   "link_original": "https://www.fundacaoculturaldecuritiba.com.br/leideincentivo/edital030-2026/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-db9317d7c558b184",
+   "decisao": "encerrada",
+   "motivo": "Edital nº 008/2026 – Arte Local II: edital da Fundação Cultural de Curitiba (Fundo Municipal da Cultura, proponentes de Curitiba-PR); inscrições encerradas em 28/05/2026 12h. Também fora do território (só Curitiba). (prazo oficial: 2026-05-28)",
+   "como_encontrou": "Agregador INAD indica 'Instituição: Fundação Cultural de Curitiba (FCC)'; DuckDuckGo 'Fundação Cultural de Curitiba edital 021/2026 apresentações musicais infantis' -> aviso oficial FCC 'Início de inscrição 21 Editais do FMCC' (publicação 29.04.2026). Mesmo aviso oficial de L-6ff5361037482bd0 (21 editais do FMCC 2026, mesmo prazo).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Os editais 0xx/2026 do INAD com títulos de linguagem artística + '2027' são do FMCC Curitiba, prazo único 28/05/2026; restritos a Curitiba. | Motor: {\"motor\": \"fundacoes-nacionais\", \"perdeu_ou_ruido\": \"R3+R4+R8\", \"busca_que_funcionou\": \"'Fundação Cultural de Curitiba edital 0NN/2026' -> fundacaoculturaldecuritiba.com.br/leideincentivo/aviso-21-editais-fmcc-2026/\", \"ponto_a_mudar\": \"motor colhe páginas do agregador institutoinad.org.br marcadas 'Encerrado' e de fomento municipal de outro estado, com uf BR\", \"parametro_novo\": \"vetar em institutoinad.org.br quando houver 'Encerrado' ou 'Inscrições encerradas em <data passada>' e quando 'Instituição:' for Fundação Cultural de Curitiba/FCC ou 'domiciliadas no Município de' outro que não Goiânia\"}",
+   "link_original": "https://institutoinad.org.br/editais/edital-no-008-2026-arte-local-ii/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-6ff5361037482bd0",
+   "decisao": "encerrada",
+   "motivo": "Edital nº 021/2026 – Apresentações Musicais Infantis – Formação de Novas Plateias: edital da Fundação Cultural de Curitiba (Fundo Municipal da Cultura, proponentes de Curitiba-PR); inscrições encerradas em 28/05/2026 12h. Também fora do território (só Curitiba). (prazo oficial: 2026-05-28)",
+   "como_encontrou": "Agregador INAD indica 'Instituição: Fundação Cultural de Curitiba (FCC)'; DuckDuckGo 'Fundação Cultural de Curitiba edital 021/2026 apresentações musicais infantis' -> aviso oficial FCC 'Início de inscrição 21 Editais do FMCC' (publicação 29.04.2026). O próprio PDF do edital 021 (www.fundacaoculturaldecuritiba.com.br/pub/file/multimidia/pdf/1721-5573-edital021-2026.pdf) foi aberto mas o leitor não extraiu texto; o agregador indica proponente 'domiciliadas no Município de Curitiba'.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Os editais 0xx/2026 do INAD com títulos de linguagem artística + '2027' são do FMCC Curitiba, prazo único 28/05/2026; restritos a Curitiba. | Motor: {\"motor\": \"fundacoes-nacionais\", \"perdeu_ou_ruido\": \"R3+R4+R8\", \"busca_que_funcionou\": \"'Fundação Cultural de Curitiba edital 0NN/2026' -> fundacaoculturaldecuritiba.com.br/leideincentivo/aviso-21-editais-fmcc-2026/\", \"ponto_a_mudar\": \"motor colhe páginas do agregador institutoinad.org.br marcadas 'Encerrado' e de fomento municipal de outro estado, com uf BR\", \"parametro_novo\": \"vetar em institutoinad.org.br quando houver 'Encerrado' ou 'Inscrições encerradas em <data passada>' e quando 'Instituição:' for Fundação Cultural de Curitiba/FCC ou 'domiciliadas no Município de' outro que não Goiânia\"}",
+   "link_original": "https://institutoinad.org.br/editais/edital-no-021-2026-apresentacoes-musicais-infantis-formacao-de-novas-plateias/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-5ec37c02d696e423",
+   "decisao": "encerrada",
+   "motivo": "Oficial lido (institutolojasrenner.org.br/edital/): edital nacional do Instituto Lojas Renner para OSC com projetos de inclusão socioprodutiva de mulheres de baixa renda (até R$ 220 mil, 5 projetos), com inscrições de 25/03 a 18/05/2026; a página oficial já traz 'Confira os projetos selecionados aqui'. Era aderente a OSC de Goiânia, mas está encerrado. (prazo oficial: 2026-05-18)",
+   "como_encontrou": "Página do INAD (selo 'Encerrado', 18/05/2026); busca DuckDuckGo 'Instituto Lojas Renner edital nacional inclusão socioprodutiva mulheres 2026' → institutolojasrenner.org.br/edital/ e PDF do edital em wp-content/uploads/2026/03.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O Instituto Lojas Renner abre edital nacional anual (março a maio) aberto a OSC de todo o Brasil; vale vigiar institutolojasrenner.org.br/edital/ a partir de fevereiro de 2027. | Motor: {\"motor\": \"fundacoes-nacionais\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"DuckDuckGo nome do edital + financiador\", \"ponto_a_mudar\": \"o motor importa do INAD edital encerrado em maio como se fosse novo\", \"parametro_novo\": \"descartar no coletor do INAD 'Inscrições encerradas em:' < hoje; cadastrar institutolojasrenner.org.br/edital/ como fonte própria (sinal de fechado: 'projetos selecionados')\"}",
+   "link_original": "https://institutoinad.org.br/editais/edital-nacional-de-selecao-de-projetos-de-inclusao-socioprodutiva-de-mulheres-instituto-lojas-renner/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-f91644ef04543166",
+   "decisao": "encerrada",
+   "motivo": "Aviso de prorrogação do Edital de Chamamento Público nº 3/2024 do MDHC (seleção de OSC para Termo de Colaboração de implementação e manutenção de Centro de Memória das Vítimas de Violência de Estado): envio de propostas prorrogado para 16/09/2024 a 30/09/2024, encerrado há mais de dois anos. (prazo oficial: 2024-09-30)",
+   "como_encontrou": "PDF oficial do MDHC (gov.br/mdh) lido pelo visualizador do Google Docs (item 7.1, Tabela 1, página 1).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "A pasta gov.br/mdh/.../participacao-social/editais acumula PDFs SEI antigos; o nome do arquivo traz a data (240916 = 16/09/2024). | Motor: {\"motor\": \"governo-federal\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"leitura do PDF via docs.google.com/viewer\", \"ponto_a_mudar\": \"aviso de prorrogação de edital de 2024 entrou sem data\", \"parametro_novo\": \"vetar título 'Aviso de prorrogação' sem edital-mãe aberto; extrair a data AAMMDD do nome SEI_<n>_Edital_<n>_<AAMMDD>_... e o 'Edital nº X/AAAA' e vetar se AAAA < ano corrente\"}",
+   "link_original": "https://www.gov.br/mdh/pt-br/navegue-por-temas/participacao-social/editais/SEI_4539651_Edital_0032_240916_212900.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-99e4b0f169b83ec0",
+   "decisao": "encerrada",
+   "motivo": "Oficial (PNCP, Edital nº 2/2026 da Fundação Municipal de Cultura de Belo Horizonte-MG): seleção de 5 propostas de pesquisa em dança no CRDança BH; propostas de 10/08/2026 a 24/09/2026; encerrado. Também é só BH. Obs.: título do livro diz 'edital nº 1', o link aponta para o nº 2/2026. (prazo oficial: 2026-09-24)",
+   "como_encontrou": "Ficha farolcultural.art (STATUS Encerrado, ONDE Belo Horizonte · MG) → 'edital oficial na fonte' = pncp.gov.br/app/editais/07252975000156/2026/29 (lido por captura de tela).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Títulos de livro com 'fundacao municipal de cultura' genérico não dizem o município; o Farol diz no campo ONDE. | Motor: {\"motor\": \"site-farol-cultural\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"href 'edital oficial na fonte' → PNCP\", \"ponto_a_mudar\": \"ficha encerrada de BH-MG gravada como BR e com número de edital diferente do link\", \"parametro_novo\": \"vetar STATUS='Encerrado'/'ENCERRAMENTO NO PNCP' < hoje; UF do campo ONDE ('Belo Horizonte · MG') ≠ GO → veto\"}",
+   "link_original": "https://farolcultural.art/e/fundacao-municipal-de-cultura-edital-no-2-2026-fundacao-municipal-de-cultura-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-7ba8cea158ee72ee",
+   "decisao": "encerrada",
+   "motivo": "Oficial (PNCP, Edital de Chamamento Público nº 89/2025 do Fundo de Apoio à Cultura-FAC de Goiânia, Rede Municipal de Pontos de Cultura): recebimento de propostas 13/07/2026 a 30/07/2026; encerrado. Obs.: o título do livro fala em nº 46/2025, mas o link aponta para o nº 89/2025; o nº 46/2025 (ficha Farol) é contratação de show de um artista nomeado, encerrada em 31/07/2026 — também sem chance. (prazo oficial: 2026-07-30)",
+   "como_encontrou": "Ficha farolcultural.art (STATUS Encerrado, 'Encerramento no PNCP 30/07/2026', ONDE Goiânia · GO) → 'edital oficial na fonte' = pncp.gov.br/app/editais/05780030000181/2025/76 (lido por captura de tela; texto do PNCP vem vazio). Conferida também a ficha Farol do nº 46/2025 (slug trocado).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Edital de Goiânia (território certo) perdido por chegar meses depois de fechar. O FAC Goiânia (CNPJ 05780030000181) publica chamamentos de Pontos de Cultura no PNCP — boa fonte direta. Título e link do livro descasam (46 x 89). | Motor: {\"motor\": \"site-farol-cultural\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"href 'edital oficial na fonte' → PNCP\", \"ponto_a_mudar\": \"livro gravado com título de uma ficha (nº 46) e link de outra (nº 89); ficha encerrada coletada em dez/2026\", \"parametro_novo\": \"vetar STATUS='Encerrado' ou 'ENCERRAMENTO NO PNCP' < hoje; gerar título e link do mesmo slug; monitorar direto PNCP CNPJ 05780030000181 (FAC Goiânia) com modalidade Credenciamento e objeto 'Pontos de Cultura'/'PNAB', vetando objeto 'contratação da prestação de serviços ... a ser prestado por <nome>'\"}",
+   "link_original": "https://farolcultural.art/e/fundo-de-apoio-a-cultura-fac-edital-de-chamamento-publico-no-89-2025-fundo-de-apoio-a-cultura-fac-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-4d88e05309d29ab7",
+   "decisao": "encerrada",
+   "motivo": "Oficial (Mapa Cultural do Ceará, publicado pela Secretaria da Cultura do Estado do Ceará - SECULTCE): inscrições de 29/09/2026 a 17/11/2026; encerrado. Também é só para o Ceará. (prazo oficial: 2026-11-17)",
+   "como_encontrou": "Ficha farolcultural.art (STATUS Encerrado, PRAZO 17/11/2026) → 'edital oficial na fonte' = mapacultural.secult.ce.gov.br/oportunidade/8263.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Ficha do Farol diz 14/10 no texto e 17/11 no prazo; o oficial confirma 17/11/2026 (prorrogação). | Motor: {\"motor\": \"site-farol-cultural\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"href 'edital oficial na fonte'\", \"ponto_a_mudar\": \"captura de fichas encerradas e de editais estaduais de outro estado\", \"parametro_novo\": \"vetar STATUS='Encerrado'; vetar título com 'no Ceará'/'Secult CE'/'Secultfor' e domínios mapacultural.secult.ce.gov.br, mapacultural.pe.gov.br quando UF≠GO\"}",
+   "link_original": "https://farolcultural.art/e/mapa-cultural-1o-edital-de-chamamento-publico-para-realizacao-do-programa-de-arte-e-cultura-digital-no-ceara-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-f014e3487df169f1",
+   "decisao": "encerrada",
+   "motivo": "Oficial (Mapa Cultural ES, publicado pela Secretaria da Cultura - SECULT-ES): seleção de OSC para execução do projeto Arte e Cultura na Educação de Tempo Integral em escolas estaduais do ES; inscrições de 03/08/2026 a 03/09/2026; encerrado. Também é só no Espírito Santo. (prazo oficial: 2026-09-03)",
+   "como_encontrou": "Ficha farolcultural.art (STATUS Encerrado, PRAZO 03/09/2026, ONDE Vitória · ES) → 'edital oficial na fonte' = mapa.cultura.es.gov.br/oportunidade/2566.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Mesmo padrão: ficha encerrada de outro estado (ES). | Motor: {\"motor\": \"site-farol-cultural\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"href 'edital oficial na fonte'\", \"ponto_a_mudar\": \"ficha encerrada de ES gravada como BR\", \"parametro_novo\": \"vetar STATUS='Encerrado'; UF do ONDE ou do domínio mapa.cultura.es.gov.br ≠ GO → veto\"}",
+   "link_original": "https://farolcultural.art/e/mapa-cultural-chamamento-publico-01-2026-arte-e-cultura-na-educacao-de-tempo-integral-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-cf3e639b2f0b2e0a",
+   "decisao": "encerrada",
+   "motivo": "Oficial lido (Mapa Cultural do Ceará, oportunidade 8307, Edital nº 11892/2026 da SECULTFOR): inscrições de 21/09/2026 a 13/10/2026, já encerradas; além disso é só para blocos e agremiações do carnaval de Fortaleza-CE (fora da abrangência de Goiânia).",
+   "como_encontrou": "1) Abri a página de divulgação do Farol Cultural; 2) o botão 'Edital oficial na fonte' aponta para https://mapacultural.secult.ce.gov.br/oportunidade/8307/ (funcionou); 3) na página da oportunidade, 'Baixar o regulamento' leva ao PDF do Edital nº 11892/2026.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O Farol já expõe o link da fonte (campo url_original da API / botão 'edital oficial na fonte'); o livro foi gravado com o link do Farol e sem prazo, embora o Farol mostre 'Encerrado' e prazo 13/10/2026. O sistema deveria ter seguido o url_original até o Mapa Cultural do CE, lido o período de inscrição (21/09 a 13/10/2026) e barrado pela UF (CE) e pelo prazo vencido. | Motor: {\"motor\": \"site-farol-cultural\", \"perdeu_ou_ruido\": \"R3 geografia fora da abrangência + R8 link oficial = página de divulgação (Farol) + R4 prazo vencido não lido\", \"busca_que_funcionou\": \"botão 'edital oficial na fonte' do Farol → mapacultural.secult.ce.gov.br/oportunidade/8307 → 'Baixar o regulamento'\", \"ponto_a_mudar\": \"eldorado/motores/canal/config/site-farol-cultural.toml (rotas nacionais/alternativas e o mapeamento link = {origem})\", \"parametro_novo\": \"gravar link_oficial = url_original da API (nunca a URL farolcultural.art/e/...); levar data_fim_inscricao e status; nas rotas nacionais descartar estado != GO e status != Aberto na entrada\"}",
+   "link_original": "https://mapacultural.secult.ce.gov.br/files/opportunity/8307/edital-blocos-e-agremiacoes-do-ciclo-carnavalesco-2027-2.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-cc9762f177656e54",
+   "decisao": "encerrada",
+   "motivo": "Oficial (Mapa Cultural ES, publicado pela Secretaria Municipal de Cultura de Vitória-ES): fase de inscrições de 19/10/2026 a 05/11/2026; encerrado. Também é só para festivais no município de Vitória-ES. (prazo oficial: 2026-11-05)",
+   "como_encontrou": "Ficha farolcultural.art (STATUS Encerrado, PRAZO 05/11/2026, ONDE 'Brasil') → 'edital oficial na fonte' = mapa.cultura.es.gov.br/oportunidade/2666.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Fichas 'Mapa Cultural' do Farol vêm com ONDE='Brasil' mesmo sendo municipais; o município só aparece no texto ('município de Vitória (ES)'). | Motor: {\"motor\": \"site-farol-cultural\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"href 'edital oficial na fonte'\", \"ponto_a_mudar\": \"fichas 'INSTITUIÇÃO: Mapa Cultural / ONDE: Brasil' escondem o território\", \"parametro_novo\": \"vetar STATUS='Encerrado'; para INSTITUIÇÃO='Mapa Cultural', tirar a UF do domínio do link oficial (mapa.cultura.es.gov.br → ES, mapacultural.secult.ce.gov.br → CE, mapacultural.pe.gov.br → PE) e vetar UF≠GO (aceitar mapacultural.go.gov.br / goiania)\"}",
+   "link_original": "https://farolcultural.art/e/mapa-cultural-edital-de-chamamento-publico-no-003-2026-criacao-producao-e-realizacao-de-festivais-artistico-culturais-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-0fe5fcfe35a76cf3",
+   "decisao": "encerrada",
+   "motivo": "Oficial lido no Mapa Cultural do Ceará: edital da Secultfor (Fortaleza-CE), inscrições de 09/07/2026 a 07/08/2026; encerrado. Também é só para Fortaleza. (prazo oficial: 2026-08-07)",
+   "como_encontrou": "Ficha farolcultural.art (já marca 'Encerrado', prazo 07/08/2026) → link 'Edital oficial na fonte' = mapacultural.secult.ce.gov.br/oportunidade/7731.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O Farol traz o link oficial e o status; o motor ignora o status 'Encerrado' e o 'ONDE: Brasil' é genérico para editais municipais. | Motor: {\"motor\": \"site-farol-cultural\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"link 'EDITAL OFICIAL NA FONTE' da própria ficha\", \"ponto_a_mudar\": \"motor captura fichas com STATUS Encerrado e sem prazo; usa título com sufixo de ano\", \"parametro_novo\": \"ler 'PRAZO ·' e 'STATUS' da ficha: vetar STATUS='Encerrado' ou PRAZO < hoje; usar href de 'edital oficial na fonte' como link_oficial; para mapacultural.*.gov.br de outro estado/município (secult.ce, Secultfor) marcar R3\"}",
+   "link_original": "https://farolcultural.art/e/mapa-cultural-edital-de-fomento-a-projetos-continuados-de-pontoes-de-cultura-pnab-ciclo-2-2026-secultfor-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-b3d8c4e9c37ae23c",
+   "decisao": "encerrada",
+   "motivo": "Oficial (DOPA Porto Alegre, Concurso 001/2026, Secretaria Municipal da Cultura): inscrições de 09/03/2026 a 30/10/2026; encerrado. Também é só para espetáculos produzidos em Porto Alegre-RS. (prazo oficial: 2026-10-30)",
+   "como_encontrou": "Ficha farolcultural.art (STATUS Encerrado, PRAZO 30/10/2026, ONDE Porto Alegre · RS); 'edital oficial na fonte' é PDF em dopaonlineupload.procempa.com.br (o visualizador não abriu); DuckDuckGo 'Prêmio Açorianos de Teatro Circo Tibicuera 2026 inscrições prefeitura Porto Alegre' → página do DOPA protocolo 601372.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Mesmo padrão: ficha encerrada de outro estado. | Motor: {\"motor\": \"site-farol-cultural\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"nome do prêmio + Porto Alegre → dopa.portoalegre.rs.gov.br/detalhes-diario/<protocolo>\", \"ponto_a_mudar\": \"ficha encerrada de RS gravada como BR\", \"parametro_novo\": \"vetar STATUS='Encerrado'; UF do campo ONDE ≠ GO → veto; vetar domínios dopa.portoalegre.rs.gov.br/procempa.com.br\"}",
+   "link_original": "https://farolcultural.art/e/premio-acorianos-teatro-circo-tibicuera-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-b48933cb07060736",
+   "decisao": "encerrada",
+   "motivo": "Oficial (Fundação Catarinense de Cultura, cultura.sc.gov.br): inscrições das 8h de 17/07/2026 às 23h59 de 04/09/2026; encerrado (resultado final já publicado). Também restrito a proponentes de Santa Catarina. (prazo oficial: 2026-09-04)",
+   "como_encontrou": "Ficha farolcultural.art (STATUS Encerrado, PRAZO 04/09/2026, ONDE Florianópolis · SC); DuckDuckGo 'Prêmio Elisabete Anderle 2026 edital inscrições FCC Fepese' → página da FCC em cultura.sc.gov.br.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Mesmo padrão: ficha estadual encerrada de outro estado. | Motor: {\"motor\": \"site-farol-cultural\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"nome do prêmio + FCC → cultura.sc.gov.br\", \"ponto_a_mudar\": \"ficha encerrada de SC gravada como BR\", \"parametro_novo\": \"vetar STATUS='Encerrado'; UF do campo ONDE ≠ GO → veto; requisito 'Proponentes de <estado≠GO>' → veto\"}",
+   "link_original": "https://farolcultural.art/e/premio-elisabete-anderle-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-6a5cc57babfce230",
+   "decisao": "encerrada",
+   "motivo": "Oficial (Mapa Cultural de Pernambuco, Edital de Chamamento Público nº 020/2026, SECULT-PE): inscrições de 15/07/2026 a 05/08/2026; encerrado. Também restrito a agentes e entidades com atuação em Pernambuco. (prazo oficial: 2026-08-05)",
+   "como_encontrou": "Ficha farolcultural.art (STATUS Encerrado, PRAZO 05/08/2026, ONDE Recife · PE) → 'edital oficial na fonte' = mapacultural.pe.gov.br/oportunidade/3276.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Mesmo lote de fichas SECULT-PE encerradas (ver L-454faf455b9dea12). | Motor: {\"motor\": \"site-farol-cultural\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"href 'edital oficial na fonte'\", \"ponto_a_mudar\": \"fichas encerradas e de PE entram como BR\", \"parametro_novo\": \"vetar STATUS='Encerrado' e ONDE com UF≠GO (extrair 'Cidade · UF')\"}",
+   "link_original": "https://farolcultural.art/e/premio-euclides-da-fonseca-de-opera-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-ed798b6b19c431c1",
+   "decisao": "encerrada",
+   "motivo": "Oficial (impactospositivos.com, Cronograma Oficial 2026): inscrições de 11/05/2026 a 28/07/2026 e premiação em 24/09/2026; encerrado. Além disso é reconhecimento (troféu, assessoria) sem recurso financeiro, voltado a negócios de impacto. (prazo oficial: 2026-07-28)",
+   "como_encontrou": "Ficha farolcultural.art (STATUS Encerrado, PRAZO 24/07/2026) → 'edital oficial na fonte' = vitrine.impactospositivos.com (redireciona à home, que diz 'As inscrições para o Prêmio 2026 foram encerradas') → link 'Cronograma' do próprio site.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O prazo da ficha do Farol (24/07) difere do oficial (28/07, prorrogado); ambos vencidos. | Motor: {\"motor\": \"site-farol-cultural\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"href 'edital oficial na fonte' + página Cronograma do site\", \"ponto_a_mudar\": \"ficha encerrada coletada; prêmio sem dinheiro para negócios\", \"parametro_novo\": \"vetar STATUS='Encerrado'; vetar quando o texto da ficha diz 'negócios' + prêmio só 'troféu'/'assessoria' sem valor (VALOR TOTAL ausente)\"}",
+   "link_original": "https://farolcultural.art/e/premio-impactos-positivos-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-454faf455b9dea12",
+   "decisao": "encerrada",
+   "motivo": "Oficial (Mapa Cultural de Pernambuco, Edital de Chamamento Público nº 19/2026 SECULT-PE/FUNDARPE): inscrições de 15/07/2026 a 05/08/2026; encerrado. Além disso, restrito a proponentes de Pernambuco. (prazo oficial: 2026-08-05)",
+   "como_encontrou": "Ficha farolcultural.art (STATUS Encerrado, PRAZO 05/08/2026) → 'edital oficial na fonte' = mapacultural.pe.gov.br/oportunidade/3287.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Mesmo padrão: ficha do Farol encerrada e de outro estado entrou como 'BR'. | Motor: {\"motor\": \"site-farol-cultural\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"href 'edital oficial na fonte' da ficha\", \"ponto_a_mudar\": \"uf gravada 'BR' quando a ficha diz 'ONDE: Recife · PE'\", \"parametro_novo\": \"extrair UF do campo 'ONDE' da ficha (ex.: 'Recife · PE · Brasil' → PE) e vetar UF≠GO; vetar STATUS='Encerrado'\"}",
+   "link_original": "https://farolcultural.art/e/premio-trajetorias-em-danca-mestra-nice-teles-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-bdf55bb2626275e9",
+   "decisao": "encerrada",
+   "motivo": "Oficial (RioFilme): 'Inscrições encerradas', período 23/01/2026 a 22/02/2026, já com seleção e habilitação publicadas em abril-maio/2026. Também só para pessoa jurídica com matriz no município do Rio de Janeiro. A ficha do Farol ainda diz 'Aberto'. (prazo oficial: 2026-02-22)",
+   "como_encontrou": "Ficha farolcultural.art (STATUS 'Aberto', sem prazo; ONDE Rio de Janeiro · RJ) → 'edital oficial na fonte' = riofilme.com.br/editais/edital-no-2-...",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O Farol deixa 'Aberto' quando não tem data; o oficial já mostrava 'Inscrições encerradas' e resultados. | Motor: {\"motor\": \"site-farol-cultural\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"href 'edital oficial na fonte' (riofilme.com.br)\", \"ponto_a_mudar\": \"ficha sem PRAZO com STATUS 'Aberto' falso; território RJ\", \"parametro_novo\": \"sem PRAZO na ficha → abrir o oficial e vetar se contiver 'Inscrições encerradas'/'Resultado'/'Habilitação'; UF do ONDE ≠ GO → veto\"}",
+   "link_original": "https://farolcultural.art/e/riofilme-edital-no-2-producao-de-mostras-e-festivais-de-audiovisual-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-dfa0c9c209027f7e",
+   "decisao": "encerrada",
+   "motivo": "Oficial localizado no portal de licitações do Sesc Goiás: 'Doação Gratuita de Bens Patrimoniais Permanentes', Processo 18/01.00001, abertura 12/09/2018, situação 'Concluídas', com 'Julgamento Final' publicado em 17/09/18. É um chamamento de 2018 já encerrado (8 anos atrás), não uma oportunidade vigente.",
+   "como_encontrou": "1) Link do motor (www3.sescgo.com.br/licitacao/download/22126) é um download direto, não abriu página; 2) Bing: 'Sesc Goiás chamamento público doação gratuita de bens 18/01/00001' → PDF em gim.sescgo.com.br/storage/... (403 Forbidden no Chrome); 3) portal www3.sescgo.com.br/licitacoes com filtro de modalidade 'Doação de bens' (funcionou): processo 18/01.00001, abertura 12/09/2018, Concluídas.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O motor sistema-s pegou um anexo PDF antigo (2018) da área de licitações do Sesc-GO pelo link de download, sem ler a ficha do processo (ano de abertura e situação 'Concluídas'). A ficha na listagem de licitações traz abertura e situação; o motor deveria ler a ficha e descartar processos com situação Concluída/Cancelada ou abertura em ano anterior. | Motor: {\"motor\": \"sistema-s\", \"perdeu_ou_ruido\": \"R4 edição antiga (2018) sem prazo vigente + R2 área de licitações\", \"busca_que_funcionou\": \"www3.sescgo.com.br/licitacoes filtrado por modalidade 'Doação de bens' (m[]=7) — ficha mostra abertura e situação\", \"ponto_a_mudar\": \"eldorado/motores/canal/config/sistema-s.toml\", \"parametro_novo\": \"na rota do Sesc-GO, ler a ficha do processo (campos Abertura e Situação) e aceitar só situação 'Disponível' (filtro de situação do portal) com abertura no ano corrente; nunca gravar link /licitacao/download/<id> como livro\"}",
+   "link_original": "https://www3.sescgo.com.br/licitacoes?m%5B%5D=7&a%5B%5D=",
+   "edicoes_anteriores": [
+    "2018-09-12"
+   ]
+  },
+  {
+   "livro_id": "captacao-258",
+   "decisao": "arquivar",
+   "motivo": "Skoll Awards for Social Innovation é prêmio real (US$ 2 milhões), mas sem inscrição aberta: candidatos são identificados por indicação da rede da fundação, e o regulamento exclui organizações cuja missão se concentra num único município ou estado, o que afasta uma associação de bairro de Goiânia.",
+   "como_encontrou": "Leitura direta do link oficial conhecido no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Prêmios internacionais por indicação (Skoll, Ford) não são disputáveis por inscrição; sem edital, não viram livro. | Motor: {\"motor\": \"interceptador\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"financiador internacional por indicação entra como oportunidade\", \"parametro_novo\": \"vetar páginas com 'nominations from our network', 'by invitation only', 'do not accept unsolicited' e 'single municipality' na elegibilidade; remover Skoll da lista fixa de fontes\"}",
+   "link_original": "https://skoll.org/about/skoll-awards/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "captacao-243",
+   "decisao": "arquivar",
+   "motivo": "Não há programa aberto de 'Social Development Grants' do Banco Mundial para OSC. A página oficial de sociedade civil do Banco Mundial descreve engajamento (consultas, diálogo) e diz que o apoio financeiro a OSC só ocorre dentro de operações/projetos com governos. Link do catálogo é a página do país. captacao-* é arquivado.",
+   "como_encontrou": "DuckDuckGo 'World Bank grants civil society organizations Brazil call for proposals 2026' → página oficial worldbank.org/ext/en/work-with-us/partnerships/civil-society (lida). Pista lateral: GPSA (thegpsa.org) faz chamadas por país que aderiu ao programa.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Banco Mundial não tem chamada aberta de doação direta para OSC brasileira; o caminho é via projetos com governo ou fundos como o GPSA, só em países que aderiram. | Motor: {\"motor\": \"catalogo-captacao\", \"perdeu_ou_ruido\": \"R8\", \"busca_que_funcionou\": \"World Bank grants civil society organizations Brazil call for proposals\", \"ponto_a_mudar\": \"entrada de catálogo com nome de programa inexistente apontando para página-país\", \"parametro_novo\": \"substituir a entrada por vigilância de thegpsa.org/grant-making/ com filtro 'Brazil|Brasil' no país da chamada\"}",
+   "link_original": "https://www.worldbank.org/pt/country/brazil",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "captacao-245",
+   "decisao": "arquivar",
+   "motivo": "O site oficial da USAID hoje é só um arquivo de documentos ('USAID Files') publicado pela nova gestão; não há mais oportunidades de financiamento. Fonte morta para captação. captacao-* é arquivado.",
+   "como_encontrou": "Leitura do link do catálogo (usaid.gov).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "USAID deixou de financiar; a entrada deve sair do catálogo. | Motor: {\"motor\": \"catalogo-captacao\", \"perdeu_ou_ruido\": \"P1\", \"busca_que_funcionou\": \"leitura do link\", \"ponto_a_mudar\": \"o catálogo mantém financiador extinto\", \"parametro_novo\": \"remover usaid.gov do catálogo de captação (domínio morto para oportunidades)\"}",
+   "link_original": "https://www.usaid.gov/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "captacao-249",
+   "decisao": "arquivar",
+   "motivo": "Validado e não é oportunidade: o link é a home institucional da Ford Foundation; a página oficial de oportunidades informa que não há chamada pública aberta e que não aceita propostas espontâneas.",
+   "como_encontrou": "Leitura da home (só notícias e institucional); DuckDuckGo 'site:fordfoundation.org how to apply for a grant unsolicited' levou à página Grant opportunities.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "A Ford Foundation (inclusive o escritório Brasil) financia por convite; só a página grant-opportunities pode trazer chamada pública. | Motor: {\"motor\": \"interceptador\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"site:fordfoundation.org grant opportunities\", \"ponto_a_mudar\": \"home de fundação internacional vira livro\", \"parametro_novo\": \"rota de monitoramento https://www.fordfoundation.org/work/our-grants/grant-opportunities/ com veto quando contém 'There are currently no public grant opportunities'; não gerar livro de raiz de domínio\"}",
+   "link_original": "https://www.fordfoundation.org/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "captacao-252",
+   "decisao": "arquivar",
+   "motivo": "O link do livro (facebook.com/community) não abre conteúdo ('Este conteúdo não está disponível no momento'). O programa oficial de subsídios comunitários da Meta (Data Center Community Action Grants) só atende organizações de comunidades com data center da Meta no Canadá, Irlanda, Dinamarca, Suécia e Singapura, sem Brasil; e as inscrições estão fechadas.",
+   "como_encontrou": "Link conhecido lido no Chrome (conteúdo indisponível); DuckDuckGo 'Meta Community Accelerator 2026 applications Brazil' trouxe a página oficial datacenters.atmeta.com/community-action-grants/ (os demais resultados eram agregadores e programas para empresas/startups).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Programas comunitários da Meta são restritos a comunidades vizinhas de data centers no exterior; o Meta Community Accelerator é para administradores de grupos (pessoas), não fomento a OSC brasileira. | Motor: {\"motor\": \"interceptador\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"Meta Community Accelerator 2026 applications Brazil\", \"ponto_a_mudar\": \"lista fixa de financiadores internacionais inclui programas sem elegibilidade para o Brasil\", \"parametro_novo\": \"remover 'Meta Community Grants' (facebook.com/community) da lista de fontes; vetar URL de rede social (facebook.com, instagram.com) como link oficial; exigir 'Brazil'/'Brasil' ou 'worldwide' na elegibilidade de fundos internacionais\"}",
+   "link_original": "https://www.facebook.com/community/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "op-bdda6f400ec9",
+   "decisao": "encerrada",
+   "motivo": "Oficial lido (página do programa iFood Chega Junto e edital PDF de junho/2026): a 2ª edição previa 'de junho de 2025 até o final de 2026 ... quatro chamadas', e a página já lista os projetos aprovados da 1ª, 2ª, 3ª e 4ª chamadas. Não há chamada aberta; o 2026-12-31 registrado é o fim do ciclo do programa, não prazo de inscrição.",
+   "como_encontrou": "1) Abri o PDF conhecido (edital de junho/2026, capa e 'Se liga nestes principais pontos'; o leitor de PDF não rolou além da página 2); 2) abri a página oficial do programa (entregador.ifood.com.br/programa-de-incentivo-ifood-chega-junto/) com quem pode se inscrever, eixos, etapas e a lista de aprovados das quatro chamadas (funcionou para decidir).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O Interceptador acertou o documento oficial, mas registrou como prazo o fim do ciclo ('até o final de 2026'). O status vem da página do programa: quatro chamadas com aprovados publicados = sem inscrição aberta. Edital por chamadas sucessivas precisa ler qual chamada está aberta e sua data. (Edição anterior: a página indica criação em 2023, mas sem link próprio da edição; por isso edicoes_anteriores ficou vazio.) | Motor: {\"motor\": \"interceptador\", \"perdeu_ou_ruido\": \"R4 — prazo do ciclo ('até o final de 2026') aceito como prazo de inscrição; chamadas já encerradas\", \"busca_que_funcionou\": \"página do programa entregador.ifood.com.br/programa-de-incentivo-ifood-chega-junto/ (lista de aprovados por chamada)\", \"ponto_a_mudar\": \"eldorado/motores/pilotos/interceptador.py (extração de prazo) e eldorado/base/missao/regras_portao.py\", \"parametro_novo\": \"em programas 'por chamadas', só aceitar como prazo a data de encerramento de uma chamada aberta; se a página lista aprovados da última chamada prevista, marcar encerrada; não usar 'até o final de AAAA' como fim de inscrição\"}",
+   "link_original": "https://entregador.ifood.com.br/wp-content/uploads/2026/06/Edital-iFood-Chega-Junto-VF-JUNHO-2026.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-20ad275e2117b5d6",
+   "decisao": "arquivar",
+   "motivo": "Deliberação Comitês PCJ 535/25: seleção contínua (até 15/05/2027) de empreendimentos de saneamento financiados com a Cobrança PCJ Paulista/CFURH via FEHIDRO, para empreendimentos nas Bacias PCJ (SP). Fora do território (GO) e temática de obras de saneamento. (prazo oficial: 2027-05-15)",
+   "como_encontrou": "Link oficial já conhecido (comitespcj.org.br), lido via docs.google.com/viewer (páginas 1-3).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Ficha capitaai aponta 'página oficial' para um Google Forms; o oficial é a deliberação. Recursos da cobrança pelo uso da água das Bacias PCJ só financiam empreendimentos naquelas bacias (SP/MG). | Motor: {\"motor\": \"site-capitaai\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"link oficial conhecido da deliberação\", \"ponto_a_mudar\": \"edital de comitê de bacia de SP com uf SP virou livro\", \"parametro_novo\": \"vetar quando uf != GO e título traz 'PCJ'/'Comitês de Bacia'/'Cobrança Paulista'/'FEHIDRO'\"}",
+   "link_original": "https://capitaai.com.br/captacao/selecao-empreendimentos-saneamento-recursos-cobranca-pcj-paulista-cfur-2ymn21",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-edbc9a0a62cdd923",
+   "decisao": "arquivar",
+   "motivo": "Edital Hub Fome de Futuro nº 01/2026 (Instituto Fome de Tudo, plataforma Bússola Social) aberto, inscrições contínuas de 27/10/2026 a 20/09/2027 (bate com o registrado), mas restrito a iniciativas com atividade/impacto vinculados ao Amazonas (62 municípios do AM). É formação/aceleração; o valor a conceder informado é R$ 0,00 (investimento só após diagnóstico para até 6). Fora do território. (prazo oficial: 2027-09-20)",
+   "como_encontrou": "Link oficial conhecido (página do edital na Bússola Social) lido, abas Detalhe e Critérios de participação.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Hub de economia circular amazonense: aceleração territorial, sem recurso garantido. | Motor: {\"motor\": \"site-alteditais\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"link oficial já conhecido\", \"ponto_a_mudar\": \"o título já dizia 'amazonas chamamento público' e passou\", \"parametro_novo\": \"quando o título da ficha começa por nome de UF diferente de 'goias'/'brasil' (ex.: 'amazonas', 'acre', 'paraiba'), barrar por território\"}",
+   "link_original": "https://investidor.bussolasocial.com.br/institutofomedetudo/editais/hubfomedefuturo2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "captacao-226",
+   "decisao": "arquivar",
+   "motivo": "Validado e não é oportunidade: é a página inicial do Instituto Natura (causas, pesquisas, podcast, publicações); nenhum edital ou chamada aberta.",
+   "como_encontrou": "Lida a própria página do link conhecido (site oficial do Instituto Natura).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Instituto Natura atua por programas próprios e parcerias com governos; sem chamada para OSC na home. | Motor: {\"motor\": \"novo-fundacoes-institutos\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura da página inicial\", \"ponto_a_mudar\": \"home institucional gravada como livro\", \"parametro_novo\": \"vetar link = raiz do domínio; registrar o instituto só como alvo de vigilância, não como livro\"}",
+   "link_original": "https://www.institutonatura.org/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-ea5bf8441f837443",
+   "decisao": "encerrada",
+   "motivo": "Oficial (página da Fundação Luena, Luena Scholars Grant) lido: pequenas doações de US$ 1.000-1.500 para educação infantil comunitária na América Central e do Sul (Brasil elegível), com prazo em 01/12/2025. Edição encerrada há um ano; nenhuma nova edição publicada na página. (prazo oficial: 2025-12-01)",
+   "como_encontrou": "Agregador sportanddev.org (post de 01/12/2025) com link 'Convocatoria de la Fundación Luena' para o Google Sites da fundação; lido por captura de tela no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Fundação Luena tem ciclo anual 15/out-01/dez para educação infantil comunitária, Brasil elegível; vale vigiar a próxima edição (prevista out/2027 se repetir o calendário). | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"link 'Enlaces clave' do agregador\", \"ponto_a_mudar\": \"post de 2025 com prazo vencido capturado em dez/2026\", \"parametro_novo\": \"em sportanddev.org ler o campo 'Detalles del poste' (data de prazo) e vetar se anterior a hoje; cadastrar sites.google.com/luena.org/luena-scholars-cfp-americas como fonte recorrente (janela 15/10-01/12)\"}",
+   "link_original": "https://www.sportanddev.org/es/ultimo/empleos-y-oportunidades/convocatoria-de-propuestas-apoyo-de-luena-scholars-para-proyectos",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-38ee67f5e3d9d0dd",
+   "decisao": "encerrada",
+   "motivo": "Chamada OROF (UE/ForumCiv/COSPE/CCPR) para redes regionais (Lot FSTP 3a), Brasil incluído, mas o prazo prorrogado era 13 de julho de 2026; publicada em 03/06/2026. (prazo oficial: 2026-07-13)",
+   "como_encontrou": "Link conhecido (página do CCPR Centre, membro do consórcio executor) lido no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Página do CCPR é oficial do consórcio; ano do prazo deduzido pela data de publicação (03 Jun 2026). | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"leitura direta do link conhecido\", \"ponto_a_mudar\": \"prazo sem ano não pode ser tratado como futuro; usar o ano da data de publicação da página\", \"parametro_novo\": \"regra de data: prazo 'DD mês' sem ano herda o ano de 'Published on'; se < hoje, marcar encerrada\"}",
+   "link_original": "https://ccprcentre.org/ccprpages/our-rights-our-future-call-for-proposal",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-572fffa39932a1e1",
+   "decisao": "encerrada",
+   "motivo": "Edital de Chamamento Público nº 02/2026 SEAB/MDA (Rede de Acesso e Desenvolvimento Rural): submissão até 29/10/2026; página oficial já traz resultado definitivo e convocação para plano de trabalho. (prazo oficial: 2026-10-29)",
+   "como_encontrou": "Notícia Agrolink (divulgação) -> DuckDuckGo 'MDA Chamamento Público nº 02/2026 Rede de Acesso e Desenvolvimento Rural gov.br' -> página oficial gov.br/mda",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Notícia de prorrogação traz a data final explícita (29/10/2026); notícia datada 27/10 sobre prazo de 2 dias já estava vencida quando capturada. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4+R8\", \"busca_que_funcionou\": \"nome e número do edital + gov.br\", \"ponto_a_mudar\": \"Espião guarda notícia de agregador (agrolink) como link oficial e não lê o prazo do corpo do texto\", \"parametro_novo\": \"Extrair 'até <dia> de <mês> de <ano>' do corpo; se data < data da captura, descartar; domínios agrolink.com.br/canalrural.com.br marcados como divulgação, buscar o gov.br/<órgão> correspondente\"}",
+   "link_original": "https://www.agrolink.com.br/noticias/mda-prorroga-prazo-para-edital-destinado-ao-fortalecimento-da-agricultura-familiar_520261.html",
+   "edicoes_anteriores": []
+  }
+ ]
+}

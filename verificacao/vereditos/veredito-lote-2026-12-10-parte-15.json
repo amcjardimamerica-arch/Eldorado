@@ -1,0 +1,710 @@
+{
+ "lote": "lote-2026-12-10-parte-15",
+ "lote_gerado_em": "2026-12-10T17:24:25+00:00",
+ "vereditos": [
+  {
+   "livro_id": "L-aeff6cdb29761a36",
+   "decisao": "descartar",
+   "motivo": "Notícia de imprensa da FIESC sobre evento já realizado (apresentação da estratégia do Hub Social SESI/SC para Blumenau, Gaspar, Indaial, Pomerode e Timbó); não é edital, e o programa é restrito ao Vale do Itajaí (SC).",
+   "como_encontrou": "Leitura direta do link conhecido (página de imprensa da FIESC).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Páginas /imprensa/ de federações da indústria são notícia de evento, não chamada; o Hub Social é programa territorial do SESI/SC. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3 + R5\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"aceitou notícia de imprensa de federação regional (SC) sem edital nem prazo\", \"parametro_novo\": \"veto de caminho '/imprensa/' e '/noticias/' sem termos 'edital|inscrições até|chamamento'; veto de UF diferente de GO/BR quando o texto cita só municípios de outro estado\"}",
+   "link_original": "https://fiesc.com.br/pt-br/imprensa/hub-social-apresenta-areas-prioritarias-para-investimentos-sociais-no-vale-do-itajai",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-00a706e2859cea2c",
+   "decisao": "descartar",
+   "motivo": "Página institucional 'O Instituto' do Instituto Localiza (trajetória, governança, equipe, transparência). Não há chamada aberta: cita edições passadas do Edital Juventude em Movimento (2021, 2023). O subdomínio Prosas do edital (editalinstitutolocaliza.prosas.com.br) redireciona para a home genérica da Prosas, sem edital ativo.",
+   "como_encontrou": "Leitura direta do link registrado; conferência do subdomínio Prosas do edital (redireciona para home genérica).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Páginas 'O Instituto'/'Quem somos' de financiadores são fontes a vigiar (alvo para monitorar novos editais), não livros de oportunidade. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"Página institucional de financiador vira livro\", \"parametro_novo\": \"Vetar caminho '/o-instituto' e títulos 'O Instituto - '; enviar o domínio institutolocaliza.org para a lista de fontes a vigiar (página de editais), não para a fila de livros\"}",
+   "link_original": "https://www.institutolocaliza.org/siteinst-localiza-ssr/o-instituto",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-44772479b330ef93",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: notícia do jornal Meia Hora (dez/2026) sobre caixas coletoras do MetrôRio para receber doações do público à campanha Natal Sem Fome no Rio de Janeiro. É arrecadação para o público doar, não chamada para OSC receber recurso.",
+   "como_encontrou": "Leitura direta do link conhecido (screenshot; get_page_text vazio).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "'Recebe doações' em título indica campanha de arrecadação, não oportunidade. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5 + R3 + R8 (notícia de campanha de arrecadação no RJ)\", \"busca_que_funcionou\": \"leitura do título\", \"ponto_a_mudar\": \"veto de termos de arrecadação ao público\", \"parametro_novo\": \"termos de veto no título: 'recebe doações', 'caixas coletoras', 'arrecadação de alimentos', 'doe '; domínio meiahora.com.br em republicadores/veto\"}",
+   "link_original": "https://www.meiahora.com.br/geral/2026/12/7329875-metrorio-recebe-doacoes-para-o-natal-sem-fome.html",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-6653564bfb9bf4b4",
+   "decisao": "arquivar",
+   "motivo": "Programa real de apoio a OSCs por demanda espontânea, mas a Fundação Beto Studart atua com foco no Ceará (todos os projetos apoiados são cearenses); fora do território de uma associação de Goiânia. (prazo oficial: contínuo)",
+   "como_encontrou": "Página oficial lida; busca DuckDuckGo '\"Fundação Beto Studart\" apoio projetos instituições Ceará' trouxe o relatório da fundação no portal da Sefaz-CE com o foco territorial.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Programas de fundações empresariais regionais de fluxo contínuo costumam não declarar o território na página; a lista de projetos apoiados e o relatório institucional revelam o foco estadual. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"\\\"Fundação Beto Studart\\\" apoio projetos instituições Ceará\", \"ponto_a_mudar\": \"Página institucional de programa regional (CE) entrou sem checagem de território\", \"parametro_novo\": \"Quando uf do livro for diferente de GO e não houver menção a 'nacional'/'todo o Brasil'/'Goiás' na página, rebaixar para arquivo regional (veto de território: uf != GO sem abrangência nacional explícita)\"}",
+   "link_original": "https://www.fundacaobetostudart.org.br/apoio-tecnico-e-financeiro-a-projetos/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-c7c39234353f886a",
+   "decisao": "descartar",
+   "motivo": "Post de blog do Instituto Reação (20/11/2020) listando projetos sociais para mulheres; artigo informativo, sem edital, chamada ou inscrição.",
+   "como_encontrou": "Leitura direta do link.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Lista editorial de 2020 ('5 projetos...') é artigo de blog, não oportunidade. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"aceita artigo de blog em formato de lista como oportunidade\", \"parametro_novo\": \"vetar títulos que começam por número + 'projetos'/'dicas'/'exemplos' (regex '^\\\\d+ (projetos|dicas|exemplos|formas)') e data de publicação < 2026\"}",
+   "link_original": "https://institutoreacao.org.br/5-projetos-sociais-para-mulheres/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-c8a0751fabea96f2",
+   "decisao": "encerrada",
+   "motivo": "Chamada AFCIA do UN CTCN (assistência técnica até USD 150 mil para inovação em adaptação climática, América Latina e Caribe; ONGs elegíveis) com inscrições abertas só até 18/08/2026. (prazo oficial: 2026-08-18)",
+   "como_encontrou": "Leitura direta do link (página do próprio CTCN, órgão financiador).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Chamada internacional real e aberta a NGOs do Brasil, mas vencida em agosto/2026; o apoio é assistência técnica, não repasse de recurso. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"não extraiu o prazo em inglês ('open until 18 August 2026') e manteve a chamada vencida\", \"parametro_novo\": \"regex de prazo em inglês: '(open until|deadline[:]?|closes on) (\\\\d{1,2} \\\\w+ \\\\d{4})' e vetar se a data < hoje\"}",
+   "link_original": "https://www.ctc-n.org/whats-happening/news/call-proposals-climate-adaptation-innovation-latin-america-and-caribbean",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-de6c9cae670ffb90",
+   "decisao": "encerrada",
+   "motivo": "Página oficial do Prêmio Transformadores da RedEAmérica, edição de 2019 (premiação no Fórum Internacional de 2019); além de vencida, só aceita empresas e fundações/associações/institutos de origem empresarial, o que também a tiraria do perfil de uma associação comunitária.",
+   "como_encontrou": "Leitura direta do link conhecido (site oficial da RedEAmérica).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Regulamento de prêmio de 2019, voltado a investidor social empresarial, entrou como oportunidade. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"página de prêmio sem data de inscrição e com ano antigo aceita; público empresarial não filtrado\", \"parametro_novo\": \"descartar quando o único ano no texto for < ano corrente; veto de público: 'origem empresarial', 'Empresas, fundações ... de origem empresarial'\"}",
+   "link_original": "https://www.redeamerica.org/Transformadores/pt/InvestimentoSocialPrivado",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-73901bd3d5a9bbf8",
+   "decisao": "descartar",
+   "motivo": "Notícia de evento acadêmico (GISDay SC, 18/11/2026) da Udesc; não é edital nem oportunidade de recurso. A única menção a edital é a um patrocínio do CREA-SC já recebido pelo evento.",
+   "como_encontrou": "Leitura direta do link.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Notícia que cita 'edital' como fonte de patrocínio já obtido é ato passado, não oportunidade. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"Notícia de evento universitário em SC aceita como oportunidade por conter a palavra 'edital'\", \"parametro_novo\": \"Veto de título/URL: título iniciando com 'Notícia -' ou caminho /noticia/ sem termos 'inscrições abertas'/'chamada' no título; exigir que 'edital' esteja no título e não só no corpo\"}",
+   "link_original": "https://www.udesc.br/noticia/laboratorio_de_geoprocessamento_da_udesc_faed_promove_encontro_sobre_geotecnologia__territorio_e_ia",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-df5fa4d4826edeb9",
+   "decisao": "arquivar",
+   "motivo": "Edital real da AstraZeneca Brasil (regulamento de novembro/2026, 33 páginas), mas restrito a Associações de Pacientes alinhadas às áreas terapêuticas da empresa; associação comunitária de bairro não se enquadra. Prazo de inscrição não lido (cronograma na p. 12 do PDF não renderizou no visualizador).",
+   "como_encontrou": "Capa e sumário do regulamento lidos por captura (texto do PDF não extraível); busca DuckDuckGo '\"Edital AstraZeneca de Patrocínio\" Associações de Pacientes 2026 inscrições' trouxe o FAQ oficial no mesmo domínio com a regra de elegibilidade.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Editais de farmacêuticas (AstraZeneca, Novartis, Roche etc.) para 'associações de pacientes' exigem foco em doença/área terapêutica; só servem se a OSC for de pacientes. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"nome exato do edital entre aspas + 'Associações de Pacientes'\", \"ponto_a_mudar\": \"edital de público restrito (associações de pacientes) entrou sem filtro de público\", \"parametro_novo\": \"marcar público 'associações de pacientes' como fora do perfil (veto 'Somente Associações de Pacientes'/'associação de pacientes' no título) salvo se o perfil da titular incluir saúde/pacientes\"}",
+   "link_original": "https://www.astrazeneca.com.br/content/dam/az-br/pacientesprimeirolugar/Regulamento_Edital_Patrocinio.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-2fecba4c7b48dea2",
+   "decisao": "encerrada",
+   "motivo": "Edital Bora Impactar 2026 (Ambev, via Prosas): R$ 50 mil de capital semente para OSCs, 2 por região (inclui Centro-Oeste) — era do perfil, mas inscrições de 04/11/2026 a 23/11/2026, já encerradas. (prazo oficial: 2026-11-23)",
+   "como_encontrou": "Lida a notícia da Folha PE (10/11/2026, inscrições até 22/11 pela Prosas); busca DuckDuckGo '\"Bora Impactar\" Ambev edital prosas' deu boraimpactar.prosas.com.br, que redireciona à página oficial do edital na Prosas (status: inscrições encerradas).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Oportunidade boa e do perfil chegou à fila só depois do prazo: o espião a pegou pela notícia, sem estrela e sem data, e não seguiu para a Prosas a tempo. Notícia com 'plataforma Prosas' deve disparar busca imediata do edital na Prosas. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"P7/atraso (oportunidade real do perfil chegou encerrada, sem estrela) + R8 (notícia como link oficial)\", \"busca_que_funcionou\": \"\\\"Bora Impactar\\\" Ambev edital prosas\", \"ponto_a_mudar\": \"quando a notícia cita Prosas/plataforma de inscrição, resolver o link oficial e o prazo na hora, e priorizar (prazo curto)\", \"parametro_novo\": \"regra: texto com 'plataforma Prosas' => buscar '<nome do edital> site:prosas.com.br' e ler o bloco 'Inscrições abertas/encerradas: dd/mm/aaaa a dd/mm/aaaa'; seletor Prosas: rótulo 'Inscrições encerradas:'/'Inscrições abertas:' seguido do intervalo de datas\"}",
+   "link_original": "https://www.folhape.com.br/economia/ambev-lanca-edital-de-r-500-mil-para-apoiar-projetos-de-impacto/523457/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-f7c4715664d6bcc3",
+   "decisao": "encerrada",
+   "motivo": "Edital de Seleção Pública de Patrocínio Embratur 2026 (patrocínio de eventos de promoção do turismo no exterior, proponente pessoa jurídica); inscrições de 02/01/2026 a 03/10/2026, encerradas. (prazo oficial: 2026-10-03)",
+   "como_encontrou": "Link conhecido (jornal, divulgação) + busca DuckDuckGo 'embratur.com.br Edital de Seleção Pública de Patrocínio 2026' → oficial patrocinio.embratur.com.br/documentos/edital-selecao-patrocinios-2026.pdf (site e PDF sem texto legível no leitor; prazo 02/01 a 03/10/2026 confirmado por alertaeditais e editaisdecultura).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Notícia de jornal com 'veja o edital' não é o oficial; o oficial fica no subdomínio patrocinio.embratur.com.br. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8+R4\", \"busca_que_funcionou\": \"domínio do órgão + nome exato do edital\", \"ponto_a_mudar\": \"gravou matéria de jornal como link oficial e sem prazo\", \"parametro_novo\": \"domínio correio24horas.com.br = divulgação; ler 'até o dia 3 de outubro de 2026' e encerrar quando < hoje; seguir para patrocinio.embratur.com.br\"}",
+   "link_original": "https://www.correio24horas.com.br/brasil/embratur-vai-bancar-eventos-de-turismo-para-promover-o-brasil-no-exterior-veja-o-edital-1225",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-e89c0469a2c341d7",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: coluna social sobre espetáculo beneficente em Fortaleza-CE (22/11/2026) que lista as instituições cearenses já escolhidas para receber cestas básicas. Não há chamada aberta nem inscrição.",
+   "como_encontrou": "Leitura direta do link registrado (1 leitura).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Lista de beneficiários já definidos (com muitas 'Associação ...') parece oportunidade para o portão; é ato consumado e local (CE). | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1 (lista de beneficiados já definida) + R3 (Ceará) + R8 (coluna social)\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"títulos 'confira as instituições assistidas/beneficiadas' passam no portão\", \"parametro_novo\": \"veto de título: 'confira as instituições', 'instituições beneficiadas', 'instituições assistidas', 'espetáculo beneficente', 'venda de ingressos'; veto de domínio de colunismo social: marciatravessoni.com.br\"}",
+   "link_original": "https://marciatravessoni.com.br/noticias/anjos-do-natal-2026-confira-as-instituicoes-assistidas-pelo-espetaculo-beneficente/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-7729e93e26c37946",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: matéria-resumo das ações do Plano Safra da Agricultura Familiar 2026/27 (listagem de mais de 20 iniciativas, várias já com resultado), não é edital nem tem prazo.",
+   "como_encontrou": "Leitura da matéria no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "A matéria cita como pista um edital de R$ 20 milhões para agricultura urbana e periurbana executado por organizações da sociedade civil (MDA), que poderia ser buscado na fonte oficial como livro próprio. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5/R8 (matéria-resumo de portal de notícias como link oficial)\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"página de notícia com lista de ações não é edital; usar só como pista para buscar cada edital no domínio gov.br\", \"parametro_novo\": \"veto de títulos 'abrange'|'principais ações'|'confira as'; domínio ruraltectv.com.br como divulgação\"}",
+   "link_original": "https://www.ruraltectv.com.br/principais-acoes-apoio-agricultura-familiar-plano-safra/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-aae5eaa70f89fd67",
+   "decisao": "descartar",
+   "motivo": "Página institucional de responsabilidade socioambiental da S.E. Transportes descrevendo apoio ao Projeto Tampa Mania (Rotary); não há chamada, edital ou inscrição.",
+   "como_encontrou": "Leitura direta do link conhecido (site da empresa).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Página de RSE corporativa sem processo seletivo. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"página institucional de empresa ('Responsabilidade socioambiental') entrou como oportunidade\", \"parametro_novo\": \"vetar URLs /responsabilidade-socioambiental/, /responsabilidade/, /sustentabilidade/ sem as palavras 'edital', 'inscrições', 'chamada', 'seleção' no texto\"}",
+   "link_original": "https://setransportes.com.br/responsabilidade-socioambiental/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-9fe86d88987c1642",
+   "decisao": "valido",
+   "motivo": "A página trazida é notícia da CBV sobre a cerimônia da 2ª edição (maio/2026), mas o prêmio é anual e a 3ª edição está com inscrições abertas de 26/10/2026 a 05/01/2027 no Prosas. A Categoria Raízes aceita pessoa jurídica sem fins lucrativos com CNPJ, de todo o país, administrada por atletas, ex-atletas ou empreendedores sociais, com projeto social esportivo em vôlei, atletismo, futebol feminino, judô, skate, surfe, basquete, boxe ou ginástica artística. Associação de Goiânia pode disputar se tiver projeto esportivo numa dessas modalidades. (prazo oficial: 2027-01-05)",
+   "como_encontrou": "Notícia da CBV lida (2ª edição, cerimônia em 26/05/2026); busca DuckDuckGo '\"Prêmio Isabel Salgado\" inscrições 3ª edição' levou às páginas oficiais no Prosas (editais 19305 Raízes e 19306 Semente), ao site premioisabelsalgado.com.br e ao Regulamento da 3ª edição (PDF no Prosas, só a página 1 legível: o visualizador do Chrome não rolou). Busca '\"Prêmio Isabel Salgado\" terceira edição categoria Raízes R$ mil resultado' para valores (COB e Conjunta divergem: até R$ 75 mil x R$ 90 mil).",
+   "itens": [
+    {
+     "item": "Objeto",
+     "valor": "Premiar projetos sociais esportivos de pessoas jurídicas administradas por atletas, ex-atletas e empreendedores sociais",
+     "trecho": "O Prêmio Isabel será concedido anualmente a pessoas jurídicas administradas por atletas, ex-atletas e empreendedores sociais (\"Premiados\") cujos projetos sociais usem o esporte nas modalidades vôlei, atletismo, futebol feminino, judô, skate, surfe, basquete, boxe e ginástica artística, para promover transformação social",
+     "pagina": 3,
+     "url": "https://prosas.com.br/editais/19305-premio-isabel-salgado-3a-edicao-categoria-raizes"
+    },
+    {
+     "item": "Prazo de inscrição",
+     "valor": "até 05/01/2027 às 18h",
+     "trecho": "26/10/2026 09:00 até 05/01/2027 18:00",
+     "pagina": null,
+     "url": "https://prosas.com.br/editais/19305-premio-isabel-salgado-3a-edicao-categoria-raizes"
+    },
+    {
+     "item": "Órgão / financiador",
+     "valor": "Prêmio Isabel Salgado (Maria Clara Salgado), patrocínio master Banco do Brasil, apoio COB e CBV, co-realização Instituto Isabel Salgado, gestão Instituto da Criança",
+     "trecho": "Com o apoio institucional do Comitê Olímpico do Brasil (COB), da Confederação Brasileira de Voleibol (CBV), patrocínio Master do Banco do Brasil (...) co-realização técnica do Instituto Isabel Salgado e com a gestão operacional do Instituto da Criança",
+     "pagina": 3,
+     "url": "https://prosas.com.br/editais/19305-premio-isabel-salgado-3a-edicao-categoria-raizes"
+    },
+    {
+     "item": "Território",
+     "valor": "Nacional (todo o Brasil)",
+     "trecho": "Atletas, ex-atletas e empreendedores sociais poderão submeter seus projetos, em âmbito nacional, a processo público de seleção.",
+     "pagina": null,
+     "url": "https://premioisabelsalgado.com.br/o-premio/"
+    },
+    {
+     "item": "Esfera",
+     "valor": "Privada / investimento social (fonte: recursos próprios)",
+     "trecho": "Fonte de Financiamento: Recursos próprios",
+     "pagina": null,
+     "url": "https://prosas.com.br/editais/19305-premio-isabel-salgado-3a-edicao-categoria-raizes"
+    },
+    {
+     "item": "Requisitos",
+     "valor": "Pessoa jurídica sem fins lucrativos, com CNPJ, administrada por atleta/ex-atleta/empreendedor social, com projeto social numa das 9 modalidades; inscrição em uma única categoria",
+     "trecho": "A categoria Raízes é voltada para os empreendedores sociais que tenham uma das modalidades aceitas neste edital entre as iniciativas de seus projetos sociais. O projeto precisa estar formalizado com CNPJ. (...) Atenção: O Participante só poderá se inscrever em uma (01) categoria, conforme previsto no item 3.4 do regulamento",
+     "pagina": null,
+     "url": "https://prosas.com.br/editais/19305-premio-isabel-salgado-3a-edicao-categoria-raizes"
+    },
+    {
+     "item": "Anexos",
+     "valor": "Regulamento Prêmio Isabel Salgado – 3ª Edição; Errata Prêmio Isabel Salgado – 3ª Edição",
+     "trecho": "Arquivos Complementares: Regulamento Prêmio Isabel Salgado - 3ª Edição · Errata Prêmio Isabel Salgado - 3ª Edição",
+     "pagina": null,
+     "url": "https://prosas.com.br/editais/19305-premio-isabel-salgado-3a-edicao-categoria-raizes"
+    },
+    {
+     "item": "Modalidade",
+     "valor": "Prêmio (reconhecimento com apoio financeiro, capacitação e Troféu Isabel Salgado) – Categoria Raízes",
+     "trecho": "Os Premiados pessoas jurídicas também receberão o Troféu Isabel Salgado, uma honraria que celebra a excelência e o impacto transformador dos Projetos.",
+     "pagina": 3,
+     "url": "https://prosas.com.br/editais/19305-premio-isabel-salgado-3a-edicao-categoria-raizes"
+    },
+    {
+     "item": "Área de atuação",
+     "valor": "Esporte para inclusão social; público: infância e adolescência, juventude, mulheres, LGBTQIA+, pessoas com deficiência, população negra, povos originários e comunidades tradicionais",
+     "trecho": "Categoria Raízes: Esta categoria é dedicada a empreendedores sociais que enxergam no esporte uma ferramenta poderosa para criar impacto duradouro e transformar comunidades.",
+     "pagina": null,
+     "url": "https://prosas.com.br/editais/19305-premio-isabel-salgado-3a-edicao-categoria-raizes"
+    }
+   ],
+   "dispensas": [
+    {
+     "item": "Resultado",
+     "justificativa": "A data de divulgação do resultado está no cronograma do Regulamento da 3ª edição (PDF de 23 páginas anexado no Prosas); só a página 1 foi legível no visualizador do Chrome. O site oficial informa só que a cerimônia ocorrerá em 2027, no CCBB Rio, com data a anunciar."
+    },
+    {
+     "item": "Prazo de recurso",
+     "justificativa": "Previsão de recurso, se houver, consta do Regulamento da 3ª edição (págs. 2 a 23, não renderizadas no visualizador do Chrome); conferir no PDF anexado ao edital no Prosas."
+    },
+    {
+     "item": "Valor",
+     "justificativa": "Valor por projeto da Categoria Raízes está no Regulamento (págs. 2 a 23, não legíveis no Chrome). Fontes secundárias divergem: COB (apoiador institucional citado no item 1.1) fala em apoio de até R$ 75 mil nas categorias Aurora e Raízes; Conjunta fala em R$ 90 mil por OSC; total do prêmio divulgado: R$ 975 mil. Conferir no regulamento antes de inscrever."
+    }
+   ],
+   "aprendizado": "Notícia de cerimônia de prêmio anual é pista para a edição seguinte; o Prosas mostra as datas exatas por categoria. Valor por projeto Raízes precisa ser conferido no regulamento (fontes secundárias divergem). | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8\", \"busca_que_funcionou\": \"\\\"Prêmio Isabel Salgado\\\" inscrições 3ª edição\", \"ponto_a_mudar\": \"Trouxe a notícia de cerimônia da edição passada como 'oficial' em vez do edital aberto da edição seguinte no Prosas\", \"parametro_novo\": \"Para notícia de premiação/cerimônia de prêmio recorrente (título com 'celebra', 'cerimônia', 'vencedores'), disparar busca '\\\"<nome do prêmio>\\\" inscrições <ano+1> site:prosas.com.br' e promover a oficial a página Prosas /editais/<id>; vetar a notícia como oficial\"}",
+   "link_original": "https://cbv.com.br/noticias/CBV/2026-05-27/com-participacao-da-cbv-premio-isabel-salgado-celebra-projetos-sociais-que-transformam-vidas-por-meio-do-esporte-em-cerimonia-no-ccbb-rio",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-241f12466acf59da",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: modelo de Termo de Convocação (Anexo 11) da Anater para convocar a entidade já classificada em chamada pública de ATER do Projeto Dom Hélder Câmara III a entregar documentos de contratação (ato de execução/contratação de prestadora de serviço). Está em site de homologação (sitehml) e com campos 'XXXX'.",
+   "como_encontrou": "PDF aberto no Chrome; get_page_text vazio, lido por screenshot da página 1.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Anexos de edital (termo de convocação, minuta de contrato) de chamadas de ATER para contratar prestadoras de serviço aparecem como livro; e 'sitehml.' é ambiente de homologação, não site oficial. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1\", \"busca_que_funcionou\": \"nenhuma — ato de contratação\", \"ponto_a_mudar\": \"aceitar anexos isolados (ANEXO N) e subdomínios de homologação\", \"parametro_novo\": \"veto de título/URL: 'TERMO-DE-CONVOCACAO', 'termo de convocação', 'minuta de contrato', 'ANEXO-\\\\d+' sem edital principal; veto de host que começa com 'sitehml.', 'hml.', 'stage.', 'staging.', 'homolog'\"}",
+   "link_original": "https://sitehml.anater.org/wp-content/uploads/2026/08/ANEXO-11-TERMO-DE-CONVOCACAO.docx.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-1445a8c07237c134",
+   "decisao": "descartar",
+   "motivo": "Página institucional 'Responsabilidade' da Bosch Brasil (sustentabilidade, valores, compliance, Instituto Robert Bosch com seleção de jovens); não há edital para OSC.",
+   "como_encontrou": "Leitura direta do link conhecido (site da Bosch Brasil).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Página de RSE; o único processo seletivo é para jovens (pessoa física) em projetos próprios. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"página institucional de empresa entrou como oportunidade\", \"parametro_novo\": \"vetar caminhos /nossa-empresa/, /responsabilidade/ de sites corporativos sem 'edital'/'chamada'/'inscrições abertas'\"}",
+   "link_original": "https://www.bosch.com.br/nossa-empresa/responsabilidade/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-6f2c8d281f9c6cfb",
+   "decisao": "encerrada",
+   "motivo": "Chamada de pesquisa biomédica da Fundação 'la Caixa' (edição 2027) com inscrições encerradas em 18/11/2026; além disso só aceita organizações de pesquisa sediadas na Espanha ou em Portugal como proponentes. (prazo oficial: 2026-11-18)",
+   "como_encontrou": "Leitura direta da página oficial da chamada.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Chamadas internacionais de pesquisa em saúde exigem instituição de pesquisa do país do financiador; OSC brasileira só entra como parceira secundária. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"Chamada com 'CALL FOR APPLICATIONS CLOSED' e só para Espanha/Portugal entrou como oportunidade\", \"parametro_novo\": \"Veto de texto: 'CALL FOR APPLICATIONS CLOSED', 'applications closed', 'convocatoria cerrada'; veto de público: 'research organizations located in Spain or Portugal' / 'localizadas en España o en Portugal'\"}",
+   "link_original": "https://caixaresearch.org/en/caixaresearch-health-call",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-7d7834af80ca85d9",
+   "decisao": "descartar",
+   "motivo": "Notícia de 06/11/2024 sobre vencedores do Prêmio Líderes Regionais (LIDE Noroeste Paulista), premiação empresarial já realizada; não é edital nem oportunidade aberta.",
+   "como_encontrou": "Leitura direta do link.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Prêmios empresariais regionais (LIDE) com categoria 'Terceiro Setor' são por indicação/votação local, e a notícia é de resultado passado. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"Notícia de resultado de prêmio empresarial de 2024 em jornal de SP aceita\", \"parametro_novo\": \"Veto de título: 'é eleita', 'eleito', 'vencedores', 'conquista', 'leva o título'; veto de domínio de jornal regional sem termos 'inscrições abertas' no título\"}",
+   "link_original": "https://www.gazetaderiopreto.com.br/pela-primeira-vez-mar-rio-pescados-e-eleita-a-empresa-do-ano-no-premio-lide/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-7a4560f76c1e61be",
+   "decisao": "encerrada",
+   "motivo": "Regulamento da 23ª edição do Prêmio Innovare (2026), que tem categoria 'Justiça e Cidadania' aberta à sociedade civil; inscrições de 05/03 a 05/05/2026 (prorrogadas até 12/05/2026, segundo a ANPR, parceira). Encerradas. (prazo oficial: 2026-05-12)",
+   "como_encontrou": "PDF do regulamento (api.premioinnovare.com.br) abriu sem texto extraível; home oficial sem datas; busca DuckDuckGo '\"Prêmio Innovare\" 23ª edição 2026 inscrições prazo' levou à notícia oficial no premioinnovare.com.br (05/03 a 05/05) e à ANPR (prorrogação até 12/05).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O Innovare abre inscrições anualmente entre março e maio; a categoria Justiça e Cidadania aceita práticas da sociedade civil — vale monitorar a 24ª edição a partir de fev/2027. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"\\\"Prêmio Innovare\\\" 23ª edição 2026 inscrições prazo\", \"ponto_a_mudar\": \"Regulamento de prêmio com inscrições encerradas em maio/2026 trazido em dezembro sem prazo\", \"parametro_novo\": \"Prêmios anuais recorrentes (Innovare): exigir data de inscrição futura; regra de calendário 'Innovare: inscrições mar–mai' e veto se data corrente > 31/05 do ano do regulamento\"}",
+   "link_original": "https://api.premioinnovare.com.br/storage/regulation/REGULAMENTO%2023%C2%AA%20EDIC%CC%A7A%CC%83O%20DO%20PREMIO%20INNOVARE%20-%202026.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-9102d7f3a199e844",
+   "decisao": "descartar",
+   "motivo": "Notícia de 14/11/2019 do IPÊ sobre prêmio já recebido (Prêmio Muriqui). Fato passado, não oportunidade.",
+   "como_encontrou": "Leitura direta do link no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "'X recebe prêmio' = resultado (R1), não chamada. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1+R4\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"aceita notícia de premiação recebida\", \"parametro_novo\": \"vetar títulos com 'recebe prêmio|vence|é premiad|conquista' e caminhos '/noticias/' com data de publicação < ano corrente\"}",
+   "link_original": "https://ipe.org.br/noticias/ipe-recebe-premio-muriqui-pelos-seus-resultados-socioambientais-na-mata-atlantica/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-8b99b40a06c00443",
+   "decisao": "encerrada",
+   "motivo": "PDF oficial do CEPF/IEB: Chamada para Cartas de Intenção nº 2 (Cerrado), edição de 2017, encerrada em 08/11/2017. Grupo E1: as chamadas CEPF Cerrado são edições sucessivas; a 1ª chamada de pequenos projetos (L-b279437e2288f643) também está encerrada (19/07/2024). (prazo oficial: 2017-11-08)",
+   "como_encontrou": "Leitura direta do PDF no domínio cepf.net (link do livro; texto só por imagem, lido por zoom).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Recursos antigos do cepf.net/resources ficam no ar anos depois; a data do PDF tem de ser lida. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"leitura do PDF (página 1, 'Data de encerramento')\", \"ponto_a_mudar\": \"aceita PDF de chamada sem ler data de encerramento; PDF sem camada de texto (P5) passa sem prazo\", \"parametro_novo\": \"para cepf.net, usar só cepf.net/grants/open-calls-for-proposals (vetar /resources/calls-for-proposals e /grants/closed-calls-for-proposals); se o PDF não tiver texto, não promover sem prazo\"}",
+   "link_original": "https://www.cepf.net/resources/calls-for-proposals/chamada-para-cartas-de-intencao",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-5fe7568ead20e636",
+   "decisao": "descartar",
+   "motivo": "Não é oportunidade: o 'link oficial' é artigo de blog da Elysium Sociedade Cultural sobre os 32 anos da Lei Rouanet (texto de 2023), e o título do livro é notícia de masterclass já realizada para jovens no Rio de Janeiro (Elysium e NTS). Nenhum edital, chamada ou prazo.",
+   "como_encontrou": "Leitura direta do link oficial conhecido do livro; o link de divulgação (notícia de masterclass no RJ) não precisou ser aberto, pois o título já indica fato passado/institucional.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O espião juntou dois artigos diferentes do mesmo blog (link oficial ≠ link de divulgação) e nenhum é oportunidade. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8\", \"busca_que_funcionou\": \"leitura do próprio link\", \"ponto_a_mudar\": \"aceita artigo/notícia de blog institucional como oportunidade e troca o link de divulgação por outro post do mesmo site como 'oficial'\", \"parametro_novo\": \"veto no título: 'completa X anos', 'fortalecem', 'promovem masterclass'; exigir que o link oficial contenha 'edital'/'chamada'/'regulamento'/'inscrição' no texto e uma data de prazo futura\"}",
+   "link_original": "https://elysium.org.br/lei-rouanet-completa-32-anos-de-incentivo-a-cultura-no-brasil/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-ef683a8496f17fc9",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: notícia de 13/05/2022 (conteúdo patrocinado 'Bússola' da Exame) sobre o lançamento de um produto pago (Monitore) de uma startup de leis de incentivo, vendido a empresas investidoras. Não há edital, chamada nem recurso a disputar.",
+   "como_encontrou": "Leitura direta do link conhecido (notícia na Exame).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Notícia de produto/startup de 2022 entrou como oportunidade por conter 'projetos sociais' e 'leis de incentivo'. Nota: a seção da Exame também se chama 'Bússola', o que pode confundir com a Bússola do Eldorado. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"notícia corporativa antiga aceita; uf SC atribuída por menção à FAPESC\", \"parametro_novo\": \"veto de path 'exame.com/bussola/' e de títulos com 'lança ferramenta'/'startup'; descartar notícia com data de publicação > 6 meses sem prazo futuro explícito\"}",
+   "link_original": "https://exame.com/bussola/startup-esg-incentiv-me-lanca-ferramenta-de-governanca-e-transparencia/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-dc4dfe94c22f3173",
+   "decisao": "descartar",
+   "motivo": "Home do Instituto Galo (MG): só notícias de ações próprias; a página /editais/ do site está vazia (só o título e logos de parceiros). Sem chamada aberta.",
+   "como_encontrou": "Home lida no Chrome; /editais/ aberta e vista por screenshot (vazia).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Instituto de clube de futebol executa projetos próprios; página de editais vazia. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura da home + /editais/\", \"ponto_a_mudar\": \"home de instituto aceita sem edital\", \"parametro_novo\": \"vetar home ('/') de institutos; se houver '/editais/', exigir item com data do ano corrente antes de criar livro\"}",
+   "link_original": "https://www.institutogalo.com.br/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-6a9708c57832b2d4",
+   "decisao": "descartar",
+   "motivo": "Página institucional 'Áreas de Atuação' do Instituto Max Fabiani: descreve frentes de investimento e projetos já apoiados; não há edital aberto para OSCs. O único edital citado (PBMax 2027) é bolsa para estudantes de baixa renda (pessoa física) em pré-inscrição.",
+   "como_encontrou": "Leitura direta do link conhecido e busca na página por links de edital (só PBMax, para estudantes).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Financiador que seleciona OSCs por edital vale monitorar, mas a página de áreas não é oportunidade; o edital próprio (quando abrir) é que conta. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"página institucional de financiador entrou como oportunidade\", \"parametro_novo\": \"vetar caminho /areas-de-atuacao/; tratar institutomaxfabiani.org.br como fonte a monitorar só em páginas com 'edital' no caminho\"}",
+   "link_original": "https://www.institutomaxfabiani.org.br/areas-de-atuacao/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-0a46baf81be3ed5a",
+   "decisao": "descartar",
+   "motivo": "Página inicial institucional do Instituto Malwee (Grupo Malwee, SC): descreve causas e histórico de doações do grupo; não há edital, chamada, inscrição nem canal de pedido de apoio (menu só O Instituto, Nossa história, O que fazemos, Transparência, Ateliê, Contato, Notícias, Contribua).",
+   "como_encontrou": "Leitura direta da página do livro e busca na página por links de edital/chamada/inscrição (nenhum).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Home de instituto empresarial sem programa de editais não é oportunidade; quando muito, é fonte a monitorar. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura da home e procura de links de edital\", \"ponto_a_mudar\": \"home page de instituto (URL raiz) vira livro\", \"parametro_novo\": \"vetar URL que seja só a raiz do domínio (path vazio ou '/'); mandar para lista de fontes a monitorar, não para a Biblioteca\"}",
+   "link_original": "https://institutomalwee.org.br/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-f34225582cb91139",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: PDF de trabalho inscrito pela Cummins Brasil no Prêmio AEA 2024 (Associação Brasileira de Engenharia Automotiva), relato das ações sociais da própria empresa. Não é edital nem chamada.",
+   "como_encontrou": "Leitura direta do PDF no navegador (texto não extraível; página 1 lida por captura de tela).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Trabalho/case corporativo inscrito em prêmio setorial (pasta /premio/downloads/<ano>/trabalhos/) entrou como oportunidade. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"PDF de case/trabalho apresentado aceito como oportunidade\", \"parametro_novo\": \"veto de URL contendo '/trabalhos/' e de domínio aea.org.br; veto de títulos 'AÇÕES SOCIAIS QUE TRANSFORMAM' (relato de ESG)\"}",
+   "link_original": "https://www.aea.org.br/premio/downloads/2024/trabalhos/TB00064.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-de8b0ceb23a19520",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: vaga de emprego (programa Jovem Aprendiz) para pessoas de 14 a 24 anos, divulgada por agregador de vagas; não há recurso, prêmio ou chamamento para OSC.",
+   "como_encontrou": "Leitura direta do link conhecido (agregador de vagas jovemaprendiz.org); a natureza de vaga de emprego já basta para descartar, sem necessidade de buscar o oficial.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Agregador de vagas de emprego (jovem aprendiz) entrou pela palavra 'inscrições'. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"vagas de emprego/jovem aprendiz aceitas como oportunidade\", \"parametro_novo\": \"veto de domínio jovemaprendiz.org; veto de termos 'jovem aprendiz', 'vagas de emprego', 'currículo'\"}",
+   "link_original": "https://jovemaprendiz.org/jovem-aprendiz-casa-da-moeda-2026-vagas-inscricoes",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-fca99b27b1bd64ac",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: o 'link oficial' é um artigo de opinião de 2024 (redireciona para Globo Rural) sobre a lei antidesmatamento europeia, e a divulgação é a página de cliente/patrocinador do Instituto Arapyaú no site do Festival ABCR, só com um link de notícia. Não há edital, chamada nem inscrição.",
+   "como_encontrou": "Abri o link de divulgação (festivalabcr.org.br/iml_clients/instituto-arapyau/) e o link 'oficial' conhecido (arapyau.org.br/2024/...), que redireciona para artigo de opinião da Globo Rural.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Páginas 'iml_clients' do Festival ABCR são vitrines de patrocinadores, não editais; o espião casou 'oportunidade' no título de um artigo de opinião. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5+R8\", \"busca_que_funcionou\": \"leitura direta das duas páginas\", \"ponto_a_mudar\": \"aceitar como oportunidade página de cliente/patrocinador de evento e artigo de opinião cujo título contém 'oportunidade'\", \"parametro_novo\": \"vetar URLs com '/iml_clients/' e '/opiniao/'; vetar link_oficial com caminho /AAAA/ de ano < ano corrente sem termo edital|chamada|inscrição no corpo\"}",
+   "link_original": "https://arapyau.org.br/2024/por-que-a-lei-antidesmatamento-europeia-pode-ser-uma-oportunidade-para-o-brasil/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-af8ad4ca9e1f7df8",
+   "decisao": "descartar",
+   "motivo": "Página oficial da Mozilla Foundation que apresenta a turma já selecionada de Mozilla Fellows 2026-2027 (resultado); não há inscrição aberta e a bolsa é para pessoas físicas (fellows individuais), não para associações.",
+   "como_encontrou": "Leitura direta do link conhecido (site oficial da Mozilla Foundation).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Páginas 'AAAA-<programa>-fellows' listam os selecionados; o ciclo seguinte ainda não abriu e o público é pessoa física. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1 + R3\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"aceitou página de anúncio de selecionados (fellows) como oportunidade\", \"parametro_novo\": \"veto de termos 'fellows' / 'Conheça os Fellows' / 'nossa turma de' sem 'inscrições abertas'; veto de público 'bolsistas'/'fellowship' (pessoa física)\"}",
+   "link_original": "https://www.mozillafoundation.org/pt-BR/what-we-do/grantmaking/fellowship/2026-mozilla-fellows/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-341059e2134096e5",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: nota de imprensa do IQA de 14/12/2023 relatando ações sociais voluntárias já feitas (cestas, cobertores) e ONGs já apoiadas; não há chamada. O link 'oficial' registrado (radiocomercial.pt, sobre a AIMA em Portugal) nem é do mesmo assunto.",
+   "como_encontrou": "Leitura direta do link de divulgação (o link oficial conhecido aponta para notícia portuguesa sem relação).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Notícia institucional de ESG de 2023 sem chamada; o motor gravou link oficial trocado (de outro livro/assunto). | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5 + R8 (nota institucional de ESG; link oficial de outro assunto e de Portugal)\", \"busca_que_funcionou\": \"leitura do link de divulgação\", \"ponto_a_mudar\": \"coerência entre link oficial e título; veto de notas de ESG\", \"parametro_novo\": \"rejeitar livro quando o domínio do link_oficial não compartilha nenhuma palavra do título (ex.: radiocomercial.pt × 'IQA'); vetar caminho '/imprensa/' com termos 'estratégia ESG', 'realiza ações sociais'; vetar TLD .pt\"}",
+   "link_original": "https://www.iqa.org.br/imprensa/iqa-realiza-acoes-sociais-como-parte-de-sua-estrategia-esg/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-b17cf627daa6e120",
+   "decisao": "descartar",
+   "motivo": "Notícia de portal do setor automotivo (Oficina Brasil) sobre ações sociais do IQA com expectativa 'até o final de 2023'; fato passado, sem chamada ou edital.",
+   "como_encontrou": "Leitura direta do link conhecido.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Notícia de ESG corporativo descrevendo doações próprias a OSCs escolhidas não é chamada aberta. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8 + R4\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"aceitou notícia de portal setorial (/noticia/) de 2023 sem edital\", \"parametro_novo\": \"veto de domínio oficinabrasil.com.br e de caminho '/noticia/' sem 'inscrições'; veto quando o único ano no texto é anterior ao corrente\"}",
+   "link_original": "https://oficinabrasil.com.br/noticia/institucional/instituto-da-qualidade-automotiva-acoes-sociais-sustentabilidade",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-34541c3115204d98",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: PDF de 24 páginas 'Defeso Eleitoral 2026' da Secretaria de Comunicação Social (cartilha de orientação sobre condutas vedadas no período eleitoral), hospedado em brasilpopular.com. Não traz recurso, prêmio nem chamada.",
+   "como_encontrou": "Leitura direta do link conhecido (PDF de imagem, conferido por screenshot).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Cartilha de orientação governamental não é oportunidade; PDF sem texto (P5) não deveria entrar como livro. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5 (cartilha/material informativo como oportunidade)\", \"busca_que_funcionou\": \"leitura da capa do PDF\", \"ponto_a_mudar\": \"veto de termos e de PDF sem texto\", \"parametro_novo\": \"termos de veto no título/URL: 'defeso eleitoral', 'cartilha', 'condutas vedadas'; descartar PDF cujo texto extraído seja vazio e cujo nome não contenha 'edital|chamamento|chamada|regulamento'\"}",
+   "link_original": "https://brasilpopular.com/wp-content/uploads/2026/05/Cartilha-Defeso-Eleitoral-SECOM.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-eb139a1d521cb945",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: é estatuto (proposta de alteração) da Fundação Albino Souza Cruz – FASC, entidade fechada de previdência complementar.",
+   "como_encontrou": "PDF do link conhecido aberto no Chrome (lido por imagem da pág. 1).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Estatuto de entidade não é oportunidade. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura do título\", \"ponto_a_mudar\": \"documento institucional entrou como oportunidade\", \"parametro_novo\": \"termos de veto no título/URL: 'Estatuto', 'previdência complementar'; domínio cdn.prod.website-files.com só com termo 'edital' no nome do arquivo\"}",
+   "link_original": "https://cdn.prod.website-files.com/682f5f5c76d66c02c79c8aa0/6aac163f92b8fc9fbac709c2_Estatuto%202026%20-%20proposta%20altera%C3%A7%C3%B5es.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-7e6a424f44a63c18",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: é o resultado final dos projetos aprovados do Edital de Chamamento Público nº 001/CMDCA/2026 (ato de execução), assinado pela Comissão em 2026.",
+   "como_encontrou": "PDF do link conhecido aberto no Chrome (lido por imagem).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "'Resultado final' no título já basta para descartar. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1\", \"busca_que_funcionou\": \"leitura do título\", \"ponto_a_mudar\": \"resultado de edital entrou como oportunidade\", \"parametro_novo\": \"termos de veto no título/URL: 'RESULTADO FINAL', 'Resultado-Final', 'projetos aprovados', 'projetos classificados'\"}",
+   "link_original": "https://www.cmdca.org.br/uploads/arquivo/Publicacao-Edital-2026-Resultado-Final.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-6bcdbc918f06b48b",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: página do Banestes (Banco do Estado do Espírito Santo) com editais do Concurso Público Banestes nº 001/2026 para contratação de empregados; seleção de pessoal, não recurso para OSC.",
+   "como_encontrou": "Leitura direta da URL no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "'Publicações legais > Concurso Público' de banco estadual é concurso de emprego. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"palavra 'Edital' de concurso público capturada como oportunidade\", \"parametro_novo\": \"vetar título/URL com 'concurso' + ('público'|'2026'|'cargo') e caminho '/publicacoes_legais/'; aceitar 'concurso' só com 'cultural|de projetos|prêmio'\"}",
+   "link_original": "https://www.banestes.com.br/publicacoes_legais/concurso2026.htm",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-46949c5f715b5331",
+   "decisao": "valido",
+   "motivo": "Prêmio Women for Worth Brasil (1ª edição), da L'Oréal Paris com o Instituto Rede Mulher Empreendedora: nacional, para lideranças de ONGs/organizações sem fins lucrativos que atuem para empoderar mulheres (categorias Arte e Cultura, Esporte, Tecnologia e Homens Aliados); quatro homenageados, doação beneficente de R$ 120.000,00 cada; formulário disponível desde 01/12/2026 e inscrições até 18 de janeiro (o FAQ oficial grafa '2026', erro evidente: a página foi publicada em 09/11/2026 e o formulário abriu em 01/12/2026; divulgações citam 18/01/2027 e cerimônia em 08/03/2027). Serve à associação somente se ela tiver iniciativa voltada a mulheres numa das quatro categorias. Regulamento completo é .docx (download), não lido. (prazo oficial: 2027-01-18)",
+   "como_encontrou": "Link da Marie Claire não abriu no Chrome (permissão do domínio sem resposta) -> DuckDuckGo \"L'Oréal Paris prêmio R$ 120 mil iniciativas mulheres 2026 inscrições\" -> página oficial loreal-paris.com.br/women-for-worth (FAQ expandido e lido) -> DuckDuckGo 'regulamento Women for Worth Brasil' achou o regulamento oficial em .docx (não aberto: exigiria download)",
+   "itens": [
+    {
+     "item": "Objeto",
+     "valor": "Prêmio que reconhece quatro lideranças do terceiro setor com doação beneficente",
+     "trecho": "Pela primeira vez no Brasil, o prêmio nomeará quatro pessoas, que receberão uma doação beneficente no valor de R$120.000,00, orientação da rede de L'Oréal Paris e uma plataforma nacional e global para compartilhar sua história",
+     "pagina": null,
+     "url": "https://www.loreal-paris.com.br/women-for-worth"
+    },
+    {
+     "item": "Prazo de inscrição",
+     "valor": "01/12/2026 a 18/01/2027",
+     "trecho": "O formulário oficial está disponível em 01/12. ... As inscrições para a 1ª Edição do Prêmio Women For Worth Brasil até 18 de janeiro de 2026.",
+     "pagina": null,
+     "url": "https://www.loreal-paris.com.br/women-for-worth"
+    },
+    {
+     "item": "Valor",
+     "valor": "R$ 120.000,00 por homenageado (4 homenageados)",
+     "trecho": "o prêmio nomeará quatro pessoas, que receberão uma doação beneficente no valor de R$120.000,00",
+     "pagina": null,
+     "url": "https://www.loreal-paris.com.br/women-for-worth"
+    },
+    {
+     "item": "Órgão / financiador",
+     "valor": "L'Oréal Paris Brasil, com o Instituto Rede Mulher Empreendedora",
+     "trecho": "Para dar vida ao prêmio no Brasil, L’Oréal Paris une forças com a Rede Mulher Empreendedora, escolhido por sua legitimidade, credibilidade, expertise e rede local profundamente enraizada.",
+     "pagina": null,
+     "url": "https://www.loreal-paris.com.br/women-for-worth"
+    },
+    {
+     "item": "Território",
+     "valor": "Brasil (nacional)",
+     "trecho": "L’OREAL PARIS LANÇA O PRÊMIO WOMEN FOR WORTH NO BRASIL ... Pela primeira vez no Brasil",
+     "pagina": null,
+     "url": "https://www.loreal-paris.com.br/women-for-worth"
+    },
+    {
+     "item": "Esfera",
+     "valor": "Privada / investimento social corporativo",
+     "trecho": "L’Oréal Paris une forças com a Rede Mulher Empreendedora",
+     "pagina": null,
+     "url": "https://www.loreal-paris.com.br/women-for-worth"
+    },
+    {
+     "item": "Requisitos",
+     "valor": "Liderança de ONG/organização ou iniciativa sem fins lucrativos que atue para empoderar mulheres; inscrição pela própria liderança",
+     "trecho": "Lideranças de ONGs, organizações sem fins lucrativos ou iniciativas sem fins lucrativos que atuem para empoderar mulheres. Os requisitos detalhados de elegibilidade estão no regulamento oficial.",
+     "pagina": null,
+     "url": "https://www.loreal-paris.com.br/women-for-worth"
+    },
+    {
+     "item": "Modalidade",
+     "valor": "Prêmio (doação beneficente + mentoria)",
+     "trecho": "receberão uma doação beneficente no valor de R$120.000,00, orientação da rede de L'Oréal Paris",
+     "pagina": null,
+     "url": "https://www.loreal-paris.com.br/women-for-worth"
+    },
+    {
+     "item": "Área de atuação",
+     "valor": "Mulheres & Arte e Cultura; Mulheres & Esporte; Mulheres & Tecnologia; Homens Aliados",
+     "trecho": "As quatro categorias são Mulheres & Arte e Cultura, Mulheres & Esporte, Mulheres & Tecnologia e Homens Aliados.",
+     "pagina": null,
+     "url": "https://www.loreal-paris.com.br/women-for-worth"
+    }
+   ],
+   "dispensas": [
+    {
+     "item": "Resultado",
+     "justificativa": "FAQ oficial 'Quando serão anunciados os homenageados?' não foi expandido/lido; o cronograma completo está no regulamento oficial (.docx em loreal-paris.com.br/-/media/.../regulamento-women-for-worth_brasil_1.docx), que exige download. Divulgação (marcaspelomundo) cita 08/03/2027 — não confirmado no oficial."
+    },
+    {
+     "item": "Prazo de recurso",
+     "justificativa": "Página oficial não trata de recurso; regras de avaliação remetidas ao regulamento .docx ('As regras oficiais de elegibilidade, inscrição, avaliação e concessão do apoio serão disponibilizadas...'), não lido por exigir download."
+    },
+    {
+     "item": "Anexos",
+     "justificativa": "Único anexo oficial é o Regulamento (.docx, loreal-paris.com.br/-/media/project/loreal/brand-sites/oap/americas/br/landings/2026/women-for-worth/regulamento-women-for-worth_brasil_1.docx), não aberto porque exige download; a página não lista outros anexos."
+    }
+   ],
+   "aprendizado": "Oportunidade real chegou por notícia de revista; o oficial é a landing da marca. O FAQ oficial tem ano errado (2026); usar o ano do ciclo (publicação 11/2026, abertura 01/12/2026) => 18/01/2027. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8 (acerto de oportunidade, mas link oficial era notícia; estrela 'sem' e prazo null)\", \"busca_que_funcionou\": \"nome do prêmio + marca + 'inscrições' -> domínio da marca (loreal-paris.com.br)\", \"ponto_a_mudar\": \"Espião guardou a notícia da Marie Claire como oficial e não resolveu a página do financiador nem o prazo; o livro foi marcado para expurgo apesar de ser oportunidade\", \"parametro_novo\": \"Quando o link for de revista/portal (globo.com, abril.com.br), buscar '<nome do prêmio> <marca>' e preferir o domínio da marca; extrair prazo de 'até DD de mês de AAAA' cruzando com a data de abertura do formulário; não marcar para expurgo item com 'inscrições serão abertas em <mês futuro>' — reagendar verificação para o mês de abertura\"}",
+   "link_original": "https://revistamarieclaire.globo.com/carreira/noticia/2026/11/loreal-paris-vai-premiar-com-r-120-mil-iniciativas-que-transformam-a-vida-de-mulheres.ghtml",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-679bf43c8c5662b5",
+   "decisao": "descartar",
+   "motivo": "Vaga de emprego (Professor(a) de Ensino Médio, cadastro reserva) do SESI Goiás na Gupy; não é oportunidade de financiamento para OSC.",
+   "como_encontrou": "Leitura direta do link conhecido (página de vaga na Gupy do SESI-GO).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Portais de vagas (gupy.io) só trazem emprego. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"página de vaga de emprego entrou como oportunidade\", \"parametro_novo\": \"vetar domínios *.gupy.io, vagas.*, *.kenoby.com, *.solides.jobs e títulos com 'Página da Vaga'/'cadastro reserva'\"}",
+   "link_original": "https://sesigo.gupy.io/jobs/12816617?jobBoardSource=gupy_public_page",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-b66b02d9e17b6ec4",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: o título é notícia de fato passado (relato de projeto 'Mulheres em Ação' já executado em Aparecida de Goiânia, no portal da Fenae); o link hoje devolve página 404 ('a página que você procura não está disponível'). Não há chamada.",
+   "como_encontrou": "Link conhecido aberto no Chrome (404)",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Notícias de impacto de projetos apoiados ('transforma vidas') são relato, não oportunidade; a oportunidade da Fenae seria o edital de responsabilidade social, não a matéria. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1+R8\", \"busca_que_funcionou\": \"leitura do título\", \"ponto_a_mudar\": \"Notícias de resultado/impacto ('transforma vidas', 'beneficia') aceitas\", \"parametro_novo\": \"Veto de título: 'transforma vidas', 'beneficia', 'celebra', 'completa N anos'; exigir no texto 'inscrições'/'edital'/'chamada' com data de prazo\"}",
+   "link_original": "https://www.fenae.org.br/portal/fenae-portal/mulheres-em-acao-transforma-vidas-em-aparecida-de-goiania-com-qualificacao-e-inclusao-social.htm",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-fc9fae68047083e9",
+   "decisao": "encerrada",
+   "motivo": "O link é um agregador estrangeiro (Charity Journal) com texto genérico sobre o GEF Small Grants Programme, que manda procurar o parceiro nacional. No Brasil o SGP é executado pelo ISPN com o PNUD, por meio do Fundo Ecos. A página oficial de editais do Fundo Ecos hoje só lista uma chamada induzida (protegida por senha) com 'Inscrições encerradas'. A chamada aberta da 8ª fase do SGP em 2026 (47º edital, nº 1/2026) encerrou em 27/04/2026 e, assim como o edital 4º/2026, valia só para paisagens prioritárias no PI, MA, MS e oeste da BA, sem Goiás. (prazo oficial: 2026-04-27)",
+   "como_encontrou": "Agregador lido (genérico, sem link oficial útil). DuckDuckGo 'PPP-ECOS ISPN chamada 2026 GEF Small Grants Brasil' -> fundoecos.org.br/editais (lido) e notícia oficial do ISPN sobre o 47º edital (lida).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "'SGP 2026 – Apply Now' de agregador é genérico; no Brasil o caminho oficial é o Fundo Ecos/ISPN, cujas chamadas de 2026 são por paisagem prioritária (sem Goiás) e já encerraram. Vale vigiar fundoecos.org.br/editais para fases futuras no Cerrado. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8\", \"busca_que_funcionou\": \"PPP-ECOS ISPN chamada 2026 GEF Small Grants Brasil -> fundoecos.org.br/editais\", \"ponto_a_mudar\": \"agregador internacional genérico aceito como oficial\", \"parametro_novo\": \"veto de domínio charityjournal.org (e agregadores 'Apply Now' estrangeiros); mapear 'Small Grants Programme'/'SGP' para a fonte fundoecos.org.br/editais e vetar 'Inscrições encerradas'\"}",
+   "link_original": "https://charityjournal.org/the-small-grants-program-sgp-2026-apply-now/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-bea24d085ec0e71c",
+   "decisao": "descartar",
+   "motivo": "Comunicado à imprensa da Volkswagen sobre patrocínio (Lei Rouanet) já concedido ao musical Wicked no Rio de Janeiro; não há edital, chamada nem inscrição.",
+   "como_encontrou": "Leitura direta (página sem texto extraível; lida por captura de tela).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Newsroom corporativa anunciando patrocínio já fechado não é oportunidade; o termo 'Apoio à cultura' no título enganou o espião. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"aceita press release de patrocínio concedido ('anuncia patrocínio') como oportunidade\", \"parametro_novo\": \"vetar títulos com 'anuncia patrocínio'/'patrocina'/'recebe incentivos' e caminhos '/news/' ou '/newsroom' sem as palavras 'inscrições','edital' ou 'chamada'\"}",
+   "link_original": "https://newsroom-br.itd.vw.com.br/news/2715",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-17827fc84e3bb5bc",
+   "decisao": "descartar",
+   "motivo": "Link do livro é ficha genérica de agregador indiano (ngoportal.org) sobre a ONG espanhola Manos Unidas, sem prazo nem chamada. No site oficial (manosunidas.org) não há edital, chamada ou canal público de inscrição: a página 'Qué hacemos' descreve a linha de cooperação com sócios locais no Sul, e a antiga página de perguntas frequentes não existe mais. É perfil institucional de financiador, não oportunidade com inscrição.",
+   "como_encontrou": "Leitura do agregador (link do livro) → Bing 'site:manosunidas.org presentar proyectos solicitud organizaciones locales' (barrado por desafio anti-robô, não resolvido) → leitura direta de manosunidas.org (home, menu 'Proyectos' e 'Qué hacemos') → manosunidas.org/preguntas-frecuentes (404).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Fichas de 'funding agencies' de diretórios (ngoportal.org) são perfis estáticos, sem chamada; servem no máximo para a lista de financiadores a monitorar. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura do site oficial manosunidas.org/que-hacemos\", \"ponto_a_mudar\": \"perfil de financiador em diretório estrangeiro vira livro (também R8: link 'oficial' = agregador)\", \"parametro_novo\": \"vetar domínio ngoportal.org e URLs com 'funding-agencies-'; exigir no texto prazo/data de encerramento ou 'call for proposals'/'convocatoria' aberta\"}",
+   "link_original": "https://www2.ngoportal.org/funding-agencies-201-Grants+-+Manos+Unidas.html",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-df24eb5668a7c748",
+   "decisao": "arquivar",
+   "motivo": "O link é perfil de agregador estrangeiro (hellodarwin). No site oficial da Oak Foundation não há chamada aberta: só carta de consulta (letter of enquiry) que precisa casar com a estratégia de um programa, poucas aprovadas por ano, piso usual de USD 25 mil, e o Programa Brasil está em encerramento (fundo de transição). Financiador real do terceiro setor, mas fora do alcance/perfil de uma associação comunitária de Goiânia hoje.",
+   "como_encontrou": "Link conhecido é agregador; oakfnd.org/grant-making/apply-for-a-grant/ deu 404; DuckDuckGo 'site:oakfnd.org unsolicited proposals how to apply' levou a oakfnd.org/submit-enquiry/ (lida); DuckDuckGo 'site:oakfnd.org Brazil programme' mostrou o Relatório Anual 2024 com o encerramento do Programa Brasil.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Perfil de fundação estrangeira em agregador (hellodarwin) não é edital; o oficial diz que não há chamada aberta. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8\", \"busca_que_funcionou\": \"site:oakfnd.org unsolicited proposals how to apply\", \"ponto_a_mudar\": \"página de agregador de 'business aid' tratada como link oficial\", \"parametro_novo\": \"veto de domínio hellodarwin.com; veto de texto 'we do not have open calls' / 'do not accept unsolicited'\"}",
+   "link_original": "https://hellodarwin.com/business-aid/organizations/oak-foundation",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-25e8c67d54b859c7",
+   "decisao": "descartar",
+   "motivo": "Resultado do Edital 01/2026 do Fundo de Cidadania Ativa (Casa Hacker/FEAC, Campinas-SP): ato de resultado, seleção já concluída; território restrito aos hubs de Campinas.",
+   "como_encontrou": "Leitura direta do link conhecido (publicação da Casa Hacker).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Página de resultado; o fundo é bom modelo, mas é local de Campinas e já encerrou. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1+R3\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"página de resultado de edital entrou como oportunidade\", \"parametro_novo\": \"vetar títulos/URLs iniciados por 'Resultado'/'resultado-' e textos com 'tornam público o resultado'/'foram selecionadas'\"}",
+   "link_original": "https://casahacker.org/publicacoes/resultado-edital-01-2026-fundo-cidadania-ativa/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-965607170c164fe5",
+   "decisao": "arquivar",
+   "motivo": "Recebimento contínuo de pedidos de patrocínio via leis de incentivo pelo Instituto Unimed/RS, mas só para projetos realizados no Rio Grande do Sul. (prazo oficial: contínuo)",
+   "como_encontrou": "Leitura direta do link oficial.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Institutos de cooperativas médicas (Unimed) atuam por estado; o equivalente para Goiânia seria a Unimed Goiânia/Unimed Goiás. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"Formulário de patrocínio restrito ao RS aceito sem filtro territorial\", \"parametro_novo\": \"Veto de território por texto: 'apenas projetos que ocorram no Rio Grande do Sul' / regex 'apenas projetos (que ocorram|realizados) (no|em) <UF diferente de Goiás>'; domínio institutounimedrs.org.br → arquivo regional\"}",
+   "link_original": "https://institutounimedrs.org.br/solicitacao-de-patrocinio-a-projetos/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-8476101fb5dd4832",
+   "decisao": "arquivar",
+   "motivo": "O livro é um anexo (A.1, guia de preenchimento) do Edital Amabio 002/2026 do Banco da Amazônia (R$ 300 mil não reembolsáveis, inscrições 10/11 a 18/12/2026, aberto). Oportunidade real que aceita associações, mas exige matriz em um dos nove estados da Amazônia Legal; Goiás não está na lista. (prazo oficial: 2026-12-18)",
+   "como_encontrou": "Do domínio do PDF (cdn.bancoamazonia.com.br) e do nome do anexo, aberta a página oficial do Programa Amabio, que lista o Anexo A.1 entre os documentos do Edital Amabio 002/2026 e traz elegibilidade e cronograma.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O espião capturou um anexo (guia de formulário) em vez do edital; o anexo não traz território nem prazo, e o portão não subiu ao edital-mãe. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5 (anexo/guia de formulário como livro) + R3 (só Amazônia Legal)\", \"busca_que_funcionou\": \"página do programa no domínio do banco (bancoamazonia.com.br/programa-amabio)\", \"ponto_a_mudar\": \"PDF de anexo deve ser resolvido para o edital-mãe antes do portão; veto de território Amazônia Legal\", \"parametro_novo\": \"veto de título: '^Anexo [A-Z0-9.]+ ?-', 'Guia para preenchimento', 'Minuta', 'Espelho do formulário' (subir ao edital); veto de território: 'Amazônia Legal' + lista de estados sem Goiás; domínio bancoamazonia.com.br => abrangência Amazônia Legal\"}",
+   "link_original": "https://cdn.bancoamazonia.com.br/bancoamazonia/Anexo_A_1_Guia_para_preenchimento_do_formulario_de_inscricao_VF_diagramado_bd0fdeb804.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-578ad5f0510d94a3",
+   "decisao": "descartar",
+   "motivo": "Não é oportunidade: o link é o perfil de financiador do ICOM no agregador Kindora (página de cadastro com 'Sign up'), sem edital, prazo ou chamada. O site oficial do ICOM (icomfloripa.org.br) é institucional (gestão de fundos). E o ICOM atua só na Grande Florianópolis/SC: mesmo uma chamada dele ficaria fora do território de GO.",
+   "como_encontrou": "Leitura do link do livro (Kindora) e da home oficial https://icomfloripa.org.br/ ('Estruturamos e gerimos fundos comunitários, emergenciais, empresariais e familiares'); nenhuma chamada aberta na home.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Perfis de financiadores em diretórios (Kindora, Candid etc.) não são oportunidades; servem só como pista de fonte. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura do próprio link + home do financiador\", \"ponto_a_mudar\": \"aceita página de perfil de financiador em diretório como oportunidade e como link oficial (R8); território SC\", \"parametro_novo\": \"vetar domínio kindora.co (e caminhos '/funders/'); veto de território: 'Grande Florianópolis' sem menção a GO\"}",
+   "link_original": "https://www.kindora.co/en/funders/icom-instituto-comunitario-grande-florianopolis",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-ee4a0ff1f5ef289b",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: o 'link oficial' é a página inicial da Fundação CEFETBAHIA, banca organizadora de concursos públicos e processos seletivos (vagas para pessoas físicas), sem relação com o título; a divulgação é a home do Instituto Via de Acesso (instituição de jovens aprendizes), que só mostra um projeto próprio. Nenhum dos dois traz edital ou chamada para OSC.",
+   "como_encontrou": "Leitura direta dos dois links do livro (oficial conhecido e divulgação).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Livro casou título de uma instituição com link de outra (banca de concurso); ambos são home institucional. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"home institucional aceita e link oficial de domínio diferente do título\", \"parametro_novo\": \"veto de URL raiz sem path; exigir que o domínio do link oficial pertença à organização do título; veto de termos 'Concurso Público', 'Processo Seletivo' (seleção de pessoal)\"}",
+   "link_original": "http://www.fundacaocefetbahia.org.br/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-e3c8431d8b2214a0",
+   "decisao": "arquivar",
+   "motivo": "Notícia oficial do Instituto Selo Social sobre o ciclo 2026 do Programa Selo Social em Salto-SP: certificação/formação de projetos de impacto restrita a organizações do município de Salto, com ciclo iniciado em março de 2026. Fora do território de uma associação de Goiânia (e é certificação, não recurso).",
+   "como_encontrou": "Leitura direta do link conhecido (site oficial do Instituto Selo Social).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Programa municipal de certificação (Salto-SP) entrou sem filtro de território; o próprio site lista os municípios atendidos por ciclo. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"chamada restrita a outro município aceita; título vem com lixo de HTML ('<!-- -->')\", \"parametro_novo\": \"exigir menção a Goiânia/Goiás/nacional quando o texto disser 'do município'; para selosocial.org só aceitar se o ciclo citar Goiânia; limpar '<!-- -->' do título\"}",
+   "link_original": "https://selosocial.org/es/noticias/33",
+   "edicoes_anteriores": []
+  }
+ ]
+}

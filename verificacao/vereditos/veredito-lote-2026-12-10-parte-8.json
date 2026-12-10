@@ -1,0 +1,639 @@
+{
+ "lote": "lote-2026-12-10-parte-8",
+ "lote_gerado_em": "2026-12-10T17:24:25+00:00",
+ "vereditos": [
+  {
+   "livro_id": "L-4e3fd2fd46c75f77",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: notícia de resultado (23/08/2025) com os projetos selecionados no Edital de Fortalecimento da Educação Integral (Fundação Lemann, Itaú Social, Porticus). Ato de execução/resultado de edição passada.",
+   "como_encontrou": "Leitura direta da URL no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "'Conheça os projetos selecionados' = resultado. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"título de resultado com a palavra 'Edital' passou\", \"parametro_novo\": \"vetar título com 'selecionados|selecionadas|finalistas|vencedores|aprovados|resultado' mesmo contendo 'edital'\"}",
+   "link_original": "https://fundacaolemann.org.br/noticias/conheca-os-projetos-selecionados-para-o-edital-de-fortalecimento-da-educacao-integral-nos-anos-finais-do-ensino-fundamental/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-2d63a0d63cb3312c",
+   "decisao": "descartar",
+   "motivo": "Página de diretório de ONGs (ongsbrasil.com.br) para dar nota à Fundação Nestlé Brasil; sem nenhuma chamada, edital ou prazo.",
+   "como_encontrou": "Chrome: leitura da página do livro.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Diretório de ONGs com 'Avaliação da Organização' no título é ruído; o título veio com caracteres corrompidos (encoding), outro sinal de página de baixa qualidade. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"Diretório de avaliação de ONGs aceito\", \"parametro_novo\": \"Vetar domínio ongsbrasil.com.br e títulos 'Avaliação da Organização'; descartar títulos com '\\\\ufffd' (encoding quebrado) antes de qualquer análise\"}",
+   "link_original": "https://www.ongsbrasil.com.br/default.asp?Pag=42&CodigoInstituicao=3661",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-ee29c8911a8abfcf",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: o Edital de Chamamento 4ª CCR nº 4/2026 (PGR-00303886/2026, assinado em 30/07/2026) é seleção interna de procuradores — 'o preenchimento, por membros do Ministério Público Federal, das vagas abertas para 16 (dezesseis) Ofícios Administrativos que atuarão no apoio à tutela ambiental e do patrimônio cultural' (item 1.1). Não há recurso, destinação de verbas nem participação de OSC.",
+   "como_encontrou": "Link do motor já é o PDF oficial no mpf.mp.br (Plone @@display-file); lido no Chrome por imagem, p. 1–2.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Na página de editais da 4ª CCR do MPF convivem editais de destinação de recursos a projetos e chamamentos internos de membros para Ofícios; 'Edital de Chamamento' sozinho não indica oportunidade para OSC. | Motor: {\"motor\": \"mpu-destinacao\", \"perdeu_ou_ruido\": \"R5 ato administrativo interno (seleção de membros do MPF para Ofícios) tratado como oportunidade\", \"busca_que_funcionou\": \"abrir o PDF @@display-file e ler o item 1.1 (Objeto)\", \"ponto_a_mudar\": \"eldorado/motores/canal/config/mpu-destinacao.toml e eldorado/base/missao/regras_portao.py\", \"parametro_novo\": \"vetar quando o texto contém 'por membros do Ministério Público|Ofícios? Administrativos?|composição dos .* Ofícios|designação de membros' e não contém 'projeto|entidade|organização da sociedade civil|destinação de recursos'\"}",
+   "link_original": "https://www.mpf.mp.br/atuacao/meio-ambiente-e-patrimonio-historico/publicacoes/editais/edital-pgr-00303886_04_2026.pdf/@@display-file/file",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-af8ec9de80d14fab",
+   "decisao": "descartar",
+   "motivo": "Notícia institucional do Instituto Projeto Neymar Jr. sobre a entrada de um novo parceiro empresarial (Grupo VOW); não há chamada, edital nem inscrição.",
+   "como_encontrou": "Leitura direta do link conhecido.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Post de blog de OSC sobre parceria recebida é a OSC captando, não oferecendo recurso. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"aceitou notícia de parceria recebida por outra OSC\", \"parametro_novo\": \"veto de título com 'é o novo parceiro' / 'novo parceiro do' / 'recebe apoio' / 'recebe incentivos' quando não há 'edital|inscrições'\"}",
+   "link_original": "https://institutoneymarjr.org.br/grupo-vow-e-o-novo-parceiro-do-instituto-projeto-neymar-jr/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-1f0de7281b6cf0c0",
+   "decisao": "encerrada",
+   "motivo": "Concurso Talents Contemporains 16e édition (Fondation François Schneider, Wattwiller, França): inscrições de 23/09/2026 a 22/11/2026 (23h59, hora francesa), já encerradas em 10/12/2026. Além disso o concurso é só para pessoa física maior de idade (artista plástico), não para OSC. (prazo oficial: 2026-11-22)",
+   "como_encontrou": "Link oficial do livro (regulamento PDF da fundação) lido pelo docs.google.com/viewer com captura de tela da página 2; página do concurso fondationfrancoisschneider.org/concours-talents-contemporains/ confirma inscrição individual ou coletiva de artistas.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Concurso internacional de artes plásticas de fundação francesa, só para pessoa física (artista), com prazo vencido; não é oportunidade de OSC em Goiânia. | Motor: {\"motor\": \"site-radar-editais-culturais\", \"perdeu_ou_ruido\": \"R4 + R3 (prazo vencido; público só pessoa física/artista; estrangeiro)\", \"padrao\": \"Capta concursos de fundações estrangeiras (França) para artistas individuais e não confere a janela de inscrição do regulamento.\", \"parametro_novo\": \"Vetar quando o regulamento diz 'personne physique'/'artiste' sem pessoa jurídica, ou quando o país do financiador não é Brasil sem elegibilidade explícita de OSC brasileira; ler a data 'appel à candidatures ... au <data>' e descartar se < hoje.\"}",
+   "link_original": "https://www.fondationfrancoisschneider.org/wp-content/uploads/2026/09/2026-09-02-Reglement-TC16-FR.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-9e62b9af7bb48478",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: notícia de balanço do primeiro ano da coalizão Todos à Mesa (doações de alimentos feitas por empresas); não abre inscrição para OSC.",
+   "como_encontrou": "Leitura do link conhecido no Chrome (get_page_text trouxe bloco lateral; conteúdo lido via find nos parágrafos do artigo).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Notícia de balanço/resultado ('doa X toneladas', 'no primeiro ano') é fato passado. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"Aceita notícia de balanço de programa corporativo\", \"parametro_novo\": \"vetar títulos com 'doa ', 'doou', 'no primeiro ano', 'balanço' sem 'inscri'\"}",
+   "link_original": "https://institucional.ifood.com.br/noticias/todos-a-mesa-doa-6-mil-toneladas-de-alimentos-no-primeiro-ano/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-f3bfeb4280f2e584",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: ficha de donatário ('Grantee Detail') no site da Fundação Moore — registro de doação já concedida, sem chamada.",
+   "como_encontrou": "Leitura direta do link conhecido no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Base de donatários de fundação = ato de execução (quem já recebeu), não oportunidade. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1\", \"busca_que_funcionou\": \"leitura do link conhecido\", \"ponto_a_mudar\": \"aceita fichas de grant concedido\", \"parametro_novo\": \"veto de URL/título com 'grantee-detail', 'grantee', 'grants database', 'awarded grants', 'past grants'\"}",
+   "link_original": "https://www.moore.org/grantee-detail?granteeId=389",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-bdd0ab92dfa4f2c5",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: notícia de 20/09/2013 da Igreja Metodista sobre projeto semifinalista do Prêmio Itaú-Unicef (fato passado).",
+   "como_encontrou": "Link conhecido lido no Chrome (texto por imagem do cabeçalho do post).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Notícia antiga de terceiro sobre edição passada de prêmio. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"notícia de 2013 aceita\", \"parametro_novo\": \"regra de data: descartar página cuja data de publicação seja anterior a 12 meses; veto 'semi-finalistas', 'finalistas', 'vencedores'\"}",
+   "link_original": "https://www.metodista.org.br/psaf-premio-itau-unicef/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-f35c646b06d96bab",
+   "decisao": "encerrada",
+   "motivo": "Chamamento Público 02/2026 - Rede Municipal de Pontos e Pontões de Cultura de Cristalina-GO: inscrições de 13/11 a 20/11/2026, fase 'Inscrições encerradas'. Além disso, rede municipal de Cristalina (não Goiânia). (prazo oficial: 2026-11-20)",
+   "como_encontrou": "Ficha oficial no portal CultBR (PNAB/MinC), lida após render.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Mesmo padrão dos demais livros CultBR deste lote: ficha já encerrada antes da coleta (20/11) e uf=BR para edital municipal. | Motor: {\"motor\": \"site-radar-editais-culturais\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"ficha CultBR /oportunidades/<id>\", \"ponto_a_mudar\": \"coleta da listagem CultBR sem filtro de fase/prazo\", \"parametro_novo\": \"na listagem CultBR coletar só itens com fase 'Inscrições abertas' (ou data final ≥ hoje); vetar município ≠ Goiânia quando o objeto disser 'Rede Municipal'/'Município de X'\"}",
+   "link_original": "https://portal.cultbr.cultura.gov.br/oportunidades/70557",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-3bbd230f259482a1",
+   "decisao": "arquivar",
+   "motivo": "Programa de aceleração do iFood é para restaurantes parceiros com contrato ativo na plataforma (empresas), não para OSC; e as inscrições foram de 9 a 23 de novembro (já encerradas). (prazo oficial: 2026-11-23)",
+   "como_encontrou": "Leitura do release oficial do iFood no Chrome (texto via find nos parágrafos do artigo). Ano do prazo inferido pelo release no site em 2026 (o trecho não traz o ano).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Programas de plataforma para seus parceiros comerciais são só para empresas. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"Aceita programa de aceleração para restaurantes (empresas)\", \"parametro_novo\": \"vetar 'restaurantes parceiros', 'contrato ativo com a plataforma', 'acelerar projetos de restaurantes'\"}",
+   "link_original": "https://institucional.ifood.com.br/releases/ifood-acelera-projetos-restaurantes/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-dbc59222060b4bc0",
+   "decisao": "descartar",
+   "motivo": "Link oficial validado (Agência Senado, 08/12/2026), mas não é oportunidade: notícia de aprovação da Medida Provisória 1.398/2026, crédito extraordinário de R$ 300 milhões ao Ministério da Integração e do Desenvolvimento Regional para defesa civil (socorro a vítimas de desastres, abrigo, alimentos, reconstrução). É recurso orçamentário federal executado pelo próprio ministério e por entes atingidos, sem chamada, inscrição ou prazo para associações.",
+   "como_encontrou": "1) link do motor (Senado Notícias) lido: texto do corpo lido por captura de tela, porque o get_page_text só devolveu o aviso de notificações.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O motor congresso-nacional trouxe uma notícia de tramitação legislativa (MP de crédito extraordinário que vai à promulgação). Crédito extraordinário, MP, promulgação e 'destina R$ X milhões' são atos orçamentários, não chamadas: nunca têm inscrição para entidades. | Motor: {\"motor\": \"congresso-nacional\", \"perdeu_ou_ruido\": \"R1 ato de execução (MP de crédito extraordinário / tramitação legislativa), notícia\", \"busca_que_funcionou\": \"leitura do próprio link (o corpo da matéria diz 'crédito extraordinário' e 'segue para promulgação')\", \"ponto_a_mudar\": \"eldorado/motores/canal/config/congresso-nacional.toml — vetos (linha 249). Atenção: a lição de 14/11/2026 manteve as notícias do Senado/Câmara de propósito (prazos de emendas da CMO), então não vetar /noticias/ inteiro\", \"parametro_novo\": \"acrescentar aos vetos de oportunidade (mantendo o envio à tela Legislativo, R14/R35): re:cr[ée]dito extraordin[áa]rio|(vai|segue) (à|a|para) (promulga[çc][ãa]o|san[çc][ãa]o)|\\\\bMP\\\\b.{0,40}destina — exceto quando o texto citar emenda/CMO/prazo de emendas\"}",
+   "link_original": "https://www12.senado.leg.br/noticias/materias/2026/12/08/mp-que-destina-r-300-milhoes-a-acoes-de-defesa-civil-vai-a-promulgacao",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-cf8d8cb68cba6cec",
+   "decisao": "arquivar",
+   "motivo": "Oficial lido (greatescapefestival.com/apply-to-play/): inscrições de ARTISTAS para tocar no festival The Great Escape 2027 em Brighton (Reino Unido), abertas até 15/02/2027, sem custo. É oportunidade cultural real, mas para artistas/bandas, não para associação comunitária, sem repasse financeiro e fora do Brasil. Observação: o Chrome exibiu a página traduzida automaticamente para o português; os trechos abaixo são dessa tradução.",
+   "como_encontrou": "1) Abri o link trazido, que já era a página oficial do festival (funcionou). Busca extra desnecessária.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O link do motor já era o oficial. O ruído é de perfil: chamada para artistas individuais/bandas num festival no exterior. O sistema deveria ler o público ('inscrições de artistas') e o território (Brighton, UK) e arquivar automaticamente; a UF 'BR' do livro estava errada. | Motor: {\"motor\": \"site-radar-editais-culturais\", \"perdeu_ou_ruido\": \"R3 geografia fora da abrangência (Reino Unido) e público só de artistas (pessoa física/banda)\", \"busca_que_funcionou\": \"link oficial já trazido pelo motor\", \"ponto_a_mudar\": \"eldorado/motores/canal/config/site-radar-editais-culturais.toml e eldorado/base/missao/regras_portao.py\", \"parametro_novo\": \"Vetos de título/corpo: 'showcase', 'apply to play', 'inscrições de artistas', cidades estrangeiras (Brighton etc.); portão: público 'artista/banda/pessoa física' sem OSC -> arquivar\"}",
+   "link_original": "https://greatescapefestival.com/apply-to-play/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-26ac4e8c68091bba",
+   "decisao": "encerrada",
+   "motivo": "Chamada de participação do Boom Festival 2027 (Portugal). A seleção musical para Dance Temple, Alchemy Circle, Sacred Fire e The Gardens fechou em 30/11/2026; as demais áreas (até 31/12) são chamadas a artistas/facilitadores individuais para um festival privado em Portugal, sem recurso financeiro a OSC. (prazo oficial: 2026-11-30)",
+   "como_encontrou": "Lido direto o aviso oficial do próprio festival (boomfestival.org/news).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Chamada de festival privado estrangeiro para artistas, não é fomento a OSC; o título do livro já carregava o prazo da seleção musical, vencido. | Motor: {\"motor\": \"site-radar-editais-culturais\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"página de notícia do próprio festival\", \"ponto_a_mudar\": \"aceita chamadas de festivais estrangeiros (Portugal) para artistas pessoa física como oportunidade BR\", \"parametro_novo\": \"vetar itens cujo local seja fora do Brasil (termos 'Portugal', 'Idanha-a-Nova', domínio .org estrangeiro sem 'Brasil') e chamadas de line-up/palco de festival privado\"}",
+   "link_original": "https://www.boomfestival.org/news/applications-to-join-boom-festival-2027",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-1f8f14a84e8ad38a",
+   "decisao": "descartar",
+   "motivo": "Página de login de plataforma de inscrições (escolha entre 'Entrar como inscrito' e 'Entrar no painel da OSC'); não é edital nem oportunidade. Não foi feito login.",
+   "como_encontrou": "Link conhecido aberto no Chrome (só leitura) e lido com get_page_text.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Páginas '/login' de plataformas são portas de acesso, nunca oportunidades. O espião parece estar buscando a palavra 'Bússola' (nome do próprio sistema), o que trouxe este livro e o de Toda Matéria. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"nenhuma necessária\", \"ponto_a_mudar\": \"consulta contaminada pelo termo 'Bússola' e aceitação de URL de login\", \"parametro_novo\": \"vetar URL terminada em '/login', '/entrar', '/signin', '/cadastro'; retirar 'bússola'/'bussola' das consultas do espião e vetar domínio bussola.social (plataforma própria, não financiador)\"}",
+   "link_original": "https://inscricoes.bussola.social/login",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-306773fdfbd74f9f",
+   "decisao": "descartar",
+   "motivo": "Comunicado da CMO com o cronograma de tramitação do PLOA 2027 (PLN 24/2026). Ato do processo orçamentário, não é oportunidade disputável por OSC.",
+   "como_encontrou": "Leitura do comunicado (redireciona para a página da CMO; texto lido por captura de tela).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Comunicados da CMO (cronograma, informativos, relatórios de emendas) servem para o calendário de emendas parlamentares, não como livro de oportunidade. | Motor: {\"motor\": \"congresso-nacional\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura do comunicado\", \"ponto_a_mudar\": \"a fonte 'CMO comunicados' grava cada comunicado como livro de oportunidade\", \"parametro_novo\": \"comunicados da CMO com 're:cronograma|informativo|sugest[õo]es de emendas|relat[óo]rio' vão para o destino 'calendário de emendas' (não biblioteca); só criar livro quando houver 'prazo para apresenta[çc][ãa]o de emendas' com data\"}",
+   "link_original": "https://www.congressonacional.leg.br/c/blogs/find_entry?p_l_id=138954609&noSuchEntryRedirect=&entryId=160984091",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-4095ecfec7223728",
+   "decisao": "encerrada",
+   "motivo": "Página oficial de inscrição do edital (plataforma Agente Cultural usada pelo Município de Senador Canedo, projeto 'PNAB - Senador Canedo'): Chamamento Público nº 005/2026, Premiação de Pontos e Pontões de Cultura (PNCV). Inscrições de 10/09/2026 a 02/10/2026 às 23:59; a página diz 'As inscrições estão encerradas'. O cronograma segue até a publicação final do resultado em 31/12/2026. Era oportunidade pertinente (Região Metropolitana de Goiânia, cultura, entidades e coletivos), mas o prazo passou.",
+   "como_encontrou": "1) link do motor agentecultural.com.br/oportunidade/805/ — página da oportunidade, com cronograma, status e os arquivos do edital (edital completo e anexos 01 a 08 em agentecultural.com.br/files/opportunity/805/). O PDF do edital não foi aberto (download); os dados vêm da página da oportunidade.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O motor site-agente-cultural registrou como órgão 'EB PRODUÇÃO E SOLUÇÒES INTEGRADAS LTDA', que é só o perfil que publicou a oportunidade na plataforma (campo owner.name); o órgão real é o Município de Senador Canedo, citado na descrição ('O Município de SENADOR CANEDO torna público...') e no projeto vinculado 'PNAB - Senador Canedo'. Também trouxe um edital encerrado em 02/10 como 'sem prazo', embora a página mostre as datas e o status 'encerradas'; a rota da API já filtra registrationTo>=hoje, então ele veio por outra rota (lista/página) sem ler o período. | Motor: {\"motor\": \"site-agente-cultural\", \"perdeu_ou_ruido\": \"R7 órgão = perfil publicador (owner.name = EB Produção...), e prazo não lido (edital encerrado em 02/10/2026 gravado 'sem prazo')\", \"busca_que_funcionou\": \"a própria página da oportunidade: cronograma lateral e bloco 'Período de inscrição'\", \"ponto_a_mudar\": \"eldorado/motores/canal/config/site-agente-cultural.toml — caminhos (linha 32: orgao = owner.name) e as rotas sem filtro de data (linhas 17 e 23)\", \"parametro_novo\": \"orgao: preferir o projeto vinculado ('PNAB - <Município>') ou o 'O Município de X torna público' da descrição, e usar owner.name só como divulgador; nas rotas de lista/página, ler 'Fase de inscrições de dd/mm/aaaa a dd/mm/aaaa' e o texto 'As inscrições estão encerradas' e vetar quando encerrada\"}",
+   "link_original": "https://agentecultural.com.br/oportunidade/805/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-9b3da4f884ae6fa6",
+   "decisao": "descartar",
+   "motivo": "Página comercial de banco espanhol (conta, hipoteca, cartões) para pessoa física na Espanha; não é edital nem oportunidade.",
+   "como_encontrou": "Link conhecido aberto no Chrome e lido com get_page_text.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Confusão de nome: 'CaixaBank' (banco espanhol) colide com 'Caixa'/'Fundación la Caixa'; página de produto bancário a varejo nunca é oportunidade. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"nenhuma necessária\", \"ponto_a_mudar\": \"busca por 'Caixa' traz o banco espanhol e páginas de varejo bancário\", \"parametro_novo\": \"vetar domínio caixabank.es e caminhos /particular/, /home/; vetar títulos com 'Banca online', 'para Particulares', 'cuenta', 'hipoteca'\"}",
+   "link_original": "https://www.caixabank.es/particular/home/particulares_es.html",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-da744c954f4cea67",
+   "decisao": "encerrada",
+   "motivo": "Edital de premiação PNAB da Prefeitura de São João d'Aliança-GO (Fundo Municipal de Cultura) para agentes culturais com atuação no município. Inscrições de 29/10 a 13/11/2026 pelo edital (a ficha do Agente Cultural mostra até 24/11/2026, provável prorrogação) e a própria plataforma diz 'As inscrições estão encerradas'. Além de encerrado, é restrito ao território de São João d'Aliança (R$ 14.000,00 para 4 agentes). (prazo oficial: 2026-11-13)",
+   "como_encontrou": "Ficha agentecultural.com.br/oportunidade/907 ('As inscrições estão encerradas', fase de inscrições 29/10/2026 a 24/11/2026); DuckDuckGo \"São João d'Aliança edital premiação 002/2026 PNAB\" levou ao PDF no site da prefeitura (saojoaodalianca.go.gov.br), lido via visualizador do Google Docs.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "A plataforma Agente Cultural exibe o estado 'As inscrições estão encerradas' na própria ficha; o motor pode ler esse texto antes de criar o livro. Edital PNAB municipal do interior de GO é restrito ao município. | Motor: {\"motor\": \"site-agente-cultural\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"DuckDuckGo \\\"São João d'Aliança edital premiação 002/2026 PNAB\\\"\", \"ponto_a_mudar\": \"o motor guardou ficha cujo bloco 'Período de inscrição' diz 'As inscrições estão encerradas' e não leu a data final da 'Fase de inscrições'\", \"parametro_novo\": \"vetar ficha com o texto 'As inscrições estão encerradas' ou com a data final do cabeçalho 'Fase de inscrições' (de dd/mm/aaaa a dd/mm/aaaa) anterior a hoje; marcar R3 quando o título começar por '<Município>-GO -' diferente de Goiânia\"}",
+   "link_original": "https://www.saojoaodalianca.go.gov.br/wp-content/uploads/2026/10/Edital-002-Premiacao-1.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-e7b8e991c6ca316b",
+   "decisao": "descartar",
+   "motivo": "Página do catálogo de serviços estaduais do gov.br para agendar doação de sangue (serviço ao cidadão pessoa física); a página nem existe mais. Não é oportunidade.",
+   "como_encontrou": "Leitura direta do link (gov.br devolve página inexistente; o título do serviço já mostra que é agendamento de doação de sangue para cidadão).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "'Doação' no léxico casa doação de sangue; o catálogo de serviços do gov.br não é fonte de editais. | Motor: {\"motor\": \"congresso-nacional\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura do link\", \"ponto_a_mudar\": \"o termo 'doação' captura serviços ao cidadão\", \"parametro_novo\": \"vetos += 're:doa[çc][ãa]o de sangue|hemocentro|agendamento' e vetar o caminho 'gov.br/pt-br/servicos-estaduais/'\"}",
+   "link_original": "https://www.gov.br/pt-br/servicos-estaduais/agendamento-doacao-de-sangue",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-6ad6500b213fa839",
+   "decisao": "arquivar",
+   "motivo": "O link do gov.br não existe mais; o oficial é o portal Nota Paraná. É benefício real para entidades sem fins lucrativos (créditos de ICMS por doação de notas), mas só para entidades paranaenses, com atuação comprovada no Paraná. Fora do território de uma associação de Goiânia. (prazo oficial: contínuo)",
+   "como_encontrou": "Link gov.br devolve 'Desculpe, mas esta página não existe'. Busca DuckDuckGo 'Nota Paraná cadastro de entidades sem fins lucrativos requisitos' levou ao portal oficial notaparana.pr.gov.br (lido) e ao Decreto PR 8.249/2017 ('cadastramento de entidades paranaenses').",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Programas de nota fiscal cidadã estaduais são restritos às entidades do próprio estado; o equivalente goiano seria o programa estadual de Goiás. | Motor: {\"motor\": \"congresso-nacional\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"DuckDuckGo 'Nota Paraná cadastro de entidades'\", \"ponto_a_mudar\": \"o motor (legislativo federal) trouxe páginas do catálogo 'servicos-estaduais' do gov.br de outros estados\", \"parametro_novo\": \"vetar URLs 'gov.br/pt-br/servicos-estaduais/' cujo slug nomeie outro estado (re:paran[aá]|paulista|mineir|ga[uú]ch|carioca|baian|nota (paran|fiscal paulista|mt|legal))\"}",
+   "link_original": "https://www.gov.br/pt-br/servicos-estaduais/conhecer-os-documentos-necessarios-para-o-cadastro-de-entidades-no-nota-parana",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-206d5f32f28bdbbf",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: é uma carta de serviço do Governo do Paraná para o consumidor ('Permite saber os procedimentos para que o consumidor faça sua nota fiscal para entidades sociais, sem fins lucrativos'; 'Quem pode saber: Consumidor'), não um edital, e de outro estado (PR, Nota Paraná). O link do motor (gov.br/pt-br/servicos-estaduais/...) responde 'Desculpe, mas esta página não existe'.",
+   "como_encontrou": "1) Link de divulgação gov.br/pt-br/servicos-estaduais/saber-como-doar-notas-fiscais-para-entidades-sociais -> página inexistente. 2) DuckDuckGo: \"doar notas fiscais para entidades sociais\" serviço estadual -> parana.pr.gov.br/servicos/... (FUNCIONOU). 3) Abri a carta de serviço no portal do Paraná (lida por captura de tela).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O catálogo gov.br 'serviços estaduais' espelha cartas de serviço dos estados; esta é do Paraná (Nota Paraná) e orienta consumidores. Não tem objeto de fomento, prazo nem seleção. O motor congresso-nacional não deveria colher cartas de serviço gov.br/pt-br/servicos-estaduais. | Motor: {\"motor\": \"congresso-nacional\", \"perdeu_ou_ruido\": \"R8 link genérico (carta de serviço/portal) tratado como oportunidade + R3 (PR) + P1 (endereço gov.br não existe mais)\", \"busca_que_funcionou\": \"DuckDuckGo: \\\"doar notas fiscais para entidades sociais\\\" serviço estadual\", \"ponto_a_mudar\": \"eldorado/motores/canal/config/congresso-nacional.toml e eldorado/base/missao/regras_portao.py\", \"parametro_novo\": \"Veto de URL 're:gov\\\\.br/pt-br/servicos(-estaduais)?/' e de títulos iniciados por 're:^(saber|solicitar|consultar|obter|emitir) '; portão exige palavra de seleção (edital/chamamento/chamada/prêmio) e prazo.\"}",
+   "link_original": "https://www.parana.pr.gov.br/servicos/Entidade-social/Doacoes/Saber-como-doar-notas-fiscais-para-entidades-sociais-4n3ngzrZ",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-605e226792594002",
+   "decisao": "encerrada",
+   "motivo": "Oficial achado e lido: Edital de Chamada Pública de Ater nº 006/2026 da Anater (Programa de Ater para Transição Agroecológica, Juventude e Povos e Comunidades Tradicionais), que seleciona entidades privadas de Ater credenciadas na Anater para prestar serviços; envio de propostas de 09/10 a 06/11/2026, encerrado (resultado previsto 07/12/2026). Mesmo se aberto, exigiria credenciamento prévio na Anater como entidade executora de Ater (contratação de prestador), fora do perfil de uma associação comunitária urbana. (prazo oficial: 2026-11-06)",
+   "como_encontrou": "Post de Instagram (@faifce, divulgação) indicou Anater e Edital 006/2026; busca DuckDuckGo Anater \"Chamada Pública\" 006/2026 transição agroecológica → anater.org/chamada-publica/ (objeto, edital, aviso DOU e 3 retificações) e notícia oficial do MDA no gov.br com o período de envio.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Chamadas de Ater da Anater são contratação de entidades executoras credenciadas (ATER), não fomento aberto a associações em geral; a página anater.org/chamada-publica traz spam de apostas injetado no rodapé (site comprometido). | Motor: {\"motor\": \"fundacoes-nacionais\", \"perdeu_ou_ruido\": \"R8+R4+R2\", \"busca_que_funcionou\": \"DuckDuckGo: Anater \\\"Chamada Pública\\\" 006/2026 transição agroecológica\", \"ponto_a_mudar\": \"o motor aceita post de Instagram de terceiro como link oficial e não lê as datas do próprio post\", \"parametro_novo\": \"vetar instagram.com/p/* como link_oficial (só pista); extrair datas 'encerramento do prazo' do texto do post e descartar se < hoje; vetar 'credenciadas pela Anater|entidades executoras de Ater'\"}",
+   "link_original": "https://www.instagram.com/p/DeM9B5BDYzQ/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-97e9212d039ff230",
+   "decisao": "arquivar",
+   "motivo": "Chamada oficial lida (Mozilla Foundation, Fellowship 2027): aberta até 17/12/2026 (Carta de Intenção), mas é bolsa para pessoas físicas ('Estamos em busca de indivíduos extraordinários') na área de tecnologia; as organizações anfitriãs já estão definidas (Indonésia, Chile, Alemanha, EUA, Nigéria). Oportunidade real, fora do perfil da associação (só pessoa física).",
+   "como_encontrou": "1) Abri o link do motor (página oficial em pt-BR da Mozilla Foundation) e li a chamada inteira, com prazos, valores, trilhas e organizações anfitriãs. O link do motor já era o oficial.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O Espião trouxe o oficial certo e o prazo certo, mas o portão não filtrou pelo público: 'bolsistas', 'fellowship', 'indivíduos' indicam pessoa física, não organização. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3/perfil — oportunidade só para pessoa física (fellowship individual) passada pelo portão como oportunidade de organização\", \"busca_que_funcionou\": \"link oficial já trazido (mozillafoundation.org/.../fellowship/2027-call-for-applications/)\", \"ponto_a_mudar\": \"eldorado/base/missao/regras_portao.py (classificação de público-alvo)\", \"parametro_novo\": \"regra do portão: 'fellowship|bolsistas?|bolsa individual|indivíduos|pessoas f[íi]sicas' sem 'organiza[çc][ãa]o proponente|OSC|associa[çc]' → arquivar como 'só pessoa física'\"}",
+   "link_original": "https://www.mozillafoundation.org/pt-BR/what-we-do/grantmaking/fellowship/2027-call-for-applications/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-c6db8b37e3d13c78",
+   "decisao": "arquivar",
+   "motivo": "Avviso 'Global Fund 2026' da Agência Italiana de Cooperação (AICS): financia OSC italianas credenciadas no SISTAKE para iniciativas contra AIDS, TB e malária em países africanos; prazo 12/01/2027. Associação de Goiânia não é OSC italiana credenciada na AICS nem atua no território do edital. (prazo oficial: 2027-01-12)",
+   "como_encontrou": "isnooow (agregador) → fundsforngos (agregador, passou sozinho por tela de espera) apontou AICS → busca DuckDuckGo 'AICS Fondo Globale 2026 procedura comparativa OSC SISTAKE' → notícia oficial aics.gov.it; o PDF do Avviso (trasparenza.aics.gov.it/.../Avviso_Global_Fund_2026.pdf) não teve texto legível no leitor; resultados da busca (info-cooperazione.it, granter.it) descrevem 'OSC italiane' e '17 Paesi africani'.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Agregadores estrangeiros (isnooow, fundsforngos) traduzem e apagam o país do edital e erram o prazo (31/12/2026 e 01/01/2027 vs 12/01/2027 oficial). 'Fondo Globale' italiano é para OSC italianas. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3+R8\", \"busca_que_funcionou\": \"nome do órgão + 'procedura comparativa' + plataforma (SISTAKE)\", \"ponto_a_mudar\": \"aceitou agregador estrangeiro como oficial e não checou país/elegibilidade\", \"parametro_novo\": \"domínios isnooow.com e fundsforngos.org = divulgação (nunca oficial); vetar quando o oficial é aics.gov.it/sistake.aics.gov.it ou exige 'accreditamento' em plataforma estrangeira; exigir menção a Brasil/América Latina para editais em outro idioma\"}",
+   "link_original": "https://www.isnooow.com/concursos/el-fondo-global-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-a1c63bde1d43bf37",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: notícia do sindicato aeroagrícola (Sindag) sobre o lançamento de um congresso setorial de aviação agrícola, realizado de 18 a 20/08/2026 em Goianápolis-GO; inscrição é de participante do evento. O prazo 2027-02-19 registrado não existe na página (ano/data inventados).",
+   "como_encontrou": "Leitura direta do link conhecido no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Inscrição em congresso/feira/evento não é oportunidade de recurso; a menção a Goiás atraiu o motor. Prazo veio de outra fonte ou foi inventado. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4+R5\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"Notícia de evento setorial aceita e prazo atribuído sem data no texto\", \"parametro_novo\": \"vetar 'congresso', 'feira', 'seminário', 'lançamento do evento' quando não houver 'edital'/'patrocínio a projetos'/'chamamento'; só gravar fim_inscricao se a data (dia+mês+ano) estiver literalmente no texto da própria página\"}",
+   "link_original": "https://sindag.org.br/lancado-o-congresso-avag-2026/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-61f77bcb9671f473",
+   "decisao": "encerrada",
+   "motivo": "Bayer Foundation Women Entrepreneurs Award 2026: inscrições de 02/03 a 13/04/2026, vencedoras já anunciadas em 01/07/2026. O livro registrava fim 2027-04-13 (ano trocado). Além disso é só para empresas com fins lucrativos lideradas por mulheres (charities não elegíveis). (prazo oficial: 2026-04-13)",
+   "como_encontrou": "Link conhecido é agregador (alertaeditais.com.br). Busca DuckDuckGo 'Bayer Foundation Women Entrepreneurs Award 2026 application deadline 13 April' → página de vencedores 2026 no domínio oficial bayer-foundation.com (a página de chamada 'applications-2026-now-open' dá 404).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Prazo '13/04' sem ano foi projetado para 2027 (ano inventado). O agregador já marcava 'Encerrada' e o motor ignorou o status. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4+R8+R3\", \"busca_que_funcionou\": \"'<nome do prêmio> <ano> application deadline' → domínio oficial da fundação\", \"ponto_a_mudar\": \"projeta prazo dd/mm sem ano para o ano seguinte e não lê o campo de status do agregador\", \"parametro_novo\": \"nunca inferir ano: se o prazo tiver ano explícito (13/04/2026) usar esse; se a página contiver 'Status da Inscrição: Encerrada'/'Applications closed'/'Winners' → encerrada; vetar 'Categoria Empresas' + 'Organizações Elegíveis: Empresas com fins lucrativos'\"}",
+   "link_original": "https://alertaeditais.com.br/edital/bayer-foundation-women-entrepreneurs-award-20-fupps",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-693ec14843dbf557",
+   "decisao": "encerrada",
+   "motivo": "Página oficial da ONU Brasil (13/abr/2025) sobre o Prêmio Campeões da Terra 2025 do PNUMA: indicações de 2 a 30 de abril de 2025. Edição passada; o registro jogou o prazo para 2027-04-30 (ano inventado). Além disso é honraria por indicação (sem recurso financeiro direto) focada em líderes globais. (prazo oficial: 2025-04-30)",
+   "como_encontrou": "Leitura direta do link registrado (página oficial das Nações Unidas no Brasil).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "O próprio título contém '2025' e o texto diz 'de 2 a 30 de abril de 2025', mas o motor usou só '30 de abril' e projetou para 2027. O ano explícito no título deve prevalecer. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4 (edição anterior; ano inventado)\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"Extração de data ignora o ano escrito na mesma frase/título\", \"parametro_novo\": \"Regex de prazo deve capturar 'D de <mês> de AAAA' antes de 'D de <mês>'; se título ou URL contiver ano AAAA < ano corrente (ex.: 'Campeões da Terra 2025'), vetar como edição anterior\"}",
+   "link_original": "https://brasil.un.org/pt-br/292799-onu-abre-inscri%C3%A7%C3%B5es-para-o-pr%C3%AAmio-campe%C3%B5es-da-terra-2025",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-027065087276fb35",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: notícia sobre evento na COP31 a respeito do fundo TFFF (mecanismo para países com florestas tropicais); não há edital nem inscrição para OSC.",
+   "como_encontrou": "Leitura direta do link conhecido no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Notícia de política/evento climático não é chamada. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"Aceita notícia institucional (/noticias/) sem termos de inscrição\", \"parametro_novo\": \"exigir no texto 'inscri' + data futura ou 'edital|chamada|regulamento' para caminhos '/noticias/' e '/comunicacao/'\"}",
+   "link_original": "https://www.tnc.org.br/conecte-se/comunicacao/noticias/cop31-apoio-internacional-tfff-florestas-tropicais/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-fc1f29ee951ea1b4",
+   "decisao": "encerrada",
+   "motivo": "Chamada oficial CEPF/IEB (3ª chamada de Cartas de Intenção, pequenos projetos, Cerrado) com encerramento em 03/06/2026, 18h — já passou (hoje 09/12/2026). Era aderente ao perfil (aceita associações formalmente constituídas e grupos comunitários), então vale acompanhar a próxima chamada.",
+   "como_encontrou": "Link do motor já é o PDF oficial no cepf.net; lido no Chrome (p. 1–2 por imagem).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Fonte boa e recorrente (CEPF Cerrado via IEB, cepfcerrado.iieb.org.br): a numeração indica 1ª e 2ª chamadas anteriores (datas não verificadas). O motor marcou 'sem prazo' quando o PDF traz data de encerramento explícita na p. 1. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"P3 prazo não extraído (marcou 'sem prazo' com data explícita no PDF) + título cru do nome do arquivo ('3oCall-CHAMADA-CER_EU_060526')\", \"busca_que_funcionou\": \"abrir o próprio PDF do cepf.net; data na p. 1 ('DATA DE ENCERRAMENTO')\", \"ponto_a_mudar\": \"eldorado/base/pilotos/espiao.py (extração de prazo em PDF e título)\", \"parametro_novo\": \"regex de prazo 'DATA DE ENCERRAMENTO:\\\\s*(\\\\d{1,2} de \\\\w+ de \\\\d{4})'; título pela 1ª linha em caixa alta do PDF quando o title é nome de arquivo; fonte recorrente cepfcerrado.iieb.org.br para vigiar a 4ª chamada\"}",
+   "link_original": "https://www.cepf.net/resources/calls-for-proposals/third-call-for-proposals-for-small-grants-cerrado-may-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-65260f5b65407911",
+   "decisao": "encerrada",
+   "motivo": "Página oficial do IEB: Chamada CEPF/IEB para Cartas de Intenção no hotspot Cerrado publicada em 21/06/2024 (documento 'CHAMADA-CER_210624'), com subvenções previstas 'a partir de agosto de 2024'. Edição de 2024, encerrada há muito; data exata do fim não aparece no texto da página (estaria no PDF da chamada).",
+   "como_encontrou": "Leitura direta do link registrado (página oficial do IEB, seção Oportunidades); data e anexo identificados na página.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Seções 'Oportunidades' de sites de ONGs/fundos mantêm chamadas antigas no ar; o espião precisa ler a data de publicação (aqui 2024) antes de criar o livro. Fonte boa a vigiar: iieb.org.br/oportunidades (chamadas CEPF Cerrado, que abrange GO). | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"Chamada de 2024 entrou como oportunidade atual\", \"parametro_novo\": \"Vetar se a data de publicação da página (ou código do anexo tipo _DDMMAA) for > 12 meses antes de hoje e não houver prazo explícito >= hoje; manter iieb.org.br/oportunidades/ como fonte vigiada para próximas chamadas CEPF Cerrado\"}",
+   "link_original": "https://iieb.org.br/oportunidades/o-instituto-internacional-de-educacao-do-brasil-ieb-e-o-fundo-de-parceria-para-ecossistemas-criticos-cepf-tornam-publica-a-abertura-da-chamada-para-cartas-de-intencao-direcionada-a-projetos-relev/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-91790b950f171a1b",
+   "decisao": "descartar",
+   "motivo": "Página institucional de Relações com Investidores da Irani (práticas sustentáveis, políticas internas); sem edital, chamada ou inscrição. O link 'oficial' é a categoria de RI do site.",
+   "como_encontrou": "Leitura direta do link de divulgação (ri.irani.com.br/praticas-sustentaveis/) no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Páginas de RI/ESG de empresas não são chamadas. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"página de RI/ESG corporativa aceita\", \"parametro_novo\": \"vetar domínios/caminhos ri.*, /relacoes-com-investidores/, /praticas-sustentaveis/ e títulos com 'Relações com Investidores'\"}",
+   "link_original": "https://irani.com.br/category/relacoes-com-investidores/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-0acc5d5efaa58568",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: comunicado de imprensa do UNICEF Brasil (29/01/2026) sobre emissão de títulos no mercado de capitais pelo CAF. Trecho: 'O Banco de Desenvolvimento da América Latina e do Caribe - CAF anunciou hoje o lançamento do seu Programa de Títulos para Crianças e Jovens, uma plataforma de financiamento de até USD 1 bilhão voltada para mobilizar capital'. É instrumento financeiro de banco multilateral (financia setores público e privado), sem chamada, inscrição ou prazo para OSC.",
+   "como_encontrou": "1) Abri o link conhecido (comunicado de imprensa do UNICEF) e li o texto inteiro. Notícia institucional; não há edital a procurar.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Comunicados de imprensa sobre 'programas de financiamento' de bancos multilaterais (títulos, bonds) não são editais. O Espião casou 'programa' e 'financiamento' no título. Deveria vetar 'títulos|bonds|emissão|mercado de capitais' e páginas /comunicados-de-imprensa/. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8 notícia/comunicado tratado como oportunidade\", \"busca_que_funcionou\": \"leitura direta do link\", \"ponto_a_mudar\": \"eldorado/base/pilotos/espiao.py e eldorado/base/missao/regras_portao.py\", \"parametro_novo\": \"Veto de URL 're:/comunicados-de-imprensa/|/press-releases?/|/noticias?/' quando o texto não tem 'inscri[çc][õo]es|prazo|edital|chamada'; veto de termos 're:programa de t[íi]tulos|bonds?|emiss[ãa]o de t[íi]tulos|mercado de capitais'.\"}",
+   "link_original": "https://www.unicef.org/brazil/comunicados-de-imprensa/caf-lanca-seu-programa-de-titulos-para-criancas-e-jovens",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-a719ee27d93987b5",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: página de evento (roda de conversa) do Senac SP em 24/11/2026 em São Miguel Paulista-SP, marcada como encerrada; não é recurso.",
+   "como_encontrou": "Leitura direta da página do evento.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Evento presencial em SP já realizado. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"leitura da página\", \"ponto_a_mudar\": \"página de evento/palestra aceita como oportunidade\", \"parametro_novo\": \"vetar domínio eventos.sp.senac.br e caminhos '/evento/'; vetar 'ATIVIDADE ENCERRADA'\"}",
+   "link_original": "https://eventos.sp.senac.br/evento/semana-global-do-empreendedorismo/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-3760dc3c27fcb85f",
+   "decisao": "arquivar",
+   "motivo": "Oficial lido (globalfundforwomen.org, página 'Apply for a grant', servida em árabe pelo site): não há edital aberto; a organização só cadastra um perfil institucional e o fundo convida quem lhe interessar. Exige que o foco principal do grupo seja a justiça de gênero, com liderança de comunidades historicamente marginalizadas. Associação comunitária de bairro genérica fica fora do perfil; só serviria para coletivo de mulheres/gênero. O post do agregador (difusionconcausa, 14/01/2026) marca vigência 'Permanente'. (prazo oficial: contínuo)",
+   "como_encontrou": "Agregador difusionconcausa.com aponta https://www.globalfundforwomen.org/; aberta /apply-for-a-grant/ no Chrome, que redirecionou para a versão em árabe.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Global Fund for Women não abre edital: perfil permanente + convite, só para grupos de justiça de gênero fora dos EUA. Útil só se a associação tiver um coletivo de mulheres. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8\", \"busca_que_funcionou\": \"seguir o link do financiador citado no agregador\", \"ponto_a_mudar\": \"gravou post de agregador em espanhol como oficial\", \"parametro_novo\": \"difusionconcausa.com = divulgação (extrair o link do financiador); marcar globalfundforwomen.org como 'perfil por convite, foco gênero' e só promover se a área da titular incluir mulheres/gênero\"}",
+   "link_original": "https://difusionconcausa.com/convocatoria-de-global-fund-for-women/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-b9d861cf0e567aa3",
+   "decisao": "descartar",
+   "motivo": "Notícia institucional da PUCRS de 15/09/2020 sobre o Dia Internacional da Democracia (entrevista com professor). Artigo, não oportunidade.",
+   "como_encontrou": "Leitura direta do link conhecido.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Consultas temáticas (democracia/cidadania) trazem notícias e artigos de universidades sem chamada. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"Aceitou notícia de 2020 de portal universitário sem termo de chamada.\", \"parametro_novo\": \"Veto de path '/noticias/' quando o texto não tiver 'inscriç' + data futura; veto de datas de publicação anteriores a 12 meses.\"}",
+   "link_original": "https://portal.pucrs.br/noticias/institucional/dia-internacional-da-democracia-pelo-direito-de-escolha/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-19e9e44839906fcb",
+   "decisao": "encerrada",
+   "motivo": "17ª chamada do Fundo Internacional para a Diversidade Cultural (IFCD/UNESCO) 2026 abriu em 23/03/2026 e fechou em 06/05/2026 ao meio-dia (Paris). Inscrições encerradas. (prazo oficial: 2026-05-06)",
+   "como_encontrou": "PDF oficial não rendeu texto no leitor do Chrome; busca DuckDuckGo 'IFCD 17th call for funding requests 2026 deadline UNESCO' levou ao artigo oficial da UNESCO, lido no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "IFCD é anual (março–maio); OSCs brasileiras são elegíveis via Comissão Nacional. Vale vigiar a 18ª chamada em março de 2027. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"DuckDuckGo 'IFCD 17th call ... deadline' + artigo unesco.org/creativity/en/articles\", \"ponto_a_mudar\": \"Espião trouxe PDF de chamada já vencida (maio/2026) sem prazo; leitor de PDF sem texto\", \"parametro_novo\": \"para PDFs com '/2026/03/' no caminho ou 'call_2026', exigir data de encerramento extraída; se não extrair, buscar a página-artigo do mesmo domínio ('call ... now open') e comparar com hoje; registrar IFCD como recorrente com abertura prevista em março\"}",
+   "link_original": "https://www.unesco.org/creativity/sites/default/files/medias/fichiers/2026/03/17_IFCD_call_2026_en__0.pdf",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-e73953ba548211d5",
+   "decisao": "descartar",
+   "motivo": "Home da Fondation CHANEL (França): só apresentação (Who, Where, How, Connect) e e-mail de contato; nenhuma chamada ou processo de candidatura.",
+   "como_encontrou": "Home lida no Chrome (find sobre 'how to apply/call for proposals' sem resultado).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Fundações corporativas internacionais que só trabalham com parceiros convidados não são oportunidade. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura da home\", \"ponto_a_mudar\": \"home de fundação estrangeira sem chamada\", \"parametro_novo\": \"vetar homes sem 'apply|call for proposals|edital|inscri' no corpo; domínio fondationchanel.org para lista de veto\"}",
+   "link_original": "https://www.fondationchanel.org/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-d2c92cf52b6d7b51",
+   "decisao": "descartar",
+   "motivo": "Página 'GlobalGiving 2025 Year In Review' (relatório anual/retrospectiva institucional da GlobalGiving); não é chamada nem edital.",
+   "como_encontrou": "Leitura direta do link.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Retrospectiva anual de plataforma de doação é página institucional; a GlobalGiving tem processo de adesão próprio de ONGs, mas esta página não é ele. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"aceita relatório anual ('Year In Review') como oportunidade\", \"parametro_novo\": \"vetar títulos com 'Year in Review','Annual Report','Relatório Anual','Retrospectiva'\"}",
+   "link_original": "https://www.globalgiving.org/2025/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-03355c115f616a5a",
+   "decisao": "arquivar",
+   "motivo": "Oportunidade real e aberta (Grant+ UNOPS, prazo 31/12/2026, Brasil na lista de países, 'ONG nacional ou organização comunitária' entre os elegíveis, até USD 300.000), mas fora do perfil: o objeto é selecionar uma Entidade Líder de Redação para produzir o primeiro relatório global periódico sobre perdas e danos climáticos (trabalho técnico de abril/2027 a junho/2028), e a selecionada precisa ser membro confirmado da Rede de Santiago (rede de provedores de assistência técnica). É serviço técnico/pesquisa de alcance global, não financiamento de projeto comunitário em Goiânia. (prazo oficial: 2026-12-31)",
+   "como_encontrou": "Leitura da página oficial no Grant+ da UNOPS (texto não extraível; lido por captura/zoom e find). Data limite para submissão: 31/12/2026 às 19:59.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Chamadas da Santiago Network no Grant+ são para provedores técnicos/pesquisa em perdas e danos; elegibilidade formal ampla, mas objeto incompatível com associação de bairro. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"leitura direta do Grant+\", \"ponto_a_mudar\": \"chamada técnica global (redação de relatório) aceita como oportunidade para OSC local\", \"parametro_novo\": \"em grantplus.unops.org, vetar chamadas com 'SANTIAGO NETWORK' ou objeto 'Preparation of ... report'/'Lead Drafting Entity'; só manter chamadas cujo objeto seja apoio a projeto comunitário\"}",
+   "link_original": "https://grantplus.unops.org/funding-opportunity/135",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-448398fb14523e89",
+   "decisao": "encerrada",
+   "motivo": "Site oficial da Whitley Fund for Nature: inscrições para o Prêmio Whitley encerradas (o ciclo 2026 citado pelo agregador já foi premiado; o ciclo 2027 também já fechou, análise em novembro). Além disso o prêmio é para pessoa física (conservacionista líder de meio de carreira), não para OSC.",
+   "como_encontrou": "Link registrado era agregador (globalsouthopportunities.com, post de 26/10/2025); fui direto ao domínio oficial whitleyaward.org/apply (página de espera anti-robô passou sozinha em 5 s, sem interação).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Agregador internacional (globalsouthopportunities.com) registrado como link oficial; post de out/2025 tratado como aberto em dez/2026. Público é pessoa física, fora do perfil de associação. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8+R4+R3\", \"busca_que_funcionou\": \"domínio oficial whitleyaward.org/apply\", \"ponto_a_mudar\": \"aceita agregador como oficial e post antigo como aberto\", \"parametro_novo\": \"tratar globalsouthopportunities.com, fundsforngos.org, opportunitiesforyouth, wecare.center como divulgação (nunca oficial); vetar URL com /AAAA/MM/ cujo ano-mês seja >6 meses antes de hoje; vetar termos 'conservation leaders', 'early career', 'fellowship' (pessoa física)\"}",
+   "link_original": "https://www.globalsouthopportunities.com/2025/10/26/whitley/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-462fb90a7304c6d5",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: post de 15/01/2024 da Transparência Internacional - Brasil divulgando as 13 OSCs selecionadas no edital; resultado de seleção encerrada.",
+   "como_encontrou": "Leitura da página (get_page_text trouxe só a barra lateral; título, data e primeiro parágrafo lidos com find).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Resultado de 2024. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R1\", \"busca_que_funcionou\": \"find no título/data do post\", \"ponto_a_mudar\": \"resultado de edital de 2024 tratado como oportunidade\", \"parametro_novo\": \"vetar título contendo 'Resultado do edital' ou 'é divulgado'; vetar slug '/posts/resultado-'\"}",
+   "link_original": "https://transparenciainternacional.org.br/posts/resultado-do-edital-fortalecendo-a-transparencia-e-o-controle-social-para-o-desenvolvimento-sustentavel-e-divulgado/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-48104299e324c906",
+   "decisao": "encerrada",
+   "motivo": "Chamada do European Youth Foundation (Conselho da Europa) para atividades juvenis internacionais pontuais: prazo encerrado em 01/10/2026; além disso restrita a ONGs juvenis dos 46 Estados-membros do Conselho da Europa (Brasil não é membro). O link do livro era agregador ucraniano (egrants.com.ua), que já marcava 'Status Closed'. (prazo oficial: 2026-10-01)",
+   "como_encontrou": "Lido o agregador (Status Closed, Deadline 1 October 2026, Geography Europe); busca DuckDuckGo 'European Youth Foundation international activities call 2026 deadline 1 October site:coe.int' levou ao anúncio oficial no coe.int.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Chamadas do Conselho da Europa/EYF exigem organização de Estado-membro europeu; fora do perfil para OSC brasileira, mesmo quando abertas. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3+R4+R8\", \"busca_que_funcionou\": \"site:coe.int + nome da chamada\", \"ponto_a_mudar\": \"agregador estrangeiro (egrants.com.ua) aceito como oficial, com status 'Closed' e geografia Europa ignorados\", \"parametro_novo\": \"bloquear domínio egrants.com.ua (e agregadores estrangeiros como fundsforngos); vetar página com 'Status Closed'/'Geography Europe'; vetar 'Council of Europe member states'\"}",
+   "link_original": "https://egrants.com.ua/en/programs/eyf-grants-for-international-one-off-youth-activities",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-c3300e657ab15f36",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: página institucional 'Meet Our Partners' do Global Greengrants Fund listando organizações parceiras, sem chamada, prazo ou inscrição.",
+   "como_encontrou": "Link conhecido lido no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Seção 'who-we-are' é institucional; Greengrants financia por indicação de conselheiros, sem chamada aberta nesta página. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"leitura direta\", \"ponto_a_mudar\": \"página institucional de parceiros aceita\", \"parametro_novo\": \"veto de URL: '/who-we-are/', '/partnerships', '/parceiros', 'Meet Our Partners'\"}",
+   "link_original": "https://www.greengrants.org/who-we-are/partnerships/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-6e1518c87ad4e474",
+   "decisao": "arquivar",
+   "motivo": "Edital real e aberto (AICS, Avviso Global Fund 2026, prazo 12/01/2027), mas só para OSC italianas inscritas no Elenco AICS e para intervenções em 17 países africanos; Brasil e OSC brasileiras não elegíveis. (prazo oficial: 2027-01-12)",
+   "como_encontrou": "Link conhecido é divulgação (info-cooperazione.it). Busca DuckDuckGo 'aics.gov.it Avviso Global Fund 2026 OSC' → aviso oficial em aics.gov.it e PDF em trasparenza.aics.gov.it/archiviofile/aics/utente1652/Avviso_Global_Fund_2026.pdf.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Palavra 'OSC' em italiano (bando AICS) engana o filtro de público: OSC italiana registrada na AICS, atuação só na África. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3+R8\", \"busca_que_funcionou\": \"'aics.gov.it <nome do aviso> <ano>'\", \"ponto_a_mudar\": \"espião aceita 'bando'/'avviso' italiano e agregador italiano como oportunidade nacional\", \"parametro_novo\": \"vetar idioma it (palavras 'bando','avviso','scadenza','proposte') e domínios info-cooperazione.it, aics.gov.it, confinionline.it, salvo se o texto citar 'Brasile'/'Brazil' como país elegível\"}",
+   "link_original": "https://www.info-cooperazione.it/2026/10/bando-global-fund-2026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-7663022f0434ee2b",
+   "decisao": "descartar",
+   "motivo": "Página de perfil de financiador em agregador pago (kindora.co), não é edital. A Fundação Calouste Gulbenkian atua com concursos voltados a Portugal (Cidadãos Ativos/Cidadania Ativa para ONG portuguesas; Apoio à Criação Artística) — nenhuma chamada aberta a OSC brasileira identificada.",
+   "como_encontrou": "DuckDuckGo 'Fundação Calouste Gulbenkian concursos candidaturas abertas Brasil organizações' → só concursos portugueses em gulbenkian.pt (Cidadãos Ativos, Apoio à Criação Artística) e recrutamento; o link do livro é diretório (kindora).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Perfil de financiador em diretório (kindora, instrumentl, candid) é pista, nunca oportunidade. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8\", \"busca_que_funcionou\": \"DuckDuckGo nome do financiador + 'concursos abertos'\", \"ponto_a_mudar\": \"Diretório de financiadores aceito como oportunidade\", \"parametro_novo\": \"Vetar domínios-diretório como oficial: kindora.co, instrumentl.com, candid.org, fundsforngos.org (quando perfil), raiselens.com; padrão de URL '/funders/'\"}",
+   "link_original": "https://www.kindora.co/en/funders/funda-o-calouste-gulbenkian",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-f0f0b6a8991d7c81",
+   "decisao": "arquivar",
+   "motivo": "Bolsa de residência (RevHum, CAS Sofia, Bulgária) só para pesquisador pessoa física com doutorado; fora do perfil de associação. Além disso, prazo 31/03/2026 já vencido. Oficial cas.bg aberto mas a capa não traz a chamada; trecho vem da divulgação, que reproduz o texto do CAS. (prazo oficial: 2026-03-31)",
+   "como_encontrou": "Divulgação lida no Chrome; site oficial indicado (https://cas.bg) aberto — capa sem a chamada.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Agregador Global South Opportunities (categoria 'fellowships') traz bolsas individuais para pesquisador; não serve para OSC. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"nenhuma necessária\", \"ponto_a_mudar\": \"aceitar bolsas/fellowships individuais e prazo vencido\", \"parametro_novo\": \"veto de título/URL: 'fellowship', 'scholars', 'PhD', 'post-doctoral', 'researchers', '/fellowships/'; globalsouthopportunities.com só quando categoria 'grants' e texto com 'NGO/nonprofit'; regra de data 'Deadline for applications: <data>' < hoje = descartar\"}",
+   "link_original": "https://www.globalsouthopportunities.com/2025/12/04/humanities/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-dec2455c587af7d8",
+   "decisao": "valido",
+   "motivo": "Oficial lido (cfhfoundation.grantsmanagement08.com): doações de US$ 25-50 mil/ano a ONGs e organizações comunitárias da América Latina (Brasil incluído) em conservação, alimentação e saúde; proposta conceitual aberta de 15/10 a 22/12 (ciclo 1), portanto aberta em 09/12/2026. Associação comunitária de Goiânia pode concorrer se o projeto for de meio ambiente, segurança alimentar/agricultura ou saúde pública preventiva (não financia custeio geral nem ajuda humanitária direta). Obs.: o Chrome exibiu a página 'Como se inscrever' com tradução automática para o português; trechos dessa página estão na tradução. (prazo oficial: 2026-12-22)",
+   "como_encontrou": "Agregador Global South Opportunities indicava 'Official website: https://cfhfoundation.grantsmanagement08.com/'; lidas a página Guidelines e 'How to Apply' (?page_id=6) no Chrome.",
+   "itens": [
+    {
+     "item": "Objeto",
+     "valor": "apoio a pesquisa aplicada, projetos-piloto, novas iniciativas, capacitação e assistência técnica (capital semente)",
+     "trecho": "The Foundation funds applied research, pilot projects, new initiatives, training, and technical assistance, rather than ongoing support for programs that are already well underway.",
+     "pagina": null,
+     "url": "https://cfhfoundation.grantsmanagement08.com/"
+    },
+    {
+     "item": "Prazo de inscrição",
+     "valor": "2026-12-22; ciclo seguinte 01/05 a 15/06/2027",
+     "trecho": "Prazo para apresentação da proposta 22 de dezembro ... Se o prazo final cair em um fim de semana ou feriado nos EUA, ele será prorrogado para o próximo dia útil.",
+     "pagina": 1,
+     "url": "https://cfhfoundation.grantsmanagement08.com/?page_id=6"
+    },
+    {
+     "item": "Resultado",
+     "valor": "convite para proposta completa em 15/01/2027; proposta completa até 15/02/2027; prêmios em 01/07/2027",
+     "trecho": "Convite para apresentação de propostas emitido 15 de janeiro / Prazo para apresentação de propostas 15 de fevereiro / Prêmios de subvenção 1º de julho",
+     "pagina": 1,
+     "url": "https://cfhfoundation.grantsmanagement08.com/?page_id=6"
+    },
+    {
+     "item": "Valor",
+     "valor": "sem mínimo/máximo; em geral US$ 25.000 a US$ 50.000 por ano, por 1 ou 2 anos",
+     "trecho": "There is no minimum or maximum grant size. It is anticipated that most grants will fall in the $25,000-$50,000 per year range.",
+     "pagina": null,
+     "url": "https://cfhfoundation.grantsmanagement08.com/"
+    },
+    {
+     "item": "Órgão / financiador",
+     "valor": "Conservation, Food & Health Foundation (administração GMA Foundations, Boston-EUA)",
+     "trecho": "Conservation, Food & Health Foundation c/o Prentice A. Zinn, Administrator GMA Foundations",
+     "pagina": null,
+     "url": "https://cfhfoundation.grantsmanagement08.com/"
+    },
+    {
+     "item": "Território",
+     "valor": "projetos sediados na África, Ásia, Caribe, América Latina (inclui Brasil) e Oriente Médio; exclui pós-soviéticos e Bálcãs",
+     "trecho": "The Foundation supports local, state, and regional organizations in Africa, Asia, the Caribbean, Latin America, and the Middle East, where the projects are based.",
+     "pagina": null,
+     "url": "https://cfhfoundation.grantsmanagement08.com/"
+    },
+    {
+     "item": "Esfera",
+     "valor": "privada (fundação); órgãos públicos só como parceiros",
+     "trecho": "Government agencies and religious organizations may be included as project partners but are not eligible for direct funding.",
+     "pagina": null,
+     "url": "https://cfhfoundation.grantsmanagement08.com/"
+    },
+    {
+     "item": "Requisitos",
+     "valor": "comprovar caráter não governamental/beneficente; uma proposta por organização por ano civil; não financia custos indiretos, manutenção geral, ajuda humanitária direta, obras",
+     "trecho": "Most organizations that can provide evidence of their non-governmental status or charitable purpose are eligible to apply, including non-governmental organizations, nonprofit organizations, civil society organizations, community-based organizations",
+     "pagina": null,
+     "url": "https://cfhfoundation.grantsmanagement08.com/"
+    },
+    {
+     "item": "Anexos",
+     "valor": "formulário-modelo da carta de intenções (CFH-LOI-Questions.pdf)",
+     "trecho": "Clique aqui para visualizar a proposta de aplicação em qualquer época do ano.",
+     "pagina": 2023,
+     "url": "https://cfhfoundation.grantsmanagement08.com/?page_id=6"
+    },
+    {
+     "item": "Modalidade",
+     "valor": "candidatura online em duas fases (proposta conceitual e proposta completa por convite) no portal grantinterface.com; doação de 1 ou 2 anos",
+     "trecho": "A fundação possui um sistema de candidatura online em duas fases, composto por uma breve apresentação de conceito, seguida por um número limitado de propostas completas mediante convite.",
+     "pagina": null,
+     "url": "https://cfhfoundation.grantsmanagement08.com/?page_id=6"
+    },
+    {
+     "item": "Área de atuação",
+     "valor": "conservação (biodiversidade, clima, comunidades locais), alimentação (agricultura sustentável, pequenos agricultores, segurança alimentar), saúde (saúde reprodutiva, saúde mental, poluição, nutrição)",
+     "trecho": "Conservation grants promote environmental conservation ... Grants in the food and agriculture program area ... The Foundation supports efforts that test new ideas and approaches that promote public health",
+     "pagina": null,
+     "url": "https://cfhfoundation.grantsmanagement08.com/"
+    }
+   ],
+   "dispensas": [
+    {
+     "item": "Prazo de recurso",
+     "justificativa": "As páginas Guidelines e Como se inscrever (?page_id=6) não preveem recurso; só avisam que o selecionado é notificado em até um mês após o prazo da proposta conceitual."
+    }
+   ],
+   "aprendizado": "Agregador internacional (globalsouthopportunities) aponta corretamente o site oficial; o link oficial deve ser o do financiador, não o do agregador. Fundação com ciclo semestral fixo (15/10-22/12 e 01/05-15/06) pode ser recorrente no calendário. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R8\", \"busca_que_funcionou\": \"seguir o 'Official website' citado no agregador\", \"ponto_a_mudar\": \"gravou URL do agregador como link oficial e não extraiu prazo (fim_inscricao nulo)\", \"parametro_novo\": \"em globalsouthopportunities.com extrair o link após 'Official website:' como oficial; cadastrar cfhfoundation.grantsmanagement08.com como fonte recorrente com janelas 15/10-22/12 e 01/05-15/06\"}",
+   "link_original": "https://www.globalsouthopportunities.com/2026/11/07/food-15/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-6dd7c7f0e846e5ed",
+   "decisao": "encerrada",
+   "motivo": "Chamada oficial do Global Affairs Canada encerrada em 16/03/2026; além disso só aceita pós-graduandos/pesquisadores cidadãos ou residentes permanentes do Canadá. (prazo oficial: 2026-03-16)",
+   "como_encontrou": "Leitura direta do link conhecido (página oficial do GAC).",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Prêmio individual para pesquisador canadense, fora do público e já encerrado; o motor não leu a situação 'Closed' da página. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4+R3\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"Aceita chamada estrangeira encerrada e de público individual\", \"parametro_novo\": \"vetar páginas com 'Encerrada'/'Closed'/'deadline has passed'; vetar elegibilidade 'graduate students'/'citizens or permanent residents of Canada'; domínio international.gc.ca só se citar 'Brazil' ou 'Latin America'\"}",
+   "link_original": "https://www.international.gc.ca/world-monde/study_work_travel-etude_travail_voyage/proposals-propositions.aspx?lang=eng",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-e6048829c1eb89e0",
+   "decisao": "descartar",
+   "motivo": "Validado e não é oportunidade: home de portal de vagas de emprego internacionais (job board pago), sem edital de financiamento.",
+   "como_encontrou": "Leitura direta do link conhecido no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Portal de vagas de emprego (job board) é sempre ruído; o título 'NGO Jobs' engana o filtro por conter 'NGO'. | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R5\", \"busca_que_funcionou\": \"n/a\", \"ponto_a_mudar\": \"Home de portal de vagas aceita como oportunidade\", \"parametro_novo\": \"vetar título com 'Jobs'/'vagas'/'emprego'/'job board' e domínios devnetjobs.org, jovemaprendiz.org; vetar URL que é só raiz do domínio (path vazio)\"}",
+   "link_original": "https://devnetjobs.org/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-97856ef740a3df01",
+   "decisao": "encerrada",
+   "motivo": "Oficial (UNESCO, página de candidatura do IFCD) lido: a chamada de 2026 está encerrada. A divulgação WeCare tratava da 16ª chamada, com prazo 21/05/2025. (prazo oficial: 2025-05-21)",
+   "como_encontrou": "Divulgação WeCare lida no Chrome (prazo 21 May 2025 e link para unesco.org/creativity/en/ifcd/apply); página oficial da UNESCO aberta e lida.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Agregador WeCare (wecare.center) republica chamadas de anos anteriores sem data de publicação visível; o prazo do texto (2025) já indicava edição vencida. IFCD abre ciclo anual (fev–abr): vale monitorar a página oficial, não o agregador. Elegível para ONG de país em desenvolvimento (Brasil é parte da Convenção de 2005). | Motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"link do próprio texto para www.unesco.org/creativity/en/ifcd/apply\", \"ponto_a_mudar\": \"aceitar livro cujo texto traz 'Deadline' com ano < ano corrente\", \"parametro_novo\": \"regra de data: extrair 'Deadline: <data>' e descartar se < hoje; wecare.center como republicador; para IFCD usar como oficial unesco.org/creativity/en/ifcd/apply e checar 'is now closed'\"}",
+   "link_original": "https://wecare.center/en/bolsas-e-fundos/16-o-concurso-do-fundo-internacional-para-a-diversidade-cultural-ifcd/",
+   "edicoes_anteriores": []
+  }
+ ]
+}
