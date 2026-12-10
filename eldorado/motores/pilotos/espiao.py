@@ -160,6 +160,24 @@ FORA = re.compile(
     r"[\w-]+\.blogspot\.com(\.br)?|[\w-]+\.wordpress\.com|medium\.com|[\w-]+\.substack\.com|jusbrasil\.com\.br)$"
 )
 # (o blog e a plataforma de publicação divulgam editais de terceiros: não são a fonte; teste real de 22/10/2026)
+# 10/12/2026 (verificação externa da fila inteira: 536 livros do Espião lidos no Chrome, 332 descartados, 12 válidos): o
+# ruído que se repetiu — notícia e clipping como «link oficial» (R8), vaga de emprego, diretório de ONGs e produto financeiro.
+# A página desses domínios divulga; a fonte é o site do financiador. Barrados ANTES da leitura (poupam a leitura e a vaga).
+RUIDO_DOMINIO = re.compile(
+    r"(?i)(^|\.)(uol\.com\.br|estadao\.com\.br|globo\.com|r7\.com|terra\.com\.br|abril\.com\.br|metropoles\.com|"
+    r"correiobraziliense\.com\.br|atarde\.com\.br|conjur\.com\.br|migalhas\.com\.br|exame\.com|infomoney\.com\.br|cnnbrasil\.com\.br|"
+    r"dw\.com|prnewswire\.com|gupy\.io|vagas\.com\.br|catho\.com\.br|indeed\.com|devnetjobs\.org|jovemaprendiz\.org|"
+    r"kindora\.co|ongsbrasil\.com\.br|hellodarwin\.com|charityjournal\.\w+|ongnews\.\w+|notasocial\.\w+|ngoportal\.\w+|"
+    r"cnpja\.com|licitado\.com\.br|labec\.group|enalimentos\.lat)$"
+)
+# o caminho de página que não é edital: blog, categoria, notícia, institucional, carreiras, investidores
+RUIDO_CAMINHO = re.compile(
+    r"(?i)^/(?:[^?#]*/)?(?:blog|category|categoria|tag|tags|author|autor|noticias?|news|imprensa|sala-de-imprensa|sobre|sobre-nos|"
+    r"quem-somos|institucional|about|about-us|trabalhe-conosco|carreiras|careers|jobs|vagas|investidores|relacao-com-investidores|"
+    r"funders|aprender)(?:/|$)"
+)
+# o sinal de edital no próprio endereço, que mantém a notícia como pista (10/12/2026)
+SINAL_NO_ENDERECO = re.compile(r"(?i)(inscri|edita|chamad|chamament|premi|selec|bolsa|fomento|patrocin|financiament|apoio-a-projet)")
 DDL = """
 CREATE TABLE IF NOT EXISTS espiao_familia (nome TEXT PRIMARY KEY, a REAL NOT NULL DEFAULT 1, b REAL NOT NULL DEFAULT 1, usos INTEGER NOT NULL DEFAULT 0,
   achados INTEGER NOT NULL DEFAULT 0);
@@ -391,6 +409,14 @@ class Espiao:
             return False, "domínio de governo (território dos motores)"
         if FORA.search(h):
             return False, "buscador, agregador ou rede social"
+        caminho = urlsplit(url).path or "/"
+        # 10/12/2026 (Chrome): a notícia que ANUNCIA um edital aberto ainda é pista (Isabel Salgado, L'Oréal, Brasil Sustentável
+        # vieram de jornais); só a notícia, a vaga e o diretório sem sinal de edital no endereço saem
+        sinal = SINAL_NO_ENDERECO.search(caminho)
+        if (RUIDO_DOMINIO.search(h) or h.startswith(("ri.", "investidores."))) and not sinal:
+            return False, "notícia, vaga ou diretório (ruído medido no Chrome)"
+        if RUIDO_CAMINHO.search(caminho) and not sinal:
+            return False, "página de blog, notícia, institucional ou carreiras (ruído medido no Chrome)"
         if h in self.vigiados:
             return False, "já vigiado por um motor"
         if h in self.ruido:                                    # K3 (R57): o domínio de ruído (20+ descartes, menos de 5% úteis)

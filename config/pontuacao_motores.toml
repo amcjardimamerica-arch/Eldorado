@@ -162,3 +162,29 @@ prefeituras-50-go = "Ler pela ponte; só publicações com chamamento/edital."
 site-capitaai = "Não criar livro a partir do guia: usá-lo só para achar o edital oficial."
 site-prosas = "Ler o JSON embutido da página (montada por JavaScript)."
 site-transferegov = "Restringir aos programas com proponente OSC aberto, ou desligar: é o maior ruído do sistema."
+
+# 10/12/2026 (verificação externa da fila inteira no Chrome, 990 vereditos): os padrões de ruído que se repetiram
+[[melhoria.regra]]
+tipo = "ano_inventado"
+padrao = "edição (de|do ano) (20(1\\d|2[0-5]))|ano (inventado|atribuído)|data sem ano|prazo de outra edição|31/12 (padrão|inventad)"
+indicacao = "O prazo veio de outra edição ou de uma data sem ano: ler o ano no próprio edital e nunca supor 31/12 nem o ano seguinte."
+
+[[melhoria.regra]]
+tipo = "pagina_inicial"
+padrao = "página inicial|home ?page|raiz do (site|domínio)|não aponta para edital"
+indicacao = "A pesca traz a página inicial do site: seguir até a página do edital e só criar o livro com ela."
+
+[[melhoria.regra]]
+tipo = "vaga_ou_curso"
+padrao = "vaga de emprego|estágio|trainee|jovem aprendiz|trabalhe conosco|curso|capacitação de pessoas|bolsa para pessoa física|pessoa física"
+indicacao = "A pesca traz vagas, cursos e bolsas para pessoa física: vetar esses termos e os caminhos /carreiras/ e /vagas/ na entrada."
+
+[[melhoria.regra]]
+tipo = "produto_financeiro"
+padrao = "debênture|CRI|CVM|aviso ao mercado|notas comerciais|investidores"
+indicacao = "A pesca traz atos do mercado financeiro: vetar o domínio de relação com investidores e os termos da CVM."
+
+[[melhoria.regra]]
+tipo = "encerrado_no_agregador"
+padrao = "agregador (já )?(marca|mostra|diz) encerrad|status:? (edital )?encerrad|\\[encerrad"
+indicacao = "O próprio agregador já marca o edital como encerrado: ler o status da ficha (vetos_pagina) antes de criar o livro."

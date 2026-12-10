@@ -65,8 +65,38 @@ NAO_OPORTUNIDADE = [
     (re.compile(r"(?i)\bgobierno (?:estatal|municipal)\b|\bayuntamiento\b|\bmunicipalidad de\b"), "governo local estrangeiro — não se aplica a associação brasileira"),
 ]
 
+# 10/12/2026 (verificação externa da fila inteira: 990 livros lidos no Chrome, 443 descartes): os padrões de ruído no
+# TÍTULO que se repetiram nos descartes (R1 resultado, R4 edição passada, R5 página institucional, R8 notícia ou artigo)
+RUIDO_TITULO_1012 = [
+    (re.compile(r"(?i)\[\s*encerrad[oa]\s*\]|^\s*encerrad[oa]\s*[-–:|]|\bstatus:?\s*edital encerrado\b"),
+     "o próprio anúncio diz que o edital está encerrado — vai ao arquivo, não à fila"),
+    (re.compile(r"(?i)\btrabalhe conosco\b|\bprograma de (?:est[áa]gio|trainee)\b|\best[áa]gio (?:remunerado|de f[ée]rias)\b|\btrainee\b|\bjovem aprendiz\b"),
+     "vaga de emprego, estágio ou trainee — não é recurso para a associação"),
+    (re.compile(r"(?i)^\s*(?:o que [ée]|como funciona|como fazer|saiba como|entenda|guia (?:completo|pr[áa]tico)|\d+ dicas)\b"),
+     "artigo explicativo — não é edital"),
+    (re.compile(r"(?i)\b(?:conhe[çc]a os |s[ãa]o os |anuncia os )?(?:vencedores|ganhadores|premiados|contemplados|finalistas)\b(?! (?:receber[ãa]o|ser[ãa]o))|"
+                r"\blista final de (?:inscritos|habilitad|selecionad)|\bentregan\b.*\bpremio\b|\bganador(?:es)?\b"),
+     "resultado ou premiação já feita — a inscrição terminou"),
+    (re.compile(r"(?i)\baviso ao mercado\b|\bnotas comerciais\b|\bresolu[çc][ãa]o cvm\b|\bdeb[êe]ntures?\b|\bcertificados? de receb[íi]veis\b"),
+     "produto do mercado financeiro — não é fomento"),
+    (re.compile(r"(?i)\b(?:recebe|recebem) (?:incentivo|patroc[íi]nio|apoio)\b|\banuncia (?:o )?patroc[íi]nio\b|\byear in review\b|\bretrospectiva\b"),
+     "notícia de apoio já concedido ou retrospectiva — não é seleção aberta"),
+    (re.compile(r"(?i)^\s*lista de (?:ongs|organiza[çc][õo]es|entidades|institui[çc][õo]es)\b|\bdiret[óo]rio de (?:ongs|organiza)"),
+     "diretório de organizações — não é edital"),
+]
+# o ENDEREÇO de página que não é edital (vale só quando o título não diz edital, chamada, prêmio ou PDF)
+RUIDO_ENDERECO_1012 = [
+    (re.compile(r"(?i)https?://[^/]+/(?:[^?#]*/)?(?:trabalhe-conosco|carreiras|careers|jobs|vagas)(?:/|$|[?#])"), "página de carreiras — não é edital"),
+    (re.compile(r"(?i)https?://(?:ri\.|investidores\.)|/(?:relacao-com-investidores|investidores|investor-relations)(?:/|$)"),
+     "relação com investidores — não é edital"),
+    (re.compile(r"(?i)https?://[^/]+/(?:[^?#]*/)?(?:category|categoria|tag|tags|author|autor)/"), "listagem do blog (categoria, tag ou autor) — não é edital"),
+    (re.compile(r"(?i)https?://[^/]+/(?:sobre|sobre-nos|quem-somos|institucional|about|about-us|nossa-historia)/?(?:[?#]|$)"),
+     "página institucional (quem somos) — não é edital"),
+    (re.compile(r"(?i)https?://(?:www\.)?kindora\.co/|/funders/"), "perfil de financiador em diretório — não é edital"),
+]
+
 # — repositorio_unico.py · AGREGADOR_HOST
-AGREGADOR_HOST = re.compile(r"(?i)https?://(?:www\.)?(?:capitaai|captadores)\.[a-z.]+(/[^?#]*)?")
+AGREGADOR_HOST =re.compile(r"(?i)https?://(?:www\.)?(?:capitaai|captadores)\.[a-z.]+(/[^?#]*)?")
 
 # — repositorio_unico.py · PAGINA_DE_AGREGADOR
 PAGINA_DE_AGREGADOR = re.compile(r"(?i)https?://(?:www\.)?(?:capitaai|captadores|editaisdobrasil|farolcultural|observatorio3setor|prosas)\.[a-z.]+/(?:planos|precos|preços|sobre|assin|login|cadastro|contato|quem-somos)?/?(?:\?|$)")
@@ -210,6 +240,13 @@ def nao_e_oportunidade(r: dict) -> str | None:
         return "credenciamento de prestadores — não é fomento a OSC"
     if not r.get("fim") and ANO_ANTERIOR.search(tit) and not re.search(r"\b202[6-9]\b", tit):
         return "edital de ano anterior, sem prazo vigente"
+    # 10/12/2026 (verificação externa da fila inteira, 990 livros no Chrome): os padrões de ruído que voltaram descartados
+    for rx, motivo in RUIDO_TITULO_1012:
+        if rx.search(tit):
+            return motivo
+    for rx, motivo in RUIDO_ENDERECO_1012:
+        if rx.search(_u) and not TITULO_DE_EDITAL.search(tit):
+            return motivo
     for rx, motivo in NAO_OPORTUNIDADE:
         if rx.search(tit if "listagem" in motivo else t):
             if "credenciamento" in motivo and PERMITE_CREDENCIAMENTO.search(t) and not SAUDE_SERVICO.search(t):

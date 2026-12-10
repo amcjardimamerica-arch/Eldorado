@@ -164,6 +164,9 @@ class CfgLexico(_Base):
     # 14/11/2026 (a análise externa em 3 grupos): vetos_endereco — o veto aplicado ao ENDEREÇO do achado (o blog, a notícia, o
     # estágio, a licitação moram no caminho do endereço, com título de arquivo ou genérico que o veto do título não pega)
     vetos_endereco: list[str] = Field(default_factory=list)
+    # 10/12/2026 (verificação externa da fila inteira no Chrome): vetos_pagina — o veto aplicado ao TEXTO da página lida (a ficha
+    # do agregador que diz «Status: Edital encerrado» ou «[Encerrado]», a ficha de outro território), quando o título não mostra
+    vetos_pagina: list[str] = Field(default_factory=list)
 
 
 CfgFonte.model_rebuild()        # 09/11/2026: o léxico por fonte (CfgLexico é declarado depois de CfgFonte)
@@ -1187,6 +1190,14 @@ class MotorCanal(Motor):
                     _datar_pela_pagina(pista, html_bruto)             # 08/11/2026: a data lida na própria página
         if self._velha_pela_pagina(pista, documento):
             return None
+        if self._lx().vetos_pagina and documento:                     # 10/12/2026: o veto pelo texto da página lida
+            corpo = _sem_acento(" ".join(str(x) for x in (documento.get("paginas") or []))[:60000])
+            if self._casa(corpo, self._lx().vetos_pagina) and not self._casa(_sem_acento(pista.titulo or ""), self._lx().salvos):
+                motivo = "a página lida casa com um veto do motor (vetos_pagina)"
+                if not hasattr(self, "_barradas_na_entrada"):
+                    self._barradas_na_entrada = {}
+                self._barradas_na_entrada[motivo] = self._barradas_na_entrada.get(motivo, 0) + 1
+                return None
         if self._lx().exige_prazo and not str(pista.origem or "").startswith("alvo ") and not _prazo_estruturado_vigente(pista) and \
                 not _prazo_vigente_no_texto("\n".join([pista.titulo or "", pista.resumo or "", *((documento or {}).get("paginas") or [])])):
             motivo = "sem prazo de inscrição vigente na página lida (exige_prazo)"
