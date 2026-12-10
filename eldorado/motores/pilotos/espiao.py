@@ -174,8 +174,10 @@ RUIDO_DOMINIO = re.compile(
 RUIDO_CAMINHO = re.compile(
     r"(?i)^/(?:[^?#]*/)?(?:blog|category|categoria|tag|tags|author|autor|noticias?|news|imprensa|sala-de-imprensa|sobre|sobre-nos|"
     r"quem-somos|institucional|about|about-us|trabalhe-conosco|carreiras|careers|jobs|vagas|investidores|relacao-com-investidores|"
-    r"funders|aprender)(?:/|$)"
+    r"funders|aprender|equipe|equipe-e-conselho|conheca(?:-[a-z0-9]+)*|arena|nossa-historia|governanca)(?:/|$)"
 )
+# 10/12/2026 (256 livros da fila): o arquivo antigo do WordPress (manual de 2022, edital de 2019) não é oportunidade de agora
+ARQUIVO_ANTIGO = re.compile(r"(?i)/wp-content/uploads/(?:19\d\d|20[01]\d|202[0-4])/")
 # o sinal de edital no próprio endereço, que mantém a notícia como pista (10/12/2026)
 SINAL_NO_ENDERECO = re.compile(r"(?i)(inscri|edita|chamad|chamament|premi|selec|bolsa|fomento|patrocin|financiament|apoio-a-projet)")
 DDL = """
@@ -415,6 +417,8 @@ class Espiao:
         sinal = SINAL_NO_ENDERECO.search(caminho)
         if (RUIDO_DOMINIO.search(h) or h.startswith(("ri.", "investidores."))) and not sinal:
             return False, "notícia, vaga ou diretório (ruído medido no Chrome)"
+        if ARQUIVO_ANTIGO.search(caminho):
+            return False, "arquivo antigo do site, de ano anterior (ruído medido no Chrome)"
         if RUIDO_CAMINHO.search(caminho) and not sinal:
             return False, "página de blog, notícia, institucional ou carreiras (ruído medido no Chrome)"
         if h in self.vigiados:

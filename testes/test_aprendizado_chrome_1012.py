@@ -48,3 +48,27 @@ def test_os_agregadores_mais_ruidosos_leem_o_status_da_ficha():
         assert cfg["lexico"]["vetos_pagina"], motor
     modelo = (RAIZ / "eldorado/base/motor_modelo/modelo.toml").read_text(encoding="utf-8")
     assert "vetos_pagina" in modelo
+
+
+def test_ruido_dos_256_livros_barrado_nos_motores():
+    # 10/12/2026 (os 256 livros que aguardavam parecer): casos reais do Chrome
+    import re
+    import unicodedata
+
+    def sa(s):
+        return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
+
+    def veta(motor, chave, texto):
+        cfg = tomllib.loads((RAIZ / "eldorado/motores/canal/config" / f"{motor}.toml").read_text(encoding="utf-8"))
+        return any(re.search(sa(x[3:]), sa(texto), re.I) for x in cfg["lexico"].get(chave, []) if x.startswith("re:"))
+
+    assert veta("dou", "vetos", "Ata — ATA Nº 45, DE 11 DE NOVEMBRO DE 2026")
+    assert veta("novo-diarios-municipais-go", "vetos", "PREMIO-00006, André Luiz de Souza Amador, convocado pela")
+    assert veta("novo-diarios-municipais-go", "vetos_pagina", "OUTORGA DE PERMISSÃO DE USO de quiosques")
+    assert veta("congresso-nacional", "vetos", "Rubens Pereira Júnior propõe programa nacional de formação")
+    assert veta("mpgo-destinacao", "vetos", "MPGO empossa promotora e promotor de Justiça")
+    assert veta("site-alteditais", "vetos_pagina", "Território elegível: Nordeste, PB\n")
+    assert not veta("site-alteditais", "vetos_pagina", "Território elegível: Centro-Oeste, GO\n")
+    assert not veta("dou", "vetos", "Aviso de Chamamento Público — seleção de organizações da sociedade civil")
+    assert E.ARQUIVO_ANTIGO.search("/wp-content/uploads/2022/03/Manual-Operativo.pdf")
+    assert E.RUIDO_CAMINHO.search("/conheca-a-oxfam/equipe-e-conselho/")
