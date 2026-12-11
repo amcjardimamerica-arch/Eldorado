@@ -65,3 +65,28 @@ def test_o_lote_de_documentos_nao_muda_depois_de_criado(tmp_path):
     b = _lote_chrome(tmp_path, [{"id": 2, "url": "https://b.gov.br/edital.pdf", "grupo": "b.gov.br/edital"}])
     assert a != b and a.read_text(encoding="utf-8") == antes
     assert b.stem.endswith("-auto-2") and [g["chave"] for g in _json.loads(b.read_text(encoding="utf-8"))["grupos"]] == ["b.gov.br/edital"]
+
+
+def test_o_ciclo_em_andamento_traz_e_registra_os_vereditos_do_expurgo(tmp_path, monkeypatch):
+    """11/12/2026: o veredito do expurgo enviado depois da partida do ciclo entra na passagem seguinte (não só no religamento),
+    e o importado ganha a hora da importação (para a gravação levá-lo a importados/ no repositório)."""
+
+    from eldorado.base.cartorio import analise_externa as ae
+
+    pasta = tmp_path / "verificacao" / "expurgo"
+    chamadas = []
+    monkeypatch.setattr(ae, "trazer_vereditos_novos", lambda p: chamadas.append(Path(p)) or [])
+    dados = tmp_path / "dados"
+    dados.mkdir()
+    sqlite3.connect(dados / "biblioteca.db").close()
+    monkeypatch.setattr(m, "executar", lambda bib, cer, diario, p: {"pasta": str(p)})
+
+    class _Ctx:
+        diario = _Diario()
+
+    m.no_manutencao_expurgo([], {"dados": str(dados), "pasta": str(pasta)}, _Ctx())
+    assert chamadas == [pasta]
+    t = Path("eldorado/base/cartorio/manutencao_expurgo.py").read_text(encoding="utf-8")
+    assert 'os.utime(entrada / "importados" / arq.name)' in t
+    g = Path("scripts/gravar.sh").read_text(encoding="utf-8")
+    assert 'git ls-files "verificacao/expurgo/vereditos/*.json"' in g
