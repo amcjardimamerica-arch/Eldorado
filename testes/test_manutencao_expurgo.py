@@ -80,12 +80,16 @@ def test_o_ciclo_em_andamento_traz_e_registra_os_vereditos_do_expurgo(tmp_path, 
     dados.mkdir()
     sqlite3.connect(dados / "biblioteca.db").close()
     monkeypatch.setattr(m, "executar", lambda bib, cer, diario, p: {"pasta": str(p)})
+    monkeypatch.setenv("ELDORADO_INICIO_JOB", "1")
 
     class _Ctx:
         diario = _Diario()
 
     m.no_manutencao_expurgo([], {"dados": str(dados), "pasta": str(pasta)}, _Ctx())
     assert chamadas == [pasta]
+    monkeypatch.delenv("ELDORADO_INICIO_JOB")
+    m.no_manutencao_expurgo([], {"dados": str(dados), "pasta": str(pasta)}, _Ctx())
+    assert chamadas == [pasta]          # fora do ciclo (as travas), não busca no repositório
     t = Path("eldorado/base/cartorio/manutencao_expurgo.py").read_text(encoding="utf-8")
     assert 'os.utime(entrada / "importados" / arq.name)' in t
     g = Path("scripts/gravar.sh").read_text(encoding="utf-8")
