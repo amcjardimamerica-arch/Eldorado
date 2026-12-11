@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sqlite3
 from collections import defaultdict
@@ -268,6 +269,9 @@ def executar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, diario, pa
             try:
                 res[arq.name] = importar_veredito(json.loads(arq.read_text(encoding="utf-8")), bib, pasta, diario)
                 arq.rename(entrada / "importados" / arq.name)
+                # 11/12/2026: o arquivo movido ganha a hora da importação (a gravação só leva o que mudou desde o início do
+                # ciclo; com a data antiga, o registro em importados/ não chegava ao repositório), como na análise externa
+                os.utime(entrada / "importados" / arq.name)
             except (OSError, ValueError) as e:
                 res[arq.name] = {"erro": str(e)[:200]}
     a = avaliar(bib, cer, pasta)
@@ -298,8 +302,15 @@ def no_manutencao_expurgo(itens: list[dict[str, Any]], parametros: dict[str, Any
         return []
     bib = sqlite3.connect(f"file:{dados / 'biblioteca.db'}?mode=ro", uri=True)
     cer = sqlite3.connect(f"file:{dados / 'cerebro.db'}?mode=ro", uri=True) if (dados / "cerebro.db").exists() else None
+    pasta = Path(parametros.get("pasta", "verificacao/expurgo"))
+    # 11/12/2026: o ciclo em andamento não via os vereditos do expurgo enviados depois que ele partiu (só os importava ao ser
+    # religado, numa execução nova): a cada passagem, os vereditos novos do repositório vêm para a pasta local, como os dos
+    # livros (análise externa); os já importados ficam de fora
+    from .analise_externa import trazer_vereditos_novos
+    (pasta / "vereditos" / "importados").mkdir(parents=True, exist_ok=True)
+    trazer_vereditos_novos(pasta)
     try:
-        res = executar(bib, cer, contexto.diario, Path(parametros.get("pasta", "verificacao/expurgo")))
+        res = executar(bib, cer, contexto.diario, pasta)
     finally:
         bib.close()
         if cer is not None:
