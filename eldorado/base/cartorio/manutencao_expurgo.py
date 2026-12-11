@@ -209,7 +209,11 @@ def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, e
                 grupos.setdefault(g["grupo"], g)
         except (OSError, ValueError, KeyError):
             continue
-    sha = {r[0]: r[1] for r in bib.execute("SELECT id, sha256 FROM documento")}
+    # 11/12/2026 (N-02): o número do documento só vale num banco; o lote guarda o número e o endereço de quando foi criado.
+    # Só sai (ou vira achado) o documento cujo número ainda aponta para o MESMO endereço; o evento leva a assinatura
+    sha, url_do = {}, {}
+    for i, s, u in bib.execute("SELECT id, sha256, url FROM documento"):
+        sha[i], url_do[i] = s, u
     livros = {r[0] for r in bib.execute(f"SELECT id FROM livro WHERE {ATIVOS}")}
     # 05/11/2026: o livro que o Chrome indicou pode ter sido unido ou expurgado entre a leitura e a importação — o vínculo
     # segue a união até o livro que ficou; o documento de um livro expurgado sai junto (antes: 583 vereditos recusados)
@@ -229,11 +233,12 @@ def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, e
         if g is None:
             conta["grupo desconhecido"] += 1
             continue
-        docs = [{"id": d["documento_id"], "url": d["url"], "sha256": sha[d["documento_id"]]} for d in g["documentos"] if d["documento_id"] in sha]
+        docs = [{"id": d["documento_id"], "url": d["url"], "sha256": sha[d["documento_id"]]} for d in g["documentos"]
+                if d["documento_id"] in sha and url_do.get(d["documento_id"]) == d["url"]]
         dec = v.get("decisao")
         if dec == "descartar" or (dec == "oportunidade" and not (v.get("link_oficial") and v.get("trecho"))):
             for d in docs:
-                diario.emitir("documento.descartado", "expurgo-sistema", {"documento_id": d["id"]})
+                diario.emitir("documento.descartado", "expurgo-sistema", {"documento_id": d["id"], **({"documento_sha256": d["sha256"]} if d["sha256"] else {})})
             conta["descartar"] += 1
         elif dec == "vincular" and _destino(v.get("livro_id")) in livros:
             for d in docs:
@@ -241,7 +246,7 @@ def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, e
             conta["vincular"] += 1
         elif dec == "vincular" and _destino(v.get("livro_id")) in expurgados:
             for d in docs:
-                diario.emitir("documento.descartado", "expurgo-sistema", {"documento_id": d["id"]})
+                diario.emitir("documento.descartado", "expurgo-sistema", {"documento_id": d["id"], **({"documento_sha256": d["sha256"]} if d["sha256"] else {})})
             conta["descartar (o livro foi expurgado)"] += 1
         elif dec == "oportunidade":
             d0 = docs[0] if docs else None
