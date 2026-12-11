@@ -305,10 +305,12 @@ def no_manutencao_expurgo(itens: list[dict[str, Any]], parametros: dict[str, Any
     pasta = Path(parametros.get("pasta", "verificacao/expurgo"))
     # 11/12/2026: o ciclo em andamento não via os vereditos do expurgo enviados depois que ele partiu (só os importava ao ser
     # religado, numa execução nova): a cada passagem, os vereditos novos do repositório vêm para a pasta local, como os dos
-    # livros (análise externa); os já importados ficam de fora
-    from .analise_externa import trazer_vereditos_novos
-    (pasta / "vereditos" / "importados").mkdir(parents=True, exist_ok=True)
-    trazer_vereditos_novos(pasta)
+    # livros (análise externa); os já importados ficam de fora. Só no ciclo de verdade (o trabalho do Eldorado marca
+    # ELDORADO_INICIO_JOB): nas travas, a busca no repositório estourava o tempo da passagem de teste
+    if os.environ.get("ELDORADO_INICIO_JOB"):
+        from .analise_externa import trazer_vereditos_novos
+        (pasta / "vereditos" / "importados").mkdir(parents=True, exist_ok=True)
+        trazer_vereditos_novos(pasta)
     try:
         res = executar(bib, cer, contexto.diario, pasta)
     finally:
