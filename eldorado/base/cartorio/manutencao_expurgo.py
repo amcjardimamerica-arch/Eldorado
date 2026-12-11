@@ -184,6 +184,11 @@ FORMATO = {"lote": "<o nome deste arquivo>", "vereditos": [{"grupo": "G-…", "d
                           "orgao": "…", "link_oficial": "…", "prazo_inscricao": "AAAA-MM-DD", "trecho": "…", "livro_id": "…"}]}
 
 
+def _sai(d: dict) -> dict:
+    """O documento que sai, com a assinatura quando houver (N-02: o número só vale num banco)."""
+    return {"documento_id": d["id"], **({"documento_sha256": d["sha256"]} if d.get("sha256") else {})}
+
+
 def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, exigir_completo: bool = True) -> dict[str, int]:
     """O veredito do Chrome sobre os grupos de documentos: oportunidade → achado novo; vincular → achado do livro; descartar → sai."""
     # R41 (titular, 03/11/2026): o veredito cobre TODOS os grupos do lote que diz ser, ou nada entra
@@ -238,7 +243,7 @@ def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, e
         dec = v.get("decisao")
         if dec == "descartar" or (dec == "oportunidade" and not (v.get("link_oficial") and v.get("trecho"))):
             for d in docs:
-                diario.emitir("documento.descartado", "expurgo-sistema", {"documento_id": d["id"], **({"documento_sha256": d["sha256"]} if d["sha256"] else {})})
+                diario.emitir("documento.descartado", "expurgo-sistema", _sai(d))
             conta["descartar"] += 1
         elif dec == "vincular" and _destino(v.get("livro_id")) in livros:
             for d in docs:
@@ -246,7 +251,7 @@ def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, e
             conta["vincular"] += 1
         elif dec == "vincular" and _destino(v.get("livro_id")) in expurgados:
             for d in docs:
-                diario.emitir("documento.descartado", "expurgo-sistema", {"documento_id": d["id"], **({"documento_sha256": d["sha256"]} if d["sha256"] else {})})
+                diario.emitir("documento.descartado", "expurgo-sistema", _sai(d))
             conta["descartar (o livro foi expurgado)"] += 1
         elif dec == "oportunidade":
             d0 = docs[0] if docs else None
