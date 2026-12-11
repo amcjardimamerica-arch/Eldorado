@@ -94,3 +94,28 @@ def test_o_ciclo_em_andamento_traz_e_registra_os_vereditos_do_expurgo(tmp_path, 
     assert 'os.utime(entrada / "importados" / arq.name)' in t
     g = Path("scripts/gravar.sh").read_text(encoding="utf-8")
     assert 'git ls-files "verificacao/expurgo/vereditos/*.json"' in g
+
+
+def test_o_veredito_so_tira_o_documento_que_ainda_tem_o_mesmo_endereco(tmp_path):
+    """11/12/2026 (N-02): o número do documento só vale num banco. O lote guarda o número e o endereço; se o número passou a
+    apontar para outro endereço, o veredito não toca nele. O evento leva a assinatura, para o banco achar o documento certo."""
+    import json as _json
+    pasta = tmp_path / "expurgo"
+    pasta.mkdir()
+    (pasta / "lote-chrome-documentos-2026-12-11-auto.json").write_text(_json.dumps({"grupos": [
+        {"grupo": "G-1", "documentos": [{"documento_id": 1, "url": "https://a.org/edital-velho.pdf"}]},
+        {"grupo": "G-2", "documentos": [{"documento_id": 2, "url": "https://b.org/chamada-encerrada"}]}]}), encoding="utf-8")
+    b = sqlite3.connect(":memory:")
+    b.executescript("""
+    CREATE TABLE livro(id TEXT, situacao TEXT);
+    CREATE TABLE uniao(livro_que_fica TEXT, livro_unido TEXT);
+    CREATE TABLE documento(id INTEGER, url TEXT, sha256 TEXT);
+    INSERT INTO documento VALUES (1,'https://a.org/edital-velho.pdf','s1');
+    INSERT INTO documento VALUES (2,'https://outro.gov.br/documento-de-hoje','s2');
+    """)
+    d = _Diario()
+    m.importar_veredito({"lote": "lote-chrome-documentos-2026-12-11-auto", "vereditos": [
+        {"grupo": "G-1", "decisao": "descartar", "motivo": "encerrado"},
+        {"grupo": "G-2", "decisao": "descartar", "motivo": "encerrado"}]}, b, pasta, d)
+    saiu = [x for t, x in d.ev if t == "documento.descartado"]
+    assert saiu == [{"documento_id": 1, "documento_sha256": "s1"}]
