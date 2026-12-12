@@ -674,13 +674,15 @@ def nome_na_caixa(importados: Path, nome: str, corpo: bytes) -> str | None:
     return None if (importados / novo).exists() else novo
 
 
-def destino_importado(importados: Path, arq: Path) -> Path:
-    """O lugar do veredito importado em importados/: o nome dele, ou, se outro conteúdo já tem esse nome, o nome com a
-    assinatura (o registro do primeiro não é apagado)."""
+def assinar_se_repetido(importados: Path, arq: Path) -> Path:
+    """Antes de importar: se outro conteúdo já tem esse nome em importados/, o arquivo da caixa ganha a assinatura no nome
+    (o registro do primeiro não é apagado pela importação do segundo). Devolve o arquivo, com o nome que ficou."""
     alvo = importados / arq.name
     if alvo.exists() and alvo.read_bytes() != arq.read_bytes():
-        alvo = importados / f"{arq.stem}--{blob_git(arq.read_bytes())[:8]}.json"
-    return alvo
+        novo = arq.with_name(f"{arq.stem}--{blob_git(arq.read_bytes())[:8]}.json")
+        arq.rename(novo)
+        return novo
+    return arq
 
 
 def trazer_vereditos_novos(pasta: Path) -> list[str]:
@@ -701,7 +703,8 @@ def trazer_vereditos_novos(pasta: Path) -> list[str]:
                 continue
             corpo = subprocess.run(["git", "show", f"origin/main:{n}"], capture_output=True, timeout=60)
             if corpo.returncode == 0 and corpo.stdout:
-                entra = nome_na_caixa(pasta / "vereditos" / "importados", nome, corpo.stdout)
+                ja = (pasta / "vereditos" / "importados" / nome).exists()   # 12/12/2026: o nome já usado não basta; o conteúdo decide
+                entra = nome_na_caixa(pasta / "vereditos" / "importados", nome, corpo.stdout) if ja else nome
                 if entra is None or (pasta / "vereditos" / entra).exists():
                     continue
                 (pasta / "vereditos" / entra).write_bytes(corpo.stdout)
@@ -743,13 +746,13 @@ def no_analise_externa(itens: list[dict[str, Any]], parametros: dict[str, Any], 
                 res = importar(arq.read_bytes(), con, contexto.diario)
                 resultado["importados"] += len(res)
                 saiu |= {x["livro"] for x in res if x.get("descartado") or (x.get("etapa") and x.get("etapa") != "analise externa")}
-                alvo = destino_importado(pasta / "vereditos" / "importados", arq)
-                arq.rename(alvo)
+                arq = assinar_se_repetido(pasta / "vereditos" / "importados", arq)   # 12/12/2026: o nome repetido não apaga o registro
+                arq.rename(pasta / "vereditos" / "importados" / arq.name)
                 # 29/10/2026: o arquivo movido ganha a hora da importação (a gravação só leva o que mudou desde o início do
                 # ciclo; com a data antiga, o registro em importados/ não chegava ao repositório)
                 import os as _os
 
-                _os.utime(alvo)
+                _os.utime(pasta / "vereditos" / "importados" / arq.name)
             except msgspec.ValidationError as e:
                 contexto.diario.emitir("alarme.aberto", "analise externa", {"gravidade": "media", "modulo": "analise externa", "aberto_em": agora(),
                                                                             "mensagem": f"veredito {arq.name} fora do formato: {str(e)[:200]}"})

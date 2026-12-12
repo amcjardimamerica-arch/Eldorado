@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from eldorado.base.cartorio.analise_externa import blob_git, destino_importado, nome_na_caixa
+from eldorado.base.cartorio.analise_externa import assinar_se_repetido, blob_git, nome_na_caixa
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -33,10 +33,11 @@ def test_a_importacao_nao_apaga_o_registro_do_primeiro(tmp_path):
     (imp / "v.json").write_bytes(b"1")
     arq = tmp_path / "v.json"
     arq.write_bytes(b"2")
-    alvo = destino_importado(imp, arq)
-    assert alvo.name.startswith("v--") and alvo.parent == imp
-    arq.write_bytes(b"1")
-    assert destino_importado(imp, arq) == imp / "v.json"
+    novo = assinar_se_repetido(imp, arq)
+    assert novo.name.startswith("v--") and novo.parent == tmp_path and novo.read_bytes() == b"2" and not arq.exists()
+    outro = tmp_path / "w.json"
+    outro.write_bytes(b"3")
+    assert assinar_se_repetido(imp, outro) == outro
 
 
 def _git(pasta: Path, *args: str) -> str:

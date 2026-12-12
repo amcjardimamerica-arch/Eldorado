@@ -123,7 +123,8 @@ for i in 1 2 3 4; do
   git ls-files "verificacao/vereditos/*.json" 2>/dev/null | grep -v "/importados/" | while read -r f; do
     # 30/10/2026: só sai quando JÁ FOI IMPORTADO (a cópia em importados/ no ciclo); o veredito recém-enviado ainda não está na
     # pasta local (o ciclo o traz na passagem seguinte) e era apagado sem ser importado
-    [ -e "$RAIZ/$f" ] || ! importado "$f" || git update-index --force-remove "$f"; done
+    # 12/12/2026: sem cópia de mesmo nome em importados/, só a cópia com a assinatura conta; com ela, só o mesmo conteúdo
+    [ -e "$RAIZ/$f" ] || { [ ! -e "$RAIZ/verificacao/vereditos/importados/$(basename "$f")" ] && ! importado "$f"; } || ! importado "$f" || git update-index --force-remove "$f"; done
   arvore=$(git write-tree)
   if [ "$arvore" = "$(git rev-parse "$base^{tree}")" ]; then
     echo "nada a gravar"; unset GIT_INDEX_FILE; rm -f "$INDICE" "$LISTA"; exit 0

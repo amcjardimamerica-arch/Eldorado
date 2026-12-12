@@ -278,13 +278,13 @@ def executar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, diario, pa
         for arq in sorted(entrada.glob("*.json")):
             try:
                 res[arq.name] = importar_veredito(json.loads(arq.read_text(encoding="utf-8")), bib, pasta, diario)
-                from .analise_externa import destino_importado
+                from .analise_externa import assinar_se_repetido
 
-                alvo = destino_importado(entrada / "importados", arq)   # 12/12/2026: o nome repetido não apaga o registro
-                arq.rename(alvo)
+                arq = assinar_se_repetido(entrada / "importados", arq)   # 12/12/2026: o nome repetido não apaga o registro
+                arq.rename(entrada / "importados" / arq.name)
                 # 11/12/2026: o arquivo movido ganha a hora da importação (a gravação só leva o que mudou desde o início do
                 # ciclo; com a data antiga, o registro em importados/ não chegava ao repositório), como na análise externa
-                os.utime(alvo)
+                os.utime(entrada / "importados" / arq.name)
             except (OSError, ValueError) as e:
                 res[arq.name] = {"erro": str(e)[:200]}
     a = avaliar(bib, cer, pasta)

@@ -91,7 +91,7 @@ def test_o_ciclo_em_andamento_traz_e_registra_os_vereditos_do_expurgo(tmp_path, 
     m.no_manutencao_expurgo([], {"dados": str(dados), "pasta": str(pasta)}, _Ctx())
     assert chamadas == [pasta]          # fora do ciclo (as travas), não busca no repositório
     t = Path("eldorado/base/cartorio/manutencao_expurgo.py").read_text(encoding="utf-8")
-    assert "os.utime(alvo)" in t and "destino_importado(entrada / \"importados\", arq)" in t
+    assert 'os.utime(entrada / "importados" / arq.name)' in t and 'assinar_se_repetido(entrada / "importados", arq)' in t
     g = Path("scripts/gravar.sh").read_text(encoding="utf-8")
     assert 'git ls-files "verificacao/expurgo/vereditos/*.json"' in g
 
