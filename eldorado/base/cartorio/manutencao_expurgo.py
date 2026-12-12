@@ -269,11 +269,11 @@ def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, e
 
 
 def executar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, diario, pasta: Path = Path("verificacao/expurgo"),
-             registrar_em: Path | None = None) -> dict[str, Any]:
+             registrar_em: Path | None = None, importar: bool = True) -> dict[str, Any]:
     """Uma passagem da manutenção: importa os vereditos, libera o invalidado, vincula e manda o sinal ao Chrome."""
     res: dict[str, Any] = {}
     entrada = pasta / "vereditos"
-    if entrada.exists():
+    if importar and entrada.exists():
         (entrada / "importados").mkdir(exist_ok=True)
         for arq in sorted(entrada.glob("*.json")):
             try:
@@ -313,16 +313,20 @@ def no_manutencao_expurgo(itens: list[dict[str, Any]], parametros: dict[str, Any
     bib = sqlite3.connect(f"file:{dados / 'biblioteca.db'}?mode=ro", uri=True)
     cer = sqlite3.connect(f"file:{dados / 'cerebro.db'}?mode=ro", uri=True) if (dados / "cerebro.db").exists() else None
     pasta = Path(parametros.get("pasta", "verificacao/expurgo"))
+    # 12/12/2026: a caixa de entrada dos vereditos é do banco ao lado dela (a mesma raiz: <raiz>/dados e
+    # <raiz>/verificacao/expurgo). As travas rodam a passagem com um banco de teste e a pasta de verdade: importavam os
+    # vereditos num banco descartável e os moviam para importados/, e o ciclo, logo depois, achava a caixa vazia
+    importar = dados.resolve().parent == pasta.resolve().parent.parent
     # 11/12/2026: o ciclo em andamento não via os vereditos do expurgo enviados depois que ele partiu (só os importava ao ser
     # religado, numa execução nova): a cada passagem, os vereditos novos do repositório vêm para a pasta local, como os dos
     # livros (análise externa); os já importados ficam de fora. Só no ciclo de verdade (o trabalho do Eldorado marca
     # ELDORADO_INICIO_JOB): nas travas, a busca no repositório estourava o tempo da passagem de teste
-    if os.environ.get("ELDORADO_INICIO_JOB"):
+    if importar and os.environ.get("ELDORADO_INICIO_JOB"):
         from .analise_externa import trazer_vereditos_novos
         (pasta / "vereditos" / "importados").mkdir(parents=True, exist_ok=True)
         trazer_vereditos_novos(pasta)
     try:
-        res = executar(bib, cer, contexto.diario, pasta)
+        res = executar(bib, cer, contexto.diario, pasta, importar=importar)
     finally:
         bib.close()
         if cer is not None:

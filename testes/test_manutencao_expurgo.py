@@ -79,7 +79,7 @@ def test_o_ciclo_em_andamento_traz_e_registra_os_vereditos_do_expurgo(tmp_path, 
     dados = tmp_path / "dados"
     dados.mkdir()
     sqlite3.connect(dados / "biblioteca.db").close()
-    monkeypatch.setattr(m, "executar", lambda bib, cer, diario, p: {"pasta": str(p)})
+    monkeypatch.setattr(m, "executar", lambda bib, cer, diario, p, **kw: {"pasta": str(p), **kw})
     monkeypatch.setenv("ELDORADO_INICIO_JOB", "1")
 
     class _Ctx:
@@ -119,3 +119,35 @@ def test_o_veredito_so_tira_o_documento_que_ainda_tem_o_mesmo_endereco(tmp_path)
         {"grupo": "G-2", "decisao": "descartar", "motivo": "encerrado"}]}, b, pasta, d)
     saiu = [x for t, x in d.ev if t == "documento.descartado"]
     assert saiu == [{"documento_id": 1, "documento_sha256": "s1"}]
+
+
+def test_a_passagem_de_teste_nao_consome_os_vereditos_de_verdade(tmp_path, monkeypatch):
+    """12/12/2026: as travas rodam a passagem com um banco de teste e a pasta verificacao/expurgo de verdade; a importação
+    acontecia no banco descartável e os vereditos iam para importados/ antes de o ciclo começar (661 lotes nunca aplicados).
+    A caixa de entrada só é importada pelo banco da mesma raiz."""
+    import json as _json
+    raiz = tmp_path / "repo"
+    entrada = raiz / "verificacao" / "expurgo" / "vereditos"
+    entrada.mkdir(parents=True)
+    (entrada / "veredito-x.json").write_text(_json.dumps({"lote": "x", "vereditos": []}), encoding="utf-8")
+    for d in (raiz / "dados", tmp_path / "teste" / "dados"):
+        d.mkdir(parents=True)
+        sqlite3.connect(d / "biblioteca.db").close()
+    feitos = []
+    monkeypatch.setattr(m, "executar", lambda bib, cer, diario, p, importar=True: feitos.append(importar) or {})
+
+    class _Ctx:
+        diario = _Diario()
+
+    pasta = str(raiz / "verificacao" / "expurgo")
+    m.no_manutencao_expurgo([], {"dados": str(tmp_path / "teste" / "dados"), "pasta": pasta}, _Ctx())
+    m.no_manutencao_expurgo([], {"dados": str(raiz / "dados"), "pasta": pasta}, _Ctx())
+    assert feitos == [False, True]
+    b = sqlite3.connect(":memory:")
+    b.executescript("CREATE TABLE livro(id TEXT, link_oficial TEXT, link_divulgacao TEXT, situacao TEXT);"
+                    "CREATE TABLE achado(id TEXT, motor TEXT, encontrado_em TEXT, decisao TEXT, motivo TEXT, link_oficial TEXT,"
+                    " link_divulgacao TEXT, livro_id TEXT, documento_id INTEGER); CREATE TABLE certidao(documento_id INTEGER);"
+                    "CREATE TABLE documento(id INTEGER, url TEXT, leitor TEXT, sha256 TEXT, obtido_em TEXT);")
+    monkeypatch.undo()
+    m.executar(b, None, _Diario(), Path(pasta), importar=False)
+    assert (entrada / "veredito-x.json").exists()
