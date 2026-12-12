@@ -114,12 +114,16 @@ for i in 1 2 3 4; do
   # ficava ao lado do .gz (667 arquivos, 156 MB) e era lida duas vezes
   git ls-files "operacao/*.jsonl" 2>/dev/null | while read -r f; do [ -e "$RAIZ/$f" ] || [ ! -e "$RAIZ/$f.gz" ] || git update-index --force-remove "$f"; done
   # 11/12/2026: o mesmo para os vereditos do expurgo (a leitura sem livro, R36): o importado sai da pasta de entrada
+  # 12/12/2026: «já importado» é o MESMO conteúdo em importados/ (o nome igual ou o nome com a assinatura); o arquivo novo
+  # com o nome de um já importado saía sem ser lido (150 vereditos de 10/12 perdidos)
+  importado() { local imp="$RAIZ/${1%/*}/importados" b; b=$(git rev-parse ":$1" 2>/dev/null) || return 1
+    { [ -e "$imp/$(basename "$1")" ] && [ "$(git hash-object "$imp/$(basename "$1")")" = "$b" ]; } || [ -e "$imp/$(basename "$1" .json)--${b:0:8}.json" ]; }
   git ls-files "verificacao/expurgo/vereditos/*.json" 2>/dev/null | grep -v "/importados/" | while read -r f; do
-    [ -e "$RAIZ/$f" ] || [ ! -e "$RAIZ/verificacao/expurgo/vereditos/importados/$(basename "$f")" ] || git update-index --force-remove "$f"; done
+    [ -e "$RAIZ/$f" ] || ! importado "$f" || git update-index --force-remove "$f"; done
   git ls-files "verificacao/vereditos/*.json" 2>/dev/null | grep -v "/importados/" | while read -r f; do
     # 30/10/2026: só sai quando JÁ FOI IMPORTADO (a cópia em importados/ no ciclo); o veredito recém-enviado ainda não está na
     # pasta local (o ciclo o traz na passagem seguinte) e era apagado sem ser importado
-    [ -e "$RAIZ/$f" ] || [ ! -e "$RAIZ/verificacao/vereditos/importados/$(basename "$f")" ] || git update-index --force-remove "$f"; done
+    [ -e "$RAIZ/$f" ] || ! importado "$f" || git update-index --force-remove "$f"; done
   arvore=$(git write-tree)
   if [ "$arvore" = "$(git rev-parse "$base^{tree}")" ]; then
     echo "nada a gravar"; unset GIT_INDEX_FILE; rm -f "$INDICE" "$LISTA"; exit 0

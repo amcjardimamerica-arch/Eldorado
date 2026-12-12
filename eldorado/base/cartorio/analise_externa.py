@@ -652,6 +652,37 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
     return saida
 
 
+def blob_git(corpo: bytes) -> str:
+    """A assinatura do arquivo como o git a calcula (a mesma que o gravar.sh lê do índice)."""
+    import hashlib
+
+    return hashlib.sha1(b"blob %d\0" % len(corpo) + corpo).hexdigest()
+
+
+def nome_na_caixa(importados: Path, nome: str, corpo: bytes) -> str | None:
+    """12/12/2026: o veredito cujo nome já está em importados/ era pulado sem aviso, mesmo com outro conteúdo (150 dos 256
+    vereditos de 10/12 se perderam: as partes 2, 3 e 5 do lote regravado tinham o nome das partes já importadas de manhã).
+    Devolve o nome com que o arquivo entra na caixa: o próprio; o próprio com a assinatura, quando o nome já foi usado por
+    outro conteúdo; ou None, quando esse mesmo conteúdo já foi importado."""
+    b = blob_git(corpo)
+    antigo = importados / nome
+    if antigo.exists() and blob_git(antigo.read_bytes()) == b:
+        return None
+    if not antigo.exists():
+        return nome
+    novo = f"{Path(nome).stem}--{b[:8]}.json"
+    return None if (importados / novo).exists() else novo
+
+
+def destino_importado(importados: Path, arq: Path) -> Path:
+    """O lugar do veredito importado em importados/: o nome dele, ou, se outro conteúdo já tem esse nome, o nome com a
+    assinatura (o registro do primeiro não é apagado)."""
+    alvo = importados / arq.name
+    if alvo.exists() and alvo.read_bytes() != arq.read_bytes():
+        alvo = importados / f"{arq.stem}--{blob_git(arq.read_bytes())[:8]}.json"
+    return alvo
+
+
 def trazer_vereditos_novos(pasta: Path) -> list[str]:
     """29/10/2026: o ciclo em andamento não via os vereditos enviados ao repositório depois que ele partiu (só os importava
     ao ser religado, e a implantação agora pula o religamento quando o ciclo já tem o código). A cada passagem, os
@@ -666,12 +697,15 @@ def trazer_vereditos_novos(pasta: Path) -> list[str]:
                                capture_output=True, text=True, timeout=30).stdout.split()
         for n in nomes:
             nome = Path(n).name
-            if not nome.endswith(".json") or (pasta / "vereditos" / nome).exists() or (pasta / "vereditos" / "importados" / nome).exists():
+            if not nome.endswith(".json") or (pasta / "vereditos" / nome).exists():
                 continue
             corpo = subprocess.run(["git", "show", f"origin/main:{n}"], capture_output=True, timeout=60)
             if corpo.returncode == 0 and corpo.stdout:
-                (pasta / "vereditos" / nome).write_bytes(corpo.stdout)
-                trazidos.append(nome)
+                entra = nome_na_caixa(pasta / "vereditos" / "importados", nome, corpo.stdout)
+                if entra is None or (pasta / "vereditos" / entra).exists():
+                    continue
+                (pasta / "vereditos" / entra).write_bytes(corpo.stdout)
+                trazidos.append(entra)
         # 04/11/2026 (R41): as versões do lote e os lotes das partes do Chrome, para a conferência da entrega completa
         for sub in ("lotes/versoes/", "lotes/"):
             for n in subprocess.run(["git", "ls-tree", "--name-only", "origin/main", f"{pasta.as_posix()}/{sub}"],
@@ -709,12 +743,13 @@ def no_analise_externa(itens: list[dict[str, Any]], parametros: dict[str, Any], 
                 res = importar(arq.read_bytes(), con, contexto.diario)
                 resultado["importados"] += len(res)
                 saiu |= {x["livro"] for x in res if x.get("descartado") or (x.get("etapa") and x.get("etapa") != "analise externa")}
-                arq.rename(pasta / "vereditos" / "importados" / arq.name)
+                alvo = destino_importado(pasta / "vereditos" / "importados", arq)
+                arq.rename(alvo)
                 # 29/10/2026: o arquivo movido ganha a hora da importação (a gravação só leva o que mudou desde o início do
                 # ciclo; com a data antiga, o registro em importados/ não chegava ao repositório)
                 import os as _os
 
-                _os.utime(pasta / "vereditos" / "importados" / arq.name)
+                _os.utime(alvo)
             except msgspec.ValidationError as e:
                 contexto.diario.emitir("alarme.aberto", "analise externa", {"gravidade": "media", "modulo": "analise externa", "aberto_em": agora(),
                                                                             "mensagem": f"veredito {arq.name} fora do formato: {str(e)[:200]}"})
