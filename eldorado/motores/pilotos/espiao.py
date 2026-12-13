@@ -168,13 +168,17 @@ RUIDO_DOMINIO = re.compile(
     r"correiobraziliense\.com\.br|atarde\.com\.br|conjur\.com\.br|migalhas\.com\.br|exame\.com|infomoney\.com\.br|cnnbrasil\.com\.br|"
     r"dw\.com|prnewswire\.com|gupy\.io|vagas\.com\.br|catho\.com\.br|indeed\.com|devnetjobs\.org|jovemaprendiz\.org|"
     r"kindora\.co|ongsbrasil\.com\.br|hellodarwin\.com|charityjournal\.\w+|ongnews\.\w+|notasocial\.\w+|ngoportal\.\w+|"
-    r"cnpja\.com|licitado\.com\.br|labec\.group|enalimentos\.lat)$"
+    r"cnpja\.com|licitado\.com\.br|labec\.group|enalimentos\.lat|"
+    # 13/12/2026 (verificação externa no Chrome): dicionário, agregador de editais estrangeiros, revista e jornal como «link oficial»
+    r"significados\.com\.br|subventia\.ai|lex\.com\.br|forbes\.com(?:\.br)?|bbc\.com|bbc\.co\.uk|brasildefato\.com\.br|"
+    r"federalgrantsinfo\.\w+|developmentaid\.org|triple-funds\.\w+)$"
 )
 # o caminho de página que não é edital: blog, categoria, notícia, institucional, carreiras, investidores
 RUIDO_CAMINHO = re.compile(
     r"(?i)^/(?:[^?#]*/)?(?:blog|category|categoria|tag|tags|author|autor|noticias?|news|imprensa|sala-de-imprensa|sobre|sobre-nos|"
     r"quem-somos|institucional|about|about-us|trabalhe-conosco|carreiras|careers|jobs|vagas|investidores|relacao-com-investidores|"
-    r"funders|aprender|equipe|equipe-e-conselho|conheca(?:-[a-z0-9]+)*|arena|nossa-historia|governanca)(?:/|$)"
+    r"funders|aprender|equipe|equipe-e-conselho|conheca(?:-[a-z0-9]+)*|arena|nossa-historia|governanca|"
+    r"guide|guia|conteudos|juridico|listas)(?:/|$)"  # 13/12/2026 (Chrome): guia, conteúdo, jurídico e lista não são edital
 )
 # 10/12/2026 (256 livros da fila): o arquivo antigo do WordPress (manual de 2022, edital de 2019) não é oportunidade de agora
 ARQUIVO_ANTIGO = re.compile(r"(?i)/wp-content/uploads/(?:19\d\d|20[01]\d|202[0-4])/")
