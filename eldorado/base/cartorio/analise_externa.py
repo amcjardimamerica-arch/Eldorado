@@ -208,7 +208,12 @@ def gerar_lote(con: sqlite3.Connection, hoje: date, maximo: int | None = None,
     # 02/11/2026 (titular, R38): a ordem do Comandante — Goiás → Brasil → internacional → outras capitais e estados
     from ..comandante.cartorio import chave_de_busca
     livros.sort(key=lambda x: chave_de_busca(x.pop("_abr", None), x.get("uf"), x.get("fim_inscricao"), hoje.isoformat(), len(x.get("faltam") or [])))
-    junto = sorted(f.name for f in Path("verificacao/expurgo").glob("lote-chrome-documentos-*.json"))
+    # 13/12/2026 (R42: "os lotes de documentos do expurgo pendentes"): o lote que já tem veredito (na caixa ou em importados/)
+    # não volta à lista — antes iam todos os 785, inclusive os 661 já decididos
+    exp = Path("verificacao/expurgo")
+    decididos = {f.name[len("veredito-"):] for d in (exp / "vereditos", exp / "vereditos" / "importados") if d.exists()
+                 for f in d.glob("veredito-*.json")}
+    junto = sorted(f.name for f in exp.glob("lote-chrome-documentos-*.json") if f.name not in decididos)
     return {"lote": f"lote-{hoje.isoformat()}", "gerado_em": agora(), "total_livros": len(livros),
             # R42 (titular, 03/11/2026): a verificação externa leva o expurgo junto — os lotes de documentos do expurgo
             # pendentes, cada um entregue completo (R41), num veredito próprio em verificacao/expurgo/vereditos/

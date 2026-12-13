@@ -137,3 +137,22 @@ def test_o_livro_segue_o_caminho_autorizado():
     passos.clear()
     Cart.passaporte = Pas("preparacao")
     assert ae.levar(Cart(), "L", "farol", "m", "g") and passos == ["validacao", "farol"]
+
+
+def test_o_expurgo_junto_lista_so_os_lotes_sem_veredito(tmp_path, monkeypatch):
+    """13/12/2026 (R42): o lote do Chrome lista só os lotes de documentos do expurgo PENDENTES; o que já tem veredito
+    (na caixa ou em importados/) não volta à lista (antes iam os 785, com os 661 já decididos)."""
+    from datetime import date
+    monkeypatch.chdir(tmp_path)
+    e = tmp_path / "verificacao/expurgo"
+    (e / "vereditos/importados").mkdir(parents=True)
+    for n in ("a", "b", "c"):
+        (e / f"lote-chrome-documentos-{n}.json").write_text("{}")
+    (e / "vereditos/importados/veredito-lote-chrome-documentos-a.json").write_text("{}")
+    (e / "vereditos/veredito-lote-chrome-documentos-b.json").write_text("{}")
+    b = _banco()
+    b.executescript("CREATE TABLE livro(id TEXT, titulo TEXT, orgao TEXT, uf TEXT, link_oficial TEXT, link_divulgacao TEXT,"
+                    " estrela TEXT, selo_livro TEXT, situacao TEXT); CREATE TABLE livro_dados(livro_id TEXT, inscricao_fim TEXT,"
+                    " situacao_prazo TEXT, abrangencia TEXT); CREATE TABLE certidao(livro_id TEXT, situacao TEXT);")
+    lote = ae.gerar_lote(b, date(2026, 12, 13))
+    assert lote["expurgo_junto"] == ["lote-chrome-documentos-c.json"]
