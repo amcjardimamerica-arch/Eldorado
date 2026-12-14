@@ -15,7 +15,7 @@ from validate_docbr import CNPJ
 MESES = {"janeiro": 1, "fevereiro": 2, "março": 3, "marco": 3, "abril": 4, "maio": 5, "junho": 6, "julho": 7, "agosto": 8,
          "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12}
 _MES = "|".join(MESES)
-DATA = re.compile(rf"\b(?P<d1>\d{{1,2}})/(?P<m1>\d{{1,2}})(?:/(?P<a1>\d{{2,4}}))?\b"
+DATA = re.compile(rf"\b(?P<d1>\d{{1,2}})/(?P<m1>\d{{1,2}})(?:/(?P<a1>\d{{2,4}})|\s+de\s+(?P<a1b>\d{{4}}))?\b"
                   rf"|\b(?P<dp>\d{{1,2}})\.(?P<mp>\d{{1,2}})\.(?P<ap>\d{{4}})\b"
                   rf"|\b(?P<ai>\d{{4}})-(?P<mi>\d{{2}})-(?P<di>\d{{2}})\b"
                   rf"|\b(?P<dx>\d{{1,2}})º?\s+de\s+(?P<mx>{_MES})(?:\s+de\s+(?P<ax>\d{{4}}))?\b", re.I)
@@ -47,23 +47,54 @@ def _ano(a: str | None, referencia: date, mes: int, dia: int) -> int:
     return ano
 
 
-def datas(texto: str, referencia: date | None = None) -> list[date]:
-    """Todas as datas do texto, na ordem em que aparecem (datas impossíveis são ignoradas)."""
-    ref = referencia or date.today()
-    saida = []
+def datas(texto: str, referencia: date | None = None, so_com_ano: bool = False) -> list[date]:
+    """Todas as datas do texto, na ordem em que aparecem (datas impossíveis são ignoradas).
+
+    14/12/2026 (parecer de certificação, P1 — o ano inventado): a data sem o ano ("até 27 de fevereiro") recebe o ano pela
+    data MAIS PRÓXIMA com o ano no próprio texto ("25 de fevereiro a 25 de março de 2021" → 2021; antes virava 2027 e o livro
+    girava entre o arquivo e o Farol); sem âncora no texto, pela `referencia` — a data do DOCUMENTO, nunca a de hoje (a notícia
+    de 2025 lida em dezembro de 2026 virava prazo de 2027). Sem âncora e sem referência, a data sem ano fica de fora: o ano
+    não se inventa. `so_com_ano`: só as datas escritas com o ano (a data do próprio documento)."""
+    lidas: list[tuple[int, int, int, int | None]] = []      # (posição, dia, mês, ano ou None)
     for m in DATA.finditer(texto):
         g = m.groupdict()
+        if g["d1"]:
+            d, mes, a = int(g["d1"]), int(g["m1"]), g["a1"] or g["a1b"]     # 29/05 de 2026
+        elif g["dp"]:                             # 22.05.2026 (só com o ano completo, para não confundir com valores)
+            d, mes, a = int(g["dp"]), int(g["mp"]), g["ap"]
+        elif g["ai"]:
+            d, mes, a = int(g["di"]), int(g["mi"]), g["ai"]
+        else:
+            d, mes, a = int(g["dx"]), MESES[g["mx"].lower()], g["ax"]
+        ano = None
+        if a:
+            n = int(a)
+            ano = n + 2000 if n < 100 else n
+        lidas.append((m.start(), d, mes, ano))
+    ancoras = []
+    for pos, d, mes, ano in lidas:
+        if ano is not None:
+            try:
+                ancoras.append((pos, date(ano, mes, d)))
+            except ValueError:
+                continue
+    saida = []
+    for pos, d, mes, ano in lidas:
         try:
-            if g["d1"]:
-                d, mes = int(g["d1"]), int(g["m1"])
-                saida.append(date(_ano(g["a1"], ref, mes, d), mes, d))
-            elif g["dp"]:                             # 22.05.2026 (só com o ano completo, para não confundir com valores)
-                saida.append(date(int(g["ap"]), int(g["mp"]), int(g["dp"])))
-            elif g["ai"]:
-                saida.append(date(int(g["ai"]), int(g["mi"]), int(g["di"])))
-            else:
-                d, mes = int(g["dx"]), MESES[g["mx"].lower()]
-                saida.append(date(_ano(g["ax"], ref, mes, d), mes, d))
+            if ano is None:
+                if so_com_ano:
+                    continue
+                if ancoras:                       # a âncora mais próxima no texto (o empate fica com a seguinte: "X a Y de 2021")
+                    apos, ancora = min(ancoras, key=lambda x: (abs(x[0] - pos), x[0] < pos))
+                    if apos > pos:                # a data sem ano vem antes da âncora (o início do intervalo): não passa dela
+                        ano = ancora.year - 1 if (mes, d) > (ancora.month, ancora.day) else ancora.year
+                    else:
+                        ano = _ano(None, ancora, mes, d)
+                elif referencia is not None:
+                    ano = _ano(None, referencia, mes, d)
+                else:
+                    continue                      # sem âncora e sem a data do documento: não se inventa o ano
+            saida.append(date(ano, mes, d))
         except ValueError:
             continue
     return saida

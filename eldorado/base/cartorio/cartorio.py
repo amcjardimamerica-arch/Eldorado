@@ -113,11 +113,24 @@ class Cartorio:
         if self.con is not None:
             self.con.row_factory = sqlite3.Row
             r = self.con.execute("SELECT titulo, orgao, uf, link_oficial, selo_livro FROM livro WHERE id=?", (livro,)).fetchone()
+        publicado = max([x for x in (self._publicado(livro), getattr(a, "publicado_em", None) if a is not None else None) if x], default=None)
         if r:
-            return dict(r)
+            return {**dict(r), "publicado_em": publicado}   # 14/12/2026 (P1): a data do documento, para o ano da data sem ano
         if a is None:
             return {"titulo": None, "orgao": None, "uf": None, "link_oficial": None, "selo_livro": None}
-        return {"titulo": a.titulo, "orgao": (a.dados or {}).get("orgao"), "uf": (a.dados or {}).get("uf"), "link_oficial": a.link_oficial, "selo_livro": None}
+        return {"titulo": a.titulo, "orgao": (a.dados or {}).get("orgao"), "uf": (a.dados or {}).get("uf"), "link_oficial": a.link_oficial, "selo_livro": None,
+                "publicado_em": publicado}
+
+    def _publicado(self, livro: str) -> str | None:
+        """A data de publicação mais recente dos achados do livro (a data do documento, quando a fonte a informa)."""
+        if self.con is None:
+            return None
+        try:
+            r = self.con.execute("SELECT MAX(publicado_em) FROM achado WHERE livro_id = ? AND publicado_em IS NOT NULL AND publicado_em <> ''",
+                                 (livro,)).fetchone()
+        except sqlite3.Error:
+            return None
+        return r[0] if r else None
 
     def processar(self, achados: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """A linha de produção: a informação recebida passa pelas etapas na ordem, sem pular nenhuma; cada etapa

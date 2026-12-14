@@ -268,14 +268,44 @@ def _situacao(historico: bool, continuo: bool, fim: date | None, hoje: date) -> 
     return "aberta" if fim >= hoje else "encerrada"
 
 
-def prazo(certidoes: dict[str, dict], livro: dict[str, Any], hoje: date) -> str:
-    """A situação do prazo da oportunidade atual: aberta, encerrada ou sem prazo (a ferramenta de validação)."""
+def referencia_do_prazo(certidao: dict | None, publicado: str | None, hoje: date) -> date | None:
+    """14/12/2026 (parecer de certificação, P1): a data do DOCUMENTO, para dar o ano à data sem ano do prazo — a data mais
+    recente (até hoje) citada com o ano no próprio trecho da certidão ("Publicado em 13 de julho de 2026 ... até 17 de
+    julho"); sem ela, a data de publicação do achado do livro; sem ela, o ano citado no trecho. Sem nenhuma: None (o ano não se inventa pela data de
+    hoje — a notícia de 2025 com "até 27 de fevereiro", lida em dezembro de 2026, virava prazo aberto de 2027)."""
+    do_trecho = [d for d in N.datas((certidao or {}).get("trecho") or "", so_com_ano=True) if d <= hoje]
+    if do_trecho:
+        return max(do_trecho)
+    try:
+        d = date.fromisoformat(str(publicado)[:10]) if publicado else None
+    except ValueError:
+        d = None
+    if d and d <= hoje:
+        return d
+    anos = [int(a) for a in re.findall(r"\b(20[0-9]{2})\b", (certidao or {}).get("trecho") or "") if int(a) <= hoje.year]
+    return date(max(anos), 1, 1) if anos else None     # o ano citado no trecho ("a 23ª edição, em 2026"): o ano do documento
+
+
+def ler_prazo(texto: str, historico: bool, referencia: date | None, hoje: date) -> tuple[str, date | None, date | None]:
+    """14/12/2026 (R46, parecer P1 — uma régua só para o prazo): a leitura ÚNICA do prazo de inscrição, para a validação
+    (a ficha do livro), o arquivamento e o Cartório: (situação, início, fim). O fim é a MAIOR data do texto (antes a
+    validação usava a maior e o arquivamento a última: "25 de fevereiro a 25 de março de 2021" dava aberta numa e encerrada
+    na outra, e o livro girava entre o arquivo e o Farol)."""
+    insc = N.datas(texto, referencia)
+    historico = historico or bool(ENCERRADO.search(texto))   # a norma diz que não reabre
+    fim = max(insc) if insc else None
+    return _situacao(historico, bool(CONTINUO.search(texto)), fim, hoje), (min(insc) if len(insc) > 1 else None), fim
+
+
+def prazo(certidoes: dict[str, dict], livro: dict[str, Any], hoje: date, referencia: date | None = None) -> str:
+    """A situação do prazo da oportunidade atual: aberta, encerrada ou sem prazo (a ferramenta de validação). A mesma
+    leitura da validação (`ler_prazo`), com a data do documento (`referencia_do_prazo`)."""
     motivo = portao.motivo({"titulo": livro.get("titulo"), "orgao": livro.get("orgao"), "uf": livro.get("uf"), "url": livro.get("link_oficial")},
                            hoje.isoformat())
-    texto = _primeiro(certidoes, "Prazo de inscrição") or ""
-    historico = bool(motivo and HISTORICO.search(motivo)) or bool(ENCERRADO.search(texto))
-    insc = N.datas(texto, hoje)
-    return _situacao(historico, bool(CONTINUO.search(texto)), insc[-1] if insc else None, hoje)
+    cert = certidoes.get("Prazo de inscrição")
+    if referencia is None:
+        referencia = referencia_do_prazo(cert, livro.get("publicado_em"), hoje)
+    return ler_prazo(_primeiro(certidoes, "Prazo de inscrição") or "", bool(motivo and HISTORICO.search(motivo)), referencia, hoje)[0]
 
 
 def _primeiro(certidoes: dict[str, dict], item: str) -> str | None:
@@ -302,10 +332,16 @@ def fora_do_escopo(con: sqlite3.Connection) -> dict[str, str]:
     return saida
 
 
+# 14/12/2026 (parecer P1): a leitura do prazo mudou (o ano pela data do documento; uma régua só); todo livro vivo validado
+# antes desta versão é validado de novo, uma vez, para a ficha deixar de trazer o ano inventado
+VERSAO_DO_PRAZO = "2026-12-14T00:00:00+00:00"
+
+
 def pendentes(con: sqlite3.Connection) -> set[str]:
-    """Os livros sem a validação, ou alterados depois dela."""
+    """Os livros sem a validação, ou alterados depois dela, ou vivos e validados antes da versão atual do prazo."""
     return {r[0] for r in con.execute("SELECT l.id FROM livro l LEFT JOIN livro_dados d ON d.livro_id = l.id "
-                                      "WHERE d.livro_id IS NULL OR l.atualizado_em > d.validado_em")}
+                                      "WHERE d.livro_id IS NULL OR l.atualizado_em > d.validado_em "
+                                      "OR (l.situacao NOT IN ('excluido', 'unido') AND d.validado_em < ?)", (VERSAO_DO_PRAZO,))}
 
 
 
@@ -325,6 +361,15 @@ def abrangencia_do_codigo(codigo: str | None) -> str | None:
         return "estadual_go"
     return "estadual_outro_estado" if len(a) == 2 else None
 
+def publicacoes(con: sqlite3.Connection) -> dict[str, str]:
+    """A data de publicação mais recente dos achados de cada livro (a data do documento, quando a fonte a informa)."""
+    try:
+        return dict(con.execute("SELECT livro_id, MAX(publicado_em) FROM achado WHERE livro_id IS NOT NULL AND publicado_em IS NOT NULL "
+                                "AND publicado_em <> '' GROUP BY livro_id").fetchall())
+    except sqlite3.Error:
+        return {}
+
+
 def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None) -> Iterator[Resultado]:
     con.row_factory = sqlite3.Row
     livros = [dict(r) for r in con.execute("SELECT * FROM livro ORDER BY id") if somente is None or r["id"] in somente]
@@ -334,6 +379,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         ouro = {}
     todas: dict[str, list[dict]] = {}
     tipos_doc = dict(con.execute("SELECT id, tipo FROM documento").fetchall())   # o tipo do documento de cada certidão (o edital)
+    publicado = publicacoes(con)                     # 14/12/2026 (P1): a data do documento, para o ano da data sem ano
     for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado') ORDER BY id"):
         todas.setdefault(c["livro_id"], []).append(dict(c))
     for lv in livros:
@@ -390,25 +436,23 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         historico = bool(motivo_portao and HISTORICO.search(motivo_portao)) and validacao != "expurgado"
         if historico:
             motivos.append(f"edição anterior, mantida como histórico do programa ({motivo_portao})")
-        insc = N.datas(_primeiro(validas, "Prazo de inscrição") or "", hoje)
-        res = N.datas(_primeiro(validas, "Resultado") or "", hoje)
+        ref = referencia_do_prazo(validas.get("Prazo de inscrição"), publicado.get(lv["id"]), hoje)
+        situacao_prazo, inicio, fim = ler_prazo(_primeiro(validas, "Prazo de inscrição") or "", historico, ref, hoje)   # R46: a leitura única
+        res = N.datas(_primeiro(validas, "Resultado") or "", referencia_do_prazo(validas.get("Resultado"), publicado.get(lv["id"]), hoje) or ref)
         vals = N.valores(_primeiro(validas, "Valor") or "")
         rec = re.search(r"(\d+)\s*(?:\([a-zç ]+\))?\s*dias", _primeiro(validas, "Prazo de recurso") or "")
-        fim = max(insc) if insc else None
-        continuo = bool(CONTINUO.search(_primeiro(validas, "Prazo de inscrição") or ""))
-        historico = historico or bool(ENCERRADO.search(_primeiro(validas, "Prazo de inscrição") or ""))   # a norma diz que não reabre
         link = lv["link_oficial"]
         antes = con.execute("SELECT origem FROM livro_dados WHERE livro_id = ?", (lv["id"],)).fetchone()
         org_cert = _primeiro(validas, "Órgão / financiador") or lv["orgao"]
         cls_origem, motivo_origem = origem.classificar(link, org_cert, municipio, confirmado_antes=bool(antes and antes[0] == origem.CONFIRMADO))
         dados = {"livro_id": lv["id"], "abrangencia": abr, "municipio": municipio, "uf": lv["uf"],
                  "esfera": esfera(_primeiro(validas, "Esfera")) or esfera((esfera_pelo_orgao(lv["orgao"] or "") or (None,))[0]),
-                 "inscricao_inicio": min(insc).isoformat() if len(insc) > 1 else None, "inscricao_fim": fim.isoformat() if fim else None,
+                 "inscricao_inicio": inicio.isoformat() if inicio else None, "inscricao_fim": fim.isoformat() if fim else None,
                  "resultado_em": max(res).isoformat() if res else None, "recurso_dias": int(rec.group(1)) if rec else None,
                  "valor_min": min(vals) if vals else None, "valor_max": max(vals) if vals else None,
                  "modalidade": (_primeiro(validas, "Modalidade") or "")[:120] or None,
                  "area": (_primeiro(validas, "Área de atuação") or lv["tema"] or "")[:120] or None,
-                 "situacao_prazo": _situacao(historico, continuo, fim, hoje),
+                 "situacao_prazo": situacao_prazo,
                  "link_oficial_tipo": "ausente" if not link else ("republicador" if origem.eh_republicador(link) else "fonte"),   # indício, não decide
                  "origem": cls_origem, "origem_motivo": motivo_origem[:300], "escada": escada_do_livro(con, lv["id"]),
                  "validacao": validacao, "motivos": json.dumps(motivos + [f"certidão contestada — {x}" for x in contestadas], ensure_ascii=False),
@@ -456,9 +500,31 @@ def aplicar(resultados: list[Resultado], diario: Diario) -> None:
 LINHA = ("recepcao", "certificacao", "preparacao", "validacao", "analise externa", "farol")   # 06/11/2026: com a recepção
 
 
-def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date) -> int:
+def fichas_do_prazo(con: sqlite3.Connection, frescos: list[Resultado] | None = None) -> dict[str, tuple[str | None, str | None]]:
+    """14/12/2026 (R46, parecer P1 — uma régua só): a situação e o fim do prazo de cada livro como a validação os leu
+    (`ler_prazo`): a ficha gravada, e por cima o resultado desta mesma passagem (ainda não gravado). O arquivamento e a
+    devolução decidem pelo MESMO dado — antes um lia o texto da certidão e o outro a ficha, e 1.593 livros deram 42.004
+    voltas entre o arquivo e o Farol em dezembro."""
+    fichas = {lid: (sit, fim) for lid, sit, fim in con.execute("SELECT livro_id, situacao_prazo, inscricao_fim FROM livro_dados")}
+    for r in frescos or []:
+        fichas[r.livro] = (r.dados.get("situacao_prazo"), r.dados.get("inscricao_fim"))
+    return fichas
+
+
+def encerrado_pela_ficha(ficha: tuple[str | None, str | None] | None, hoje_iso: str) -> bool | None:
+    """Pela ficha: encerrado (a situação encerrada ou o fim já passou); aberto/sem prazo → False; sem a ficha do prazo
+    (o livro ainda não validado, ou a ficha sem a situação do prazo) → None."""
+    if ficha is None or ficha[0] is None:
+        return None
+    sit, fim = ficha
+    return sit == "encerrada" or bool(fim and fim < hoje_iso)
+
+
+def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date, frescos: list[Resultado] | None = None) -> int:
     """A validação pelo tempo: o livro na linha cuja oportunidade encerrou vai ao arquivo, com o relatório da etapa; a
-    estrela vira o selo do livro (estrela de ouro → livro de ouro) e a estrela volta a "sem", aguardando a próxima."""
+    estrela vira o selo do livro (estrela de ouro → livro de ouro) e a estrela volta a "sem", aguardando a próxima.
+    14/12/2026 (R46): decide pela ficha do prazo (`fichas_do_prazo`), a mesma da devolução; só o livro sem ficha é lido
+    pela certidão, com a mesma leitura (`prazo` → `ler_prazo`)."""
     from .passaporte import Passaporte
     from .selos import RANK
     con.row_factory = sqlite3.Row
@@ -470,10 +536,14 @@ def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date) -> 
     for lid in [r[0] for r in con.execute("SELECT livro_id FROM livro_dados WHERE situacao_prazo = 'aberta' AND inscricao_fim < ?", (hoje_iso,))]:
         diario.emitir("livro.prazo", "auditoria", {"livro_id": lid, "situacao_prazo": "encerrada"})   # o prazo pela passagem do tempo
     fim = dict(con.execute("SELECT livro_id, inscricao_fim FROM livro_dados").fetchall())
+    fichas = fichas_do_prazo(con, frescos)
+    publicado = publicacoes(con)
     for lv in con.execute(f"SELECT l.*, p.fase FROM livro l JOIN passaporte p ON p.livro_id = l.id WHERE p.fase IN ({','.join('?' * len(LINHA))})", LINHA):
         validas = {k: v for k, v in I.melhor(certs.get(lv["id"], [])).items() if I.resolvido(v)}
-        vencido = bool(fim.get(lv["id"])) and fim[lv["id"]] < hoje_iso
-        if prazo(validas, dict(lv), hoje) != "encerrada" and not vencido:
+        encerrado = encerrado_pela_ficha(fichas.get(lv["id"]), hoje_iso)
+        if encerrado is None:              # o livro ainda sem ficha: a mesma leitura da validação, pela certidão
+            encerrado = prazo(validas, {**dict(lv), "publicado_em": publicado.get(lv["id"])}, hoje) == "encerrada"
+        if not encerrado:
             continue
         selo = max((lv["selo_livro"] or "sem", lv["estrela"] or "sem"), key=RANK.get)
         if lv["fase"] == "recepcao":   # da recepção só se passa à certificação (o caminho autorizado)
@@ -493,15 +563,19 @@ def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date) -> 
     return n
 
 
-def farol_so_com_prazo_aberto(con: sqlite3.Connection, diario: Diario) -> int:
+def farol_so_com_prazo_aberto(con: sqlite3.Connection, diario: Diario, frescos: list[Resultado] | None = None) -> int:
     """06/11/2026 (rastreio dos indicadores): o Farol é para as oportunidades abertas — o livro no Farol sem o prazo aberto
     («sem prazo» ou encerrado) vai ao arquivo (12 do catálogo, sem prazo e sem estrela, estavam no Farol: a validação tratou
     «sem prazo» como «aberto»). O catálogo segue no banco (R44), no arquivo, à espera da edição."""
     from .passaporte import Passaporte
     passaporte, n = Passaporte(con, diario, maximo=10), 0
+    hoje_iso = date.today().isoformat()
+    lidos_agora = {r.livro: (r.dados.get("situacao_prazo"), r.dados.get("inscricao_fim")) for r in frescos or []}
     for (lid,) in con.execute("SELECT p.livro_id FROM passaporte p JOIN livro l ON l.id = p.livro_id LEFT JOIN livro_dados d ON d.livro_id = p.livro_id "
                               "WHERE p.fase = 'farol' AND l.situacao NOT IN ('excluido', 'unido') "
                               "AND NOT (" + PRAZO_ABERTO + ")").fetchall():   # C-02: a mesma régua da devolução
+        if lid in lidos_agora and not encerrado_pela_ficha(lidos_agora[lid], hoje_iso) and lidos_agora[lid][0] == "aberta":
+            continue                       # R46: a leitura desta passagem acabou de ver o prazo aberto (a ficha ainda é a velha)
         ok, _ = passaporte.mover(lid, "arquivo", "sem o prazo aberto: o Farol é para as oportunidades abertas",
                                  {"gerou": "o livro sem prazo aberto saiu do Farol para o arquivo (à espera da edição)"})
         n += int(bool(ok))
@@ -543,11 +617,15 @@ def escada_do_livro(con: sqlite3.Connection, lid: str) -> str:
 from .regua import PRAZO_ABERTO  # noqa: E402 — C-02: a régua única do prazo aberto
 
 
-def devolver_abertas_do_arquivo(con: sqlite3.Connection, diario: Diario) -> int:
+def devolver_abertas_do_arquivo(con: sqlite3.Connection, diario: Diario, frescos: list[Resultado] | None = None) -> int:
     """Regra da titular (24/10/2026): o arquivo é só para as oportunidades encerradas. O livro no arquivo com o prazo
-    aberto volta à linha do Cartório, pela recepção (a passagem permitida do arquivo), a cada passagem."""
+    aberto volta à linha do Cartório, pela recepção (a passagem permitida do arquivo), a cada passagem.
+    14/12/2026 (R46): a validação desta passagem (`frescos`) vale por cima da ficha gravada — o livro que ela acabou de ler
+    como encerrado não volta (antes voltava pela ficha velha e era arquivado de novo na passagem seguinte)."""
     from .passaporte import Passaporte
     passaporte, n = Passaporte(con, diario, maximo=10), 0
+    hoje_iso = date.today().isoformat()
+    lidos_agora = {r.livro: (r.dados.get("situacao_prazo"), r.dados.get("inscricao_fim")) for r in frescos or []}
     # 05/11/2026 (titular: "essas 46 não deveriam estar para confirmar; já corrigi este erro pelo menos 4 vezes"): só volta
     # o livro arquivado AUTOMATICAMENTE (o prazo encerrou) cujo prazo reabriu com data vigente. O arquivado por DECISÃO (o
     # veredito do Claude no Chrome, a titular) fica no arquivo — antes, todo livro com «situacao_prazo = aberta» voltava,
@@ -561,6 +639,9 @@ def devolver_abertas_do_arquivo(con: sqlite3.Connection, diario: Diario) -> int:
             "ORDER BY x.em DESC LIMIT 1), '') NOT LIKE '%Chrome%' "
             "AND COALESCE((SELECT x.autorizado_por FROM passagem x WHERE x.livro_id = p.livro_id AND x.para = 'arquivo' "
             "ORDER BY x.em DESC LIMIT 1), '') NOT IN ('titular', 'analise-externa')").fetchall():
+        agora_lido = lidos_agora.get(lid)
+        if agora_lido is not None and (agora_lido[0] != "aberta" or not agora_lido[1] or agora_lido[1] < hoje_iso):
+            continue                       # R46: a leitura desta passagem não confirma o prazo aberto com data
         ok, _ = passaporte.mover(lid, "recepcao", "o prazo está aberto: o arquivo é só para encerradas (regra da titular)",
                                  {"gerou": "o livro com o prazo aberto saiu do arquivo e voltou à linha do Cartório"})
         if ok:   # 16/11/2026 (C-02): na mesma passagem, até o Farol (antes ficava preso na recepção, que só sai com achado novo)
@@ -617,9 +698,9 @@ def no_auditar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
         alvo = pendentes(con) | set(fora)
         res = list(auditar(con, date.today(), alvo)) if alvo else []
         _aprender_escopo(con, contexto.diario, fora, res)
-        arquivados = arquivar_encerrados(con, contexto.diario, date.today())
-        devolvidos = devolver_abertas_do_arquivo(con, contexto.diario)
-        arquivados += farol_so_com_prazo_aberto(con, contexto.diario)
+        arquivados = arquivar_encerrados(con, contexto.diario, date.today(), res)   # R46: a mesma ficha para os dois lados
+        devolvidos = devolver_abertas_do_arquivo(con, contexto.diario, res)
+        arquivados += farol_so_com_prazo_aberto(con, contexto.diario, res)
         liberados = liberar_recepcao_parada(con, contexto.diario)   # C-10 de 23/11 (25/11/2026)
     finally:
         con.close()
