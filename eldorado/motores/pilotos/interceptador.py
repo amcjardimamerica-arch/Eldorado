@@ -134,6 +134,7 @@ class Livro:
     tentadas: set[int]
     municipio: str | None = None          # o município do livro (a secretaria do município é onde o diário costuma apontar)
     uf: str | None = None
+    recente: bool = False                 # R26 (14/12/2026): tentado há menos de 30 minutos (vai ao fim da fila)
 
     @property
     def balcao(self) -> str:
@@ -189,6 +190,44 @@ def _col_tipo(con) -> str:
     except Exception:  # noqa: BLE001
         return "NULL"
 
+# 14/12/2026 (R26, parecer de certificação P2): no máximo 2 TENTATIVAS (voos) do Interceptador por livro, com pelo menos 30
+# minutos entre elas; depois da 2ª sem completar, o livro sai da fila e o Comandante o leva ao Claude no Chrome com a lista do
+# que buscar. O teto só existia na fila «completar a base» (comandante/biblioteca.py): na fila principal 998 livros passaram
+# de 2 tentativas em dezembro (até 16), e os sem prazo ficavam parados na preparação sem destino (es_esteira_parada 133).
+TETO_VOOS, INTERVALO_VOOS_MIN = 2, 30
+
+
+def voos_por_livro(con: sqlite3.Connection) -> dict[str, tuple[int, str | None]]:
+    """Os voos de cada livro na preparação desde a última volta do Claude no Chrome (o veredito reabre a busca): as
+    tentativas registradas, agrupadas — um voo novo começa depois de 30 minutos sem tentativa. Livro → (voos, a última)."""
+    from datetime import datetime, timedelta
+    try:
+        volta = dict(con.execute("SELECT livro_id, MAX(em) FROM passagem WHERE de = 'analise externa' GROUP BY livro_id").fetchall())
+        linhas = con.execute("SELECT livro_id, em FROM tentativa WHERE fase = 'preparacao' AND em IS NOT NULL ORDER BY livro_id, em").fetchall()
+    except sqlite3.Error:
+        return {}
+    saida: dict[str, tuple[int, str | None]] = {}
+    ultimo: dict[str, datetime] = {}
+    for lid, em in linhas:
+        if em < (volta.get(lid) or ""):
+            continue
+        try:
+            t = datetime.fromisoformat(em.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        n, _ = saida.get(lid, (0, None))
+        if lid not in ultimo or t - ultimo[lid] > timedelta(minutes=INTERVALO_VOOS_MIN):
+            n += 1
+        ultimo[lid] = t
+        saida[lid] = (n, em)
+    return saida
+
+
+def no_teto(con: sqlite3.Connection) -> set[str]:
+    """R26: os livros que já tiveram as 2 tentativas do Interceptador (saem da fila; o Comandante os leva ao Chrome)."""
+    return {lid for lid, (n, _) in voos_por_livro(con).items() if n >= TETO_VOOS}
+
+
 def fila(con: sqlite3.Connection, hoje: str) -> list[Livro]:
     """Os livros na fase 3 (preparação), na ordem do Cartório: as abertas que fecham antes; depois os mais perto do ouro."""
     con.row_factory = sqlite3.Row
@@ -204,6 +243,10 @@ def fila(con: sqlite3.Connection, hoje: str) -> list[Livro]:
     for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado')"):
         certs.setdefault(c["livro_id"], []).append(dict(c))
     saida = []
+    from datetime import datetime, timedelta, timezone
+    voos = voos_por_livro(con)
+    teto = {lid for lid, (n, _) in voos.items() if n >= TETO_VOOS}
+    recente = (datetime.now(timezone.utc) - timedelta(minutes=INTERVALO_VOOS_MIN)).isoformat()
     for r in con.execute("SELECT l.id, l.titulo, l.orgao, l.link_oficial, l.link_divulgacao, l.estrela, d.inscricao_fim, d.municipio, l.uf, "
                          "d.modalidade, d.abrangencia, " + _col_tipo(con) + " AS tipo_livro FROM livro l "
                          "JOIN livro_dados d ON d.livro_id = l.id JOIN passaporte p ON p.livro_id = l.id WHERE p.fase = 'preparacao' "
@@ -218,8 +261,11 @@ def fila(con: sqlite3.Connection, hoje: str) -> list[Livro]:
         # 02/11/2026 (titular, R38): o Comandante ordena — completo, a escada não busca. 14/11/2026 (R55, I8, que revoga a R38
         # neste ponto): o livro SEM link oficial entra para UMA rodada da verificação prévia (a abordagem 12, feita para achar o
         # oficial pela divulgação: 731 de 734 passos acharam documento) antes de ir ao Chrome
+        if lv.id in teto:                  # R26: as 2 tentativas já feitas — o livro vai ao Chrome (o Comandante o leva)
+            continue
         if lv.faltam and (lv.link_oficial or (lv.link_divulgacao and lv.vp_rodadas == 0)):
             lv.abrangencia = r["abrangencia"]
+            lv.recente = bool(voos.get(lv.id, (0, None))[1] and voos[lv.id][1] > recente)   # R26: 30 minutos entre as tentativas
             saida.append(lv)
     # a ordem do Comandante: Goiás → Brasil → internacional → outras capitais e estados; dentro de cada um, as abertas que
     # fecham antes; depois as que ainda não passaram pela verificação prévia
@@ -227,7 +273,7 @@ def fila(con: sqlite3.Connection, hoje: str) -> list[Livro]:
     # 08/11/2026 (parecer dos motores): o livro que não é oportunidade pelo próprio título (resultado, estudo, pesquisa,
     # relatório) ou que só cita anos vencidos ("edital selecao publica 2023012…") vai para o FIM da fila — continua nela (a
     # fila é do Comandante, R43), mas não toma o voo das abertas; o Interceptador voava neles todos os dias
-    return sorted(saida, key=lambda x: (_fim_da_fila(x.titulo, x.fim, hoje),
+    return sorted(saida, key=lambda x: (x.recente, _fim_da_fila(x.titulo, x.fim, hoje),
                                         *chave_de_busca(x.abrangencia, x.uf, x.fim, hoje, len(x.faltam))[:3], x.vp_rodadas, len(x.faltam)))
 
 

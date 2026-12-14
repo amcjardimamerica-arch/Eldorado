@@ -71,13 +71,15 @@ def peso_espiao(familia: str) -> float:
 
 
 def candidatos(con: sqlite3.Connection, hoje: str) -> dict[str, list[str]]:
-    from ...motores.pilotos.interceptador import fila
+    from ...motores.pilotos.interceptador import fila, no_teto
     na_fila = {lv.id for lv in fila(con, hoje)}
+    teto = no_teto(con)                   # R26 (14/12/2026): as 2 tentativas do Interceptador já feitas
     con.row_factory = None
     certs: dict[str, set[str]] = {}
     for lid, it in con.execute("SELECT livro_id, item FROM certidao WHERE situacao IN ('comprovado', 'dispensado')"):
         certs.setdefault(lid, set()).add(it)
-    out: dict[str, list[str]] = {"encerrados": [], "completos": [], "sem_o_que_buscar": [], "ao_chrome_sem_link": [], "sem_dados": []}
+    out: dict[str, list[str]] = {"encerrados": [], "completos": [], "sem_o_que_buscar": [], "ao_chrome_sem_link": [], "sem_dados": [],
+                                 "ao_chrome_duas_tentativas": []}
     for lid, fim, oficial in con.execute(
             "SELECT l.id, d.inscricao_fim, l.link_oficial FROM passaporte p JOIN livro l ON l.id = p.livro_id "
             "JOIN livro_dados d ON d.livro_id = l.id WHERE p.fase = 'preparacao' AND l.situacao NOT IN ('excluido', 'unido') "
@@ -91,9 +93,19 @@ def candidatos(con: sqlite3.Connection, hoje: str) -> dict[str, list[str]]:
             # link oficial que está na fila (a verificação prévia ainda não rodou) espera a sua vez na preparação
             if lid not in na_fila:
                 out["ao_chrome_sem_link" if fim else "sem_dados"].append(lid)
+        elif lid in teto:
+            # 14/12/2026 (R26, parecer P2): depois da 2ª tentativa sem completar, o livro com link vai ao Claude no Chrome com a
+            # lista do que buscar — antes ficava na fila sem teto e, sem prazo, parado na preparação (es_esteira_parada 133)
+            out["ao_chrome_duas_tentativas"].append(lid)
         elif lid not in na_fila:
             out["sem_o_que_buscar"].append(lid)
     return out
+
+
+def o_que_falta(con: sqlite3.Connection, lid: str) -> list[str]:
+    """R26: a lista do que buscar que acompanha o livro ao Chrome — os itens dos 12 ainda sem certidão comprovada ou dispensada."""
+    feitos = {r[0] for r in con.execute("SELECT item FROM certidao WHERE livro_id = ? AND situacao IN ('comprovado', 'dispensado')", (lid,))}
+    return [i for i in I.DOZE if i not in feitos]
 
 
 def leituras_orfas(con: sqlite3.Connection, hoje: str) -> list[tuple]:
@@ -125,6 +137,13 @@ def comandar(con: sqlite3.Connection, diario, missao, hoje: str | None = None) -
         ok, _ = cart.passaporte.mover(lid, "analise externa", "o Comandante enviou ao Claude no Chrome: prazo aberto sem link oficial (achar o edital oficial)",
                                       {"gerou": "sem link oficial: a escada não tem o que perseguir", "analise": "interna"})
         conta("analise externa", ok)
+    for lid in c["ao_chrome_duas_tentativas"]:
+        falta = o_que_falta(con, lid)
+        ok, _ = cart.passaporte.mover(lid, "analise externa", "o Comandante enviou ao Claude no Chrome: as 2 tentativas do Interceptador "
+                                      f"sem completar (R26) — buscar no edital oficial: {', '.join(falta) or 'conferir os 12 itens'}",
+                                      {"gerou": "o teto de 2 tentativas do Interceptador: a lista do que buscar vai ao Chrome",
+                                       "faltou": falta, "analise": "interna"})
+        conta("analise externa (2 tentativas)", ok)
     # R42 (titular, 03/11/2026): o livro criado no sistema SEM DADOS (sem site oficial e sem prazo) não fica parado na
     # preparação: vai à verificação externa, onde o Claude no Chrome acha a oportunidade oficial ou valida o expurgo
     for lid in c["sem_dados"]:
