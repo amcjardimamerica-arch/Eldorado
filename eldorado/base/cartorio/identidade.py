@@ -30,8 +30,30 @@ LUGARES = ("acre", "alagoas", "amapa", "amazonas", "bahia", "ceara", "distrito f
            "brasil", "nacional", "internacional")
 
 
+# 14/12/2026 (parecer de certificação P1): o código que o agregador cola no fim do título (AltEditais: um identificador
+# "e84ca536-0b36-46f3-…"; Capitaai: "em77k4", "g6iv4p"; Editais do Brasil: "3aabf684"; o "2026encerrado"; o "até 30 de abr.
+# de 2027" do guia) fazia o mesmo edital nunca ter o mesmo nome — 1.193 livros com o código no título.
+_CAUDA_AGREGADOR = (re.compile(r"\s[0-9a-f]{8}(?:\s[0-9a-f]{1,12}){1,4}$"),          # o identificador (uuid), inteiro ou cortado
+                    re.compile(r"\s(?=[a-z0-9]{5,16}$)(?=[a-z]*\d)(?=\d*[a-z])(?![a-z]{2,}\d{2,4}$)[a-z0-9]+$"))  # o código misto
+
+
+def sem_codigo_do_agregador(t: str) -> str:
+    """O título normalizado sem o código do agregador no fim (nunca tira uma palavra como "covid19" ou "hpc2025")."""
+    t = re.sub(r"\b(20\d{2})encerrad[oa]\b", r"\1", t)
+    t = re.sub(r"\s*ate \d{1,2} de [a-z]{3,9} de 20\d{2}$", "", t)
+    for _ in range(3):
+        novo = t
+        for rx in _CAUDA_AGREGADOR:
+            novo = rx.sub("", novo).strip()
+        if novo == t:
+            break
+        t = novo
+    return t
+
+
 def titulo_normal(t: str | None) -> str:
-    t = unicodedata.normalize("NFKD", (t or "").lower())
+    t = re.sub(r"(?i)(?<=[a-zà-ú])(até\s+\d{1,2}\s+de\s)", r" \1", t or "")    # o "até" colado ("Centro de Teatroaté 30 de abr.")
+    t = unicodedata.normalize("NFKD", t.lower())
     t = "".join(c for c in t if not unicodedata.combining(c))
     # o sufixo de lugar acrescentado pelo sistema (" — Goiás", " — Goiás / Cidade", " — Brasil"), repetido ou não; só o que
     # É um lugar (25/10/2026: " - Circo", " - Dança" saíam junto e os editais da PNAB ficavam com o mesmo nome)
@@ -40,7 +62,7 @@ def titulo_normal(t: str | None) -> str:
         if not m or not (m.group(1).strip().split(" / ")[0].strip() in LUGARES or " / " in m.group(1)):
             break
         t = t[: m.start()]
-    return re.sub(r"[^a-z0-9]+", " ", t).strip()
+    return sem_codigo_do_agregador(re.sub(r"[^a-z0-9]+", " ", t).strip())
 
 
 def generico(t: str) -> bool:
@@ -240,6 +262,145 @@ def mesmo_link_especifico(a: dict[str, Any], b: dict[str, Any]) -> str | None:
         return "o mesmo link oficial específico (o mesmo documento da oportunidade)"
     return None
 
+# ------------------------------------------------------------------ o mesmo nome próprio e o mesmo prazo (14/12/2026)
+# Parecer de certificação P1: a notícia, o agregador e o financiador dão títulos diferentes à mesma oportunidade ("Prêmio
+# Isabel Salgado destina R$ 975 mil…" × "OSCs lideradas por atletas podem receber… no Prêmio Isabel Salgado"), com links de
+# sites diferentes e quase sempre sem o início da inscrição — 14 livros do Isabel Salgado, 9 no Farol, e as regras acima
+# juntavam 1 grupo só. O que os identifica: o MESMO PRAZO FINAL e pelo menos 2 palavras RARAS do nome (o nome próprio do
+# prêmio, do financiador, do programa). Nunca une: com conflito (datas, município, número do edital, estados diferentes),
+# irmãos do mesmo órgão com documentos diferentes (Funarte Aberta: Centro Técnico × Centro de Teatro), livro vivo com livro
+# arquivado, nem livros com vereditos do Chrome que discordam. Na dúvida (o grupo com qualquer conflito), não une nada.
+PALAVRAS_DE_NOTICIA = {"abre", "abertas", "abertos", "aberto", "recebe", "recebem", "lanca", "lancam", "lancado", "oferece", "destina", "podem",
+                       "pode", "receber", "ate", "iniciativas", "organizacoes", "oscs", "osc", "sociais", "social", "inscricoes", "novo", "nova",
+                       "apoio", "apoiar", "apoia", "premio", "premios", "projetos", "instituto", "fundacao", "that", "the", "and", "for",
+                       "grants", "call", "esta", "estao", "seleciona", "selecionar", "prorroga", "prorrogado", "concorrer", "candidaturas",
+                       "oportunidade", "oportunidades", "reais", "milhoes", "prefeitura", "governo", "secretaria", "federal", "estadual",
+                       "municipal", "entidades", "fins", "lucrativos", "ongs", "acoes", "acao", "iniciativa", "terceira", "segunda",
+                       "primeira", "edicao", "guia", "captacao", "prazos", "noticias", "inscreva", "participe", "saiba", "mais",
+                       "prorrogadas", "prorrogada", "prorrogam", "anuncia", "anunciam", "publica", "divulga", "amplia", "ampliam",
+                       "fortalece", "fortalecem", "geram", "gera", "estados", "geral", "cronograma", "vagas", "taxas", "finalistas",
+                       "selecionados", "selecionadas", "resultado", "resultados", "legenda", "aberta", "encerra", "encerram", "lancada",
+                       "janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro",
+                       "dezembro", "semana", "hoje", "amanha", "ultimos", "ultimas", "dias", "brasileiros", "brasileiras", "brasileira"}
+RARA_ATE, RARAS_EM_COMUM = 20, 2          # a palavra é rara em até 20 livros vivos; 2 raras em comum com o mesmo prazo final
+FASES_VIVAS = {"recepcao", "preparacao", "validacao", "analise externa", "farol"}
+VEREDITO_VALIDO, VEREDITO_FORA = {"valido"}, {"descartar", "arquivar", "encerrada"}
+HOSTS_DE_ARQUIVO = ("oraclecloud", "amazonaws", "googleapis", "drive.google", "dropbox", "cloudfront", "blob.core", "sharepoint")
+
+
+_TOPONIMOS: set[str] | None = None
+
+
+def toponimos() -> set[str]:
+    """As palavras de nome de lugar (os 246 municípios de Goiás, os estados e as capitais): o lugar sozinho nunca identifica
+    a oportunidade (PNAB Alto Horizonte × outro edital de Alto Horizonte com o mesmo prazo)."""
+    global _TOPONIMOS
+    if _TOPONIMOS is None:
+        import json
+        from pathlib import Path
+        nomes = list(LUGARES)
+        try:
+            t = json.loads((Path(__file__).resolve().parents[3] / "config/missao/territorio_goias.json").read_text(encoding="utf-8"))
+            nomes += t.get("municipios", []) + [x for v in t.get("outros_estados", {}).values() for x in (v.get("nome"), v.get("capital")) if x]
+        except (OSError, ValueError):
+            pass
+        _TOPONIMOS = {w for n in nomes for w in titulo_normal(n).split() if len(w) > 3}
+    return _TOPONIMOS
+
+
+def palavras_raras(t: str | None) -> set[str]:
+    return {w for w in titulo_normal(t).split()
+            if len(w) > 3 and w not in VAZIAS_CAR and w not in PALAVRAS_DE_NOTICIA and not any(c.isdigit() for c in w)}
+
+
+def conflito_firme(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """O conflito que separa pelo prazo final e o nome próprio: datas, município, número do edital, estados diferentes
+    (o nacional convive com qualquer estado) e os irmãos do mesmo órgão (o mesmo site, documentos oficiais diferentes)."""
+    if a.get("fim") and b.get("fim") and a["fim"] != b["fim"]:
+        return True
+    if a.get("ini") and b.get("ini") and a["ini"] != b["ini"]:
+        return True
+    if a.get("municipio") and b.get("municipio") and titulo_normal(a["municipio"]) != titulo_normal(b["municipio"]):
+        return True
+    ua, ub = (a.get("uf") or "").upper(), (b.get("uf") or "").upper()
+    if ua and ub and ua != ub and "BR" not in (ua, ub):
+        return True
+    na, nb = _numeros(a.get("titulo")), _numeros(b.get("titulo"))
+    if na and nb and not (na & nb):
+        return True
+    oa, ob = a.get("oficial"), b.get("oficial")
+    return bool(link_especifico(oa) and link_especifico(ob) and _host(oa) == _host(ob) and _link_normal(oa) != _link_normal(ob)
+                and not any(g in _host(oa) for g in HOSTS_GERAIS + HOSTS_DE_ARQUIVO))
+
+
+def _contexto(con: sqlite3.Connection) -> tuple[dict[str, str], dict[str, str]]:
+    """A fase de cada livro e a última decisão do Chrome (para não unir vivo com arquivado, nem vereditos que discordam)."""
+    fase: dict[str, str] = {}
+    ultimo: dict[str, str] = {}
+    try:
+        fase = dict(con.execute("SELECT livro_id, fase FROM passaporte").fetchall())
+    except sqlite3.Error:
+        pass
+    try:
+        for lid, dec in con.execute("SELECT livro_id, decisao FROM veredito WHERE origem = 'chrome' ORDER BY em, id"):
+            ultimo[lid] = dec
+    except sqlite3.Error:
+        pass
+    return fase, ultimo
+
+
+def pelo_nome_proprio(livros: list[dict[str, Any]], fase: dict[str, str], veredito: dict[str, str]) -> list[tuple[list[str], str]]:
+    """Os grupos do mesmo prazo final e do mesmo nome próprio: [(ids, motivo)]. Só o grupo sem nenhum conflito interno."""
+    raras = {lv["id"]: palavras_raras(lv.get("titulo")) for lv in livros}
+    df: dict[str, int] = defaultdict(int)
+    for ws in raras.values():
+        for w in ws:
+            df[w] += 1
+    por_fim: dict[str, list[dict]] = defaultdict(list)
+    for lv in livros:
+        if lv.get("fim"):
+            por_fim[lv["fim"]].append(lv)
+    vivo = lambda x: fase.get(x) in FASES_VIVAS if fase.get(x) else None   # noqa: E731
+
+    def compativeis(a: dict, b: dict) -> bool:
+        va, vb = vivo(a["id"]), vivo(b["id"])
+        if va is not None and vb is not None and va != vb:
+            return False                                             # o vivo nunca se une ao arquivado por esta regra
+        da, db = veredito.get(a["id"]), veredito.get(b["id"])
+        return not ((da in VEREDITO_VALIDO and db in VEREDITO_FORA) or (db in VEREDITO_VALIDO and da in VEREDITO_FORA))
+    saida = []
+    for fim, lista in por_fim.items():
+        if len(lista) < 2 or len(lista) > 400:
+            continue
+        pai = {lv["id"]: lv["id"] for lv in lista}
+
+        def raiz(x: str, pai: dict[str, str] = pai) -> str:
+            while pai[x] != x:
+                x = pai[x]
+            return x
+        comuns: dict[str, set[str]] = defaultdict(set)              # o livro → as palavras raras que o ligaram
+        for k, a in enumerate(lista):
+            for b in lista[k + 1:]:
+                comum = {w for w in raras[a["id"]] & raras[b["id"]] if df[w] <= RARA_ATE}
+                if len(comum) >= RARAS_EM_COMUM and comum - toponimos() and compativeis(a, b):
+                    ra, rb = raiz(a["id"]), raiz(b["id"])
+                    if ra != rb:
+                        pai[rb] = ra
+                    comuns[a["id"]] |= comum
+                    comuns[b["id"]] |= comum
+        comp: dict[str, list[dict]] = defaultdict(list)
+        for lv in lista:
+            comp[raiz(lv["id"])].append(lv)
+        for membros in comp.values():
+            if len(membros) < 2:
+                continue
+            if any(conflito_firme(x, y) or not compativeis(x, y) for k, x in enumerate(membros) for y in membros[k + 1:]):
+                continue                                             # na dúvida, não une
+            nomes = sorted(set().union(*(comuns[m["id"]] for m in membros)), key=lambda w: (df[w], w))
+            saida.append(([m["id"] for m in membros], f"o mesmo prazo final ({fim}) e o mesmo nome próprio ({', '.join(nomes[:4])})"))
+    return saida
+
+
 def _livros(con: sqlite3.Connection) -> list[dict[str, Any]]:
     con.row_factory = sqlite3.Row
     linhas = con.execute(
@@ -300,6 +461,19 @@ def grupos(con: sqlite3.Connection) -> list[tuple[str, list[tuple[str, str]]]]:
                     membros_de[ra] = membros_de[ra] + membros_de.pop(rb)
                     motivos[b["id"]] = motivos.get(b["id"]) or m
                     motivos[a["id"]] = motivos.get(a["id"]) or m
+    # 14/12/2026 (parecer P1): o mesmo prazo final e o mesmo nome próprio, com títulos e links de sites diferentes
+    fase, veredito = _contexto(con) if con is not None else ({}, {})
+    for ids, m in pelo_nome_proprio(livros, fase, veredito):
+        for b in ids[1:]:
+            ra, rb = raiz(ids[0]), raiz(b)
+            if ra == rb:
+                continue
+            if any(conflito_firme(x, y) for x in membros_de[ra] for y in membros_de[rb]):
+                continue                                             # nunca em cadeia sobre um conflito
+            pai[rb] = ra
+            membros_de[ra] = membros_de[ra] + membros_de.pop(rb)
+            motivos[b] = motivos.get(b) or m
+            motivos[ids[0]] = motivos.get(ids[0]) or m
     comp: dict[str, list[dict]] = defaultdict(list)
     for x in list(pai):
         comp[raiz(x)].append(por_id[x])
@@ -308,7 +482,8 @@ def grupos(con: sqlite3.Connection) -> list[tuple[str, list[tuple[str, str]]]]:
     saida = []
     for membros in comp.values():
         membros = list({m["id"]: m for m in membros}.values())
-        membros.sort(key=lambda x: (-RANK.get(x["estrela"], 0), -x["certs"], x["criado_em"] or ""))
+        # 14/12/2026: o livro vivo (do Farol, da esteira) nunca é engolido por um arquivado — fica o vivo, depois o melhor selo
+        membros.sort(key=lambda x: (fase.get(x["id"]) == "arquivo", -RANK.get(x["estrela"], 0), -x["certs"], x["criado_em"] or ""))
         fica = membros[0]
         saida.append((fica["id"], [(m["id"], motivos.get(m["id"], "a mesma oportunidade")) for m in membros[1:]]))
     return [g for g in saida if g[1]]
