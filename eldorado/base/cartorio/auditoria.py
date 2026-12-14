@@ -571,14 +571,55 @@ def farol_so_com_prazo_aberto(con: sqlite3.Connection, diario: Diario, frescos: 
     passaporte, n = Passaporte(con, diario, maximo=10), 0
     hoje_iso = date.today().isoformat()
     lidos_agora = {r.livro: (r.dados.get("situacao_prazo"), r.dados.get("inscricao_fim")) for r in frescos or []}
-    for (lid,) in con.execute("SELECT p.livro_id FROM passaporte p JOIN livro l ON l.id = p.livro_id LEFT JOIN livro_dados d ON d.livro_id = p.livro_id "
-                              "WHERE p.fase = 'farol' AND l.situacao NOT IN ('excluido', 'unido') "
-                              "AND NOT (" + PRAZO_ABERTO + ")").fetchall():   # C-02: a mesma régua da devolução
-        if lid in lidos_agora and not encerrado_pela_ficha(lidos_agora[lid], hoje_iso) and lidos_agora[lid][0] == "aberta":
+    for lid, sit, fim in con.execute("SELECT p.livro_id, d.situacao_prazo, d.inscricao_fim FROM passaporte p JOIN livro l ON l.id = p.livro_id "
+                                     "LEFT JOIN livro_dados d ON d.livro_id = p.livro_id "
+                                     "WHERE p.fase = 'farol' AND l.situacao NOT IN ('excluido', 'unido') "
+                                     "AND NOT (" + PRAZO_ABERTO + ")").fetchall():   # C-02: a mesma régua da devolução
+        ficha = lidos_agora.get(lid, (sit, fim))
+        if lid in lidos_agora and not encerrado_pela_ficha(ficha, hoje_iso) and ficha[0] == "aberta":
             continue                       # R46: a leitura desta passagem acabou de ver o prazo aberto (a ficha ainda é a velha)
-        ok, _ = passaporte.mover(lid, "arquivo", "sem o prazo aberto: o Farol é para as oportunidades abertas",
+        ok, _ = passaporte.mover(lid, "arquivo", SEM_PRAZO_ABERTO,
                                  {"gerou": "o livro sem prazo aberto saiu do Farol para o arquivo (à espera da edição)"})
         n += int(bool(ok))
+        if ok and not encerrado_pela_ficha(ficha, hoje_iso):
+            _ao_chrome_sem_prazo(passaporte, lid)
+    n += farol_sem_prazo_ao_chrome(con, diario, hoje_iso)
+    return n
+
+
+SEM_PRAZO_ABERTO = "sem o prazo aberto: o Farol é para as oportunidades abertas"
+AO_CHROME_SEM_PRAZO = ("saiu do Farol sem o prazo confirmado (a data ou o ano não estão no documento lido): confirmar o prazo "
+                       "de inscrição no edital oficial (R37)")
+
+
+def _ao_chrome_sem_prazo(passaporte, lid: str) -> bool:
+    ok, _ = passaporte.mover(lid, "analise externa", AO_CHROME_SEM_PRAZO,
+                             {"gerou": "ao Claude no Chrome: o arquivo é só para as encerradas", "faltou": "Prazo de inscrição"})
+    return bool(ok)
+
+
+def farol_sem_prazo_ao_chrome(con: sqlite3.Connection, diario: Diario, hoje_iso: str | None = None) -> int:
+    """14/12/2026 (R37; o arquivo é só para as encerradas): o livro que saiu do Farol para o arquivo por ficar SEM prazo (não
+    encerrado) não espera a edição seguinte no arquivo — vai ao Claude no Chrome confirmar o prazo no edital oficial. Com o
+    ano do prazo pela data do documento (P1, R46), 28 livros do Farol perderam o prazo de 14/12 (o «15 de dezembro» sem o
+    ano e sem a data do documento) e iam ficar no arquivo, alguns com o edital aberto (Amabio 002/2026 até 18/12/2026).
+    Só os que a última passagem trouxe do Farol por esse motivo; o encerrado fica no arquivo."""
+    from .passaporte import Passaporte
+    hoje_iso = hoje_iso or date.today().isoformat()
+    passaporte, n = Passaporte(con, diario, maximo=10), 0
+    try:
+        linhas = con.execute(
+            "SELECT p.livro_id, d.situacao_prazo, d.inscricao_fim FROM passaporte p JOIN livro l ON l.id = p.livro_id "
+            "LEFT JOIN livro_dados d ON d.livro_id = p.livro_id "
+            "JOIN passagem g ON g.livro_id = p.livro_id AND g.id = (SELECT MAX(id) FROM passagem q WHERE q.livro_id = p.livro_id) "
+            "WHERE p.fase = 'arquivo' AND l.situacao NOT IN ('excluido', 'unido') AND g.de = 'farol' AND g.motivo = ?",
+            (SEM_PRAZO_ABERTO,)).fetchall()
+    except sqlite3.Error:
+        return 0
+    for lid, sit, fim in linhas:
+        if encerrado_pela_ficha((sit, fim), hoje_iso):
+            continue
+        n += int(_ao_chrome_sem_prazo(passaporte, lid))
     return n
 
 
