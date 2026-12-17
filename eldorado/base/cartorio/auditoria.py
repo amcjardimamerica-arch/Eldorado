@@ -31,7 +31,13 @@ CIDADE = re.compile(r"(?i)(?:prefeitura|munic[íi]pio|c[âa]mara municipal)(?: m
 HISTORICO = re.compile(r"(?i)edital de ano anterior|fase de resultado")   # temporal: num LIVRO (o programa), é histórico, não expurgo
 SEM_VALOR = re.compile(r"(?i)n[ãa]o h[áa] valor|sem valor|vari[áa]vel|conforme|a definir|n[ãa]o se aplica|isen|sem repasse|sem contrapartida|"
                        r"n[ãa]o onerosa|US\$|U\$|€|EUR\b|USD\b|libras?|ienes?|euros?|d[óo]lares")
-CONTINUO = re.compile(r"(?i)fluxo cont[íi]nuo|perman(?:ente|entemente)|sem prazo de encerramento|em aberto|o ano (?:todo|inteiro)|ao longo de todo")
+# 17/12/2026 (R46, régua única com o Comandante): o fluxo contínuo também é o "contínuo" sozinho, "a qualquer tempo" e as
+# formas em inglês ("anytime", "rolling basis"). O Chrome certificou Misereor ("contínuo") e Rainforest Trust ("Contínuo
+# para Viabilidade…", "accepted anytime") como válidos; a régua antiga contestava a certidão ("não tem data"), o livro
+# ficava sem prazo, saía do Farol e voltava ao Chrome (15 dos 185 livros do lote de 16/12 já tinham veredito).
+CONTINUO = re.compile(r"(?i)fluxo cont[íi]nuo|\bcont[íi]nu[oa]s?\b|perman(?:ente|entemente)|sem prazo de encerramento|em aberto|"
+                      r"o ano (?:todo|inteiro)|ao longo de todo|a qualquer (?:tempo|momento)|aberto o ano|any ?time|at any time|"
+                      r"rolling(?: basis)?|year[- ]round|on an ongoing basis")
 ENCERRADO = re.compile(r"(?i)sem reabertura de prazo|n[ãa]o implica reabertura|inscri[çc][õo]es encerradas|prazo encerrado|recursos? esgotad|limites? esgotad")
 RELATIVO = re.compile(r"(?i)\d+\s*(?:\([a-zç ]+\))?\s*dias")
 ESFERAS = [(re.compile(r"(?i)internac"), "internacional"), (re.compile(r"(?i)feder|uni[ãa]o|nacional"), "federal"),
@@ -293,8 +299,14 @@ def ler_prazo(texto: str, historico: bool, referencia: date | None, hoje: date) 
     na outra, e o livro girava entre o arquivo e o Farol)."""
     insc = N.datas(texto, referencia)
     historico = historico or bool(ENCERRADO.search(texto))   # a norma diz que não reabre
+    continuo = bool(CONTINUO.search(texto))
+    if continuo and not historico and not N.datas(texto, so_com_ano=True):
+        # 17/12/2026: o fluxo contínuo cujas datas não têm o ano são ciclos que se repetem ("1º de março, 1º de julho e
+        # 1º de outubro de cada ano"): aberto, sem data (regua: SEM DATA = fluxo contínuo); antes o ciclo já passado
+        # encerrava o programa permanente
+        return "aberta", None, None
     fim = max(insc) if insc else None
-    return _situacao(historico, bool(CONTINUO.search(texto)), fim, hoje), (min(insc) if len(insc) > 1 else None), fim
+    return _situacao(historico, continuo, fim, hoje), (min(insc) if len(insc) > 1 else None), fim
 
 
 def prazo(certidoes: dict[str, dict], livro: dict[str, Any], hoje: date, referencia: date | None = None) -> str:
