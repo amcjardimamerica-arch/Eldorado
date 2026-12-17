@@ -373,11 +373,34 @@ def abrangencia_do_codigo(codigo: str | None) -> str | None:
         return "estadual_go"
     return "estadual_outro_estado" if len(a) == 2 else None
 
+DATA_NO_ENDERECO = re.compile(r"/(20[12]\d)[/-](0[1-9]|1[0-2])(?:[/-](0[1-9]|[12]\d|3[01]))?(?=[/-]|$)")
+
+
+def data_no_endereco(url: str | None) -> str | None:
+    """17/12/2026 (aprendizado do Chrome, 14/12): a data que o próprio endereço traz (/2026/03/, /2026-10-14/) é a data do
+    documento, para dar o ano ao prazo sem ano ("26 de março" da notícia de /2026/03/ é março de 2026, já encerrado). Só o
+    ano com o mês: o ano sozinho no caminho pode ser o do ciclo do edital, não o da publicação."""
+    m = DATA_NO_ENDERECO.search(str(url or "").split("?")[0])
+    if not m:
+        return None
+    return f"{m.group(1)}-{m.group(2)}-{m.group(3) or '01'}"
+
+
 def publicacoes(con: sqlite3.Connection) -> dict[str, str]:
-    """A data de publicação mais recente dos achados de cada livro (a data do documento, quando a fonte a informa)."""
+    """A data de publicação mais recente dos achados de cada livro (a data do documento, quando a fonte a informa). 17/12/2026:
+    sem ela, a data que o endereço do achado traz (`data_no_endereco`), a mais recente até hoje."""
     try:
-        return dict(con.execute("SELECT livro_id, MAX(publicado_em) FROM achado WHERE livro_id IS NOT NULL AND publicado_em IS NOT NULL "
-                                "AND publicado_em <> '' GROUP BY livro_id").fetchall())
+        pub = dict(con.execute("SELECT livro_id, MAX(publicado_em) FROM achado WHERE livro_id IS NOT NULL AND publicado_em IS NOT NULL "
+                               "AND publicado_em <> '' GROUP BY livro_id").fetchall())
+        hoje_iso, da_fonte = date.today().isoformat(), set(pub)
+        for lid, *links in con.execute("SELECT livro_id, link_oficial, link_divulgacao FROM achado WHERE livro_id IS NOT NULL "
+                                       "AND (publicado_em IS NULL OR publicado_em = '')"):
+            if lid in da_fonte:            # a data informada pela fonte vale mais que a do endereço
+                continue
+            datas = [d for d in (data_no_endereco(u) for u in links) if d and d <= hoje_iso]
+            if datas and max(datas) > pub.get(lid, ""):
+                pub[lid] = max(datas)
+        return pub
     except sqlite3.Error:
         return {}
 

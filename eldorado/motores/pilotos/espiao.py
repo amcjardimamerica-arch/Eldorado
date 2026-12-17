@@ -171,14 +171,19 @@ RUIDO_DOMINIO = re.compile(
     r"cnpja\.com|licitado\.com\.br|labec\.group|enalimentos\.lat|"
     # 13/12/2026 (verificação externa no Chrome): dicionário, agregador de editais estrangeiros, revista e jornal como «link oficial»
     r"significados\.com\.br|subventia\.ai|lex\.com\.br|forbes\.com(?:\.br)?|bbc\.com|bbc\.co\.uk|brasildefato\.com\.br|"
-    r"federalgrantsinfo\.\w+|developmentaid\.org|triple-funds\.\w+)$"
+    r"federalgrantsinfo\.\w+|developmentaid\.org|triple-funds\.\w+|"
+    # 17/12/2026 (vereditos de 14/12 e expurgo de 14/12 no Chrome; replay: nenhum válido, encerrado ou arquivado barrado):
+    # enciclopédia e dicionário, vaga de emprego e o portal de financiamento pago como «link oficial»
+    r"grokipedia\.com|humanidades\.com|infopedia\.pt|vagas\.solides\.com\.br|solides\.jobs|usafundingapplications\.\w+)$"
 )
 # o caminho de página que não é edital: blog, categoria, notícia, institucional, carreiras, investidores
 RUIDO_CAMINHO = re.compile(
     r"(?i)^/(?:[^?#]*/)?(?:blog|category|categoria|tag|tags|author|autor|noticias?|news|imprensa|sala-de-imprensa|sobre|sobre-nos|"
     r"quem-somos|institucional|about|about-us|trabalhe-conosco|carreiras|careers|jobs|vagas|investidores|relacao-com-investidores|"
     r"funders|aprender|equipe|equipe-e-conselho|conheca(?:-[a-z0-9]+)*|arena|nossa-historia|governanca|"
-    r"guide|guia|conteudos|juridico|listas)(?:/|$)"  # 13/12/2026 (Chrome): guia, conteúdo, jurídico e lista não são edital
+    r"guide|guia|conteudos|juridico|listas|"  # 13/12/2026 (Chrome): guia, conteúdo, jurídico e lista não são edital
+    r"openings|who-we-are|how-we-fund|relatorio[_-]anual|campanhas|clientes)(?:/|$)"  # 17/12/2026 (Chrome): vaga, institucional,
+    # relatório anual, campanha de doação e carteira de clientes não são edital
 )
 # 10/12/2026 (256 livros da fila): o arquivo antigo do WordPress (manual de 2022, edital de 2019) não é oportunidade de agora
 ARQUIVO_ANTIGO = re.compile(r"(?i)/wp-content/uploads/(?:19\d\d|20[01]\d|202[0-4])/")
