@@ -386,6 +386,14 @@ def data_no_endereco(url: str | None) -> str | None:
     return f"{m.group(1)}-{m.group(2)}-{m.group(3) or '01'}"
 
 
+def _data_iso_valida(v: Any) -> str | None:
+    """A data AAAA-MM-DD do texto, se for uma data de verdade; senão None."""
+    try:
+        return date.fromisoformat(str(v)[:10]).isoformat() if v else None
+    except ValueError:
+        return None
+
+
 def publicacoes(con: sqlite3.Connection) -> dict[str, str]:
     """A data de publicação mais recente dos achados de cada livro (a data do documento, quando a fonte a informa). 17/12/2026:
     sem ela, a data que o endereço do achado traz (`data_no_endereco`), a mais recente até hoje."""
@@ -393,11 +401,19 @@ def publicacoes(con: sqlite3.Connection) -> dict[str, str]:
         pub = dict(con.execute("SELECT livro_id, MAX(publicado_em) FROM achado WHERE livro_id IS NOT NULL AND publicado_em IS NOT NULL "
                                "AND publicado_em <> '' GROUP BY livro_id").fetchall())
         hoje_iso, da_fonte = date.today().isoformat(), set(pub)
-        for lid, *links in con.execute("SELECT livro_id, link_oficial, link_divulgacao FROM achado WHERE livro_id IS NOT NULL "
-                                       "AND (publicado_em IS NULL OR publicado_em = '')"):
-            if lid in da_fonte:            # a data informada pela fonte vale mais que a do endereço
+        sem_data = "WHERE livro_id IS NOT NULL AND (publicado_em IS NULL OR publicado_em = '')"
+        try:   # 20/12/2026: a data de publicação que o canivete leu na própria página (htmldate), guardada no achado
+            linhas = con.execute("SELECT livro_id, link_oficial, link_divulgacao, json_extract(dados, '$.canivete.publicacao') "
+                                 f"FROM achado {sem_data}").fetchall()
+        except sqlite3.Error:
+            linhas = [(*r, None) for r in con.execute(f"SELECT livro_id, link_oficial, link_divulgacao FROM achado {sem_data}")]
+        for lid, oficial, divulgacao, lida in linhas:
+            if lid in da_fonte:            # a data informada pela fonte vale mais que a da página e a do endereço
                 continue
-            datas = [d for d in (data_no_endereco(u) for u in links) if d and d <= hoje_iso]
+            # 20/12/2026 (fila inteira no Chrome: o prazo sem ano tratado como aberto foi o ruído mais repetido nas 17 listas):
+            # a data lida na página vale antes da data do endereço
+            datas = [d for d in (_data_iso_valida(lida),) if d and d <= hoje_iso] or \
+                [d for d in (data_no_endereco(u) for u in (oficial, divulgacao)) if d and d <= hoje_iso]
             if datas and max(datas) > pub.get(lid, ""):
                 pub[lid] = max(datas)
         return pub

@@ -180,7 +180,14 @@ RUIDO_DOMINIO = re.compile(
     # anual e observatório de norma como «link oficial»
     r"mziq\.com|acheconcursos\.com\.br|pciconcursos\.com\.br|aprovaconcursos\.com\.br|qconcursos\.com|legalleconcursos\.com\.br|"
     r"folhadirigida\.com\.br|babele\.co|boe\.es|blogdoamarildo\.com\.br|asistentesocialvivienda\.cl|"
-    r"bp-arquivos-fundos\.brasilprev\.com\.br|alimentacaoescolar\.org\.br)$"
+    r"bp-arquivos-fundos\.brasilprev\.com\.br|alimentacaoescolar\.org\.br|"
+    # 20/12/2026 (listas 9 a 17 no Chrome): blog de turismo, curso preparatório e banca de concurso, oferta pública de valores,
+    # editora de e-books, portal de conteúdo de saúde, fato relevante na bolsa, revista do petróleo, agregador e portal de
+    # licitações, vitrine de patrocínio paga, credenciamento de imprensa de feira, treinamento de varejo e site comercial
+    r"guiaviajarmelhor\.com\.br|estrategia\.com|grancursosonline\.com\.br|institutoaocp\.org\.br|ofertaspublicas\.xpi\.com\.br|"
+    r"oikoseditora\.com\.br|oncoguia\.org\.br|siteempresas\.bovespa\.com\.br|tnpetroleo\.com\.br|querolicitacao\.com\.br|"
+    r"portaldecompraspublicas\.com\.br|patrociniofacil\.com\.br|ibram-eventos\.com\.br|igainstitute\.com|lusabrasil\.com|"
+    r"comunidades\.net)$"
 )
 # o caminho de página que não é edital: blog, categoria, notícia, institucional, carreiras, investidores
 RUIDO_CAMINHO = re.compile(
@@ -190,7 +197,8 @@ RUIDO_CAMINHO = re.compile(
     r"guide|guia|conteudos|juridico|listas|"  # 13/12/2026 (Chrome): guia, conteúdo, jurídico e lista não são edital
     r"openings|who-we-are|how-we-fund|relatorio[_-]anual|campanhas|clientes|"  # 17/12/2026 (Chrome): vaga, institucional,
     # relatório anual, campanha de doação e carteira de clientes não são edital
-    r"banner|programme|lineup|page)(?:/|$)"  # 20/12/2026 (Chrome): banner, programação de festival e página N da listagem
+    r"banner|programme|lineup|page|"  # 20/12/2026 (Chrome): banner, programação de festival e página N da listagem
+    r"grantees?|institutional-partners|ebooks)(?:/|$)"  # 20/12/2026 (listas 9 a 17): perfil de donatário, parceiro e e-book
 )
 # 10/12/2026 (256 livros da fila): o arquivo antigo do WordPress (manual de 2022, edital de 2019) não é oportunidade de agora
 ARQUIVO_ANTIGO = re.compile(r"(?i)/wp-content/uploads/(?:19\d\d|20[01]\d|202[0-4])/")

@@ -334,11 +334,13 @@ seguir_oficial = true
 
 [lexico]
 termos = ["re:edital|editais|chamad|chamamento|sele[çc][ãa]o|pr[êe]mio|inscri[çc]|fomento|apoio a projetos|financiamento|programa de (apoio|acelera)|doa[çc][ãa]o|grant|call for|proposals?|funding|fellowship|how to apply|oportunidades"]
-vetos = ["re:[.]css-|[{]margin|^ver chamadas abertas$|^(editais|oportunidades|editais abertos|editais em curso|editais e projetos|nossos editais|central de editais|veja os editais abertos|grants and fellowships|grants|fellowship|financiamento e entrega|apply for funding|processo de sele[çc][ãa]o|projetos e editais|chamadas|chamadas p[úu]blicas|editais do ano|portal de chamadas|our grants|grant-making)$|presta[çc][ãa]o de contas?|resultado|selecionad|homologa|vagas|emprego|trabalhe conosco|licita[çc]|preg[ãa]o|awarded|past grants|newsletter|privacidade|cookies|^entrar$|^login|imprensa|podcast|concurso p[úu]blico|est[áa]gio", "re:^confira editais|editais com inscri[çc][õo]es abertas (para|em|no|na)", "re:\\b(noticia|licitacao|pregao|credenciamento de (fornecedor|prestador)|processo seletivo|concurso|curso)\\b"]
+vetos = ["re:[.]css-|[{]margin|^ver chamadas abertas$|^(editais|oportunidades|editais abertos|editais em curso|editais e projetos|nossos editais|central de editais|veja os editais abertos|grants and fellowships|grants|fellowship|financiamento e entrega|apply for funding|processo de sele[çc][ãa]o|projetos e editais|chamadas|chamadas p[úu]blicas|editais do ano|portal de chamadas|our grants|grant-making)$|presta[çc][ãa]o de contas?|resultado|selecionad|homologa|vagas|emprego|trabalhe conosco|licita[çc]|preg[ãa]o|awarded|past grants|newsletter|privacidade|cookies|^entrar$|^login|imprensa|podcast|concurso p[úu]blico|est[áa]gio", "re:^confira editais|editais com inscri[çc][õo]es abertas (para|em|no|na)", "re:\\b(noticia|licitacao|pregao|credenciamento de (fornecedor|prestador)|processo seletivo|concurso|curso)\\b", "re:relat[óo]rio[- _]anual|annual report|^como (come[çc]ar|criar|fazer)|\\bdicas\\b|exemplos de|apenas (oscs )?convidadas|confira (o )?resultado"]
 termos_em = "titulo"
 # 08/11/2026: as páginas dos institutos quase nunca mudam; a página antiga (a data lida nela) e o prazo vencido do título saem na entrada
 idade_maxima_dias = 180
-vetos_endereco = ["re:/noticias?/(?!.*[.]pdf)", "re:/blog/", "re:quem-somos", "re:sobre-nos", "re:/agora/", "re:/eventos?/", "re:/cursos?/"]
+vetos_endereco = ["re:/noticias?/(?!.*[.]pdf)", "re:/blog/", "re:quem-somos", "re:sobre-nos", "re:/agora/", "re:/eventos?/", "re:/cursos?/",
+                  # 20/12/2026 (listas 9 a 17 no Chrome): contato, perguntas, parceiros e banca de concurso não são edital
+                  "re:/(vem-com-a-gente|contato|fale-conosco|faq|perguntas-frequentes|co-?realizadores|parceiros|patrocinadores)/?$", "re:institutoaocp\\.org\\.br|/concursos?/\\d+"]
 exige_prazo = true
 
 [aprendizado]

@@ -41,6 +41,9 @@ url = "https://www.mpgo.mp.br/portal/noticias"
 tipo = "pagina"
 papel = "alternativa"
 exige_brasil = true                 # abre só pelo navegador no Brasil (verificação de 09/11/2026)
+# 20/12/2026 (fila inteira no Chrome, listas 9 a 17: as 4 notícias do MPGO foram descartadas — destinação já feita, ação já
+# realizada, operação policial): das notícias, só vira livro a que abre edital, chamamento, cadastro de entidades ou inscrições
+lexico = { termos = ["re:edital|chamamento|cadastr(o|amento) de (entidades|institui|projetos)|inscri[çc][õo]es"], termos_em = "titulo", vetos = ["re:empossa|\\bposse\\b|permuta|condenad|denunciad|\\bjuri\\b|pris[ãa]o|\\bopera[çc][ãa]o\\b|suspeit|v[íi]tima", "re:concurso|est[áa]gio|licita|preg[ãa]o|resultado|nomea|exonera|participa de|ocorre(u|ram)|solenidade|inaugur"] }
 
 # 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
 [[fonte]]

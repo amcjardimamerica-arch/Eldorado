@@ -82,7 +82,19 @@ RUIDO_TITULO_1012 = [
     (re.compile(r"(?i)\b(?:recebe|recebem) (?:incentivo|patroc[íi]nio|apoio)\b|\banuncia (?:o )?patroc[íi]nio\b|\byear in review\b|\bretrospectiva\b"),
      "notícia de apoio já concedido ou retrospectiva — não é seleção aberta"),
     (re.compile(r"(?i)^\s*lista de (?:ongs|organiza[çc][õo]es|entidades|institui[çc][õo]es)\b|\bdiret[óo]rio de (?:ongs|organiza)"),
-     "diretório de organizações — não é edital"),
+     "diretório de organizações — não é edital"),    # 20/12/2026 (fila inteira no Chrome, 326 livros: 147 descartados) — o ruído que se repetiu nas 17 listas; replay nos vereditos
+    # importados: nenhum válido barrado
+    (re.compile(r"(?i)\bconcurso p[úu]blico\b|\bvestibular\b|\bprova nacional docente\b|\bconvoca[çc][ãa]o\b.{0,30}\bconcurso\b|"
+                r"\bnomea[çc][ãa]o e posse\b"),
+     "concurso público ou vestibular — não é recurso para a associação"),
+    (re.compile(r"(?i)\bdemonstra[çc][õo]es financeiras\b|\bbalan[çc]o patrimonial\b|\brelat[óo]rio (?:anual|de sustentabilidade|de atividades|"
+                r"de impacto|dos auditores)\b|\bannual report\b|\bfato relevante\b"),
+     "relatório, balanço ou fato relevante — não é edital"),
+    (re.compile(r"(?i)\b(?:oficializa|divulga|homologa|publica)(?: o)? resultado\b|\bresultado final\b|\bdivulga \d+ projetos\b|"
+                r"\bforam selecionad[oa]s\b|\bseleciona \d+ projetos\b"),
+     "resultado de seleção já feita — a inscrição terminou"),
+    (re.compile(r"(?i)\bcadastro de fornecedores\b|\bcredenciamento (?:de )?imprensa\b|^\s*cartilha\b(?!.*\b(?:pr[êe]mio|edital)\b)|\be-?book\b"),
+     "cadastro de fornecedor, credenciamento de imprensa, cartilha ou e-book — não é edital"),
 ]
 # o ENDEREÇO de página que não é edital (vale só quando o título não diz edital, chamada, prêmio ou PDF)
 RUIDO_ENDERECO_1012 = [
@@ -92,7 +104,8 @@ RUIDO_ENDERECO_1012 = [
     (re.compile(r"(?i)https?://[^/]+/(?:[^?#]*/)?(?:category|categoria|tag|tags|author|autor)/"), "listagem do blog (categoria, tag ou autor) — não é edital"),
     (re.compile(r"(?i)https?://[^/]+/(?:sobre|sobre-nos|quem-somos|institucional|about|about-us|nossa-historia)/?(?:[?#]|$)"),
      "página institucional (quem somos) — não é edital"),
-    (re.compile(r"(?i)https?://(?:www\.)?kindora\.co/|/funders/"), "perfil de financiador em diretório — não é edital"),
+    (re.compile(r"(?i)https?://(?:www\.)?kindora\.co/|/funders/"), "perfil de financiador em diretório — não é edital"),    # 20/12/2026 (listas 9 a 17 no Chrome): perfil de donatário, parceiro institucional e e-book não são edital
+    (re.compile(r"(?i)/(?:grantees?|institutional-partners|storage/ebooks)/"), "perfil de donatário, parceiro ou e-book — não é edital"),
 ]
 
 # — repositorio_unico.py · AGREGADOR_HOST
