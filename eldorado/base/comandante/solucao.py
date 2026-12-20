@@ -1,0 +1,159 @@
+"""A SOLUÇÃO DE CADA LIVRO DA FILA (titular, 20/12/2026 — R65).
+
+«Crie um mecanismo que solucione todas as pendencias e buscas de livros na fila. Cada livro na fila deve ter uma solução
+com estrela de ouro ou dispensa. Estrela de prata e bronze so cabe se o sistema conseguir as informações parciais».
+
+A cada passagem do Comandante (e pelo comando `eldorado resolver-fila`), cada livro vivo na preparação e na análise externa
+recebe uma solução, lida de novo pela régua única de hoje (o prazo por `auditoria.prazo`, a estrela por `itens.nivel`):
+
+  encerrada        o prazo encerrou                                  → arquivo
+  ouro             os 12 itens resolvidos, prazo aberto ou contínuo  → Farol
+  parcial prata    prazo e link original; os meios do sistema já se esgotaram (o Interceptador no teto da R26 ou o livro já
+  parcial bronze   na análise externa)                               → Farol, com o que faltou no relatório da etapa
+  catálogo         livro do catálogo (R44) sem prazo aberto          → arquivo, à espera da próxima edição (não vai ao Chrome)
+  chrome           sem estrela (sem prazo): só o Claude no Chrome valida ou dispensa (R11 e R39 continuam) → análise externa
+  em busca         na preparação, o Interceptador ainda tem tentativas → fica
+
+A dispensa continua sendo só do Claude no Chrome (R11): o mecanismo nunca dispensa um item nem descarta um livro sozinho.
+A certidão de prazo do Chrome que a régua antiga contestava (o "contínuo" de 17/12/2026) volta a valer quando a régua de
+hoje a aceita, para o livro validado não voltar ao Chrome.
+"""
+from __future__ import annotations
+
+import sqlite3
+from datetime import date
+from typing import Any
+
+from ..missao import itens as I
+
+FASES = ("preparacao", "analise externa")
+SOLUCOES = ("ouro", "parcial prata", "parcial bronze", "encerrada", "catalogo", "chrome", "em busca")
+DESTINO = {"ouro": "farol", "parcial prata": "farol", "parcial bronze": "farol", "encerrada": "arquivo", "catalogo": "arquivo",
+           "chrome": "analise externa", "em busca": None}
+# as passagens autorizadas pela Regência (cerebro/regencia.py): da preparação ao Farol passa-se pela validação
+CAMINHO = {("preparacao", "farol"): ("validacao", "farol")}
+
+
+def catalogo(livro: str) -> bool:
+    return livro.startswith("captacao-")
+
+
+def decidir(fase: str, estrela: str, prazo: str, eh_catalogo: bool, esgotado: bool) -> str:
+    """A solução de um livro (uma decisão pura). `prazo`: aberta | encerrada | sem prazo; `esgotado`: os meios do sistema
+    já se esgotaram (o teto da R26 ou o livro já na análise externa)."""
+    if prazo == "encerrada":
+        return "encerrada"
+    aberta = prazo == "aberta"
+    if aberta and estrela == "ouro":
+        return "ouro"
+    if eh_catalogo and not aberta:
+        return "catalogo"
+    if aberta and estrela in ("prata", "bronze"):
+        return f"parcial {estrela}" if esgotado else "em busca"
+    if fase == "preparacao" and not esgotado:
+        return "em busca"
+    return "chrome"
+
+
+def _certidoes(con: sqlite3.Connection, lids: set[str]) -> tuple[dict[str, list[dict]], list[int]]:
+    """As certidões que valem para a régua de hoje; e as do Chrome que a régua antiga contestou e a de hoje aceita."""
+    from ..cartorio.auditoria import conferir_certidao
+    con.row_factory = sqlite3.Row
+    todas: dict[str, list[dict]] = {}
+    reabilitar: list[int] = []
+    for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado', 'dispensado', 'contestado') ORDER BY id"):
+        c = dict(c)
+        if c["livro_id"] not in lids:
+            continue
+        if c["situacao"] == "contestado":
+            if c.get("fase") not in I.FASES_VALIDADAS or conferir_certidao(c["item"], c.get("valor")):
+                continue
+            c["situacao"] = "comprovado"
+            reabilitar.append(c["id"])
+        elif c["situacao"] == "comprovado" and conferir_certidao(c["item"], c.get("valor")):
+            continue
+        todas.setdefault(c["livro_id"], []).append(c)
+    return todas, reabilitar
+
+
+def avaliar(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
+    """A solução de cada livro vivo na preparação e na análise externa, sem mover nada."""
+    from ...motores.pilotos.interceptador import no_teto
+    from ..cartorio import origem
+    from ..cartorio.auditoria import ler_prazo, publicacoes, referencia_do_prazo
+    con.row_factory = sqlite3.Row
+    livros = [dict(r) for r in con.execute(
+        "SELECT l.*, p.fase, d.origem, d.situacao_prazo AS ficha_prazo, d.inscricao_fim AS ficha_fim FROM livro l "
+        "JOIN passaporte p ON p.livro_id = l.id LEFT JOIN livro_dados d ON d.livro_id = l.id "
+        "WHERE p.fase IN (?, ?) AND l.situacao NOT IN ('excluido', 'unido')", FASES)]
+    lids = {lv["id"] for lv in livros}
+    todas, reabilitar = _certidoes(con, lids)
+    reab = set(reabilitar)
+    try:
+        teto = no_teto(con)
+    except sqlite3.Error:
+        teto = set()
+    publicado = publicacoes(con)
+    saida = []
+    for lv in livros:
+        certs = todas.get(lv["id"], [])
+        validas = {k: v for k, v in I.melhor(certs).items() if I.resolvido(v)}
+        cert_prazo = validas.get("Prazo de inscrição")
+        ref = referencia_do_prazo(cert_prazo, publicado.get(lv["id"]), hoje)
+        prazo, inicio, fim = ler_prazo((cert_prazo or {}).get("valor") or "", False, ref, hoje)
+        estrela = I.nivel(validas, lv.get("origem") == origem.CONFIRMADO) if prazo != "encerrada" else "sem"
+        esgotado = lv["fase"] == "analise externa" or lv["id"] in teto
+        sol = decidir(lv["fase"], estrela, prazo, catalogo(lv["id"]), esgotado)
+        saida.append({"id": lv["id"], "fase": lv["fase"], "solucao": sol, "estrela": estrela, "prazo": prazo,
+                      "inicio": inicio.isoformat() if inicio else None, "fim": fim.isoformat() if fim else None,
+                      "ficha": (lv.get("ficha_prazo"), lv.get("ficha_fim")), "faltou": I.faltando(validas),
+                      "reabilitar": [c["id"] for c in certs if c.get("id") in reab]})
+    return saida
+
+
+MOTIVO = {
+    "ouro": "solução da fila (R65): estrela de ouro com o prazo aberto — ao Farol",
+    "parcial prata": "solução da fila (R65): estrela de prata, informação parcial depois dos meios do sistema — ao Farol",
+    "parcial bronze": "solução da fila (R65): estrela de bronze, informação parcial depois dos meios do sistema — ao Farol",
+    "encerrada": "solução da fila (R65): o prazo encerrou — ao arquivo",
+    "catalogo": "solução da fila (R65): catálogo sem edital aberto (R44) — ao arquivo, à espera da próxima edição",
+    "chrome": "solução da fila (R65): sem estrela — só o Claude no Chrome valida ou dispensa (R11, R39)",
+}
+
+
+def resolver_fila(con: sqlite3.Connection, diario, hoje: date | None = None, ensaio: bool = False,
+                  excluir: set[str] | None = None) -> dict[str, Any]:
+    """Dá a solução a cada livro da fila e move o livro (pelo Passaporte, com o relatório da etapa). `ensaio`: só conta.
+    `excluir`: os livros que o Comandante já moveu nesta passagem (contados, não movidos de novo)."""
+    from ..cartorio.passaporte import Passaporte
+    from ..nucleo.eventos import agora
+    hoje = hoje or date.today()
+    avaliados = avaliar(con, hoje)
+    conta = {s: 0 for s in SOLUCOES} | {"movidos": 0, "certidoes_reabilitadas": 0, "total": len(avaliados)}
+    passaporte = None if ensaio else Passaporte(con, diario, maximo=10)
+    for x in avaliados:
+        conta[x["solucao"]] += 1
+        destino = DESTINO[x["solucao"]]
+        if ensaio or destino is None or destino == x["fase"] or x["id"] in (excluir or ()):
+            continue
+        if x["solucao"] == "chrome":       # da preparação ao Chrome quem leva é o Comandante (comandar), com a lista do que buscar
+            continue
+        for cid in x["reabilitar"]:          # a certidão do Chrome que a régua de hoje aceita volta a valer
+            diario.emitir("certidao.contestada", "comandante", {"id": cid, "situacao": "comprovado"})
+            conta["certidoes_reabilitadas"] += 1
+        if (x["prazo"], x["fim"]) != tuple(x["ficha"]):   # a ficha do livro passa a dizer o prazo lido hoje (sem laço no Farol)
+            diario.emitir("livro.datas", "comandante", {"livro_id": x["id"], "inscricao_inicio": x["inicio"], "inscricao_fim": x["fim"],
+                                                        "situacao_prazo": x["prazo"]})
+        if x["solucao"].startswith(("ouro", "parcial")):
+            diario.emitir("selo.calculado", "comandante", {"id": x["id"], "estrela": x["estrela"], "atualizado_em": agora()})
+        rel = {"gerou": MOTIVO[x["solucao"]], "faltou": ", ".join(x["faltou"]) or None, "analise": "interna"}
+        ok = True
+        for passo in CAMINHO.get((x["fase"], destino), (destino,)):
+            ok, _ = passaporte.mover(x["id"], passo, MOTIVO[x["solucao"]] if passo == destino else f"{MOTIVO[x['solucao']]} (caminho autorizado)", rel)
+            if not ok:
+                break
+        conta["movidos"] += int(ok)
+    if not ensaio:
+        diario.emitir("medicao.registrada", "comandante", {"marcador": "comandante:solucao_fila", "nivel": "componente", "em": agora(),
+                                                           "valor": float(conta["total"]), "motivo": str({k: v for k, v in conta.items() if v})[:500]})
+    return conta

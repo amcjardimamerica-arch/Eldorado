@@ -616,8 +616,8 @@ def farol_so_com_prazo_aberto(con: sqlite3.Connection, diario: Diario, frescos: 
         ok, _ = passaporte.mover(lid, "arquivo", SEM_PRAZO_ABERTO,
                                  {"gerou": "o livro sem prazo aberto saiu do Farol para o arquivo (à espera da edição)"})
         n += int(bool(ok))
-        if ok and not encerrado_pela_ficha(ficha, hoje_iso):
-            _ao_chrome_sem_prazo(passaporte, lid)
+        if ok and not encerrado_pela_ficha(ficha, hoje_iso) and not lid.startswith("captacao-"):
+            _ao_chrome_sem_prazo(passaporte, lid)   # 20/12/2026 (R65, R44): o catálogo sem edital aberto espera a edição no arquivo
     n += farol_sem_prazo_ao_chrome(con, diario, hoje_iso)
     return n
 
@@ -652,7 +652,7 @@ def farol_sem_prazo_ao_chrome(con: sqlite3.Connection, diario: Diario, hoje_iso:
     except sqlite3.Error:
         return 0
     for lid, sit, fim in linhas:
-        if encerrado_pela_ficha((sit, fim), hoje_iso):
+        if encerrado_pela_ficha((sit, fim), hoje_iso) or lid.startswith("captacao-"):   # 20/12/2026 (R65, R44): o catálogo fica
             continue
         n += int(_ao_chrome_sem_prazo(passaporte, lid))
     return n

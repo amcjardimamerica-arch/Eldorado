@@ -953,6 +953,21 @@
     "testes/test_n04_governador_memoria_livre_2511.py::test_acima_de_95_por_cento_nada_comeca_e_o_alarme_de_85_continua",
     "testes/test_n04_governador_memoria_livre_2511.py::test_o_limite_de_85_por_cento_nao_foi_folgado"
    ]
+  },
+  {
+   "id": "R65",
+   "data": "2026-12-20",
+   "tema": "a solução de cada livro da fila",
+   "regra": "«Crie um mecanismo que solucione todas as pendencias e buscas de livros na fila. Cada livro na fila deve ter uma solução com estrela de ouro ou dispensa. Estrela de prata e bronze so cabe se o sistema conseguir as informações parciais». A cada passagem do Comandante, e pelo comando `eldorado resolver-fila`, cada livro vivo na preparação e na análise externa recebe uma solução pela régua de hoje: prazo encerrado → arquivo; ouro com prazo aberto → Farol; catálogo (R44) sem prazo aberto → arquivo, à espera da próxima edição, sem voltar ao Chrome; prata ou bronze com prazo aberto, depois dos meios do sistema (o teto de 2 tentativas da R26 ou já na análise externa) → Farol como solução parcial, com o que faltou no relatório da etapa; sem estrela → Claude no Chrome. Esta regra NÃO revoga a R11 nem a R39: a dispensa continua só pelo Claude no Chrome, e o mecanismo nunca dispensa item nem descarta livro sozinho.",
+   "porque": "titular, 20/12/2026: a fila da análise externa passou de 300 livros e nenhum livro pode ficar aguardando sem solução; os livros validados pelo Chrome com prazo contínuo e os fundos do catálogo sem edital voltavam ao Chrome a cada passagem.",
+   "onde": "eldorado/base/comandante/solucao.py (decidir, avaliar, resolver_fila); eldorado/base/comandante/cartorio.py (no_comandar_cartorio); eldorado/base/nucleo/comandos.py (resolver-fila); eldorado/base/cartorio/auditoria.py (farol_so_com_prazo_aberto, farol_sem_prazo_ao_chrome); eldorado/base/comandante/biblioteca.py (atualizar)",
+   "travas": [
+    "testes/test_solucao_fila_2012.py::test_a_decisao_de_cada_caso",
+    "testes/test_solucao_fila_2012.py::test_a_fila_tem_solucao_e_o_sem_estrela_fica_para_o_chrome",
+    "testes/test_solucao_fila_2012.py::test_o_parcial_no_farol_nao_volta",
+    "testes/test_solucao_fila_2012.py::test_o_catalogo_sem_edital_espera_no_arquivo_e_nao_volta_ao_chrome",
+    "testes/test_solucao_fila_2012.py::test_o_catalogo_que_sai_do_farol_sem_prazo_nao_vai_ao_chrome"
+   ]
   }
  ]
 }

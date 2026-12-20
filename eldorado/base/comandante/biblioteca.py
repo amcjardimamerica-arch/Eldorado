@@ -153,6 +153,8 @@ def atualizar(con: sqlite3.Connection, diario, agora: datetime | None = None) ->
             conta["gravados"] += 1
         if x["fase"] in ("analise externa", "farol"):
             continue
+        if x["fase"] == "arquivo" and x["id"].startswith("captacao-"):
+            continue  # 20/12/2026 (R65, R44): o catálogo sem edital aberto espera a próxima edição no arquivo, sem ir ao Chrome
         if x["prazo"] == "encerrada":
             continue  # 28/10/2026: o prazo encerrado já está no lugar certo (o vai e volta arquivo ↔ análise externa, 16 livros × 62 vezes)
         if x["classe"] == "não é oportunidade":

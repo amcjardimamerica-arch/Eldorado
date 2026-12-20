@@ -250,6 +250,26 @@ def vereditos(arquivo: Path, config: Path = CONFIG):
     typer.echo("aplique com: eldorado aplicar")
 
 
+@app.command("resolver-fila")
+def resolver_fila(config: Path = CONFIG, ensaio: bool = typer.Option(False, "--ensaio", help="só conta; não move nenhum livro")):
+    """R65 (titular, 20/12/2026): a solução de cada livro da fila (preparação e análise externa) — ouro ou parcial ao Farol,
+    encerrada e catálogo sem edital ao arquivo, sem estrela ao Claude no Chrome. Saída: as contagens em JSON."""
+    import sqlite3
+
+    from ..comandante.solucao import resolver_fila as resolver
+    from .eventos import Diario
+
+    _, dados, eventos = _cfg(config)
+    con = sqlite3.connect(f"file:{dados / 'biblioteca.db'}?mode=ro", uri=True)
+    try:
+        res = resolver(con, Diario(eventos, "solucao-fila"), ensaio=ensaio)
+    finally:
+        con.close()
+    typer.echo(json.dumps(res, ensure_ascii=False))
+    if not ensaio:
+        typer.echo("aplique com: eldorado aplicar")
+
+
 @app.command()
 def inventario(raiz: Path = Path(".")):
     """Gera o inventário do sistema: o catálogo da medição (config/arquivos.json) e o mapa legível (MAPA-DO-SISTEMA.md)."""

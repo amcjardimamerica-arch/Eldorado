@@ -179,6 +179,10 @@ def no_comandar_cartorio(itens: list[dict[str, Any]], parametros: dict[str, Any]
     con = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
     try:
         missao = instanciar(parametros.get("missao", "eldorado.base.missao.oportunidades:MissaoOportunidades"), parametros.get("missao_parametros"))
-        return [{"comandante_cartorio": comandar(con, contexto.diario, missao)}]
+        # 20/12/2026 (R65): depois do destino da preparação, a solução de cada livro da fila (ouro, parcial, arquivo ou Chrome)
+        from .solucao import resolver_fila
+        ja = {lid for ids in candidatos(con, date.today().isoformat()).values() for lid in ids}
+        res = comandar(con, contexto.diario, missao)
+        return [{"comandante_cartorio": res, "solucao_fila": resolver_fila(con, contexto.diario, excluir=ja)}]
     finally:
         con.close()
