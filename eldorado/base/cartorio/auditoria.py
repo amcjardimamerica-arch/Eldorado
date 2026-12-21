@@ -244,11 +244,19 @@ def territorio(livro: dict[str, Any], certidoes: dict[str, dict]) -> tuple[str, 
     return "indeterminado", municipio
 
 
+# 21/12/2026 (Chrome): a página do CapitaAI passou a trazer a propaganda do próprio site, e o Objeto era certificado com
+# ela ("antes do prazo. Os editais abertos estão na lista pública, sem cadastro") — 3 livros foram ao Farol assim
+AVISO_DE_AGREGADOR = re.compile(r"(?i)editais abertos est[ãa]o na lista p[úu]blica|em centenas de [óo]rg[ãa]os e financiadores|"
+                                r"te avisa antes do prazo|ver editais (?:abertos|ativos)")
+
+
 def conferir_certidao(item: str, valor: str | None) -> str | None:
     """O motivo de contestar a certidão pelo formato do seu item; None se ela serve."""
     v = (valor or "").strip()
     if len(v) < 3:
         return "valor vazio"
+    if AVISO_DE_AGREGADOR.search(v):
+        return "texto de propaganda do agregador, não do edital"
     if item == "Prazo de inscrição" and not N.datas(v, date(2026, 10, 22)) and not CONTINUO.search(v) and not ENCERRADO.search(v):
         return "não tem data"
     if item == "Resultado" and not N.datas(v, date(2026, 10, 22)) and not RELATIVO.search(v):

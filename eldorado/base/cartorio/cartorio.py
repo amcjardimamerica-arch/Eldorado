@@ -30,6 +30,9 @@ from .passaporte import Passaporte
 _dz = zstandard.ZstdDecompressor()
 
 
+SEM_ORIGEM = "os 12 itens, mas a origem não confirmada no site oficial (sem ouro, R10)"
+
+
 class Cartorio:
     def __init__(self, biblioteca: sqlite3.Connection | None, missao: Missao, diario: Diario, ano_atual: int | None = None):
         self.con, self.diario = biblioteca, diario
@@ -197,8 +200,12 @@ class Cartorio:
             if fase in ("certificacao", "validacao"):
                 if situacao == "encerrada":
                     self.passaporte.mover(livro, "arquivo", "oportunidade arquivada: a estrela virou o selo do livro; aguarda nova oportunidade", relatorio)
-                elif not faltam:
+                elif not faltam and estrela == "ouro":
                     self.passaporte.mover(livro, "farol", "estrela de ouro com prazo em aberto: ao Farol (a segunda metade do sistema)", relatorio)
+                elif not faltam:
+                    # 21/12/2026 (R10): os 12 itens sem a origem confirmada no site oficial não são ouro — 7 livros iam ao Farol
+                    # com «ouro» lido em página de etiqueta, notícia portuguesa e agregador; a confirmação é do Chrome
+                    self.passaporte.mover(livro, "preparacao", f"{SEM_ORIGEM}: estrela {estrela}", relatorio)
                 else:
                     self.passaporte.mover(livro, "preparacao", f"etapa 3: o pedido à rede neural — faltam {', '.join(faltam)}", relatorio)
             elif fase == "farol" and situacao == "encerrada":
@@ -224,8 +231,10 @@ class Cartorio:
         if self.passaporte.fase(livro) == "validacao":
             if situacao == "encerrada":
                 self.passaporte.mover(livro, "arquivo", "oportunidade arquivada: a estrela virou o selo do livro", rel)
-            elif not faltam:
+            elif not faltam and estrela == "ouro":
                 self.passaporte.mover(livro, "farol", "estrela de ouro com prazo em aberto: ao Farol", rel)
+            elif not faltam:            # 21/12/2026 (R10): sem a origem confirmada não é ouro; o Chrome confirma
+                self.passaporte.mover(livro, "analise externa", f"{SEM_ORIGEM}: aguarda o Chrome", rel)
             else:
                 self.passaporte.mover(livro, "analise externa", f"ainda faltam {', '.join(faltam)}: aguarda novo veredito", rel)
         return {"livro": livro, "estrela": estrela, "selo_livro": selo, "prazo": situacao, "faltam": faltam, "etapa": self.passaporte.fase(livro)}

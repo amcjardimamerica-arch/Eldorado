@@ -102,6 +102,18 @@ def candidatos(con: sqlite3.Connection, hoje: str) -> dict[str, list[str]]:
     return out
 
 
+def sem_origem_confirmada(con: sqlite3.Connection, livros: list[str]) -> set[str]:
+    """Os livros cuja origem está registrada e NÃO é a confirmada no site oficial (R10: sem ela não há ouro). Sem o registro
+    da origem no banco (o esquema antigo), nenhum."""
+    if not livros:
+        return set()
+    try:
+        origem = dict(con.execute(f"SELECT livro_id, origem FROM livro_dados WHERE livro_id IN ({','.join('?' * len(livros))})", livros).fetchall())
+    except sqlite3.Error:
+        return set()
+    return {lid for lid in livros if lid in origem and origem[lid] != "confirmado"}
+
+
 def o_que_falta(con: sqlite3.Connection, lid: str) -> list[str]:
     """R26: a lista do que buscar que acompanha o livro ao Chrome — os itens dos 12 ainda sem certidão comprovada ou dispensada."""
     feitos = {r[0] for r in con.execute("SELECT item FROM certidao WHERE livro_id = ? AND situacao IN ('comprovado', 'dispensado')", (lid,))}
@@ -151,6 +163,15 @@ def comandar(con: sqlite3.Connection, diario, missao, hoje: str | None = None) -
                                       "prazo) — achar a oportunidade oficial ou validar o expurgo (R42)",
                                       {"gerou": "sem dados: a escada não tem o que perseguir", "analise": "interna"})
         conta("analise externa (sem dados)", ok)
+    # 21/12/2026 (R10): o completo sem a origem confirmada no site oficial não é ouro — vai ao Claude no Chrome confirmar o
+    # edital (antes ia à validação e ao Farol com «ouro» lido em página de etiqueta, notícia e propaganda de agregador)
+    sem_origem = sem_origem_confirmada(con, c["completos"])
+    for lid in sem_origem:
+        ok, _ = cart.passaporte.mover(lid, "analise externa", "o Comandante enviou ao Claude no Chrome: os 12 itens sem a origem confirmada "
+                                      "no site oficial (sem ouro, R10) — confirmar o edital oficial",
+                                      {"gerou": "completo sem origem confirmada: o Chrome confirma", "analise": "interna"})
+        conta("analise externa (origem)", ok)
+    c["completos"] = [lid for lid in c["completos"] if lid not in sem_origem]
     for chave, motivo in (("completos", "completo: os 12 itens resolvidos"), ("sem_o_que_buscar", "nada mais a buscar pela escada")):
         for lid in c[chave]:
             ok, _ = cart.passaporte.mover(lid, "validacao", f"o Comandante levou à validação: {motivo}", {"gerou": motivo, "analise": "interna"})
