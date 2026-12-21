@@ -95,6 +95,10 @@ RUIDO_TITULO_1012 = [
      "resultado de seleção já feita — a inscrição terminou"),
     (re.compile(r"(?i)\bcadastro de fornecedores\b|\bcredenciamento (?:de )?imprensa\b|^\s*cartilha\b(?!.*\b(?:pr[êe]mio|edital)\b)|\be-?book\b"),
      "cadastro de fornecedor, credenciamento de imprensa, cartilha ou e-book — não é edital"),
+    # 21/12/2026 (17 livros da madrugada no Chrome): webinário, aniversário e marca da instituição, orientação técnica e
+    # publicação para baixar — nenhum é chamada; replay: nenhum título de veredito válido, encerrado ou arquivado pego
+    (re.compile(r"(?i)\bwebin[aá]rios?\b|\bwebinars?\b|\bcelebra \d+ anos\b|\bnova identidade visual\b|\borienta[çc][ãa]o t[ée]cnica n|\bdescargue la publicaci"),
+     "webinário, aniversário, orientação técnica ou publicação — não é chamada"),
 ]
 # o ENDEREÇO de página que não é edital (vale só quando o título não diz edital, chamada, prêmio ou PDF)
 RUIDO_ENDERECO_1012 = [
