@@ -649,7 +649,7 @@ def permanente(
     # com a sua passagem: a parada de 5 a 12 min virava 45, e no limite a passagem em andamento se perdia
     if os.environ.get("ELDORADO_PARAR") == "implantacao":
         typer.echo("  implantação: a execução já terminou o que fazia e gravou; este bloco não começa")
-        return _sair_limpo()
+        return
 
     from ..cerebro.fila import fila_do_sistema
 
