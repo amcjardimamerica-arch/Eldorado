@@ -67,7 +67,8 @@ _ESPECIFICO = [                                          # vale mesmo quando o e
     (re.compile(r"entidade beneficente com cebas|\bcebas\b"), "entidades com CEBAS"),
 ]
 _NAO_E_APOIO = re.compile(
-    r"aquisicao de (?!conhec)|contratacao de empresa|registro de precos|menor preco|prestacao de servico|concursos? (?:publico (?:para preencher|nacional unificado)|"
+    r"aquisicao de (?!conhec)|contratacao de empresa|registro de precos|menor preco|prestacao de servico|"
+    r"concursos? (?:publico (?:para preencher|nacional unificado)|"
     r"de remocao)|eleicao d[oe]|eleicoes oficiais|\bbuffet\b|quadro de pessoal|networking|pre.?incubacao|programa de incubacao|"
     r"bolsas? estimulo|execucao de obra|servicos de comunicacao digital|atendimento complementar da rede municipal de saude")
 _CONDICOES = [

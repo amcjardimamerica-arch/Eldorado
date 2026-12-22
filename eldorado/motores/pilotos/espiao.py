@@ -26,6 +26,7 @@ from typing import Any, Callable
 from urllib.parse import urlsplit
 
 from ...base.nucleo.contratos import Achado
+from . import pagina_passada
 
 SETORES = [
     "mineradora",
@@ -548,6 +549,10 @@ class Espiao:
                     lido2 = self.ler(u)
                     if not lido2 or not (OPORT.search(f"{lido2[0]} {lido2[1][:6000]}") and OSC.search(f"{lido2[0]} {lido2[1][:6000]}")):
                         continue
+                    velha = pagina_passada.conferir(lido2[0], u, lido2[1])          # 22/12/2026: a página velha ou de resultado não vira livro
+                    if velha:
+                        motivos[velha] = motivos.get(velha, 0) + 1
+                        continue
                     candidatos += 1
                     h2 = urlsplit(u).hostname or ""
                     achados.append(Achado(id=aid, motor="espiao", encontrado_em=date.today().isoformat(), link_divulgacao=p.link, link_oficial=u,
@@ -560,6 +565,10 @@ class Espiao:
             base = f"{p.titulo} {titulo} {texto[:6000]}"
             if not (OPORT.search(base) and OSC.search(base)):
                 motivos["sem sinal de oportunidade para OSC"] = motivos.get("sem sinal de oportunidade para OSC", 0) + 1
+                continue
+            velha = pagina_passada.conferir(titulo or p.titulo or "", p.link, texto)     # 22/12/2026 (auditoria)
+            if velha:
+                motivos[velha] = motivos.get(velha, 0) + 1
                 continue
             candidatos += 1
             h = urlsplit(p.link).hostname or ""
@@ -641,6 +650,10 @@ class Espiao:
                     continue
                 titulo, texto = lido
                 if not (OPORT.search(f"{titulo} {texto[:8000]}") and OSC.search(f"{titulo} {texto[:8000]}")):
+                    continue
+                velha = pagina_passada.conferir(titulo or "", url, texto)      # 22/12/2026 (auditoria)
+                if velha:
+                    motivos[velha] = motivos.get(velha, 0) + 1
                     continue
                 h = urlsplit(url).hostname or ""
                 achados.append(Achado(id=f"espiao-{__import__('hashlib').sha1(url.encode()).hexdigest()[:12]}", motor="espiao",

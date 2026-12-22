@@ -84,5 +84,5 @@ def test_a_lei_que_nao_responde_so_e_tentada_na_sua_hora():
     b.executemany("INSERT INTO lei VALUES (?, 'f', '1', 'e', 'vigente', 'http://x', '')", [(f"lei-{i}",) for i in range(3)])
     lidas = []
     for h in range(24):
-        acompanhar(b, SimpleNamespace(emitir=lambda *a: None), lambda u: lidas.append(h) or None, AGORA.replace(hour=h), so_na_hora=True)
+        acompanhar(b, SimpleNamespace(emitir=lambda *a: None), lambda u, h=h: lidas.append(h) or None, AGORA.replace(hour=h), so_na_hora=True)
     assert len(lidas) == 3                                            # cada lei, uma hora do dia (antes: as três, nas 24)

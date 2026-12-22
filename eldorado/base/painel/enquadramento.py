@@ -66,7 +66,8 @@ def montar(bib: sqlite3.Connection, abertos: list[Any], mecanismos: list[Any], c
             continue
         link = d.get("link_oficial") or d.get("link_divulgacao")
         fim = d.get("inscricao_fim")
-        ficha = {"id": d["id"], "titulo": html.unescape(d["titulo"] or "").strip(), "orgao": d.get("orgao") or "", "classe": r_["classe"], "rotulo": r_["rotulo"],
+        ficha = {"id": d["id"], "titulo": html.unescape(d["titulo"] or "").strip(), "orgao": d.get("orgao") or "",
+                 "classe": r_["classe"], "rotulo": r_["rotulo"],
                  "nota": r_["nota"] - (15 if r_["sem_dinheiro"] else 0), "sem_dinheiro": r_["sem_dinheiro"], "motivos": r_["motivos"],
                  "condicoes": r_["condicoes"], "fim": fim, "valor": c.get("Valor") or "", "objeto": c.get("Objeto") or "",
                  "estrela": d.get("estrela") or "", "url": link, "etapa": d.get("fase") or "", "iguais": []}

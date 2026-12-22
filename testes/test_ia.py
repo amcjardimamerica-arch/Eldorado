@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from eldorado.base.missao import itens as I
+from eldorado.base.nucleo import ia as M
 from eldorado.base.nucleo.ia import IA, SemIA, _json, comprovar, trecho_existe
 
 DOC = ["Edital nº 3/2026. O prazo para recurso é de 5 (cinco) dias úteis a contar da publicação do resultado.\n\n"
@@ -87,3 +88,67 @@ def test_interceptador_entrega_o_item_da_ia_ao_cartorio(modelo, gravador, bancos
     assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
     assert bancos["biblioteca"].execute("SELECT valor FROM certidao WHERE livro_id='L' AND item='Prazo de recurso'").fetchone()[0] == "5 dias úteis"
     assert msgspec  # noqa
+
+
+# 22/12/2026 (auditoria): a saída no formato garantido pelo próprio llama.cpp — 42% das leituras pagavam dois pedidos porque a
+# forma validada anterior falhava. O servidor de teste guarda o que foi pedido e quantas vezes.
+DOC_ESQUEMA = ["Edital de Fomento 2026. As inscrições vão de 10/10/2026 até 30/11/2026. O valor total é de R$ 1,5 milhão."]
+
+
+@pytest.fixture
+def servidor_esquema(monkeypatch):
+    pedidos, respostas = [], []
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+
+        def do_POST(self):
+            pedidos.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            texto = respostas.pop(0) if respostas else '{"itens": []}'
+            corpo = json.dumps({"choices": [{"message": {"content": texto}}], "usage": {"prompt_tokens": 10, "completion_tokens": 5}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(corpo)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    monkeypatch.setitem(M.DISJUNTOR, "seguidas", 0)
+    monkeypatch.setitem(M.DISJUNTOR, "desligado_ate", 0.0)
+    yield f"http://127.0.0.1:{srv.server_address[1]}", pedidos, respostas
+    srv.shutdown()
+
+
+def test_um_pedido_so_com_o_esquema_o_limite_e_a_vaga(servidor_esquema):
+    url, pedidos, respostas = servidor_esquema
+    respostas.append(json.dumps({"itens": [{"item": "Prazo de inscrição", "valor": "30/11/2026", "trecho": "até 30/11/2026", "pagina": 1}]}))
+    aceitos, uso = M.comprovar(M.IA(url, cargo_nome="interceptador"), ["Prazo de inscrição"], DOC_ESQUEMA, "Edital", ("Prazo de inscrição",))
+    assert list(aceitos) == ["Prazo de inscrição"] and len(pedidos) == 1 and not uso.recusas
+    p = pedidos[0]
+    assert p["response_format"]["type"] == "json_schema" and p["response_format"]["json_schema"]["schema"]["required"] == ["itens"]
+    assert p["max_tokens"] <= 700 and "id_slot" in p
+
+
+def test_a_resposta_cortada_vai_a_reserva_com_o_motivo(servidor_esquema):
+    url, pedidos, respostas = servidor_esquema
+    respostas += ['{"itens": [{"item": "Prazo', json.dumps({"itens": []})]
+    _, uso = M.comprovar(M.IA(url), ["Prazo de inscrição"], DOC_ESQUEMA, "Edital", ("Prazo de inscrição",))
+    assert len(pedidos) == 2 and "json_object" == pedidos[1]["response_format"]["type"] and "reserva" in uso.recusas[0]
+
+
+def test_o_tempo_esgotado_nao_e_repetido(monkeypatch):
+    monkeypatch.setitem(M.DISJUNTOR, "desligado_ate", 0.0)
+    ia, n = M.IA("http://127.0.0.1:9"), []
+    ia._ok = True
+
+    def esgota(*a, **k):
+        n.append(1)
+        raise M.SemIA("a chamada à IA falhou: ReadTimeout: timed out")
+    monkeypatch.setattr(ia, "pedir", esgota)
+    with pytest.raises(M.SemIA):
+        M.comprovar(ia, ["Prazo de inscrição"], DOC_ESQUEMA, "Edital", ("Prazo de inscrição",))
+    assert len(n) == 1

@@ -120,7 +120,7 @@ class IA:
                 self._ok = False
         return self._ok
 
-    def pedir(self, tarefa: str, pedido: str, maximo_tokens: int = 700) -> tuple[Any, Uso]:
+    def pedir(self, tarefa: str, pedido: str, maximo_tokens: int = 700, esquema: dict[str, Any] | None = None) -> tuple[Any, Uso]:
         if not self.disponivel():
             raise SemIA(f"o modelo local não está disponível em {self.url}")
         uso, t0 = Uso(tarefa), time.monotonic()
@@ -137,6 +137,8 @@ class IA:
                      "cache_prompt": True}                         # o contexto da vaga é reaproveitado (o estudo: 189 s → 12 s)
             if tarefa == "comprovar":                          # 01/11/2026: a saída em formato fixo (o modelo é obrigado ao JSON)
                 corpo["response_format"] = {"type": "json_object"}
+            if esquema:                                        # 22/12/2026: o próprio llama.cpp só deixa sair o formato pedido
+                corpo["response_format"] = {"type": "json_schema", "json_schema": {"name": "resposta", "strict": True, "schema": esquema}}
             if "vaga" in self.cargo:
                 corpo["id_slot"] = int(self.cargo["vaga"])           # a vaga do cargo: o Comandante e os pilotos não se interrompem
             uso.tarefa = f"{self.cargo_nome}: {tarefa}" if self.cargo_nome else tarefa
@@ -174,14 +176,30 @@ def trechos_relevantes(paginas: list[str], itens: list[str], limite: int = 2500)
     return saida
 
 
+ESQUEMA_ITENS = {
+    "type": "object", "additionalProperties": False, "required": ["itens"],
+    "properties": {"itens": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False, "required": ["item", "valor", "trecho", "pagina"],
+        "properties": {"item": {"type": "string"}, "valor": {"type": "string"}, "trecho": {"type": "string"}, "pagina": {"type": "integer"}}}}}}
+
+
 def _validado(ia: IA, pedido: str) -> tuple[list[dict], Uso] | None:
-    """A saída validada (plano C: pydantic-ai): a IA responde direto no formato dos itens propostos, validado pelo
-    esquema. None se a biblioteca faltar (o caminho do JSON segue de reserva)."""
+    """A saída validada: a IA só consegue responder no formato dos itens propostos. 22/12/2026 (auditoria): era feita pela
+    pydantic-ai, que pedia ao modelo sem limite de tamanho e sem a vaga do cargo, e falhou em 42% das 2.360 leituras de 14 a
+    22/12 (cada falha, um pedido perdido e outro de reserva). O llama.cpp faz o mesmo por conta própria (response_format com
+    json_schema), num pedido só, com o limite e a vaga do cargo."""
+    if getattr(ia, "_modelo_validado", None) is not None:            # um modelo de teste, pela biblioteca
+        return _validado_pela_biblioteca(ia, pedido)
+    resposta, uso = ia.pedir("comprovar", pedido, esquema=ESQUEMA_ITENS)
+    if not (isinstance(resposta, dict) and isinstance(resposta.get("itens"), list)):
+        raise ValueError("a resposta veio fora do formato")
+    return [i for i in resposta["itens"] if isinstance(i, dict)], uso
+
+
+def _validado_pela_biblioteca(ia: IA, pedido: str) -> tuple[list[dict], Uso] | None:
     try:
         from pydantic import BaseModel
         from pydantic_ai import Agent
-        from pydantic_ai.models.openai import OpenAIChatModel
-        from pydantic_ai.providers.openai import OpenAIProvider
     except ImportError:
         return None
 
@@ -193,16 +211,8 @@ def _validado(ia: IA, pedido: str) -> tuple[list[dict], Uso] | None:
 
     class Proposta(BaseModel):
         itens: list[ItemProposto] = []
-    modelo = getattr(ia, "_modelo_validado", None) or OpenAIChatModel("local", provider=OpenAIProvider(base_url=f"{ia.url}/v1", api_key="local"))
-    # 29/10/2026: o prazo da IA vale também aqui (o cliente da biblioteca ignorava os 150 s do Interceptador) e no máximo
-    # uma nova tentativa quando a resposta não vem no formato (um "pedido" virava 2 ou 3: 375 s registrados)
-    agente = Agent(modelo, output_type=Proposta, system_prompt=SISTEMA, retries=1)
-    uso, t0 = Uso("comprovar"), time.monotonic()
-    r = agente.run_sync(pedido + "\n/no_think", model_settings={"timeout": float(getattr(ia, "tempo_limite", 240.0))})
-    uso.segundos = round(time.monotonic() - t0, 1)
-    u = r.usage() if callable(r.usage) else r.usage                 # atributo nas versões novas, função nas antigas
-    uso.tokens_entrada, uso.tokens_saida = getattr(u, "input_tokens", 0) or 0, getattr(u, "output_tokens", 0) or 0
-    return [i.model_dump() for i in r.output.itens], uso
+    r = Agent(ia._modelo_validado, output_type=Proposta, system_prompt=SISTEMA, retries=1).run_sync(pedido)
+    return [i.model_dump() for i in r.output.itens], Uso("comprovar")
 
 
 # 14/11/2026 (R55, I1): a forma validada falhava com ModelAPIError em 49% das leituras e cada uma pagava dois pedidos — depois de
@@ -238,8 +248,10 @@ def comprovar(ia: IA, itens: list[str], paginas: list[str], titulo: str, validos
             validado = _validado(ia, pedido)
             DISJUNTOR["seguidas"] = 0
         except Exception as e:  # noqa: BLE001 — a saída validada falhou: o caminho do JSON, de reserva
+            if isinstance(e, SemIA) and "Timeout" in str(e):       # o tempo acabou: repetir gastaria o mesmo tempo outra vez
+                raise
             validado = None
-            motivo = f"{type(e).__name__}"
+            motivo = f"{type(e).__name__}: {str(e)[:80]}"
             DISJUNTOR["seguidas"] += 1
             if DISJUNTOR["seguidas"] >= DISJUNTOR_FALHAS:
                 DISJUNTOR["desligado_ate"] = _t.monotonic() + DISJUNTOR_PAUSA_S
