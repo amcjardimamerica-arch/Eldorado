@@ -58,6 +58,10 @@ def montar(bib: sqlite3.Connection, abertos: list[Any], mecanismos: list[Any], c
         d = {k: r[k] for k in r.keys()}
         decisao, parecer = ditos.get(d["id"], ("", ""))
         c = certs.get(d["id"], {})
+        # a ficha do catálogo da titular (R44) sem prazo é o caminho até o dinheiro, não um edital aberto: na produção, 8 delas
+        # apareciam entre as oportunidades a disputar
+        if d["id"].startswith("captacao-") and not d.get("inscricao_fim"):
+            tipo = "mecanismo"
         livro = {**d, "tipo_livro": tipo or d.get("tipo_livro")}
         r_ = A.avaliar(livro, c, parecer, decisao in LIDAS, hj, a)
         conta[r_["classe"]] += 1

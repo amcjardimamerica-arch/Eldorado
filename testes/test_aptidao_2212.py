@@ -121,3 +121,18 @@ print(sum(r["conta"].values()))
 '''
     r = subprocess.run([sys.executable, "-c", codigo], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0 and r.stdout.strip() == "2", r.stderr[-600:]
+
+
+def test_a_ficha_do_catalogo_sem_prazo_e_caminho_e_nao_edital_aberto():
+    import sqlite3
+
+    from eldorado.base.painel.enquadramento import montar
+    c = sqlite3.connect(":memory:")
+    c.execute("CREATE TABLE veredito(id INTEGER PRIMARY KEY, livro_id, origem, decisao, motivo)")
+    ids = ("captacao-065", "captacao-066", "L-1")
+    c.executemany("INSERT INTO veredito(livro_id, origem, decisao, motivo) VALUES (?, 'chrome', 'validado', '')", [(i,) for i in ids])
+    base = {"orgao": "Fundo", "uf": None, "abrangencia": "nacional", "link_divulgacao": None, "estrela": None, "fase": "farol", "tipo_livro": None}
+    livros = [{**base, "id": i, "titulo": f"Edital de fomento para associações {i}", "link_oficial": f"https://exemplo{n}.org/edital",
+               "inscricao_fim": None if i == "captacao-065" else "2099-01-01"} for n, i in enumerate(ids)]
+    editais = {x["id"]: x["classe"] for x in montar(c, livros, [], {}, "2026-12-22")["enquadramento"][0]["editais"]}
+    assert editais["captacao-065"] == "mecanismo" and editais["captacao-066"] != "mecanismo" and editais["L-1"] != "mecanismo"
