@@ -892,7 +892,7 @@ class MotorCanal(Motor):
         nao = sorted(set(ex.nao_certificar) | set(ex.itens))
         return {k: v for k, v in (("itens", itens), ("nao_certificar", nao)) if v}
 
-    def vigiar_original(self, livro: dict[str, Any], intervalo_dias: float = 7, maximo: int = 10) -> list[Achado]:
+    def vigiar_original(self, livro: dict[str, Any], intervalo_dias: float = 7, maximo: int = 10, limite_s: float | None = None) -> list[Achado]:
         """O mapa do site ORIGINAL do livro (a origem confirmada), pedido pela rede neural (titular, 23/10/2026): as URLs
         novas que têm a ver com o livro (a próxima oportunidade, os arquivos, os dados). O motor guarda o que já viu de cada
         domínio (nunca o livro); na primeira visita, a base: só o que for relevante e recente; cada domínio, no máximo uma
@@ -908,7 +908,14 @@ class MotorCanal(Motor):
         antes = self.estado.mapa_verificado_em(dominio)
         if antes and datetime.fromisoformat(antes) > datetime.now(timezone.utc) - timedelta(days=intervalo_dias):
             return []
-        pistas = M.urls(self.escada.buscar, raiz)
+        import time
+        fim = time.monotonic() + limite_s if limite_s else None
+
+        def _buscar(u: str):                                 # 22/12/2026: o site lento para no limite, e a visita fica registrada
+            if fim and time.monotonic() > fim:
+                raise Indisponivel(f"o tempo deste site acabou ({limite_s:.0f} s)")
+            return self.escada.buscar(u)
+        pistas = M.urls(_buscar, raiz)
         vistas = self.estado.mapa_visto(dominio)
         primeira = not vistas
         palavras = M.palavras_proprias(f"{livro.get('titulo') or ''} {livro.get('programa') or ''}")
@@ -930,7 +937,7 @@ class MotorCanal(Motor):
         for p, motivo in entregar[:maximo]:
             documento = None
             try:
-                r = self.escada.buscar(p.link)
+                r = _buscar(p.link)
                 lido = self.leitura.ler(r.conteudo, p.link)
                 documento = {"url": p.link, "sha256": lido.sha256, "tipo": lido.tipo, "leitor": lido.leitor, "oficial": False,
                              "paginas": [x.texto for x in lido.paginas], "alertas": lido.alertas, "injecao": lido.dados.get("injecao")}

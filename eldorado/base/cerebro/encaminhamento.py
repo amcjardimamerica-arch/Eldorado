@@ -273,8 +273,9 @@ def no_originais(itens: list[dict[str, Any]], parametros: dict[str, Any], contex
     teto = float(parametros.get("teto_originais_s", 300))      # 23/11/2026 (C-06): o nó inteiro com teto (uma passagem ficou 2 h 55 aqui)
     tempos: dict[str, float] = {}
     try:
-        dos_originais, _ = vigiar(con, registro, float(parametros.get("orcamento_originais_s", 120)), contexto.diario)
+        dos_originais, conta = vigiar(con, registro, float(parametros.get("orcamento_originais_s", 120)), contexto.diario)
         tempos["vigilia_s"] = round(time.monotonic() - t0, 1)
+        print(f"  originais — os sites: {conta}", flush=True)       # 22/12/2026: quantos sites, quantos em dia e quantos faltam
         enc = Encaminhamento(con, contexto.diario, registro, None)
         saida = []
         from ..cartorio.leis import acompanhar  # C-21: o andamento das leis, pela mesma escada
@@ -285,7 +286,7 @@ def no_originais(itens: list[dict[str, Any]], parametros: dict[str, Any], contex
         t_leis = time.monotonic()
         try:
             resta = teto - (t_leis - t0)
-            leis = acompanhar(con, contexto.diario, _ler_lei, orcamento_s=min(120.0, resta)) if resta > 5 else {"conferidas": 0}
+            leis = acompanhar(con, contexto.diario, _ler_lei, orcamento_s=min(120.0, resta), so_na_hora=True) if resta > 5 else {"conferidas": 0}
             # 23/11/2026 (C-09): o resultado das leis vai ao registro da execução, NÃO à saída do nó — a saída vai à
             # Pertinência, que só recebe achados (o item {"leis": …}, sem id, derrubou o decidir_rede em 21/11)
             if leis.get("conferidas") or leis.get("adiadas"):
