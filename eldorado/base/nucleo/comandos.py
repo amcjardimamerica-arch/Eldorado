@@ -506,6 +506,13 @@ def site(saida: Path = PASTA_PAINEL):
     from ..painel.dados import gerar
 
     typer.echo(gerar(saida))
+    import json
+    # 22/12/2026: cada oportunidade que a associação pode disputar, uma por linha, para conferir a comparação pelo registro
+    for assoc in json.loads((saida / "dashboard-dados.json").read_text(encoding="utf-8")).get("enquadramento") or []:
+        for x in assoc["editais"]:
+            if x["classe"] in ("apta", "condicao"):
+                typer.echo(f"  {x['classe']} · {x['id']} · {x['fim'] or 'sem data'} · {x['titulo'][:90]} · {' / '.join(x['motivos'])[:150]}"
+                           f" · {' / '.join(x['condicoes'])[:120]}")
 
 
 motor_app = typer.Typer(help="Criar motores pela orientação de design (eldorado/motores/skills/criar-motor/SKILL.md).")
