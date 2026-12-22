@@ -95,3 +95,29 @@ def test_a_geracao_do_site_conta_o_enquadramento():
     """A execução do painel mostra a contagem e o tempo: a aba vazia, ou com erro, aparece no registro, não só na tela."""
     fonte = Path("eldorado/base/painel/dados.py").read_text(encoding="utf-8")
     assert '"enquadramento": resumo_enq' in fonte and '"::warning::" + D["enquadramento_erro"]' in fonte
+
+
+def test_o_painel_compara_so_com_a_biblioteca_padrao():
+    """22/12/2026: o site é gerado sem os extras de leitura; a comparação importava o leitor de documentos (price-parser) e a aba
+    Enquadramento saiu vazia na produção. Aqui nenhuma biblioteca de fora pode ser importada pela comparação."""
+    import subprocess
+    import sys
+    codigo = '''
+import sys
+class SoAPadrao:
+    def find_spec(self, nome, path=None, target=None):
+        raiz = nome.split(".")[0]
+        if raiz != "eldorado" and raiz not in sys.stdlib_module_names:
+            raise ModuleNotFoundError("fora da biblioteca padrao: " + nome)
+sys.meta_path.insert(0, SoAPadrao())
+import sqlite3
+from eldorado.base.painel.enquadramento import montar
+c = sqlite3.connect(":memory:")
+c.execute("CREATE TABLE veredito(id INTEGER PRIMARY KEY, livro_id, origem, decisao, motivo)")
+livro = {"id": "a", "titulo": "Edital para associacoes de Goias", "orgao": "Fundo", "uf": "GO", "abrangencia": "estadual",
+         "inscricao_fim": "2099-01-01", "link_oficial": "https://exemplo.org/edital", "link_divulgacao": None, "estrela": "ouro", "fase": "farol"}
+r = montar(c, [livro, {**livro, "id": "b", "titulo": "Edital do municipio de Curitiba/PR", "uf": "PR"}], [], {}, "2026-12-22")
+print(sum(r["conta"].values()))
+'''
+    r = subprocess.run([sys.executable, "-c", codigo], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and r.stdout.strip() == "2", r.stderr[-600:]

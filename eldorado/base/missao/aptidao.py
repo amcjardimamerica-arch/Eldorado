@@ -22,7 +22,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from ..cartorio.auditoria import UF_DE, _municipios, _norm
+from .territorio import UF_DE, _municipios, _norm
 
 CLASSES = ("apta", "condicao", "conferir", "mecanismo", "nao_apta")
 ROTULO = {"apta": "Pode participar", "condicao": "Pode, com condição", "conferir": "Conferir", "mecanismo": "Fonte permanente",
