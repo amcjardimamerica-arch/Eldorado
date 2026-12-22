@@ -231,7 +231,7 @@ class Sistema:
             )
         )
 
-    def certidoes(self, ids: list[str]) -> dict[str, dict[str, str]]:
+    def certidoes(self, ids: list[str] | set[str]) -> dict[str, dict[str, str]]:
         from ..missao import itens as I
 
         por = defaultdict(list)
@@ -969,7 +969,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     try:
         from .enquadramento import montar as _enquadrar
         _ab, _me = sis.livros_abertos(), sis.mecanismos()
-        _enq = _enquadrar(sis.bib, _ab, _me, sis.certidoes([r["id"] for r in [*_ab, *_me]]), sis.hoje)
+        _enq = _enquadrar(sis.bib, _ab, _me, sis.certidoes({r["id"] for r in [*_ab, *_me]}), sis.hoje)
         D["enquadramento"] = _enq["enquadramento"]
         D["biblioteca"]["acervos"]["associacoes"] = len(_enq["enquadramento"])
         D["farol_resumo"]["associacoes_publicas"] = [{"slug": x["associacao"], "nome": x["nome"]} for x in _enq["enquadramento"]]
