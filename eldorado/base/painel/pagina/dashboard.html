@@ -3170,8 +3170,8 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
 <!-- ENQUADRAMENTO · fases 3 e 4 do Farol de Alexandria -->
 <div class="cartao faixa-total" id="enq-topo" style="margin-bottom:16px">
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-    <h3 style="margin:0;font-size:16px">Enquadramento — investigação com IA e aderência</h3>
-    <span class=meta>regra inicial: quais associações existem · quais editais estão abertos · a IA completa os 12 itens que faltam · o Farol avalia enquadramento, chances de êxito e pontuação</span>
+    <h3 style="margin:0;font-size:16px">Enquadramento: o que serve à associação</h3>
+    <span class=meta>cada oportunidade aberta comparada com a associação: onde o edital vale, quem pode participar e o que ele exige. Só ordena a tela: nada é arquivado por aqui</span>
     <span class=meta style="margin-left:auto" id="enq-resumo"></span>
   </div>
   <div class="mets" id="enq-mets" style="margin:10px 0 6px"></div>
@@ -4782,35 +4782,37 @@ window.abrirRelatorio=function(id){const R=window._REL[id];if(!R)return;
       <div class=meta style="margin-top:10px">Analisado por <b>${esc(R.quem)}</b> com o modelo <b>${esc(R.modelo)}</b>${R.por?` (${esc(R.por)})`:""} em ${esc(R.data)}.</div>
     </div>`);};
 function desenhaEnquadramento(){
+  /* 22/12/2026 (auditoria): a aba lia um cruzamento que o sistema novo nunca montou. Agora lê a aptidão calculada em
+     eldorado/base/missao/aptidao.py: a classe, o motivo lido no edital e a condição a conferir. */
   const box=$("enq-corpo"); if(!box)return;
-  const E=D.enquadramento||[], Q=D.enquadramento_fila||{}, DOCS=D.documentos_associacoes||[];
-  const COR={verde:"var(--ok)",amarelo:"var(--alerta)",vermelho:"var(--urgente)"};
-  const ult=Q.ultima||{};
-  $("enq-resumo").textContent=`${E.length} associação(ões) · filtro geográfico: ${E.reduce((s,a)=>s+(a.compativeis_geograficamente||0),0)} de ${E[0]?E[0].editais_abertos_total:0} editais · IA: ${Q.ia_tentativas||0} tentativa(s), ${Q.itens_obtidos_ia||0} item(ns)${ult.em?" · última "+br(ult.em.slice(0,10)):""}`;
-  const todos=E.flatMap(a=>a.editais||[]);
-  $("enq-mets").innerHTML=[["Enquadram (verde)",todos.filter(e=>e.farol==="verde").length,"aderência ≥ 70"],["Com pendências",todos.filter(e=>e.farol==="amarelo").length,"45–69"],["Editais compreendidos",todos.filter(e=>!e.faltam.length).length,"12/12 itens"],["Prontos para inscrever",todos.filter(e=>e.para_inscricao&&e.para_inscricao.pronto).length,"itens + documentos"]]
-    .map(([r,v,s])=>`<div class="met"><div class=v>${v}</div><div class=r>${esc(r)}</div><div class=s>${esc(s)}</div></div>`).join("");
-  if(!E.length){box.innerHTML='<div class=meta>Nenhuma associação cadastrada.</div>';return;}
-  box.innerHTML=E.map(a=>{const d=DOCS.find(x=>x.id===a.associacao)||{};const g=d.governanca||{},s=d.sede||{},p=d.prontidao||{};
-    return `<div class="enq-assoc">
-    <div class="enq-assoc-cab"><div><b style="font-size:15.5px">${esc(a.nome||a.associacao)}</b>
-        <div style="margin:4px 0">${(a.areas||[]).map(x=>`<span class=tag style="color:${AREA(x).cor};border-color:${AREA(x).cor}66">${esc(AREA(x).rotulo)}</span>`).join(" ")}</div>
-        <div class=meta><b>Atuação geográfica:</b> ${(a.territorios||[]).map(esc).join(" · ")}</div></div>
-      <div class=meta style="text-align:right"><b>${a.compativeis_geograficamente}</b> de ${a.editais_abertos_total} editais passam no filtro geográfico<br><small>${esc(a.filtro||"")}</small></div></div>
-    <div class="enq-mini">
-      <div><b>Mini-apresentação</b> <span class=meta>(Biblioteca › Documentos)</span><br>CNPJ ${esc(d.cnpj||"—")} · ${esc((d.natureza_juridica||"").replace(/_/g," "))} · fundada em ${d.fundada_em?br(d.fundada_em):"—"} · ${d.anos_existencia??"—"} anos · sede ${esc([s.bairro,s.municipio&&s.uf?s.municipio+"/"+s.uf:null].filter(Boolean).join(", ")||"—")}<br>
-        governança: ${(g.cargos||[]).map(c=>esc(c.replace(/_/g," "))).join(", ")||"—"} · mandato: ${g.mandato&&g.mandato.inicio?br(g.mandato.inicio)+" → "+br(g.mandato.fim):'<span class=meta>pendente (ata)</span>'}<br>
-        experiências: ${(d.experiencias||[]).slice(0,6).map(x=>esc(x.replace(/_/g," "))).join(", ")}${(d.experiencias||[]).length>6?"…":""}<br>
-        certificações: ${(d.certificacoes||[]).join(", ")||"nenhuma comprovada"}${(d.certificacoes_a_confirmar||[]).length?` · a confirmar: ${d.certificacoes_a_confirmar.map(esc).join(", ")}`:""}</div>
-      <div class="fdoc-pront"><b>${p.certidoes_validas??0}/${p.certidoes_total??5}</b><small>certidões válidas</small><b>${p.registrados_enviados??0}/${p.registrados_total??6}</b><small>registrados</small></div>
-    </div>
-    <div class=meta style="margin:10px 0 4px"><b>Editais enquadrados após o filtro de IA</b> — filtro geográfico → fonte original do edital (PNCP: arquivos oficiais e site institucional) → texto compacto → extração → IA barata → reforço só se faltar</div>
-    ${htmlEditaisEnquadrados(a)}
-  </div>`;}).join("");
-  box.querySelectorAll(".enq-ed .enq-tit b").forEach(el=>{el.style.cursor="pointer";el.onclick=()=>{const id=el.closest(".enq-ed").dataset.id;const ed=(D.editais||[]).find(x=>x.id===id);if(ed)detalheEdital(ed);};});
+  const E=D.enquadramento||[];
+  if(!E.length){$("enq-resumo").textContent="";$("enq-mets").innerHTML="";
+    box.innerHTML=`<div class=meta>O enquadramento não foi calculado nesta publicação${D.enquadramento_erro?" ("+esc(D.enquadramento_erro)+")":""}.</div>`;return;}
+  const CL=[["apta","Pode participar","var(--ok)"],["condicao","Pode, com condição","#0B4EA2"],["conferir","Conferir","var(--alerta)"],["mecanismo","Fonte permanente","#7B4BE0"]];
+  const a=E[0],por=a.oportunidades_por_classe||{},fora=(a.livros_por_classe||{}).nao_apta||0;
+  $("enq-resumo").textContent=`${a.nome} · ${a.avaliadas} livro(s) avaliado(s)`;
+  const sel=box.dataset.classe||"";
+  $("enq-mets").innerHTML=CL.map(([k,r,c])=>`<div class="met" role="button" tabindex="0" data-k="${k}" style="cursor:pointer;${sel===k?"outline:2px solid "+c:""}"><div class=v style="color:${c}">${por[k]||0}</div><div class=r>${r}</div><div class=s>${{apta:"o edital aceita a associação",condicao:"falta cumprir o que está indicado",conferir:"faltam dados ou a leitura no Chrome",mecanismo:"por lei, sem prazo de edital"}[k]}</div></div>`).join("")
+    +`<div class="met" title="${esc(Object.entries(a.fora_por_motivo||{}).map(([m,n])=>n+" "+m).join(" · "))}"><div class=v>${fora}</div><div class=r>Não são para a associação</div><div class=s>outro território ou outro tipo de proponente</div></div>`;
+  $("enq-mets").querySelectorAll("[data-k]").forEach(el=>{const f=()=>{box.dataset.classe=sel===el.dataset.k?"":el.dataset.k;desenhaEnquadramento();};el.onclick=f;el.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();f();}};});
+  const hojeISO=new Date().toISOString().slice(0,10);
+  const linha=(e,cor)=>{const dz=e.fim?Math.round((new Date(e.fim)-new Date(hojeISO))/864e5):null;
+    return `<div class="enq-ed" data-id="${esc(e.id)}" style="border-left:4px solid ${cor}">
+      <div style="display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1 1 320px;min-width:0"><button type="button" class="enq-abre" style="all:unset;cursor:pointer;font-weight:700;font-size:13.5px;line-height:1.35">${esc(e.titulo||"")}</button>
+          <div class=meta>${e.orgao?esc(e.orgao)+" · ":""}${e.estrela?"estrela "+esc(e.estrela)+" · ":""}${e.sem_dinheiro?"apoio sem dinheiro · ":""}${e.iguais&&e.iguais.length?`a mesma oportunidade está em mais ${e.iguais.length} livro(s)`:"livro único"}</div></div>
+        <div style="text-align:right;font-size:12.5px"><b>${e.valor?esc(String(e.valor).slice(0,70)):"valor não informado"}</b><br>${e.fim?`até <b>${br(e.fim)}</b>${dz!=null?` <span style="color:${dz<=7?"var(--urgente)":"var(--suave)"}">(${dz} dia${dz===1?"":"s"})</span>`:""}`:"sem data de encerramento"}</div></div>
+      <div style="font-size:12.5px;line-height:1.5;margin-top:5px"><b>Por quê:</b> ${(e.motivos||[]).map(esc).join(" · ")||"—"}</div>
+      ${(e.condicoes||[]).length?`<div style="font-size:12.5px;line-height:1.5"><b>Precisa ter:</b> ${e.condicoes.map(esc).join(" · ")}</div>`:""}
+      ${e.url?`<a class="fdoc-bt" style="margin-top:6px;display:inline-block" href="${esc(e.url)}" target=_blank rel="noopener noreferrer">abrir a página ↗</a>`:""}</div>`;};
+  box.innerHTML=CL.filter(([k])=>!sel||sel===k).map(([k,r,c])=>{const L=(a.editais||[]).filter(e=>e.classe===k);if(!L.length)return "";
+    const aberto=sel===k||k==="apta"||k==="condicao";
+    return `<details ${aberto?"open":""} style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#0E2A55;font-family:Georgia,serif">${r} <span class=meta>(${L.length})</span></summary>${L.map(e=>linha(e,c)).join("")}</details>`;}).join("");
+  box.querySelectorAll(".enq-abre").forEach(el=>{el.onclick=()=>{const id=el.closest(".enq-ed").dataset.id;const ed=(D.editais||[]).find(x=>x.id===id)||(a.editais||[]).find(x=>x.id===id);if(ed)detalheEdital(ed);};});
 }
 function desenhaAssociacoes(){
   const box=$("ed-assoc-lista"); if(!box)return; const L=D.associacoes_cruzamento||[];
+  if($("ed-assoc-caixa"))$("ed-assoc-caixa").style.display=L.length?"":"none";
   if(!L.length){box.innerHTML='<div class=meta>Nenhuma associação cadastrada em dados/associacoes/ (o perfil de exemplo não conta).</div>';return;}
   const COR={verde:"var(--ok)",amarelo:"var(--alerta)",vermelho:"var(--urgente)",cinza:"#C9CED6"};
   box.innerHTML=L.map(a=>`<div class="assoc-caixa">
@@ -7522,6 +7524,7 @@ function desenhaBzAtual(){
 function desenhaBzAderencia(){
   const f=D.farol_resumo||{};
   const nota=f.aderencia_media;
+  if($("ed-farol-caixa"))$("ed-farol-caixa").style.display=nota==null?"none":"";   // 22/12/2026: sem nota medida, a caixa não aparece zerada
   $("bz-gauge").style.setProperty("--p",nota??0);
   $("bz-gauge").classList.toggle("semdado",nota==null);
   $("bz-nota").textContent=nota??"—";

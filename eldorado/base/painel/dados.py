@@ -209,6 +209,16 @@ class Sistema:
             )
         )
 
+    def mecanismos(self) -> list[sqlite3.Row]:
+        """R60: as fontes permanentes por lei (fora da conta de abertas), para a aba Enquadramento."""
+        try:
+            return list(self.bib.execute(
+                "SELECT l.*, d.abrangencia, d.municipio, d.inscricao_fim, d.tipo_livro, p.fase FROM livro l "
+                "JOIN livro_dados d ON d.livro_id = l.id JOIN passaporte p ON p.livro_id = l.id "
+                "WHERE d.tipo_livro = 'mecanismo' AND l.situacao NOT IN ('excluido', 'unido') AND p.fase <> 'arquivo'"))
+        except sqlite3.Error:                                 # o banco anterior ao tipo do livro (os ensaios)
+            return []
+
     def livros_arquivados(self) -> list[sqlite3.Row]:
         """31/10/2026 (titular: "Arquivados / encerrados deveria mostrar todas as oportunidades arquivadas e encerradas"):
         os livros com o prazo encerrado ou no arquivo (a tela lia a lista do sistema anterior, vazia)."""
@@ -955,6 +965,16 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     fases = dict(sis.bib.execute("SELECT p.fase, COUNT(*) " + VIVOS + " GROUP BY p.fase").fetchall())
     D["fila_verificacao"].update({"gerado_em": agora, "total": fases.get("analise externa", 0)})
     D["farol_resumo"]["decisoes"].update({"elegiveis": _regua(sis.bib)["validadas"]})
+    # 22/12/2026 (auditoria): o Enquadramento estava vazio — nada comparava o edital com a associação que se inscreve
+    try:
+        from .enquadramento import montar as _enquadrar
+        _ab, _me = sis.livros_abertos(), sis.mecanismos()
+        _enq = _enquadrar(sis.bib, _ab, _me, sis.certidoes([r["id"] for r in [*_ab, *_me]]), sis.hoje)
+        D["enquadramento"] = _enq["enquadramento"]
+        D["biblioteca"]["acervos"]["associacoes"] = len(_enq["enquadramento"])
+        D["farol_resumo"]["associacoes_publicas"] = [{"slug": x["associacao"], "nome": x["nome"]} for x in _enq["enquadramento"]]
+    except Exception as e:  # noqa: BLE001 — o Enquadramento não derruba o painel; o motivo aparece na aba
+        D["enquadramento"], D["enquadramento_erro"] = [], f"{type(e).__name__}: {str(e)[:200]}"
     arquivos: dict[str, Any] = {}
     sm = _molde("status_motores.json")
     cont = Counter(s["luz"] for s in status)
