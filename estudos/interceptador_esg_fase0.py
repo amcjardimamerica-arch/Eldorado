@@ -65,8 +65,15 @@ def listar(token: str, caminho: str = "/") -> list[tuple[str, bool, int]]:
     """PROPFIND Depth 1: (caminho, é pasta, tamanho)."""
     url = f"{HOST}/public.php/webdav{urllib.parse.quote(caminho)}"
     req = urllib.request.Request(url, method="PROPFIND", headers={**_auth(token), "Depth": "1"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        xml = r.read()
+    for n in range(1, 5):                     # 22/12/2026: num executor a Receita não respondeu; tenta de novo com espera
+        try:
+            with urllib.request.urlopen(req, timeout=90) as r:
+                xml = r.read()
+            break
+        except Exception:   # noqa: BLE001
+            if n == 4:
+                raise
+            time.sleep(30 * n)
     ns = {"d": "DAV:"}
     itens = []
     for resp in ElementTree.fromstring(xml).findall("d:response", ns):
