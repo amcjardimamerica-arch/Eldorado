@@ -915,7 +915,7 @@ class MotorCanal(Motor):
             if fim and time.monotonic() > fim:
                 raise Indisponivel(f"o tempo deste site acabou ({limite_s:.0f} s)")
             return self.escada.buscar(u)
-        pistas = M.urls(_buscar, raiz)
+        pistas, completa = M.urls_recentes(_buscar, raiz)
         vistas = self.estado.mapa_visto(dominio)
         primeira = not vistas
         palavras = M.palavras_proprias(f"{livro.get('titulo') or ''} {livro.get('programa') or ''}")
@@ -925,7 +925,8 @@ class MotorCanal(Motor):
             if p.link in vistas or p.link.rstrip("/") == link.rstrip("/"):
                 continue
             motivo = M.relevancia(p.link, palavras, numero)
-            if motivo and (not primeira or M.recente(p)):
+            # na leitura parcial (o site grande, ou o tempo) a página velha pode só não ter sido vista antes: vale a recente
+            if motivo and ((not primeira and completa) or M.recente(p)):
                 entregar.append((p, motivo))
         # C-01: o mapa só é marcado depois da entrega — a página relevante que não abriu fica para a próxima vigília
         relevantes = {p.link for p, _ in entregar}

@@ -85,6 +85,43 @@ def test_mapa_do_site_original(site, tmp_path):
     assert m.vigiar_original(livro, intervalo_dias=0) == []                                                      # nada novo
 
 
+def _pagina(corpo):
+    return type("R", (), {"conteudo": corpo.encode()})()
+
+
+def test_a_volta_ao_site_le_o_mais_novo_primeiro_e_nao_adivinha_enderecos():
+    """22/12/2026 (auditoria): em produção, o site de 21 mapas gastava os 60 s nos 13 mais velhos, depois de 13 tentativas de
+    endereços que não existem. O mais novo vem primeiro, e o site que declara o mapa não é adivinhado."""
+    ns = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
+    pedidos = []
+
+    def buscar(u):
+        pedidos.append(u)
+        if u.endswith("/robots.txt"):
+            return _pagina("Sitemap: https://x.org/sitemap_index.xml")
+        if u.endswith("/sitemap_index.xml"):
+            nomes = [f"post-sitemap{n}" for n in range(1, 22)] + ["category-sitemap", "author-sitemap"]
+            return _pagina(f"<sitemapindex {ns}>" + "".join(f"<sitemap><loc>https://x.org/{n}.xml</loc></sitemap>" for n in nomes) + "</sitemapindex>")
+        n = u.rsplit("/", 1)[-1][:-4]
+        return _pagina(f"<urlset {ns}><url><loc>https://x.org/{n}/pagina</loc><lastmod>2026-12-01</lastmod></url></urlset>")
+    pistas, completa = M.urls_recentes(buscar, "https://x.org")
+    assert pistas[0].link == "https://x.org/post-sitemap21/pagina" and len(pistas) == 8 and not completa
+    assert len(pedidos) == 10 and not any("category" in p or "author" in p for p in pedidos)
+
+
+def test_sem_mapa_declarado_tenta_os_enderecos_de_costume_ate_o_primeiro_que_abre():
+    pedidos = []
+
+    def buscar(u):
+        pedidos.append(u)
+        if u.endswith("/wp-sitemap.xml"):
+            return _pagina('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://y.org/a</loc></url></urlset>')
+        raise ValueError("404")
+    pistas, completa = M.urls_recentes(buscar, "https://y.org")
+    assert [p.link for p in pistas] == ["https://y.org/a"] and completa
+    assert pedidos[-1].endswith("/wp-sitemap.xml"), "achado o mapa, não procura mais"
+
+
 def test_a_rede_escolhe_os_livros_com_origem_confirmada(gravador, bancos):
     evs = []
     for i, (_fase, origem) in enumerate((("preparacao", "confirmado"), ("arquivo", "confirmado"), ("arquivo", "candidato"))):

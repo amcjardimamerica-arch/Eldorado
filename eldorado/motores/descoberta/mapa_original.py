@@ -14,7 +14,7 @@ from datetime import date, timedelta
 from typing import Callable
 from urllib.parse import urlsplit
 
-from .estrutura_site import mapa_do_site
+from .estrutura_site import FALHAS_SEGUIDAS, MAPAS_INTERNOS, ler_mapa, mapa_do_site
 from .pistas import Pista
 
 ARQUIVO = re.compile(r"(?i)\.(pdf|docx?|xlsx?|odt|ods|csv|zip|rar)(\?|$)")
@@ -65,6 +65,60 @@ def urls(buscar: Callable[[str], object], raiz: str, limite: int = 5000) -> list
         if len(vistas) >= limite:
             break
     return list(vistas.values())[:limite]
+
+
+# os mapas internos que só repetem as páginas por assunto ou autor: nenhum edital está só ali
+SEM_PAGINA = re.compile(r"(?i)(?:category|post_tag|tag|author|users|taxonomies|taxonomy|product_cat|format)[^/]*\.xml")
+OUTROS_NOMES = ("/sitemap-index.xml", "/sitemap.xml.gz")
+
+
+def _o_mais_novo_primeiro(itens: list[tuple[str, str | None]]) -> list[str]:
+    """Os mapas internos na ordem da novidade: a data de modificação; sem ela, o de número maior (o WordPress numera do mais
+    velho para o mais novo)."""
+    itens = [(loc, mod) for loc, mod in itens if not SEM_PAGINA.search(loc)]
+    numero = lambda loc: int((re.findall(r"(\d+)\.xml", loc) or ["0"])[-1])                 # noqa: E731
+    return [loc for loc, mod in sorted(itens, key=lambda x: (x[1] or "", numero(x[0])), reverse=True)]
+
+
+def urls_recentes(buscar: Callable[[str], object], raiz: str, limite: int = 5000) -> tuple[list[Pista], bool]:
+    """22/12/2026 (auditoria): a volta semanal ao site procura o que é NOVO, e a leitura completa abria os mapas do mais velho
+    para o mais novo, depois de adivinhar 13 endereços que não existem (13 a 27 s): no primeiro ciclo só 2 sites couberam nos 120 s, e o
+    tempo de cada um acabou antes das páginas novas. Aqui: os mapas que o próprio site declara; só sem eles, os endereços de
+    costume, até o primeiro que abre; e em cada índice, o mais novo primeiro. Volta (as pistas, a leitura foi completa?)."""
+    try:
+        robots = buscar(f"{raiz}/robots.txt").conteudo.decode("utf-8", errors="replace")
+        declarados = list(dict.fromkeys(m.strip() for m in re.findall(r"(?im)^\s*sitemap:\s*(\S+)", robots)))
+    except Exception:  # noqa: BLE001 — sem robots.txt, os endereços de costume
+        declarados = []
+    vistas: dict[str, Pista] = {}
+    completa, abertos, falhas, lidos = True, 0, 0, set()
+    for n, inicial in enumerate([*declarados, *(raiz + c for c in (*CANDIDATOS, *OUTROS_NOMES))]):
+        if n >= len(declarados) and vistas:                  # os endereços de costume só valem para o site que não declara o mapa
+            break
+        fila = [(inicial, 0)]
+        while fila:
+            atual, nivel = fila.pop(0)
+            if atual in lidos:
+                continue
+            if nivel and (abertos >= MAPAS_INTERNOS or falhas >= FALHAS_SEGUIDAS) or len(vistas) >= limite:
+                completa = False
+                break
+            lidos.add(atual)
+            abertos += int(nivel > 0)
+            try:
+                tipo, itens = ler_mapa(buscar(atual).conteudo)
+                falhas = 0
+            except Exception:  # noqa: BLE001 — um mapa que não abre não derruba os outros
+                if nivel:
+                    falhas, completa = falhas + 1, False
+                continue
+            if tipo == "indice" and nivel < 2:
+                fila = [(x, nivel + 1) for x in _o_mais_novo_primeiro(itens)] + fila
+            for loc, mod in itens if tipo == "urlset" else []:
+                vistas.setdefault(loc, Pista(titulo=loc.rstrip("/").rsplit("/", 1)[-1].replace("-", " "), link=loc, origem="mapa do site", data=mod))
+    if len(vistas) >= limite:
+        completa = False
+    return list(vistas.values())[:limite], completa
 
 
 def palavras_proprias(texto: str) -> set[str]:
