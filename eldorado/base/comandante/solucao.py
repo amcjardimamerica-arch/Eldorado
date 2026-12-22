@@ -168,12 +168,16 @@ BRONZE_AO_CHROME = ("solução da fila (R65): estrela de bronze sem a leitura do
 
 
 def bronze_sem_leitura_no_farol(con: sqlite3.Connection, excluir: set[str] | None = None) -> list[str]:
-    """Os livros que a solução da fila levou ao Farol como bronze e que o Claude no Chrome ainda não leu."""
+    """Os livros bronze no Farol que o Claude no Chrome ainda não leu, por qualquer caminho: os da solução da fila e os de
+    antes dela. 22/12/2026 (auditoria): a volta ao Chrome só olhava o motivo de 20/12, e 82 bronzes que entraram entre
+    29/10 e 07/12 («estrela de ouro», pela régua daquele tempo) ficavam no Farol sem leitura nenhuma, contados como
+    validados. O catálogo (R44) fica de fora: sem edital aberto ele espera no arquivo."""
     try:
         linhas = con.execute(
             "SELECT p.livro_id FROM passaporte p JOIN livro l ON l.id = p.livro_id "
             "JOIN passagem g ON g.livro_id = p.livro_id AND g.id = (SELECT MAX(id) FROM passagem q WHERE q.livro_id = p.livro_id) "
-            "WHERE p.fase = 'farol' AND l.situacao NOT IN ('excluido', 'unido') AND g.para = 'farol' AND g.motivo LIKE ?",
+            "WHERE p.fase = 'farol' AND l.situacao NOT IN ('excluido', 'unido') AND g.para = 'farol' "
+            "AND (g.motivo LIKE ? OR (l.estrela = 'bronze' AND l.id NOT LIKE 'captacao-%'))",
             (BRONZE_NO_FAROL + "%",)).fetchall()
         lidas = {r[0] for r in con.execute("SELECT DISTINCT livro_id FROM certidao WHERE fase IN (?, ?)", LEITURA_DO_CHROME)}
     except sqlite3.Error:

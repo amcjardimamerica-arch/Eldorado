@@ -67,3 +67,22 @@ def test_o_veredito_que_arquiva_nao_libera_o_bronze_e_a_passagem_nao_move_de_nov
     assert res["bronze_ao_chrome"] == 0, "o livro que a importação desta passagem arquivou não volta ao Chrome"
     assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
     assert _fases(b)["FAR"] == "arquivo" and _fases(b)["ARQ"] == "analise externa"
+
+
+def test_o_bronze_antigo_do_farol_sem_leitura_tambem_volta(gravador, bancos, diario, tmp_path):
+    """22/12/2026 (auditoria): 82 bronzes entraram no Farol antes da R65, com outro motivo, e a volta ao Chrome não os via."""
+    velho = "estrela de ouro com prazo em aberto: ao Farol (a segunda metade do sistema)"
+    evs = []
+    for i, estrela in (("VB", "bronze"), ("VL", "bronze"), ("VP", "prata"), ("captacao-902", "bronze")):
+        evs += _livro(i, "analise externa", PRAZO)
+        evs.append(ev("selo.calculado", id=i, estrela=estrela, atualizado_em=AGORA))
+        evs.append(ev("livro.passagem", livro_id=i, de="analise externa", para="farol", em=AGORA, autorizado_por="regencia", motivo=velho))
+    evs += _veredito_do_chrome("VL")
+    assert gravador.aplicar(evs).ok
+    b = bancos["biblioteca"]
+    assert S.bronze_sem_leitura_no_farol(b) == ["VB"], "só o bronze que ninguém leu; o lido, a prata e o catálogo ficam"
+    for _ in range(2):
+        S.resolver_fila(b, diario, HOJE)
+        assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    fase = _fases(b)
+    assert fase["VB"] == "analise externa" and {fase["VL"], fase["VP"]} == {"farol"}
