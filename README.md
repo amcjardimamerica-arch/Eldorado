@@ -7,29 +7,22 @@ Plataforma modular de busca de dados na internet. A missão atual é encontrar *
 | Parte | O que é | Natureza |
 | --- | --- | --- |
 | **Base** (`eldorado/base`) | O Cérebro (Regência, Pertinência e aprendizado), o Cartório, as etapas, a missão, a análise e o painel | Fixa |
-| **Motores** (`eldorado/motores`) | Os 45 motores de canal, os 2 pilotos e as ferramentas de acesso, leitura e descoberta | Modular |
+| **Motores** (`eldorado/motores`) | Os 59 motores de canal, os 2 pilotos e as ferramentas de acesso, leitura e descoberta | Modular |
 | **Banco de dados** (`eldorado/banco`) | A Biblioteca, o Especial (empresas) e o banco do Cérebro, em SQLite | Modular |
 
 A mecânica é única: a Regência planeja e aciona; cada módulo **só grava eventos**; o **gravador único** aplica os eventos aos bancos; a Pertinência mede e o Cérebro aprende; o painel mostra as visões geradas dos bancos. Nada se apaga nem se sobrescreve, e nenhum PDF ou imagem fica dentro do sistema (os originais vão ao Drive; o banco guarda o texto literal comprimido).
 
-## Estado da criação
+## Como está em funcionamento
 
-| Fase | Situação |
+| Parte | Situação (22/12/2026) |
 | --- | --- |
-| **F1 · Fundação** (contratos, configuração, eventos, alarmes, os três bancos, o gravador) | **concluída** |
-| **F2 · Execução** (workflow, executor durável, fila, agenda, governador de carga, comandos) | **concluída** |
-| **F3 · Cérebro** (indicadores, regras, Pertinência, Regência, aprendizado, rede, completude) | **concluída** |
-| **F4 · Cartório e missão** (portão com os casos de ouro, 12 itens, chave, índice, passaporte, certificação, selos, site oficial, passagem real) | **concluída** |
-| **F5.1 · Leitura** (o canivete suíço: PDF, página, planilha, documento, compactado, expurgo, normalização, OCR e universal como reserva) | **concluída** |
-| **F5.2 · Acesso** (a escada de 9 degraus, o aprendizado por domínio, o robots como informação, o computador da titular) | **concluída** |
-| **F5.3 · Descoberta e motor genérico** (as 5 formas; o motor de canal feito só de configuração; o estado de cada motor) | **concluída** |
-| **F6 · Migração do Eldorado0** (livros, certidões, documentos, vereditos, leis, empresas, incentivos e o aprendizado dos motores; conferência das contagens; idempotente) | **concluída** (o envio ao Drive aguarda a pasta) |
-| F7 · Primeiros motores (com API) | a fazer |
-| F8 · Etapas e pilotos | a fazer |
-| F9 · Análise e painel | a fazer |
-| F10 · Demais motores e desligamento do Eldorado0 | a fazer |
+| O ciclo permanente (`.github/workflows/eldorado.yml`) | roda sem parar, em blocos; cada passagem percorre os 40 passos de `workflows/passagem.toml` |
+| Os motores | 59 regulares e 2 pilotos, cada um só configuração (`eldorado/motores/canal/config/`) |
+| A verificação externa | o Claude no Chrome lê cada livro antes do Farol; só ele dispensa um item ou um livro |
+| O painel | publicado pelo fluxo `painel.yml`; a aba Enquadramento diz quais oportunidades servem à associação |
 
-Cada fase só começa quando a anterior cumpre o seu critério de pronto, com os testes verdes.
+As regras da titular estão em `config/regras_titular.json`, cada uma com o teste que a defende (`eldorado travas`). Leia
+`CLAUDE.md` antes de mudar qualquer parte.
 
 ## Comandos
 
@@ -60,12 +53,9 @@ O fluxo **Qualidade** (`.github/workflows/qualidade.yml`) roda o verificador e a
 
 ## Documentação
 
-- `docs/01-MOTORES-NOVO-ELDORADO.md` — os motores, motor por motor, e as ferramentas compartilhadas
-- `docs/02-SISTEMA-NOVO-ELDORADO.md` — a arquitetura, o workflow, a ordem de criação, as dependências e cada arquivo da base
-- `docs/03-BIBLIOTECA-E-ESPECIAL-NOVO-ELDORADO.md` — os três bancos, o livro, as visões e os esquemas SQL
-- `docs/A-WORKFLOW-NOVO-ELDORADO.html` — o desenho do workflow
-- `docs/B-ARQUIVOS-E-VINCULOS-NOVO-ELDORADO.html` — o mapa dos arquivos e das ligações
-- `docs/C-SUGESTOES-GITHUB-NOVO-ELDORADO.html` — o estudo dos 195 projetos do GitHub
+- `config/regras_titular.json`: as regras da titular, com a data, o motivo, onde são cumpridas e as travas
+- `MAPA-DO-SISTEMA.md`: cada arquivo, a finalidade, quem o usa e os testes (gerado por `eldorado inventario`)
+- `estudos/`: os estudos e planos que apoiaram as decisões
 
 ## Licença
 

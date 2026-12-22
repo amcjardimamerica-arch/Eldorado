@@ -1,8 +1,8 @@
 """O inventário do sistema (titular, 22/10/2026): todo arquivo, do primeiro ao último no caminho do funcionamento, com a
 finalidade, as ligações (de quem depende, quem o usa, quem o aciona), os eventos que grava, os testes que o cobrem e a
 situação. Gerado a partir do próprio código, da passagem e da configuração; é o catálogo que a medição lê
-(config/arquivos.json) e a base do monitoramento em tempo real. Os arquivos previstos no projeto e ainda não
-construídos entram na posição em que vão funcionar, marcados "a construir".
+(config/arquivos.json) e a base do monitoramento em tempo real. 22/12/2026 (auditoria): só o que existe — os 38 registros de
+arquivos planejados e nunca feitos, ou já substituídos, saíram do catálogo (contavam como parte do sistema).
 """
 from __future__ import annotations
 
@@ -42,24 +42,6 @@ ETAPAS = [   # a organização da titular (25/10/2026): o Comandante executa e c
     ("16 Migração do Eldorado0 (temporária)", [r"base/migracao/", r"^config/comparacao\.toml$"]),
     ("17 Estudos (sob demanda)", [r"^estudos/", r"^\.github/workflows/bench-ia"]),
 ]
-SUBSTITUIDOS = {   # previstos no projeto; a função já existe em outro arquivo
-    "eldorado/banco/especial/__init__.py": "eldorado/banco/biblioteca (o Especial unido à Biblioteca, regra R08)",
-    "eldorado/banco/especial/empresas.py": "eldorado/banco/biblioteca/esquema.py (as empresas na Biblioteca, regra R08)",
-    "eldorado/banco/especial/esquema.py": "eldorado/banco/biblioteca/esquema.py (as empresas na Biblioteca, regra R08)",
-    "eldorado/base/investigacao/investigacao.py": "eldorado/base/cerebro/encaminhamento.py e eldorado/motores/pilotos/interceptador.py",
-    "eldorado/base/verificacao/verificacao.py": "eldorado/base/cartorio/analise_externa.py",
-    "eldorado/base/verificacao/lote.py": "eldorado/base/cartorio/analise_externa.py",
-    "eldorado/base/verificacao/importacao.py": "eldorado/base/cartorio/analise_externa.py",
-    "eldorado/base/verificacao/relatorio_faltas.py": "eldorado/base/cartorio/analise_externa.py (o que falta vai no lote)",
-    "eldorado/base/cartorio/linha.py": "eldorado/motores/pilotos/interceptador.py (a linha de produção virou o Interceptador)",
-    ".github/workflows/passagem.yml": ".github/workflows/eldorado.yml (funcionamento permanente)",
-    ".github/workflows/pilotos.yml": ".github/workflows/eldorado.yml (os pilotos rodam dentro do funcionamento permanente)",
-    "config/motores_previstos.toml": "config/motores_previstos.json",
-    "eldorado/base/analise/historia.py": "eldorado/base/analise/previsao.py (a história do livro)",
-    "eldorado/base/analise/preditivo.py": "eldorado/base/analise/previsao.py (a previsão da próxima abertura e o alerta)",
-    "eldorado/base/analise/calendario.py": "eldorado/base/analise/previsao.py (o calendário das abertas e das previstas)",
-    "eldorado/base/cartorio/site_oficial.py": "eldorado/base/cartorio/origem.py (a origem decidida por livro, 23/10/2026)",
-}
 DESLIGADOS_POR_DESENHO = {"eldorado/motores/leitura/universal.py": "reserva para tipos sem leitor (liga-se na configuração)"}
 
 
@@ -180,11 +162,6 @@ def gerar(raiz: str | Path = ".") -> dict[str, Any]:
                       # pelo caminho — antes ficava sempre sem teste, mesmo testado
                       "testes": [n for n, s_ in textos_testes.items() if k in s_],
                       "linhas": len((raiz / k).read_text(encoding="utf-8", errors="replace").splitlines()), "situacao": sit})
-    for k, a in anterior.items():                                   # previstos no projeto e ainda não construídos
-        if k not in info and not (raiz / k).exists() and not k.endswith("/") and not any(x["arquivo"] == k for x in itens):
-            situacao = f"substituído por {SUBSTITUIDOS[k]}" if k in SUBSTITUIDOS else "a construir"
-            itens.append({**a, "arquivo": k, "etapa": _etapa(k), "situacao": situacao, "depende_de": [], "usado_por": [], "acionado_por": [],
-                          "eventos": [], "testes": [], "linhas": 0, "finalidade": a.get("finalidade") or a.get("metrica", "")})
     motores = json.loads((raiz / "config/motores_previstos.json").read_text(encoding="utf-8"))["motores"] \
         if (raiz / "config/motores_previstos.json").exists() else []
     return {"versao": 2, "arquivos": _ordenar(itens), "motores": motores}

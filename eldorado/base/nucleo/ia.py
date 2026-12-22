@@ -211,7 +211,9 @@ def _validado_pela_biblioteca(ia: IA, pedido: str) -> tuple[list[dict], Uso] | N
 
     class Proposta(BaseModel):
         itens: list[ItemProposto] = []
-    r = Agent(ia._modelo_validado, output_type=Proposta, system_prompt=SISTEMA, retries=1).run_sync(pedido)
+    # 29/10/2026: o prazo da IA vale também aqui e no máximo uma nova tentativa (um «pedido» virava 2 ou 3: 375 s registrados)
+    agente = Agent(ia._modelo_validado, output_type=Proposta, system_prompt=SISTEMA, retries=1)
+    r = agente.run_sync(pedido + "\n/no_think", model_settings={"timeout": float(getattr(ia, "tempo_limite", 240.0))})
     return [i.model_dump() for i in r.output.itens], Uso("comprovar")
 
 
