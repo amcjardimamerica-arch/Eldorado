@@ -51,6 +51,11 @@ jobs:
           mkdir -p implantar; echo "${GITHUB_SHA::7} $(date -u +%Y-%m-%dT%H:%M:%SZ)" > implantar/pedido.txt
           git add implantar/pedido.txt; git commit -q -m "Pedido de implantação ${GITHUB_SHA::7}"
           for i in 1 2 3 4 5; do git pull -q --rebase --autostash origin main && git push -q origin main && break; sleep $((i * 5)); done
+          # 22/12/2026: a continuação que só ESPERAVA na fila (nada começou, nada se perde) sai dela: com o código antigo, ela
+          # começaria depois da parada, levaria ~15 min instalando e a implantação esperava também por ela
+          for id in $(gh run list -R "$GITHUB_REPOSITORY" -w eldorado.yml --json databaseId,status -q '.[] | select(.status=="pending") | .databaseId'); do
+            gh run cancel "$id" -R "$GITHUB_REPOSITORY" && echo "a continuação $id, que esperava na fila com o código antigo, saiu dela" || true
+          done
       - name: 2. Aguardar os processos terminarem e gravarem (até 45 minutos)
         if: env.JA_TEM != 'sim'
         env:

@@ -645,6 +645,12 @@ def permanente(
     import time
     from datetime import datetime, timezone
 
+    # 22/12/2026: a execução tem 5 blocos deste laço. Parado o 1º por uma implantação, os seguintes COMEÇAVAM de novo, cada um
+    # com a sua passagem: a parada de 5 a 12 min virava 45, e no limite a passagem em andamento se perdia
+    if os.environ.get("ELDORADO_PARAR") == "implantacao":
+        typer.echo("  implantação: a execução já terminou o que fazia e gravou; este bloco não começa")
+        return _sair_limpo()
+
     from ..cerebro.fila import fila_do_sistema
 
     _, dados, eventos = _cfg(config)
@@ -921,8 +927,20 @@ def permanente(
     except Exception as e:  # noqa: BLE001 — o relatório nunca impede a gravação final
         typer.echo(f"  relatório de turno: {type(e).__name__}: {str(e)[:160]}")
     gravar_agora(esperar=True)  # tudo o que terminou é gravado; nada fica pela metade
+    if implantar.is_set():
+        _avisar_os_blocos_seguintes()
     typer.echo(f"fim desta execução depois de {ciclo} ciclo(s); a continuação segue o trabalho")
     _sair_limpo()
+
+
+def _avisar_os_blocos_seguintes() -> None:
+    """22/12/2026 (R09): a parada pela implantação vale para a execução inteira — os blocos seguintes do laço veem o aviso
+    no ambiente do trabalho e não começam. Só nos blocos do laço (ELDORADO_SAIDA_DIRETA), nunca nos testes."""
+    import os
+    destino = os.environ.get("GITHUB_ENV")
+    if destino and os.environ.get("ELDORADO_SAIDA_DIRETA") == "1":
+        with open(destino, "a", encoding="utf-8") as f:
+            f.write("ELDORADO_PARAR=implantacao\n")
 
 
 def _sair_limpo() -> None:
