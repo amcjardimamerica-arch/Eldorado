@@ -9,7 +9,9 @@ recebe uma solução, lida de novo pela régua única de hoje (o prazo por `audi
   encerrada        o prazo encerrou                                  → arquivo
   ouro             os 12 itens resolvidos, prazo aberto ou contínuo  → Farol
   parcial prata    prazo e link original; os meios do sistema já se esgotaram (o Interceptador no teto da R26 ou o livro já
-  parcial bronze   na análise externa)                               → Farol, com o que faltou no relatório da etapa
+                   na análise externa)                               → Farol, com o que faltou no relatório da etapa
+  parcial bronze   prazo aberto, e o Claude no Chrome já leu o livro (titular, 22/12/2026: «Só depois do Chrome») → Farol;
+                   antes disso o bronze fica para o Chrome (ou em busca, na preparação com tentativas)
   catálogo         livro do catálogo (R44) sem prazo aberto          → arquivo, à espera da próxima edição (não vai ao Chrome)
   chrome           sem estrela (sem prazo): só o Claude no Chrome valida ou dispensa (R11 e R39 continuam) → análise externa
   em busca         na preparação, o Interceptador ainda tem tentativas → fica
@@ -38,9 +40,10 @@ def catalogo(livro: str) -> bool:
     return livro.startswith("captacao-")
 
 
-def decidir(fase: str, estrela: str, prazo: str, eh_catalogo: bool, esgotado: bool) -> str:
+def decidir(fase: str, estrela: str, prazo: str, eh_catalogo: bool, esgotado: bool, lido: bool = False) -> str:
     """A solução de um livro (uma decisão pura). `prazo`: aberta | encerrada | sem prazo; `esgotado`: os meios do sistema
-    já se esgotaram (o teto da R26 ou o livro já na análise externa)."""
+    já se esgotaram (o teto da R26 ou o livro já na análise externa); `lido`: o Claude no Chrome já leu o livro (um veredito
+    do Chrome ou uma certidão da verificação externa). Titular, 22/12/2026: o bronze só vai ao Farol depois do Chrome."""
     if prazo == "encerrada":
         return "encerrada"
     aberta = prazo == "aberta"
@@ -48,8 +51,10 @@ def decidir(fase: str, estrela: str, prazo: str, eh_catalogo: bool, esgotado: bo
         return "ouro"
     if eh_catalogo and not aberta:
         return "catalogo"
+    if aberta and estrela == "bronze" and not lido:
+        return "em busca" if fase == "preparacao" and not esgotado else "chrome"
     if aberta and estrela in ("prata", "bronze"):
-        return f"parcial {estrela}" if esgotado else "em busca"
+        return f"parcial {estrela}" if esgotado or estrela == "bronze" else "em busca"
     if fase == "preparacao" and not esgotado:
         return "em busca"
     return "chrome"
@@ -76,6 +81,18 @@ def _certidoes(con: sqlite3.Connection, lids: set[str]) -> tuple[dict[str, list[
     return todas, reabilitar
 
 
+# as fases de certidão que provam que o livro foi lido fora dos motores: o Claude no Chrome ou a titular
+LEITURA_DO_CHROME = ("verificacao externa", "titular")
+
+
+def lidos_pelo_chrome(con: sqlite3.Connection) -> set[str]:
+    """Os livros com um veredito do Claude no Chrome (a leitura que libera o bronze ao Farol, titular 22/12/2026)."""
+    try:
+        return {r[0] for r in con.execute("SELECT DISTINCT livro_id FROM veredito WHERE origem LIKE '%chrome%'")}
+    except sqlite3.Error:
+        return set()
+
+
 def avaliar(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
     """A solução de cada livro vivo na preparação e na análise externa, sem mover nada."""
     from ...motores.pilotos.interceptador import no_teto
@@ -94,6 +111,7 @@ def avaliar(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
     except sqlite3.Error:
         teto = set()
     publicado = publicacoes(con)
+    lidos = lidos_pelo_chrome(con)
     saida = []
     for lv in livros:
         certs = todas.get(lv["id"], [])
@@ -103,7 +121,8 @@ def avaliar(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
         prazo, inicio, fim = ler_prazo((cert_prazo or {}).get("valor") or "", False, ref, hoje)
         estrela = I.nivel(validas, lv.get("origem") == origem.CONFIRMADO) if prazo != "encerrada" else "sem"
         esgotado = lv["fase"] == "analise externa" or lv["id"] in teto
-        sol = decidir(lv["fase"], estrela, prazo, catalogo(lv["id"]), esgotado)
+        lido = lv["id"] in lidos or any(c.get("fase") in LEITURA_DO_CHROME for c in certs)
+        sol = decidir(lv["fase"], estrela, prazo, catalogo(lv["id"]), esgotado, lido)
         saida.append({"id": lv["id"], "fase": lv["fase"], "solucao": sol, "estrela": estrela, "prazo": prazo,
                       "inicio": inicio.isoformat() if inicio else None, "fim": fim.isoformat() if fim else None,
                       "ficha": (lv.get("ficha_prazo"), lv.get("ficha_fim")), "faltou": I.faltando(validas),
@@ -114,11 +133,30 @@ def avaliar(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
 MOTIVO = {
     "ouro": "solução da fila (R65): estrela de ouro com o prazo aberto — ao Farol",
     "parcial prata": "solução da fila (R65): estrela de prata, informação parcial depois dos meios do sistema — ao Farol",
-    "parcial bronze": "solução da fila (R65): estrela de bronze, informação parcial depois dos meios do sistema — ao Farol",
+    "parcial bronze": "solução da fila (R65): estrela de bronze, informação parcial lida pelo Claude no Chrome — ao Farol",
     "encerrada": "solução da fila (R65): o prazo encerrou — ao arquivo",
     "catalogo": "solução da fila (R65): catálogo sem edital aberto (R44) — ao arquivo, à espera da próxima edição",
-    "chrome": "solução da fila (R65): sem estrela — só o Claude no Chrome valida ou dispensa (R11, R39)",
+    "chrome": "solução da fila (R65): sem estrela, ou bronze ainda não lido — só o Claude no Chrome valida ou dispensa (R11, R39)",
 }
+# o bronze que a régua de 20/12 levou ao Farol sem a leitura do Chrome (antes da decisão da titular de 22/12/2026)
+BRONZE_NO_FAROL = "solução da fila (R65): estrela de bronze"
+BRONZE_AO_CHROME = ("solução da fila (R65): estrela de bronze sem a leitura do Claude no Chrome — volta ao Chrome "
+                    "(titular, 22/12/2026: «Só depois do Chrome»)")
+
+
+def bronze_sem_leitura_no_farol(con: sqlite3.Connection) -> list[str]:
+    """Os livros que a solução da fila levou ao Farol como bronze e que o Claude no Chrome ainda não leu."""
+    try:
+        linhas = con.execute(
+            "SELECT p.livro_id FROM passaporte p JOIN livro l ON l.id = p.livro_id "
+            "JOIN passagem g ON g.livro_id = p.livro_id AND g.id = (SELECT MAX(id) FROM passagem q WHERE q.livro_id = p.livro_id) "
+            "WHERE p.fase = 'farol' AND l.situacao NOT IN ('excluido', 'unido') AND g.para = 'farol' AND g.motivo LIKE ?",
+            (BRONZE_NO_FAROL + "%",)).fetchall()
+        lidas = {r[0] for r in con.execute("SELECT DISTINCT livro_id FROM certidao WHERE fase IN (?, ?)", LEITURA_DO_CHROME)}
+    except sqlite3.Error:
+        return []
+    lidos = lidos_pelo_chrome(con) | lidas
+    return sorted(r[0] for r in linhas if r[0] not in lidos)
 
 
 def resolver_fila(con: sqlite3.Connection, diario, hoje: date | None = None, ensaio: bool = False,
@@ -131,6 +169,16 @@ def resolver_fila(con: sqlite3.Connection, diario, hoje: date | None = None, ens
     avaliados = avaliar(con, hoje)
     conta = {s: 0 for s in SOLUCOES} | {"movidos": 0, "certidoes_reabilitadas": 0, "total": len(avaliados)}
     passaporte = None if ensaio else Passaporte(con, diario, maximo=10)
+    voltar = bronze_sem_leitura_no_farol(con)          # titular, 22/12/2026: o bronze só fica no Farol depois do Chrome
+    conta["bronze_ao_chrome"] = len(voltar)
+    for lid in [] if ensaio else voltar:
+        ok = True
+        for passo in ("arquivo", "analise externa"):     # pela Regência, do Farol ao Chrome passa-se pelo arquivo
+            ok, _ = passaporte.mover(lid, passo, BRONZE_AO_CHROME if passo == "analise externa" else f"{BRONZE_AO_CHROME} (caminho autorizado)",
+                                     {"gerou": BRONZE_AO_CHROME, "faltou": None, "analise": "interna"})
+            if not ok:
+                break
+        conta["movidos"] += int(ok)
     for x in avaliados:
         conta[x["solucao"]] += 1
         destino = DESTINO[x["solucao"]]

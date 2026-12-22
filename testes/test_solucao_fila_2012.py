@@ -42,7 +42,10 @@ def test_a_decisao_de_cada_caso():
     assert S.decidir("analise externa", "sem", "encerrada", False, True) == "encerrada"
     assert S.decidir("analise externa", "ouro", "aberta", False, True) == "ouro"
     assert S.decidir("analise externa", "prata", "aberta", False, True) == "parcial prata"
-    assert S.decidir("analise externa", "bronze", "aberta", False, True) == "parcial bronze"
+    # titular, 22/12/2026 («Só depois do Chrome»): o bronze só vai ao Farol depois que o Claude no Chrome o lê
+    assert S.decidir("analise externa", "bronze", "aberta", False, True, lido=True) == "parcial bronze"
+    assert S.decidir("analise externa", "bronze", "aberta", False, True) == "chrome"
+    assert S.decidir("preparacao", "bronze", "aberta", False, True) == "chrome"         # o teto da R26 leva o bronze ao Chrome
     assert S.decidir("preparacao", "bronze", "aberta", False, False) == "em busca"      # o Interceptador ainda tem tentativas
     assert S.decidir("preparacao", "prata", "aberta", False, True) == "parcial prata"   # o teto da R26
     assert S.decidir("analise externa", "sem", "sem prazo", True, True) == "catalogo"
@@ -53,20 +56,22 @@ def test_a_decisao_de_cada_caso():
 def test_a_fila_tem_solucao_e_o_sem_estrela_fica_para_o_chrome(gravador, bancos, diario, tmp_path):
     prazo = {"Prazo de inscrição": "até 30 de dezembro de 2026", "Objeto": "apoio a projetos comunitários"}
     evs = (_livro("O", "analise externa", DOZE, origem="confirmado") + _livro("P", "analise externa", prazo, origem="confirmado")
-           + _livro("B", "analise externa", prazo) + _livro("N", "analise externa", {"Objeto": "apoio"})
+           + _livro("B", "analise externa", prazo) + _livro("L", "analise externa", prazo, fase_cert="verificacao externa")
+           + _livro("N", "analise externa", {"Objeto": "apoio"})
            + _livro("E", "analise externa", {"Prazo de inscrição": "25 de fevereiro a 25 de março de 2021"})
            + _livro("Q", "preparacao", prazo))
     assert gravador.aplicar(evs).ok
     b = bancos["biblioteca"]
     ensaio = S.resolver_fila(b, diario, HOJE, ensaio=True)
     assert {k: ensaio[k] for k in ("ouro", "parcial prata", "parcial bronze", "encerrada", "chrome", "em busca")} == \
-        {"ouro": 1, "parcial prata": 1, "parcial bronze": 1, "encerrada": 1, "chrome": 1, "em busca": 1}
+        {"ouro": 1, "parcial prata": 1, "parcial bronze": 1, "encerrada": 1, "chrome": 2, "em busca": 1}
     assert not list(ler(tmp_path / "eventos")), "o ensaio não move nada"
     res = S.resolver_fila(b, diario, HOJE)
     assert res["movidos"] == 4
     assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
     fase = _fases(b)
-    assert (fase["O"], fase["P"], fase["B"], fase["E"]) == ("farol", "farol", "farol", "arquivo")
+    assert (fase["O"], fase["P"], fase["L"], fase["E"]) == ("farol", "farol", "farol", "arquivo")
+    assert fase["B"] == "analise externa", "o bronze que o Chrome não leu fica para o Chrome (titular, 22/12/2026)"
     assert fase["N"] == "analise externa", "o sem estrela não sai sem o Claude no Chrome (R11, R39)"
     assert fase["Q"] == "preparacao", "na preparação com tentativas, o livro segue em busca"
     faltou = b.execute("SELECT faltou FROM relatorio_etapa WHERE livro_id = 'P' ORDER BY rowid DESC LIMIT 1").fetchone()[0]
