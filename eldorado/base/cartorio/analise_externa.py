@@ -550,9 +550,15 @@ def conferir_completo(r: "Retorno", con: sqlite3.Connection, pasta_lotes: Path =
     lote = json.loads(arq.read_text(encoding="utf-8"))
     esperados = [lv.get("livro_id") for lv in lote.get("livros", []) if lv.get("livro_id")]
     fase = dict(con.execute("SELECT livro_id, fase FROM passaporte").fetchall())
+    # 22/12/2026: o livro excluído ou unido não é mais devido (a exclusão lógica não muda a fase do passaporte); o veredito dos
+    # 7 livros do Farol de 21/12 foi recusado por inteiro porque o lote ainda cobrava os 8 descartados do veredito anterior
+    try:
+        fora = {r[0] for r in con.execute("SELECT id FROM livro WHERE situacao IN ('excluido', 'unido')")}
+    except sqlite3.Error:
+        fora = set()
     entrou = dict(con.execute("SELECT livro_id, entrou_em FROM passaporte").fetchall())
     corte = r.lote_gerado_em or lote.get("gerado_em")
-    devidos = [i for i in esperados if fase.get(i) in PENDENTES and not (corte and str(entrou.get(i) or "") > corte)]
+    devidos = [i for i in esperados if fase.get(i) in PENDENTES and i not in fora and not (corte and str(entrou.get(i) or "") > corte)]
     entregues = {v.livro_id for v in r.vereditos if str(v.decisao or "").strip().lower() not in DECISIVAS_NAO}
     return [i for i in devidos if i not in entregues]
 
