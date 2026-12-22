@@ -12,7 +12,7 @@ O que faz, por fluxo e sem guardar a base do CNPJ:
      inicial (só com sinais oficiais, sem o voo) e mede:
        - o erro do sinal indireto: o capital social como previsão do lucro real (precisão e cobertura por faixa);
        - a calibração nas 825 empresas pesquisadas no Chrome em 18/11/2026: a ordem pela nota contra a ordem só pelo capital.
-Saída: resultado/resumo.json, resultado/descoberta.json e resultado/universo_go_lucro_real.csv.gz (abaixo de 95 MB, R33).
+Saída (em estudos/interceptador_esg_resultado/): resumo.json, descoberta.json e universo_go_lucro_real.csv.gz (abaixo de 95 MB, R33).
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 AQUI = Path(__file__).resolve().parent
-_spec = importlib.util.spec_from_file_location("prospeccao_esg", AQUI / "prospeccao.py")
+_spec = importlib.util.spec_from_file_location("prospeccao_esg", AQUI / "interceptador_esg_prospeccao.py")
 P = sys.modules.setdefault("prospeccao_esg", importlib.util.module_from_spec(_spec))
 _spec.loader.exec_module(P)
 
@@ -244,7 +244,7 @@ def precisao_em(ordem: list[str], rot: dict[str, bool], k: int) -> float | None:
 # ---------------------------------------------------------------- o estudo
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--saida", default=str(AQUI / "resultado"))
+    ap.add_argument("--saida", default=str(AQUI / "interceptador_esg_resultado"))
     ap.add_argument("--tmp", default="/tmp/fase0_esg")
     ap.add_argument("--pesquisa", default="verificacao/empresas")
     a = ap.parse_args()

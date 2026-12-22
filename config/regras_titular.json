@@ -128,8 +128,8 @@
     "testes/test_missao.py::test_criterio_da_estrela",
     "testes/test_linha_cartorio.py::test_estrela_de_ouro_com_prazo_aberto_vai_ao_farol",
     "testes/test_linha_cartorio.py::test_encerrada_a_estrela_vira_o_selo_do_livro_e_vai_ao_arquivo",
-      "testes/test_ouro_sem_origem_2112.py::test_ouro_exige_a_origem_confirmada",
-      "testes/test_ouro_sem_origem_2112.py::test_o_cartorio_so_leva_ao_farol_o_ouro"
+    "testes/test_ouro_sem_origem_2112.py::test_ouro_exige_a_origem_confirmada",
+    "testes/test_ouro_sem_origem_2112.py::test_o_cartorio_so_leva_ao_farol_o_ouro"
    ],
    "tema": "estrela"
   },
@@ -587,7 +587,7 @@
    "travas": [
     "testes/test_entrega_completa.py::test_o_veredito_parcial_e_recusado_por_inteiro",
     "testes/test_entrega_completa.py::test_o_completo_considera_so_os_devidos",
-      "testes/test_entrega_completa_excluidos_2212.py::test_excluido_e_unido_nao_sao_devidos",
+    "testes/test_entrega_completa_excluidos_2212.py::test_excluido_e_unido_nao_sao_devidos",
     "testes/test_entrega_completa.py::test_a_instrucao_vai_no_topo_do_lote"
    ]
   },
@@ -963,8 +963,12 @@
    "tema": "a solução de cada livro da fila",
    "regra": "«Crie um mecanismo que solucione todas as pendencias e buscas de livros na fila. Cada livro na fila deve ter uma solução com estrela de ouro ou dispensa. Estrela de prata e bronze so cabe se o sistema conseguir as informações parciais». A cada passagem do Comandante, e pelo comando `eldorado resolver-fila`, cada livro vivo na preparação e na análise externa recebe uma solução pela régua de hoje: prazo encerrado → arquivo; ouro com prazo aberto → Farol; catálogo (R44) sem prazo aberto → arquivo, à espera da próxima edição, sem voltar ao Chrome; prata com prazo aberto, depois dos meios do sistema (o teto de 2 tentativas da R26 ou já na análise externa) → Farol como solução parcial, com o que faltou no relatório da etapa; bronze com prazo aberto → Farol como solução parcial só depois que o Claude no Chrome leu o livro (um veredito do Chrome ou uma certidão da verificação externa), antes disso fica para o Chrome (decisão da titular de 22/12/2026), e o bronze que foi ao Farol sem essa leitura volta ao Chrome; sem estrela → Claude no Chrome. Esta regra NÃO revoga a R11 nem a R39: a dispensa continua só pelo Claude no Chrome, e o mecanismo nunca dispensa item nem descarta livro sozinho.",
    "porque": "titular, 20/12/2026: a fila da análise externa passou de 300 livros e nenhum livro pode ficar aguardando sem solução; os livros validados pelo Chrome com prazo contínuo e os fundos do catálogo sem edital voltavam ao Chrome a cada passagem.",
-   "historico": ["22/12/2026, decisão da titular. Pergunta: «O livro bronze só deve ir ao Farol depois que o Chrome o ler?» Resposta da titular: «Só depois do Chrome». Motivo: a régua de 20/12 levou bronzes ao Farol só pelos meios do sistema, e parte deles era ruído."],
-   "revoga": {"R65": "na régua de 20/12/2026, «prata ou bronze […] depois dos meios do sistema → Farol» para o bronze: o bronze passa a ir ao Farol só depois da leitura do Claude no Chrome (a trava testes/test_solucao_fila_2012.py::test_a_fila_tem_solucao_e_o_sem_estrela_fica_para_o_chrome passa a afirmar que o bronze não lido fica na análise externa)"},
+   "historico": [
+    "22/12/2026, decisão da titular. Pergunta: «O livro bronze só deve ir ao Farol depois que o Chrome o ler?» Resposta da titular: «Só depois do Chrome». Motivo: a régua de 20/12 levou bronzes ao Farol só pelos meios do sistema, e parte deles era ruído."
+   ],
+   "revoga": {
+    "R65": "na régua de 20/12/2026, «prata ou bronze […] depois dos meios do sistema → Farol» para o bronze: o bronze passa a ir ao Farol só depois da leitura do Claude no Chrome (a trava testes/test_solucao_fila_2012.py::test_a_fila_tem_solucao_e_o_sem_estrela_fica_para_o_chrome passa a afirmar que o bronze não lido fica na análise externa)"
+   },
    "onde": "eldorado/base/comandante/solucao.py (decidir, avaliar, resolver_fila); eldorado/base/comandante/cartorio.py (no_comandar_cartorio); eldorado/base/nucleo/comandos.py (resolver-fila); eldorado/base/cartorio/auditoria.py (farol_so_com_prazo_aberto, farol_sem_prazo_ao_chrome); eldorado/base/comandante/biblioteca.py (atualizar)",
    "travas": [
     "testes/test_solucao_fila_2012.py::test_a_decisao_de_cada_caso",
@@ -982,7 +986,7 @@
    "tema": "o Interceptador vira o prospector de patrocínio privado (ESG)",
    "regra": "Titular, 21/12/2026: «Com a verificação diária aqui o piloto interceptador ficou obsoleto. Quero que verifique a opção de converter ele para buscador de patrocínios privados de empresas e entidades que tenha ESG. Ele deve aumentar o banco de dados de empresas apenas enquanto o espião busca editais ja abertos. O interceptador vai criar oportunidades com base no histórico de empresas atuantes em causas sociais e que possam ter um ESG ou que possam criar um ESG. Todas estas empresas deve ser no lucro real» (com a busca só em Goiás, pelo capital social do maior para o menor, dispensando lucro presumido, Simples e outras formas). Titular, 22/12/2026, sobre a proposta de 21/12: «Registrar e montar». O Interceptador passa a: (1) atuar só nas empresas com SEDE em Goiás, matriz e ativas, no LUCRO REAL provado pela relação da ECF por forma de tributação (até 3 anos de atraso) ou pelo Anexo I da Portaria RFB 319/2023, ou por lei (atividade financeira), e fora do Simples e do MEI no cadastro do mês; (2) ordenar pelo capital social, do maior para o menor; (3) aumentar e qualificar o cadastro de empresas (o perfil financiador) enquanto o Espião busca os editais abertos, sem repetir o que o Espião achou; (4) dar a nota de 0 a 100 (afinidade social comprovada, maturidade ESG, capacidade, potencial de criar ESG; risco grave corta) e criar dois tipos de oportunidade: patrocinador ativo e ESG a construir. Decisões aceitas com a proposta: o instituto ou a fundação só entra ligado a uma mantenedora no lucro real com sede em Goiás; o filtro do lucro real vale para o que o Interceptador traz (as empresas já cadastradas por outra condição da R61 ficam); o livro com item faltando vai direto ao Claude no Chrome; a empresa com sede fora de Goiás fica fora. Implantação por fases: Fase 0, o estudo do universo em ramo separado; Fase 1, duas semanas em sombra ao lado do Interceptador atual; Fase 2, a troca, só com precisão de 60% ou mais na conferência do Chrome e a nota à frente da ordem só pelo capital por 7 dias seguidos, com aviso à titular. Até a Fase 2, o Interceptador da produção segue como está.",
    "porque": "titular, 21/12/2026: a verificação diária no Chrome tornou o Interceptador obsoleto (1,3 item do checklist por missão em 20/12, a maior parte das missões sem material); proposta em manutencao-eldorado/ELDORADO-INTERCEPTOR-ESG-PROPOSTA-2026-12-21.md.",
-   "onde": "estudos/interceptador_esg/parametros.json (os parâmetros); estudos/interceptador_esg/prospeccao.py (o universo, a ordem, as entidades, a nota, as classes e a trava do Espião); estudos/interceptador_esg/fase0.py e .github/workflows/estudo-interceptador-esg.yml (o estudo da Fase 0)",
+   "onde": "estudos/interceptador_esg_parametros.json (os parâmetros); estudos/interceptador_esg_prospeccao.py (o universo, a ordem, as entidades, a nota, as classes e a trava do Espião); estudos/interceptador_esg_fase0.py e .github/workflows/estudo-interceptador-esg.yml (o estudo da Fase 0)",
    "condicao": "as revogações valem a partir da Fase 2 (a troca), registrada aqui com a data quando acontecer",
    "revoga": {
     "R16": "«O Interceptador organiza as informações que faltam nos livros» e o plano de voo por livro: o plano de voo passa a ser por empresa (a partir da Fase 2)",

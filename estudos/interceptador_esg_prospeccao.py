@@ -21,7 +21,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
-PARAMETROS = Path(__file__).with_name("parametros.json")
+PARAMETROS = Path(__file__).with_name("interceptador_esg_parametros.json")
 
 
 def parametros() -> dict:

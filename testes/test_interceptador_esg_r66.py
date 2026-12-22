@@ -9,7 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-_spec = importlib.util.spec_from_file_location("prospeccao_esg_teste", Path("estudos/interceptador_esg/prospeccao.py"))
+_spec = importlib.util.spec_from_file_location("prospeccao_esg_teste", Path("estudos/interceptador_esg_prospeccao.py"))
 P = sys.modules.setdefault("prospeccao_esg_teste", importlib.util.module_from_spec(_spec))
 _spec.loader.exec_module(P)
 ANO = 2026
