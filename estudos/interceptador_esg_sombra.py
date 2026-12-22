@@ -153,7 +153,7 @@ def voo(e: dict, sancionados: set[str], entidades: dict[str, str], incentivos: d
             vistos.add(u)
             if u.lower().endswith(".pdf"):
                 relatorio = re.search(r"(?i)sustentab|\bgri\b|esg|relato[-_ ]?integrado|relat[oó]rio[-_ ]anual", u + " " + rot)
-            if relatorio and "relatorio_sustentabilidade" not in provas:
+                if relatorio and "relatorio_sustentabilidade" not in provas:
                     sinais["relatorio_sustentabilidade"] = True
                     provas["relatorio_sustentabilidade"] = {"url": u, "trecho": rot or Path(urllib.parse.urlsplit(u).path).name}
                 continue
