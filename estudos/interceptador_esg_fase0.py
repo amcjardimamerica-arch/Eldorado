@@ -150,19 +150,40 @@ def em_paralelo(tk: str, pasta: str, nomes: list[str], tmp: Path, simultaneos: i
             yield n, f.result()
 
 
-def linhas_csv(arquivo: Path, encoding: str = "latin-1"):
-    """As linhas do CSV (dentro do zip ou solto), separador ';'."""
+def _separador(amostra: str) -> str:
+    return max((";", ",", "\t", "|"), key=amostra.count)
+
+
+def linhas_csv(arquivo: Path, encoding: str = "latin-1", separador: str | None = None):
+    """As linhas do CSV (dentro do zip ou solto). O separador é detectado pela amostra, salvo quando dado (o CNPJ usa ';')."""
+    def ler(f):
+        txt = io.TextIOWrapper(f, encoding, errors="replace", newline="")
+        sep = separador
+        if sep is None:
+            sep = _separador(txt.read(65536))
+            txt.seek(0)
+        yield from csv.reader(txt, delimiter=sep, quotechar='"')
     if zipfile.is_zipfile(arquivo):
         with zipfile.ZipFile(arquivo) as z:
             for nome in z.namelist():
-                with z.open(nome) as f:
-                    yield from csv.reader(io.TextIOWrapper(f, encoding, errors="replace", newline=""), delimiter=";", quotechar='"')
+                with z.open(nome) as bruto:
+                    yield from ler(io.BufferedReader(bruto) if separador else io.BytesIO(bruto.read()))
     else:
-        with open(arquivo, encoding=encoding, errors="replace", newline="") as f:
-            amostra = f.read(4096)
-            f.seek(0)
-            sep = ";" if amostra.count(";") >= amostra.count(",") else ","
-            yield from csv.reader(f, delimiter=sep, quotechar='"')
+        with open(arquivo, "rb") as f:
+            yield from ler(f)
+
+
+def amostra_texto(arquivo: Path, n: int = 6) -> list[str]:
+    """As primeiras linhas, cruas, para o registro (o leiaute da Receita não está no metadado)."""
+    try:
+        if zipfile.is_zipfile(arquivo):
+            with zipfile.ZipFile(arquivo) as z, z.open(z.namelist()[0]) as f:
+                bruto = f.read(4000)
+        else:
+            bruto = arquivo.read_bytes()[:4000]
+        return bruto.decode("utf-8", errors="replace").splitlines()[:n]
+    except Exception as e:   # noqa: BLE001
+        return [f"sem amostra: {e}"]
 
 
 def _num(v: str) -> float:
@@ -178,22 +199,39 @@ def _num(v: str) -> float:
 
 
 # ---------------------------------------------------------------- a leitura das fontes
+def _raiz(valor: str) -> str | None:
+    d = re.sub(r"\D", "", valor or "")
+    if len(d) == 14:
+        return d[:8]
+    if len(d) in (7, 8) and (valor or "").strip().replace(".", "").isdigit():
+        return d.zfill(8)
+    return None
+
+
 def ler_lucro_real(arquivo: Path) -> dict[str, int]:
-    """cnpj_basico -> o ano mais recente no lucro real. Lê de forma tolerante (o leiaute exato não está no metadado):
-    o CNPJ é o primeiro campo com 14 dígitos; o ano, o primeiro campo 20xx; se a linha diz a forma, só a que tem REAL."""
+    """cnpj_basico -> o ano mais recente no lucro real. Leitura tolerante: pelo cabeçalho (a coluna com «cnpj», a do ano e a
+    da forma), ou, sem cabeçalho, o primeiro campo com 14 dígitos e o primeiro 20xx; se a linha diz a forma, só a que tem REAL."""
     anos: dict[str, int] = {}
-    for i, row in enumerate(linhas_csv(arquivo)):
-        cnpj = next((d for c in row if len(d := re.sub(r"\D", "", c)) == 14), None)
-        if not cnpj:
+    linhas = linhas_csv(arquivo)
+    cab = [c.strip().lower() for c in next(linhas, [])]
+    ic = next((i for i, c in enumerate(cab) if "cnpj" in c and "scp" not in c), None)
+    ia = next((i for i, c in enumerate(cab) if "ano" in c), None)
+    iforma = next((i for i, c in enumerate(cab) if "forma" in c or "tribut" in c), None)
+    log(f"  regime, cabeçalho: {cab[:8]} (cnpj={ic}, ano={ia}, forma={iforma})")
+    if ic is None:
+        linhas = linhas_csv(arquivo)
+    for row in linhas:
+        if ic is not None and len(row) > ic:
+            b = _raiz(row[ic])
+            ano = int(re.sub(r"\D", "", row[ia])[:4] or 0) if ia is not None and len(row) > ia else 0
+            forma = row[iforma].upper() if iforma is not None and len(row) > iforma else ""
+        else:
+            b = next((r for c in row if (r := _raiz(c)) and len(re.sub(r"\D", "", c)) == 14), None)
+            ano = next((int(c) for c in row if re.fullmatch(r"\s*20\d\d\s*", c)), 0)
+            forma = " ".join(c for c in row if re.search(r"(?i)lucro|presumido|arbitrado", c)).upper()
+        if not b or (forma and re.search(r"PRESUMIDO|ARBITRADO|IMUNE|ISENT", forma) and "REAL" not in forma):
             continue
-        ano = next((int(c) for c in row if re.fullmatch(r"\s*20\d\d\s*", c)), 0)
-        forma = " ".join(c for c in row if re.search(r"(?i)lucro|presumido|arbitrado|real", c)).upper()
-        if forma and "REAL" not in forma:
-            continue
-        b = cnpj[:8]
         anos[b] = max(anos.get(b, 0), ano)
-        if i < 3:
-            log(f"  regime, linha {i}: {row[:6]}")
     return anos
 
 
@@ -213,7 +251,10 @@ def ler_anexo_i(arquivo: Path, chaves: list[str]) -> tuple[dict[str, dict[str, d
     for row in linhas:
         if len(row) < len(cab):
             continue
-        cnpj = re.sub(r"\D", "", row[ix.get("cnpj", 0)]).zfill(14)
+        raiz = _raiz(row[ix.get("cnpj", 0)])
+        if not raiz:
+            continue
+        cnpj = raiz + "000000"
         forma = row[ix["forma_trib"]].upper() if "forma_trib" in ix else ""
         ano = int(_num(row[ix["f0000_ano"]])) if "f0000_ano" in ix else 0
         info[f"forma:{forma[:30]}"] += 1
@@ -279,10 +320,16 @@ def main() -> int:
     anos_real: dict[str, int] = {}
     vistos_regime: set[str] = set()
     for r in desc["regime"]:
-        if Path(r["caminho"]).name in vistos_regime or not r["caminho"].lower().endswith(".zip"):
+        if Path(r["caminho"]).name in vistos_regime:
+            continue
+        if not r["caminho"].lower().endswith(".zip"):          # o dicionário: só o conteúdo, para o registro
+            vistos_regime.add(Path(r["caminho"]).name)
+            d = baixar((r["token"], r["caminho"]), tmp / Path(r["caminho"]).name)
+            resumo.setdefault("amostras", {})[Path(r["caminho"]).name] = amostra_texto(d, 40)
             continue
         vistos_regime.add(Path(r["caminho"]).name)
         arq = baixar((r["token"], r["caminho"]), tmp / Path(r["caminho"]).name.replace(" ", "_"))
+        resumo.setdefault("amostras", {})[Path(r["caminho"]).name] = amostra_texto(arq)
         for b, ano in ler_lucro_real(arq).items():
             anos_real[b] = max(anos_real.get(b, 0), ano)
         arq.unlink()
@@ -292,6 +339,7 @@ def main() -> int:
     for url in ANEXO_I:
         try:
             arq = baixar(url, tmp / "anexo_i.csv", tentativas=2)
+            resumo.setdefault("amostras", {})[url] = amostra_texto(arq, 3)
             d, r, info = ler_anexo_i(arq, prm["deducoes_sociais"])
             for b, leis in d.items():
                 for lei, anos in leis.items():
@@ -315,7 +363,7 @@ def main() -> int:
     cnae_fin = tuple(prm["universo"]["lucro_real_por_lei_cnae"])
     nomes_est = [n for n in desc["cnpj"]["arquivos"] if re.match(r"Estabelecimentos\d\.zip$", n)]
     for nome, arq in em_paralelo(tk, pasta, nomes_est, tmp):
-        for row in linhas_csv(arq):
+        for row in linhas_csv(arq, separador=";"):
             if len(row) < 28 or row[19] != "GO" or row[5] != "02":
                 continue
             b = row[0]
@@ -336,7 +384,7 @@ def main() -> int:
     log("4. Simples e MEI hoje")
     simples: set[str] = set()
     for _nome, arq in em_paralelo(tk, pasta, [n for n in desc["cnpj"]["arquivos"] if re.match(r"Simples.*\.zip$", n)], tmp):
-        for row in linhas_csv(arq):
+        for row in linhas_csv(arq, separador=";"):
             if len(row) >= 5 and row[0] in go and ("S" in (row[1], row[4])):
                 simples.add(row[0])
         arq.unlink()
@@ -346,7 +394,7 @@ def main() -> int:
     log("5. Empresas (capital social e natureza)")
     emp: dict[str, tuple] = {}
     for _nome, arq in em_paralelo(tk, pasta, [n for n in desc["cnpj"]["arquivos"] if re.match(r"Empresas\d\.zip$", n)], tmp):
-        for row in linhas_csv(arq):
+        for row in linhas_csv(arq, separador=";"):
             if len(row) >= 6 and row[0] in go:
                 emp[row[0]] = (row[1], row[2], _num(row[4]), row[5])
         arq.unlink()
