@@ -85,12 +85,34 @@ def _certidoes(con: sqlite3.Connection, lids: set[str]) -> tuple[dict[str, list[
 LEITURA_DO_CHROME = ("verificacao externa", "titular")
 
 
-def lidos_pelo_chrome(con: sqlite3.Connection) -> set[str]:
-    """Os livros com um veredito do Claude no Chrome (a leitura que libera o bronze ao Farol, titular 22/12/2026)."""
+def _ultimo_veredito_do_chrome(con: sqlite3.Connection) -> dict[str, str]:
     try:
-        return {r[0] for r in con.execute("SELECT DISTINCT livro_id FROM veredito WHERE origem LIKE '%chrome%'")}
+        linhas = con.execute("SELECT livro_id, decisao FROM veredito WHERE origem LIKE '%chrome%' ORDER BY rowid").fetchall()
     except sqlite3.Error:
+        return {}
+    return {lid: str(dec or "").strip().lower() for lid, dec in linhas}
+
+
+def lidos_pelo_chrome(con: sqlite3.Connection) -> set[str]:
+    """Os livros cujo último veredito do Claude no Chrome os deu por válidos (a leitura que libera o bronze ao Farol, titular
+    22/12/2026). O veredito que arquiva, encerra ou descarta não libera: o Chrome disse que não é oportunidade aberta."""
+    return {lid for lid, dec in _ultimo_veredito_do_chrome(con).items() if dec == "valido"}
+
+
+def negados_pelo_chrome(con: sqlite3.Connection) -> set[str]:
+    """Os livros cujo último veredito do Chrome os arquivou, encerrou ou descartou: nunca vão ao Farol como bronze."""
+    return {lid for lid, dec in _ultimo_veredito_do_chrome(con).items() if dec != "valido"}
+
+
+def ja_nesta_passagem(diario) -> set[str]:
+    """22/12/2026: os livros que esta mesma passagem já moveu ou decidiu (a importação dos vereditos do Chrome roda antes do
+    Comandante, e o banco só os vê na passagem seguinte). Sem isto, a solução da fila movia de novo o livro que o veredito
+    do Chrome acabara de arquivar (5 dos 7 livros do Farol voltaram à análise externa em 22/12)."""
+    try:
+        evs = diario.eventos()
+    except Exception:  # noqa: BLE001 — o diário sem leitura (o ensaio) não tem passagem a respeitar
         return set()
+    return {str((e.dados or {}).get("livro_id")) for e in evs if e.tipo in ("livro.passagem", "veredito.gravado")} - {"None"}
 
 
 def avaliar(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
@@ -112,6 +134,7 @@ def avaliar(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
         teto = set()
     publicado = publicacoes(con)
     lidos = lidos_pelo_chrome(con)
+    negados = negados_pelo_chrome(con)
     saida = []
     for lv in livros:
         certs = todas.get(lv["id"], [])
@@ -121,7 +144,7 @@ def avaliar(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
         prazo, inicio, fim = ler_prazo((cert_prazo or {}).get("valor") or "", False, ref, hoje)
         estrela = I.nivel(validas, lv.get("origem") == origem.CONFIRMADO) if prazo != "encerrada" else "sem"
         esgotado = lv["fase"] == "analise externa" or lv["id"] in teto
-        lido = lv["id"] in lidos or any(c.get("fase") in LEITURA_DO_CHROME for c in certs)
+        lido = lv["id"] not in negados and (lv["id"] in lidos or any(c.get("fase") in LEITURA_DO_CHROME for c in certs))
         sol = decidir(lv["fase"], estrela, prazo, catalogo(lv["id"]), esgotado, lido)
         saida.append({"id": lv["id"], "fase": lv["fase"], "solucao": sol, "estrela": estrela, "prazo": prazo,
                       "inicio": inicio.isoformat() if inicio else None, "fim": fim.isoformat() if fim else None,
@@ -144,7 +167,7 @@ BRONZE_AO_CHROME = ("solução da fila (R65): estrela de bronze sem a leitura do
                     "(titular, 22/12/2026: «Só depois do Chrome»)")
 
 
-def bronze_sem_leitura_no_farol(con: sqlite3.Connection) -> list[str]:
+def bronze_sem_leitura_no_farol(con: sqlite3.Connection, excluir: set[str] | None = None) -> list[str]:
     """Os livros que a solução da fila levou ao Farol como bronze e que o Claude no Chrome ainda não leu."""
     try:
         linhas = con.execute(
@@ -155,8 +178,8 @@ def bronze_sem_leitura_no_farol(con: sqlite3.Connection) -> list[str]:
         lidas = {r[0] for r in con.execute("SELECT DISTINCT livro_id FROM certidao WHERE fase IN (?, ?)", LEITURA_DO_CHROME)}
     except sqlite3.Error:
         return []
-    lidos = lidos_pelo_chrome(con) | lidas
-    return sorted(r[0] for r in linhas if r[0] not in lidos)
+    lidos = (lidos_pelo_chrome(con) | lidas) - negados_pelo_chrome(con)
+    return sorted(r[0] for r in linhas if r[0] not in lidos and r[0] not in (excluir or ()))
 
 
 def resolver_fila(con: sqlite3.Connection, diario, hoje: date | None = None, ensaio: bool = False,
@@ -169,7 +192,8 @@ def resolver_fila(con: sqlite3.Connection, diario, hoje: date | None = None, ens
     avaliados = avaliar(con, hoje)
     conta = {s: 0 for s in SOLUCOES} | {"movidos": 0, "certidoes_reabilitadas": 0, "total": len(avaliados)}
     passaporte = None if ensaio else Passaporte(con, diario, maximo=10)
-    voltar = bronze_sem_leitura_no_farol(con)          # titular, 22/12/2026: o bronze só fica no Farol depois do Chrome
+    excluir = set(excluir or ()) | (set() if ensaio else ja_nesta_passagem(diario))
+    voltar = bronze_sem_leitura_no_farol(con, excluir)          # titular, 22/12/2026: o bronze só fica no Farol depois do Chrome
     conta["bronze_ao_chrome"] = len(voltar)
     for lid in [] if ensaio else voltar:
         ok = True
@@ -182,7 +206,7 @@ def resolver_fila(con: sqlite3.Connection, diario, hoje: date | None = None, ens
     for x in avaliados:
         conta[x["solucao"]] += 1
         destino = DESTINO[x["solucao"]]
-        if ensaio or destino is None or destino == x["fase"] or x["id"] in (excluir or ()):
+        if ensaio or destino is None or destino == x["fase"] or x["id"] in excluir:
             continue
         if x["solucao"] == "chrome":       # da preparação ao Chrome quem leva é o Comandante (comandar), com a lista do que buscar
             continue
