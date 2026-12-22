@@ -51,14 +51,14 @@ GENERICOS = re.compile(r"(?i)gmail|hotmail|yahoo|outlook|live\.|uol\.|bol\.|terr
 ESG = re.compile(r"(?i)esg|sustentab|responsabilidade[-_ ]?social|social|instituto|fundac|comunidade|projeto|relatorio|relato-integrado|gri|patrocin|"
                  r"investimento[-_ ]social|edital|incentivad")
 SINAIS = {
-    "pagina_esg": re.compile(r"(?i)\besg\b|sustentabilidade|responsabilidade social|ambiental,? social e governan"),
     "relatorio_sustentabilidade": re.compile(r"(?i)relat[óo]rio (de |anual de )?sustentabilidade|relato integrado|\bGRI\b|relat[óo]rio esg"),
-    "instituto": re.compile(r"(?i)\b(instituto|funda[çc][ãa]o) [A-Z][\wÀ-ú]+"),
     "programa_proprio": re.compile(r"(?i)(edital|chamamento|inscri[çc][õo]es abertas|sele[çc][ãa]o de projetos)[^.]{0,120}(projeto|social|cultural|esport)"),
     "patrocinio_declarado": re.compile(r"(?i)patroc[ií]n\w+[^.]{0,120}(projeto|cultura|esporte|social|lei de incentivo|rouanet)"),
     "pacto_global": re.compile(r"(?i)pacto global|un global compact"),
     "pro_etica": re.compile(r"(?i)pr[óo]-?[ée]tica"),
 }
+PAGINA_ESG = re.compile(r"(?i)esg|sustentab|responsabilidade[-_ ]?social|investimento[-_ ]social|comunidade")   # pelo endereço da página
+TEXTO_ESG = re.compile(r"(?i)\besg\b|ambiental,? social e governan|responsabilidade social|investimento social privado")
 GOIAS = re.compile(r"(?i)goi[áa]s|goi[âa]nia|an[áa]polis|aparecida de goi|rio verde|catal[ãa]o|itumbiara|jata[ií]")
 TEMAS = {"crianca": r"crian[çc]a", "adolescente": r"adolescen", "idoso": r"idos[oa]", "esporte": r"esport", "cultura": r"cultur",
          "educacao": r"educa[çc]", "assistencia social": r"assist[êe]ncia social|vulnerab"}
@@ -152,7 +152,8 @@ def voo(e: dict, sancionados: set[str], entidades: dict[str, str], incentivos: d
                 continue
             vistos.add(u)
             if u.lower().endswith(".pdf"):
-                if re.search(r"(?i)sustentab|relat|gri|esg", u + rot) and "relatorio_sustentabilidade" not in provas:
+                relatorio = re.search(r"(?i)sustentab|\bgri\b|esg|relato[-_ ]?integrado|relat[oó]rio[-_ ]anual", u + " " + rot)
+            if relatorio and "relatorio_sustentabilidade" not in provas:
                     sinais["relatorio_sustentabilidade"] = True
                     provas["relatorio_sustentabilidade"] = {"url": u, "trecho": rot or Path(urllib.parse.urlsplit(u).path).name}
                 continue
@@ -160,7 +161,15 @@ def voo(e: dict, sancionados: set[str], entidades: dict[str, str], incentivos: d
             paginas += 1
             if r:
                 textos.append((r[0], texto_de(r[1])))
+        marcas = [t for t in P._tokens(e["fantasia"]) + P._tokens(e["razao"]) if len(t) >= 4][:3]
+        proprio = re.compile(r"(?i)\b(instituto|funda[çc][ãa]o)\s+(\w+\s+){0,2}(" + "|".join(map(re.escape, marcas)) + r")\b") if marcas else None
         for url, tx in textos:
+            if "pagina_esg" not in provas and PAGINA_ESG.search(urllib.parse.urlsplit(url).path) and (m := TEXTO_ESG.search(tx)):
+                sinais["pagina_esg"] = True
+                provas["pagina_esg"] = {"url": url, "trecho": trecho(tx, m)}
+            if proprio and "instituto" not in provas and (m := proprio.search(_norm(tx).upper())):
+                sinais["instituto"] = True
+                provas["instituto"] = {"url": url, "trecho": trecho(_norm(tx), m)}
             for k, rx in SINAIS.items():
                 if k not in provas and (m := rx.search(tx)):
                     sinais[k] = True
@@ -188,9 +197,12 @@ def sancionados() -> set[str]:
                     dados = r.read()
                 with zipfile.ZipFile(io.BytesIO(dados)) as z:
                     for nome in z.namelist():
-                        for linha in io.TextIOWrapper(z.open(nome), "latin-1", errors="replace"):
-                            for c in re.findall(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b", linha):
-                                saida.add(re.sub(r"\D", "", c)[:8])
+                        leitor = csv.reader(io.TextIOWrapper(z.open(nome), "latin-1", errors="replace"), delimiter=";")
+                        cab = [c.upper() for c in next(leitor, [])]
+                        col = next((i for i, c in enumerate(cab) if "SANCIONADO" in c and ("CNPJ" in c or "CPF" in c)), None)
+                        for row in leitor:
+                            if col is not None and len(row) > col and len(d_ := re.sub(r"\D", "", row[col])) == 14:
+                                saida.add(d_[:8])
                 log(f"  {cadastro} de {dia}: lido")
                 break
             except Exception as ex:   # noqa: BLE001
