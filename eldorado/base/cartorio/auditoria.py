@@ -20,6 +20,7 @@ from ...motores.leitura import normalizar as N
 from ..missao import itens as I
 from ..missao import portao
 from ..missao import regras_portao as R
+from ..missao.territorio import UF_DE, _municipios, _norm
 from ..nucleo.eventos import Diario, agora
 from . import origem
 from .certificacao import esfera_pelo_orgao
@@ -72,21 +73,6 @@ ORGAO_MUNICIPAL = re.compile(r"(?i)(?:funda[çc][ãa]o cultural|secretaria munic
                              r" (?:de |do |da )([A-ZÀ-Ú][\wÀ-ú'’]+(?:\s+(?:d[aeo]s?\s+)?[A-ZÀ-Ú][\wÀ-ú'’]+){0,4})")
 
 
-def _norm(t: str) -> str:
-    import unicodedata
-    return "".join(c for c in unicodedata.normalize("NFKD", t.lower()) if not unicodedata.combining(c)).strip()
-
-
-def _municipios() -> dict[str, list[str]]:
-    if not hasattr(_municipios, "m"):
-        from pathlib import Path
-        raiz = Path(__file__).resolve().parents[3] / "config/missao"
-        _municipios.m = json.loads((raiz / "municipios_brasil.json").read_text(encoding="utf-8"))["municipios"]
-        t = json.loads((raiz / "territorio_goias.json").read_text(encoding="utf-8"))
-        _municipios.capitais = {_norm(v["capital"]): uf for uf, v in t["outros_estados"].items() if v.get("capital")} | {"goiania": "GO"}
-    return _municipios.m
-
-
 FEDERAL = re.compile(r"(?i)\bibama\b|icmbio|minist[ée]rio|governo federal|fundo nacional|\bsesai\b|\bdsei\b|funai|universidade federal|"
                      r"instituto federal|\bbndes\b|caixa econ[ôo]mica|banco do brasil|petrobras|\bfiocruz\b|\bembrapa\b|\btrt\s?\d+|\btrf\s?\d|"
                      r"justi[çc]a federal|comando da aeron[áa]utica|\bex[ée]rcito\b|\bmarinha\b|for[çc]a a[ée]rea|\bdcta\b")
@@ -108,12 +94,6 @@ RESTRICAO = re.compile(
     r"agentes?\s+culturais|artistas|organiza\w+|entidades|institui\w+|coletivos)"
     r"[^.;:]{0,60}?\b(?:no|na|do|da|em)\s+munic[ií]pio\s+de\s+([A-ZÀ-Úa-zà-ú][\wÀ-ú' -]{2,40}?)"
     r"(?:\s*(?:/|–|-|,\s*estado\s+d[oe]|\(|\s)\s*([A-Z]{2}|[A-ZÀ-Úa-zà-ú][\wÀ-ú ]{3,25}))?(?=[\s.,;:)/]|$)", re.I)
-UF_DE = {"acre": "AC", "alagoas": "AL", "amapa": "AP", "amazonas": "AM", "bahia": "BA", "ceara": "CE", "distrito federal": "DF",
-         "espirito santo": "ES", "goias": "GO", "maranhao": "MA", "mato grosso": "MT", "mato grosso do sul": "MS", "minas gerais": "MG",
-         "para": "PA", "paraiba": "PB", "parana": "PR", "pernambuco": "PE", "piaui": "PI", "rio de janeiro": "RJ", "rio grande do norte": "RN",
-         "rio grande do sul": "RS", "rondonia": "RO", "roraima": "RR", "santa catarina": "SC", "sao paulo": "SP", "sergipe": "SE", "tocantins": "TO"}
-
-
 ESTADO_RESTRITO = re.compile(r"(?:resid[aei]\w*|reside\w*|domiciliad\w*|sediad\w*|com\s+sede|tenha\s+sede|estabelecid\w*|atua\w*)"
                              r"[^.;:]{0,60}?\b(?:no|na|em)\s+(?:estado|unidade\s+da\s+federa\w+)\s+d[eoa]s?\s+"
                              r"([A-ZÀ-Úa-zà-ú][\wÀ-ú ]{3,25}?)(?=[\s.,;:)]|$)", re.I)
