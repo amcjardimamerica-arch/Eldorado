@@ -338,7 +338,8 @@ def main() -> int:
     prec_cand = round(sum(rot[c] for c in cand_rot) / len(cand_rot), 3) if cand_rot else None
     a_frente = bool(faixas["@50"]["nota"] is not None and faixas["@50"]["capital"] is not None and faixas["@50"]["nota"] > faixas["@50"]["capital"])
     seguidos = 0
-    for r in [*medidas["rodadas"], {"a_frente_@50": a_frente}][::-1]:
+    anteriores = [r for r in medidas["rodadas"] if r["dia"] != hoje.isoformat()]   # uma conta por dia, mesmo com 2 rodadas no dia
+    for r in [*anteriores, {"a_frente_@50": a_frente}][::-1]:
         if not r.get("a_frente_@50"):
             break
         seguidos += 1
@@ -348,6 +349,12 @@ def main() -> int:
         d = 1 + sum(float(universo[pos[c]]["capital_social"] or 0) >= q for q in cortes)
         decis[d] = decis.get(d, 0) + 1
     todos = {**rot_nuvem, **rot}
+    # a precisão por classe: o «ESG a construir» é, por desenho, quem ainda NÃO tem atuação social; a regra da troca soma as duas classes
+    por_classe = {}
+    for k in ("patrocinador_ativo", "esg_a_construir"):
+        for nome, rr in (("chrome", rot), ("nuvem", rot_nuvem)):
+            cs = [c["cnpj_basico"] for c in candidatas if c["classe"] == k and c["cnpj_basico"] in rr]
+            por_classe[f"{k}:{nome}"] = {"conferidas": len(cs), "com_atuacao_social": sum(rr[c] for c in cs)}
     cand_n = [c["cnpj_basico"] for c in candidatas if c["cnpj_basico"] in rot_nuvem and c["cnpj_basico"] not in rot]
     nuvem = {"rotuladas": len(rot_nuvem), "positivas": sum(rot_nuvem.values()),
              "candidatas_rotuladas": len(cand_n), "precisao_das_candidatas": round(sum(rot_nuvem[c] for c in cand_n) / len(cand_n), 3) if cand_n else None,
@@ -363,6 +370,7 @@ def main() -> int:
         "precisao_das_candidatas": prec_cand, "candidatas_rotuladas": len(cand_rot), "a_frente_@50": a_frente, "dias_seguidos_a_frente": seguidos,
         "sancionadas_no_universo": sum(1 for x in universo if x["cnpj_basico"] in sanc),
         "conferencia_na_nuvem": nuvem,
+        "candidatas_por_classe": por_classe,
     }
     medidas["rodadas"] = [r for r in medidas["rodadas"] if r["dia"] != hoje.isoformat()] + [rodada]
     medidas["criterios_da_troca"] = {
