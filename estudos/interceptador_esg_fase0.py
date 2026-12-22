@@ -31,6 +31,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree
@@ -138,6 +139,15 @@ def baixar(url_ou_par, destino: Path, tentativas: int = 4) -> Path:
             log(f"  falha {n} em {destino.name}: {e}")
             time.sleep(20 * n)
     raise RuntimeError(f"não baixou {destino.name}")
+
+
+def em_paralelo(tk: str, pasta: str, nomes: list[str], tmp: Path, simultaneos: int = 4):
+    """Baixa vários arquivos ao mesmo tempo (a Receita limita a velocidade por conexão) e os entrega na ordem, um a um;
+    quem usa apaga cada arquivo depois de ler."""
+    with ThreadPoolExecutor(simultaneos) as ex:
+        futuros = [(n, ex.submit(baixar, (tk, f"{pasta}/{n}"), tmp / n)) for n in nomes]
+        for n, f in futuros:
+            yield n, f.result()
 
 
 def linhas_csv(arquivo: Path, encoding: str = "latin-1"):
@@ -267,7 +277,11 @@ def main() -> int:
 
     log("2. lucro real (ECF) e Anexo I")
     anos_real: dict[str, int] = {}
+    vistos_regime: set[str] = set()
     for r in desc["regime"]:
+        if Path(r["caminho"]).name in vistos_regime or not r["caminho"].lower().endswith(".zip"):
+            continue
+        vistos_regime.add(Path(r["caminho"]).name)
         arq = baixar((r["token"], r["caminho"]), tmp / Path(r["caminho"]).name.replace(" ", "_"))
         for b, ano in ler_lucro_real(arq).items():
             anos_real[b] = max(anos_real.get(b, 0), ano)
@@ -299,8 +313,8 @@ def main() -> int:
     go: dict[str, dict] = {}                 # as matrizes ativas em Goiás (dados completos só para as que têm prova)
     est_go: Counter = Counter()              # estabelecimentos ativos em Goiás por raiz (das que têm prova)
     cnae_fin = tuple(prm["universo"]["lucro_real_por_lei_cnae"])
-    for nome in [n for n in desc["cnpj"]["arquivos"] if re.match(r"Estabelecimentos\d\.zip$", n)]:
-        arq = baixar((tk, f"{pasta}/{nome}"), tmp / nome)
+    nomes_est = [n for n in desc["cnpj"]["arquivos"] if re.match(r"Estabelecimentos\d\.zip$", n)]
+    for nome, arq in em_paralelo(tk, pasta, nomes_est, tmp):
         for row in linhas_csv(arq):
             if len(row) < 28 or row[19] != "GO" or row[5] != "02":
                 continue
@@ -321,8 +335,7 @@ def main() -> int:
 
     log("4. Simples e MEI hoje")
     simples: set[str] = set()
-    for nome in [n for n in desc["cnpj"]["arquivos"] if re.match(r"Simples.*\.zip$", n)]:
-        arq = baixar((tk, f"{pasta}/{nome}"), tmp / nome)
+    for _nome, arq in em_paralelo(tk, pasta, [n for n in desc["cnpj"]["arquivos"] if re.match(r"Simples.*\.zip$", n)], tmp):
         for row in linhas_csv(arq):
             if len(row) >= 5 and row[0] in go and ("S" in (row[1], row[4])):
                 simples.add(row[0])
@@ -332,8 +345,7 @@ def main() -> int:
 
     log("5. Empresas (capital social e natureza)")
     emp: dict[str, tuple] = {}
-    for nome in [n for n in desc["cnpj"]["arquivos"] if re.match(r"Empresas\d\.zip$", n)]:
-        arq = baixar((tk, f"{pasta}/{nome}"), tmp / nome)
+    for _nome, arq in em_paralelo(tk, pasta, [n for n in desc["cnpj"]["arquivos"] if re.match(r"Empresas\d\.zip$", n)], tmp):
         for row in linhas_csv(arq):
             if len(row) >= 6 and row[0] in go:
                 emp[row[0]] = (row[1], row[2], _num(row[4]), row[5])
