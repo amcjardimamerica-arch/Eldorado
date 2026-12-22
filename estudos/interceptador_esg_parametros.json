@@ -4,52 +4,229 @@
   "universo": {
     "sede_uf": "GO",
     "so_matriz": true,
-    "situacao_cadastral": ["02"],
+    "situacao_cadastral": [
+      "02"
+    ],
     "regime_aceito": "LUCRO REAL",
     "anos_de_atraso_aceitos": 3,
     "sai_se_hoje_no_simples_ou_mei": true,
-    "lucro_real_por_lei_cnae": ["6421", "6422", "6423", "6424", "6431", "6432", "6433", "6434", "6435", "6436", "6437", "6438", "6440", "6450",
-                                "6491", "6492", "6511", "6512", "6520", "6530", "6541", "6542", "6550", "6612"],
-    "ordem": ["capital_social desc", "estabelecimentos_ativos_em_go desc", "data_inicio_atividade asc"],
-    "so_o_que_o_interceptador_traz": true
+    "lucro_real_por_lei_cnae": [
+      "6421",
+      "6422",
+      "6423",
+      "6424",
+      "6431",
+      "6432",
+      "6433",
+      "6434",
+      "6435",
+      "6436",
+      "6437",
+      "6438",
+      "6440",
+      "6450",
+      "6491",
+      "6492",
+      "6511",
+      "6512",
+      "6520",
+      "6530",
+      "6541",
+      "6542",
+      "6550",
+      "6612"
+    ],
+    "ordem": [
+      "capital_social desc",
+      "estabelecimentos_ativos_em_go desc",
+      "data_inicio_atividade asc"
+    ],
+    "so_o_que_o_interceptador_traz": true,
+    "naturezas_empresa": [
+      "2"
+    ]
   },
   "entidades": {
-    "naturezas": ["3069", "3999"],
+    "naturezas": [
+      "3069",
+      "3999"
+    ],
     "regra": "o instituto ou a fundação só entra ligado a uma mantenedora do universo (lucro real, sede em Goiás), como braço social dela",
-    "palavras_de_entidade": ["INSTITUTO", "FUNDACAO", "ASSOCIACAO"]
+    "palavras_de_entidade": [
+      "INSTITUTO",
+      "FUNDACAO",
+      "ASSOCIACAO"
+    ],
+    "raridade_max": 4
   },
-  "voo": {"empresas_por_voo": 1, "voos_paralelos": 2, "tentativas_max": 2, "intervalo_min": 30, "faixa_inicial": 500},
-  "revisita_dias": {"patrocinador_ativo": 90, "esg_a_construir": 180, "cadastro": 365},
+  "voo": {
+    "empresas_por_voo": 1,
+    "voos_paralelos": 2,
+    "tentativas_max": 2,
+    "intervalo_min": 30,
+    "faixa_inicial": 500
+  },
+  "revisita_dias": {
+    "patrocinador_ativo": 90,
+    "esg_a_construir": 180,
+    "cadastro": 365
+  },
   "abordagens": [
-    {"n": 1, "nome": "cadastro do CNPJ", "pre": "sempre"},
-    {"n": 2, "nome": "site oficial", "pre": "sem site"},
-    {"n": 3, "nome": "mapa do site", "pre": "com site"},
-    {"n": 4, "nome": "relatório de sustentabilidade", "pre": "página ou PDF achado"},
-    {"n": 5, "nome": "incentivos históricos", "pre": "sempre"},
-    {"n": 6, "nome": "instituto ou fundação do grupo", "pre": "sempre"},
-    {"n": 7, "nome": "mercado de capitais (CVM)", "pre": "companhia aberta"},
-    {"n": 8, "nome": "compromissos públicos", "pre": "sempre"},
-    {"n": 9, "nome": "notícias de apoio em Goiás", "pre": "sempre"},
-    {"n": 10, "nome": "riscos", "pre": "sempre"},
-    {"n": 11, "nome": "cópia arquivada", "pre": "site fora do ar"}
+    {
+      "n": 1,
+      "nome": "cadastro do CNPJ",
+      "pre": "sempre"
+    },
+    {
+      "n": 2,
+      "nome": "site oficial",
+      "pre": "sem site"
+    },
+    {
+      "n": 3,
+      "nome": "mapa do site",
+      "pre": "com site"
+    },
+    {
+      "n": 4,
+      "nome": "relatório de sustentabilidade",
+      "pre": "página ou PDF achado"
+    },
+    {
+      "n": 5,
+      "nome": "incentivos históricos",
+      "pre": "sempre"
+    },
+    {
+      "n": 6,
+      "nome": "instituto ou fundação do grupo",
+      "pre": "sempre"
+    },
+    {
+      "n": 7,
+      "nome": "mercado de capitais (CVM)",
+      "pre": "companhia aberta"
+    },
+    {
+      "n": 8,
+      "nome": "compromissos públicos",
+      "pre": "sempre"
+    },
+    {
+      "n": 9,
+      "nome": "notícias de apoio em Goiás",
+      "pre": "sempre"
+    },
+    {
+      "n": 10,
+      "nome": "riscos",
+      "pre": "sempre"
+    },
+    {
+      "n": 11,
+      "nome": "cópia arquivada",
+      "pre": "site fora do ar"
+    }
   ],
-  "deducoes_sociais": ["pronac_deducao_ir", "atividade_audiov_deducao_ir", "fundos_direitos_crianca_adolescente", "fundos_idoso", "incentivo_desporto",
-                       "pronon_deducao_ir", "pronas_pcd_deducao_ir"],
+  "deducoes_sociais": [
+    "pronac_deducao_ir",
+    "atividade_audiov_deducao_ir",
+    "fundos_direitos_crianca_adolescente",
+    "fundos_idoso",
+    "incentivo_desporto",
+    "pronon_deducao_ir",
+    "pronas_pcd_deducao_ir"
+  ],
   "pontuacao": {
-    "afinidade": {"teto": 40, "deducao_teto": 20, "deducao_fator": 4.0, "recente_anos": 3, "recente_bonus": 4, "instituto": 6, "programa_proprio": 5,
-                  "projeto_go_declarado": 5},
-    "maturidade": {"teto": 25, "relatorio_sustentabilidade": 8, "pagina_esg": 5, "cvm_asg": 5, "pacto_global": 4, "pro_etica": 3},
-    "capacidade": {"teto": 20, "por_decil": 1.5, "estabelecimentos_teto": 5},
-    "potencial": {"teto": 15, "setor_pressao": 8, "aberta_sem_relatorio": 4, "sem_esg_ainda": 3},
-    "setores_pressao_cnae": ["01", "05", "06", "07", "08", "09", "1011", "1012", "1013", "1041", "1071", "1931", "17", "20", "24", "35", "42", "64", "65", "66"],
-    "afinidade_associacao": {"areas": ["crianca", "adolescente", "idoso", "esporte", "cultura", "educacao", "bairro", "goiania", "assistencia social"],
-                             "sem_informacao": 1.0, "nenhuma": 0.8, "uma": 1.1, "duas_ou_mais": 1.2},
-    "risco_corta": ["ceis", "cnep", "trabalho_escravo"],
-    "risco_cuidado": ["embargo_ambiental"]
+    "afinidade": {
+      "teto": 40,
+      "deducao_teto": 20,
+      "deducao_fator": 4.0,
+      "recente_anos": 3,
+      "recente_bonus": 4,
+      "instituto": 6,
+      "programa_proprio": 5,
+      "projeto_go_declarado": 5
+    },
+    "maturidade": {
+      "teto": 25,
+      "relatorio_sustentabilidade": 8,
+      "pagina_esg": 5,
+      "cvm_asg": 5,
+      "pacto_global": 4,
+      "pro_etica": 3
+    },
+    "capacidade": {
+      "teto": 20,
+      "por_decil": 1.5,
+      "estabelecimentos_teto": 5
+    },
+    "potencial": {
+      "teto": 15,
+      "setor_pressao": 8,
+      "aberta_sem_relatorio": 4,
+      "sem_esg_ainda": 3
+    },
+    "setores_pressao_cnae": [
+      "01",
+      "05",
+      "06",
+      "07",
+      "08",
+      "09",
+      "1011",
+      "1012",
+      "1013",
+      "1041",
+      "1071",
+      "1931",
+      "17",
+      "20",
+      "24",
+      "35",
+      "42",
+      "64",
+      "65",
+      "66"
+    ],
+    "afinidade_associacao": {
+      "areas": [
+        "crianca",
+        "adolescente",
+        "idoso",
+        "esporte",
+        "cultura",
+        "educacao",
+        "bairro",
+        "goiania",
+        "assistencia social"
+      ],
+      "sem_informacao": 1.0,
+      "nenhuma": 0.8,
+      "uma": 1.1,
+      "duas_ou_mais": 1.2
+    },
+    "risco_corta": [
+      "ceis",
+      "cnep",
+      "trabalho_escravo"
+    ],
+    "risco_cuidado": [
+      "embargo_ambiental"
+    ]
   },
   "classes": {
-    "patrocinador_ativo": {"afinidade_min": 20, "total_min": 55},
-    "esg_a_construir": {"total_min": 25, "capacidade_mais_potencial_min": 25}
+    "patrocinador_ativo": {
+      "afinidade_min": 20,
+      "total_min": 55
+    },
+    "esg_a_construir": {
+      "total_min": 25,
+      "capacidade_mais_potencial_min": 25
+    }
   },
-  "troca_fase_2": {"precisao_min": 0.6, "dias_a_frente_da_ordem_por_capital": 7}
+  "troca_fase_2": {
+    "precisao_min": 0.6,
+    "dias_a_frente_da_ordem_por_capital": 7
+  }
 }

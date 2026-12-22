@@ -57,6 +57,8 @@ def no_universo(e: Empresa, ano_corrente: int, p: dict | None = None) -> tuple[b
         return False, "filial"
     if e.situacao not in u["situacao_cadastral"]:
         return False, "não está ativa"
+    if e.natureza and not e.natureza.startswith(tuple(u["naturezas_empresa"])):
+        return False, "não é empresa (natureza jurídica)"     # 22/12/2026 (Fase 0): associações, condomínios e órgãos públicos saem
     if u["sai_se_hoje_no_simples_ou_mei"] and e.simples_hoje:
         return False, "no Simples ou no MEI hoje"
     if e.ano_ecf is not None and e.ano_ecf >= ano_corrente - u["anos_de_atraso_aceitos"]:
@@ -93,13 +95,21 @@ def _tokens(nome: str) -> list[str]:
 def vincular_entidades(entidades: list[Empresa], mantenedoras: list[Empresa], p: dict | None = None) -> list[tuple[str, str]]:
     """Decisão 1 (22/12/2026): o instituto ou a fundação só entra ligado a uma mantenedora do universo (lucro real, sede em Goiás).
 
-    O vínculo é pelo nome distintivo da mantenedora (o primeiro termo distintivo do nome fantasia, ou da razão social)
-    dentro do nome da entidade; é indício, conferido depois no Chrome. Entidade sem mantenedora fica de fora."""
+    O vínculo é pelo nome distintivo da mantenedora (o primeiro termo do nome fantasia, ou da razão social, que seja RARO:
+    aparece em poucos nomes) dentro do nome da entidade; é indício, conferido depois no Chrome. Entidade sem mantenedora fica
+    de fora. 22/12/2026 (Fase 0): com o primeiro termo sem a raridade, 5.052 entidades se ligaram a 664 mantenedoras (um só
+    termo comum, como «PRODUTORES», ligava 470); a raridade corta o vínculo por palavra comum."""
     ent = (p or parametros())["entidades"]
+    freq: dict[str, int] = {}
+    for x in list(mantenedoras) + list(entidades):
+        for t in set(_tokens(x.razao)) | set(_tokens(x.fantasia)):
+            freq[t] = freq.get(t, 0) + 1
     marcas: dict[str, str] = {}
     for m in mantenedoras:
-        tk = _tokens(m.fantasia) or _tokens(m.razao)
-        if tk and len(tk[0]) >= 5:
+        if m.natureza and not m.natureza.startswith("2"):
+            continue
+        tk = [t for t in (_tokens(m.fantasia) or _tokens(m.razao)) if len(t) >= 5 and freq.get(t, 0) <= ent["raridade_max"]]
+        if tk:
             marcas.setdefault(tk[0], m.cnpj_basico)
     pares = []
     for e in entidades:

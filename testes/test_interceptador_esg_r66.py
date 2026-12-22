@@ -16,7 +16,7 @@ ANO = 2026
 
 
 def _e(b="11111111", **kw):
-    base = {"uf": "GO", "matriz": True, "situacao": "02", "ano_ecf": 2024, "capital": 1e6}
+    base = {"uf": "GO", "matriz": True, "situacao": "02", "ano_ecf": 2024, "capital": 1e6, "natureza": "2054"}
     base.update(kw)
     return P.Empresa(cnpj_basico=b, **base)
 
@@ -29,6 +29,7 @@ def test_o_universo_so_aceita_lucro_real_com_sede_matriz_ativa_em_goias():
     assert P.no_universo(_e(ano_ecf=2019), ANO)[0] is False                               # a prova velha demais não vale
     assert P.no_universo(_e(matriz=False), ANO) == (False, "filial")
     assert P.no_universo(_e(situacao="08"), ANO) == (False, "não está ativa")
+    assert P.no_universo(_e(natureza="3999"), ANO) == (False, "não é empresa (natureza jurídica)")   # associação no lucro real: fora
 
 
 def test_empresa_com_sede_fora_de_goias_fica_fora():
@@ -50,6 +51,10 @@ def test_a_entidade_so_entra_ligada_a_mantenedora_no_lucro_real():
             _e("44444444", razao="INSTITUTO SEM MANTENEDORA DO UNIVERSO", natureza="3999", ano_ecf=None),
             _e("55555555", razao="JALLES COMERCIO LTDA", natureza="2062", ano_ecf=None)]       # não é entidade
     assert P.vincular_entidades(ents, mant) == [("33333333", "22222222")]
+    # a palavra comum não liga (Fase 0, 22/12/2026: «PRODUTORES» ligava 470 entidades a uma mantenedora)
+    comuns = [_e(f"6{i:07d}", razao=f"ASSOCIACAO DOS PRODUTORES DE {i}", natureza="3999", ano_ecf=None) for i in range(6)]
+    mant2 = [_e("77777777", razao="PRODUTORES REUNIDOS S.A.")]
+    assert P.vincular_entidades(comuns, mant2) == []
 
 
 def test_o_filtro_vale_so_para_o_que_o_interceptador_traz():

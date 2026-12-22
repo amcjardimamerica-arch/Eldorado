@@ -408,6 +408,7 @@ def main() -> int:
     gravar()
 
     log("6. universo, ordem, entidades, nota e medidas")
+    resumo["etapas"]["ano_de_referencia_da_nota"] = None
     univ: list = []
     entidades: list = []
     for b, g in go.items():
@@ -425,8 +426,10 @@ def main() -> int:
     ordem = [e for e, _ in sorted(univ, key=lambda t: (-t[0].capital, -t[0].estabelecimentos_go, t[0].inicio or "9999"))]
     motivos = Counter(m.split(" de ")[0] if m.startswith("lucro real na ECF") else m for _, m in univ)
     cortes = P.cortes_de_decil([e.capital for e in ordem])
-    notas = {e.cnpj_basico: P.nota(e, cortes, hoje.year, prm) for e in ordem}
+    ano_ref = 1 + max((a_ for e in ordem for anos in e.deducoes.values() for a_ in anos), default=hoje.year - 1)   # o «recente» pelo último ano publicado
+    notas = {e.cnpj_basico: P.nota(e, cortes, ano_ref, prm) for e in ordem}
     classes = Counter(P.classe(n, prm) for n in notas.values())
+    resumo["etapas"]["ano_de_referencia_da_nota"] = ano_ref
     pares = P.vincular_entidades(entidades, ordem, prm)
 
     # o erro do sinal indireto: o capital social prevê o lucro real? (matrizes ativas em GO fora do Simples e do MEI)
