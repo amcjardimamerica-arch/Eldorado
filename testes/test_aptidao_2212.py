@@ -89,3 +89,9 @@ def test_o_painel_monta_o_enquadramento_e_a_tela_le_o_resultado():
     h = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
     assert 'D["enquadramento"] = _enq["enquadramento"]' in d
     assert "oportunidades_por_classe" in h and "FAROL_AI_API_KEY" not in h.split("function desenhaEnquadramento(){")[1].split("function desenhaAssociacoes(){")[0]
+
+
+def test_a_geracao_do_site_conta_o_enquadramento():
+    """A execução do painel mostra a contagem e o tempo: a aba vazia, ou com erro, aparece no registro, não só na tela."""
+    fonte = Path("eldorado/base/painel/dados.py").read_text(encoding="utf-8")
+    assert '"enquadramento": resumo_enq' in fonte and '"::warning::" + D["enquadramento_erro"]' in fonte

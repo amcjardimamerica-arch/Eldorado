@@ -19,6 +19,7 @@ import os
 import re
 import shutil
 import sqlite3
+import time
 import tomllib
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
@@ -968,13 +969,17 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     # 22/12/2026 (auditoria): o Enquadramento estava vazio — nada comparava o edital com a associação que se inscreve
     try:
         from .enquadramento import montar as _enquadrar
+        _t_enq = time.monotonic()
         _ab, _me = sis.livros_abertos(), sis.mecanismos()
         _enq = _enquadrar(sis.bib, _ab, _me, sis.certidoes({r["id"] for r in [*_ab, *_me]}), sis.hoje)
         D["enquadramento"] = _enq["enquadramento"]
         D["biblioteca"]["acervos"]["associacoes"] = len(_enq["enquadramento"])
         D["farol_resumo"]["associacoes_publicas"] = [{"slug": x["associacao"], "nome": x["nome"]} for x in _enq["enquadramento"]]
+        resumo_enq: Any = {**_enq["enquadramento"][0]["oportunidades_por_classe"], "nao_apta": _enq["conta"].get("nao_apta", 0),
+                           "segundos": round(time.monotonic() - _t_enq, 1)}
     except Exception as e:  # noqa: BLE001 — o Enquadramento não derruba o painel; o motivo aparece na aba
         D["enquadramento"], D["enquadramento_erro"] = [], f"{type(e).__name__}: {str(e)[:200]}"
+        resumo_enq = "::warning::" + D["enquadramento_erro"]
     arquivos: dict[str, Any] = {}
     sm = _molde("status_motores.json")
     cont = Counter(s["luz"] for s in status)
@@ -1113,4 +1118,5 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
         "eventos": len(eventos),
         "livros": total,
         "arquivos": len(arquivos),
+        "enquadramento": resumo_enq,
     }
