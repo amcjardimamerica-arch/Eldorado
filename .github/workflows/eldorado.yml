@@ -304,7 +304,21 @@ jobs:
         run: eldorado fechar
       - name: Guarda do fim — preparar (wal_checkpoint)
         if: always()
-        run: python3 scripts/guarda_bancos.py preparar
+        env:
+          SITUACAO_DO_TRABALHO: ${{ job.status }}
+        run: |
+          # 22/12/2026 (R09: «PARA e PERDE tudo o que estava em andamento; ao religar, RECOMEÇA DO ZERO, sem dados de um
+          # processo pela metade»): na parada à força (o trabalho cancelado), o banco tem a passagem cortada aplicada, e os
+          # eventos dela não vão ao repositório. Guardado, o ciclo seguinte começava com o que o histórico não tem (os 5
+          # livros do Farol de 22/12 no arquivo sem a passagem gravada). Cancelado, os bancos não são guardados: o ciclo
+          # seguinte parte da última guarda de hora (só passagens concluídas) e reaplica os eventos gravados.
+          if [ "$SITUACAO_DO_TRABALHO" = "cancelled" ]; then
+            mkdir -p /tmp/passagem_cortada
+            mv dados/biblioteca.db dados/cerebro.db dados/aplicados.json /tmp/passagem_cortada/ 2>/dev/null || true
+            echo "::warning::parada à força (R09): os bancos com a passagem cortada não são guardados; o próximo ciclo parte da última guarda de hora"
+          else
+            python3 scripts/guarda_bancos.py preparar
+          fi
       - name: Guarda do fim — salvar (para a próxima execução)
         if: always()
         continue-on-error: true

@@ -47,3 +47,23 @@ def test_o_bronze_que_foi_ao_farol_sem_o_chrome_volta_ao_chrome(gravador, bancos
     S.resolver_fila(b, diario, HOJE)
     assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
     assert _fases(b)["FB"] == "analise externa", "sem laço: o bronze não volta ao Farol sem o Chrome"
+
+
+def test_o_veredito_que_arquiva_nao_libera_o_bronze_e_a_passagem_nao_move_de_novo(gravador, bancos, diario, tmp_path):
+    """22/12/2026: o veredito do Chrome que arquiva não é a leitura que libera o bronze; e o livro que esta mesma passagem
+    já moveu (a importação dos vereditos roda antes do Comandante) não é movido de novo pela solução da fila."""
+    evs = _livro("ARQ", "analise externa", PRAZO, fase_cert="verificacao externa")
+    evs.append(ev("veredito.gravado", livro_id="ARQ", origem="chrome", decisao="arquivar", motivo="não é edital", como_encontrou="busca", em=AGORA))
+    antigo = "solução da fila (R65): estrela de bronze, informação parcial depois dos meios do sistema — ao Farol"
+    evs += _livro("FAR", "analise externa", PRAZO)
+    evs.append(ev("livro.passagem", livro_id="FAR", de="analise externa", para="farol", em=AGORA, autorizado_por="regencia", motivo=antigo))
+    assert gravador.aplicar(evs).ok
+    b = bancos["biblioteca"]
+    assert {x["id"]: x["solucao"] for x in S.avaliar(b, HOJE)}["ARQ"] == "chrome", "o arquivado pelo Chrome não vai ao Farol"
+    diario.emitir("veredito.gravado", "chrome", {"livro_id": "FAR", "origem": "chrome", "decisao": "arquivar", "motivo": "não é edital",
+                                                 "como_encontrou": "busca", "em": AGORA})
+    diario.emitir("livro.passagem", "chrome", {"livro_id": "FAR", "de": "farol", "para": "arquivo", "em": AGORA, "autorizado_por": "regencia"})
+    res = S.resolver_fila(b, diario, HOJE)
+    assert res["bronze_ao_chrome"] == 0, "o livro que a importação desta passagem arquivou não volta ao Chrome"
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    assert _fases(b)["FAR"] == "arquivo" and _fases(b)["ARQ"] == "analise externa"

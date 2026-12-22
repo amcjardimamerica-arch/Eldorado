@@ -1,0 +1,83 @@
+{
+ "lote": "lote-2026-12-21",
+ "lote_gerado_em": "2026-12-21T08:31:57+00:00",
+ "vereditos": [
+  {
+   "livro_id": "L-8272b25ad3ae0e88",
+   "decisao": "arquivar",
+   "motivo": "Oportunidade real e aberta (UNOPS / Programa Nosso Chão, Nossa História, R$ 1.230.000,00, até 21/02/2027), mas o projeto é de reparação dos danos do desastre da mineração em Maceió-AL e só pode ser executado para a população em situação de rua atingida em Maceió; fora do território de atuação de uma associação de Goiânia. As pistas do sistema estavam erradas: valor R$ 1.500.000,00, financiador MPF, território Goiânia, prazo 31/12/2026 e modalidade prêmio não conferem com o oficial. (prazo oficial: 2027-02-21)",
+   "como_encontrou": "Notícia do próprio programa (nossochaomaceio.org) -> página Editais e Processos de Seleção do programa -> link do edital redireciona para o Grant+ da UNOPS (funding-opportunity/182), lido no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Editais de reparação de dano (acordos do MPF, UNOPS, Grant+) aceitam OSC de todo o Brasil mas o objeto é territorial (comunidade atingida); a elegibilidade nacional não torna o edital disputável para Goiânia. | aprimoramento do motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"página de editais do programa (nossochaomaceio.org/editais-e-processos-de-selecao/) -> grantplus.unops.org/funding-opportunity/<id>\", \"ponto_a_mudar\": \"o portão territorial olhou só 'quem pode se candidatar' (todo o Brasil) e ignorou o território de execução no título/objeto\", \"parametro_novo\": \"veto territorial pelo objeto: título ou objeto com 'atingid[ao]s? pelo desastre' / 'reparação' + município fora de GO (ex.: 'de Maceió') => fora do território; domínio nossochaomaceio.org e grantplus.unops.org com objeto Maceió => R3\"}",
+   "link_original": "https://nossochaomaceio.org/edital-de-r1-2-milhao-busca-selecionar-organizacao-para-projeto-com-populacao-em-situacao-de-rua-em-maceio/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-fbd57aeb5172b19a",
+   "decisao": "encerrada",
+   "motivo": "Chamada oficial da FAPESP (Centros de Ciência para o Desenvolvimento 2025/2026) com prazo final de submissão em 12/03/2026, já vencido em 21/12/2026. Além disso é linha de pesquisa: proposta submetida por Pesquisador Responsável com endosso de instituição sede paulista, com ente público obrigatório (fora do perfil de associação comunitária de Goiânia). O prazo 30/04/2027 da pista do sistema não consta no oficial. (prazo oficial: 2026-03-12)",
+   "como_encontrou": "Link oficial conhecido (fapesp.br) aberto e lido no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Página da FAPESP é atualizada depois do prazo (\"Página atualizada em 17/09/2026\"); a data de atualização não é prazo. Chamadas FAPESP são para pesquisadores de instituições de SP. | aprimoramento do motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R4\", \"busca_que_funcionou\": \"leitura direta do oficial fapesp.br: linha 'Prazo final para apresentação de propostas'\", \"ponto_a_mudar\": \"o motor marcou 'aberta' e inventou prazo 30/04/2027; não leu o campo de prazo do Sumário nem o público (pesquisador)\", \"parametro_novo\": \"regra de domínio fapesp.br: prazo = data após 'Prazo final para apresentação de propostas:'; se < hoje => encerrada; termos de veto de público: 'Pesquisador Responsável', 'Instituição Sede', 'SAGe' => R3 (só pesquisador)\"}",
+   "link_original": "https://fapesp.br/17876/chamada-de-propostas-centros-de-ciencia-para-o-desenvolvimento-ccd-20252026",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-9ea10b2dbacaafae",
+   "decisao": "arquivar",
+   "motivo": "Edital FUNDECI 01/2026 do Banco do Nordeste é real e aberto (11/12/2026 a 26/02/2027, R$ 28.000.000,00, R$ 500 mil a R$ 2 milhões por projeto, não reembolsável a entidades sem fins lucrativos), mas os projetos devem ocorrer nos municípios da área de atuação do BNB (Nordeste e norte de MG/ES); Goiás está fora. Pistas erradas do sistema: valor 'R$28 mil' e território 'em todo o País'. (prazo oficial: 2027-02-26)",
+   "como_encontrou": "Notícia do industrianews.com.br sem texto útil; busca Google 'Banco do Nordeste edital bioeconomia 2026 inscrições 26 de fevereiro' -> página do edital no ConveniosWeb do BNB (oficial), lida no Chrome. PDF do edital no bnb.gov.br não deu texto no visualizador.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "FUNDECI/BNB é sempre restrito à área de atuação do BNB (Nordeste, norte de MG e ES); confirma a pista de verificadores anteriores. | aprimoramento do motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"bnb.gov.br/ConveniosWeb/Convenente.ProgramaConvenio.Detalhes.aspx?ProgramaConvenioId=<id>\", \"ponto_a_mudar\": \"notícia de portal de indústria entrou como link oficial (R8) e o território virou 'todo o País'\", \"parametro_novo\": \"veto territorial: 'área de atuação do Banco do Nordeste' / 'FUNDECI' / financiador BNB => fora de GO; industrianews.com.br na lista de republicadores (divulgação, nunca oficial)\"}",
+   "link_original": "https://www.industrianews.com.br/2026/12/bnb-lanca-edital-de-r28-milhoes-para-fomentar-bioeconomia/",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-a53fe877ce617b62",
+   "decisao": "arquivar",
+   "motivo": "Edital municipal da Secretaria Municipal da Cultura de Fortaleza (SECULTFOR), inscrições de 18/12/2026 a 21/01/2027, R$ 850 mil para 14 projetos do audiovisual da capital cearense; recurso municipal de Fortaleza destinado ao setor de Fortaleza (exige atuação comprovada em Fortaleza). Fora do território de uma associação de Goiânia. Pistas erradas: valor 'R$ 1 mil', esfera 'Federal', financiador 'Fundo Setorial do Audiovisual' (o edital é integralmente municipal). (prazo oficial: 2027-01-21)",
+   "como_encontrou": "Página do CapitaAI traz 'Página oficial do edital' -> Mapa Cultural do Ceará, oportunidade 8642 (SECULTFOR), lida no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "No CapitaAI, a linha 'Página oficial do edital:' no fim do artigo é o oficial; o texto do artigo é gerado e mistura valores (R$ 1 milhão do total vs R$ 1 mil extraído). | aprimoramento do motor: {\"motor\": \"site-capitaai\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"seguir o link após 'Página oficial do edital:' no artigo do CapitaAI (mapacultural.secult.ce.gov.br/oportunidade/<id>)\", \"ponto_a_mudar\": \"o motor aceitou edital municipal de outra capital e a uf 'BR'; a certidão 'Objeto' pegou o texto-propaganda do site ('antes do prazo. Os editais abertos estão na lista pública')\", \"parametro_novo\": \"veto de território: slug ou título com 'fortaleza'/'secultfor' ou oficial em mapacultural.secult.ce.gov.br => uf=CE, fora de GO; frase de veto do extrator de Objeto: 'Os editais abertos estão na lista pública, sem cadastro'; seletor do oficial: texto após 'Página oficial do edital:'\"}",
+   "link_original": "https://capitaai.com.br/captacao/edital-fortaleza-audiovisual-2026-cineclubes-formacao-pesquisa-secultf-1sa2oz",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-edd7ffccc764c92e",
+   "decisao": "arquivar",
+   "motivo": "Seleção pública Finep 'Soluções Tecnológicas para Cooperativas de Reciclagem' é real e aberta (até 25/03/2027, 17h; R$ 50 milhões de subvenção econômica, R$ 1 a 5 milhões por projeto), mas a proponente é obrigatoriamente uma empresa, em parceria com cooperativa de catadores; associação comunitária não pode propor. Pistas erradas do sistema: 'podem se inscrever ONGs, associações', valor 'R$ 50 mil', financiador 'Fundação de Amparo' e território 'Estado de São Paulo'. O link 'oficial' do CapitaAI (finep.gov.br/edital/tecnologias-cooperativas-catadores) não é o endereço usado pela Finep; o oficial lido é a página de lançamento no portal da Finep. (prazo oficial: 2027-03-25)",
+   "como_encontrou": "CapitaAI apontava como oficial uma notícia do globo.com e um endereço finep.gov.br/edital/... não confirmado; busca Google 'Finep chamada pública tecnologias cooperativas de catadores 2026 site:finep.gov.br' -> página oficial da Finep, lida no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Subvenção econômica da Finep = proponente empresa; a cooperativa/associação é só parceira executora. Confirma a pista de verificadores anteriores. | aprimoramento do motor: {\"motor\": \"site-capitaai\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"google: <nome da chamada> site:finep.gov.br -> finep.gov.br/w/<slug-da-notícia-de-lançamento>\", \"ponto_a_mudar\": \"o texto gerado do CapitaAI afirma que ONGs e associações podem se inscrever; o motor aceitou o requisito do agregador como certidão e um link 'oficial' de notícia (umsoplaneta.globo.com)\", \"parametro_novo\": \"veto de público: 'subvenção econômica' ou 'empresas proponentes' / 'empresa proponente' no oficial => só empresa (arquivar); financiador Finep + 'subvenção' => R3; requisitos e oficial vindos do texto do CapitaAI nunca certificam (só o que estiver em finep.gov.br); umsoplaneta.globo.com como divulgação (R8)\"}",
+   "link_original": "https://capitaai.com.br/captacao/edital-tecnologias-cooperativas-catadores-finep-finep-istlyj",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-5577db375ecf426a",
+   "decisao": "arquivar",
+   "motivo": "Edital nº 16/2026/SECEL/MT - Circula MT é real e aberto (inscrições 18/12/2026 a 12/02/2027, R$ 3.000.000,00 no total), mas é só para pessoas jurídicas sediadas em Mato Grosso há pelo menos 3 meses, com circulação por municípios de MT. Fora do território de uma associação de Goiânia. O 'oficial' do CapitaAI era notícia (fatosdematogrosso.com.br). (prazo oficial: 2027-02-12)",
+   "como_encontrou": "CapitaAI apontava como oficial uma notícia do fatosdematogrosso.com.br; busca Google '\"Circula MT\" edital 16/2026 Secel MT inscrições' -> página do edital no secel.mt.gov.br, lida no Chrome.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Editais estaduais de cultura (SECEL-MT e similares) exigem sede no estado; 'Secretaria de Estado de ...' + sigla de UF diferente de GO no título é fora do território. | aprimoramento do motor: {\"motor\": \"site-capitaai\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"google: \\\"<nome do edital>\\\" <número>/<ano> <sigla do órgão> inscrições -> secel.mt.gov.br/w/<slug>\", \"ponto_a_mudar\": \"edital estadual de MT passou como uf 'BR'; certidão 'Território' leu 'Estado de Cultura' (pedaço do nome do órgão); oficial apontado era notícia (R8)\", \"parametro_novo\": \"veto territorial: título/slug com ' MT ' ou '/SECEL/MT' ou domínio *.mt.gov.br => uf=MT, fora de GO; termo de veto de público 'sediadas em <UF≠Goiás>'; fatosdematogrosso.com.br em republicadores (divulgação)\"}",
+   "link_original": "https://capitaai.com.br/captacao/edital-circula-162026-secretaria-estado-cultura-esporte-lazer-jhj502",
+   "edicoes_anteriores": []
+  },
+  {
+   "livro_id": "L-c4724449839d8c9e",
+   "decisao": "arquivar",
+   "motivo": "Programa Apoiar Mais da Santa Casa da Misericórdia de Lisboa é real e aberto (candidaturas até 4 de janeiro de 2027, Call 2026/2027), mas só aceita entidades da Economia Social portuguesa, legalmente constituídas/registadas em Portugal há pelo menos 2 anos e com sede em território nacional (Portugal). Outro país, sem aceitar Brasil. Pistas erradas: órgão 'WEBJET LINHAS AEREAS' e território 'estado de insolvência'. (prazo oficial: 2027-01-04)",
+   "como_encontrou": "Link oficial conhecido (scml.pt) aberto no Chrome; texto não saiu por get_page_text, lido por captura de tela no FAQ 'Quem pode candidatar-se' > 'Que candidatos são elegíveis?'.",
+   "itens": [],
+   "dispensas": [],
+   "aprendizado": "Domínios .pt de financiadores portugueses (SCML, Gulbenkian PT, BPI) exigem sede em Portugal; a língua portuguesa engana o filtro de território. | aprimoramento do motor: {\"motor\": \"espiao\", \"perdeu_ou_ruido\": \"R3\", \"busca_que_funcionou\": \"leitura do FAQ do próprio programa (aba 'Quem pode candidatar-se')\", \"ponto_a_mudar\": \"o piloto aceitou página portuguesa como oportunidade no Brasil; o extrator de órgão pegou nome de empresa sem relação (WEBJET) e o de território pegou 'estado de insolvência'\", \"parametro_novo\": \"veto de domínio: TLD .pt (scml.pt e demais) => fora do Brasil salvo texto 'Brasil'/'brasileir'; termos de veto 'registada em Portugal', 'território nacional' em domínio .pt, 'Economia Social (artigo 4.º da Lei n.º 30/2013' ; extrator de Território não aceita 'estado de insolvência'\"}",
+   "link_original": "https://scml.pt/empreendedorismo-social/apoiar-mais/",
+   "edicoes_anteriores": []
+  }
+ ]
+}
