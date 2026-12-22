@@ -104,3 +104,5 @@ def test_a_sombra_so_anota_candidatas():
     from datetime import date
     assert re.search(r"INICIO, FIM = date\(2026, 12, 22\), date\(2027, 1, 5\)", fonte) and (date(2027, 1, 5) - date(2026, 12, 22)).days == 14
     assert "a troca nunca acontece sozinha" in fonte
+    # 22/12/2026: a amostra do dia para conferir é sorteada sem olhar a nota, e a conferência na nuvem não conta para a troca
+    assert "hashlib.sha256((c + hoje.isoformat())" in fonte and "não conta para o critério da troca" in fonte

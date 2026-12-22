@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import hashlib
 import html
 import importlib.util
 import io
@@ -243,6 +244,14 @@ def rotulos() -> dict[str, bool]:
     return rot
 
 
+def rotulos_nuvem() -> dict[str, bool]:
+    """A conferência na nuvem (páginas públicas, sem o Chrome): fica à parte; a R66 mede a troca pela do Chrome."""
+    arq = PASTA / "rotulos_nuvem.json"
+    if not arq.exists():
+        return {}
+    return {e["cnpj_basico"]: bool(e["rotulo"]) for d in json.loads(arq.read_text(encoding="utf-8")).get("dias", []) for e in d.get("empresas", [])}
+
+
 def precisao(ordem: list[str], rot: dict[str, bool], k: int) -> float | None:
     r = [c for c in ordem if c in rot][:k]
     return round(sum(rot[c] for c in r) / len(r), 3) if r else None
@@ -267,6 +276,7 @@ def main() -> int:
     universo = [x for x in linhas if (x.get("natureza") or "2").startswith("2")]
     pos = {x["cnpj_basico"]: i for i, x in enumerate(universo)}
     rot = rotulos()
+    rot_nuvem = rotulos_nuvem()
     ent = {}
     if ENTIDADES.exists():
         for par in json.loads(ENTIDADES.read_text(encoding="utf-8")):
@@ -315,6 +325,8 @@ def main() -> int:
                         inicio=x["inicio"], deducoes=ded, sinais=sinais)
         n = P.nota(emp, cortes, 2023, prm)            # o «recente»: o último ano publicado no Anexo I (2022) mais um
         notas[x["cnpj_basico"]], classes[x["cnpj_basico"]] = n, P.classe(n, prm)
+        if x["natureza"] in prm["universo"]["naturezas_estatais"]:     # estatal: os motores e o Espião já buscam os editais dela (proposta, 4.5)
+            classes[x["cnpj_basico"]] = "fora"
         if classes[x["cnpj_basico"]] in ("patrocinador_ativo", "esg_a_construir"):
             candidatas.append({"cnpj_basico": x["cnpj_basico"], "razao": x["razao"], "capital": emp.capital, "classe": classes[x["cnpj_basico"]],
                                "nota": n, "provas": v.get("provas", {}), "em": v.get("em")})
@@ -335,6 +347,12 @@ def main() -> int:
     for c in voadas:
         d = 1 + sum(float(universo[pos[c]]["capital_social"] or 0) >= q for q in cortes)
         decis[d] = decis.get(d, 0) + 1
+    todos = {**rot_nuvem, **rot}
+    cand_n = [c["cnpj_basico"] for c in candidatas if c["cnpj_basico"] in rot_nuvem and c["cnpj_basico"] not in rot]
+    nuvem = {"rotuladas": len(rot_nuvem), "positivas": sum(rot_nuvem.values()),
+             "candidatas_rotuladas": len(cand_n), "precisao_das_candidatas": round(sum(rot_nuvem[c] for c in cand_n) / len(cand_n), 3) if cand_n else None,
+             "faixas_com_chrome_e_nuvem": {f"@{k}": {"nota": precisao(por_nota, todos, k), "capital": precisao(por_capital, todos, k)} for k in (25, 50, 100)},
+             "aviso": "não conta para o critério da troca (a R66 mede pela conferência do Chrome)"}
     rodada = {
         "dia": hoje.isoformat(), "voadas_na_rodada": feitos, "voadas_no_total": len(voadas), "universo": len(universo),
         "cobertura": round(len(voadas) / len(universo), 3), "voadas_por_decil_de_capital": dict(sorted(decis.items())),
@@ -344,6 +362,7 @@ def main() -> int:
         "precisao_nas_faixas": faixas, "rotuladas_voadas": sum(1 for c in voadas if c in rot),
         "precisao_das_candidatas": prec_cand, "candidatas_rotuladas": len(cand_rot), "a_frente_@50": a_frente, "dias_seguidos_a_frente": seguidos,
         "sancionadas_no_universo": sum(1 for x in universo if x["cnpj_basico"] in sanc),
+        "conferencia_na_nuvem": nuvem,
     }
     medidas["rodadas"] = [r for r in medidas["rodadas"] if r["dia"] != hoje.isoformat()] + [rodada]
     medidas["criterios_da_troca"] = {
@@ -354,12 +373,15 @@ def main() -> int:
                           and seguidos >= prm["troca_fase_2"]["dias_a_frente_da_ordem_por_capital"]),
         "regra": "a troca (Fase 2) só depois do fim da sombra, com os dois critérios cumpridos, e com aviso à titular (R66)"}
     medidas["registro"] = LOG[-60:]
-    amostra = [c for c in sorted(candidatas, key=lambda c: -c["nota"]["total"]) if c["cnpj_basico"] not in rot][:20]
+    # a amostra do dia é sorteada SEM olhar a nota (o sha256 do CNPJ com o dia), entre as voadas ainda sem conferência
+    sem_rotulo = [c for c in voadas if c not in rot and c not in rot_nuvem and classes.get(c) != "fora"]
+    sorteio = sorted(sem_rotulo, key=lambda c: hashlib.sha256((c + hoje.isoformat()).encode()).hexdigest())[:20]
     (PASTA / "amostra_chrome.json").write_text(json.dumps({
         "o_que_e": "A amostra do dia para o Claude no Chrome conferir (R66, sombra): para cada empresa, se tem atuação social, ESG, instituto ou "
                    "canal de projeto. O resultado entra como pesquisa de empresas (verificacao/empresas/pesquisa-empresas-*.json) e vira rótulo.",
-        "dia": hoje.isoformat(), "empresas": [{"cnpj_basico": c["cnpj_basico"], "razao": c["razao"], "classe": c["classe"], "nota": c["nota"]["total"],
-                                               "site": c["provas"].get("site"), "conferir": sorted(k for k in c["provas"] if k != "site")} for c in amostra]},
+        "dia": hoje.isoformat(), "sorteio": "os 20 primeiros das voadas sem conferência, pela ordem do sha256(cnpj+dia), sem olhar a nota",
+        "empresas": [{"cnpj_basico": c, "razao": universo[pos[c]]["razao"], "fantasia": universo[pos[c]]["fantasia"],
+                      "municipio_rfb": universo[pos[c]]["municipio"], "cnae": universo[pos[c]]["cnae"]} for c in sorteio]},
         ensure_ascii=False, indent=1), encoding="utf-8")
     with open(PASTA / "candidatas.jsonl", "w", encoding="utf-8") as f:
         for c in sorted(candidatas, key=lambda c: -c["nota"]["total"]):
