@@ -39,6 +39,7 @@ completo() { local f="$1"
   local b="${f%.jsonl}"; b="${b%-[0-9]*}"; local partes=("$b.jsonl" "$b"-[0-9]*.jsonl)
   ! cat "${partes[@]}" 2>/dev/null | grep -q '"execucao.iniciada"' || cat "${partes[@]}" 2>/dev/null | grep -q '"execucao.concluida"'; }
 LISTA=$(mktemp)
+ANDAMENTO=$(mktemp)
 for pasta in eventos operacao verificacao dados/ia backups painel_vivo dados/ponte/pedidos relatorios/espiao correcoes; do   # 25/11 (N-02): a tradução das certidões   # 14/11: os pedidos ao computador local chegam ao repositório   # backups: a cópia dos livros; operacao: a telemetria (30 dias); painel_vivo: a Sala medida pela produção (R53)
   [ -d "$RAIZ/$pasta" ] || continue
   if [ -f "$RAIZ/.inicio_ciclo" ]; then
@@ -47,9 +48,31 @@ for pasta in eventos operacao verificacao dados/ia backups painel_vivo dados/pon
     find "$pasta" -type f
   fi
 done | while read -r f; do
-  if { [ "${f#eventos/}" != "$f" ] || [ "${f#operacao/}" != "$f" ]; } && [ "${f%.gz}" = "$f" ] && ! completo "$f"; then echo "em andamento (não gravado): $f" >&2; continue; fi
+  if { [ "${f#eventos/}" != "$f" ] || [ "${f#operacao/}" != "$f" ]; } && [ "${f%.gz}" = "$f" ] && ! completo "$f"; then echo "em andamento (não gravado): $f" >&2; echo "$f" >> "$ANDAMENTO"; continue; fi
   echo "$f"
 done > "$LISTA"
+# 22/12/2026 (R09, a passagem cortada): o veredito que uma passagem AINDA EM ANDAMENTO importou (movido para importados/
+# depois do começo dela) não entra em importados/ nem sai da caixa no repositório antes de a passagem terminar. Cortada pela
+# implantação, os eventos dela não são gravados; sem isto, o veredito ia para importados/ no repositório e nunca mais era
+# lido (os 5 livros do Farol de 22/12: o veredito.gravado e a passagem ao arquivo se perderam). O começo da passagem é o
+# instante no nome do arquivo de eventos (o id da execução: nanossegundos desde 1970).
+desde_andamento=""
+while read -r f; do
+  [ "${f#eventos/}" != "$f" ] || continue
+  n=$(basename "$f"); n="${n%%-*}"; n="${n%.jsonl}"
+  case "$n" in [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]*) s=$((10#${n:0:${#n}-9})) ;; *) continue ;; esac
+  { [ -z "$desde_andamento" ] || [ "$s" -lt "$desde_andamento" ]; } && desde_andamento=$s
+done < "$ANDAMENTO"
+rm -f "$ANDAMENTO"
+adiado() { [ -n "$desde_andamento" ] && [ -e "$1" ] && [ "$(stat -c %Y "$1")" -ge "$desde_andamento" ]; }
+if [ -n "$desde_andamento" ]; then
+  while read -r f; do
+    case "$f" in verificacao/vereditos/importados/*|verificacao/expurgo/vereditos/importados/*)
+      if adiado "$f"; then echo "veredito da passagem em andamento (não gravado): $f" >&2; continue; fi ;;
+    esac
+    echo "$f"
+  done < "$LISTA" > "$LISTA.r09" && mv "$LISTA.r09" "$LISTA"
+fi
 if [ "$banco" = "true" ]; then
   for f in dados/biblioteca.db dados/cerebro.db; do [ -f "$f" ] && echo "$f" >> "$LISTA"; done
 fi
@@ -116,8 +139,11 @@ for i in 1 2 3 4; do
   # 11/12/2026: o mesmo para os vereditos do expurgo (a leitura sem livro, R36): o importado sai da pasta de entrada
   # 12/12/2026: «já importado» é o MESMO conteúdo em importados/ (o nome igual ou o nome com a assinatura); o arquivo novo
   # com o nome de um já importado saía sem ser lido (150 vereditos de 10/12 perdidos)
-  importado() { local imp="$RAIZ/${1%/*}/importados" b; b=$(git rev-parse ":$1" 2>/dev/null) || return 1
-    { [ -e "$imp/$(basename "$1")" ] && [ "$(git hash-object "$imp/$(basename "$1")")" = "$b" ]; } || [ -e "$imp/$(basename "$1" .json)--${b:0:8}.json" ]; }
+  # 22/12/2026 (R09): a cópia que a passagem em andamento acabou de importar ainda não conta (fica na caixa até ela terminar)
+  importado() { local imp="$RAIZ/${1%/*}/importados" b c; b=$(git rev-parse ":$1" 2>/dev/null) || return 1
+    c="$imp/$(basename "$1")"
+    { [ -e "$c" ] && [ "$(git hash-object "$c")" = "$b" ]; } || { c="$imp/$(basename "$1" .json)--${b:0:8}.json"; [ -e "$c" ]; } || return 1
+    ! adiado "$c"; }
   git ls-files "verificacao/expurgo/vereditos/*.json" 2>/dev/null | grep -v "/importados/" | while read -r f; do
     [ -e "$RAIZ/$f" ] || ! importado "$f" || git update-index --force-remove "$f"; done
   git ls-files "verificacao/vereditos/*.json" 2>/dev/null | grep -v "/importados/" | while read -r f; do
