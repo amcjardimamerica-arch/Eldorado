@@ -1,0 +1,362 @@
+"""Fase 1 do novo Interceptador (R66): a SOMBRA de 2 semanas (titular, 22/12/2026: «Montar o teste»).
+
+O novo piloto voa pelas empresas do universo (sede em Goiás, lucro real), ao lado do Interceptador atual, e SÓ ANOTA as
+candidatas: não grava na Biblioteca nem no Cérebro, não cria oportunidade e não troca nada no ciclo. Lê a Biblioteca só
+para consulta (os incentivos já registrados) e grava apenas em estudos/interceptador_esg_sombra/.
+
+Cada rodada (o fluxo sombra-interceptador-esg, uma vez por dia):
+  1. a primeira rodada voa antes pelas empresas que o Claude no Chrome já pesquisou (o conjunto de calibração), depois
+     segue o universo na ordem do capital social, do maior para o menor;
+  2. o voo de cada empresa (até 12 páginas, só leitura): o site oficial (pelo domínio do e-mail do cadastro, ou pelo nome),
+     o mapa do site e as páginas de ESG, sustentabilidade, instituto, projetos e patrocínio; os incentivos registrados
+     (Anexo I e Biblioteca); as sanções (CEIS e CNEP); cada sinal guarda só o trecho literal curto e o endereço (R35);
+  3. a nota e a classe (estudos/interceptador_esg_prospeccao.py); as candidatas vão a candidatas.jsonl;
+  4. as medidas: a precisão da nota e do capital nas 25, 50 e 100 primeiras entre as empresas conferidas no Chrome, a
+     precisão das candidatas, os dias seguidos com a nota à frente, a cobertura e uma amostra para o Chrome conferir.
+Os critérios da troca (Fase 2) são medidos e relatados; a troca nunca acontece sozinha.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import html
+import importlib.util
+import io
+import json
+import re
+import sqlite3
+import sys
+import time
+import unicodedata
+import urllib.parse
+import urllib.request
+import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location("prospeccao_esg_sombra", AQUI / "interceptador_esg_prospeccao.py")
+P = sys.modules.setdefault("prospeccao_esg_sombra", importlib.util.module_from_spec(_spec))
+_spec.loader.exec_module(P)
+
+PASTA = AQUI / "interceptador_esg_sombra"
+UNIVERSO = AQUI / "interceptador_esg_resultado" / "universo_go_lucro_real.csv.gz"
+ENTIDADES = AQUI / "interceptador_esg_resultado" / "entidades_ligadas.json"
+BIBLIOTECA = Path("dados/biblioteca.db")
+INICIO, FIM = date(2026, 12, 22), date(2027, 1, 5)          # as 2 semanas da sombra
+UA = {"User-Agent": "Mozilla/5.0 (compatible; Eldorado-pesquisa-social/1.0)", "Accept-Language": "pt-BR,pt;q=0.9"}
+GENERICOS = re.compile(r"(?i)gmail|hotmail|yahoo|outlook|live\.|uol\.|bol\.|terra\.|icloud|globo\.|\big\.|msn\.|contab|escritorio|assessoria|consult")
+ESG = re.compile(r"(?i)esg|sustentab|responsabilidade[-_ ]?social|social|instituto|fundac|comunidade|projeto|relatorio|relato-integrado|gri|patrocin|"
+                 r"investimento[-_ ]social|edital|incentivad")
+SINAIS = {
+    "pagina_esg": re.compile(r"(?i)\besg\b|sustentabilidade|responsabilidade social|ambiental,? social e governan"),
+    "relatorio_sustentabilidade": re.compile(r"(?i)relat[óo]rio (de |anual de )?sustentabilidade|relato integrado|\bGRI\b|relat[óo]rio esg"),
+    "instituto": re.compile(r"(?i)\b(instituto|funda[çc][ãa]o) [A-Z][\wÀ-ú]+"),
+    "programa_proprio": re.compile(r"(?i)(edital|chamamento|inscri[çc][õo]es abertas|sele[çc][ãa]o de projetos)[^.]{0,120}(projeto|social|cultural|esport)"),
+    "patrocinio_declarado": re.compile(r"(?i)patroc[ií]n\w+[^.]{0,120}(projeto|cultura|esporte|social|lei de incentivo|rouanet)"),
+    "pacto_global": re.compile(r"(?i)pacto global|un global compact"),
+    "pro_etica": re.compile(r"(?i)pr[óo]-?[ée]tica"),
+}
+GOIAS = re.compile(r"(?i)goi[áa]s|goi[âa]nia|an[áa]polis|aparecida de goi|rio verde|catal[ãa]o|itumbiara|jata[ií]")
+TEMAS = {"crianca": r"crian[çc]a", "adolescente": r"adolescen", "idoso": r"idos[oa]", "esporte": r"esport", "cultura": r"cultur",
+         "educacao": r"educa[çc]", "assistencia social": r"assist[êe]ncia social|vulnerab"}
+LOG: list[str] = []
+
+
+def log(m: str) -> None:
+    LOG.append(f"{datetime.now(timezone.utc):%H:%M:%S} {m}")
+    print(LOG[-1], flush=True)
+
+
+def _norm(t: str) -> str:
+    return unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().lower()
+
+
+def buscar(url: str, limite: int = 1_500_000, tempo: int = 20) -> tuple[str, str] | None:
+    """(endereço final, texto) ou None. Só leitura; nada é guardado além do trecho (R35)."""
+    if not url.startswith(("http://", "https://")):
+        return None
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=tempo) as r:
+            tipo = r.headers.get("Content-Type", "")
+            if "html" not in tipo and "xml" not in tipo and "text" not in tipo:
+                return None
+            return r.geturl(), r.read(limite).decode(r.headers.get_content_charset() or "utf-8", errors="replace")
+    except Exception:   # noqa: BLE001 — o site que não responde é só um sinal a menos
+        return None
+
+
+def texto_de(h: str) -> str:
+    h = re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", h)
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"(?s)<[^>]+>", " ", h))).strip()
+
+
+def links_de(base: str, h: str) -> list[tuple[str, str]]:
+    host = urllib.parse.urlsplit(base).netloc.lower().removeprefix("www.")
+    saida = []
+    for href, rot in re.findall(r'(?is)<a[^>]+href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', h):
+        u = urllib.parse.urljoin(base, href.strip())
+        if urllib.parse.urlsplit(u).netloc.lower().removeprefix("www.").endswith(host):
+            saida.append((u, texto_de(rot)[:120]))
+    return saida
+
+
+def trecho(texto: str, m: re.Match) -> str:
+    return texto[max(0, m.start() - 80): m.end() + 120].strip()[:250]
+
+
+def achar_site(e: dict) -> tuple[str, str] | None:
+    """O site oficial: o domínio do e-mail do cadastro, se não for genérico e trouxer o nome; senão, o nome .com.br."""
+    tokens = [t.lower() for t in P._tokens(e["fantasia"]) or P._tokens(e["razao"])]
+    dom = (e.get("dominio_email") or "").lower()
+    candidatos = []
+    if dom and not GENERICOS.search(dom) and any(t[:6] in dom.replace("-", "") for t in tokens if len(t) >= 4):
+        candidatos += [f"https://{dom}", f"https://www.{dom}"]
+    for t in tokens[:2]:
+        if len(t) >= 5:
+            candidatos += [f"https://www.{t}.com.br", f"https://{t}.com.br"]
+    for u in candidatos:
+        r = buscar(u)
+        if r and any(t in _norm(texto_de(r[1]))[:200000] for t in tokens[:2] if len(t) >= 4):
+            return r
+    return None
+
+
+def voo(e: dict, sancionados: set[str], entidades: dict[str, str], incentivos: dict[str, dict]) -> dict:
+    """O voo de uma empresa: os sinais com o trecho e o endereço; nenhuma escrita fora da sombra."""
+    t0 = time.time()
+    sinais: dict = {}
+    provas: dict = {}
+    if e["cnpj_basico"] in sancionados:
+        sinais["riscos"] = ["ceis"]
+        provas["riscos"] = {"fonte": "CEIS/CNEP (Portal da Transparência)"}
+    if e["cnpj_basico"] in entidades:
+        sinais["instituto"] = True
+        provas["instituto"] = {"fonte": f"entidade ligada pelo nome raro (CNPJ raiz {entidades[e['cnpj_basico']]}), a conferir no Chrome"}
+    site = achar_site(e)
+    paginas = 0
+    temas: set[str] = set()
+    if site:
+        base, h = site
+        provas["site"] = base
+        fila = [(u, r) for u, r in links_de(base, h) if ESG.search(u) or ESG.search(r)]
+        mapa = buscar(urllib.parse.urljoin(base, "/sitemap.xml"))
+        if mapa:
+            fila += [(u, "") for u in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", mapa[1]) if ESG.search(u)][:40]
+        vistos = {base}
+        textos = [(base, texto_de(h))]
+        for u, rot in fila:
+            if u in vistos or paginas >= 11:
+                continue
+            vistos.add(u)
+            if u.lower().endswith(".pdf"):
+                if re.search(r"(?i)sustentab|relat|gri|esg", u + rot) and "relatorio_sustentabilidade" not in provas:
+                    sinais["relatorio_sustentabilidade"] = True
+                    provas["relatorio_sustentabilidade"] = {"url": u, "trecho": rot or Path(urllib.parse.urlsplit(u).path).name}
+                continue
+            r = buscar(u)
+            paginas += 1
+            if r:
+                textos.append((r[0], texto_de(r[1])))
+        for url, tx in textos:
+            for k, rx in SINAIS.items():
+                if k not in provas and (m := rx.search(tx)):
+                    sinais[k] = True
+                    provas[k] = {"url": url, "trecho": trecho(tx, m)}
+            if "patrocinio_declarado" in provas and "projeto_go_declarado" not in provas and (m := GOIAS.search(tx)) and re.search(r"(?i)projeto|social", tx):
+                sinais["projeto_go_declarado"] = True
+                provas["projeto_go_declarado"] = {"url": url, "trecho": trecho(tx, m)}
+            n = _norm(tx)
+            temas |= {k for k, rx in TEMAS.items() if re.search(rx, n)}
+    if temas:
+        sinais["temas"] = sorted(temas)
+    inc = incentivos.get(e["cnpj_basico"], {})
+    return {"sinais": sinais, "provas": provas, "incentivos": inc, "paginas": paginas + bool(site), "segundos": round(time.time() - t0, 1)}
+
+
+def sancionados() -> set[str]:
+    """As raízes de CNPJ no CEIS e no CNEP (Portal da Transparência, arquivo do dia; tenta os últimos 5 dias)."""
+    saida: set[str] = set()
+    for cadastro in ("ceis", "cnep"):
+        for d in range(0, 6):
+            dia = (date.today() - timedelta(days=d)).strftime("%Y%m%d")
+            try:
+                req = urllib.request.Request(f"https://portaldatransparencia.gov.br/download-de-dados/{cadastro}/{dia}", headers=UA)
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    dados = r.read()
+                with zipfile.ZipFile(io.BytesIO(dados)) as z:
+                    for nome in z.namelist():
+                        for linha in io.TextIOWrapper(z.open(nome), "latin-1", errors="replace"):
+                            for c in re.findall(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b", linha):
+                                saida.add(re.sub(r"\D", "", c)[:8])
+                log(f"  {cadastro} de {dia}: lido")
+                break
+            except Exception as ex:   # noqa: BLE001
+                if d == 5:
+                    log(f"  {cadastro}: não lido ({ex})")
+    return saida
+
+
+def incentivos_da_biblioteca() -> dict[str, dict]:
+    """Os incentivos já registrados na Biblioteca (só leitura)."""
+    if not BIBLIOTECA.exists():
+        return {}
+    con = sqlite3.connect(f"file:{BIBLIOTECA}?mode=ro", uri=True)
+    saida: dict[str, dict] = {}
+    try:
+        for cnpj, lei, ano, valor in con.execute("SELECT cnpj, lei, ano, valor FROM incentivo"):
+            saida.setdefault(str(cnpj)[:8], {}).setdefault(lei, {})[int(ano or 0)] = float(valor or 0)
+    finally:
+        con.close()
+    return saida
+
+
+def rotulos() -> dict[str, bool]:
+    """As empresas já pesquisadas no Claude no Chrome (verificacao/empresas): atuação social ou canal de projeto."""
+    neg = re.compile(r"(?i)^\s*(n[ãa]o\b|nenhum|sem\b|n/?d\b|—|-\s*$)")
+    campos = ("pagina_esg", "instituto_ou_fundacao", "programas_proprios", "patrocinio_direto", "relatorio_sustentabilidade",
+              "canal_para_projeto", "politica_investimento_social")
+    rot: dict[str, bool] = {}
+    for arq in sorted(Path("verificacao/empresas").glob("pesquisa-empresas-*.json")):
+        if arq.name.endswith("-relatorio.json"):
+            continue
+        for emp in json.loads(arq.read_text(encoding="utf-8")).get("empresas", []):
+            pos = any((v := (emp.get("campos") or {}).get(k)) and not neg.search(str(v)) for k in campos)
+            for c in emp.get("cnpjs") or []:
+                d = re.sub(r"\D", "", c)
+                if len(d) == 14:
+                    rot[d[:8]] = rot.get(d[:8], False) or pos
+    return rot
+
+
+def precisao(ordem: list[str], rot: dict[str, bool], k: int) -> float | None:
+    r = [c for c in ordem if c in rot][:k]
+    return round(sum(rot[c] for c in r) / len(r), 3) if r else None
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--empresas", type=int, default=400)
+    ap.add_argument("--minutos", type=int, default=95)
+    ap.add_argument("--simultaneos", type=int, default=10)
+    a = ap.parse_args()
+    PASTA.mkdir(parents=True, exist_ok=True)
+    hoje = date.today()
+    estado_arq, medidas_arq = PASTA / "estado.json", PASTA / "medidas.json"
+    estado = json.loads(estado_arq.read_text(encoding="utf-8")) if estado_arq.exists() else {"voadas": {}}
+    medidas = json.loads(medidas_arq.read_text(encoding="utf-8")) if medidas_arq.exists() else {"rodadas": []}
+    if hoje > FIM:
+        log(f"a sombra terminou em {FIM:%d/%m/%Y}: nada a voar; a decisão da troca está nas medidas")
+        return 0
+    prm = P.parametros()
+    linhas = list(csv.DictReader(gzip.open(UNIVERSO, "rt", encoding="utf-8"), delimiter=";"))
+    universo = [x for x in linhas if (x.get("natureza") or "2").startswith("2")]
+    pos = {x["cnpj_basico"]: i for i, x in enumerate(universo)}
+    rot = rotulos()
+    ent = {}
+    if ENTIDADES.exists():
+        for par in json.loads(ENTIDADES.read_text(encoding="utf-8")):
+            ent.setdefault(par["mantenedora"], par["entidade"])
+    inc = incentivos_da_biblioteca()
+    sanc = sancionados()
+    n_rot = sum(1 for x in universo if x["cnpj_basico"] in rot)
+    log(f"universo {len(universo)}, rotuladas {n_rot}, já voadas {len(estado['voadas'])}, sancionadas {len(sanc)}")
+    calib = [x for x in universo if x["cnpj_basico"] in rot and x["cnpj_basico"] not in estado["voadas"]]
+    resto = [x for x in universo if x["cnpj_basico"] not in rot and x["cnpj_basico"] not in estado["voadas"]]
+    lote = (calib + resto)[: max(a.empresas, len(calib))]
+    limite = time.time() + a.minutos * 60
+    feitos = 0
+    with ThreadPoolExecutor(a.simultaneos) as ex:
+        futuros = {ex.submit(voo, x, sanc, ent, inc): x for x in lote}
+        for f in as_completed(futuros):
+            x = futuros[f]
+            try:
+                r = f.result()
+            except Exception as er:   # noqa: BLE001
+                r = {"sinais": {}, "provas": {"erro": str(er)[:200]}, "incentivos": {}, "paginas": 0, "segundos": 0}
+            estado["voadas"][x["cnpj_basico"]] = {"em": hoje.isoformat(), **r}
+            feitos += 1
+            if time.time() > limite:
+                log("tempo da rodada esgotado: o resto fica para a próxima")
+                for g in futuros:
+                    g.cancel()
+                break
+    log(f"voadas nesta rodada: {feitos}")
+
+    # a nota de todas as voadas, com os sinais do voo
+    caps = [float(x["capital_social"] or 0) for x in universo]
+    cortes = P.cortes_de_decil(caps)
+    notas, classes, candidatas = {}, {}, []
+    for x in universo:
+        v = estado["voadas"].get(x["cnpj_basico"])
+        if not v:
+            continue
+        ded = {k: {int(a_): float(b) for a_, b in anos.items()} for k, anos in json.loads(x["deducoes_sociais"] or "{}").items()}
+        for lei, anos in (v.get("incentivos") or {}).items():
+            if lei == "Rouanet":
+                ded.setdefault("salic_rouanet", {}).update({int(a_): float(b) for a_, b in anos.items()})
+        sinais = dict(v.get("sinais") or {})
+        emp = P.Empresa(cnpj_basico=x["cnpj_basico"], razao=x["razao"], fantasia=x["fantasia"], uf="GO", natureza=x["natureza"],
+                        capital=float(x["capital_social"] or 0), cnae=x["cnae"], estabelecimentos_go=int(x["estabelecimentos_go"] or 1),
+                        inicio=x["inicio"], deducoes=ded, sinais=sinais)
+        n = P.nota(emp, cortes, 2023, prm)            # o «recente»: o último ano publicado no Anexo I (2022) mais um
+        notas[x["cnpj_basico"]], classes[x["cnpj_basico"]] = n, P.classe(n, prm)
+        if classes[x["cnpj_basico"]] in ("patrocinador_ativo", "esg_a_construir"):
+            candidatas.append({"cnpj_basico": x["cnpj_basico"], "razao": x["razao"], "capital": emp.capital, "classe": classes[x["cnpj_basico"]],
+                               "nota": n, "provas": v.get("provas", {}), "em": v.get("em")})
+    voadas = [c for c in notas]
+    por_nota = sorted(voadas, key=lambda c: -(notas[c]["total"] if notas[c] else -1))
+    por_capital = sorted(voadas, key=lambda c: pos[c])
+    faixas = {f"@{k}": {"nota": precisao(por_nota, rot, k), "capital": precisao(por_capital, rot, k)} for k in (25, 50, 100)}
+    cand_rot = [c["cnpj_basico"] for c in candidatas if c["cnpj_basico"] in rot]
+    prec_cand = round(sum(rot[c] for c in cand_rot) / len(cand_rot), 3) if cand_rot else None
+    a_frente = bool(faixas["@50"]["nota"] is not None and faixas["@50"]["capital"] is not None and faixas["@50"]["nota"] > faixas["@50"]["capital"])
+    seguidos = 0
+    for r in [*medidas["rodadas"], {"a_frente_@50": a_frente}][::-1]:
+        if not r.get("a_frente_@50"):
+            break
+        seguidos += 1
+    campos = [len([k for k in (estado["voadas"][c].get("sinais") or {}) if k != "temas"]) for c in voadas]
+    decis = {}
+    for c in voadas:
+        d = 1 + sum(float(universo[pos[c]]["capital_social"] or 0) >= q for q in cortes)
+        decis[d] = decis.get(d, 0) + 1
+    rodada = {
+        "dia": hoje.isoformat(), "voadas_na_rodada": feitos, "voadas_no_total": len(voadas), "universo": len(universo),
+        "cobertura": round(len(voadas) / len(universo), 3), "voadas_por_decil_de_capital": dict(sorted(decis.items())),
+        "com_site": sum(1 for c in voadas if (estado["voadas"][c].get("provas") or {}).get("site")),
+        "sinais_por_voo": round(sum(campos) / len(campos), 2) if campos else 0,
+        "classes": {k: sum(1 for v in classes.values() if v == k) for k in ("patrocinador_ativo", "esg_a_construir", "cadastro", "fora")},
+        "precisao_nas_faixas": faixas, "rotuladas_voadas": sum(1 for c in voadas if c in rot),
+        "precisao_das_candidatas": prec_cand, "candidatas_rotuladas": len(cand_rot), "a_frente_@50": a_frente, "dias_seguidos_a_frente": seguidos,
+        "sancionadas_no_universo": sum(1 for x in universo if x["cnpj_basico"] in sanc),
+    }
+    medidas["rodadas"] = [r for r in medidas["rodadas"] if r["dia"] != hoje.isoformat()] + [rodada]
+    medidas["criterios_da_troca"] = {
+        "precisao_das_candidatas_min": prm["troca_fase_2"]["precisao_min"], "precisao_das_candidatas": prec_cand,
+        "dias_seguidos_a_frente_min": prm["troca_fase_2"]["dias_a_frente_da_ordem_por_capital"], "dias_seguidos_a_frente": seguidos,
+        "fim_da_sombra": FIM.isoformat(),
+        "cumpridos": bool(prec_cand is not None and prec_cand >= prm["troca_fase_2"]["precisao_min"]
+                          and seguidos >= prm["troca_fase_2"]["dias_a_frente_da_ordem_por_capital"]),
+        "regra": "a troca (Fase 2) só depois do fim da sombra, com os dois critérios cumpridos, e com aviso à titular (R66)"}
+    medidas["registro"] = LOG[-60:]
+    amostra = [c for c in sorted(candidatas, key=lambda c: -c["nota"]["total"]) if c["cnpj_basico"] not in rot][:20]
+    (PASTA / "amostra_chrome.json").write_text(json.dumps({
+        "o_que_e": "A amostra do dia para o Claude no Chrome conferir (R66, sombra): para cada empresa, se tem atuação social, ESG, instituto ou "
+                   "canal de projeto. O resultado entra como pesquisa de empresas (verificacao/empresas/pesquisa-empresas-*.json) e vira rótulo.",
+        "dia": hoje.isoformat(), "empresas": [{"cnpj_basico": c["cnpj_basico"], "razao": c["razao"], "classe": c["classe"], "nota": c["nota"]["total"],
+                                               "site": c["provas"].get("site"), "conferir": sorted(k for k in c["provas"] if k != "site")} for c in amostra]},
+        ensure_ascii=False, indent=1), encoding="utf-8")
+    with open(PASTA / "candidatas.jsonl", "w", encoding="utf-8") as f:
+        for c in sorted(candidatas, key=lambda c: -c["nota"]["total"]):
+            f.write(json.dumps(c, ensure_ascii=False) + "\n")
+    estado_arq.write_text(json.dumps(estado, ensure_ascii=False), encoding="utf-8")
+    medidas_arq.write_text(json.dumps(medidas, ensure_ascii=False, indent=1), encoding="utf-8")
+    log(f"fim: {len(voadas)} voadas, {len(candidatas)} candidatas")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

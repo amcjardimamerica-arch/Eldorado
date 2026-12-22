@@ -146,7 +146,7 @@ def nota(e: Empresa, cortes: list[float], ano_corrente: int, p: dict | None = No
     recente = any(ano >= ano_corrente - a["recente_anos"] and v > 0 for anos in e.deducoes.values() for ano, v in anos.items())
     afin = min(a["deducao_teto"], a["deducao_fator"] * math.log10(1 + total_ded / 1000)) if total_ded > 0 else 0.0
     afin += a["recente_bonus"] * recente + a["instituto"] * bool(s.get("instituto")) + a["programa_proprio"] * bool(s.get("programa_proprio"))
-    afin += a["projeto_go_declarado"] * bool(s.get("projeto_go_declarado"))
+    afin += a["projeto_go_declarado"] * bool(s.get("projeto_go_declarado")) + a.get("patrocinio_declarado", 0) * bool(s.get("patrocinio_declarado"))
     afin = min(a["teto"], afin)
     mat = min(m["teto"], sum(m[k] for k in ("relatorio_sustentabilidade", "pagina_esg", "cvm_asg", "pacto_global", "pro_etica") if s.get(k)))
     cap = min(c["teto"], c["por_decil"] * _decil(e.capital, cortes) + min(c["estabelecimentos_teto"], max(0, e.estabelecimentos_go)))

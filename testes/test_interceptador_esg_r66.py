@@ -90,3 +90,17 @@ def test_na_fase_0_o_interceptador_da_producao_segue_intacto():
     assert not chamam, f"o estudo da Fase 0 foi ligado à produção antes da troca: {chamam}"
     prm = P.parametros()
     assert prm["universo"]["regime_aceito"] == "LUCRO REAL" and prm["universo"]["sede_uf"] == "GO" and prm["universo"]["ordem"][0] == "capital_social desc"
+
+
+def test_a_sombra_so_anota_candidatas():
+    """Fase 1 (titular, 22/12/2026: «Montar o teste»): a sombra lê a Biblioteca só para consulta, não escreve SQL e só grava na
+    própria pasta; dura 2 semanas e nunca faz a troca sozinha."""
+    fonte = Path("estudos/interceptador_esg_sombra.py").read_text(encoding="utf-8")
+    assert "mode=ro" in fonte and not re.search(r"\b(INSERT|UPDATE|DELETE|REPLACE INTO|CREATE TABLE)\b", fonte)
+    escritas = re.findall(r"([\w\"/ ().]+)\.write_text\(|open\(([^,]+), \"w\"", fonte)
+    alvos = {x.strip() for par in escritas for x in par if x.strip()}
+    assert alvos <= {"estado_arq", "medidas_arq", '(PASTA / "amostra_chrome.json")', 'PASTA / "candidatas.jsonl"'}, alvos
+    assert 'PASTA = AQUI / "interceptador_esg_sombra"' in fonte
+    from datetime import date
+    assert re.search(r"INICIO, FIM = date\(2026, 12, 22\), date\(2027, 1, 5\)", fonte) and (date(2027, 1, 5) - date(2026, 12, 22)).days == 14
+    assert "a troca nunca acontece sozinha" in fonte

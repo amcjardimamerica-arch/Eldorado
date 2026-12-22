@@ -1,0 +1,42 @@
+# A sombra do novo Interceptador (R66, Fase 1; titular, 22/12/2026: «Montar o teste»): de 22/12/2026 a 05/01/2027, uma
+# rodada por dia voa pelas empresas de Goiás no lucro real e SÓ ANOTA as candidatas (estudos/interceptador_esg_sombra.py,
+# com o núcleo estudos/interceptador_esg_prospeccao.py). Não grava banco, não implanta e não toca o ciclo nem o
+# Interceptador atual; o resultado vai a estudos/interceptador_esg_sombra/ (medidas, candidatas e a amostra do Chrome).
+name: Sombra do Interceptador ESG (Fase 1)
+
+on:
+  schedule:
+    - cron: "15 9 * * *"     # 06h15 em Brasília
+  push:
+    branches: [main]
+    paths: ["estudos/interceptador_esg_sombra.py", ".github/workflows/sombra-interceptador-esg.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sombra-interceptador-esg
+  cancel-in-progress: false
+
+jobs:
+  sombra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Rodada da sombra (só anota candidatas)
+        run: python estudos/interceptador_esg_sombra.py --empresas 400 --minutos 95
+      - name: Gravar as medidas da sombra
+        if: always()
+        run: |
+          git config user.name "eldorado-sombra"
+          git config user.email "eldorado-sombra@users.noreply.github.com"
+          git add estudos/interceptador_esg_sombra || true
+          git diff --cached --quiet && exit 0
+          git commit -m "Sombra do Interceptador ESG (Fase 1): rodada de $(date -u +%d/%m/%Y)"
+          for n in 1 2 3 4 5; do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep $((n*20)); done
+          exit 1
