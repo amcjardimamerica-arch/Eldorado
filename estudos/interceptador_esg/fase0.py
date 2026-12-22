@@ -1,0 +1,413 @@
+"""Fase 0 do novo Interceptador (R66): o estudo do universo de Goiás no lucro real. Roda no GitHub (o fluxo
+estudo-interceptador-esg), no ramo separado; não toca a produção, os bancos nem o Interceptador atual.
+
+O que faz, por fluxo e sem guardar a base do CNPJ:
+  1. descobre, no compartilhamento público da Receita (WebDAV), o mês mais recente do CNPJ e os arquivos do regime
+     tributário (a relação da ECF por forma de tributação);
+  2. lê a lista do lucro real (CNPJ e ano) e o Anexo I da Portaria RFB 319/2023 (as deduções sociais do IRPJ);
+  3. Estabelecimentos: as matrizes ativas com sede em Goiás (e, das que estão no lucro real, os estabelecimentos em Goiás);
+  4. Simples: quem está hoje no Simples ou no MEI;
+  5. Empresas: o capital social, a natureza jurídica e o porte;
+  6. monta o universo (prospeccao.no_universo), ordena pelo capital, liga os institutos às mantenedoras, dá a nota
+     inicial (só com sinais oficiais, sem o voo) e mede:
+       - o erro do sinal indireto: o capital social como previsão do lucro real (precisão e cobertura por faixa);
+       - a calibração nas 825 empresas pesquisadas no Chrome em 18/11/2026: a ordem pela nota contra a ordem só pelo capital.
+Saída: resultado/resumo.json, resultado/descoberta.json e resultado/universo_go_lucro_real.csv.gz (abaixo de 95 MB, R33).
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import csv
+import gzip
+import importlib.util
+import io
+import json
+import re
+import shutil
+import sys
+import time
+import urllib.parse
+import urllib.request
+import zipfile
+from collections import Counter, defaultdict
+from datetime import date, datetime, timezone
+from pathlib import Path
+from xml.etree import ElementTree
+
+AQUI = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location("prospeccao_esg", AQUI / "prospeccao.py")
+P = sys.modules.setdefault("prospeccao_esg", importlib.util.module_from_spec(_spec))
+_spec.loader.exec_module(P)
+
+HOST = "https://arquivos.receitafederal.gov.br"
+COMPARTILHAMENTOS = ["gn672Ad4CF8N6TK", "MPPfFit7g7zdA8C", "YggdBLfdninEJX9"]   # os tokens públicos citados pelos projetos do GitHub
+ANEXO_I = ["https://www.gov.br/receitafederal/dados/Anexo_I_Portaria_RFB_319_2023/@@download/file",
+           "https://www.gov.br/receitafederal/dados/Anexo_I-A_Portaria_319_2023/@@download/file"]
+csv.field_size_limit(10**8)
+UA = {"User-Agent": "Mozilla/5.0 (estudo de dados abertos)"}
+LOG: list[str] = []
+
+
+def log(msg: str) -> None:
+    linha = f"{datetime.now(timezone.utc):%H:%M:%S} {msg}"
+    LOG.append(linha)
+    print(linha, flush=True)
+
+
+# ---------------------------------------------------------------- a descoberta no WebDAV público da Receita
+def _auth(token: str) -> dict:
+    return {**UA, "Authorization": "Basic " + base64.b64encode(f"{token}:".encode()).decode()}
+
+
+def listar(token: str, caminho: str = "/") -> list[tuple[str, bool, int]]:
+    """PROPFIND Depth 1: (caminho, é pasta, tamanho)."""
+    url = f"{HOST}/public.php/webdav{urllib.parse.quote(caminho)}"
+    req = urllib.request.Request(url, method="PROPFIND", headers={**_auth(token), "Depth": "1"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        xml = r.read()
+    ns = {"d": "DAV:"}
+    itens = []
+    for resp in ElementTree.fromstring(xml).findall("d:response", ns):
+        href = urllib.parse.unquote(resp.findtext("d:href", "", ns))
+        rel = href.split("/public.php/webdav", 1)[-1] or "/"
+        if rel.rstrip("/") == caminho.rstrip("/"):
+            continue
+        pasta = resp.find(".//d:resourcetype/d:collection", ns) is not None
+        tam = int(resp.findtext(".//d:getcontentlength", "0", ns) or 0)
+        itens.append((rel, pasta, tam))
+    return itens
+
+
+def varrer(token: str, profundidade: int = 4) -> list[tuple[str, bool, int]]:
+    """A árvore do compartilhamento, até a profundidade dada, sem descer nas pastas mensais antigas."""
+    vistos, fila = [], [("/", 0)]
+    while fila:
+        cam, nivel = fila.pop(0)
+        try:
+            itens = listar(token, cam)
+        except Exception as e:   # noqa: BLE001 — a descoberta registra e segue
+            log(f"  {token} {cam}: {e}")
+            continue
+        vistos += itens
+        pastas = [i for i in itens if i[1]]
+        mensais = sorted([i for i in pastas if re.search(r"/20\d\d-\d\d/?$", i[0])])
+        outras = [i for i in pastas if i not in mensais]
+        for c, _, _ in outras + mensais[-1:]:
+            if nivel + 1 < profundidade:
+                fila.append((c, nivel + 1))
+    return vistos
+
+
+def descobrir() -> dict:
+    achados: dict = {"compartilhamentos": {}, "cnpj": None, "regime": []}
+    for tk in COMPARTILHAMENTOS:
+        try:
+            arvore = varrer(tk)
+        except Exception as e:   # noqa: BLE001
+            log(f"compartilhamento {tk}: {e}")
+            continue
+        achados["compartilhamentos"][tk] = [f"{'D' if d else 'F'} {c} {t}" for c, d, t in arvore][:400]
+        arquivos = [(c, t) for c, d, t in arvore if not d]
+        est = sorted(c for c, _ in arquivos if re.search(r"/Estabelecimentos\d\.zip$", c))
+        if est and not achados["cnpj"]:
+            pasta = est[-1].rsplit("/", 1)[0]
+            nomes = {c.rsplit("/", 1)[1]: c for c, _ in arquivos if c.startswith(pasta + "/")}
+            achados["cnpj"] = {"token": tk, "pasta": pasta, "arquivos": sorted(nomes)}
+        for c, t in arquivos:
+            baixo = c.lower()
+            if re.search(r"regime|tributa|lucro|ecf", baixo) and re.search(r"real", baixo) and baixo.endswith((".zip", ".csv")):
+                achados["regime"].append({"token": tk, "caminho": c, "tamanho": t})
+    return achados
+
+
+def baixar(url_ou_par, destino: Path, tentativas: int = 4) -> Path:
+    """Baixa para o disco (o zip precisa do índice no fim). url_ou_par: URL, ou (token, caminho) do WebDAV."""
+    for n in range(1, tentativas + 1):
+        try:
+            if isinstance(url_ou_par, tuple):
+                tk, cam = url_ou_par
+                req = urllib.request.Request(f"{HOST}/public.php/webdav{urllib.parse.quote(cam)}", headers=_auth(tk))
+            else:
+                req = urllib.request.Request(url_ou_par, headers=UA)
+            with urllib.request.urlopen(req, timeout=600) as r, open(destino, "wb") as f:
+                shutil.copyfileobj(r, f, 1 << 20)
+            log(f"  baixado {destino.name}: {destino.stat().st_size / 1e6:.1f} MB")
+            return destino
+        except Exception as e:   # noqa: BLE001
+            log(f"  falha {n} em {destino.name}: {e}")
+            time.sleep(20 * n)
+    raise RuntimeError(f"não baixou {destino.name}")
+
+
+def linhas_csv(arquivo: Path, encoding: str = "latin-1"):
+    """As linhas do CSV (dentro do zip ou solto), separador ';'."""
+    if zipfile.is_zipfile(arquivo):
+        with zipfile.ZipFile(arquivo) as z:
+            for nome in z.namelist():
+                with z.open(nome) as f:
+                    yield from csv.reader(io.TextIOWrapper(f, encoding, errors="replace", newline=""), delimiter=";", quotechar='"')
+    else:
+        with open(arquivo, encoding=encoding, errors="replace", newline="") as f:
+            amostra = f.read(4096)
+            f.seek(0)
+            sep = ";" if amostra.count(";") >= amostra.count(",") else ","
+            yield from csv.reader(f, delimiter=sep, quotechar='"')
+
+
+def _num(v: str) -> float:
+    v = (v or "").strip()
+    if not v:
+        return 0.0
+    if "," in v:
+        v = v.replace(".", "").replace(",", ".")
+    try:
+        return float(v)
+    except ValueError:
+        return 0.0
+
+
+# ---------------------------------------------------------------- a leitura das fontes
+def ler_lucro_real(arquivo: Path) -> dict[str, int]:
+    """cnpj_basico -> o ano mais recente no lucro real. Lê de forma tolerante (o leiaute exato não está no metadado):
+    o CNPJ é o primeiro campo com 14 dígitos; o ano, o primeiro campo 20xx; se a linha diz a forma, só a que tem REAL."""
+    anos: dict[str, int] = {}
+    for i, row in enumerate(linhas_csv(arquivo)):
+        cnpj = next((d for c in row if len(d := re.sub(r"\D", "", c)) == 14), None)
+        if not cnpj:
+            continue
+        ano = next((int(c) for c in row if re.fullmatch(r"\s*20\d\d\s*", c)), 0)
+        forma = " ".join(c for c in row if re.search(r"(?i)lucro|presumido|arbitrado|real", c)).upper()
+        if forma and "REAL" not in forma:
+            continue
+        b = cnpj[:8]
+        anos[b] = max(anos.get(b, 0), ano)
+        if i < 3:
+            log(f"  regime, linha {i}: {row[:6]}")
+    return anos
+
+
+def ler_anexo_i(arquivo: Path, chaves: list[str]) -> tuple[dict[str, dict[str, dict[int, float]]], set[str], dict]:
+    """O Anexo I: as deduções sociais por CNPJ (só lucro real) e o conjunto dos CNPJs no lucro real."""
+    ded: dict[str, dict[str, dict[int, float]]] = defaultdict(lambda: defaultdict(dict))
+    real: set[str] = set()
+    info = Counter()
+    linhas = linhas_csv(arquivo, "utf-8")
+    cab = [c.strip().lower() for c in next(linhas)]
+    ix = {c: i for i, c in enumerate(cab)}
+    if "cnpj" not in ix:
+        linhas = linhas_csv(arquivo, "latin-1")
+        cab = [c.strip().lower() for c in next(linhas)]
+        ix = {c: i for i, c in enumerate(cab)}
+    info["colunas"] = len(cab)
+    for row in linhas:
+        if len(row) < len(cab):
+            continue
+        cnpj = re.sub(r"\D", "", row[ix.get("cnpj", 0)]).zfill(14)
+        forma = row[ix["forma_trib"]].upper() if "forma_trib" in ix else ""
+        ano = int(_num(row[ix["f0000_ano"]])) if "f0000_ano" in ix else 0
+        info[f"forma:{forma[:30]}"] += 1
+        info[f"ano:{ano}"] += 1
+        if "REAL" in forma or forma.strip() in {"1", "2"}:   # o código 1/2 (real anual/trimestral) se a coluna vier codificada
+            real.add(cnpj[:8])
+        for k in chaves:
+            if k in ix and (v := _num(row[ix[k]])) > 0:
+                ded[cnpj[:8]][k][ano] = ded[cnpj[:8]][k].get(ano, 0) + v
+    return {k: dict(v) for k, v in ded.items()}, real, dict(info.most_common(40))
+
+
+# ---------------------------------------------------------------- a calibração com a pesquisa das 825 empresas
+CAMPOS_POSITIVOS = ("pagina_esg", "instituto_ou_fundacao", "programas_proprios", "patrocinio_direto", "relatorio_sustentabilidade",
+                    "canal_para_projeto", "politica_investimento_social")
+NEGA = re.compile(r"(?i)^\s*(n[ãa]o\b|nenhum|sem\b|n/?d\b|—|-\s*$)")
+
+
+def rotulos_chrome(pasta: Path) -> dict[str, bool]:
+    """raiz do CNPJ -> a pesquisa no Chrome achou atuação social ou canal de projeto (True) ou não (False)."""
+    rot: dict[str, bool] = {}
+    for arq in sorted(pasta.glob("pesquisa-empresas-grupo-*-2026-11-18.json")):
+        for e in json.loads(arq.read_text(encoding="utf-8")).get("empresas", []):
+            campos = e.get("campos") or {}
+            pos = any((v := campos.get(k)) and not NEGA.search(str(v)) for k in CAMPOS_POSITIVOS)
+            for c in e.get("cnpjs") or []:
+                d = re.sub(r"\D", "", c)
+                if len(d) == 14:
+                    rot[d[:8]] = rot.get(d[:8], False) or pos
+    return rot
+
+
+def precisao_em(ordem: list[str], rot: dict[str, bool], k: int) -> float | None:
+    rotulados = [c for c in ordem if c in rot][:k]
+    return round(sum(rot[c] for c in rotulados) / len(rotulados), 3) if rotulados else None
+
+
+# ---------------------------------------------------------------- o estudo
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--saida", default=str(AQUI / "resultado"))
+    ap.add_argument("--tmp", default="/tmp/fase0_esg")
+    ap.add_argument("--pesquisa", default="verificacao/empresas")
+    a = ap.parse_args()
+    saida, tmp = Path(a.saida), Path(a.tmp)
+    saida.mkdir(parents=True, exist_ok=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+    prm = P.parametros()
+    hoje = date.today()
+    resumo: dict = {"gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"), "regra": "R66 (Fase 0)", "etapas": {}}
+
+    def gravar():
+        resumo["registro"] = LOG[-300:]
+        (saida / "resumo.json").write_text(json.dumps(resumo, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    log("1. descoberta")
+    desc = descobrir()
+    (saida / "descoberta.json").write_text(json.dumps(desc, ensure_ascii=False, indent=1), encoding="utf-8")
+    resumo["etapas"]["descoberta"] = {"cnpj": desc["cnpj"], "regime": desc["regime"]}
+    gravar()
+
+    log("2. lucro real (ECF) e Anexo I")
+    anos_real: dict[str, int] = {}
+    for r in desc["regime"]:
+        arq = baixar((r["token"], r["caminho"]), tmp / Path(r["caminho"]).name.replace(" ", "_"))
+        for b, ano in ler_lucro_real(arq).items():
+            anos_real[b] = max(anos_real.get(b, 0), ano)
+        arq.unlink()
+    resumo["etapas"]["ecf"] = {"arquivos": len(desc["regime"]), "empresas_lucro_real_brasil": len(anos_real),
+                               "anos": dict(Counter(anos_real.values()).most_common())}
+    deducoes, real_anexo, info_anexo = {}, set(), {}
+    for url in ANEXO_I:
+        try:
+            arq = baixar(url, tmp / "anexo_i.csv", tentativas=2)
+            d, r, info = ler_anexo_i(arq, prm["deducoes_sociais"])
+            for b, leis in d.items():
+                for lei, anos in leis.items():
+                    deducoes.setdefault(b, {}).setdefault(lei, {}).update(anos)
+            real_anexo |= r
+            info_anexo[url] = info
+        except Exception as e:   # noqa: BLE001
+            log(f"  Anexo I {url}: {e}")
+    resumo["etapas"]["anexo_i"] = {"empresas_lucro_real": len(real_anexo), "com_deducao_social": len(deducoes), "leitura": info_anexo}
+    gravar()
+    if not desc["cnpj"]:
+        log("sem a pasta do CNPJ: o estudo para aqui (ver descoberta.json)")
+        gravar()
+        return 1
+    tk, pasta = desc["cnpj"]["token"], desc["cnpj"]["pasta"]
+    prova = set(anos_real) | real_anexo
+
+    log("3. Estabelecimentos (matrizes ativas em Goiás)")
+    go: dict[str, dict] = {}                 # as matrizes ativas em Goiás (dados completos só para as que têm prova)
+    est_go: Counter = Counter()              # estabelecimentos ativos em Goiás por raiz (das que têm prova)
+    cnae_fin = tuple(prm["universo"]["lucro_real_por_lei_cnae"])
+    for nome in [n for n in desc["cnpj"]["arquivos"] if re.match(r"Estabelecimentos\d\.zip$", n)]:
+        arq = baixar((tk, f"{pasta}/{nome}"), tmp / nome)
+        for row in linhas_csv(arq):
+            if len(row) < 28 or row[19] != "GO" or row[5] != "02":
+                continue
+            b = row[0]
+            if b in prova or row[11].startswith(cnae_fin):
+                est_go[b] += 1
+            if row[3] == "1":
+                if b in prova or row[11].startswith(cnae_fin):
+                    email = row[27].lower()
+                    dom = email.split("@", 1)[1] if "@" in email else ""
+                    go[b] = {"fantasia": row[4], "inicio": row[10], "cnae": row[11], "municipio": row[20], "dominio_email": dom}
+                else:
+                    go[b] = {"cnae": row[11]}
+        arq.unlink()
+        log(f"  {nome}: {len(go)} matrizes ativas em GO até agora")
+    resumo["etapas"]["estabelecimentos"] = {"matrizes_ativas_go": len(go), "com_prova_ou_financeira": sum(1 for v in go.values() if "inicio" in v)}
+    gravar()
+
+    log("4. Simples e MEI hoje")
+    simples: set[str] = set()
+    for nome in [n for n in desc["cnpj"]["arquivos"] if re.match(r"Simples.*\.zip$", n)]:
+        arq = baixar((tk, f"{pasta}/{nome}"), tmp / nome)
+        for row in linhas_csv(arq):
+            if len(row) >= 5 and row[0] in go and ("S" in (row[1], row[4])):
+                simples.add(row[0])
+        arq.unlink()
+    resumo["etapas"]["simples"] = {"matrizes_go_no_simples_ou_mei": len(simples)}
+    gravar()
+
+    log("5. Empresas (capital social e natureza)")
+    emp: dict[str, tuple] = {}
+    for nome in [n for n in desc["cnpj"]["arquivos"] if re.match(r"Empresas\d\.zip$", n)]:
+        arq = baixar((tk, f"{pasta}/{nome}"), tmp / nome)
+        for row in linhas_csv(arq):
+            if len(row) >= 6 and row[0] in go:
+                emp[row[0]] = (row[1], row[2], _num(row[4]), row[5])
+        arq.unlink()
+    gravar()
+
+    log("6. universo, ordem, entidades, nota e medidas")
+    univ: list = []
+    entidades: list = []
+    for b, g in go.items():
+        razao, nat, cap, porte = emp.get(b, ("", "", 0.0, ""))
+        e = P.Empresa(cnpj_basico=b, razao=razao, fantasia=g.get("fantasia", ""), uf="GO", natureza=nat, capital=cap, cnae=g.get("cnae", ""),
+                      estabelecimentos_go=est_go.get(b, 1), inicio=g.get("inicio", ""), ano_ecf=anos_real.get(b) or None,
+                      anexo_i=b in real_anexo, simples_hoje=b in simples, deducoes=deducoes.get(b, {}))
+        entra, motivo = P.no_universo(e, hoje.year, prm)
+        if entra:
+            e.sinais["porte"] = porte
+            e.sinais["dominio_email"] = g.get("dominio_email", "")
+            univ.append((e, motivo))
+        elif nat in prm["entidades"]["naturezas"]:
+            entidades.append(e)
+    ordem = [e for e, _ in sorted(univ, key=lambda t: (-t[0].capital, -t[0].estabelecimentos_go, t[0].inicio or "9999"))]
+    motivos = Counter(m.split(" de ")[0] if m.startswith("lucro real na ECF") else m for _, m in univ)
+    cortes = P.cortes_de_decil([e.capital for e in ordem])
+    notas = {e.cnpj_basico: P.nota(e, cortes, hoje.year, prm) for e in ordem}
+    classes = Counter(P.classe(n, prm) for n in notas.values())
+    pares = P.vincular_entidades(entidades, ordem, prm)
+
+    # o erro do sinal indireto: o capital social prevê o lucro real? (matrizes ativas em GO fora do Simples e do MEI)
+    base = [(emp.get(b, ("", "", 0.0, ""))[2], b in prova) for b in go if b not in simples]
+    total_real = sum(r for _, r in base)
+    faixas = {}
+    for corte in (1e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8):
+        sel = [r for c, r in base if c >= corte]
+        faixas[f"capital >= R$ {corte:,.0f}".replace(",", ".")] = {
+            "empresas": len(sel), "no_lucro_real": sum(sel),
+            "precisao": round(sum(sel) / len(sel), 3) if sel else None,
+            "cobertura": round(sum(sel) / total_real, 3) if total_real else None}
+
+    # a calibração: a ordem pela nota (só sinais oficiais) contra a ordem só pelo capital, nas 825 empresas do Chrome
+    rot = rotulos_chrome(Path(a.pesquisa))
+    por_nota = [c for c, _ in sorted(((b, n["total"]) for b, n in notas.items() if n), key=lambda t: -t[1])]
+    por_capital = [e.cnpj_basico for e in ordem]
+    calib = {"rotuladas_no_universo": sum(1 for b in por_capital if b in rot), "positivas": sum(1 for b in por_capital if rot.get(b))}
+    for k in (25, 50, 100):
+        calib[f"precisao@{k}"] = {"nota": precisao_em(por_nota, rot, k), "capital": precisao_em(por_capital, rot, k)}
+
+    resumo["etapas"]["universo"] = {
+        "empresas": len(ordem), "por_prova": dict(motivos), "classes_iniciais": dict(classes),
+        "com_deducao_social": sum(1 for e in ordem if e.deducoes),
+        "entidades_ligadas_a_mantenedora": len(pares), "entidades_sem_mantenedora_fora": len(entidades) - len(pares),
+        "capital_decis": cortes,
+        "primeiras_50": [{"cnpj_basico": e.cnpj_basico, "razao": e.razao, "capital": e.capital, "cnae": e.cnae, "municipio": go[e.cnpj_basico].get("municipio"),
+                          "prova": m, "nota": notas[e.cnpj_basico]} for e, m in sorted(univ, key=lambda t: -t[0].capital)[:50]],
+    }
+    resumo["etapas"]["sinal_indireto_capital"] = {"matrizes_go_fora_do_simples": len(base), "no_lucro_real": total_real, "faixas": faixas}
+    resumo["etapas"]["calibracao_825"] = calib
+
+    with gzip.open(saida / "universo_go_lucro_real.csv.gz", "wt", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["posicao", "cnpj_basico", "razao", "fantasia", "capital_social", "natureza", "cnae", "municipio", "estabelecimentos_go",
+                    "inicio", "prova_lucro_real", "ano_ecf", "deducoes_sociais", "nota", "classe", "dominio_email"])
+        prova_de = {e.cnpj_basico: m for e, m in univ}
+        for i, e in enumerate(ordem, 1):
+            n = notas[e.cnpj_basico]
+            w.writerow([i, e.cnpj_basico, e.razao, e.fantasia, f"{e.capital:.2f}", e.natureza, e.cnae, go[e.cnpj_basico].get("municipio"),
+                        e.estabelecimentos_go, e.inicio, prova_de[e.cnpj_basico], e.ano_ecf or "", json.dumps(e.deducoes, ensure_ascii=False),
+                        n["total"] if n else "", P.classe(n, prm), e.sinais.get("dominio_email", "")])
+    with open(saida / "entidades_ligadas.json", "w", encoding="utf-8") as f:
+        json.dump([{"entidade": a_, "mantenedora": m_} for a_, m_ in pares], f, ensure_ascii=False, indent=1)
+    log(f"fim: {len(ordem)} empresas no universo")
+    gravar()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

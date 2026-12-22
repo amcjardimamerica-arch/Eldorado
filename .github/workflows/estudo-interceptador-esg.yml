@@ -1,0 +1,39 @@
+# Fase 0 do novo Interceptador (R66, titular, 21 e 22/12/2026): o estudo do universo de Goiás no lucro real.
+# Roda só no ramo do estudo; não grava banco, não implanta e não toca o Interceptador da produção.
+# O resultado (resumo, universo e descoberta) volta ao mesmo ramo, em estudos/interceptador_esg/resultado/.
+name: Estudo do Interceptador ESG (Fase 0)
+
+on:
+  push:
+    branches: [claude/project-thread-ig35d3]
+    paths: ["estudos/interceptador_esg/*.py", "estudos/interceptador_esg/parametros.json", ".github/workflows/estudo-interceptador-esg.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: estudo-interceptador-esg
+  cancel-in-progress: true
+
+jobs:
+  fase0:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Universo de Goiás no lucro real
+        run: python estudos/interceptador_esg/fase0.py --saida estudos/interceptador_esg/resultado --tmp "$RUNNER_TEMP/fase0" || echo "o estudo terminou com falha (ver resumo.json)"
+      - name: Gravar o resultado no ramo do estudo
+        if: always()
+        run: |
+          git config user.name "eldorado-estudo"
+          git config user.email "eldorado-estudo@users.noreply.github.com"
+          git add estudos/interceptador_esg/resultado || true
+          git diff --cached --quiet && exit 0
+          git commit -m "Estudo do Interceptador ESG (Fase 0): resultado"
+          for n in 1 2 3 4; do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep $((n*15)); done
+          exit 1

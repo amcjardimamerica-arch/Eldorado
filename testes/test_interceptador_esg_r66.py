@@ -1,0 +1,87 @@
+"""As travas da R66 (titular, 21 e 22/12/2026): o novo Interceptador, prospector de patrocínio privado (ESG), na Fase 0.
+
+Só empresas com sede em Goiás, matriz, ativas, no lucro real (provado pela ECF ou pelo Anexo I da Portaria RFB 319/2023,
+ou por lei) e fora do Simples e do MEI hoje; a ordem pelo capital social do maior para o menor; o instituto ou a fundação
+só ligado a uma mantenedora do universo; o filtro vale para o que o Interceptador traz; não repete o Espião. Na Fase 0 o
+Interceptador da produção segue intacto e nada do sistema chama o estudo."""
+import importlib.util
+import re
+import sys
+from pathlib import Path
+
+_spec = importlib.util.spec_from_file_location("prospeccao_esg_teste", Path("estudos/interceptador_esg/prospeccao.py"))
+P = sys.modules.setdefault("prospeccao_esg_teste", importlib.util.module_from_spec(_spec))
+_spec.loader.exec_module(P)
+ANO = 2026
+
+
+def _e(b="11111111", **kw):
+    base = {"uf": "GO", "matriz": True, "situacao": "02", "ano_ecf": 2024, "capital": 1e6}
+    base.update(kw)
+    return P.Empresa(cnpj_basico=b, **base)
+
+
+def test_o_universo_so_aceita_lucro_real_com_sede_matriz_ativa_em_goias():
+    assert P.no_universo(_e(), ANO)[0]
+    assert P.no_universo(_e(ano_ecf=None, anexo_i=True), ANO) == (True, "lucro real no Anexo I da Portaria 319/2023")
+    assert P.no_universo(_e(ano_ecf=None, cnae="6422100"), ANO)[0]                       # banco: lucro real por lei
+    assert P.no_universo(_e(ano_ecf=None), ANO) == (False, "sem prova de lucro real")   # presumido, arbitrado ou sem ECF: fora
+    assert P.no_universo(_e(ano_ecf=2019), ANO)[0] is False                               # a prova velha demais não vale
+    assert P.no_universo(_e(matriz=False), ANO) == (False, "filial")
+    assert P.no_universo(_e(situacao="08"), ANO) == (False, "não está ativa")
+
+
+def test_empresa_com_sede_fora_de_goias_fica_fora():
+    assert P.no_universo(_e(uf="SP"), ANO) == (False, "sede fora de Goiás")
+
+
+def test_o_simples_atual_tira_quem_estava_no_lucro_real():
+    assert P.no_universo(_e(simples_hoje=True), ANO) == (False, "no Simples ou no MEI hoje")
+
+
+def test_a_ordem_e_pelo_capital_social_do_maior_para_o_menor():
+    lista = [_e("1", capital=5e5), _e("2", capital=9e7), _e("3", capital=9e7, estabelecimentos_go=4), _e("4", capital=2e6)]
+    assert [e.cnpj_basico for e in P.ordenar(lista)] == ["3", "2", "4", "1"]
+
+
+def test_a_entidade_so_entra_ligada_a_mantenedora_no_lucro_real():
+    mant = [_e("22222222", razao="JALLES MACHADO S.A.", fantasia="JALLES MACHADO")]
+    ents = [_e("33333333", razao="INSTITUTO JALLES MACHADO", natureza="3999", ano_ecf=None),
+            _e("44444444", razao="INSTITUTO SEM MANTENEDORA DO UNIVERSO", natureza="3999", ano_ecf=None),
+            _e("55555555", razao="JALLES COMERCIO LTDA", natureza="2062", ano_ecf=None)]       # não é entidade
+    assert P.vincular_entidades(ents, mant) == [("33333333", "22222222")]
+
+
+def test_o_filtro_vale_so_para_o_que_o_interceptador_traz():
+    univ = [_e("11111111"), _e("22222222")]
+    novas = P.novas_para_o_cadastro(univ, {"11111111000199", "99999999000100"})
+    assert [e.cnpj_basico for e in novas] == ["22222222"]        # a já cadastrada não volta nem sai: o cadastro não perde ninguém
+
+
+def test_a_nota_e_as_duas_oportunidades_e_o_risco_que_corta():
+    cortes = P.cortes_de_decil([1e5 * i for i in range(1, 101)])
+    ativo = _e(capital=9e6, cnae="1071600", deducoes={"pronac_deducao_ir": {2023: 2e6, 2024: 3e6}, "fundos_idoso": {2024: 2e5}},
+               sinais={"instituto": True, "relatorio_sustentabilidade": True, "pagina_esg": True})
+    n = P.nota(ativo, cortes, ANO)
+    assert 0 <= n["total"] <= 100 and P.classe(n) == "patrocinador_ativo"
+    construir = _e(capital=9.9e6, cnae="0111301", estabelecimentos_go=5)
+    assert P.classe(P.nota(construir, cortes, ANO)) == "esg_a_construir"
+    assert P.classe(P.nota(_e(capital=1e5, cnae="4711301"), cortes, ANO)) == "cadastro"
+    assert P.nota(_e(sinais={"riscos": ["trabalho_escravo"]}), cortes, ANO) is None and P.classe(None) == "fora"
+    assert P.nota(_e(sinais={"riscos": ["embargo_ambiental"]}), cortes, ANO)["cuidado"] == ["embargo_ambiental"]
+
+
+def test_nao_repete_o_espiao():
+    assert P.ja_coberta("12345678000190", [{"id": "op-1", "cnpj": "12345678000271"}], []) == "oportunidade op-1"
+    assert P.ja_coberta("12345678000190", [], [{"cnpj": "12345678000190", "livro_id": "L-9"}]) == "livro L-9"
+    assert P.ja_coberta("87654321000190", [{"id": "op-1", "cnpj": "12345678000271"}], []) is None
+
+
+def test_na_fase_0_o_interceptador_da_producao_segue_intacto():
+    """Até a troca (Fase 2), o Interceptador continua completando livros e nenhum arquivo do sistema chama o estudo."""
+    fonte = Path("eldorado/motores/pilotos/interceptador.py").read_text(encoding="utf-8")
+    assert "ABORDAGENS" in fonte and "PLANO_POR_ITEM" in fonte
+    chamam = [str(p) for p in Path("eldorado").rglob("*.py") if re.search(r"interceptador_esg|prospeccao_esg", p.read_text(encoding="utf-8"))]
+    assert not chamam, f"o estudo da Fase 0 foi ligado à produção antes da troca: {chamam}"
+    prm = P.parametros()
+    assert prm["universo"]["regime_aceito"] == "LUCRO REAL" and prm["universo"]["sede_uf"] == "GO" and prm["universo"]["ordem"][0] == "capital_social desc"
