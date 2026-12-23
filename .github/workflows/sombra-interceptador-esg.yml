@@ -9,7 +9,8 @@ on:
     - cron: "15 9 * * *"     # 06h15 em Brasília
   push:
     branches: [main]
-    paths: ["estudos/interceptador_esg_sombra.py", ".github/workflows/sombra-interceptador-esg.yml"]
+    paths: ["estudos/interceptador_esg_sombra.py", "estudos/interceptador_esg_radar.py", "estudos/interceptador_esg_prospeccao.py",
+            "estudos/interceptador_esg_parametros.json", ".github/workflows/sombra-interceptador-esg.yml"]
   workflow_dispatch:
 
 permissions:
@@ -22,12 +23,16 @@ concurrency:
 jobs:
   sombra:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      # 23/12/2026 (titular: «Noticias e midia devem ser o foco»): o radar de patrocínio lê as notícias, os jornais de Goiás e
+      # a lista da Lei Rouanet antes da rodada (estudos/interceptador_esg_radar.py); a prova entra na nota da rodada
+      - name: Radar de patrocínio (da notícia ao patrocinador; só lê e anota)
+        run: python estudos/interceptador_esg_radar.py --minutos-leitura 20 || echo "o radar falhou (ver radar_medidas.json)"
       - name: Rodada da sombra (só anota candidatas)
         run: python estudos/interceptador_esg_sombra.py --empresas 400 --minutos 95
       - name: Gravar as medidas da sombra

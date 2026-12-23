@@ -230,6 +230,19 @@ def incentivos_da_biblioteca() -> dict[str, dict]:
     return saida
 
 
+def radar_por_empresa() -> dict[str, list[dict]]:
+    """23/12/2026 (titular: «Noticias e midia devem ser o foco»): as provas do radar de patrocínio (a notícia em Goiás que
+    nomeia a empresa como patrocinadora ou apoiadora, ou a lista oficial de incentivadores da Lei Rouanet), por empresa."""
+    arq = PASTA / "radar.jsonl"
+    saida: dict[str, list[dict]] = {}
+    if arq.exists():
+        for linha in arq.read_text(encoding="utf-8").splitlines():
+            if linha.strip():
+                x = json.loads(linha)
+                saida.setdefault(x["cnpj_basico"], []).append(x)
+    return saida
+
+
 def rotulos() -> dict[str, bool]:
     """As empresas já pesquisadas no Claude no Chrome (verificacao/empresas): atuação social ou canal de projeto."""
     neg = re.compile(r"(?i)^\s*(n[ãa]o\b|nenhum|sem\b|n/?d\b|—|-\s*$)")
@@ -300,6 +313,7 @@ def main() -> int:
             ent.setdefault(par["mantenedora"], par["entidade"])
     inc = incentivos_da_biblioteca()
     sanc = sancionados()
+    radar = radar_por_empresa()
     n_rot = sum(1 for x in universo if x["cnpj_basico"] in rot)
     log(f"universo {len(universo)}, rotuladas {n_rot}, já voadas {len(estado['voadas'])}, sancionadas {len(sanc)}")
     calib = [x for x in universo if x["cnpj_basico"] in rot and x["cnpj_basico"] not in estado["voadas"]]
@@ -341,8 +355,10 @@ def main() -> int:
     compartilhadas = 0
     for x in universo:
         v = estado["voadas"].get(x["cnpj_basico"])
-        if not v:
+        provas_radar = radar.get(x["cnpj_basico"], [])
+        if not v and not provas_radar:
             continue
+        v = dict(v or {"sinais": {}, "provas": {}, "em": hoje.isoformat()})
         ded = {k: {int(a_): float(b) for a_, b in anos.items()} for k, anos in json.loads(x["deducoes_sociais"] or "{}").items()}
         for lei, anos in (v.get("incentivos") or {}).items():
             if lei == "Rouanet":
@@ -354,6 +370,17 @@ def main() -> int:
             if (v.get("provas") or {}).get("instituto", {}).get("url"):
                 sinais.pop("instituto", None)
             compartilhadas += 1
+        noticias = [r for r in provas_radar if r.get("tipo") == "noticia"]
+        salic = [r for r in provas_radar if r.get("tipo") == "salic"]
+        if noticias or salic:
+            v["provas"] = dict(v.get("provas") or {})
+        if noticias:
+            sinais["patrocinio_noticia"] = True
+            v["provas"]["patrocinio_noticia"] = [{"url": r["url"], "veiculo": r.get("veiculo"), "titulo": r.get("titulo"), "trecho": r.get("trecho")}
+                                                 for r in noticias[:3]]
+        if salic:
+            sinais["incentivador_rouanet"] = True
+            v["provas"]["incentivador_rouanet"] = {"fonte": "SALIC (Ministério da Cultura)", "trecho": salic[0].get("trecho")}
         emp = P.Empresa(cnpj_basico=x["cnpj_basico"], razao=x["razao"], fantasia=x["fantasia"], uf="GO", natureza=x["natureza"],
                         capital=float(x["capital_social"] or 0), cnae=x["cnae"], estabelecimentos_go=int(x["estabelecimentos_go"] or 1),
                         inicio=x["inicio"], deducoes=ded, sinais=sinais)
@@ -377,7 +404,7 @@ def main() -> int:
         if not r.get("a_frente_@50"):
             break
         seguidos += 1
-    campos = [len([k for k in (estado["voadas"][c].get("sinais") or {}) if k != "temas"]) for c in voadas]
+    campos = [len([k for k in (estado["voadas"].get(c, {}).get("sinais") or {}) if k != "temas"]) for c in voadas]
     decis = {}
     for c in voadas:
         d = 1 + sum(float(universo[pos[c]]["capital_social"] or 0) >= q for q in cortes)
@@ -397,7 +424,9 @@ def main() -> int:
     rodada = {
         "dia": hoje.isoformat(), "voadas_na_rodada": feitos, "voadas_no_total": len(voadas), "universo": len(universo),
         "cobertura": round(len(voadas) / len(universo), 3), "voadas_por_decil_de_capital": dict(sorted(decis.items())),
-        "com_site": sum(1 for c in voadas if (estado["voadas"][c].get("provas") or {}).get("site")),
+        "com_site": sum(1 for c in voadas if (estado["voadas"].get(c, {}).get("provas") or {}).get("site")),
+        "com_prova_do_radar": sum(1 for c in voadas if c in radar),
+        "so_pelo_radar": sum(1 for c in voadas if c in radar and c not in estado["voadas"]),
         "sinais_por_voo": round(sum(campos) / len(campos), 2) if campos else 0,
         "classes": {k: sum(1 for v in classes.values() if v == k) for k in ("patrocinador_ativo", "esg_a_construir", "cadastro", "fora")},
         "precisao_nas_faixas": faixas, "rotuladas_voadas": sum(1 for c in voadas if c in rot),
@@ -408,13 +437,16 @@ def main() -> int:
         "candidatas_por_classe": por_classe,
     }
     medidas["rodadas"] = [r for r in medidas["rodadas"] if r["dia"] != hoje.isoformat()] + [rodada]
-    medidas["criterios_da_troca"] = {
-        "precisao_das_candidatas_min": prm["troca_fase_2"]["precisao_min"], "precisao_das_candidatas": prec_cand,
-        "dias_seguidos_a_frente_min": prm["troca_fase_2"]["dias_a_frente_da_ordem_por_capital"], "dias_seguidos_a_frente": seguidos,
-        "fim_da_sombra": FIM.isoformat(),
-        "cumpridos": bool(prec_cand is not None and prec_cand >= prm["troca_fase_2"]["precisao_min"]
-                          and seguidos >= prm["troca_fase_2"]["dias_a_frente_da_ordem_por_capital"]),
-        "regra": "a troca (Fase 2) só depois do fim da sombra, com os dois critérios cumpridos, e com aviso à titular (R66)"}
+    # 23/12/2026 (titular: «Mude a regra dos 60% e faça todos ajustes necessários»): cada classe pela sua régua, só pelo Chrome
+    acertos = {"patrocinador_ativo": [rot[c["cnpj_basico"]] for c in candidatas if c["classe"] == "patrocinador_ativo" and c["cnpj_basico"] in rot],
+               "esg_a_construir": [not rot[c["cnpj_basico"]] for c in candidatas if c["classe"] == "esg_a_construir" and c["cnpj_basico"] in rot]}
+    medidas["criterios_da_troca"] = {**P.criterios_da_troca(acertos, seguidos, prm), "fim_da_sombra": FIM.isoformat(),
+                                     "precisao_das_duas_classes_somadas": prec_cand,
+                                     "regra": "a troca (Fase 2) só depois do fim da sombra, com os critérios cumpridos, e com aviso à titular (R66; "
+                                              "regra dos 60% por classe desde 23/12/2026)"}
+    medidas["criterios_da_troca_ate_22_12"] = {
+        "regra_revogada": "60% das duas classes somadas (substituída em 23/12/2026 pela régua de cada classe)",
+        "precisao_das_duas_classes_somadas": prec_cand, "cumpriria": bool(prec_cand is not None and prec_cand >= 0.6 and seguidos >= 7)}
     medidas["registro"] = LOG[-60:]
     # a amostra do dia é sorteada SEM olhar a nota (o sha256 do CNPJ com o dia), entre as voadas ainda sem conferência
     sem_rotulo = [c for c in voadas if c not in rot and c not in rot_nuvem and classes.get(c) != "fora"]

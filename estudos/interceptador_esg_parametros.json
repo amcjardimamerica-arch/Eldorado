@@ -151,7 +151,9 @@
       "instituto": 6,
       "programa_proprio": 5,
       "projeto_go_declarado": 5,
-      "patrocinio_declarado": 5
+      "patrocinio_declarado": 5,
+      "patrocinio_noticia": 12,
+      "incentivador_rouanet": 8
     },
     "maturidade": {
       "teto": 25,
@@ -223,7 +225,8 @@
   "classes": {
     "patrocinador_ativo": {
       "afinidade_min": 20,
-      "total_min": 55
+      "total_min": 55,
+      "prova_de_patrocinio_basta": true
     },
     "esg_a_construir": {
       "total_min": 25,
@@ -231,7 +234,17 @@
     }
   },
   "troca_fase_2": {
-    "precisao_min": 0.6,
+    "decisao": "titular, 23/12/2026: «Mude a regra dos 60% e faça todos ajustes necessários» (cada classe medida pela sua régua)",
+    "patrocinador_ativo": {
+      "precisao_min": 0.6,
+      "conferidas_min": 20,
+      "regua": "acerto = a conferência do Chrome achou atuação social, patrocínio, instituto, ESG ou canal de projeto"
+    },
+    "esg_a_construir": {
+      "precisao_min": 0.6,
+      "conferidas_min": 20,
+      "regua": "acerto = a conferência do Chrome confirma empresa grande, ativa, de Goiás e AINDA SEM programa social (o perfil a quem oferecer o primeiro projeto)"
+    },
     "dias_a_frente_da_ordem_por_capital": 7
   }
 }

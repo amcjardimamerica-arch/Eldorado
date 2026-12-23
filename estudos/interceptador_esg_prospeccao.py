@@ -147,6 +147,10 @@ def nota(e: Empresa, cortes: list[float], ano_corrente: int, p: dict | None = No
     afin = min(a["deducao_teto"], a["deducao_fator"] * math.log10(1 + total_ded / 1000)) if total_ded > 0 else 0.0
     afin += a["recente_bonus"] * recente + a["instituto"] * bool(s.get("instituto")) + a["programa_proprio"] * bool(s.get("programa_proprio"))
     afin += a["projeto_go_declarado"] * bool(s.get("projeto_go_declarado")) + a.get("patrocinio_declarado", 0) * bool(s.get("patrocinio_declarado"))
+    # 23/12/2026 (titular: «Noticias e midia devem ser o foco»): o patrocínio provado pela notícia em Goiás e o incentivador
+    # da Lei Rouanet na lista oficial (SALIC) são a prova direta de quem já destina recursos
+    prova = bool(s.get("patrocinio_noticia") or s.get("incentivador_rouanet"))
+    afin += a.get("patrocinio_noticia", 0) * bool(s.get("patrocinio_noticia")) + a.get("incentivador_rouanet", 0) * bool(s.get("incentivador_rouanet"))
     afin = min(a["teto"], afin)
     mat = min(m["teto"], sum(m[k] for k in ("relatorio_sustentabilidade", "pagina_esg", "cvm_asg", "pacto_global", "pro_etica") if s.get(k)))
     cap = min(c["teto"], c["por_decil"] * _decil(e.capital, cortes) + min(c["estabelecimentos_teto"], max(0, e.estabelecimentos_go)))
@@ -162,7 +166,7 @@ def nota(e: Empresa, cortes: list[float], ano_corrente: int, p: dict | None = No
         fator = aa["nenhuma"] if n == 0 else aa["uma"] if n == 1 else aa["duas_ou_mais"]
     total = round(min(100.0, (afin + mat + cap + pot) * fator), 1)
     return {"total": total, "afinidade": round(afin, 1), "maturidade": mat, "capacidade": round(cap, 1), "potencial": pot, "fator_associacao": fator,
-            "cuidado": sorted(riscos & set(pp["risco_cuidado"]))}
+            "cuidado": sorted(riscos & set(pp["risco_cuidado"])), "prova_de_patrocinio": prova}
 
 
 def classe(n: dict | None, p: dict | None = None) -> str:
@@ -170,6 +174,8 @@ def classe(n: dict | None, p: dict | None = None) -> str:
     if n is None:
         return "fora"
     k = (p or parametros())["classes"]
+    if n.get("prova_de_patrocinio") and k["patrocinador_ativo"].get("prova_de_patrocinio_basta"):
+        return "patrocinador_ativo"
     if n["afinidade"] >= k["patrocinador_ativo"]["afinidade_min"] and n["total"] >= k["patrocinador_ativo"]["total_min"]:
         return "patrocinador_ativo"
     if n["total"] >= k["esg_a_construir"]["total_min"] and n["capacidade"] + n["potencial"] >= k["esg_a_construir"]["capacidade_mais_potencial_min"]:
@@ -188,3 +194,22 @@ def ja_coberta(cnpj: str, oportunidades: list[dict], vinculos: list[dict]) -> st
         if (v.get("cnpj") or "")[:8] == raiz:
             return f"livro {v.get('livro_id')}"
     return None
+
+
+def criterios_da_troca(por_classe: dict[str, list[bool]], dias_seguidos: int, p: dict | None = None) -> dict:
+    """A troca (Fase 2) pela regra de 23/12/2026 (titular: «Mude a regra dos 60%»): cada classe medida pela SUA régua, só
+    pela conferência do Chrome. por_classe: a classe → os acertos de cada candidata conferida (True = acerto pela régua da
+    classe: no patrocinador ativo, ter atuação social; no ESG a construir, ainda NÃO ter programa social). A troca exige as
+    duas classes com pelo menos 60% em 20 conferidas cada e a nota à frente da ordem pelo capital 7 dias seguidos."""
+    t = (p or parametros())["troca_fase_2"]
+    saida: dict = {"classes": {}, "dias_seguidos_a_frente": dias_seguidos, "dias_seguidos_a_frente_min": t["dias_a_frente_da_ordem_por_capital"]}
+    ok = dias_seguidos >= t["dias_a_frente_da_ordem_por_capital"]
+    for k in ("patrocinador_ativo", "esg_a_construir"):
+        acertos = por_classe.get(k, [])
+        prec = round(sum(acertos) / len(acertos), 3) if acertos else None
+        cumpre = prec is not None and len(acertos) >= t[k]["conferidas_min"] and prec >= t[k]["precisao_min"]
+        saida["classes"][k] = {"conferidas": len(acertos), "acertos": sum(acertos), "precisao": prec, "precisao_min": t[k]["precisao_min"],
+                               "conferidas_min": t[k]["conferidas_min"], "regua": t[k]["regua"], "cumpre": cumpre}
+        ok = ok and cumpre
+    saida["cumpridos"] = ok
+    return saida

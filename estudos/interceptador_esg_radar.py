@@ -28,6 +28,7 @@ import html
 import json
 import re
 import sys
+import threading
 import time
 import unicodedata
 import urllib.error
@@ -89,6 +90,22 @@ COMUNS = {"caixa", "saneamento", "contrata", "bolachas", "refrescos", "active", 
           "prime", "royal", "estrela", "capital", "centro", "oeste", "norte", "sul", "leste", "agua", "terra", "campo", "fazenda",
           "usina", "mineracao", "transportes", "construtora", "incorporadora", "comercial", "industria", "industrial", "distribuidora",
           "hospital", "colegio", "escola", "faculdade", "clinica", "banco", "frigorifico", "supermercado", "atacadista", "atacado"}
+# lugares e expressões que coincidem com o começo do nome de alguma empresa (a notícia fala do lugar, não da empresa)
+LUGARES = {"sao paulo", "aguas lindas", "caldas novas", "santa cruz", "rio preto", "planalto central", "monte cristo", "nossa senhora",
+           "america latina", "sul americana", "rio verde", "rio grande", "minas gerais", "mato grosso", "distrito federal", "porto seguro",
+           "campo grande", "belo horizonte", "rio janeiro", "santa helena", "santa maria", "sao joao", "sao jose", "sao luis",
+           "bom jesus", "alto paraiso", "pirenopolis", "goias velho", "aparecida goiania", "senador canedo", "nova geracao",
+           "uniao brasil", "banco nacional", "caixa economica", "industria farmaceutica", "desenvolvimento economico", "elite rede",
+           "brasil goias", "centro oeste", "grande goiania", "vila nova", "jardim america", "setor bueno", "setor oeste"}
+# os primeiros nomes de pessoa: a empresa com nome de pessoa só é achada pelo nome completo (3 palavras)
+NOMES_PROPRIOS = set("""ana maria jose joao antonio francisco carlos paulo pedro lucas luiz luis marcos gabriel rafael daniel marcelo bruno
+eduardo felipe raimundo rodrigo manoel mateus andre fernando fabio leonardo gustavo guilherme leandro tiago thiago anderson ricardo marcio
+jorge alexandre roberto edson diego vitor victor sergio claudio adriano diogo ronaldo julio alcides armando silvio teresa daniela edmar
+cristiano valdir mauro christina marcela alvaro alfredo wander rogerio wellington luciana amanda janio professor doutor dra doutora
+adriana juliana patricia aline sandra camila jessica fernanda leticia julia beatriz mariana vanessa renata simone cristina elaine
+gabriela debora larissa priscila carla monica angela regina sonia lucia rosa vera tania marta helena celia joana luana bianca natalia
+osvaldo geraldo sebastiao benedito vicente milton nelson walter wilson waldir valter otavio augusto cesar renato reinaldo rubens
+samuel sidney welington weber willian william wesley jonas josue moises elias abraao isaac jacob davi david""".split())
 LOG: list[str] = []
 
 
@@ -112,14 +129,26 @@ class Leitor:
 
     def __init__(self) -> None:
         self.por_host: dict[str, dict[str, int]] = {}
+        self.proximo: dict[str, float] = {}
+        self.trava = threading.Lock()
 
     def _conta(self, url: str, chave: str) -> None:
         h = urllib.parse.urlsplit(url).netloc.lower().removeprefix("www.")
         self.por_host.setdefault(h, {})
         self.por_host[h][chave] = self.por_host[h].get(chave, 0) + 1
 
+    def _vez(self, url: str) -> None:
+        """Um pedido por segundo para cada site (o ritmo de quem lê, sem sobrecarregar o jornal)."""
+        h = urllib.parse.urlsplit(url).netloc.lower()
+        with self.trava:
+            espera = self.proximo.get(h, 0.0) - time.monotonic()
+            self.proximo[h] = max(time.monotonic(), self.proximo.get(h, 0.0)) + 1.0
+        if espera > 0:
+            time.sleep(espera)
+
     def ler(self, url: str, tempo: int = 25, limite: int = 3_000_000) -> tuple[int, str, str]:
         """(código, endereço final, conteúdo). 0 = sem resposta; 999 = página de bloqueio de robô (não contornada)."""
+        self._vez(url)
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=tempo) as r:
                 corpo = r.read(limite).decode(r.headers.get_content_charset() or "utf-8", errors="replace")
@@ -179,8 +208,11 @@ class Universo:
             for k in {" ".join(self._palavras(n)[:2]) for n in (x.get("fantasia") or "", x.get("razao") or "")}:
                 self.pares[k] = self.pares.get(k, 0) + 1
         for x in linhas:
+            if re.search(r"(?i)em liquida", x.get("razao") or ""):
+                continue
+            grande = float(x.get("capital_social") or 0) >= 5_000_000
             for nome in {x.get("fantasia") or "", x.get("razao") or ""}:
-                for nucleo in self.nucleos(nome):
+                for nucleo in self.nucleos(nome, grande):
                     self.frases.setdefault(nucleo, set()).add(x["cnpj_basico"])
         self.primeira: dict[str, list[str]] = {}
         for f in self.frases:
@@ -190,17 +222,18 @@ class Universo:
         n = re.sub(r"[^a-z0-9 ]", " ", norm(SUFIXOS.sub(" ", nome or "")))
         return [w for w in n.split() if len(w) >= 2][:3]
 
-    def nucleos(self, nome: str) -> list[str]:
+    def nucleos(self, nome: str, grande: bool = True) -> list[str]:
         """Os nomes que a notícia usaria: as 3 primeiras palavras sem os sufixos, as 2 primeiras quando só uma ou duas
         empresas começam assim, e a primeira sozinha quando é rara, longa e não é palavra comum («Jaepel», «Goiasa»)."""
         p = self._palavras(nome)
         saida = []
-        if len(p) == 3:
+        if len(p) == 3 and " ".join(p[:2]) not in LUGARES:
             saida.append(" ".join(p))
-        if len(p) >= 2 and self.pares.get(" ".join(p[:2]), 0) <= 2:
-            saida.append(" ".join(p[:2]))
-        if p and len(p[0]) >= 5 and self.freq.get(p[0], 0) <= 2 and p[0] not in COMUNS:
-            saida.append(p[0])
+        if grande and p and p[0] not in NOMES_PROPRIOS:
+            if len(p) >= 2 and self.pares.get(" ".join(p[:2]), 0) <= 2 and " ".join(p[:2]) not in LUGARES:
+                saida.append(" ".join(p[:2]))
+            if len(p[0]) >= 5 and self.freq.get(p[0], 0) <= 2 and p[0] not in COMUNS:
+                saida.append(p[0])
         return saida
 
     def achar(self, trecho: str, df: dict[str, int], n_docs: int) -> list[tuple[str, str]]:
@@ -227,7 +260,11 @@ def fonte_gdelt(L: Leitor, maximo: int) -> list[dict]:
     for q in GDELT_CONSULTAS:
         url = "https://api.gdeltproject.org/api/v2/doc/doc?" + urllib.parse.urlencode(
             {"query": q, "mode": "artlist", "format": "json", "maxrecords": 250, "timespan": "3m", "sort": "datedesc"})
-        cod, _, corpo = L.ler(url, tempo=40)
+        for espera in (0, 20, 45):                     # o GDELT devolve 429 quando muitos pedem ao mesmo tempo: espera e tenta de novo
+            time.sleep(espera)
+            cod, _, corpo = L.ler(url, tempo=40)
+            if cod != 429:
+                break
         try:
             arts = json.loads(corpo).get("articles", []) if cod == 200 and corpo.strip().startswith("{") else []
         except json.JSONDecodeError:
@@ -281,13 +318,21 @@ def fonte_feeds_go(L: Leitor) -> list[dict]:
     return saida
 
 
+SALIC_BASE = ["https://api.salic.cultura.gov.br/v1/incentivadores/"]
+
+
 def fonte_salic(L: Leitor) -> tuple[list[dict], int]:
     """Os incentivadores pessoa jurídica com sede em Goiás na Lei Rouanet (API aberta do SALIC)."""
     saida, cod0 = [], 0
     for off in range(0, 20000, 100):
-        url = "https://api.salic.cultura.gov.br/v1/incentivadores/?" + urllib.parse.urlencode(
-            {"UF": "GO", "tipo_pessoa": "juridica", "limit": 100, "offset": off, "format": "json"})
-        cod, _, corpo = L.ler(url, tempo=60)
+        q = urllib.parse.urlencode({"UF": "GO", "tipo_pessoa": "juridica", "limit": 100, "offset": off, "format": "json"})
+        for base in (["https://api.salic.cultura.gov.br/v1/incentivadores/", "https://api.salic.cultura.gov.br/v1/incentivadores",
+                      "http://api.salic.cultura.gov.br/v1/incentivadores/"] if off == 0 else [SALIC_BASE[0]]):
+            url = f"{base}?{q}"
+            cod, _, corpo = L.ler(url, tempo=60)
+            if cod == 200:
+                SALIC_BASE[:] = [base]
+                break
         cod0 = cod0 or cod
         try:
             d = json.loads(corpo) if cod == 200 else {}
@@ -336,7 +381,7 @@ def achados_de(itens: list[dict], U: Universo) -> tuple[list[dict], list[dict]]:
         if not GOIAS.search(txt) and not it["fonte"].startswith(("feed:", "busca:")):
             continue
         for m in PATROCINIO.finditer(txt):
-            tr = txt[max(0, m.start() - 160): m.end() + 220]
+            tr = txt[max(0, m.start() - 70): m.end() + 150]      # quem patrocina vem logo antes ou logo depois da expressão
             hits = U.achar(tr, df, len(itens))
             for c, frase in hits:
                 achados.append({"cnpj_basico": c, "razao": U.linhas[c]["razao"], "nome_na_noticia": frase, "fonte": it["fonte"],

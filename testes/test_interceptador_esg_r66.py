@@ -106,3 +106,42 @@ def test_a_sombra_so_anota_candidatas():
     assert "a troca nunca acontece sozinha" in fonte
     # 22/12/2026: a amostra do dia para conferir é sorteada sem olhar a nota, e a conferência na nuvem não conta para a troca
     assert "hashlib.sha256((c + hoje.isoformat())" in fonte and "não conta para o critério da troca" in fonte
+
+
+def test_a_troca_mede_cada_classe_pela_sua_regua():
+    """Titular, 23/12/2026: «Mude a regra dos 60% e faça todos ajustes necessários». O patrocinador ativo acerta quando tem
+    atuação social; o ESG a construir acerta quando AINDA NÃO tem programa social. Cada um precisa de 60% em 20 conferidas
+    no Chrome, e a nota à frente do capital 7 dias seguidos; os 60% das duas classes somadas não decidem mais."""
+    pat = [True] * 13 + [False] * 7          # 65% em 20
+    esg = [True] * 14 + [False] * 6          # 70% em 20 (sem programa social ainda)
+    assert P.criterios_da_troca({"patrocinador_ativo": pat, "esg_a_construir": esg}, 7)["cumpridos"]
+    assert not P.criterios_da_troca({"patrocinador_ativo": pat, "esg_a_construir": esg}, 6)["cumpridos"]
+    assert not P.criterios_da_troca({"patrocinador_ativo": [True] * 3, "esg_a_construir": esg}, 7)["cumpridos"]   # só 3 conferidas
+    assert not P.criterios_da_troca({"patrocinador_ativo": [True] * 11 + [False] * 9, "esg_a_construir": esg}, 7)["cumpridos"]
+    t = P.parametros()["troca_fase_2"]
+    assert "precisao_min" not in t and t["patrocinador_ativo"]["precisao_min"] == 0.6 and t["esg_a_construir"]["conferidas_min"] == 20
+    fonte = Path("estudos/interceptador_esg_sombra.py").read_text(encoding="utf-8")
+    assert '[not rot[c["cnpj_basico"]] for c in candidatas if c["classe"] == "esg_a_construir"' in fonte   # a régua do ESG a construir
+
+
+def test_o_radar_so_le_fontes_abertas_e_a_noticia_prova_o_patrocinio():
+    """Titular, 23/12/2026: «Noticias e midia devem ser o foco» e «sem bloqueio de robo». O radar parte da notícia e chega
+    à empresa; lê só feeds, APIs e dados abertos, registra a recusa e nunca a contorna; grava só na pasta da sombra; a
+    notícia ou a lista da Lei Rouanet faz da empresa um patrocinador ativo, com a prova."""
+    fonte = Path("estudos/interceptador_esg_radar.py").read_text(encoding="utf-8")
+    assert "sqlite3" not in fonte and "INSERT" not in fonte.upper().replace("INSERIR", "")
+    assert re.search(r"PASTA = AQUI / \"interceptador_esg_sombra\"", fonte) and "def recusas" in fonte
+    assert not re.search(r"(?i)2captcha|anticaptcha|capsolver|undetected|stealth|cloudscraper|playwright|selenium", fonte)
+    spec = importlib.util.spec_from_file_location("radar_teste", Path("estudos/interceptador_esg_radar.py"))
+    R = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(R)
+    U = R.Universo([{"cnpj_basico": "06142539", "razao": "JAEPEL PAPEIS E EMBALAGENS S.A", "fantasia": "", "natureza": "2054", "capital_social": "458679131"},
+                    {"cnpj_basico": "22222222", "razao": "CAIXA DISTRIBUIDORA LTDA", "fantasia": "", "natureza": "2062", "capital_social": "9000000"},
+                    {"cnpj_basico": "33333333", "razao": "RONALDO ALVES DE SOUZA LTDA", "fantasia": "", "natureza": "2062", "capital_social": "9000000"}])
+    itens = [{"fonte": "feed:x", "url": "https://jornal/1", "titulo": "Festival em Goiânia",
+              "texto": "O festival tem patrocínio da Jaepel, com apoio da Caixa e do cantor Ronaldo Alves."}]
+    achados, _ = R.achados_de(itens, U)
+    assert [(a["cnpj_basico"], a["url"]) for a in achados] == [("06142539", "https://jornal/1")] and "Jaepel" in achados[0]["trecho"]
+    prm = P.parametros()
+    n = P.nota(P.Empresa(cnpj_basico="06142539", razao="JAEPEL", uf="GO", capital=1e6, sinais={"patrocinio_noticia": True}), [1e5] * 9, ANO, prm)
+    assert n["prova_de_patrocinio"] and P.classe(n, prm) == "patrocinador_ativo"
