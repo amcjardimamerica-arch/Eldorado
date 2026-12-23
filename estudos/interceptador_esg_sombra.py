@@ -108,9 +108,13 @@ def trecho(texto: str, m: re.Match) -> str:
     return texto[max(0, m.start() - 80): m.end() + 120].strip()[:250]
 
 
+FREQ: dict[str, int] = {}          # quantas empresas do universo têm cada termo no nome (23/12/2026: só termo raro vira endereço)
+
+
 def achar_site(e: dict) -> tuple[str, str] | None:
-    """O site oficial: o domínio do e-mail do cadastro, se não for genérico e trouxer o nome; senão, o nome .com.br."""
-    tokens = [t.lower() for t in P._tokens(e["fantasia"]) or P._tokens(e["razao"])]
+    """O site oficial: o domínio do e-mail do cadastro, se não for genérico e trouxer um termo RARO do nome; senão, o termo raro
+    .com.br. 23/12/2026: com termos comuns («energia», «usina», «investimentos»), 158 empresas caíram em sites alheios."""
+    tokens = [t.lower() for t in (P._tokens(e["fantasia"]) or P._tokens(e["razao"])) if FREQ.get(t, 0) <= 3]
     dom = (e.get("dominio_email") or "").lower()
     candidatos = []
     if dom and not GENERICOS.search(dom) and any(t[:6] in dom.replace("-", "") for t in tokens if len(t) >= 4):
@@ -275,6 +279,19 @@ def main() -> int:
     linhas = list(csv.DictReader(gzip.open(UNIVERSO, "rt", encoding="utf-8"), delimiter=";"))
     universo = [x for x in linhas if (x.get("natureza") or "2").startswith("2")]
     pos = {x["cnpj_basico"]: i for i, x in enumerate(universo)}
+    for x in universo:
+        for t in set(P._tokens(x["razao"])) | set(P._tokens(x["fantasia"])):
+            FREQ[t] = FREQ.get(t, 0) + 1
+    # o voo que caiu num site usado por outra empresa volta para a fila (é voado de novo com a regra do termo raro)
+    hosts: dict[str, list[str]] = {}
+    for c, v in estado["voadas"].items():
+        if (site := (v.get("provas") or {}).get("site")):
+            hosts.setdefault(urllib.parse.urlsplit(site).netloc.lower().removeprefix("www."), []).append(c)
+    refazer = [c for cs in hosts.values() if len(cs) > 1 for c in cs]
+    for c in refazer:
+        estado["voadas"].pop(c, None)
+    if refazer:
+        log(f"{len(refazer)} voos com site compartilhado voltam para a fila")
     rot = rotulos()
     rot_nuvem = rotulos_nuvem()
     ent = {}
@@ -311,6 +328,17 @@ def main() -> int:
     caps = [float(x["capital_social"] or 0) for x in universo]
     cortes = P.cortes_de_decil(caps)
     notas, classes, candidatas = {}, {}, []
+    # 23/12/2026: o mesmo site para várias empresas (as cooperativas do Sicoob caíam todas em sicoob.com.br) repetia a mesma
+    # prova em todas; o site compartilhado só conta para a de maior capital, e as outras ficam sem os sinais do site
+    do_site: dict[str, str] = {}
+    for x in universo:                       # o universo está na ordem do capital: a primeira de cada site é a maior
+        v = estado["voadas"].get(x["cnpj_basico"])
+        site = ((v or {}).get("provas") or {}).get("site")
+        if site:
+            do_site.setdefault(urllib.parse.urlsplit(site).netloc.lower().removeprefix("www."), x["cnpj_basico"])
+    DO_SITE = {"pagina_esg", "relatorio_sustentabilidade", "programa_proprio", "patrocinio_declarado", "projeto_go_declarado", "pacto_global",
+               "pro_etica", "temas"}
+    compartilhadas = 0
     for x in universo:
         v = estado["voadas"].get(x["cnpj_basico"])
         if not v:
@@ -320,6 +348,12 @@ def main() -> int:
             if lei == "Rouanet":
                 ded.setdefault("salic_rouanet", {}).update({int(a_): float(b) for a_, b in anos.items()})
         sinais = dict(v.get("sinais") or {})
+        site = (v.get("provas") or {}).get("site")
+        if site and do_site.get(urllib.parse.urlsplit(site).netloc.lower().removeprefix("www.")) != x["cnpj_basico"]:
+            sinais = {k: val for k, val in sinais.items() if k not in DO_SITE}
+            if (v.get("provas") or {}).get("instituto", {}).get("url"):
+                sinais.pop("instituto", None)
+            compartilhadas += 1
         emp = P.Empresa(cnpj_basico=x["cnpj_basico"], razao=x["razao"], fantasia=x["fantasia"], uf="GO", natureza=x["natureza"],
                         capital=float(x["capital_social"] or 0), cnae=x["cnae"], estabelecimentos_go=int(x["estabelecimentos_go"] or 1),
                         inicio=x["inicio"], deducoes=ded, sinais=sinais)
@@ -370,6 +404,7 @@ def main() -> int:
         "precisao_das_candidatas": prec_cand, "candidatas_rotuladas": len(cand_rot), "a_frente_@50": a_frente, "dias_seguidos_a_frente": seguidos,
         "sancionadas_no_universo": sum(1 for x in universo if x["cnpj_basico"] in sanc),
         "conferencia_na_nuvem": nuvem,
+        "site_compartilhado_sem_sinais": compartilhadas,
         "candidatas_por_classe": por_classe,
     }
     medidas["rodadas"] = [r for r in medidas["rodadas"] if r["dia"] != hoje.isoformat()] + [rodada]
