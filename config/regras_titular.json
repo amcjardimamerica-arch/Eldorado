@@ -855,7 +855,7 @@
    "revoga": {
     "R48": "«a recompensa do Espião = a missão que a decisão autorizou e o achado ACEITO na Biblioteca» e o acerto da coleta pelo achado aceito: passam ao destino final do livro (K1)"
    },
-   "onde": "eldorado/base/comandante/destino.py, finalidade.py, descartes.py, politica.py, decidir.py, escolher.py, pilotos.py; eldorado/base/cerebro/ciclo_pilotos.py, aprendizado.py; eldorado/motores/pilotos/espiao.py",
+   "onde": "eldorado/base/comandante/destino.py, finalidade.py, descartes.py, politica.py, decidir.py, escolher.py, pilotos.py; eldorado/base/cerebro/ciclo_pilotos.py, aprendizado.py; eldorado/motores/pilotos/espiao.py; eldorado/base/analise/previsao.py, programas.py",
    "travas": [
     "testes/test_comandante_destino_1411.py::test_a_recompensa_de_um_livro_descartado_e_zero",
     "testes/test_comandante_destino_1411.py::test_a_familia_do_espiao_e_medida_pelo_destino_e_nao_pelo_aceite",
@@ -863,7 +863,12 @@
     "testes/test_comandante_destino_1411.py::test_o_motivo_do_descarte_volta_e_o_ruido_vai_ao_crivo",
     "testes/test_manutencao_1611.py::test_nenhuma_missao_do_espiao_sem_objetivo",
     "testes/test_manutencao_1611.py::test_livro_com_uma_data_fica_sem_previsao",
-    "testes/test_manutencao_1611.py::test_decisao_de_livro_arquivado_recebe_0_5"
+    "testes/test_manutencao_1611.py::test_decisao_de_livro_arquivado_recebe_0_5",
+    "testes/test_previsao_programas_2312.py::test_as_edicoes_em_livros_diferentes_dao_a_previsao",
+    "testes/test_previsao_programas_2312.py::test_a_previsao_sem_data_de_edicao_e_esvaziada",
+    "testes/test_previsao_programas_2312.py::test_uma_edicao_so_nao_vira_previsao",
+    "testes/test_previsao_programas_2312.py::test_a_busca_nasce_na_epoca_uma_vez_por_semana",
+    "testes/test_previsao_programas_2312.py::test_o_espiao_atende_primeiro_o_que_esta_na_epoca"
    ]
   },
   {
@@ -1016,6 +1021,22 @@
     "testes/test_interceptador_esg_r66.py::test_a_sombra_so_anota_candidatas",
     "testes/test_interceptador_esg_r66.py::test_a_troca_mede_cada_classe_pela_sua_regua",
     "testes/test_interceptador_esg_r66.py::test_o_radar_so_le_fontes_abertas_e_a_noticia_prova_o_patrocinio"
+   ]
+  },
+  {
+   "id": "R67",
+   "data": "2026-12-23",
+   "tema": "as telas apresentam só o que é oportunidade para a associação",
+   "regra": "O calendário e a lista de oportunidades abertas apresentam só o que serve à associação, pela régua do Enquadramento (a aptidão). O livro que não serve (outro território, outro tipo de proponente, não é apoio a entidade) sai da vista principal com o motivo escrito e fica a um clique, no botão que diz quantos são. Nada é apagado, arquivado nem dispensado por isso, e as contas de abertas não mudam (R46). O que falta conferir continua à vista. Se o Enquadramento falhar, tudo aparece.",
+   "porque": "titular, 23/12/2026: «ficar apresentando apenas aquilo que é oportunidade». O parecer do dia mediu 98 de 268 livros abertos ou permanentes que não servem à associação, no calendário e na lista ao lado dos que servem.",
+   "revoga": {
+    "decisões da página de 24 e 28/09/2026": "«nenhuma oportunidade oculta — todas à vista»: passa a valer para as que servem; as que não servem ficam a um clique"
+   },
+   "onde": "eldorado/base/painel/enquadramento.py (montar: «fora»); eldorado/base/painel/dados.py (_marcar_fora); eldorado/base/painel/pagina/dashboard.html (semFora, botaoFora, trocaFora)",
+   "travas": [
+    "testes/test_so_oportunidade_2312.py::test_o_que_nao_serve_leva_o_motivo_e_as_contas_nao_mudam",
+    "testes/test_so_oportunidade_2312.py::test_o_que_falta_conferir_continua_a_vista",
+    "testes/test_so_oportunidade_2312.py::test_a_tela_esconde_so_o_que_nao_serve_e_mostra_no_botao"
    ]
   }
  ]

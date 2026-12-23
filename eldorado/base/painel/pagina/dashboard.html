@@ -1336,6 +1336,12 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
   </div>
 </div>
 <script>
+/* R67 (titular, 23/12/2026: «ficar apresentando apenas aquilo que é oportunidade»): o calendário e a lista de abertas mostram o
+   que serve à associação; o que o Enquadramento diz não servir (x.fora = o motivo) fica a um clique, nunca apagado */
+window.verFora=(()=>{try{return localStorage.getItem("amc_ver_fora")==="1"}catch(e){return false}})();
+window.semFora=L=>window.verFora?L:L.filter(x=>!x.fora);
+window.trocaFora=()=>{window.verFora=!window.verFora;try{localStorage.setItem("amc_ver_fora",window.verFora?"1":"0")}catch(e){} document.dispatchEvent(new Event("amc-fora"))};
+window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="button" class="bt-fora" onclick="trocaFora()" style="font-size:12px;padding:5px 12px;margin:6px 0;cursor:pointer;border-radius:8px">${window.verFora?"Esconder o que não serve à associação":`Ver também o que não serve à associação (${n})`}</button>`:""};
 (function(){
   const $=i=>document.getElementById(i);
   const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -1423,10 +1429,11 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
   function desenhar(){
     const nd=new Date(ano,mes+1,0).getDate(),mm=String(mes+1).padStart(2,"0"),ini=`${ano}-${mm}-01`,fim=`${ano}-${mm}-${nd}`,SEM="DSTQQSS";
     $("sj-mes").textContent=MES[mes]+" de "+ano;
-    const g={};TODOS.filter(x=>x.fim>=ini&&(x.inicio||x.fim)<=fim).forEach(x=>{const a=area(x);(g[a]=g[a]||[]).push(x)});
+    const DOMES=TODOS.filter(x=>x.fim>=ini&&(x.inicio||x.fim)<=fim),BF=botaoFora(DOMES);
+    const g={};semFora(DOMES).forEach(x=>{const a=area(x);(g[a]=g[a]||[]).push(x)});
     Object.values(g).forEach(xs=>xs.sort((a,b)=>a.fim.localeCompare(b.fim)||String(a.titulo).localeCompare(String(b.titulo))));
     const ordem=Object.keys(g).sort((a,b)=>(a==="GER")-(b==="GER")||g[a][0].fim.localeCompare(g[b][0].fim));
-    if(!ordem.length){$("sj-lista").innerHTML='<div class="vazio">Nenhuma inscrição aberta com data neste mês.</div>';return}
+    if(!ordem.length){$("sj-lista").innerHTML='<div class="vazio">Nenhuma inscrição aberta com data neste mês.</div>'+BF;return}
     const vis=ordem.flatMap(a=>g[a].slice(0,10));
     LISTA=vis.slice().sort((a,b)=>a.fim.localeCompare(b.fim)||String(a.titulo).localeCompare(String(b.titulo)));prazos();
     const hj=(HJ>=ini&&HJ<=fim)?+HJ.slice(8,10):0,col=`repeat(${nd},minmax(0,1fr))`,bs=`background-size:calc(100%/${nd}) 100%`;
@@ -1436,12 +1443,12 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
       return `<div class="area"><i style="background:${cor}"></i>${E(nome)}<small>${Math.min(10,xs.length)} de ${xs.length}, as que vencem primeiro</small></div>`+xs.slice(0,10).map(x=>{
         const antes=!x.inicio||x.inicio<ini,s=antes?1:+x.inicio.slice(8,10),fecha=x.fim<=fim,f=fecha?+x.fim.slice(8,10):nd,urg=dias(x.fim)<=3;
         const esq=(s-1)/nd*100,larg=(f-s+1)/nd*100,cf=(f-.5)/nd*100;
-        return `<div class="lin grade2" data-k="${LISTA.indexOf(x)}" role="button" tabindex="0" title="${E(x.titulo)}, ${falta(x.fim)} — clique para abrir o livro">
+        return `<div class="lin grade2" data-k="${LISTA.indexOf(x)}" role="button" tabindex="0" title="${E(x.titulo)}, ${falta(x.fim)}${x.fora?", não serve à associação: "+E(x.fora):""} — clique para abrir o livro"${x.fora?' style="opacity:.6"':""}>
           <div class="tipo"><b>${x.inicio?br(x.inicio)+" a ":"até "}${br(x.fim)}</b><small class="${urg?"urg":""}">${falta(x.fim)}</small></div>
           <div class="faixas" style="${bs}">${hojecol}
           ${antes?"":`<span class="ini" style="left:calc(${esq.toFixed(2)}% + 3px)"></span>`}
           <div class="faixa" style="left:calc(${esq.toFixed(2)}% + 3px);width:calc(${larg.toFixed(2)}% - ${fecha?6:3}px);${antes?"border-top-left-radius:5px;border-bottom-left-radius:5px;":""}background:linear-gradient(90deg,${cor}40,#FFFFFF);border:1px solid ${cor}"><span>${antes?"‹ ":""}${E(x.titulo)}</span></div>
-          ${fecha?`<span class="selo${urg?"":" calmo"}" style="left:${cf.toFixed(2)}%"><i></i><i></i><b>${f}</b></span>`:'<span class="mais" aria-hidden="true">›</span>'}</div></div>`}).join("")}).join("");
+          ${fecha?`<span class="selo${urg?"":" calmo"}" style="left:${cf.toFixed(2)}%"><i></i><i></i><b>${f}</b></span>`:'<span class="mais" aria-hidden="true">›</span>'}</div></div>`}).join("")}).join("")+BF;
     // 01/11/2026 (titular): clicar no prazo abre o livro da oportunidade (a mesma porta das Oportunidades abertas:
     // o livro em 3D, ou a ficha quando o 3D não está disponível); passar o mouse só destaca e mostra no giroscópio
     const abrir=l=>{selecionar(l);const x=LISTA[+l.dataset.k];if(x&&window.fichaOportunidade)window.fichaOportunidade(x)};
@@ -1449,6 +1456,7 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
       l.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();abrir(l)}})});
   }
   $("sj-ant").onclick=()=>{mes--;if(mes<0){mes=11;ano--}desenhar()};$("sj-seg").onclick=()=>{mes++;if(mes>11){mes=0;ano++}desenhar()};
+  document.addEventListener("amc-fora",()=>{if(TODOS.length)desenhar()});
   fetch("dados/fluxo_oportunidades.json?v="+Date.now()).then(r=>r.ok?r.json():null).then(F=>{
     const vistos=new Set();TODOS=Object.values((F&&F.itens_por_uf)||{}).flat().filter(x=>x.fim&&x.fim>=HJ&&!(x.inicio&&x.inicio>x.fim)).filter(x=>{const k=x.id||x.titulo;if(vistos.has(k))return false;vistos.add(k);return true});
     desenhar()}).catch(()=>{$("sj-lista").innerHTML='<div class="vazio">As oportunidades não puderam ser carregadas.</div>'});
@@ -4037,7 +4045,7 @@ function desenhaGantt(){
   const F=window._FLUXO||{};
   const conf=(F.calendario||[]).filter(x=>x.link_oficial);     // com prazo, ou de fluxo contínuo (aberto o ano todo)
   const iniDe=x=>x.inicio||x.publicado_em||null;
-  const noMes=conf.filter(x=>(!x.fim||x.fim>=I)&&(iniDe(x)||I)<=Fm);
+  const _noMes=conf.filter(x=>(!x.fim||x.fim>=I)&&(iniDe(x)||I)<=Fm), noMes=semFora(_noMes);     // R67
   const grupo=x=>(!x.uf?0:x.uf==="GO"?1:2);
   noMes.sort((a,b)=>grupo(a)-grupo(b)||String(a.fim||"9999").localeCompare(String(b.fim||"9999")));
   const SEM=["D","S","T","Q","Q","S","S"];
@@ -4066,8 +4074,8 @@ function desenhaGantt(){
   const linhas=_ord.map(k=>`<div class="gc-tema">${esc(_rot[k]||"Outras áreas")}<small>${_t[k].length} oportunidade(s) · os que terminam antes primeiro</small></div>`
     +_t[k].slice(0,POR_TEMA).map(linhaDe).join("")+(_t[k].length>POR_TEMA?`<div class="meta" style="padding:4px 2px;cursor:pointer" onclick="modulo('eldorado');mostra('editais')">+ ${_t[k].length-POR_TEMA} em ${esc(_rot[k]||"Outras áreas")} — ver nas Oportunidades Abertas ›</div>`:"")).join("");
   $("g-corpo").innerHTML=`<div class="gc"><div class="gc-l gc-cab"><div class="gc-r"></div><div class="gc-t gc-dias">${cab}</div></div>
-    ${linhas||`<div class="meta" style="padding:14px 4px">Nenhuma inscrição com data confirmada e site oficial neste mês.</div>`}</div>`;
-  const outros=conf.length-noMes.length, poss=((F.mapa||{}).total||{}).possiveis;
+    ${linhas||`<div class="meta" style="padding:14px 4px">Nenhuma inscrição com data confirmada e site oficial neste mês.</div>`}</div>${botaoFora(_noMes)}`;
+  const outros=conf.length-_noMes.length, poss=((F.mapa||{}).total||{}).possiveis;
   $("g-legenda").innerHTML=`<span class="gc-b-leg"></span> inscrição com data confirmada e site oficial · <span class="gc-b-leg sem-ini"></span> início não informado (desde a publicação) · o título abre o site oficial`;
   $("g-abertas").innerHTML=`<b>${noMes.length}</b> inscrição(ões) com data neste mês (validadas e em verificação)${outros?` · ${outros} em outros meses`:""}${poss!=null?` · as possíveis ainda sem prazo confirmado ficam no <a href="#" onclick="trocaVista('bussola');return false">Mapa de Oportunidades</a>, na fila do Interceptador — entram aqui assim que ele confirma a data`:""}`;
   if($("g-possiveis")) $("g-possiveis").innerHTML=""; if($("g-cobertura")) $("g-cobertura").innerHTML="";
@@ -4808,6 +4816,13 @@ function desenhaEnquadramento(){
   box.innerHTML=CL.filter(([k])=>!sel||sel===k).map(([k,r,c])=>{const L=(a.editais||[]).filter(e=>e.classe===k);if(!L.length)return "";
     const aberto=sel===k||k==="apta"||k==="condicao";
     return `<details ${aberto?"open":""} style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#0E2A55;font-family:Georgia,serif">${r} <span class=meta>(${L.length})</span></summary>${L.map(e=>linha(e,c)).join("")}</details>`;}).join("");
+  /* 23/12/2026: os editais que devem abrir. Duas edições ou mais = data prevista; uma só = a época da última, sem previsão (R57) */
+  const PA=D.proximas_aberturas||[],MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  const PL=x=>`<div class="enq-ed" style="border-left:4px solid #C08A1E">
+      <div style="display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap"><b style="flex:1 1 320px;min-width:0;font-size:13.5px;line-height:1.35">${esc(x.titulo)}</b><span style="font-size:12.5px">${x.data<hojeISO?`era esperado perto de <b>${MES[+x.data.slice(5,7)-1]}/${x.data.slice(0,4)}</b>`:x.base>1?`previsto para <b>${br(x.data)}</b>`:`na época da última edição: <b>${MES[+x.data.slice(5,7)-1]}/${x.data.slice(0,4)}</b>`}</span></div>
+      <div class=meta>${x.base>1?`${x.base} edições anteriores: `:"uma edição anterior: "}${x.edicoes.map(br).join(", ")} · ${x.buscando?"o Espião já está procurando a edição nova":"a busca começa 45 dias antes"}</div></div>`;
+  const PB=(t,L,ab)=>`<details ${ab?"open":""} style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#0E2A55;font-family:Georgia,serif">${t} <span class=meta>(${L.length})</span></summary>${L.length?L.map(PL).join(""):`<div class=meta>Nenhum${D.proximas_aberturas_erro?" ("+esc(D.proximas_aberturas_erro)+")":""}.</div>`}</details>`;
+  if(!sel)box.innerHTML+=PB("Devem abrir nos próximos meses: previsão por duas edições ou mais",PA.filter(x=>x.base>1),true)+PB("Abriram uma vez nesta época: sem previsão certa, mas a busca volta na época",PA.filter(x=>x.base<2),false);
   box.querySelectorAll(".enq-abre").forEach(el=>{el.onclick=()=>{const id=el.closest(".enq-ed").dataset.id;const ed=(D.editais||[]).find(x=>x.id===id)||(a.editais||[]).find(x=>x.id===id);if(ed)detalheEdital(ed);};});
 }
 function desenhaAssociacoes(){
@@ -6580,6 +6595,7 @@ const LIVRO_DIZ={ouro:"Livro ouro — edições em 2 ou mais anos nos últimos 3
   bronze:"Livro bronze — sem edição anterior nos últimos 3 anos: falta coletar o histórico"};
 window.livroSelo=function(s){ if(!s||!LIVRO_DIZ[s]) return ""; estrelaSelo("bronze");   // garante os gradientes no documento
   return `<svg class="oa-livro ${s}" viewBox="0 0 24 22" role="img" aria-label="${LIVRO_DIZ[s]}"><title>${LIVRO_DIZ[s]}</title><path d="M2 3.2c3.4-.9 6.6-.5 9.3 1.4v15.2c-2.7-1.8-5.9-2.2-9.3-1.3zM22 3.2c-3.4-.9-6.6-.5-9.3 1.4v15.2c2.7-1.8 5.9-2.2 9.3-1.3z"/></svg>`; };
+document.addEventListener("amc-fora",()=>{ if(!window._FLUXO)return; desenhaGantt(); if($("oa-lista"))_desenhaAbertasFluxo(); });     // R67
 window.desenhaAbertasFluxo=function(){ return _desenhaAbertasFluxo(); };   // 28/09: chamado pelos filtros da tela (escopo global)
 /* 12/10/2026 (titular): as AÇÕES voltam aos cartões de Oportunidades Abertas › Em andamento. Em 28/09 a aba passou a
    mostrar os cartões do fluxo validado, criados sem os botões (✦ IA · ✓ inscrição · ✕ descartar) e sem o clique para o
@@ -6693,7 +6709,8 @@ function _desenhaAbertasFluxo(){
   // ambiente", "ciência"…) e só as chaves conhecidas viravam seção: 149 de 155 sumiam. Agora a área vira a chave da seção
   // e o que não se encaixa vai para "Outras" — nenhuma oportunidade some
   const areaCal=x=>{const a=_areaCalGlobal(x); return NOME_AREA[a]?a:_areaChave(a);};
-  let L=todos.filter(x=>(!f.uf||(f.uf==="__nac__"?!x._uf:x._uf===f.uf))&&(!f.a||areaCal(x)===f.a)&&(!f.s||seloEsteira(x)===f.s));
+  const _L=todos.filter(x=>(!f.uf||(f.uf==="__nac__"?!x._uf:x._uf===f.uf))&&(!f.a||areaCal(x)===f.a)&&(!f.s||seloEsteira(x)===f.s));
+  let L=semFora([..._L]);     // R67
   L.sort((a,b)=>((SELO_ORD[seloEsteira(b)]??-1)-(SELO_ORD[seloEsteira(a)]??-1))||(b.confirmada-a.confirmada)||(a.confirmada?String(a.fim||"9999").localeCompare(String(b.fim||"9999")):((a._uf==="GO"?0:1)-(b._uf==="GO"?0:1))||String(b.publicado_em||"").localeCompare(String(a.publicado_em||""))));
   const conf=L.filter(x=>x.confirmada).length, insp=L.filter(x=>x.inspecao).length, opr=L.filter(x=>x.livro_vinculado||x.opressor).length;
   const sel=(id,opts,v)=>`<select class="ep-sel" onchange="_oaF['${id}']=this.value;desenhaAbertasFluxo()">${opts.map(([k,r])=>`<option value="${k}" ${v===k?"selected":""}>${r}</option>`).join("")}</select>`;
@@ -6705,6 +6722,7 @@ function _desenhaAbertasFluxo(){
       <div class="oa-m">${esc(x.orgao||"")}${x.orgao?" · ":""}${x._uf||"nacional"} · ${esc(x.tipo||"")}${x.iniciativa?` · <b title="marcador de iniciativa">${({poder_publico:"poder público",iniciativa_privada:"iniciativa privada",mista:"mista (público + privado)"})[x.iniciativa]||esc(x.iniciativa)}</b>`:""} · ${NOME_AREA[a]}${x.publicado_em?" · publicado em "+br(x.publicado_em):""}</div>
       <div class="oa-l"><span class="oa-p${x.confirmada?" ok":""}">${x.fim?"inscrições até "+br(x.fim):x.confirmada?"fluxo contínuo":"prazo a confirmar"}</span>
         ${u?`<span class="oa-s${of?" ok":""}">${of?"site oficial ✓":"indício — site oficial em busca"}</span>`:""}</div>
+      ${x.fora?`<div class=meta style="color:#B3261E">não serve à associação: ${esc(x.fora)}</div>`:""}
       ${x.objeto?`<div class="oa-o" title="${esc(x.objeto)}">${esc(String(x.objeto).slice(0,180))}</div>`:""}
       <div class="oa-k">${(()=>{const K=x.checklist||{}; const ord=["Objeto","Prazo de inscrição","Resultado","Prazo de recurso","Valor","Órgão / financiador","Território","Esfera","Requisitos","Anexos","Modalidade","Área de atuação"];
           // 09/10 (titular): CONHECIDO (✓ verde forte) mostra a INFORMAÇÃO CONFIRMADA no lugar do nome do item;
@@ -6790,7 +6808,7 @@ function _desenhaAbertasFluxo(){
       if(ev.target.closest("a,select,button")) return;                 // o link do site oficial segue como antes
       fichaOportunidade(x); }); }
   cx.innerHTML=`<div class="oa-cab"><div class="oa-resumo"><b style="font-size:15px;color:#0E2A55">Oportunidades abertas</b>
-      <span class=meta> · ${L.length} no recorte · ${["ouro","prata","bronze"].map(s=>`${L.filter(x=>seloEsteira(x)===s).length} ${s}`).join(" · ")} · ${conf} com prazo e site oficial · ${insp} estudada(s) pelo Interceptador · ${opr} com livro · atualiza a cada pouso</span></div>
+      <span class=meta> · ${L.length} no recorte · ${["ouro","prata","bronze"].map(s=>`${L.filter(x=>seloEsteira(x)===s).length} ${s}`).join(" · ")} · ${conf} com prazo e site oficial · ${insp} estudada(s) pelo Interceptador · ${opr} com livro · atualiza a cada pouso</span><div>${botaoFora(_L)}</div></div>
     <div class="oa-fil">${sel("uf",[["",`Brasil (${todos.length})`],["__nac__",`Nacional (${nUF.__nac__||0})`],...Object.keys(nUF).filter(k=>k!=="__nac__").sort((a,b)=>a==="GO"?-1:b==="GO"?1:a.localeCompare(b)).map(k=>[k,`${k} (${nUF[k]})`])],f.uf)}
       ${sel("a",[["","todas as áreas"],...Object.keys(NOME_AREA).map(k=>[k,NOME_AREA[k]])],f.a)}
       ${sel("s",[["","todas"],["ouro","Selo Ouro"],["prata","Selo Prata"],["bronze","Selo Bronze"]],f.s)}</div></div>

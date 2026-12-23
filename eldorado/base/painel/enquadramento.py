@@ -46,7 +46,7 @@ def chave(link: str | None, titulo: str) -> str:
 
 def montar(bib: sqlite3.Connection, abertos: list[Any], mecanismos: list[Any], certs: dict[str, dict[str, str]], hoje: str,
            assoc: dict[str, Any] | None = None) -> dict[str, Any]:
-    """{'enquadramento': [um registro da associação], 'conta': {classe: n}}. `abertos` e `mecanismos` são as linhas da
+    """{'enquadramento': [um registro da associação], 'conta': {classe: n}, 'fora': {livro: o motivo de não servir}}. `abertos` e `mecanismos` são as linhas da
     Biblioteca; `certs` = {livro: {item: valor}}."""
     a = assoc or A.associacao()
     ditos = leituras_do_chrome(bib)
@@ -54,6 +54,7 @@ def montar(bib: sqlite3.Connection, abertos: list[Any], mecanismos: list[Any], c
     grupos: dict[str, list[dict[str, Any]]] = defaultdict(list)
     conta: Counter[str] = Counter()
     fora: Counter[str] = Counter()
+    motivo_fora: dict[str, str] = {}
     for r, tipo in [(x, "") for x in abertos] + [(x, "mecanismo") for x in mecanismos]:
         d = {k: r[k] for k in r.keys()}
         decisao, parecer = ditos.get(d["id"], ("", ""))
@@ -67,6 +68,7 @@ def montar(bib: sqlite3.Connection, abertos: list[Any], mecanismos: list[Any], c
         conta[r_["classe"]] += 1
         if r_["classe"] == "nao_apta":
             fora[r_["barreira"]] += 1
+            motivo_fora[d["id"]] = str((r_["motivos"] or [r_["barreira"]])[-1])[:200]
             continue
         link = d.get("link_oficial") or d.get("link_divulgacao")
         fim = d.get("inscricao_fim")
@@ -90,7 +92,7 @@ def montar(bib: sqlite3.Connection, abertos: list[Any], mecanismos: list[Any], c
         saida.append(primeiro)
     saida.sort(key=lambda x: (ORDEM[x["classe"]], -x["nota"], x["fim"] or "9999"))
     por = Counter(x["classe"] for x in saida)
-    return {"conta": dict(conta), "enquadramento": [{
+    return {"conta": dict(conta), "fora": motivo_fora, "enquadramento": [{
         "associacao": a["id"], "nome": a["nome"], "areas": [], "territorios": [f"{a['municipio']}/{a['uf']}", "Goiás", "nacional", "internacional"],
         "avaliadas": sum(conta.values()), "livros_por_classe": dict(conta), "oportunidades_por_classe": dict(por),
         "fora_por_motivo": dict(fora.most_common()), "editais": saida}]}
