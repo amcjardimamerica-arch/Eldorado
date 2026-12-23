@@ -3784,7 +3784,9 @@ function desenhaFarolResumo(){
   $("fa-donut").style.setProperty("--p",f.media??0);$("fa-aderencia").textContent=f.media==null?"—":f.media;
   $("fa-adnota").textContent=f.media==null?(f.semPerfil?"falta o perfil":""):`em ${f.avaliadas} oportunidade${f.avaliadas===1?"":"s"}`;
   $("fa-pend").textContent=f.pronto?f.pendentes:"—";
-  $("fa-status").innerHTML=[["eleg","Pode participar",f.elegiveis],["acao","Em preparo",f.preparo],["ok","Enviadas",f.enviadas],["ok","Selecionadas",f.selecionadas],["acao","Dispensadas",f.dispensadas]]
+  /* sem os casos carregados, os zeros não são medida: «sem leitura» */
+  const _semFarol=!f.pronto, _sl=v=>_semFarol?"sem leitura":v;
+  $("fa-status").innerHTML=[["eleg","Pode participar",_sl(f.elegiveis)],["acao","Em preparo",_sl(f.preparo)],["ok","Enviadas",_sl(f.enviadas)],["ok","Selecionadas",_sl(f.selecionadas)],["acao","Dispensadas",_sl(f.dispensadas)]]
     .map(x=>`<div style="display:flex;justify-content:space-between;padding:2px 0"><span><span class="st ${x[0]}" style="margin-right:5px">●</span>${x[1]}</span><strong>${x[2]??0}</strong></div>`).join("");
   const L=(window.Farol?Farol.fila():[]).filter(x=>x.protocolo_pronto);
   $("fa-docs").innerHTML=L.length?L.map(d0=>`<div class=doc-linha><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d0.titulo)}</span>
