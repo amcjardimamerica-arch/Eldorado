@@ -56,7 +56,34 @@ GOIAS = re.compile(r"(?i)goi[áa]s|goi[âa]nia|an[áa]polis|aparecida de goi|rio
 # o trecho que fala de política (o «apoio» de lideranças a um candidato) ou de quem RECEBE (o extrato de patrocínio concedido
 # a cooperativas) não é patrocínio de empresa
 NAO_PATROCINIO = re.compile(r"(?i)deputad|vereador|candidat|elei[çc]|prefeit[oa] eleit|bolsonaro|\blula\b|apoiadores d[eo] |"
-                            r"extrato:|patroc[ií]nio \d{3}\.\d{4}|benefici[áa]ri|contemplad")
+                            r"extrato:|patroc[ií]nio \d{3}\.\d{4}|benefici[áa]ri|contemplad|participantes:")
+GOVERNO_DEPOIS = re.compile(r"(?i)^\s*(?:o|a|os|as)?\s*(?:governo|minist[ée]rio|prefeitura|secretaria|programa|munic[ií]pio|estado|uni[ãa]o|"
+                            r"c[âa]mara|assembleia)\b")
+
+
+def gatilho_valido(txt: str, m: re.Match) -> bool:
+    """23/12/2026: a «realização de ações» não nomeia ninguém (a realização vale só seguida de nome próprio) e a «parceria com
+    o Governo, o Ministério, a Prefeitura…» é de quem RECEBE o apoio público, não de empresa que patrocina."""
+    g, depois = m.group(0).lower(), txt[m.end(): m.end() + 40]
+    if g.startswith("realiza"):
+        return bool(re.match(r"\s*[A-ZÁÉÍÓÚÂÊÔÃÕÇ]", depois))
+    if g.startswith(("parceria", "com o apoio", "com apoio", "apoio d", "doa")):
+        return not GOVERNO_DEPOIS.match(depois)
+    return True
+
+
+def empresas_no_trecho(U: "Universo", trecho: str, df: dict[str, int] | None = None, n_docs: int = 0) -> set[str]:
+    """As empresas do universo que um trecho guardado nomeia junto de uma expressão de patrocínio válida (a sombra reconfere
+    com esta mesma leitura a cada rodada)."""
+    if NAO_PATROCINIO.search(trecho):
+        return set()
+    achou: set[str] = set()
+    for m in PATROCINIO.finditer(trecho):
+        if gatilho_valido(trecho, m):
+            achou |= {c for c, _ in U.achar(trecho, df or {}, n_docs, perto=trecho[max(0, m.start() - 60): m.end() + 100])}
+    return achou
+
+
 RECUSA = re.compile(r"(?i)captcha|cf-chl|challenge-platform|access denied|acesso negado|are you a robot|verify you are human|"
                     r"request blocked|too many requests")
 
@@ -259,7 +286,8 @@ class Universo:
             for k in {" ".join(self._palavras(n)[:2]) for n in (x.get("fantasia") or "", x.get("razao") or "")}:
                 self.pares[k] = self.pares.get(k, 0) + 1
         for x in linhas:
-            if re.search(r"(?i)em liquida|falid[oa]", x.get("razao") or ""):
+            # 23/12/2026: a cooperativa da agricultura familiar aparece nas notícias como quem RECEBE (biofábricas, tendas de feira)
+            if re.search(r"(?i)em liquida|falid[oa]|agricultura familiar", x.get("razao") or ""):
                 continue
             cap = float(x.get("capital_social") or 0)
             coop = (x.get("natureza") or "").startswith("214")        # a cooperativa não tem capital social que diga o tamanho
@@ -462,7 +490,7 @@ def achados_de(itens: list[dict], U: Universo) -> tuple[list[dict], list[dict]]:
             # quem patrocina vem logo antes ou logo depois da expressão; a lista («patrocinadores e apoiadores: …») vai mais longe
             depois = 400 if re.match(r"(?i)patrocinadores|apoiadores|parceiros|cotas", m.group(0)) else 150
             tr = txt[max(0, m.start() - 70): m.end() + depois]
-            if NAO_PATROCINIO.search(tr):
+            if NAO_PATROCINIO.search(tr) or not gatilho_valido(txt, m):
                 continue
             hits = U.achar(tr, df, len(itens), perto=txt[max(0, m.start() - 60): m.end() + 100])
             # 23/12/2026: o patrocínio tem de ser em Goiás (o lugar no título ou perto do trecho); a notícia de fora do estado

@@ -258,10 +258,7 @@ def radar_por_empresa(universo: list[dict] | None = None) -> dict[str, list[dict
                 if x.get("tipo") != "noticia":
                     boas.append(x)
                     continue
-                tr = x.get("trecho") or ""
-                m = R.PATROCINIO.search(tr)
-                perto = tr[max(0, m.start() - 60): m.end() + 100] if m else tr
-                if not R.NAO_PATROCINIO.search(tr) and c in {k for k, _ in U.achar(tr, {}, 0, perto=perto)}:
+                if c in R.empresas_no_trecho(U, x.get("trecho") or ""):
                     boas.append(x)
             saida[c] = boas
     return saida
