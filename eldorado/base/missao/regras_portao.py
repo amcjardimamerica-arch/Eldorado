@@ -99,6 +99,23 @@ RUIDO_TITULO_1012 = [
     # publicação para baixar — nenhum é chamada; replay: nenhum título de veredito válido, encerrado ou arquivado pego
     (re.compile(r"(?i)\bwebin[aá]rios?\b|\bwebinars?\b|\bcelebra \d+ anos\b|\bnova identidade visual\b|\borienta[çc][ãa]o t[ée]cnica n|\bdescargue la publicaci"),
      "webinário, aniversário, orientação técnica ou publicação — não é chamada"),
+    # 23/12/2026 (as madrugadas de 22 e 23/12: 149 livros novos, a maioria do Espião): vaga, ato de parlamentar, matrícula, corrida
+    # paga, história, anuário, prospecto de oferta, página que não existe e campanha de arrecadação — replay nos livros já decididos
+    # no Chrome: nenhum válido pego
+    (re.compile(r"(?i)^\s*vagas?\s*:|\bvaga (?:de|para) (?:assistente|analista|coordenador|auxiliar|consultor)"),
+     "vaga de emprego — não é recurso para a associação"),
+    (re.compile(r"(?i)\b(?:deputad[oa]|senador[a]?|veread[oa]r?a?)\b.{0,60}\b(?:divulga|destina|anuncia|entrega)\b|\bcelebram? (?:as )?conquistas\b|"
+                r"\b(?:completa|comemora) \d+ anos\b|\binaugura(?:m|[çc][ãa]o)?\b"),
+     "notícia de parlamentar, aniversário ou inauguração — não é chamada"),
+    (re.compile(r"(?i)\bfies\b|\beja\b|\bprouni\b|\bsisu\b|\bconcurso (?:trf|tj|trt|inss|ibge|pm|pc)\b|\bconcursos? de remo[çc][ãa]o\b|"
+                r"\binscri[çc][õo]es\b.{0,60}\bcorrida\b"),
+     "matrícula, concurso ou inscrição em corrida — é para pessoas, não para a associação"),
+    (re.compile(r"(?i)^\s*hist[óo]ria d[aoe]\b|\banu[áa]rio\b|^\s*decreto-lei\b|^\s*\d+[ºo°]? congresso\b|\bplano de desenvolvimento institucional\b|"
+                r"\bsele[çc][ãa]o conclu[íi]da\b|\bconsultoria para elabora"),
+     "publicação, congresso, lei ou seleção já concluída — não é edital aberto"),
+    (re.compile(r"(?i)\bprospecto[- ](?:preliminar|definitivo)\b|\bp[áa]gina n[ãa]o encontrada|\bcampanha de arrecada[çc][ãa]o\b|"
+                r"\breceber[ãa]o (?:apoio|recursos?|patroc[íi]nio)\b"),
+     "prospecto de oferta, página que não existe, campanha de arrecadação ou apoio já decidido — não é seleção aberta"),
 ]
 # o ENDEREÇO de página que não é edital (vale só quando o título não diz edital, chamada, prêmio ou PDF)
 RUIDO_ENDERECO_1012 = [

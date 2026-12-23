@@ -190,7 +190,11 @@ RUIDO_DOMINIO = re.compile(
     r"portaldecompraspublicas\.com\.br|patrociniofacil\.com\.br|ibram-eventos\.com\.br|igainstitute\.com|lusabrasil\.com|"
     r"comunidades\.net|"
     # 21/12/2026 (17 livros da madrugada no Chrome): notícia portuguesa e orientação do plano de recuperação de Portugal
-    r"sapo\.pt|recuperarportugal\.gov\.pt)$"
+    r"sapo\.pt|recuperarportugal\.gov\.pt|"
+    # 23/12/2026 (os livros novos de 22 e 23/12): consultoria que vende listas de editais, ingressos, vagas, jornal, evento já
+    # feito, cópia de documentos e revista do setor automotivo
+    r"impactfundingsolutions\.com|sympla\.com\.br|idealist\.org|poder360\.com\.br|emribeirao\.com|congressogife\.org\.br|"
+    r"livrozilla\.com|autodata\.com\.br)$"
 )
 # o caminho de página que não é edital: blog, categoria, notícia, institucional, carreiras, investidores
 RUIDO_CAMINHO = re.compile(
@@ -202,6 +206,7 @@ RUIDO_CAMINHO = re.compile(
     # relatório anual, campanha de doação e carteira de clientes não são edital
     r"banner|programme|lineup|page|"  # 20/12/2026 (Chrome): banner, programação de festival e página N da listagem
     r"grantees?|institutional-partners|ebooks|"  # 20/12/2026 (listas 9 a 17): perfil de donatário, parceiro e e-book
+    r"contato|fale-conosco|como-ajudar|comunicacao|conselho-transparencia|legislacao-consolidada|"  # 23/12/2026: contato, doação, lei
     r"t|webinars?|webinarios?)(?:/|$)"  # 21/12/2026 (Chrome): página de etiqueta (/t/edital/) e de webinário
 )
 # 10/12/2026 (256 livros da fila): o arquivo antigo do WordPress (manual de 2022, edital de 2019) não é oportunidade de agora

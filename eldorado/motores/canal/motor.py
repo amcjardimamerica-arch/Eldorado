@@ -924,12 +924,15 @@ class MotorCanal(Motor):
         vistas = self.estado.mapa_visto(dominio)
         primeira = not vistas
         palavras = M.palavras_proprias(f"{livro.get('titulo') or ''} {livro.get('programa') or ''}")
+        if not str(livro.get("id") or "").startswith("captacao-"):      # 23/12/2026: na ficha do financiador, o nome da casa É o assunto
+            palavras -= M.palavras_da_casa(pistas, palavras)
         numero = livro.get("numero")
+        arquivado = livro.get("fase") == "arquivo"
         entregar: list[tuple[Pista, str]] = []
         for p in pistas:
             if p.link in vistas or p.link.rstrip("/") == link.rstrip("/"):
                 continue
-            motivo = M.relevancia(p.link, palavras, numero)
+            motivo = None if arquivado and M.passada(p.link) else M.relevancia(p.link, palavras, numero)
             # na leitura parcial (o site grande, ou o tempo) a página velha pode só não ter sido vista antes: vale a recente
             if motivo and ((not primeira and completa) or M.recente(p)):
                 entregar.append((p, motivo))

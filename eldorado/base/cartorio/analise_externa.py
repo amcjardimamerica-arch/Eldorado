@@ -764,6 +764,12 @@ def no_analise_externa(itens: list[dict[str, Any]], parametros: dict[str, Any], 
                 import os as _os
 
                 _os.utime(pasta / "vereditos" / "importados" / arq.name)
+                # 23/12/2026: o veredito recusado por inteiro (R41) ia para importados/ igual a um aceito, e contava como importado — a
+                # recusa de 21/12 só apareceu na conferência do dia seguinte. A marca ao lado diz que NADA dele entrou, e o motivo
+                if len(res) == 1 and str(res[0].get("recusado") or "").startswith("R41"):
+                    resultado["recusados"] = resultado.get("recusados", 0) + 1
+                    resultado["importados"] -= 1
+                    (pasta / "vereditos" / "importados" / f"{arq.stem}.RECUSADO.txt").write_text(res[0]["recusado"] + "\n", encoding="utf-8")
             except msgspec.ValidationError as e:
                 contexto.diario.emitir("alarme.aberto", "analise externa", {"gravidade": "media", "modulo": "analise externa", "aberto_em": agora(),
                                                                             "mensagem": f"veredito {arq.name} fora do formato: {str(e)[:200]}"})

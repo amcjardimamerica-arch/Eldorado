@@ -932,7 +932,8 @@ def montar(
     I("ab_link_oficial", "Abertas com o link oficial confirmado (%)", _pl, _faixa(_pl, 80, 50),
       f"{_conf} de {abertas} abertas com a origem confirmada no site oficial", iso, faixa={"normal": [80, None], "alarme": [50, None]}, cadencia_h=0.25)
     # 09/11/2026 (titular): o «ciente» do Farol — o alerta apaga quando a titular declara ciente e volta só com um livro novo
-    _ids7 = sorted(r[0] for r in bib.execute(f"SELECT l.id {AB} AND p_ab.fase = 'farol' AND d.inscricao_fim BETWEEN date('now') AND date('now', '+7 days')"))
+    _ids7 = sorted(r[0] for r in bib.execute(f"SELECT l.id {AB} AND p_ab.fase = 'farol' AND d.inscricao_fim BETWEEN "
+                                             "date('now', '-3 hours') AND date('now', '-3 hours', '+7 days')"))   # a data de Brasília
     _7d = len(_ids7)
     _cien = _ciente(cer, "farol", "fa_fecham_7d")
     _novos7 = [x for x in _ids7 if x not in set(_cien.get("ids") or [])]

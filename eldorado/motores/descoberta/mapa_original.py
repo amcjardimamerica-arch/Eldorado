@@ -147,6 +147,32 @@ DE_EDITAL = re.compile(r"\bedita(?:l|is)\b|chama(?:da|mento)|selecao|\bpremi(?:o
                        r"concurso|\bcalls?\b|\bgrants?\b|\bapply\b|funding|proposta|\bbolsas?\b|\bfundo\b|resultado")
 
 
+# 23/12/2026 (a primeira noite da volta aos sites: 82 páginas entregues, 73 de notícia, resultado ou edição velha — aviso de
+# privacidade e parecer eleitoral do MPF, o «prêmio» de 2020 da casa): o arquivo com UMA palavra do livro também precisa dizer que é
+# de edital; e, no livro arquivado (que só espera a próxima edição), o resultado e a edição passada não são oportunidade
+RESULTADO = re.compile(r"resultado|vencedor|homologa|habilita|deferid|classificad|contemplad|selecionad[oa]s|premiad|ganhador|"
+                       r"\b(?:encerra|celebra|celebram|recebe|vence|conquista|realiza|revela)\b")
+DA_CASA_MINIMO, DA_CASA_PARTE = 100, 0.05
+
+
+def palavras_da_casa(pistas: list[Pista], palavras: set[str]) -> set[str]:
+    """As palavras do livro que estão em 5% ou mais das páginas do site: são o nome da casa, não o assunto do livro. O site
+    pequeno (menos de 100 páginas) não dá medida."""
+    if len(pistas) < DA_CASA_MINIMO:
+        return set()
+    caminhos = [_sem(unquote(urlsplit(p.link).path)) for p in pistas]
+    return {w for w in palavras if sum(w in c for c in caminhos) >= DA_CASA_PARTE * len(caminhos)}
+
+
+def passada(url: str, hoje: date | None = None) -> bool:
+    """A página é de resultado já feito ou de edição passada (o ano mais novo do endereço já ficou para trás há 120 dias)?"""
+    caminho = _sem(unquote(urlsplit(url).path))
+    if RESULTADO.search(caminho):
+        return True
+    anos = [int(a) for a in re.findall(r"\b20\d\d\b", caminho)]
+    return bool(anos) and max(anos) < ((hoje or date.today()) - timedelta(days=120)).year
+
+
 def relevancia(url: str, palavras: set[str], numero: str | None) -> str | None:
     """O motivo de a URL ter a ver com o livro, ou None."""
     partes = urlsplit(url)
@@ -161,7 +187,7 @@ def relevancia(url: str, palavras: set[str], numero: str | None) -> str | None:
     comuns = sorted(p for p in palavras if p in caminho)
     if len(comuns) >= 2:
         return f"palavras do livro na URL ({', '.join(comuns[:4])})"
-    if comuns and ARQUIVO.search(url):
+    if comuns and ARQUIVO.search(url) and (DE_EDITAL.search(caminho) or "anexo" in caminho):
         return f"arquivo com palavra do livro ({comuns[0]})"
     return None
 

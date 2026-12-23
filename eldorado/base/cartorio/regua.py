@@ -31,7 +31,10 @@ def tem_tipo(bib: sqlite3.Connection) -> bool:
 _BASE = "FROM livro l JOIN livro_dados d ON d.livro_id = l.id JOIN passaporte p ON p.livro_id = l.id"
 # 16/11/2026 (C-02): a condição ÚNICA de «prazo aberto», para a devolução do arquivo e a saída do Farol (as duas usavam
 # critérios diferentes e o livro ia e voltava: saiu do Farol às 11:30 e voltou às 11:57)
-PRAZO_ABERTO = "COALESCE(d.situacao_prazo, '') = 'aberta' AND (d.inscricao_fim IS NULL OR d.inscricao_fim >= date('now'))"
+# 23/12/2026: a data é a de Brasília (date('now') é a de Londres): das 21h à meia-noite o livro que fecha hoje já contava como
+# vencido aqui e como aberto na solução da fila (R65), e girava entre o Farol, o arquivo e a análise externa a cada passagem
+# (22/12: o mesmo livro de ouro saiu do Farol e voltou 5 vezes entre 21h31 e 23h48)
+PRAZO_ABERTO = "COALESCE(d.situacao_prazo, '') = 'aberta' AND (d.inscricao_fim IS NULL OR d.inscricao_fim >= date('now', '-3 hours'))"
 
 
 def clausula_aberta(bib: sqlite3.Connection, p: str = "p") -> str:

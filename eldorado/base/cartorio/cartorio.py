@@ -111,6 +111,10 @@ class Cartorio:
             self.diario.emitir("livro.origem", "cartorio", {"livro_id": livro, "origem": cls, "origem_motivo": motivo[:300]})
         return link if cls == origem.CONFIRMADO else None
 
+    def _divulgacao(self, livro: str) -> str | None:
+        r = self.con.execute("SELECT link_divulgacao FROM livro WHERE id = ?", (livro,)).fetchone() if self.con is not None else None
+        return r[0] if r else None
+
     def _livro(self, livro: str, a: Achado | None) -> dict[str, Any]:
         r = None
         if self.con is not None:
@@ -156,6 +160,8 @@ class Cartorio:
                     saida.append({"achado": a.id, "livro_excluido": livro, "descartado": "chave de livro excluído"})
                     continue
             fase = self.passaporte.fase(livro)
+            # 23/12/2026: a página que a volta aos sites oficiais trouxe a um livro arquivado (a possível próxima edição)
+            da_volta = fase == "arquivo" and (a.dados or {}).get("origem") == "mapa do site original"
             antes = I.faltando({k: v for k, v in self._certidoes(livro).items() if I.resolvido(v)})
             if fase in (None, "arquivo"):                          # livro novo, ou nova oportunidade de um livro arquivado
                 self.passaporte.mover(livro, "recepcao", "livro novo" if fase is None else "nova oportunidade para o livro arquivado",
@@ -169,6 +175,7 @@ class Cartorio:
             validar_depois = fase if fase in ("preparacao", "analise externa") else None
             # 26/10/2026 (o vai e volta: 1.288 idas e 1.264 voltas por semana): o livro só vai à validação se a informação
             # trouxer item novo ou o prazo encerrar; a informação repetida (o motor que relê a mesma fonte) não o move
+            divulgacao_antes = self._divulgacao(livro) if da_volta else None
             oficial = self._origem(livro, a)
             for lei in (a.dados or {}).get("leis") or []:                # a legislação que rege o programa
                 if self.con is not None and self.con.execute("SELECT 1 FROM lei WHERE id=?", (lei,)).fetchone() is None:
@@ -199,6 +206,10 @@ class Cartorio:
                 fase = "validacao"
             if fase in ("certificacao", "validacao"):
                 if situacao == "encerrada":
+                    if divulgacao_antes:          # não era a próxima edição: a ficha do livro continua com a divulgação dela (o catálogo
+                        # captacao-178 ficou com um parecer eleitoral do MPF como link em 23/12)
+                        self.diario.emitir("livro.links", "cartorio", {"id": livro, "link_divulgacao": divulgacao_antes,
+                                                                       "link_oficial": oficial or dados_livro.get("link_oficial"), "atualizado_em": agora()})
                     self.passaporte.mover(livro, "arquivo", "oportunidade arquivada: a estrela virou o selo do livro; aguarda nova oportunidade", relatorio)
                 elif not faltam and estrela == "ouro":
                     self.passaporte.mover(livro, "farol", "estrela de ouro com prazo em aberto: ao Farol (a segunda metade do sistema)", relatorio)
