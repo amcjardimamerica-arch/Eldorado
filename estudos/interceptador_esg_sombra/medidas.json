@@ -88,35 +88,37 @@
   {
    "dia": "2026-12-23",
    "voadas_na_rodada": 400,
-   "voadas_no_total": 1366,
+   "voadas_no_total": 1731,
    "universo": 11658,
-   "cobertura": 0.117,
+   "cobertura": 0.148,
    "voadas_por_decil_de_capital": {
-    "1": 35,
+    "1": 36,
     "2": 3,
     "3": 2,
     "5": 11,
     "6": 2,
     "7": 7,
     "8": 11,
-    "9": 129,
+    "9": 493,
     "10": 1166
    },
-   "com_site": 520,
-   "sinais_por_voo": 0.13,
+   "com_site": 615,
+   "com_prova_do_radar": 233,
+   "so_pelo_radar": 1,
+   "sinais_por_voo": 0.11,
    "classes": {
-    "patrocinador_ativo": 3,
-    "esg_a_construir": 368,
-    "cadastro": 967,
-    "fora": 28
+    "patrocinador_ativo": 32,
+    "esg_a_construir": 422,
+    "cadastro": 1243,
+    "fora": 34
    },
    "precisao_nas_faixas": {
     "@25": {
-     "nota": 0.48,
+     "nota": 0.52,
      "capital": 0.44
     },
     "@50": {
-     "nota": 0.44,
+     "nota": 0.42,
      "capital": 0.36
     },
     "@100": {
@@ -125,8 +127,8 @@
     }
    },
    "rotuladas_voadas": 346,
-   "precisao_das_candidatas": 0.353,
-   "candidatas_rotuladas": 51,
+   "precisao_das_candidatas": 0.365,
+   "candidatas_rotuladas": 63,
    "a_frente_@50": true,
    "dias_seguidos_a_frente": 2,
    "sancionadas_no_universo": 52,
@@ -141,7 +143,7 @@
       "capital": 0.48
      },
      "@50": {
-      "nota": 0.48,
+      "nota": 0.44,
       "capital": 0.36
      },
      "@100": {
@@ -151,19 +153,19 @@
     },
     "aviso": "não conta para o critério da troca (a R66 mede pela conferência do Chrome)"
    },
-   "site_compartilhado_sem_sinais": 18,
+   "site_compartilhado_sem_sinais": 24,
    "candidatas_por_classe": {
     "patrocinador_ativo:chrome": {
-     "conferidas": 3,
-     "com_atuacao_social": 2
+     "conferidas": 26,
+     "com_atuacao_social": 13
     },
     "patrocinador_ativo:nuvem": {
      "conferidas": 0,
      "com_atuacao_social": 0
     },
     "esg_a_construir:chrome": {
-     "conferidas": 48,
-     "com_atuacao_social": 16
+     "conferidas": 37,
+     "com_atuacao_social": 10
     },
     "esg_a_construir:nuvem": {
      "conferidas": 12,
@@ -173,19 +175,43 @@
   }
  ],
  "criterios_da_troca": {
-  "precisao_das_candidatas_min": 0.6,
-  "precisao_das_candidatas": 0.353,
-  "dias_seguidos_a_frente_min": 7,
+  "classes": {
+   "patrocinador_ativo": {
+    "conferidas": 26,
+    "acertos": 13,
+    "precisao": 0.5,
+    "precisao_min": 0.6,
+    "conferidas_min": 20,
+    "regua": "acerto = a conferência do Chrome achou atuação social, patrocínio, instituto, ESG ou canal de projeto",
+    "cumpre": false
+   },
+   "esg_a_construir": {
+    "conferidas": 37,
+    "acertos": 27,
+    "precisao": 0.73,
+    "precisao_min": 0.6,
+    "conferidas_min": 20,
+    "regua": "acerto = a conferência do Chrome confirma empresa grande, ativa, de Goiás e AINDA SEM programa social (o perfil a quem oferecer o primeiro projeto)",
+    "cumpre": true
+   }
+  },
   "dias_seguidos_a_frente": 2,
-  "fim_da_sombra": "2027-01-05",
+  "dias_seguidos_a_frente_min": 7,
   "cumpridos": false,
-  "regra": "a troca (Fase 2) só depois do fim da sombra, com os dois critérios cumpridos, e com aviso à titular (R66)"
+  "fim_da_sombra": "2027-01-05",
+  "precisao_das_duas_classes_somadas": 0.365,
+  "regra": "a troca (Fase 2) só depois do fim da sombra, com os critérios cumpridos, e com aviso à titular (R66; regra dos 60% por classe desde 23/12/2026)"
  },
  "registro": [
-  "08:52:35 234 voos com site compartilhado voltam para a fila",
-  "08:52:37   ceis de 20261222: lido",
-  "08:52:38   cnep de 20261222: lido",
-  "08:52:38 universo 11658, rotuladas 346, já voadas 966, sancionadas 10371",
-  "08:53:55 voadas nesta rodada: 400"
- ]
+  "11:08:50 36 voos com site compartilhado voltam para a fila",
+  "11:08:52   ceis de 20261222: lido",
+  "11:08:52   cnep de 20261222: lido",
+  "11:08:52 universo 11658, rotuladas 346, já voadas 1330, sancionadas 10386",
+  "11:11:06 voadas nesta rodada: 400"
+ ],
+ "criterios_da_troca_ate_22_12": {
+  "regra_revogada": "60% das duas classes somadas (substituída em 23/12/2026 pela régua de cada classe)",
+  "precisao_das_duas_classes_somadas": 0.365,
+  "cumpriria": false
+ }
 }
