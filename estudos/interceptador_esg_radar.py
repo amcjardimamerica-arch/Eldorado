@@ -45,7 +45,7 @@ UNIVERSO = AQUI / "interceptador_esg_resultado" / "universo_go_lucro_real.csv.gz
 UA = {"User-Agent": "Mozilla/5.0 (compatible; Eldorado-pesquisa-social/1.0)", "Accept-Language": "pt-BR,pt;q=0.9"}
 
 # a leitura de patrocínio: o trecho em volta destas expressões é onde a notícia nomeia quem patrocinou ou apoiou
-PATROCINIO = re.compile(r"(?i)patroc[ií]n\w*|patrocinad[oa]s? por|cotas? de patroc|apoio (?:cultural|institucional|de|da|do|das|dos)|"
+PATROCINIO = re.compile(r"(?i)patrocinadores|apoiadores|patroc[ií]n\w*|patrocinad[oa]s? por|cotas? de patroc|apoio (?:cultural|institucional|de|da|do|das|dos)|"
                         r"com (?:o )?apoio d[aeo]s?|apoiad[oa]s? por|parceria (?:com|d[aeo]s?)|realiza[çc][ãa]o d[aeo]s?|"
                         r"lei (?:rouanet|de incentivo|goyazes)|incentivo fiscal|investimento social|doa[çc][ãa]o d[aeo]s?")
 GOIAS = re.compile(r"(?i)goi[áa]s|goi[âa]nia|an[áa]polis|aparecida de goi|rio verde|catal[ãa]o|itumbiara|jata[ií]|luzi[âa]nia|"
@@ -61,10 +61,10 @@ CONSULTAS_NOTICIA = [
     'empresa goiana patrocina', 'apoio institucional Goiânia evento', 'ESG Goiás empresa projeto social',
 ]
 GDELT_CONSULTAS = [
-    '(patrocínio OR patrocinado OR patrocinadores OR patrocina) (Goiânia OR Goiás) sourcelang:por',
-    '("apoio cultural" OR "Lei Rouanet" OR "Lei Goyazes" OR "incentivo fiscal") (Goiânia OR Goiás) sourcelang:por',
-    '("responsabilidade social" OR "investimento social" OR ESG) (Goiânia OR Goiás) empresa sourcelang:por',
-    '(patrocínio OR patrocinadores) (Anápolis OR "Rio Verde" OR "Aparecida de Goiânia" OR Catalão OR Itumbiara) sourcelang:por',
+    '(patrocínio OR patrocinado OR patrocinadores OR patrocina) (Goiânia OR Goiás) sourcelang:portuguese sourcecountry:brazil',
+    '("apoio cultural" OR "Lei Rouanet" OR "Lei Goyazes" OR "incentivo fiscal") (Goiânia OR Goiás) sourcelang:portuguese sourcecountry:brazil',
+    '("responsabilidade social" OR "investimento social" OR ESG) (Goiânia OR Goiás) empresa sourcelang:portuguese sourcecountry:brazil',
+    '(patrocínio OR patrocinadores) (Anápolis OR "Rio Verde" OR "Aparecida de Goiânia" OR Catalão OR Itumbiara) sourcelang:portuguese sourcecountry:brazil',
 ]
 # os jornais e portais de Goiás (feed RSS público; os em WordPress aceitam a busca por RSS)
 FEEDS_GO = {
@@ -81,7 +81,8 @@ FEEDS_GO = {
     "Folha Z": "https://www.folhaz.com.br/feed/",
     "Jornal Diário do Estado": "https://www.diariodoestadogo.com.br/feed/",
 }
-BUSCA_WP = ("patrocínio", "patrocinado", "apoio cultural", "responsabilidade social")
+BUSCA_WP = ("patrocínio", "patrocinadores", "patrocina", "apoio cultural", "responsabilidade social", "investimento social", "Lei Rouanet",
+            "Lei Goyazes", "ESG")
 SUFIXOS = re.compile(r"\b(S\.?\s?/?A\.?|LTDA\.?|EIRELI|ME|EPP|SA|CIA|COMPANHIA|COOPERATIVA|COOP|DE|DA|DO|DOS|DAS|E)\b", re.I)
 # palavras comuns que também são o primeiro nome de alguma empresa: sozinhas, não identificam a empresa na notícia
 COMUNS = {"caixa", "saneamento", "contrata", "bolachas", "refrescos", "active", "pilar", "central", "aurora", "cerradinho", "brasil",
@@ -210,8 +211,8 @@ class Universo:
         for x in linhas:
             if re.search(r"(?i)em liquida", x.get("razao") or ""):
                 continue
-            grande = float(x.get("capital_social") or 0) >= 5_000_000
-            for nome in {x.get("fantasia") or "", x.get("razao") or ""}:
+            cap = float(x.get("capital_social") or 0)
+            for nome, grande in ((x.get("razao") or "", cap >= 5_000_000), (x.get("fantasia") or "", cap >= 1_000_000)):
                 for nucleo in self.nucleos(nome, grande):
                     self.frases.setdefault(nucleo, set()).add(x["cnpj_basico"])
         self.primeira: dict[str, list[str]] = {}
@@ -260,7 +261,7 @@ def fonte_gdelt(L: Leitor, maximo: int) -> list[dict]:
     for q in GDELT_CONSULTAS:
         url = "https://api.gdeltproject.org/api/v2/doc/doc?" + urllib.parse.urlencode(
             {"query": q, "mode": "artlist", "format": "json", "maxrecords": 250, "timespan": "3m", "sort": "datedesc"})
-        for espera in (0, 20, 45):                     # o GDELT devolve 429 quando muitos pedem ao mesmo tempo: espera e tenta de novo
+        for espera in (0, 30, 60, 90):                     # o GDELT devolve 429 quando muitos pedem ao mesmo tempo: espera e tenta de novo
             time.sleep(espera)
             cod, _, corpo = L.ler(url, tempo=40)
             if cod != 429:
@@ -306,7 +307,7 @@ def fonte_feeds_go(L: Leitor) -> list[dict]:
         if cod == 200 and its and url.rstrip("/").endswith("feed"):     # WordPress: a busca por RSS traz o arquivo do site
             base = url.rsplit("/feed", 1)[0]
             for termo in BUSCA_WP:
-                for pg in (1, 2):
+                for pg in (1, 2, 3):
                     u = f"{base}/?" + urllib.parse.urlencode({"s": termo, "feed": "rss2", "paged": pg})
                     c2, _, b2 = L.ler(u)
                     i2 = itens_rss(b2) if c2 == 200 else []
@@ -327,7 +328,8 @@ def fonte_salic(L: Leitor) -> tuple[list[dict], int]:
     for off in range(0, 20000, 100):
         q = urllib.parse.urlencode({"UF": "GO", "tipo_pessoa": "juridica", "limit": 100, "offset": off, "format": "json"})
         for base in (["https://api.salic.cultura.gov.br/v1/incentivadores/", "https://api.salic.cultura.gov.br/v1/incentivadores",
-                      "http://api.salic.cultura.gov.br/v1/incentivadores/"] if off == 0 else [SALIC_BASE[0]]):
+                      "http://api.salic.cultura.gov.br/v1/incentivadores/", "https://api.salic.cultura.gov.br/api/v1/incentivadores/"]
+                     if off == 0 else [SALIC_BASE[0]]):
             url = f"{base}?{q}"
             cod, _, corpo = L.ler(url, tempo=60)
             if cod == 200:
@@ -347,6 +349,10 @@ def fonte_salic(L: Leitor) -> tuple[list[dict], int]:
         if len(lst) < 100:
             break
         time.sleep(0.5)
+    if not saida:                                      # o registro do que a API respondeu na raiz (para achar o endereço novo)
+        for u in ("https://api.salic.cultura.gov.br/", "https://api.salic.cultura.gov.br/v1/", "https://api.salic.cultura.gov.br/doc/"):
+            c, fim, b = L.ler(u, tempo=30)
+            log(f"SALIC raiz {c} {fim[:80]} {re.sub(r'\s+', ' ', b[:160])}")
     log(f"SALIC {cod0}: {len(saida)} incentivadores PJ em Goiás")
     return saida, cod0
 
@@ -381,7 +387,9 @@ def achados_de(itens: list[dict], U: Universo) -> tuple[list[dict], list[dict]]:
         if not GOIAS.search(txt) and not it["fonte"].startswith(("feed:", "busca:")):
             continue
         for m in PATROCINIO.finditer(txt):
-            tr = txt[max(0, m.start() - 70): m.end() + 150]      # quem patrocina vem logo antes ou logo depois da expressão
+            # quem patrocina vem logo antes ou logo depois da expressão; a lista («patrocinadores e apoiadores: …») vai mais longe
+            depois = 400 if re.match(r"(?i)patrocinadores|apoiadores|parceiros|cotas", m.group(0)) else 150
+            tr = txt[max(0, m.start() - 70): m.end() + depois]
             hits = U.achar(tr, df, len(itens))
             for c, frase in hits:
                 achados.append({"cnpj_basico": c, "razao": U.linhas[c]["razao"], "nome_na_noticia": frase, "fonte": it["fonte"],
