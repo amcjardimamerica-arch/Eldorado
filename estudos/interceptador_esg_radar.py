@@ -1,0 +1,420 @@
+"""O radar de patrocínio do novo Interceptador (R66; titular, 23/12/2026).
+
+Nas palavras da titular: «A missão do interceptador deve ser encontrar empresas que tenham potencial de destinar recursos,
+seja porque ja patrocina e quer midia ou exposição ou para atuação em parceria de algum evento sendo realizado pela
+associação. Noticias e midia devem ser o foco». O caminho é o INVERSO do voo por empresa: parte da notícia, da página do
+evento ou da lista oficial de incentivadores e chega a quem patrocinou.
+
+Só fontes que aceitam leitura automática (feeds RSS, APIs abertas e dados abertos). O radar não contorna CAPTCHA, bloqueio,
+paywall ou recusa de site, nem disfarça o robô: a fonte que recusa fica registrada em radar_medidas.json («recusas»).
+
+Fontes:
+  - GDELT DOC 2.0 (API aberta de notícias): as notícias em português sobre patrocínio e apoio em Goiás, com o endereço
+    do próprio jornal; o texto é lido na página do jornal quando ela responde;
+  - Google Notícias por RSS (o feed público de busca): o título e o veículo de cada notícia;
+  - os feeds RSS dos jornais e portais de Goiás e a busca por RSS dos sites em WordPress («?s=patrocínio&feed=rss2»);
+  - SALIC (API aberta da Lei Rouanet, Ministério da Cultura): os incentivadores pessoa jurídica com sede em Goiás.
+
+Cada achado liga a empresa do universo (sede em Goiás, lucro real) à prova: o endereço da notícia e o trecho literal
+curto (R35). Nome sem correspondência no universo fica em «a conferir» (pode estar fora do lucro real ou de Goiás).
+Grava só em estudos/interceptador_esg_sombra/ (radar.jsonl e radar_medidas.json); não grava banco nem toca o ciclo.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import html
+import json
+import re
+import sys
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+PASTA = AQUI / "interceptador_esg_sombra"
+UNIVERSO = AQUI / "interceptador_esg_resultado" / "universo_go_lucro_real.csv.gz"
+UA = {"User-Agent": "Mozilla/5.0 (compatible; Eldorado-pesquisa-social/1.0)", "Accept-Language": "pt-BR,pt;q=0.9"}
+
+# a leitura de patrocínio: o trecho em volta destas expressões é onde a notícia nomeia quem patrocinou ou apoiou
+PATROCINIO = re.compile(r"(?i)patroc[ií]n\w*|patrocinad[oa]s? por|cotas? de patroc|apoio (?:cultural|institucional|de|da|do|das|dos)|"
+                        r"com (?:o )?apoio d[aeo]s?|apoiad[oa]s? por|parceria (?:com|d[aeo]s?)|realiza[çc][ãa]o d[aeo]s?|"
+                        r"lei (?:rouanet|de incentivo|goyazes)|incentivo fiscal|investimento social|doa[çc][ãa]o d[aeo]s?")
+GOIAS = re.compile(r"(?i)goi[áa]s|goi[âa]nia|an[áa]polis|aparecida de goi|rio verde|catal[ãa]o|itumbiara|jata[ií]|luzi[âa]nia|"
+                   r"formosa|trindade|senador canedo|caldas novas|valpara[ií]so de goi|inhumas|goian[ée]sia|mineiros|quirin[óo]polis")
+RECUSA = re.compile(r"(?i)captcha|cf-chl|challenge-platform|access denied|acesso negado|are you a robot|verify you are human|"
+                    r"request blocked|too many requests")
+
+CONSULTAS_NOTICIA = [
+    'patrocínio Goiânia evento', 'patrocinado por Goiânia', 'patrocínio Goiás projeto social', 'patrocina Goiás cultura',
+    'patrocínio Goiás esporte', 'apoio cultural Goiás empresa', 'Lei Rouanet Goiás patrocínio', 'Lei Goyazes patrocínio',
+    'ProEsporte Goiás patrocínio', 'responsabilidade social Goiás empresa doa', 'investimento social Goiás empresa',
+    'patrocínio Anápolis evento', 'patrocínio Rio Verde evento', 'patrocinadores festival Goiânia', 'cota de patrocínio Goiânia',
+    'empresa goiana patrocina', 'apoio institucional Goiânia evento', 'ESG Goiás empresa projeto social',
+]
+GDELT_CONSULTAS = [
+    '(patrocínio OR patrocinado OR patrocinadores OR patrocina) (Goiânia OR Goiás) sourcelang:por',
+    '("apoio cultural" OR "Lei Rouanet" OR "Lei Goyazes" OR "incentivo fiscal") (Goiânia OR Goiás) sourcelang:por',
+    '("responsabilidade social" OR "investimento social" OR ESG) (Goiânia OR Goiás) empresa sourcelang:por',
+    '(patrocínio OR patrocinadores) (Anápolis OR "Rio Verde" OR "Aparecida de Goiânia" OR Catalão OR Itumbiara) sourcelang:por',
+]
+# os jornais e portais de Goiás (feed RSS público; os em WordPress aceitam a busca por RSS)
+FEEDS_GO = {
+    "Jornal Opção": "https://www.jornalopcao.com.br/feed/",
+    "Mais Goiás": "https://www.maisgoias.com.br/feed/",
+    "A Redação": "https://www.aredacao.com.br/feed",
+    "Diário da Manhã": "https://www.dm.com.br/feed",
+    "O Hoje": "https://ohoje.com.br/feed/",
+    "Curta Mais": "https://www.curtamais.com.br/feed/",
+    "Portal 6": "https://portal6.com.br/feed/",
+    "Goiás Agora": "https://goiasagora.go.gov.br/feed/",
+    "Diário de Goiás": "https://diariodegoias.com.br/feed/",
+    "O Popular": "https://opopular.com.br/rss",
+    "Folha Z": "https://www.folhaz.com.br/feed/",
+    "Jornal Diário do Estado": "https://www.diariodoestadogo.com.br/feed/",
+}
+BUSCA_WP = ("patrocínio", "patrocinado", "apoio cultural", "responsabilidade social")
+SUFIXOS = re.compile(r"\b(S\.?\s?/?A\.?|LTDA\.?|EIRELI|ME|EPP|SA|CIA|COMPANHIA|COOPERATIVA|COOP|DE|DA|DO|DOS|DAS|E)\b", re.I)
+# palavras comuns que também são o primeiro nome de alguma empresa: sozinhas, não identificam a empresa na notícia
+COMUNS = {"caixa", "saneamento", "contrata", "bolachas", "refrescos", "active", "pilar", "central", "aurora", "cerradinho", "brasil",
+          "nacional", "goiania", "goias", "cerrado", "energia", "global", "grupo", "planalto", "primavera", "ideal", "uniao", "vitoria",
+          "progresso", "futuro", "alianca", "liberdade", "esperanca", "horizonte", "imperial", "premium", "master", "super", "total",
+          "prime", "royal", "estrela", "capital", "centro", "oeste", "norte", "sul", "leste", "agua", "terra", "campo", "fazenda",
+          "usina", "mineracao", "transportes", "construtora", "incorporadora", "comercial", "industria", "industrial", "distribuidora",
+          "hospital", "colegio", "escola", "faculdade", "clinica", "banco", "frigorifico", "supermercado", "atacadista", "atacado"}
+LOG: list[str] = []
+
+
+def log(m: str) -> None:
+    LOG.append(f"{datetime.now(timezone.utc):%H:%M:%S} {m}")
+    print(LOG[-1], flush=True)
+
+
+def norm(t: str) -> str:
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().lower()).strip()
+
+
+def texto_de(h: str) -> str:
+    h = re.sub(r"(?is)<(script|style|noscript|nav|footer|header)[^>]*>.*?</\1>", " ", h)
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"(?s)<[^>]+>", " ", h))).strip()
+
+
+class Leitor:
+    """A leitura só de quem aceita: o código de cada resposta fica na conta de cada site (a recusa é registrada, nunca
+    contornada)."""
+
+    def __init__(self) -> None:
+        self.por_host: dict[str, dict[str, int]] = {}
+
+    def _conta(self, url: str, chave: str) -> None:
+        h = urllib.parse.urlsplit(url).netloc.lower().removeprefix("www.")
+        self.por_host.setdefault(h, {})
+        self.por_host[h][chave] = self.por_host[h].get(chave, 0) + 1
+
+    def ler(self, url: str, tempo: int = 25, limite: int = 3_000_000) -> tuple[int, str, str]:
+        """(código, endereço final, conteúdo). 0 = sem resposta; 999 = página de bloqueio de robô (não contornada)."""
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=tempo) as r:
+                corpo = r.read(limite).decode(r.headers.get_content_charset() or "utf-8", errors="replace")
+                if r.status == 200 and len(corpo) < 20000 and RECUSA.search(corpo[:20000]):
+                    self._conta(url, "999")
+                    return 999, r.geturl(), ""
+                self._conta(url, str(r.status))
+                return r.status, r.geturl(), corpo
+        except urllib.error.HTTPError as e:
+            self._conta(url, str(e.code))
+            return e.code, url, ""
+        except Exception:   # noqa: BLE001 — o site que não responde é só uma fonte a menos
+            self._conta(url, "0")
+            return 0, url, ""
+
+    def recusas(self) -> dict[str, dict[str, int]]:
+        return {h: c for h, c in self.por_host.items() if any(k in c for k in ("401", "403", "429", "451", "503", "999"))}
+
+
+def itens_rss(xml: str) -> list[dict]:
+    """Os itens de um feed RSS ou Atom (título, endereço, data, descrição e o conteúdo completo quando o feed traz)."""
+    try:
+        raiz = ET.fromstring(xml.encode("utf-8", errors="replace"))
+    except ET.ParseError:
+        return []
+    saida = []
+    for it in raiz.iter():
+        tag = it.tag.rsplit("}", 1)[-1]
+        if tag not in ("item", "entry"):
+            continue
+        d: dict[str, str] = {}
+        for f in it:
+            ft = f.tag.rsplit("}", 1)[-1]
+            if ft == "link":
+                d["link"] = (f.text or f.get("href") or "").strip()
+            elif ft in ("title", "description", "summary", "encoded", "content", "pubDate", "published", "updated", "source"):
+                d[ft] = (f.text or "").strip()
+        saida.append({"titulo": texto_de(d.get("title", "")), "url": d.get("link", ""), "data": d.get("pubDate") or d.get("published") or d.get("updated", ""),
+                      "texto": texto_de(" ".join(d.get(k, "") for k in ("description", "summary", "encoded", "content"))), "veiculo": d.get("source", "")})
+    return saida
+
+
+# ----------------------------------------------------------------------------------------------- o índice do universo
+class Universo:
+    """Os nomes das empresas do universo (fantasia e razão sem os sufixos), para achar a empresa no trecho da notícia."""
+
+    def __init__(self, linhas: list[dict]) -> None:
+        self.linhas = {x["cnpj_basico"]: x for x in linhas}
+        self.frases: dict[str, set[str]] = {}       # o nome núcleo normalizado → as empresas
+        self.freq: dict[str, int] = {}
+        for x in linhas:
+            for nome in {x.get("fantasia") or "", x.get("razao") or ""}:
+                for t in set(norm(nome).split()):
+                    self.freq[t] = self.freq.get(t, 0) + 1
+        self.pares: dict[str, int] = {}
+        for x in linhas:
+            for k in {" ".join(self._palavras(n)[:2]) for n in (x.get("fantasia") or "", x.get("razao") or "")}:
+                self.pares[k] = self.pares.get(k, 0) + 1
+        for x in linhas:
+            for nome in {x.get("fantasia") or "", x.get("razao") or ""}:
+                for nucleo in self.nucleos(nome):
+                    self.frases.setdefault(nucleo, set()).add(x["cnpj_basico"])
+        self.primeira: dict[str, list[str]] = {}
+        for f in self.frases:
+            self.primeira.setdefault(f.split()[0], []).append(f)
+
+    def _palavras(self, nome: str) -> list[str]:
+        n = re.sub(r"[^a-z0-9 ]", " ", norm(SUFIXOS.sub(" ", nome or "")))
+        return [w for w in n.split() if len(w) >= 2][:3]
+
+    def nucleos(self, nome: str) -> list[str]:
+        """Os nomes que a notícia usaria: as 3 primeiras palavras sem os sufixos, as 2 primeiras quando só uma ou duas
+        empresas começam assim, e a primeira sozinha quando é rara, longa e não é palavra comum («Jaepel», «Goiasa»)."""
+        p = self._palavras(nome)
+        saida = []
+        if len(p) == 3:
+            saida.append(" ".join(p))
+        if len(p) >= 2 and self.pares.get(" ".join(p[:2]), 0) <= 2:
+            saida.append(" ".join(p[:2]))
+        if p and len(p[0]) >= 5 and self.freq.get(p[0], 0) <= 2 and p[0] not in COMUNS:
+            saida.append(p[0])
+        return saida
+
+    def achar(self, trecho: str, df: dict[str, int], n_docs: int) -> list[tuple[str, str]]:
+        """As empresas cujo nome núcleo aparece inteiro no trecho. A palavra comum nos textos (mais de 3% das notícias)
+        não vale sozinha: «cerradinho», «aurora» ou «central» aparecem sem ser a empresa."""
+        t = " " + re.sub(r"[^a-z0-9 ]", " ", norm(trecho)) + " "
+        # a palavra sozinha só vale escrita como nome próprio no texto (com a inicial maiúscula)
+        maiusculas = {norm(w): w for w in re.findall(r"\b\w+\b", trecho) if w[:1].isupper()}
+        saida = []
+        for w in set(t.split()):
+            for f in self.primeira.get(w, []):
+                if f" {f} " not in t:
+                    continue
+                if " " not in f and ((n_docs >= 30 and df.get(f, 0) / n_docs > 0.03) or f not in maiusculas):
+                    continue
+                for c in self.frases[f]:
+                    saida.append((c, f))
+        return saida
+
+
+# ----------------------------------------------------------------------------------------------- as fontes
+def fonte_gdelt(L: Leitor, maximo: int) -> list[dict]:
+    saida = []
+    for q in GDELT_CONSULTAS:
+        url = "https://api.gdeltproject.org/api/v2/doc/doc?" + urllib.parse.urlencode(
+            {"query": q, "mode": "artlist", "format": "json", "maxrecords": 250, "timespan": "3m", "sort": "datedesc"})
+        cod, _, corpo = L.ler(url, tempo=40)
+        try:
+            arts = json.loads(corpo).get("articles", []) if cod == 200 and corpo.strip().startswith("{") else []
+        except json.JSONDecodeError:
+            arts = []
+        log(f"GDELT {cod}: {len(arts)} notícias · {q[:60]}")
+        for a in arts:
+            saida.append({"fonte": "gdelt", "url": a.get("url", ""), "titulo": a.get("title", ""), "data": a.get("seendate", ""),
+                          "veiculo": a.get("domain", ""), "texto": ""})
+        time.sleep(6)                                  # o GDELT pede uma consulta a cada 5 segundos
+    vistos, unicos = set(), []
+    for s in saida:
+        if s["url"] and s["url"] not in vistos:
+            vistos.add(s["url"])
+            unicos.append(s)
+    return unicos[:maximo]
+
+
+def fonte_google_noticias(L: Leitor) -> list[dict]:
+    saida = []
+    for q in CONSULTAS_NOTICIA:
+        url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": f"{q} when:1y", "hl": "pt-BR", "gl": "BR", "ceid": "BR:pt-419"})
+        cod, _, corpo = L.ler(url)
+        its = itens_rss(corpo) if cod == 200 else []
+        log(f"Google Notícias {cod}: {len(its)} itens · {q}")
+        for it in its:
+            # o endereço do Google Notícias leva ao jornal por um passo do próprio Google; o radar usa o título e o veículo
+            saida.append({**it, "fonte": "google_noticias", "texto": f"{it['titulo']} {it['texto']}"})
+        time.sleep(1)
+    return saida
+
+
+def fonte_feeds_go(L: Leitor) -> list[dict]:
+    saida = []
+    for nome, url in FEEDS_GO.items():
+        cod, _, corpo = L.ler(url)
+        its = itens_rss(corpo) if cod == 200 else []
+        log(f"feed {nome} {cod}: {len(its)} itens")
+        saida += [{**it, "fonte": f"feed:{nome}", "veiculo": nome} for it in its]
+        if cod == 200 and its and url.rstrip("/").endswith("feed"):     # WordPress: a busca por RSS traz o arquivo do site
+            base = url.rsplit("/feed", 1)[0]
+            for termo in BUSCA_WP:
+                for pg in (1, 2):
+                    u = f"{base}/?" + urllib.parse.urlencode({"s": termo, "feed": "rss2", "paged": pg})
+                    c2, _, b2 = L.ler(u)
+                    i2 = itens_rss(b2) if c2 == 200 else []
+                    saida += [{**it, "fonte": f"busca:{nome}", "veiculo": nome} for it in i2]
+                    if len(i2) < 10:
+                        break
+                    time.sleep(0.5)
+            log(f"  busca por RSS em {nome}: {sum(1 for s in saida if s['fonte'] == f'busca:{nome}')} itens")
+    return saida
+
+
+def fonte_salic(L: Leitor) -> tuple[list[dict], int]:
+    """Os incentivadores pessoa jurídica com sede em Goiás na Lei Rouanet (API aberta do SALIC)."""
+    saida, cod0 = [], 0
+    for off in range(0, 20000, 100):
+        url = "https://api.salic.cultura.gov.br/v1/incentivadores/?" + urllib.parse.urlencode(
+            {"UF": "GO", "tipo_pessoa": "juridica", "limit": 100, "offset": off, "format": "json"})
+        cod, _, corpo = L.ler(url, tempo=60)
+        cod0 = cod0 or cod
+        try:
+            d = json.loads(corpo) if cod == 200 else {}
+        except json.JSONDecodeError:
+            d = {}
+        lst = (d.get("_embedded") or {}).get("incentivadores") or d.get("incentivadores") or []
+        for x in lst:
+            doc = re.sub(r"\D", "", str(x.get("cgccpf") or ""))
+            if len(doc) == 14:
+                saida.append({"cnpj": doc, "nome": x.get("nome") or "", "municipio": x.get("municipio") or "",
+                              "total_doado": float(x.get("total_doado") or 0), "url": url})
+        if len(lst) < 100:
+            break
+        time.sleep(0.5)
+    log(f"SALIC {cod0}: {len(saida)} incentivadores PJ em Goiás")
+    return saida, cod0
+
+
+def ler_textos(L: Leitor, itens: list[dict], simultaneos: int, minutos: float) -> None:
+    """O texto da notícia no próprio jornal (só quando o feed não trouxe e o jornal responde)."""
+    faltam = [i for i in itens if len(i.get("texto") or "") < 400 and i["url"].startswith("http") and "news.google.com" not in i["url"]]
+    limite = time.time() + minutos * 60
+    with ThreadPoolExecutor(simultaneos) as ex:
+        fut = {ex.submit(L.ler, i["url"], 20): i for i in faltam}
+        for f in as_completed(fut):
+            cod, _, corpo = f.result()
+            if cod == 200 and corpo:
+                fut[f]["texto"] = texto_de(corpo)[:60000]
+            if time.time() > limite:
+                for g in fut:
+                    g.cancel()
+                break
+
+
+# ----------------------------------------------------------------------------------------------- a leitura
+def achados_de(itens: list[dict], U: Universo) -> tuple[list[dict], list[dict]]:
+    """Os patrocínios nas notícias: a empresa do universo no trecho em volta de «patrocínio», «apoio», «realização»…;
+    o nome que não está no universo vai para «a conferir» (fora do lucro real ou de Goiás, ou nome diferente)."""
+    df: dict[str, int] = {}
+    for it in itens:
+        for w in set(re.sub(r"[^a-z0-9 ]", " ", norm(f"{it['titulo']} {it.get('texto') or ''}")).split()):
+            df[w] = df.get(w, 0) + 1
+    achados, conferir = [], []
+    for it in itens:
+        txt = f"{it['titulo']}. {it.get('texto') or ''}"
+        if not GOIAS.search(txt) and not it["fonte"].startswith(("feed:", "busca:")):
+            continue
+        for m in PATROCINIO.finditer(txt):
+            tr = txt[max(0, m.start() - 160): m.end() + 220]
+            hits = U.achar(tr, df, len(itens))
+            for c, frase in hits:
+                achados.append({"cnpj_basico": c, "razao": U.linhas[c]["razao"], "nome_na_noticia": frase, "fonte": it["fonte"],
+                                "veiculo": it.get("veiculo") or "", "url": it["url"], "titulo": it["titulo"][:200], "data": it.get("data") or "",
+                                "trecho": re.sub(r"\s+", " ", tr).strip()[:300], "tipo": "noticia"})
+            if not hits:
+                nomes = re.findall(r"(?:patrocin\w+|apoio|parceria)\s+(?:d[aeo]s?|com|por)?\s*((?:[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\w&\-]+\s?){1,4})", tr)
+                for n in nomes[:3]:
+                    if len(n.strip()) > 3 and not re.match(r"(?i)governo|prefeitura|secretaria|minist|estado|munic|lei\b", n):
+                        conferir.append({"nome": n.strip(), "url": it["url"], "titulo": it["titulo"][:160], "fonte": it["fonte"]})
+    vistos, unicos = set(), []
+    for a in achados:
+        k = (a["cnpj_basico"], a["url"])
+        if k not in vistos:
+            vistos.add(k)
+            unicos.append(a)
+    return unicos, conferir
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--gdelt-max", type=int, default=600)
+    ap.add_argument("--minutos-leitura", type=float, default=20)
+    ap.add_argument("--simultaneos", type=int, default=12)
+    a = ap.parse_args()
+    PASTA.mkdir(parents=True, exist_ok=True)
+    linhas = list(csv.DictReader(gzip.open(UNIVERSO, "rt", encoding="utf-8"), delimiter=";"))
+    linhas = [x for x in linhas if (x.get("natureza") or "2").startswith("2")]
+    U = Universo(linhas)
+    log(f"universo {len(linhas)} empresas, {len(U.frases)} nomes núcleo")
+    L = Leitor()
+    medidas: dict = {"dia": date.today().isoformat(), "fontes": {}}
+    t0 = time.time()
+    gd = fonte_gdelt(L, a.gdelt_max)
+    gn = fonte_google_noticias(L)
+    fg = fonte_feeds_go(L)
+    sal, cod_sal = fonte_salic(L)
+    ler_textos(L, gd + fg, a.simultaneos, a.minutos_leitura)
+    itens = gd + gn + fg
+    achados, conferir = achados_de(itens, U)
+    # SALIC: o incentivador da Lei Rouanet com sede em Goiás, pela raiz do CNPJ
+    for s in sal:
+        c = s["cnpj"][:8]
+        if c in U.linhas:
+            achados.append({"cnpj_basico": c, "razao": U.linhas[c]["razao"], "nome_na_noticia": s["nome"], "fonte": "salic",
+                            "veiculo": "SALIC (Ministério da Cultura)", "url": "https://api.salic.cultura.gov.br/v1/incentivadores/?UF=GO",
+                            "titulo": f"incentivador da Lei Rouanet: R$ {s['total_doado']:,.2f} doados".replace(",", "X").replace(".", ",").replace("X", "."),
+                            "data": "", "trecho": f"{s['nome']} · {s['municipio']} · total doado R$ {s['total_doado']:.2f}", "tipo": "salic",
+                            "total_doado": s["total_doado"]})
+    # o acumulado: o radar de cada dia soma ao dos dias anteriores (uma linha por empresa e endereço)
+    arq = PASTA / "radar.jsonl"
+    antigos = [json.loads(x) for x in arq.read_text(encoding="utf-8").splitlines() if x.strip()] if arq.exists() else []
+    chaves = {(x["cnpj_basico"], x["url"]) for x in antigos}
+    novos = [x for x in achados if (x["cnpj_basico"], x["url"]) not in chaves]
+    for x in novos:
+        x["achado_em"] = date.today().isoformat()
+    todos = antigos + novos
+    with open(arq, "w", encoding="utf-8") as f:
+        for x in todos:
+            f.write(json.dumps(x, ensure_ascii=False) + "\n")
+    for nome, lista in (("gdelt", gd), ("google_noticias", gn), ("feeds_go", fg)):
+        cs = {x["cnpj_basico"] for x in achados if (x["fonte"] == nome or (nome == "feeds_go" and x["fonte"].startswith(("feed:", "busca:"))))}
+        medidas["fontes"][nome] = {"itens": len(lista), "com_texto": sum(1 for i in lista if len(i.get("texto") or "") >= 400),
+                                   "empresas_do_universo": len(cs)}
+    medidas["fontes"]["salic"] = {"codigo": cod_sal, "incentivadores_pj_go": len(sal),
+                                  "empresas_do_universo": len({x["cnpj_basico"] for x in achados if x["fonte"] == "salic"})}
+    medidas["feeds_go"] = {n: sum(1 for i in fg if i.get("veiculo") == n) for n in FEEDS_GO}
+    medidas["empresas_com_prova"] = len({x["cnpj_basico"] for x in todos})
+    medidas["empresas_novas_hoje"] = len({x["cnpj_basico"] for x in novos} - {x["cnpj_basico"] for x in antigos})
+    medidas["a_conferir"] = conferir[:300]
+    medidas["recusas"] = L.recusas()
+    medidas["respostas_por_host"] = dict(sorted(L.por_host.items(), key=lambda kv: -sum(kv[1].values()))[:80])
+    medidas["minutos"] = round((time.time() - t0) / 60, 1)
+    medidas["registro"] = LOG[-80:]
+    (PASTA / "radar_medidas.json").write_text(json.dumps(medidas, ensure_ascii=False, indent=1), encoding="utf-8")
+    log(f"fim: {len(achados)} achados hoje ({len(novos)} novos), {medidas['empresas_com_prova']} empresas com prova no acumulado")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

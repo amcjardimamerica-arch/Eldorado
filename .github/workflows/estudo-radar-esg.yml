@@ -1,0 +1,40 @@
+# O radar de patrocínio do novo Interceptador (R66; titular, 23/12/2026: «Noticias e midia devem ser o foco»): o teste das
+# fontes no ramo do estudo (estudos/interceptador_esg_radar.py). Só lê fontes que aceitam leitura automática (RSS, APIs e
+# dados abertos) e grava em estudos/interceptador_esg_sombra/ (radar.jsonl e radar_medidas.json). Não grava banco nem toca o
+# ciclo; na sombra diária o radar roda antes da rodada (sombra-interceptador-esg.yml).
+name: Estudo do radar de patrocínio (Interceptador ESG)
+
+on:
+  push:
+    branches: [claude/project-thread-ig35d3]
+    paths: ["estudos/interceptador_esg_radar.py", ".github/workflows/estudo-radar-esg.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: estudo-radar-esg
+  cancel-in-progress: true
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Radar de patrocínio (só lê e anota)
+        run: python estudos/interceptador_esg_radar.py --minutos-leitura 20
+      - name: Gravar o resultado no ramo do estudo
+        if: always()
+        run: |
+          git config user.name "eldorado-estudo"
+          git config user.email "eldorado-estudo@users.noreply.github.com"
+          git add estudos/interceptador_esg_sombra/radar.jsonl estudos/interceptador_esg_sombra/radar_medidas.json || true
+          git diff --cached --quiet && exit 0
+          git commit -m "Estudo do radar de patrocínio: resultado"
+          for n in 1 2 3 4; do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep $((n*15)); done
+          exit 1
