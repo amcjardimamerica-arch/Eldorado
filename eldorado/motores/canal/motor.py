@@ -914,8 +914,13 @@ class MotorCanal(Motor):
         def _buscar(u: str):                                 # 22/12/2026: o site lento para no limite, e a visita fica registrada
             if fim and time.monotonic() > fim:
                 raise Indisponivel(f"o tempo deste site acabou ({limite_s:.0f} s)")
-            return self.escada.buscar(u)
-        pistas, completa = M.urls_recentes(_buscar, raiz)
+            return self.escada.buscar(u, leves=True)
+        try:
+            pistas, completa = M.urls_recentes(_buscar, raiz)
+        except M.SiteForaDoAr as e:                          # visitado: volta na próxima semana, e a vez passa ao site seguinte
+            self.relatorio.append(f"mapa do site original {dominio}: {str(e)[:200]}")
+            self.estado.marcar_mapa(dominio, [], _agora())
+            return []
         vistas = self.estado.mapa_visto(dominio)
         primeira = not vistas
         palavras = M.palavras_proprias(f"{livro.get('titulo') or ''} {livro.get('programa') or ''}")

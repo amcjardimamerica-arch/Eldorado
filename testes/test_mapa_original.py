@@ -116,10 +116,43 @@ def test_sem_mapa_declarado_tenta_os_enderecos_de_costume_ate_o_primeiro_que_abr
         pedidos.append(u)
         if u.endswith("/wp-sitemap.xml"):
             return _pagina('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://y.org/a</loc></url></urlset>')
-        raise ValueError("404")
+        raise ValueError("status 404: a página não existe")
     pistas, completa = M.urls_recentes(buscar, "https://y.org")
     assert [p.link for p in pistas] == ["https://y.org/a"] and completa
     assert pedidos[-1].endswith("/wp-sitemap.xml"), "achado o mapa, não procura mais"
+
+
+def test_o_site_fora_do_ar_nao_gasta_o_tempo_dos_outros():
+    """22/12/2026 (auditoria): em produção, um único site municipal sem resposta gastou os 126 s da volta."""
+    pedidos = []
+
+    def buscar(u):
+        pedidos.append(u)
+        raise ValueError("z.org: nenhum degrau conseguiu (1 · API: passageiro (ConnectTimeout); P · ponte BR: bloqueado (fora da lista))")
+    with pytest.raises(M.SiteForaDoAr):
+        M.urls_recentes(buscar, "https://z.org")
+    assert len(pedidos) == 1
+
+
+def test_a_leitura_leve_nao_sobe_aos_navegadores_nem_repete():
+    from eldorado.motores.acesso import escada as E
+    usados = []
+
+    def degrau(nome, falha=True):
+        def buscar(self, url, tempo):
+            usados.append((nome, tempo))
+            if falha:
+                raise E.Passageiro("tempo esgotado")
+            return E.Resposta(url=url, status=200, tipo="application/xml", conteudo=b"<urlset/>" + b" " * 100)
+        return type("D", (), {"nome": nome, "pesado": False, "buscar": buscar})()
+    e = E.Escada([degrau("1 · API"), degrau("2 · leve"), degrau("5 · Camoufox", False)], intervalo_padrao=0, dormir=lambda s: None)
+    with pytest.raises(E.Bloqueado):
+        e.buscar("https://w.org/robots.txt", leves=True)
+    assert usados == [("1 · API", E.TEMPO_LEVE_S), ("2 · leve", E.TEMPO_LEVE_S)]
+    e.buscar("https://w.org/a")                                                                # a leitura normal sobe a escada e aprende
+    usados.clear()
+    e.buscar("https://w.org/robots.txt", leves=True)
+    assert [n for n, _ in usados] == ["5 · Camoufox"], "o degrau que o site já ensinou vale na leitura leve"
 
 
 def test_a_rede_escolhe_os_livros_com_origem_confirmada(gravador, bancos):

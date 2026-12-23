@@ -69,6 +69,18 @@ def urls(buscar: Callable[[str], object], raiz: str, limite: int = 5000) -> list
 
 # os mapas internos que só repetem as páginas por assunto ou autor: nenhum edital está só ali
 SEM_PAGINA = re.compile(r"(?i)(?:category|post_tag|tag|author|users|taxonomies|taxonomy|product_cat|format)[^/]*\.xml")
+RESPONDEU = re.compile(r"não existe|bloqueado|status \d{3}|\b404\b")
+_DA_PONTE = re.compile(r"P · [^;]*")                         # a recusa da ponte é da nossa lista, não uma resposta do site
+
+
+class SiteForaDoAr(Exception):
+    """O site não respondeu a nenhum degrau leve: a visita conta, e ele volta na semana seguinte."""
+
+
+def _sem_resposta(e: Exception) -> bool:
+    return not RESPONDEU.search(_DA_PONTE.sub("", str(e)))
+
+
 OUTROS_NOMES = ("/sitemap-index.xml", "/sitemap.xml.gz")
 
 
@@ -88,7 +100,9 @@ def urls_recentes(buscar: Callable[[str], object], raiz: str, limite: int = 5000
     try:
         robots = buscar(f"{raiz}/robots.txt").conteudo.decode("utf-8", errors="replace")
         declarados = list(dict.fromkeys(m.strip() for m in re.findall(r"(?im)^\s*sitemap:\s*(\S+)", robots)))
-    except Exception:  # noqa: BLE001 — sem robots.txt, os endereços de costume
+    except Exception as e:  # noqa: BLE001 — sem robots.txt, os endereços de costume
+        if _sem_resposta(e):                                 # nenhum degrau teve resposta: insistir no mapa só gasta o tempo dos outros
+            raise SiteForaDoAr(f"o site não respondeu ({str(e)[:160]})") from e
         declarados = []
     vistas: dict[str, Pista] = {}
     completa, abertos, falhas, lidos = True, 0, 0, set()
@@ -108,9 +122,11 @@ def urls_recentes(buscar: Callable[[str], object], raiz: str, limite: int = 5000
             try:
                 tipo, itens = ler_mapa(buscar(atual).conteudo)
                 falhas = 0
-            except Exception:  # noqa: BLE001 — um mapa que não abre não derruba os outros
+            except Exception as e:  # noqa: BLE001 — um mapa que não abre não derruba os outros
                 if nivel:
                     falhas, completa = falhas + 1, False
+                elif not vistas and _sem_resposta(e):
+                    raise SiteForaDoAr(f"o site parou de responder ({str(e)[:160]})") from e
                 continue
             if tipo == "indice" and nivel < 2:
                 fila = [(x, nivel + 1) for x in _o_mais_novo_primeiro(itens)] + fila

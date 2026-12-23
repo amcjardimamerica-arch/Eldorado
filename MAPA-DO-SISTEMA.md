@@ -123,7 +123,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 79 | `config/searxng/settings.yml` | O SearXNG do próprio fluxo (plano C: a metabusca própria, sem custo): só local, sem limitador, com a saída em  | em funcionamento |  | mapa_arquivos, instalar | 0 |
 | 80 | `eldorado/base/motor_modelo/__init__.py` |  | pacote |  |  | 0 |
 | 81 | `eldorado/motores/__init__.py` |  | pacote |  |  | 68 |
-| 82 | `eldorado/motores/acesso/__init__.py` |  | pacote |  |  | 16 |
+| 82 | `eldorado/motores/acesso/__init__.py` |  | pacote |  |  | 17 |
 | 83 | `eldorado/motores/canal/__init__.py` |  | pacote |  |  | 27 |
 | 84 | `eldorado/motores/canal/estado.py` | O aprendizado de cada motor, entregue ao Cérebro (titular, 24/10/2026): NENHUM motor tem banco de dados. O mot | em funcionamento | esquema, eventos, gravador | consolidar, dados, motor | 2 |
 | 85 | `eldorado/motores/descoberta/__init__.py` |  | pacote |  |  | 16 |

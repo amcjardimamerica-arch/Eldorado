@@ -95,6 +95,9 @@ NOMES_CANONICOS = {1: "API", 2: "requisição leve", 10: "ponte BR", 3: "Lightpa
 ORDEM_CANONICA = [1, 2, 10, 3, 4, 5, 6, 7, 8, 9]
 
 
+TEMPO_LEVE_S = 12.0     # a espera de cada degrau na leitura leve (o mapa de um site é um arquivo pequeno)
+
+
 def servico_local(url: str) -> bool:
     """O serviço da própria máquina (o SearXNG do fluxo: ELDORADO_SEARXNG, ou o padrão 127.0.0.1:8888): só os degraus
     diretos. Pelo ENDEREÇO com a porta (um servidor local qualquer, como o dos testes, sobe a escada normalmente)."""
@@ -198,8 +201,11 @@ class Escada:
                 self.dormir(falta)
             self._ultimo[dom] = time.monotonic()
 
-    def buscar(self, url: str, corpo: dict[str, str] | None = None) -> Resposta:
-        """corpo: os campos de um formulário (POST); os degraus que não fazem POST são pulados."""
+    def buscar(self, url: str, corpo: dict[str, str] | None = None, leves: bool = False) -> Resposta:
+        """corpo: os campos de um formulário (POST); os degraus que não fazem POST são pulados.
+        leves (22/12/2026, a volta aos sites oficiais): só a API, a requisição leve e a ponte BR — ou o degrau que o domínio já
+        aprendeu —, uma tentativa de TEMPO_LEVE_S cada, sem pedir ao computador da titular. Um site fora do ar subia a escada
+        inteira por um único mapa e gastava sozinho os 120 s da volta."""
         dom = dominio(url)
         inicio = self.aprendido.get(dom, 0)
         motivos: list[str] = []
@@ -224,17 +230,22 @@ class Escada:
             # 17/11/2026 (C-09): o domínio pendente que está na lista da ponte tenta a ponte antes do degrau local (o atalho
             # reduzia a escada ao computador da titular e a ponte nunca era tentada: 64 domínios da lista entre os 187 pendentes)
             ordem = [ponte, local] if ponte is not None and na_lista_da_ponte(url) else [local]
+        if leves:
+            simples = [i for i in range(limite) if codigo(self.degraus[i]) in (1, 2, 10)]
+            ordem = simples if inicio in simples or inicio >= limite or codigo(self.degraus[inicio]) == 9 else [inicio]
+            atalho = False
+        tentativas, tempo_limite = (1, min(self.tempo_limite, TEMPO_LEVE_S)) if leves else (self.tentativas, self.tempo_limite)
         for i in ordem:
             d = self.degraus[i]
             if d.pesado and self.governador is not None and not self.governador.pode_iniciar(f"degrau:{d.nome}", "pesado"):
                 motivos.append(f"{d.nome}: adiado pelo governador")
                 continue
             try:
-                for tentativa in Retrying(stop=stop_after_attempt(self.tentativas), retry=retry_if_exception_type(Passageiro),
+                for tentativa in Retrying(stop=stop_after_attempt(tentativas), retry=retry_if_exception_type(Passageiro),
                                           wait=wait_exponential(multiplier=0.5, max=8), sleep=self.dormir, reraise=True):
                     with tentativa:
                         self._esperar(dom)
-                        r = d.buscar(url, self.tempo_limite, corpo=corpo) if corpo is not None else d.buscar(url, self.tempo_limite)
+                        r = d.buscar(url, tempo_limite, corpo=corpo) if corpo is not None else d.buscar(url, tempo_limite)
                         avaliar(r)
             except Bloqueado as e:
                 self.bloqueios[dom] = self.bloqueios.get(dom, 0) + 1
