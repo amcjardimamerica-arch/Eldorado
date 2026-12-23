@@ -12,7 +12,7 @@ import re
 import unicodedata
 from datetime import date, timedelta
 from typing import Callable
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from .estrutura_site import FALHAS_SEGUIDAS, MAPAS_INTERNOS, ler_mapa, mapa_do_site
 from .pistas import Pista
@@ -141,9 +141,19 @@ def palavras_proprias(texto: str) -> set[str]:
     return {p for p in _sem(texto).split() if len(p) >= 5 and p not in COMUNS and not p.isdigit()}
 
 
+# 22/12/2026 (auditoria): das 326 páginas que a volta aos sites já trouxe, 256 eram notícia sem edital nenhum («Petrobras anuncia R$ 33
+# bilhões no refino»: duas palavras do livro bastavam). A página precisa dizer, no endereço, que é de edital, seleção ou apoio
+DE_EDITAL = re.compile(r"\bedita(?:l|is)\b|chama(?:da|mento)|selecao|\bpremi(?:o|acao)|inscric|regulamento|patrocinio|fomento|convocatoria|credenciamento|"
+                       r"concurso|\bcalls?\b|\bgrants?\b|\bapply\b|funding|proposta|\bbolsas?\b|\bfundo\b|resultado")
+
+
 def relevancia(url: str, palavras: set[str], numero: str | None) -> str | None:
     """O motivo de a URL ter a ver com o livro, ou None."""
-    caminho = _sem(urlsplit(url).path)
+    partes = urlsplit(url)
+    caminho, casa = _sem(unquote(partes.path)), _sem(partes.netloc)
+    if not (DE_EDITAL.search(caminho) or ARQUIVO.search(url)):
+        return None
+    palavras = {p for p in palavras if p not in casa}        # o nome do próprio site está em todas as páginas dele
     if numero:
         n, ano = (numero.split("/") + [""])[:2]
         if re.search(rf"\b0*{n}\b.*\b{ano}\b|\b{ano}\b.*\b0*{n}\b", caminho) if ano else re.search(rf"\b0*{n}\b", caminho):

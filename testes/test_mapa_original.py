@@ -69,6 +69,15 @@ def test_relevancia_para_o_livro():
     assert M.relevancia("https://x/noticias/festa-junina/", pal, None) is None
 
 
+def test_a_noticia_do_financiador_nao_e_edital():
+    """22/12/2026 (auditoria): a primeira volta com a fila nova trouxe 10 notícias da Petrobras; 256 das 326 de sempre eram assim."""
+    pal = M.palavras_proprias("Petrobras anuncia seleção de R$ 250 milhões para projetos de catadores")
+    casa = "https://agencia.petrobras.com.br/w/"
+    assert M.relevancia(casa + "negocio/petrobras-anuncia-r-33-bilhoes-em-investimentos-no-refino", pal, None) is None
+    assert M.relevancia(casa + "negocio/petrobras-vai-ofertar-21-milhoes-de-m-de-gas-natural", pal, "2/2026") is None
+    assert M.relevancia(casa + "sociedade/edital-anuncia-r-250-milhoes-para-catadores", pal, None).startswith("palavras do livro")
+
+
 def test_mapa_do_site_original(site, tmp_path):
     base, urls, acessos = site
     m = motor(tmp_path)
