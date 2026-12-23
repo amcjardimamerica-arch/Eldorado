@@ -90,14 +90,16 @@ COMUNS = {"caixa", "saneamento", "contrata", "bolachas", "refrescos", "active", 
           "progresso", "futuro", "alianca", "liberdade", "esperanca", "horizonte", "imperial", "premium", "master", "super", "total",
           "prime", "royal", "estrela", "capital", "centro", "oeste", "norte", "sul", "leste", "agua", "terra", "campo", "fazenda",
           "usina", "mineracao", "transportes", "construtora", "incorporadora", "comercial", "industria", "industrial", "distribuidora",
-          "hospital", "colegio", "escola", "faculdade", "clinica", "banco", "frigorifico", "supermercado", "atacadista", "atacado"}
+          "hospital", "colegio", "escola", "faculdade", "clinica", "banco", "frigorifico", "supermercado", "atacadista", "atacado",
+          "major", "opera", "artesanal", "pinheiros", "varella", "coronel", "sargento", "capitao", "general", "doutor", "arena"}
 # lugares e expressões que coincidem com o começo do nome de alguma empresa (a notícia fala do lugar, não da empresa)
 LUGARES = {"sao paulo", "aguas lindas", "caldas novas", "santa cruz", "rio preto", "planalto central", "monte cristo", "nossa senhora",
            "america latina", "sul americana", "rio verde", "rio grande", "minas gerais", "mato grosso", "distrito federal", "porto seguro",
            "campo grande", "belo horizonte", "rio janeiro", "santa helena", "santa maria", "sao joao", "sao jose", "sao luis",
            "bom jesus", "alto paraiso", "pirenopolis", "goias velho", "aparecida goiania", "senador canedo", "nova geracao",
            "uniao brasil", "banco nacional", "caixa economica", "industria farmaceutica", "desenvolvimento economico", "elite rede",
-           "brasil goias", "centro oeste", "grande goiania", "vila nova", "jardim america", "setor bueno", "setor oeste"}
+           "brasil goias", "centro oeste", "grande goiania", "vila nova", "jardim america", "setor bueno", "setor oeste",
+           "transportes coletivos", "casa brasil", "serra dourada", "rio quente", "lago azul", "boa vista", "bela vista"}
 # os primeiros nomes de pessoa: a empresa com nome de pessoa só é achada pelo nome completo (3 palavras)
 NOMES_PROPRIOS = set("""ana maria jose joao antonio francisco carlos paulo pedro lucas luiz luis marcos gabriel rafael daniel marcelo bruno
 eduardo felipe raimundo rodrigo manoel mateus andre fernando fabio leonardo gustavo guilherme leandro tiago thiago anderson ricardo marcio
@@ -209,7 +211,7 @@ class Universo:
             for k in {" ".join(self._palavras(n)[:2]) for n in (x.get("fantasia") or "", x.get("razao") or "")}:
                 self.pares[k] = self.pares.get(k, 0) + 1
         for x in linhas:
-            if re.search(r"(?i)em liquida", x.get("razao") or ""):
+            if re.search(r"(?i)em liquida|falid[oa]", x.get("razao") or ""):
                 continue
             cap = float(x.get("capital_social") or 0)
             for nome, grande in ((x.get("razao") or "", cap >= 5_000_000), (x.get("fantasia") or "", cap >= 1_000_000)):
@@ -237,12 +239,13 @@ class Universo:
                 saida.append(p[0])
         return saida
 
-    def achar(self, trecho: str, df: dict[str, int], n_docs: int) -> list[tuple[str, str]]:
+    def achar(self, trecho: str, df: dict[str, int], n_docs: int, perto: str | None = None) -> list[tuple[str, str]]:
         """As empresas cujo nome núcleo aparece inteiro no trecho. A palavra comum nos textos (mais de 3% das notícias)
-        não vale sozinha: «cerradinho», «aurora» ou «central» aparecem sem ser a empresa."""
+        não vale sozinha: «cerradinho», «aurora» ou «central» aparecem sem ser a empresa; a palavra sozinha só vale bem
+        perto da expressão de patrocínio («perto») e escrita como nome próprio."""
         t = " " + re.sub(r"[^a-z0-9 ]", " ", norm(trecho)) + " "
         # a palavra sozinha só vale escrita como nome próprio no texto (com a inicial maiúscula)
-        maiusculas = {norm(w): w for w in re.findall(r"\b\w+\b", trecho) if w[:1].isupper()}
+        maiusculas = {norm(w): w for w in re.findall(r"\b\w+\b", perto if perto is not None else trecho) if w[:1].isupper()}
         saida = []
         for w in set(t.split()):
             for f in self.primeira.get(w, []):
@@ -390,7 +393,7 @@ def achados_de(itens: list[dict], U: Universo) -> tuple[list[dict], list[dict]]:
             # quem patrocina vem logo antes ou logo depois da expressão; a lista («patrocinadores e apoiadores: …») vai mais longe
             depois = 400 if re.match(r"(?i)patrocinadores|apoiadores|parceiros|cotas", m.group(0)) else 150
             tr = txt[max(0, m.start() - 70): m.end() + depois]
-            hits = U.achar(tr, df, len(itens))
+            hits = U.achar(tr, df, len(itens), perto=txt[max(0, m.start() - 60): m.end() + 100])
             for c, frase in hits:
                 achados.append({"cnpj_basico": c, "razao": U.linhas[c]["razao"], "nome_na_noticia": frase, "fonte": it["fonte"],
                                 "veiculo": it.get("veiculo") or "", "url": it["url"], "titulo": it["titulo"][:200], "data": it.get("data") or "",
