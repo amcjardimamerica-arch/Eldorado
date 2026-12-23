@@ -61,4 +61,4 @@ def test_a_tela_esconde_so_o_que_nao_serve_e_mostra_no_botao():
           "\nconst L=[{id:1},{id:2,fora:'vale só para SC'}],r=[semFora(L).length,botaoFora(L)];trocaFora();"
           "r.push(semFora(L).length,botaoFora(L),avisos,botaoFora([{id:1}]));console.log(JSON.stringify(r))")
     antes, b1, depois, b2, avisos, nada = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
-    assert (antes, depois, avisos, nada) == (1, 2, 1, "") and "Ver também as 1" in b1 and "Esconder" in b2
+    assert (antes, depois, avisos, nada) == (1, 2, 1, "") and "Ver também o que não serve à associação (1)" in b1 and "Esconder" in b2

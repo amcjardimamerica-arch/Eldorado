@@ -1341,7 +1341,7 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
 window.verFora=(()=>{try{return localStorage.getItem("amc_ver_fora")==="1"}catch(e){return false}})();
 window.semFora=L=>window.verFora?L:L.filter(x=>!x.fora);
 window.trocaFora=()=>{window.verFora=!window.verFora;try{localStorage.setItem("amc_ver_fora",window.verFora?"1":"0")}catch(e){} document.dispatchEvent(new Event("amc-fora"))};
-window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="button" class="bt-fora" onclick="trocaFora()" style="font-size:12px;padding:5px 12px;margin:6px 0;cursor:pointer;border-radius:8px">${window.verFora?`Esconder as ${n} que não servem à associação`:`Ver também as ${n} que não servem à associação`}</button>`:""};
+window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="button" class="bt-fora" onclick="trocaFora()" style="font-size:12px;padding:5px 12px;margin:6px 0;cursor:pointer;border-radius:8px">${window.verFora?"Esconder o que não serve à associação":`Ver também o que não serve à associação (${n})`}</button>`:""};
 (function(){
   const $=i=>document.getElementById(i);
   const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
