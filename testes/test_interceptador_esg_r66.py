@@ -145,3 +145,5 @@ def test_o_radar_so_le_fontes_abertas_e_a_noticia_prova_o_patrocinio():
     prm = P.parametros()
     n = P.nota(P.Empresa(cnpj_basico="06142539", razao="JAEPEL", uf="GO", capital=1e6, sinais={"patrocinio_noticia": True}), [1e5] * 9, ANO, prm)
     assert n["prova_de_patrocinio"] and P.classe(n, prm) == "patrocinador_ativo"
+    so_rouanet = P.nota(P.Empresa(cnpj_basico="06142539", razao="JAEPEL", uf="GO", capital=1e6, sinais={"incentivador_rouanet": True}), [1e5] * 9, ANO, prm)
+    assert not so_rouanet["prova_de_patrocinio"]          # a lista do SALIC soma pontos, mas sozinha não prova o patrocínio de hoje

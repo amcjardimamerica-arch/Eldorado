@@ -149,7 +149,9 @@ def nota(e: Empresa, cortes: list[float], ano_corrente: int, p: dict | None = No
     afin += a["projeto_go_declarado"] * bool(s.get("projeto_go_declarado")) + a.get("patrocinio_declarado", 0) * bool(s.get("patrocinio_declarado"))
     # 23/12/2026 (titular: «Noticias e midia devem ser o foco»): o patrocínio provado pela notícia em Goiás e o incentivador
     # da Lei Rouanet na lista oficial (SALIC) são a prova direta de quem já destina recursos
-    prova = bool(s.get("patrocinio_noticia") or s.get("incentivador_rouanet"))
+    # (a lista do SALIC soma pontos mas não basta sozinha: traz doadores de qualquer ano, e na conferência do Chrome só 32% dos
+    # 207 incentivadores conferidos mostravam atuação social hoje; a notícia é recente e nomeia o patrocínio)
+    prova = bool(s.get("patrocinio_noticia"))
     afin += a.get("patrocinio_noticia", 0) * bool(s.get("patrocinio_noticia")) + a.get("incentivador_rouanet", 0) * bool(s.get("incentivador_rouanet"))
     afin = min(a["teto"], afin)
     mat = min(m["teto"], sum(m[k] for k in ("relatorio_sustentabilidade", "pagina_esg", "cvm_asg", "pacto_global", "pro_etica") if s.get(k)))
