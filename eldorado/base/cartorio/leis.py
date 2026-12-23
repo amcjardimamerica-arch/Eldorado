@@ -38,9 +38,10 @@ def _ler_com_limite(ler: Callable[[str], str | None], url: str, limite_s: float)
 
 def acompanhar(con: sqlite3.Connection, diario, ler: Callable[[str], str | None], agora: datetime | None = None,
                orcamento_s: float = ORCAMENTO_S, limite_lei_s: float = LIMITE_LEI_S,
-               so_na_hora: bool = False) -> dict[str, Any]:
+               so_na_hora: bool = False, normas: str | None = None) -> dict[str, Any]:
     """`so_na_hora` (22/12/2026): cada lei só é tentada na sua hora do dia. Duas leis cujo site não responde eram tentadas
-    em TODA passagem e gastavam 60 s cada vez (57 passagens por dia); agora são 2 ou 3 tentativas por dia."""
+    em TODA passagem e gastavam 60 s cada vez (57 passagens por dia); agora são 2 ou 3 tentativas por dia. `normas`
+    (23/12/2026, R68): a pasta em que fica a impressão digital do texto (farol/normas.py); a redação que mudou é avisada."""
     agora = agora or datetime.now(timezone.utc)
     corte = (agora - timedelta(days=DIAS)).isoformat()
     try:
@@ -53,6 +54,7 @@ def acompanhar(con: sqlite3.Connection, diario, ler: Callable[[str], str | None]
     except sqlite3.Error:
         return {"conferidas": 0}
     import time
+    lidas: dict[str, str] = {}
     feitas, mudaram, adiadas, fim = 0, [], 0, time.monotonic() + orcamento_s
     for lid, esfera, numero, ementa, situacao, link in leis:
         restante = fim - time.monotonic()
@@ -70,6 +72,11 @@ def acompanhar(con: sqlite3.Connection, diario, ler: Callable[[str], str | None]
         diario.emitir("lei.registrada", "cartorio", {"id": lid, "esfera": esfera, "numero": numero, "ementa": ementa, "situacao": nova,
                                                      "link_oficial": link, "atualizada_em": agora.isoformat(timespec="seconds")})
         feitas += 1
+        lidas[lid] = texto
         if nova != situacao:
             mudaram.append(f"{numero or lid}: {situacao} → {nova}")
+    if normas is not None and lidas:
+        from ..farol.normas import registrar
+        nome = {x[0]: x[2] or x[0] for x in leis}
+        mudaram += [f"{nome[i]}: a redação mudou" for i in registrar(normas, lidas, agora.date().isoformat())]
     return {"conferidas": feitas, "mudaram": mudaram, "leis_sem_link": sem_link, "adiadas": adiadas}

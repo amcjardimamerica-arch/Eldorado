@@ -1,0 +1,214 @@
+"""O caso de cada oportunidade no Farol: os FATOS do edital que a decisão usa (titular, 23/12/2026, R68).
+
+O Eldorado acha e certifica; o Enquadramento diz se a associação pode participar; aqui cada oportunidade ganha o que falta
+para decidir e preparar: a área, a esfera, as condições a conferir, os documentos pedidos (com o trecho do edital ou o artigo
+da lei), o tempo mínimo de existência, as leis que regem, onde se presta contas e o histórico do financiador.
+
+A decisão (o portão, a nota, o conselho de sete posições, o cronograma e os documentos) é feita na página (farol.js), com o
+perfil da associação, que fica SÓ no navegador dela: o repositório e o site são públicos. Por isso nada aqui lê, supõe ou
+publica documento, CNPJ ou situação da associação. Só leitura do banco, só a biblioteca padrão, sem IA.
+"""
+from __future__ import annotations
+
+import re
+import sqlite3
+import tomllib
+from collections import Counter, defaultdict
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from ..missao.territorio import _norm
+
+PUBLICAS = ("federal", "estadual", "municipal")
+_TEMAS = ("cultura", "esporte", "crianca_adolescente", "pessoa_idosa", "assistencia_social")
+ANOS_DA_LEI = {"municipal": 1, "estadual": 2, "federal": 3}      # Lei 13.019/2014, artigo 33, inciso V, alínea a
+# a parceria da Lei 13.019/2014 (o edital público de prêmio ou de cessão de espaço não segue o rol de documentos dela)
+_PARCERIA = re.compile(r"termo de (?:fomento|colaboracao)|acordo de cooperacao|chamamento publico|credenciamento|emenda|fundo (?:municipal|estadual)|"
+                       r"13\.?019|subvenc")
+_OUTRO_RITO = re.compile(r"matchfunding|financiamento coletivo|\bpremi|patrocinio|cessao de (?:espaco|pauta)|bolsa")
+# o dinheiro de pena ou de acordo judicial segue a regra do juízo ou da procuradoria, não o rol da Lei 13.019/2014
+_JUDICIAL = re.compile(r"pecuniari|tribunal|corregedoria|vara (?:criminal|de execuc)|ministerio publico|procuradoria (?:regional )?do trabalho|\btac\b|\bmpt\b")
+_INSTITUCIONAIS = {"estatuto", "ata_eleicao", "cnpj", "dirigentes", "endereco", "conta_bancaria", "certidao_federal", "crf_fgts"}
+_REGISTROS = (("cmdca", "Conselho da Criança"), ("cmas", "Conselho de Assistência Social"), ("cmdpi", "Conselho da Pessoa Idosa"),
+              ("lei_incentivo", "aprovado em lei de incentivo"), ("ingles", "em inglês"), ("porte", "porte ou acreditação"))
+
+
+@lru_cache(maxsize=4)
+def parametros(caminho: str | None = None) -> dict[str, Any]:
+    p = Path(caminho) if caminho else Path(__file__).resolve().parents[3] / "config/farol.toml"
+    return tomllib.loads(p.read_text(encoding="utf-8"))
+
+
+def _trecho(texto: str, rx: str) -> str:
+    """O pedaço do edital em que a exigência aparece, como ele escreveu (o texto normalizado tem o mesmo comprimento ou não serve)."""
+    n = _norm(texto)
+    m = re.search(rx, n)
+    if not m:
+        return ""
+    if len(n) != len(texto):
+        return texto[:160].strip()
+    a = max(texto.rfind(";", 0, m.start()), texto.rfind(". ", 0, m.start()), m.start() - 90)
+    fins = [i for i in (texto.find(";", m.end()), texto.find(". ", m.end())) if i >= 0]
+    return texto[a + 1 if a >= 0 else 0:min([*fins, m.end() + 90])].strip(" .;,")
+
+
+def areas(texto: str, prm: dict[str, Any] | None = None) -> list[str]:
+    t = _norm(texto or "")
+    return [a["id"] for a in (prm or parametros())["area"] if re.search(a["padrao"], t)]
+
+
+def exigidos(requisitos: str, anexos: str, publica: bool, prm: dict[str, Any] | None = None) -> list[dict[str, str]]:
+    """Os documentos: os que o edital cita (com o trecho); na parceria pública, também o rol da lei; sem citação, o conjunto de costume."""
+    p = prm or parametros()
+    texto = "; ".join(x for x in (requisitos, anexos) if x)
+    n = _norm(texto)
+    saida = [{"id": d["id"], "origem": "edital", "base": _trecho(texto, d["padrao"])} for d in p["documento"] if n and re.search(d["padrao"], n)]
+    ja = {x["id"] for x in saida}
+    if publica:
+        saida += [{"id": d["id"], "origem": "lei", "base": d["norma"]} for d in p["documento"] if d.get("publica") and d["id"] not in ja]
+    elif len(ja & _INSTITUCIONAIS) < 2:
+        saida += [{"id": d["id"], "origem": "costume", "base": "o edital lido não lista os documentos; este é o conjunto usual"}
+                  for d in p["documento"] if d.get("privada") and d["id"] not in ja]
+    ordem = {d["id"]: i for i, d in enumerate(p["documento"])}
+    return sorted(saida, key=lambda x: ordem[x["id"]])
+
+
+def _condicoes(ficha: dict[str, Any]) -> tuple[list[dict[str, str]], int]:
+    saida, anos = [], 0
+    for c in ficha.get("condicoes") or []:
+        m = re.match(r"(\d+) anos? de existência", c)
+        if m:
+            anos = int(m.group(1))
+            continue
+        chave = next((k for k, marca in _REGISTROS if marca in c), "")
+        if not chave:
+            chave = "ressalva" if "ressalva do Chrome" in c else "sede" if "sede fora" in c else "outra"
+        saida.append({"id": chave, "nome": c})
+    return saida, anos
+
+
+def _leis_do_livro(bib: sqlite3.Connection) -> dict[str, list[str]]:
+    saida: dict[str, list[str]] = defaultdict(list)
+    try:
+        for livro, lei in bib.execute("SELECT livro_id, lei_id FROM livro_lei"):
+            saida[livro].append(lei)
+    except sqlite3.Error:
+        pass
+    return saida
+
+
+def _leis_do_caso(ligadas: list[str], leis: list[dict[str, Any]], esfera: str, temas: list[str]) -> list[str]:
+    """As leis ligadas ao livro que tratam do assunto dele; sem nenhuma, as do assunto."""
+    tema = {x["id"]: x.get("tema") for x in leis}
+    por_tema = _leis_por_tema(leis, esfera, temas)
+    proprias = [i for i in ligadas if tema.get(i) in temas and tema.get(i) in _TEMAS or i in por_tema]
+    return list(dict.fromkeys([*proprias, *(por_tema if esfera or not proprias else [])]))[:8]
+
+
+def _leis_por_tema(leis: list[dict[str, Any]], esfera: str, temas: list[str]) -> list[str]:
+    """`esfera` vazia quando não é parceria pública; o Decreto 8.726/2016 só regula a parceria federal."""
+    vivas = [x for x in leis if not str(x.get("situacao") or "").startswith("revogada")]
+    das = [x["id"] for x in vivas if esfera and re.search("13019" + ("|8726" if esfera == "federal" else ""), x["id"])]
+    return [*das, *(x["id"] for t in _TEMAS if t in temas for x in vivas if x.get("tema") == t)][:8]
+
+
+def _contas(texto: str, prm: dict[str, Any], publica: bool) -> dict[str, str] | None:
+    t = _norm(texto)
+    c = next((x for x in prm["contas"] if re.search(x["padrao"], t)), None)
+    if c:
+        return {k: c[k] for k in ("fonte", "onde", "url")}
+    if publica:
+        return {"fonte": "Parceria pública", "onde": "no lugar e na forma que o termo assinado indicar", "url": ""}
+    return None
+
+
+def _historico(bib: sqlite3.Connection) -> dict[str, dict[str, Any]]:
+    """{a chave do financiador: quantos livros o Eldorado já guardou dele e as datas de encerramento conhecidas}."""
+    from ..painel.enquadramento import chave
+    saida: dict[str, dict[str, Any]] = defaultdict(lambda: {"livros": 0, "datas": set()})
+    try:
+        linhas = bib.execute("SELECT l.titulo, COALESCE(l.link_oficial, l.link_divulgacao), d.inscricao_fim FROM livro l "
+                             "JOIN livro_dados d ON d.livro_id = l.id WHERE l.situacao NOT IN ('excluido', 'unido')")
+        for titulo, link, fim in linhas:
+            h = saida[chave(link, titulo or "")]
+            h["livros"] += 1
+            if fim:
+                h["datas"].add(str(fim)[:10])
+    except sqlite3.Error:
+        pass
+    return saida
+
+
+def montar(bib: sqlite3.Connection, enquadramento: list[dict[str, Any]], linhas: list[Any], certs: dict[str, dict[str, str]],
+           leis: list[dict[str, Any]], hoje: str) -> dict[str, dict[str, Any]]:
+    """{id da oportunidade: o caso}. `enquadramento` é a saída da aba; `linhas`, os livros abertos e os mecanismos; `certs`, os itens."""
+    from ..painel.enquadramento import LIDAS, chave, leituras_do_chrome
+    prm = parametros()
+    ditos, do_livro, hist = leituras_do_chrome(bib), _leis_do_livro(bib), _historico(bib)
+    por_id = {r["id"]: {k: r[k] for k in r.keys()} for r in linhas}
+    rx_emenda = re.compile(prm["emendas"]["padrao"])
+    casos: dict[str, dict[str, Any]] = {}
+    for ficha in (e for a in enquadramento for e in a["editais"]):
+        d = por_id.get(ficha["id"], {})
+        c = dict(certs.get(ficha["id"], {}))
+        for outro in ficha.get("iguais") or []:                  # o que falta neste livro, o livro igual pode ter lido
+            for k, v in certs.get(outro["id"], {}).items():
+                if v and not c.get(k):
+                    c[k] = v
+        v = lambda k: str(c.get(k) or "")  # noqa: E731, B023
+        tudo = " ".join((ficha["titulo"], v("Objeto"), v("Modalidade"), v("Requisitos"), ficha.get("url") or ""))
+        esfera = next((e for e in PUBLICAS if e in _norm(v("Esfera") or str(d.get("esfera") or ""))), "")
+        judicial = bool(_JUDICIAL.search(_norm(f"{tudo} {ficha.get('orgao') or ''}")))
+        publica = bool(esfera and not judicial and not _OUTRO_RITO.search(_norm(ficha["titulo"])) and _PARCERIA.search(_norm(tudo)))
+        temas = areas(" ".join((v("Área de atuação") or str(d.get("area_d") or ""), v("Objeto"), ficha["titulo"])), prm)
+        cond, anos = _condicoes(ficha)
+        origem_anos = "edital" if anos else ""
+        if publica and not anos:
+            anos, origem_anos = ANOS_DA_LEI[esfera], "Lei 13.019/2014, artigo 33, inciso V, alínea a"
+        h = hist.get(chave(ficha.get("url"), ficha["titulo"]), {"livros": 0, "datas": set()})
+        motivos = ficha.get("motivos") or []
+        casos[ficha["id"]] = {
+            "emenda": bool(rx_emenda.search(_norm(tudo))), "esfera": esfera or ("privada" if "privad" in _norm(v("Esfera")) else ""),
+            "publica": publica, "areas": temas, "area_texto": v("Área de atuação"),
+            "territorio": next((m[len("vale para "):] for m in motivos if m.startswith("vale para ")), ""),
+            "aceita": next((m for m in motivos if m.startswith("aceita ")), ""),
+            "lido": ditos.get(ficha["id"], ("", ""))[0] in LIDAS,
+            "condicoes": cond, "anos": anos, "anos_base": origem_anos,
+            "documentos": exigidos(v("Requisitos"), v("Anexos"), publica, prm),
+            "requisitos": v("Requisitos"), "anexos": v("Anexos"), "modalidade": v("Modalidade"),
+            "resultado": v("Resultado"), "recurso": v("Prazo de recurso"),
+            "leis": _leis_do_caso(do_livro.get(ficha["id"]) or [], leis, esfera if publica else "", temas),
+            "contas": _contas(f"{tudo} {ficha.get('orgao') or ''}", prm, publica),
+            "historico": {"livros": h["livros"], "edicoes": sorted(x for x in h["datas"] if x < hoje)[-6:]},
+        }
+    return casos
+
+
+def historico_da_biblioteca(bib: sqlite3.Connection, hoje: str) -> dict[str, Any]:
+    """O que a Biblioteca já ensinou: o que os editais mais cobram e o regime de prazo dos livros (a aba Biblioteca do Farol)."""
+    prm = parametros()
+    textos: dict[str, list[str]] = defaultdict(list)
+    for livro, valor in bib.execute("SELECT c.livro_id, c.valor FROM certidao c JOIN livro l ON l.id = c.livro_id WHERE c.situacao = 'comprovado' "
+                                    "AND c.item IN ('Requisitos', 'Anexos') AND l.situacao NOT IN ('excluido', 'unido') AND c.valor IS NOT NULL"):
+        textos[livro].append(str(valor))
+    conta: Counter[str] = Counter()
+    for partes in textos.values():
+        t = _norm("; ".join(partes))
+        conta.update(d["id"] for d in prm["documento"] if re.search(d["padrao"], t))
+    nome = {d["id"]: d["nome"] for d in prm["documento"]}
+    regimes = {"data_marcada": 0, "sem_data": 0, "encerrada": 0}
+    for fim, n in bib.execute("SELECT CASE WHEN COALESCE(d.inscricao_fim, '') = '' THEN 'sem_data' WHEN d.inscricao_fim >= ? THEN 'data_marcada' "
+                              "ELSE 'encerrada' END, COUNT(*) FROM livro l JOIN livro_dados d ON d.livro_id = l.id "
+                              "WHERE l.situacao NOT IN ('excluido', 'unido') GROUP BY 1", (hoje,)):
+        regimes[fim] = n
+    return {"editais_lidos": len(textos), "exigencias_mais_cobradas": [{"id": k, "exigencia": nome[k], "ocorrencias": n} for k, n in conta.most_common(14)],
+            "regimes": regimes}
+
+
+def para_a_pagina() -> dict[str, Any]:
+    """Os parâmetros que a página usa para decidir (a regra e os endereços públicos; os padrões de busca ficam aqui)."""
+    p = parametros()
+    return {"pesos": p["pesos"], "cores": p["cores"], "marcos": p["prazos"]["marcos"], "aviso_emenda": p["emendas"]["aviso"],
+            "documentos": {d["id"]: {k: d[k] for k in ("nome", "norma", "obter", "emitir", "validade", "certidao", "gera") if k in d} for d in p["documento"]},
+            "areas": {a["id"]: a["nome"] for a in p["area"]}, "temas_lei": p["temas_lei"]}
