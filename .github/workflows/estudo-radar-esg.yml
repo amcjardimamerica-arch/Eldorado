@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Radar de patrocínio (só lê e anota)
-        run: python estudos/interceptador_esg_radar.py --minutos-leitura 20
+        run: python estudos/interceptador_esg_radar.py --minutos-leitura 20  # teste 2
       - name: Gravar o resultado no ramo do estudo
         if: always()
         run: |
