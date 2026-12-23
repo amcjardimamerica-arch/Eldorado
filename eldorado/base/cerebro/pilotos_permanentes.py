@@ -199,6 +199,29 @@ class _Vaga:
         liberar_memoria()
 
 
+# 23/12/2026 (correção automática, R26: pelo menos 30 minutos entre as tentativas): o livro que o voo esgotou e mandou ao
+# Claude no Chrome continua na fila lida da Biblioteca até a passagem ser gravada (de 2 a 10 minutos); nesse meio-tempo as
+# vagas voavam nele de novo, sem nada a tentar (29 das 30 últimas missões de 23/12 no mesmo livro, todas sem item). O livro
+# enviado ao Chrome não volta a voar por 30 minutos; se a validação o devolver à preparação, ele volta depois desse prazo.
+ENVIADOS_AO_CHROME: dict[str, float] = {}
+_ENVIADOS_LOCK = threading.Lock()
+
+
+def _marcar_enviado(lv_id: str, agora_s: float | None = None) -> None:
+    with _ENVIADOS_LOCK:
+        ENVIADOS_AO_CHROME[lv_id] = time.monotonic() if agora_s is None else agora_s
+
+
+def _aguardando_chrome(agora_s: float | None = None) -> set[str]:
+    """Os livros que um voo mandou ao Chrome há menos de 30 minutos (não voltam à fila do Interceptador nesse prazo)."""
+    from ...motores.pilotos.interceptador import INTERVALO_VOOS_MIN
+    t = time.monotonic() if agora_s is None else agora_s
+    with _ENVIADOS_LOCK:
+        for k in [k for k, v in ENVIADOS_AO_CHROME.items() if t - v >= INTERVALO_VOOS_MIN * 60]:
+            ENVIADOS_AO_CHROME.pop(k, None)
+        return set(ENVIADOS_AO_CHROME)
+
+
 def _voo_interceptador(vaga: _Vaga, parar: threading.Event, lv_id: str, base: dict | None, tempo_livro_s: float) -> None:
     """Um voo do Interceptador, no contexto da sua vaga."""
     from ...motores.pilotos.interceptador import carregar
@@ -221,6 +244,8 @@ def _voo_interceptador(vaga: _Vaga, parar: threading.Event, lv_id: str, base: di
             if completado and set(completado) >= set(base["buscar"]):
                 return                                    # completou sem o plano de voo (a tentativa fica registrada)
         _quem, achados = c["enc"].encaminhar(livros[0], time.monotonic() + tempo_livro_s)
+        if _quem == "analise externa":                    # esgotou: foi ao Chrome (não volta a voar por 30 minutos)
+            _marcar_enviado(lv_id)
         for a in (achados if isinstance(achados, list) else [achados] if achados else []):
             entregar("interceptador", a)
             obtidos |= _itens_do_achado(a)
@@ -396,7 +421,8 @@ def voar_interceptador(dados: Path, diario, parar: threading.Event, tempo_livro_
                 # 04/11/2026 (titular): o Interceptador só voa na missão que o Comandante direciona — a fila do Comandante
                 # (R38: com link oficial e item faltando, na ordem Goiás → Brasil → internacional → outras); a fila de
                 # completar a base só vale para os livros que estão nela
-                ordem = [lv.id for lv in fila(con, date.today().isoformat())]
+                fora = _aguardando_chrome()                       # 23/12/2026: os enviados ao Chrome há menos de 30 min
+                ordem = [lv.id for lv in fila(con, date.today().isoformat()) if lv.id not in fora]
                 do_comandante = set(ordem)
                 base = [x for x in fila_base(avaliar(con)) if x["id"] in do_comandante] if tem_base else []
                 ids_base = {x["id"] for x in base}
@@ -426,7 +452,8 @@ def voar_interceptador(dados: Path, diario, parar: threading.Event, tempo_livro_
 
                     c2 = _sq.connect(f"file:{Path(dados) / 'biblioteca.db'}?mode=ro", uri=True)   # só a leitura da fila
                     try:
-                        mais = [lv.id for lv in fila(c2, date.today().isoformat()) if lv.id not in na_rodada][:livres]
+                        fora = _aguardando_chrome()
+                        mais = [lv.id for lv in fila(c2, date.today().isoformat()) if lv.id not in na_rodada and lv.id not in fora][:livres]
                     finally:
                         c2.close()
                     for i in mais:

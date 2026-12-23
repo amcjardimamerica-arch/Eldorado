@@ -146,6 +146,11 @@ class Encaminhamento:
         if r.get("adiado"):
             return "interceptador · adiado (o orçamento da passagem)", entregues or None
         if r["esgotado"]:
+            # 23/12/2026 (correção automática, R26): a fase guardada na memória da vaga envelhecia — o livro que voltava da
+            # validação à preparação continuava «na análise externa» para a vaga, a passagem era recusada em silêncio e as
+            # vagas voavam no mesmo livro esgotado a cada 15 segundos (43 de 160 missões em 23/12, 40 sem nada). A fase vem da
+            # Biblioteca na hora de mover.
+            self.passaporte._fase.pop(lv.id, None)
             self.passaporte._tentativas[(lv.id, "preparacao", "rede")] = 0
             self.passaporte.mover(lv.id, "analise externa", "fase 5: a rede esgotou o motor da oportunidade e as abordagens do Interceptador")
             return "analise externa", None
