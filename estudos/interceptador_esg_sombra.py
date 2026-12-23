@@ -370,7 +370,7 @@ def main() -> int:
             if (v.get("provas") or {}).get("instituto", {}).get("url"):
                 sinais.pop("instituto", None)
             compartilhadas += 1
-        noticias = [r for r in provas_radar if r.get("tipo") == "noticia"]
+        noticias = [r for r in provas_radar if P.prova_de_noticia_valida(r, hoje, prm)]   # recente e em Goiás (23/12/2026)
         salic = [r for r in provas_radar if r.get("tipo") == "salic"]
         if noticias or salic:
             v["provas"] = dict(v.get("provas") or {})

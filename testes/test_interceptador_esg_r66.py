@@ -147,3 +147,12 @@ def test_o_radar_so_le_fontes_abertas_e_a_noticia_prova_o_patrocinio():
     assert n["prova_de_patrocinio"] and P.classe(n, prm) == "patrocinador_ativo"
     so_rouanet = P.nota(P.Empresa(cnpj_basico="06142539", razao="JAEPEL", uf="GO", capital=1e6, sinais={"incentivador_rouanet": True}), [1e5] * 9, ANO, prm)
     assert not so_rouanet["prova_de_patrocinio"]          # a lista do SALIC soma pontos, mas sozinha não prova o patrocínio de hoje
+    # 23/12/2026: a notícia só prova se for recente (até 2 anos) e com o patrocínio em Goiás
+    from datetime import date as _d
+    base = {"tipo": "noticia", "titulo": "Festival em Goiânia", "trecho": "patrocínio da Jaepel"}
+    assert P.prova_de_noticia_valida({**base, "data": "Mon, 21 Dec 2026 10:00:00 GMT"}, _d(2026, 12, 23), prm)
+    assert not P.prova_de_noticia_valida({**base, "data": "Fri, 15 Dec 2017 10:00:00 GMT"}, _d(2026, 12, 23), prm)      # antiga
+    assert not P.prova_de_noticia_valida({**base, "data": ""}, _d(2026, 12, 23), prm)                                    # sem data
+    assert not P.prova_de_noticia_valida({"tipo": "noticia", "titulo": "Corinthians e a Neo Química Arena", "trecho": "naming rights",
+                                          "data": "Tue, 22 Dec 2026 10:00:00 GMT"}, _d(2026, 12, 23), prm)                 # fora de Goiás
+    assert "prova_de_noticia_valida(r, hoje, prm)" in Path("estudos/interceptador_esg_sombra.py").read_text(encoding="utf-8")

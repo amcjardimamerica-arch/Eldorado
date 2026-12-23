@@ -49,7 +49,10 @@ PATROCINIO = re.compile(r"(?i)patrocinadores|apoiadores|patroc[ií]n\w*|patrocin
                         r"com (?:o )?apoio d[aeo]s?|apoiad[oa]s? por|parceria (?:com|d[aeo]s?)|realiza[çc][ãa]o d[aeo]s?|"
                         r"lei (?:rouanet|de incentivo|goyazes)|incentivo fiscal|investimento social|doa[çc][ãa]o d[aeo]s?")
 GOIAS = re.compile(r"(?i)goi[áa]s|goi[âa]nia|an[áa]polis|aparecida de goi|rio verde|catal[ãa]o|itumbiara|jata[ií]|luzi[âa]nia|"
-                   r"formosa|trindade|senador canedo|caldas novas|valpara[ií]so de goi|inhumas|goian[ée]sia|mineiros|quirin[óo]polis")
+                   r"formosa|trindade|senador canedo|caldas novas|valpara[ií]so de goi|inhumas|goian[ée]sia|mineiros|quirin[óo]polis"
+                   r"|min[aá][çc]u|niquel[âa]ndia|urua[çc]u|porangatu|ceres|ipor[áa]|morrinhos|piracanjuba|"
+                   r"pires do rio|cristalina|planaltina|[áa]guas lindas|novo gama"
+                   r"|cidade ocidental|goiatuba|acre[úu]na|posse|campos belos|silv[âa]nia|goian[áa]polis|ner[óo]polis|piren[óo]polis")
 RECUSA = re.compile(r"(?i)captcha|cf-chl|challenge-platform|access denied|acesso negado|are you a robot|verify you are human|"
                     r"request blocked|too many requests")
 
@@ -59,6 +62,9 @@ CONSULTAS_NOTICIA = [
     'ProEsporte Goiás patrocínio', 'responsabilidade social Goiás empresa doa', 'investimento social Goiás empresa',
     'patrocínio Anápolis evento', 'patrocínio Rio Verde evento', 'patrocinadores festival Goiânia', 'cota de patrocínio Goiânia',
     'empresa goiana patrocina', 'apoio institucional Goiânia evento', 'ESG Goiás empresa projeto social',
+    'evento beneficente Goiânia patrocínio', 'ONG Goiânia patrocinadores', 'instituto Goiânia apoio empresa projeto social',
+    'festival Goiânia patrocinadores', 'corrida Goiânia patrocínio', 'associação Goiânia evento apoio empresa',
+    'campanha solidária Goiás empresa doa', 'Natal solidário Goiânia empresa',
 ]
 GDELT_CONSULTAS = [
     '(patrocínio OR patrocinado OR patrocinadores OR patrocina) (Goiânia OR Goiás) sourcelang:portuguese sourcecountry:brazil',
@@ -81,8 +87,32 @@ FEEDS_GO = {
     "Folha Z": "https://www.folhaz.com.br/feed/",
     "Jornal Diário do Estado": "https://www.diariodoestadogo.com.br/feed/",
 }
+# 23/12/2026 (titular: «leitura de eventos e patrocinios de OSC»): as agendas e notícias de prefeituras, do Governo de Goiás,
+# de federações, entidades de classe e organizações sociais, que costumam listar patrocinadores e apoiadores dos eventos.
+# Só pelo feed público (e a busca por RSS dos sites em WordPress); quem não tem feed ou recusa fica registrado
+SITES_EVENTOS = {
+    "Prefeitura de Goiânia": "https://www.goiania.go.gov.br/feed/",
+    "Prefeitura de Anápolis": "https://www.anapolis.go.gov.br/feed/",
+    "Prefeitura de Aparecida de Goiânia": "https://www.aparecida.go.gov.br/feed/",
+    "Prefeitura de Rio Verde": "https://www.rioverde.go.gov.br/feed/",
+    "Prefeitura de Catalão": "https://www.catalao.go.gov.br/feed/",
+    "Secretaria de Cultura de Goiás": "https://goias.gov.br/cultura/feed/",
+    "Secretaria de Esporte de Goiás": "https://goias.gov.br/esporte/feed/",
+    "OVG": "https://www.ovg.org.br/feed/",
+    "Sistema OCB/GO": "https://www.goiascooperativo.coop.br/feed/",
+    "Sistema FAEG": "https://sistemafaeg.com.br/feed/",
+    "Fecomércio GO": "https://www.fecomerciogo.com.br/feed/",
+    "Sistema FIEG": "https://sistemafieg.org.br/feed/",
+    "ACIEG": "https://acieg.com.br/feed/",
+    "Federação Goiana de Futebol": "https://www.fgf.esp.br/feed/",
+    "Sebrae Goiás": "https://sebraego.com.br/feed/",
+    "Vila Nova FC": "https://www.vilanovafc.com.br/feed/",
+    "Goiás EC": "https://goiasec.com.br/feed/",
+    "Atlético Goianiense": "https://www.atleticogoianiense.com.br/feed/",
+    "Anapolina": "https://anapolina.com.br/feed/",
+}
 BUSCA_WP = ("patrocínio", "patrocinadores", "patrocina", "apoio cultural", "responsabilidade social", "investimento social", "Lei Rouanet",
-            "Lei Goyazes", "ESG")
+            "Lei Goyazes", "ESG", "apoiadores", "evento beneficente")
 SUFIXOS = re.compile(r"\b(S\.?\s?/?A\.?|LTDA\.?|EIRELI|ME|EPP|SA|CIA|COMPANHIA|COOPERATIVA|COOP|DE|DA|DO|DOS|DAS|E)\b", re.I)
 # palavras comuns que também são o primeiro nome de alguma empresa: sozinhas, não identificam a empresa na notícia
 COMUNS = {"caixa", "saneamento", "contrata", "bolachas", "refrescos", "active", "pilar", "central", "aurora", "cerradinho", "brasil",
@@ -119,6 +149,18 @@ def log(m: str) -> None:
 
 def norm(t: str) -> str:
     return re.sub(r"\s+", " ", unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().lower()).strip()
+
+
+def data_iso(d: str) -> str:
+    """A data do item (RSS, Atom ou GDELT) em AAAA-MM-DD; vazio quando não dá para ler."""
+    from email.utils import parsedate_to_datetime
+    d = (d or "").strip()
+    try:
+        return parsedate_to_datetime(d).date().isoformat()
+    except (TypeError, ValueError, IndexError):
+        pass
+    m = re.match(r"(\d{4})-?(\d{2})-?(\d{2})", d)
+    return f"{m.group(1)}-{m.group(2)}-{m.group(3)}" if m else ""
 
 
 def texto_de(h: str) -> str:
@@ -214,8 +256,10 @@ class Universo:
             if re.search(r"(?i)em liquida|falid[oa]", x.get("razao") or ""):
                 continue
             cap = float(x.get("capital_social") or 0)
-            for nome, grande in ((x.get("razao") or "", cap >= 5_000_000), (x.get("fantasia") or "", cap >= 1_000_000)):
-                for nucleo in self.nucleos(nome, grande):
+            coop = (x.get("natureza") or "").startswith("214")        # a cooperativa não tem capital social que diga o tamanho
+            for nome, grande, fant in ((x.get("razao") or "", cap >= 5_000_000 or coop, False),
+                                       (x.get("fantasia") or "", cap >= 1_000_000 or coop, True)):
+                for nucleo in self.nucleos(nome, grande, fant):
                     self.frases.setdefault(nucleo, set()).add(x["cnpj_basico"])
         self.primeira: dict[str, list[str]] = {}
         for f in self.frases:
@@ -225,16 +269,18 @@ class Universo:
         n = re.sub(r"[^a-z0-9 ]", " ", norm(SUFIXOS.sub(" ", nome or "")))
         return [w for w in n.split() if len(w) >= 2][:3]
 
-    def nucleos(self, nome: str, grande: bool = True) -> list[str]:
+    def nucleos(self, nome: str, grande: bool = True, fantasia: bool = False) -> list[str]:
         """Os nomes que a notícia usaria: as 3 primeiras palavras sem os sufixos, as 2 primeiras quando só uma ou duas
         empresas começam assim, e a primeira sozinha quando é rara, longa e não é palavra comum («Jaepel», «Goiasa»)."""
         p = self._palavras(nome)
         saida = []
         if len(p) == 3 and " ".join(p[:2]) not in LUGARES:
             saida.append(" ".join(p))
+        par = " ".join(p[:2])
+        if p and p[0] not in NOMES_PROPRIOS and len(p) >= 2 and par not in LUGARES and (
+                (grande and self.pares.get(par, 0) <= 2) or (fantasia and self.pares.get(par, 0) <= 1)):
+            saida.append(par)                 # a marca de duas palavras só desta empresa («Tropical Urbanismo») vale sem o porte
         if grande and p and p[0] not in NOMES_PROPRIOS:
-            if len(p) >= 2 and self.pares.get(" ".join(p[:2]), 0) <= 2 and " ".join(p[:2]) not in LUGARES:
-                saida.append(" ".join(p[:2]))
             if len(p[0]) >= 5 and self.freq.get(p[0], 0) <= 2 and p[0] not in COMUNS:
                 saida.append(p[0])
         return saida
@@ -300,26 +346,43 @@ def fonte_google_noticias(L: Leitor) -> list[dict]:
     return saida
 
 
-def fonte_feeds_go(L: Leitor) -> list[dict]:
+def _um_site(L: Leitor, nome: str, url: str, prefixo: str) -> list[dict]:
+    """O feed de um site e, nos sites em WordPress, a busca por RSS no arquivo (os termos de patrocínio e apoio)."""
     saida = []
-    for nome, url in FEEDS_GO.items():
-        cod, _, corpo = L.ler(url)
-        its = itens_rss(corpo) if cod == 200 else []
-        log(f"feed {nome} {cod}: {len(its)} itens")
-        saida += [{**it, "fonte": f"feed:{nome}", "veiculo": nome} for it in its]
-        if cod == 200 and its and url.rstrip("/").endswith("feed"):     # WordPress: a busca por RSS traz o arquivo do site
-            base = url.rsplit("/feed", 1)[0]
-            for termo in BUSCA_WP:
-                for pg in (1, 2, 3):
-                    u = f"{base}/?" + urllib.parse.urlencode({"s": termo, "feed": "rss2", "paged": pg})
-                    c2, _, b2 = L.ler(u)
-                    i2 = itens_rss(b2) if c2 == 200 else []
-                    saida += [{**it, "fonte": f"busca:{nome}", "veiculo": nome} for it in i2]
-                    if len(i2) < 10:
-                        break
-                    time.sleep(0.5)
-            log(f"  busca por RSS em {nome}: {sum(1 for s in saida if s['fonte'] == f'busca:{nome}')} itens")
+    cod, _, corpo = L.ler(url)
+    its = itens_rss(corpo) if cod == 200 else []
+    saida += [{**it, "fonte": f"{prefixo}:{nome}", "veiculo": nome} for it in its]
+    if cod == 200 and its and url.rstrip("/").endswith("feed"):
+        base = url.rstrip("/").rsplit("/feed", 1)[0]
+        for termo in BUSCA_WP:
+            for pg in (1, 2, 3):
+                u = f"{base}/?" + urllib.parse.urlencode({"s": termo, "feed": "rss2", "paged": pg})
+                c2, _, b2 = L.ler(u)
+                i2 = itens_rss(b2) if c2 == 200 else []
+                saida += [{**it, "fonte": f"busca:{nome}", "veiculo": nome} for it in i2]
+                if len(i2) < 10:
+                    break
+    log(f"{prefixo} {nome} {cod}: {len(its)} no feed, {len(saida) - len(its)} na busca")
     return saida
+
+
+def fonte_feeds_go(L: Leitor) -> list[dict]:
+    """Os jornais de Goiás e as agendas de eventos (prefeituras, Governo, federações, entidades e clubes), um site por fio."""
+    saida: list[dict] = []
+    tarefas = [(n, u, "feed") for n, u in FEEDS_GO.items()] + [(n, u, "evento") for n, u in SITES_EVENTOS.items()]
+    with ThreadPoolExecutor(8) as ex:
+        for f in as_completed([ex.submit(_um_site, L, n, u, p) for n, u, p in tarefas]):
+            try:
+                saida += f.result()
+            except Exception as e:   # noqa: BLE001
+                log(f"site falhou: {type(e).__name__}")
+    vistos, unicos = set(), []
+    for x in saida:
+        k = x.get("url") or x.get("titulo")
+        if k and k not in vistos:
+            vistos.add(k)
+            unicos.append(x)
+    return unicos
 
 
 SALIC_BASE = ["https://api.salic.cultura.gov.br/v1/incentivadores/"]
@@ -387,15 +450,19 @@ def achados_de(itens: list[dict], U: Universo) -> tuple[list[dict], list[dict]]:
     achados, conferir = [], []
     for it in itens:
         txt = f"{it['titulo']}. {it.get('texto') or ''}"
-        if not GOIAS.search(txt) and not it["fonte"].startswith(("feed:", "busca:")):
+        if not GOIAS.search(txt) and not it["fonte"].startswith(("feed:", "busca:", "evento:")):
             continue
         for m in PATROCINIO.finditer(txt):
             # quem patrocina vem logo antes ou logo depois da expressão; a lista («patrocinadores e apoiadores: …») vai mais longe
             depois = 400 if re.match(r"(?i)patrocinadores|apoiadores|parceiros|cotas", m.group(0)) else 150
             tr = txt[max(0, m.start() - 70): m.end() + depois]
             hits = U.achar(tr, df, len(itens), perto=txt[max(0, m.start() - 60): m.end() + 100])
+            # 23/12/2026: o patrocínio tem de ser em Goiás (o lugar no título ou perto do trecho); a notícia de fora do estado
+            # (a arena do Corinthians num jornal goiano) não prova patrocínio aqui
+            em_goias = bool(GOIAS.search(it["titulo"]) or GOIAS.search(txt[max(0, m.start() - 400): m.end() + 500]))
             for c, frase in hits:
-                achados.append({"cnpj_basico": c, "razao": U.linhas[c]["razao"], "nome_na_noticia": frase, "fonte": it["fonte"],
+                achados.append({"em_goias": em_goias, "data_iso": data_iso(it.get("data") or ""),
+                                "cnpj_basico": c, "razao": U.linhas[c]["razao"], "nome_na_noticia": frase, "fonte": it["fonte"],
                                 "veiculo": it.get("veiculo") or "", "url": it["url"], "titulo": it["titulo"][:200], "data": it.get("data") or "",
                                 "trecho": re.sub(r"\s+", " ", tr).strip()[:300], "tipo": "noticia"})
             if not hits:

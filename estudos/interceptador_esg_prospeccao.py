@@ -215,3 +215,37 @@ def criterios_da_troca(por_classe: dict[str, list[bool]], dias_seguidos: int, p:
         ok = ok and cumpre
     saida["cumpridos"] = ok
     return saida
+
+
+_GOIAS = re.compile(r"(?i)goi[áa]s|goi[âa]nia|an[áa]polis|aparecida de goi|rio verde|catal[ãa]o|itumbiara|jata[ií]|luzi[âa]nia|formosa|"
+                    r"trindade|senador canedo|caldas novas|valpara[ií]so de goi|inhumas|goian[ée]sia|mineiros|quirin[óo]polis|silv[âa]nia"
+                   r"|min[aá][çc]u|niquel[âa]ndia|urua[çc]u|porangatu|ceres|ipor[áa]|morrinhos|piracanjuba|"
+                   r"pires do rio|cristalina|planaltina|[áa]guas lindas|novo gama"
+                   r"|cidade ocidental|goiatuba|acre[úu]na|posse|campos belos|goian[áa]polis|ner[óo]polis|piren[óo]polis")
+
+
+def _data_do_item(d: str) -> str:
+    from email.utils import parsedate_to_datetime
+    try:
+        return parsedate_to_datetime((d or "").strip()).date().isoformat()
+    except (TypeError, ValueError, IndexError):
+        m = re.match(r"(\d{4})-?(\d{2})-?(\d{2})", (d or "").strip())
+        return f"{m.group(1)}-{m.group(2)}-{m.group(3)}" if m else ""
+
+
+def prova_de_noticia_valida(r: dict, hoje, p: dict | None = None) -> bool:
+    """23/12/2026: a notícia só prova patrocínio se for recente (até 2 anos) e com o patrocínio em Goiás. A notícia de 2017
+    (Consciente) e a da arena do Corinthians (Neo Química) não provam; a notícia sem data também não."""
+    from datetime import date as _date
+    if r.get("tipo") != "noticia":
+        return False
+    dias = (p or parametros()).get("radar", {}).get("noticia_validade_dias", 730)
+    iso = r.get("data_iso") or _data_do_item(r.get("data") or "")
+    if not iso:
+        return False
+    try:
+        idade = (hoje - _date.fromisoformat(iso)).days
+    except ValueError:
+        return False
+    em_goias = r["em_goias"] if "em_goias" in r else bool(_GOIAS.search(f"{r.get('titulo') or ''} {r.get('trecho') or ''}"))
+    return 0 <= idade <= dias and em_goias
