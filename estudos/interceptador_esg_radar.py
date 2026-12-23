@@ -53,6 +53,10 @@ GOIAS = re.compile(r"(?i)goi[áa]s|goi[âa]nia|an[áa]polis|aparecida de goi|rio
                    r"|min[aá][çc]u|niquel[âa]ndia|urua[çc]u|porangatu|ceres|ipor[áa]|morrinhos|piracanjuba|"
                    r"pires do rio|cristalina|planaltina|[áa]guas lindas|novo gama"
                    r"|cidade ocidental|goiatuba|acre[úu]na|posse|campos belos|silv[âa]nia|goian[áa]polis|ner[óo]polis|piren[óo]polis")
+# o trecho que fala de política (o «apoio» de lideranças a um candidato) ou de quem RECEBE (o extrato de patrocínio concedido
+# a cooperativas) não é patrocínio de empresa
+NAO_PATROCINIO = re.compile(r"(?i)deputad|vereador|candidat|elei[çc]|prefeit[oa] eleit|bolsonaro|\blula\b|apoiadores d[eo] |"
+                            r"extrato:|patroc[ií]nio \d{3}\.\d{4}|benefici[áa]ri|contemplad")
 RECUSA = re.compile(r"(?i)captcha|cf-chl|challenge-platform|access denied|acesso negado|are you a robot|verify you are human|"
                     r"request blocked|too many requests")
 
@@ -121,7 +125,8 @@ COMUNS = {"caixa", "saneamento", "contrata", "bolachas", "refrescos", "active", 
           "prime", "royal", "estrela", "capital", "centro", "oeste", "norte", "sul", "leste", "agua", "terra", "campo", "fazenda",
           "usina", "mineracao", "transportes", "construtora", "incorporadora", "comercial", "industria", "industrial", "distribuidora",
           "hospital", "colegio", "escola", "faculdade", "clinica", "banco", "frigorifico", "supermercado", "atacadista", "atacado",
-          "major", "opera", "artesanal", "pinheiros", "varella", "coronel", "sargento", "capitao", "general", "doutor", "arena"}
+          "major", "opera", "artesanal", "pinheiros", "varella", "coronel", "sargento", "capitao", "general", "doutor", "arena",
+          "juntos", "casas", "rizzo", "todos", "parceria", "apoio", "evento", "festival"}
 # lugares e expressões que coincidem com o começo do nome de alguma empresa (a notícia fala do lugar, não da empresa)
 LUGARES = {"sao paulo", "aguas lindas", "caldas novas", "santa cruz", "rio preto", "planalto central", "monte cristo", "nossa senhora",
            "america latina", "sul americana", "rio verde", "rio grande", "minas gerais", "mato grosso", "distrito federal", "porto seguro",
@@ -129,7 +134,8 @@ LUGARES = {"sao paulo", "aguas lindas", "caldas novas", "santa cruz", "rio preto
            "bom jesus", "alto paraiso", "pirenopolis", "goias velho", "aparecida goiania", "senador canedo", "nova geracao",
            "uniao brasil", "banco nacional", "caixa economica", "industria farmaceutica", "desenvolvimento economico", "elite rede",
            "brasil goias", "centro oeste", "grande goiania", "vila nova", "jardim america", "setor bueno", "setor oeste",
-           "transportes coletivos", "casa brasil", "serra dourada", "rio quente", "lago azul", "boa vista", "bela vista"}
+           "transportes coletivos", "casa brasil", "serra dourada", "rio quente", "lago azul", "boa vista", "bela vista",
+           "rio vermelho", "jardim ceu", "jardim goias", "setor sul", "setor marista", "parque vaca", "vaca brava", "credito sicoob"}
 # os primeiros nomes de pessoa: a empresa com nome de pessoa só é achada pelo nome completo (3 palavras)
 NOMES_PROPRIOS = set("""ana maria jose joao antonio francisco carlos paulo pedro lucas luiz luis marcos gabriel rafael daniel marcelo bruno
 eduardo felipe raimundo rodrigo manoel mateus andre fernando fabio leonardo gustavo guilherme leandro tiago thiago anderson ricardo marcio
@@ -456,6 +462,8 @@ def achados_de(itens: list[dict], U: Universo) -> tuple[list[dict], list[dict]]:
             # quem patrocina vem logo antes ou logo depois da expressão; a lista («patrocinadores e apoiadores: …») vai mais longe
             depois = 400 if re.match(r"(?i)patrocinadores|apoiadores|parceiros|cotas", m.group(0)) else 150
             tr = txt[max(0, m.start() - 70): m.end() + depois]
+            if NAO_PATROCINIO.search(tr):
+                continue
             hits = U.achar(tr, df, len(itens), perto=txt[max(0, m.start() - 60): m.end() + 100])
             # 23/12/2026: o patrocínio tem de ser em Goiás (o lugar no título ou perto do trecho); a notícia de fora do estado
             # (a arena do Corinthians num jornal goiano) não prova patrocínio aqui

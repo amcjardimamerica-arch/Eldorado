@@ -230,7 +230,14 @@ def incentivos_da_biblioteca() -> dict[str, dict]:
     return saida
 
 
-def radar_por_empresa() -> dict[str, list[dict]]:
+def _radar():
+    spec = importlib.util.spec_from_file_location("radar_esg_sombra", AQUI / "interceptador_esg_radar.py")
+    R = sys.modules.setdefault("radar_esg_sombra", importlib.util.module_from_spec(spec))
+    spec.loader.exec_module(R)
+    return R
+
+
+def radar_por_empresa(universo: list[dict] | None = None) -> dict[str, list[dict]]:
     """23/12/2026 (titular: «Noticias e midia devem ser o foco»): as provas do radar de patrocínio (a notícia em Goiás que
     nomeia a empresa como patrocinadora ou apoiadora, ou a lista oficial de incentivadores da Lei Rouanet), por empresa."""
     arq = PASTA / "radar.jsonl"
@@ -240,6 +247,23 @@ def radar_por_empresa() -> dict[str, list[dict]]:
             if linha.strip():
                 x = json.loads(linha)
                 saida.setdefault(x["cnpj_basico"], []).append(x)
+    if universo and saida:
+        # cada rodada reconfere a notícia guardada com a leitura de hoje (o filtro dos nomes, da política e de quem recebe
+        # melhora com o tempo; a prova que não passa mais sai da conta, sem apagar o registro)
+        R = _radar()
+        U = R.Universo(universo)
+        for c, provas in list(saida.items()):
+            boas = []
+            for x in provas:
+                if x.get("tipo") != "noticia":
+                    boas.append(x)
+                    continue
+                tr = x.get("trecho") or ""
+                m = R.PATROCINIO.search(tr)
+                perto = tr[max(0, m.start() - 60): m.end() + 100] if m else tr
+                if not R.NAO_PATROCINIO.search(tr) and c in {k for k, _ in U.achar(tr, {}, 0, perto=perto)}:
+                    boas.append(x)
+            saida[c] = boas
     return saida
 
 
@@ -313,7 +337,7 @@ def main() -> int:
             ent.setdefault(par["mantenedora"], par["entidade"])
     inc = incentivos_da_biblioteca()
     sanc = sancionados()
-    radar = radar_por_empresa()
+    radar = radar_por_empresa(universo)
     n_rot = sum(1 for x in universo if x["cnpj_basico"] in rot)
     log(f"universo {len(universo)}, rotuladas {n_rot}, já voadas {len(estado['voadas'])}, sancionadas {len(sanc)}")
     calib = [x for x in universo if x["cnpj_basico"] in rot and x["cnpj_basico"] not in estado["voadas"]]
