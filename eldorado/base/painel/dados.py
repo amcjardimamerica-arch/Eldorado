@@ -677,6 +677,18 @@ def _legislativo(sis, agora: str) -> dict[str, Any]:
             "total": len(itens), "por_casa": dict(por_casa), "por_tipo": dict(por_tipo), "itens": itens}
 
 
+def _marcar_fora(fluxo: dict[str, Any], fora: dict[str, str]) -> int:
+    """R67 (titular, 23/12/2026: «ficar apresentando apenas aquilo que é oportunidade»): o livro aberto que o Enquadramento diz
+    não servir à associação leva o motivo em «fora»; o calendário e a lista de abertas o tiram da vista principal, com um botão
+    para vê-lo. Só a vista: nada sai da Biblioteca nem das contas (R46). Sem o Enquadramento, nada é marcado e tudo aparece."""
+    n = 0
+    for x in fluxo.get("calendario") or []:                          # o mesmo registro está em itens_por_uf
+        if x["id"] in fora:
+            x["fora"] = fora[x["id"]]
+            n += 1
+    return n
+
+
 def _fluxo(sis: Sistema, agora: str) -> dict:
     """O mapa das oportunidades (fluxo_oportunidades.json), do banco: abertas são os livros com prazo aberto; confirmadas, as
     abertas com a origem confirmada e com o objeto e o prazo certificados; a validação aplicada é a do Cartório."""
@@ -966,6 +978,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     fases = dict(sis.bib.execute("SELECT p.fase, COUNT(*) " + VIVOS + " GROUP BY p.fase").fetchall())
     D["fila_verificacao"].update({"gerado_em": agora, "total": fases.get("analise externa", 0)})
     D["farol_resumo"]["decisoes"].update({"elegiveis": _regua(sis.bib)["validadas"]})
+    fora_da_associacao: dict[str, str] = {}
     # 22/12/2026 (auditoria): o Enquadramento estava vazio — nada comparava o edital com a associação que se inscreve
     try:
         from .enquadramento import montar as _enquadrar
@@ -973,6 +986,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
         _ab, _me = sis.livros_abertos(), sis.mecanismos()
         _enq = _enquadrar(sis.bib, _ab, _me, sis.certidoes({r["id"] for r in [*_ab, *_me]}), sis.hoje)
         D["enquadramento"] = _enq["enquadramento"]
+        fora_da_associacao = _enq["fora"]
         D["biblioteca"]["acervos"]["associacoes"] = len(_enq["enquadramento"])
         D["farol_resumo"]["associacoes_publicas"] = [{"slug": x["associacao"], "nome": x["nome"]} for x in _enq["enquadramento"]]
         resumo_enq: Any = {**_enq["enquadramento"][0]["oportunidades_por_classe"], "nao_apta": _enq["conta"].get("nao_apta", 0),
@@ -1082,6 +1096,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
             pass
     arquivos["cartorio.json"] = ca
     arquivos["fluxo_oportunidades.json"] = _fluxo(sis, agora)
+    _marcar_fora(arquivos["fluxo_oportunidades.json"], fora_da_associacao)
     arquivos["fluxo_oportunidades.json"]["arquivados"] = [
         {"id": r["id"], "titulo": r["titulo"], "orgao": r["orgao"] or "", "uf": r["uf"] or "", "inicio": r["inscricao_inicio"], "fim": r["inscricao_fim"],
          "area": r["area_d"] or r["tema"] or "", "url": r["link_oficial"] or r["link_divulgacao"] or "", "selo": r["estrela"] or "",
