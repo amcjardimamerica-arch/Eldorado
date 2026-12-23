@@ -4808,6 +4808,13 @@ function desenhaEnquadramento(){
   box.innerHTML=CL.filter(([k])=>!sel||sel===k).map(([k,r,c])=>{const L=(a.editais||[]).filter(e=>e.classe===k);if(!L.length)return "";
     const aberto=sel===k||k==="apta"||k==="condicao";
     return `<details ${aberto?"open":""} style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#0E2A55;font-family:Georgia,serif">${r} <span class=meta>(${L.length})</span></summary>${L.map(e=>linha(e,c)).join("")}</details>`;}).join("");
+  /* 23/12/2026: os editais que devem abrir. Duas edições ou mais = data prevista; uma só = a época da última, sem previsão (R57) */
+  const PA=D.proximas_aberturas||[],MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  const PL=x=>`<div class="enq-ed" style="border-left:4px solid #C08A1E">
+      <div style="display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap"><b style="flex:1 1 320px;min-width:0;font-size:13.5px;line-height:1.35">${esc(x.titulo)}</b><span style="font-size:12.5px">${x.data<hojeISO?`era esperado perto de <b>${MES[+x.data.slice(5,7)-1]}/${x.data.slice(0,4)}</b>`:x.base>1?`previsto para <b>${br(x.data)}</b>`:`na época da última edição: <b>${MES[+x.data.slice(5,7)-1]}/${x.data.slice(0,4)}</b>`}</span></div>
+      <div class=meta>${x.base>1?`${x.base} edições anteriores: `:"uma edição anterior: "}${x.edicoes.map(br).join(", ")} · ${x.buscando?"o Espião já está procurando a edição nova":"a busca começa 45 dias antes"}</div></div>`;
+  const PB=(t,L,ab)=>`<details ${ab?"open":""} style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#0E2A55;font-family:Georgia,serif">${t} <span class=meta>(${L.length})</span></summary>${L.length?L.map(PL).join(""):`<div class=meta>Nenhum${D.proximas_aberturas_erro?" ("+esc(D.proximas_aberturas_erro)+")":""}.</div>`}</details>`;
+  if(!sel)box.innerHTML+=PB("Devem abrir nos próximos meses: previsão por duas edições ou mais",PA.filter(x=>x.base>1),true)+PB("Abriram uma vez nesta época: sem previsão certa, mas a busca volta na época",PA.filter(x=>x.base<2),false);
   box.querySelectorAll(".enq-abre").forEach(el=>{el.onclick=()=>{const id=el.closest(".enq-ed").dataset.id;const ed=(D.editais||[]).find(x=>x.id===id)||(a.editais||[]).find(x=>x.id===id);if(ed)detalheEdital(ed);};});
 }
 function desenhaAssociacoes(){

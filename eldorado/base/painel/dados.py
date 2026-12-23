@@ -22,7 +22,7 @@ import sqlite3
 import time
 import tomllib
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -980,6 +980,12 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     except Exception as e:  # noqa: BLE001 — o Enquadramento não derruba o painel; o motivo aparece na aba
         D["enquadramento"], D["enquadramento_erro"] = [], f"{type(e).__name__}: {str(e)[:200]}"
         resumo_enq = "::warning::" + D["enquadramento_erro"]
+    # 23/12/2026 (parecer da biblioteca): os editais que devem abrir — a previsão existia no banco e nenhuma tela a mostrava
+    try:
+        from ..analise.previsao import proximas as _proximas
+        D["proximas_aberturas"] = _proximas(sis.bib, date.fromisoformat(sis.hoje))
+    except Exception as e:  # noqa: BLE001 — a lista não derruba o painel; o motivo aparece na aba
+        D["proximas_aberturas"], D["proximas_aberturas_erro"] = [], f"{type(e).__name__}: {str(e)[:200]}"
     arquivos: dict[str, Any] = {}
     sm = _molde("status_motores.json")
     cont = Counter(s["luz"] for s in status)

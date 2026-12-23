@@ -274,6 +274,8 @@ TIPO_FAMILIA = {"empresa do cadastro": "empresa_semente", "financiador conhecido
                 "institutos e fundações do Brasil": "publico_apoio_empresa", "estatais e bancos públicos": "publico_apoio_empresa",
                 "financiadores internacionais": "internacional_financiador", "município de Goiás": "setor_apoio_regiao",
                 "outros estados": "setor_apoio_regiao", "prêmios": "operador_avancado", "edital nomeado": "operador_avancado"}
+TIPO_NA_EPOCA = "edição na época"       # 23/12/2026: o objetivo que a previsão cria (eldorado/base/analise/programas.py)
+TIPO_FAMILIA[TIPO_NA_EPOCA] = "operador_avancado"
 
 # 17/11/2026 (C-20, parte 3): os objetivos de empresa — o achado leva a empresa como financiador e o vínculo empresa–livro a liga
 TIPOS_EMPRESARIAIS = ("empresa do cadastro", "institutos e fundações do Brasil", "estatais e bancos públicos")
@@ -461,12 +463,19 @@ class Espiao:
     def proximo_objetivo(self, familia: str | None = None) -> dict | None:
         """17/11/2026 (C-07, R57 «toda missão tem um objetivo com nome»): o próximo objetivo da fila — o MENOS USADO e, entre
         eles, a maior prioridade e o tentado há mais tempo (o rodízio percorre os 10.300 sem repetir a mesma busca, C-04); da
-        família que o Comandante escolheu, quando houver."""
+        família que o Comandante escolheu, quando houver. 23/12/2026: antes do rodízio, o programa que está na época de abrir
+        (previsao.py), uma vez por semana cada um — o rodízio só voltava a ele por acaso."""
         try:
+            with _VOO_TRAVA:
+                do_voo = _voo(self._chave_voo)["objetivos"]
+                epoca = next((r for r in self.con.execute("SELECT id, tipo, alvo, consultas, usos, achados FROM espiao_objetivo WHERE tipo = ? "
+                                                          "AND usos = 0 ORDER BY id DESC LIMIT 400", (TIPO_NA_EPOCA,)) if r[0] not in do_voo), None)
+            if epoca is not None:
+                return {"id": epoca[0], "tipo": epoca[1], "alvo": epoca[2], "consultas": json.loads(epoca[3] or "[]"), "usos": 0, "achados": epoca[5] or 0}
             tipos = [t for t, f in TIPO_FAMILIA.items() if f == familia] if familia else []
             with _VOO_TRAVA:
                 usados = sorted(_voo(self._chave_voo)["objetivos"])
-            conds, args = [], list(tipos)
+            conds, args = ["tipo <> ?"], [TIPO_NA_EPOCA, *tipos]              # a busca da época vale na semana dela, fora do rodízio
             if tipos:
                 conds.append(f"tipo IN ({','.join('?' * len(tipos))})")
             if usados:                                # C-05 (25/11/2026): nunca o objetivo já usado neste voo
@@ -495,7 +504,9 @@ class Espiao:
                 obj = None
                 break
             lembrar_no_voo(self._chave_voo, obj["id"], None)
-            opcoes = [re.sub(r"\s+", " ", c.replace("{ano}", str(date.today().year))).strip() for c in obj["consultas"]]
+            # 23/12/2026: de outubro em diante, também o ano que vem (o edital «2027» abre em novembro e dezembro de 2026)
+            anos = [date.today().year] + ([date.today().year + 1] if date.today().month >= 10 else [])
+            opcoes = [re.sub(r"\s+", " ", c.replace("{ano}", str(a))).strip() for c in obj["consultas"] for a in (anos if "{ano}" in c else anos[:1])]
             novas = [c for c in opcoes if c not in recentes and _normal(c) not in recentes]
             if novas:
                 fam, q = TIPO_FAMILIA.get(obj["tipo"], "setor_apoio_regiao"), self.rnd.choice(novas)
