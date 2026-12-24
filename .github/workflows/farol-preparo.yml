@@ -9,9 +9,6 @@ on:
     - cron: "10 8 * * *"       # 05h10 em Brasília, depois da passagem da madrugada
     - cron: "25 17 * * *"      # 14h25
   workflow_dispatch:
-  push:
-    branches: [claude/farol-autonomia]
-    paths: ["eldorado/base/farol/preparo.py", "eldorado/base/farol/modelos.py", ".github/workflows/farol-preparo.yml"]
 
 permissions:
   contents: write

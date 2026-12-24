@@ -181,6 +181,10 @@ def montar() -> dict[str, Any]:
         for m_ in sorted(set(re.findall(r"from (eldorado(?:\.[a-z_0-9]+)+) import", txt))):   # o código chamado por dentro do Python
             if (f_ := _modulo_para_arquivo(m_)):
                 liga(ry, f_, "aciona", m_)
+        diretos = {x[:-3].replace("/", ".") for x in re.findall(r"python3? (eldorado/[a-z_0-9/]+\.py)", txt)}
+        for m_ in sorted(diretos | set(re.findall(r"-m (eldorado(?:\.[a-z_0-9]+)+)", txt))):
+            if (f_ := _modulo_para_arquivo(m_)):                                             # o módulo chamado direto pelo fluxo (python -m, ou o arquivo)
+                liga(ry, f_, "aciona", m_)
         for s in sorted(set(re.findall(r"(?:scripts|estudos)/[a-z_0-9]+\.(?:sh|py)", txt))):
             liga(ry, s, "aciona", s)
             if s == "scripts/instalar.sh":

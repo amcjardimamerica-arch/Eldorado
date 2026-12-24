@@ -56,7 +56,7 @@ function fontesDePreco(texto,P,numero,reais){
 /* ---------- a resposta a cada critério ---------- */
 /* o texto do servidor chega com as lacunas [BAIRRO], [ASSOCIACAO], [PESSOAS] e [MESES]; aqui elas ganham os dados deste navegador */
 function trocar(t,X){return String(t||"").replace(/\[BAIRRO\]/g,X.bairro||"o bairro").replace(/\[ASSOCIACAO\]/g,X.quem).replace(/\[PESSOAS\]/g,X.pessoas).replace(/\[MESES\]/g,X.meses).replace(/\s+([.,;])/g,"$1").replace(/(^|[.!?]\s+)(\p{Ll})/gu,(_,a,b)=>a+b.toUpperCase()).trim();}
-function respostas(criterios,X){                                // X: {m,f,pj,est,meus,numeros,ia,quem,bairro,pessoas,meses,orc}
+function respostas(criterios,X){                                // o que depende do cadastro ou dos números do plano sai da regra, nunca do texto da IA. X: {m,f,pj,est,meus,numeros,ia,quem,bairro,pessoas,meses,orc}
   const {m,f,pj,est,meus}=X,p=est.perfil||{},R=est.respostas||{},prov=x=>(x.provas||[]).length>0,ias=((X.ia||{}).respostas)||[];
   const ev=meus.map(y=>`${semMarca(y.titulo||y.texto)}${y.ano||y.data?` (${y.data?String(y.data).slice(0,4):y.ano})`:""}`);
   const D={
@@ -75,7 +75,7 @@ function respostas(criterios,X){                                // X: {m,f,pj,es
     tempo:()=>/^\d{4}/.test(p.fundada_em||"")?`A associação existe desde ${p.fundada_em.slice(0,4)}, com atas e estatuto registrados.`:"[completar: data de fundação]",
     inovacao:()=>`${semPonto(m.resumo)}. [completar: o que ninguém faz hoje no bairro e este projeto passa a fazer]`,
     outro:()=>`${semPonto(m.resumo)}. [completar: como o projeto atende a este critério]`};
-  return criterios.map(c=>{const nome=String(c.nome||"").replace(/\s+/g," ").replace(/:/g," -").trim().slice(0,130),pessoal=["experiencia","equipe","tempo","contrapartida"].includes((c.tipo||{}).id);
+  return criterios.map(c=>{const nome=String(c.nome||"").replace(/\s+/g," ").replace(/:/g," -").trim().slice(0,130),pessoal=["experiencia","equipe","tempo","contrapartida","orcamento","metas","territorio","parcerias"].includes((c.tipo||{}).id);
     const ia=pessoal?"":trocar((ias.find(x=>norm(x.criterio)===norm(c.nome))||{}).texto,X),base=(D[(c.tipo||{}).id]||D.outro)();
     const t=ia?((c.tipo||{}).id==="territorio"||(c.tipo||{}).id==="relevancia")&&X.numeros?`${ia} ${X.numeros.texto}`:ia:base;return `${nome}${c.peso?` (${String(c.peso).replace(".",",")} pontos)`:""}: ${t.replace(/\s*\n\s*/g," ")}`;}).join("\n");
 }
