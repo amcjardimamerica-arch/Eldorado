@@ -117,6 +117,8 @@ def resposta_da_ia(p: dict[str, Any], a: dict[str, Any], municipio: str = "goian
 def comparar(s: dict[str, Any], i: dict[str, Any]) -> dict[str, Any]:
     """{'resultado': concordam | discordam | sem prazo, 'divergencias': [campo…]}. Os dois «fora» basta; os dois «pode» exigem o
     mesmo prazo e o mesmo tempo mínimo; sem data nos dois, ninguém respondeu e o edital não conta como acordo."""
+    if s.get("encerrado") and i.get("encerrado"):         # cada um leu uma data, e as duas já passaram: a conclusão é a mesma
+        return {"resultado": "concordam", "divergencias": []}
     if s["decisao"] != i["decisao"]:
         return {"resultado": "discordam", "divergencias": ["pode participar"] + (["prazo"] if s["prazo"] != i["prazo"] else [])}
     if s["decisao"] == "fora":
@@ -145,13 +147,15 @@ def leitura_do_sistema(paginas: list[str], livro: dict[str, Any], hoje: date) ->
     linha = {"id": "x", "titulo": livro.get("titulo") or "", "link_oficial": livro.get("documento"), "link_divulgacao": None,
              "orgao": cert.get("Órgão / financiador") or "", "inscricao_fim": str(fim) if fim else None, "uf": None, "abrangencia": None,
              "esfera": cert.get("Esfera"), "area_d": cert.get("Área de atuação"), "estrela": "", "fase": "", "tipo_livro": ""}
-    r = E.montar(bib, [linha], [], {"x": cert}, hoje.isoformat())
+    # a decisão é só sobre quem pode participar; o prazo vencido é dito à parte (24/12/2026: o «prazo terminou» do código virava
+    # uma falsa divergência com a IA, que tinha lido outra data também vencida)
+    r = E.montar(bib, [linha], [], {"x": cert}, min(hoje, fim or hoje).isoformat())
     bib.close()
     motivo = r["fora"].get("x") or ""
     req = sem_acento(cert.get("Requisitos"))
     m = re.search(r"(\d+)\s*\(?[^)]{0,8}\)?\s*anos?\b", req)
     return {"decisao": "fora" if motivo else "pode", "motivo": motivo[:200],
-            "prazo": str(fim) if fim else "continuo" if sit == "aberta" else "",
+            "prazo": str(fim) if fim else "continuo" if sit == "aberta" else "", "encerrado": bool(fim and fim < hoje),
             "anos": int(m[1]) if m and int(m[1]) < 11 else 1 if "um ano" in req else 0,
             "itens": {k: sem_dado_pessoal(v)[:240] for k, v in cert.items() if k in ("Prazo de inscrição", "Requisitos", "Território")}}
 
@@ -311,6 +315,7 @@ def ler_um(livro: dict[str, Any], perguntar: Callable[[str, str], dict[str, Any]
         ia = leitura_da_ia(pgs, perguntar)
     except Exception as e:  # noqa: BLE001
         return {**base, "documento": u, "erro": f"a IA local não respondeu: {type(e).__name__}"}
+    ia["encerrado"] = ia["prazo"] not in ("", "continuo") and ia["prazo"] < hoje.isoformat()
     return {**base, "documento": u, "sha256": sha, "paginas": len(pgs), "segundos": round(time.monotonic() - t0), "sistema": sis, "ia": ia, **comparar(sis, ia)}
 
 

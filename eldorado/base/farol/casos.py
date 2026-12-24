@@ -42,11 +42,20 @@ def parametros(caminho: str | None = None) -> dict[str, Any]:
     return tomllib.loads(p.read_text(encoding="utf-8"))
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=1)
+def _ministerio_publico() -> dict[str, Any]:
+    p = Path(__file__).resolve().parents[3] / "config/farol_cadastros_mp.json"
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
 def cadastros_permanentes() -> list[dict[str, Any]]:
     """Os cadastros do Ministério Público que ficam abertos o ano todo, para qualquer associação (titular, 24/12/2026): só a regra pública."""
-    p = Path(__file__).resolve().parents[3] / "config/farol_cadastros_mp.json"
-    return json.loads(p.read_text(encoding="utf-8"))["cadastros"]
+    return _ministerio_publico()["cadastros"]
+
+
+def roteiro_do_mp() -> dict[str, Any]:
+    """O roteiro para pedir os dois cadastros, na aba Inscrições do Farol (titular, 24/12/2026)."""
+    return _ministerio_publico()["roteiro"]
 
 
 def _trecho(texto: str, rx: str) -> str:

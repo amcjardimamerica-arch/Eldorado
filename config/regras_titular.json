@@ -1049,7 +1049,7 @@
    "revoga": {
     "premissas do Eldorado0": "o conselho e o parecer escritos por IA na nuvem (FAROL_AI_API_KEY e um modelo por tarefa): a decisão é determinística, pela R24; os documentos da associação guardados no repositório: ficam no navegador dela, porque o repositório é público"
    },
-   "onde": "config/farol.toml (os pesos, os documentos, os prazos e as contas); config/farol_cadastros_mp.json (os cadastros permanentes do Ministério Público, titular, 24/12/2026: «Inclua nos cadastros das associações do farol»); eldorado/base/farol/casos.py (os fatos de cada caso, em dados/farol.json); eldorado/base/farol/normas.py e cartorio/leis.py (a revisão das leis); eldorado/base/painel/pagina/farol.js e farol.css (a decisão, os documentos em Word e as telas); eldorado/base/painel/pagina/dashboard.html (ligaFarol)",
+   "onde": "config/farol.toml (os pesos, os documentos, os prazos e as contas); config/farol_cadastros_mp.json (os cadastros permanentes do Ministério Público, titular, 24/12/2026: «Inclua nos cadastros das associações do farol») e o roteiro para pedir os dois, na aba Inscrições («Inclua este roteiro em alguma aba do farol de alexandria»); eldorado/base/farol/casos.py (os fatos de cada caso, em dados/farol.json); eldorado/base/farol/normas.py e cartorio/leis.py (a revisão das leis); eldorado/base/painel/pagina/farol.js e farol.css (a decisão, os documentos em Word e as telas); eldorado/base/painel/pagina/dashboard.html (ligaFarol)",
    "travas": [
     "testes/test_farol_casos_2312.py::test_os_documentos_dizem_de_onde_vem_a_exigencia",
     "testes/test_farol_casos_2312.py::test_a_exigencia_que_elimina_prevalece_e_o_que_falta_conferir_nao_vira_sim",
@@ -1065,7 +1065,8 @@
     "testes/test_farol_cadastros_mp_2412.py::test_os_cadastros_do_mp_estao_no_farol_de_toda_associacao",
     "testes/test_farol_cadastros_mp_2412.py::test_cada_exigencia_do_cadastro_diz_de_onde_vem_e_o_endereco_e_oficial",
     "testes/test_farol_cadastros_mp_2412.py::test_o_cadastro_mostra_o_que_falta_sem_supor_o_que_nao_sabe",
-    "testes/test_farol_cadastros_mp_2412.py::test_nenhum_dado_de_associacao_ou_de_pessoa_no_arquivo_dos_cadastros"
+    "testes/test_farol_cadastros_mp_2412.py::test_nenhum_dado_de_associacao_ou_de_pessoa_no_arquivo_dos_cadastros",
+    "testes/test_farol_cadastros_mp_2412.py::test_o_roteiro_do_ministerio_publico_tem_aba_no_farol"
    ]
   },
   {
@@ -1107,6 +1108,7 @@
    "travas": [
     "testes/test_parecer_motores_2412.py::test_a_data_do_comeco_e_a_da_publicacao_nunca_sao_o_fim",
     "testes/test_parecer_motores_2412.py::test_o_valido_aberto_sai_do_arquivo_e_o_encerrado_fica",
+    "testes/test_parecer_motores_2412.py::test_o_prazo_continuo_que_a_regua_antiga_contestou_volta_a_valer",
     "testes/test_parecer_motores_2412.py::test_a_busca_diz_quem_nao_respondeu_e_nao_pede_buscador_desativado",
     "testes/test_parecer_motores_2412.py::test_o_cartao_traz_o_prazo_e_o_bloco_sem_link_vira_pista",
     "testes/test_parecer_motores_2412.py::test_a_inscricao_vencida_e_lida_antes_de_criar_o_livro",
@@ -1155,7 +1157,7 @@
    "id": "R73",
    "data": "2026-12-24",
    "tema": "a gestão da captação no Farol: questionário, chance, planos, linha do tempo, inscrições, processos, agenda e empresas",
-   "regra": "O Farol dirige a captação de cada associação, numa página própria (farol.html), com desenho diferente do Eldorado: (1) um questionário qualifica a associação, diz que documentos a provam e calcula o preparo dela; (2) a chance em cada edital mostra os critérios e os pesos lidos, com o trecho e a página, o que a associação comprova hoje e o que pode alcançar; a porcentagem só aparece quando o edital publica os pesos e o número de vagas e de inscritos é conhecido, e sem critério lido a tela diz que não há base; (3) cada edital aberto recebe 10 ideias de plano de trabalho, que servem a quem nunca fez ou aproveitam os eventos cadastrados, e nenhum plano afirma experiência, evento ou número que a associação não tenha cadastrado; (4) a linha do tempo de cada associação guarda os eventos e as provas, e a prova é o que faz o evento valer; (5) as inscrições permanentes (títulos, conselhos, portais, leis de incentivo) têm ficha com o que juntar, a base legal, a validade, a fonte e o que não foi confirmado; (6) cada processo segue da inscrição ao encerramento, com a lei da fase, os prazos em dias úteis, o dinheiro e o recurso; (7) os resultados são procurados três vezes por dia para todas as oportunidades que servem a associações, e o navegador compara com a lista dela: o site nunca revela em que edital ela se inscreveu, e a publicação achada nunca vira aprovação sozinha; (8) a agenda mostra datas certas, não períodos, e vai para o celular; (9) as visitas a empresas usam só dado público delas. As respostas, as provas, os processos e as visitas ficam só no navegador, com cópia de segurança. O sistema prepara e avisa: inscrição, assinatura, declaração e protocolo são do representante.",
+   "regra": "O Farol dirige a captação de cada associação, em telas próprias (farol.html), com o topo e o botão central do painel (R75); só a agenda tem desenho diferente do Calendário do Eldorado: (1) um questionário qualifica a associação, diz que documentos a provam e calcula o preparo dela; (2) a chance em cada edital mostra os critérios e os pesos lidos, com o trecho e a página, o que a associação comprova hoje e o que pode alcançar; a porcentagem só aparece quando o edital publica os pesos e o número de vagas e de inscritos é conhecido, e sem critério lido a tela diz que não há base; (3) cada edital aberto recebe 10 ideias de plano de trabalho, que servem a quem nunca fez ou aproveitam os eventos cadastrados, e nenhum plano afirma experiência, evento ou número que a associação não tenha cadastrado; (4) a linha do tempo de cada associação guarda os eventos e as provas, e a prova é o que faz o evento valer; (5) as inscrições permanentes (títulos, conselhos, portais, leis de incentivo) têm ficha com o que juntar, a base legal, a validade, a fonte e o que não foi confirmado; (6) cada processo segue da inscrição ao encerramento, com a lei da fase, os prazos em dias úteis, o dinheiro e o recurso; (7) os resultados são procurados três vezes por dia para todas as oportunidades que servem a associações, e o navegador compara com a lista dela: o site nunca revela em que edital ela se inscreveu, e a publicação achada nunca vira aprovação sozinha; (8) a agenda mostra datas certas, não períodos, e vai para o celular; (9) as visitas a empresas usam só dado público delas. As respostas, as provas, os processos e as visitas ficam só no navegador, com cópia de segurança. O sistema prepara e avisa: inscrição, assinatura, declaração e protocolo são do representante.",
    "porque": "titular, 24/12/2026: «Crie um mecanismo no Farol de Anexandria que peça um questionario para responder sobre as entidades para qualificação delas nos editais e calculo de chance de ganhar […] O Farol deverá ser um direcionador de planos de trabalho para vencer editais, calculando pontuações e cruzando com o histórico da Associação. […] Crie um calendário diferente e otimizado para servir de agenda, sendo criativo. Faça tudo que for necessário e crie novas ferramentas uteis que não pensei». O repositório e o site são públicos: por isso a busca de resultados acompanha todas as oportunidades e a comparação é feita no navegador.",
    "onde": "config/farol_gestao/ (as regras públicas, um arquivo por assunto); eldorado/base/farol/gestao.py, criterios.py e resultados.py; .github/workflows/farol-resultados.yml; eldorado/base/painel/dados.py (dados/farol_gestao.json, farol_empresas.json e farol_resultados.json); eldorado/base/painel/pagina/farol.html, farol-motor.js (as contas), farol-gestao.js e farol-gestao.css (as telas)",
    "travas": [
@@ -1181,6 +1183,37 @@
     "testes/test_farol_criterios_2412.py::test_a_tabela_sem_rotulo_e_a_que_nao_fecha",
     "testes/test_farol_criterios_2412.py::test_o_peso_que_multiplica_a_nota",
     "testes/test_farol_criterios_2412.py::test_os_blocos_que_so_juntos_fecham_em_cem"
+   ]
+  },
+  {
+   "id": "R74",
+   "data": "2026-12-24",
+   "tema": "a nota de impacto social das empresas e a coluna do ESG",
+   "regra": "A nota de 0 a 100 das empresas mede só o impacto social comprovado, com os mesmos cinco critérios nas duas listas: o dinheiro em projetos sociais (30), a continuidade (20), as causas diferentes (15), o programa social próprio (20) e o projeto em Goiás (15). Só chega a 100 quem tem o máximo nos cinco. O ICMS, o porte, o PAT, a sede em Goiás e o cadastro completo não dão ponto, não há bônus, e a mesma soma do Salic lida em mais de uma varredura conta uma vez. O que ninguém pesquisou vale zero e a ficha diz que falta pesquisar. O ESG tem coluna própria, antes da nota.",
+   "porque": "titular, 24/12/2026: «O icone de ESG deve ter coluna propria antes da nota da associação. Revise os critérios de nota para ser 100 apenas as que tem alto impacto social». Medido no dia: 89 empresas tinham 100, porque o ICMS valia 25 e qualquer patrocínio pela Rouanet acima de R$ 3 mil valia 60.",
+   "revoga": {
+    "a pontuação pela doação de 25/09/2026": "os recursos, o volume, a frequência, o Lucro Real, o canal e o bônus acima de 100, e a nota herdada do Eldorado0"
+   },
+   "onde": "eldorado/base/painel/impacto_social.py (os critérios e as provas); eldorado/base/painel/ranking.py (_dar_nota); eldorado/base/painel/pagina/dashboard.html (a coluna ep-cesg, a nota e a ficha)",
+   "travas": [
+    "testes/test_nota_social_2412.py::test_so_quem_tem_o_maximo_nos_cinco_criterios_chega_a_100",
+    "testes/test_nota_social_2412.py::test_imposto_pago_pat_e_cadastro_nao_dao_ponto",
+    "testes/test_nota_social_2412.py::test_a_mesma_soma_lida_tres_vezes_conta_uma",
+    "testes/test_nota_social_2412.py::test_o_edital_negado_a_parceria_e_o_grupo_nao_valem_como_programa_proprio",
+    "testes/test_nota_social_2412.py::test_a_lista_segue_a_nota_social_e_a_nota_e_da_empresa",
+    "testes/test_nota_social_2412.py::test_o_esg_tem_coluna_propria_antes_da_nota"
+   ]
+  },
+  {
+   "id": "R75",
+   "data": "2026-12-24",
+   "tema": "as telas do Farol: o botão central com os sub-botões, o voltar e os quatro modelos de tela",
+   "regra": "Toda tela do Farol usa o topo do painel: a arte, a logomarca no centro, o Eldorado à esquerda e o Farol de Alexandria à direita, com os sub-botões Associação, Editais, Processos, Agenda, Inscrições, Captação e Biblioteca, os mesmos nas duas páginas. O início do Farol é um botão central, que leva ao próximo passo, com seis sub-botões em volta. Toda tela tem o Voltar com o nome do lugar de onde a pessoa veio (e volta ao ponto em que ela estava), o caminho e a associação em uso. Há quatro modelos de tela e só quatro: início, lista, ficha e etapas. Cada tela tem uma ação principal; o que se usa pouco fica em Mais opções; o questionário mostra uma pergunta por vez. Ferramenta não tem página solta: fica onde se usa. As letras são do próprio site: a página não chama nada de fora.",
+   "porque": "titular, 24/12/2026: «O farol foi criado uma pagina totalmente desconexa do sistema e formato e botões padrões e não tendo opções de voltar nem organizadas. O botão central com sub botões é o padrão a ser seguido e não desta forma. Organize par ser simpels e facil de mexer» e «No farol de alexandria desenvolva layouts padrões para as telas do sistema. Quero o botão central do console no meio como modelo, igual todos os demais»",
+   "onde": "eldorado/base/painel/pagina/amc-menu.js e amc-menu.css (o topo das duas páginas), farol.html, farol-gestao.js (cabecalho, navega, tHoje, abas, cab, cabItem) e farol-gestao.css (os quatro modelos, no alto do arquivo)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_a_gestao_tem_pagina_propria_e_esta_no_menu",
+    "testes/test_farol_gestao_2412.py::test_as_telas_do_farol_seguem_o_botao_central_e_tem_voltar"
    ]
   }
  ]

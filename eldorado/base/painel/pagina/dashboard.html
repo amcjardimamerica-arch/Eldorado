@@ -375,9 +375,9 @@ box-shadow:0 1px 3px #0002}
 .ep-pg span{font-size:9.5px;color:var(--suave);font-variant-numeric:tabular-nums}
 .ep-pg.on{background:var(--c);border-color:var(--c)}.ep-pg.on b,.ep-pg.on span{color:#fff}
 .ep-pg:focus-visible{outline:2px solid #0E2A55;outline-offset:2px}
-.ep-cab,.ep-l{display:grid;grid-template-columns:38px minmax(130px,1.2fr) minmax(140px,1.4fr) 108px minmax(120px,1fr) 112px;gap:12px;align-items:center}
+.ep-cab,.ep-l{display:grid;grid-template-columns:38px minmax(130px,1.2fr) minmax(140px,1.4fr) 118px 78px minmax(120px,1fr) 100px;gap:12px;align-items:center}
 .ep-cab{margin-top:14px;padding:0 10px 6px;border-bottom:2px solid #E3E9F1;font-size:10px;color:var(--suave)}
-.ep-cab span:first-child,.ep-cab span:nth-child(6){text-align:right}
+.ep-cab span:first-child,.ep-cab span:nth-child(7){text-align:right}
 .ep-lista{list-style:none;margin:0;padding:0}
 .ep-l{padding:9px 10px;border-bottom:1px solid #F0F3F7;cursor:pointer}
 .ep-l:hover,.ep-l:focus{background:var(--f);outline:none;box-shadow:inset 3px 0 0 var(--c)}
@@ -506,15 +506,14 @@ body:has(#v-editais:not(.oculto)) #ed-abas button.on{background:linear-gradient(
 /* 01/11/2026 (titular): o Ranking na vitrine de vidro, como apresentado */
 body:has(#emp-caixa:not(.oculto)) #ed-legenda{display:none}
 #emp-ranking-caixa .ep-cab{color:#e9cf8f;font-size:11.5px;letter-spacing:.04em;padding:4px 12px;border:0}
-#emp-ranking-caixa .ep-cab,#emp-ranking-caixa .ep-l{grid-template-columns:44px minmax(0,1.45fr) minmax(0,1.7fr) 112px 190px 120px}
+#emp-ranking-caixa .ep-cab,#emp-ranking-caixa .ep-l{grid-template-columns:44px minmax(0,1.45fr) minmax(0,1.7fr) 128px 84px 190px 96px}
 #emp-ranking-caixa,#emp-ranking-caixa .ep,#emp-ranking-caixa .ep-lista{background:transparent!important}
 #emp-ranking-caixa .ep-l{padding:5px 12px!important}
 #emp-ranking-caixa .ep-nome{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;min-width:0}
 #emp-ranking-caixa .ep-nome .ep-nivel{order:-1;margin-left:0!important;flex:none}
 #emp-ranking-caixa .ep-nome b{display:inline!important;overflow:hidden;text-overflow:ellipsis;min-width:0}#emp-ranking-caixa .ep-nome small{flex:none;display:inline!important}
-/* 24/12/2026: em tela menor, a linha com a etiqueta ESG põe o nome em cima e as etiquetas embaixo (o nome não se espreme) */
-#emp-ranking-caixa .ep-nome .ep-tag-esg{margin-left:0;flex:none}
-@media (max-width:1400px){#emp-ranking-caixa .ep-nome:has(.ep-tag-esg){flex-wrap:wrap;row-gap:3px}#emp-ranking-caixa .ep-nome:has(.ep-tag-esg) b{order:-2;flex:1 0 100%}}
+/* 24/12/2026 (titular): o ESG tem coluna própria, antes da nota */
+.ep-cesg{text-align:center;white-space:nowrap}.ep-cesg .ep-tag-esg{margin-left:0}.ep-cesg em{font-style:normal;opacity:.6}.ep-cab .ep-meio,.ep-l .ep-esg{text-align:center}
 #emp-ranking-caixa .ep-prog{display:flex;flex-wrap:nowrap;gap:3px;overflow:hidden}#emp-ranking-caixa .ep-lei{margin:0!important;padding:1px 7px!important;font-size:10.5px!important;flex:none}
 #emp-ranking-caixa .ep-esg small{display:none!important}
 #emp-ranking-caixa .ep-valor,#emp-ranking-caixa .ep-ct{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#emp-ranking-caixa .ep-valor b,#emp-ranking-caixa .ep-valor em{display:inline!important}#emp-ranking-caixa .ep-valor small{display:inline!important;margin-left:5px}
@@ -693,7 +692,7 @@ body:has(#emp-caixa:not(.oculto)) #ed-legenda{display:none}
 .ep-futuro p{margin:4px 0 0;font-size:11.5px;line-height:1.55}
 @media(max-width:820px){
   .ep-cab{display:none}
-  .ep-l{grid-template-columns:32px 1fr;grid-template-areas:"p n" ". a" ". v" ". c";row-gap:5px}
+  .ep-l{grid-template-columns:32px 1fr;grid-template-areas:"p n" ". a" ". e" ". v" ". c";row-gap:5px}.ep-cesg{grid-area:e;text-align:left}
   .ep-pos{grid-area:p}.ep-nome{grid-area:n}.ep-ativ{grid-area:a;white-space:normal}
   .ep-porte{display:none}.ep-valor{grid-area:v}.ep-ct{grid-area:c;text-align:left}
   .ep-resumo{gap:16px}}
@@ -2097,7 +2096,7 @@ de margem a margem, com a dica do cursor, a gaveta da esteira e a trajetória do
 (function(){
   const a=document.getElementById("s3-dupla-corpo"),E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const D=p=>!p?"não achou o prazo":p==="continuo"?"sem data final":"até "+p.split("-").reverse().join("/");
-  const L=(n,r,ok)=>`<div style="flex:1 1 260px;min-width:0"><b>${n}</b>${ok==null?"":ok?' <span style="color:#1E7E4B">acertou</span>':' <span style="color:#B3261E">errou</span>'}<br>${r.decisao==="fora"?"não é para a associação"+(r.motivo?": "+E(r.motivo):""):"pode participar"} · ${D(r.prazo)}${r.anos?` · ${E(r.anos)} ano${r.anos>1?"s":""} de existência`:""}</div>`;
+  const L=(n,r,ok)=>`<div style="flex:1 1 260px;min-width:0"><b>${n}</b>${ok==null?"":ok?' <span style="color:#1E7E4B">acertou</span>':' <span style="color:#B3261E">errou</span>'}<br>${r.decisao==="fora"?"não é para a associação"+(r.motivo?": "+E(r.motivo):""):"pode participar"} · ${D(r.prazo)}${r.encerrado?" (já encerrou)":""}${r.anos?` · ${E(r.anos)} ano${r.anos>1?"s":""} de existência`:""}</div>`;
   const X=x=>{const c=x.claude,url=/^https?:/.test(x.documento||"")?x.documento:"";
     const pr=Object.values(x.provas||{}).filter(p=>p&&p.trecho);
     return `<div style="border:1px solid #E3E7ED;border-radius:12px;padding:12px 14px;margin:0 0 8px;font-size:13px;line-height:1.5;color:#23272E">
@@ -5818,10 +5817,8 @@ function _din(v){ v=Number(v||0);
   if(v>=1e3)return "R$ "+Math.round(v/1e3)+" mil";
   return "R$ "+Math.round(v); }
 function _fx(a,b){ return b?_din(a)+" a "+_din(b):""; }
-const CRIT_COR={patrocinio:"#C2185B",recorrencia:"#1E8E3E",instituto:"#8E24AA",
-  area_afim:"#E8890C",investimento_social:"#00838F",marketing_social:"#D2492A",valor_percentual:"#0B4EA2"};
-const CRIT_CURTO={patrocinio:"Patrocínio",recorrencia:"Recorrente",instituto:"Instituto",
-  area_afim:"Área afim",investimento_social:"Inv. social",marketing_social:"Marketing",valor_percentual:"Valores"};
+const CRIT_COR={valor:"#0B4EA2",continuidade:"#1E8E3E",causas:"#E8890C",programa:"#8E24AA",goias:"#00838F"};
+const CRIT_CURTO={valor:"Valor",continuidade:"Anos",causas:"Causas",programa:"Programa",goias:"Em Goiás"};
 function _corCrit(k){ return CRIT_COR[k]||"#5B7A9E"; }
 /* 24/12/2026 (titular): a opção ESG, a mesma nas duas listas. Sem pesquisa, sem etiqueta; site não lido fica cinza (R45). */
 const ESG_OPC=[["ESG declarado","sim"],["cabe criar ESG","criar"],["ESG não verificado","cinza"]];
@@ -5899,7 +5896,7 @@ window.desenhaApoiadores=function(){
     <div class="ep-resumo">
       <div><span class="ep-rot">Nesta página</span><b>${fatia.length}</b><small>de ${filtradas.length} na lista${filtradas.length!==daLista.length?` (${daLista.length} sem filtro)`:""}</small></div>
       ${somaMax?`<div><span class="ep-rot">IRPJ direcionável por ano</span><b class="ep-din">${_fx(somaMin,somaMax)}</b><small>estimado em ${comValor} das ${fatia.length}</small></div>`:""}
-      <div><span class="ep-rot">Nota média desta página</span><b>${Math.round(fatia.reduce((s,e)=>s+((e.avaliacao||{}).pontos||0),0)/(fatia.length||1))}</b><small>de ${cfg.teto||100} possíveis nos critérios desta lista</small></div>
+      <div><span class="ep-rot">Nota média desta página</span><b>${Math.round(fatia.reduce((s,e)=>s+(e.pontos_lista||0),0)/(fatia.length||1))}</b><small>de ${cfg.teto||100} possíveis nos critérios desta lista</small></div>
       <div><span class="ep-rot">Dados levantados</span><b class="ep-conf">${Math.round((cfg.confianca_media||0)*100)}%</b><small>dos critérios têm dado; o resto aparece como não levantado</small></div>
     </div>
 
@@ -5925,7 +5922,7 @@ window.desenhaApoiadores=function(){
 
     <div class="ep-cab" aria-hidden="true">
       <span>#</span><span>Empresa</span><span>${F.lista==="tributaria"?"Já destinou por":"Como apoia"}</span>
-      <span>Nota da lista</span><span>${F.lista==="tributaria"?"Pode direcionar":"Levantado"}</span><span>Contato</span></div>
+      <span class="ep-meio">ESG</span><span class="ep-meio">Nota social</span><span>${F.lista==="tributaria"?"Pode direcionar":"Levantado"}</span><span>Contato</span></div>
 
 
     <ol class="ep-lista" start="${pg.de}">
@@ -5936,8 +5933,8 @@ window.desenhaApoiadores=function(){
       return `<li class="ep-l" tabindex="0" role="button" aria-label="abrir ficha de ${esc(e.nome)}, ${e.n_na_lista}ª da lista"
         onclick="fichaEmpresa('${esc(e.uid)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();fichaEmpresa('${esc(e.uid)}')}">
         <span class="ep-pos">${e.n_na_lista||e.posicao}</span>
-        <span class="ep-nome"><b>${esc(e.nome)}</b>${e.nivel?`<i class="ep-nivel n${e.nivel_ordem||5}" title="${esc((e.pontuacao||{}).porque||"")}">${esc(e.nivel)}</i>`:""}${_tagEsg(e)}${c.cnpj?`<small>${esc(c.cnpj)}</small>`:`<small class="ep-falta">CNPJ a levantar</small>`}</span>
-        <span class="ep-prog">${(()=>{const A=e.avaliacao||{};
+        <span class="ep-nome"><b>${esc(e.nome)}</b>${e.nivel?`<i class="ep-nivel n${e.nivel_ordem||5}" title="${esc((e.pontuacao||{}).porque||"")}">${esc(e.nivel)}</i>`:""}${c.cnpj?`<small>${esc(c.cnpj)}</small>`:`<small class="ep-falta">CNPJ a levantar</small>`}</span>
+        <span class="ep-prog">${(()=>{const C=(e.pontuacao||{}).componentes||{};
           if(F.lista==="tributaria"){
             // TODAS as leis sempre à vista: colorida quando há destinação registrada,
             // apagada quando não há. Assim a linha mostra o que existe E o que falta.
@@ -5948,15 +5945,16 @@ window.desenhaApoiadores=function(){
                        :`${L.nome} — ${m.verificado?"VERIFICADO em fonte oficial: "+(m.prova||""):m.historico?"já destinou":"citado, a confirmar"}. ${L.lei} · ${L.orgao} · até ${L.teto}. Como se entra: ${L.porta}`;
               return `<i class="ep-lei ${cls}" style="--lc:${L.cor}" title="${esc(t)}">${esc(L.curto)}</i>`;}).join("");
           }
-          return (A.criterios||[]).map(c=>`<i class="ep-lei ${c.pontos>0?"fez":"nao"}" style="--lc:${_corCrit(c.chave)}"
-            title="${esc(c.rotulo)} — ${c.pontos>0?esc(String(c.valor)):"sem registro"}. ${esc(c.porque)}">${esc(_curtoCrit(c.chave))}</i>`).join("");
+          return (cfg.criterios||[]).map(c=>`<i class="ep-lei ${C[c.chave]?"fez":"nao"}" style="--lc:${_corCrit(c.chave)}"
+            title="${esc(c.rotulo)}: ${C[c.chave]||0} de ${c.peso}. ${esc(c.porque)}">${esc(_curtoCrit(c.chave))}</i>`).join("");
           })()}</span>
-        <span class="ep-esg" title="base ${(e.pontuacao||{}).base??"–"} de 100 + bônus ${(e.pontuacao||{}).bonus||0} por doar em anos seguidos"><b>${e.pontos_lista??0}</b>${(e.pontuacao||{}).bonus?`<small class="ep-bonus">+${e.pontuacao.bonus} bônus</small>`:""}
+        <span class="ep-cesg">${_tagEsg(e)||'<em title="ninguém pesquisou o ESG desta empresa ainda">–</em>'}</span>
+        <span class="ep-esg" title="impacto social: ${esc((e.pontuacao||{}).porque||"")}"><b>${e.pontos_lista??0}</b>
           <small>${(e.pontuacao||{}).base??"–"} de 100 · ${esc(e.nivel||"—")}</small></span>
         <span class="ep-valor">${F.lista==="tributaria"
           ? (pt.apurou?`<b>${_fx(ir.direcionavel_min,ir.direcionavel_max)}</b><small>${ir.teto_pct}% do IRPJ</small>`
                       :`<em>${esc((pt.motivo||"sem estimativa").split("—")[0].trim().slice(0,34))}</em>`)
-          : `<b class="ep-conf">${(e.avaliacao||{}).apurados||0}/${(e.avaliacao||{}).total_criterios||0}</b>`}</span>
+          : `<b class="ep-conf">${5-((e.pontuacao||{}).a_pesquisar||[]).length}/5</b>`}</span>
         <span class="ep-ct">${contato
           ? `<a href="${esc(contato.h)}"${contato.e?' target="_blank" rel="noopener noreferrer"':""} onclick="event.stopPropagation()">${esc(contato.t)}</a>`
           : `<em>a levantar</em>`}</span>
@@ -5968,7 +5966,7 @@ window.desenhaApoiadores=function(){
         html+=`<button class="ep-pg ${i===atual?"on":""}" onclick="empPagina(${i})" title="empresas ${x.de} a ${x.ate}"><b>${x.de}–${x.ate}</b></button>`; ant=i; });
       return `<nav class="ep-paginas" aria-label="Páginas do ranking"><button class="ep-pg" ${atual?"":"disabled"} onclick="empPagina(${Math.max(0,atual-1)})">Anterior</button>${html}<span class="ep-rot">${paginas.length} páginas</span><button class="ep-pg" ${atual<ult?"":"disabled"} onclick="empPagina(${Math.min(ult,atual+1)})">Próxima</button></nav>`;})():""}
     ${!fatia.length?`<p class="ep-vazio">Nenhuma empresa desta lista passa pelos filtros. ${(F.q||F.uf||F.porte||F.so||F.esg)?'<button class="ep-limpa" onclick="empLimpa()">Limpar filtros</button>':""}</p>`:""}
-    <p class="ep-pe"><b>A ordem é por evidência social, e cada lista tem a sua:</b> nesta trilha vale ${F.lista==="tributaria"?"o histórico de destinação por lei, a variedade de mecanismos e o porte tributário":"o patrocínio já feito, a recorrência, o instituto próprio e a verba de marketing aplicada em causa social"}. Quem já fez vem antes de quem apenas poderia, porque o caminho interno já existe. Valores estimados a partir do porte e do capital social registrados na Receita Federal.</p>
+    <p class="ep-pe"><b>A nota mede o impacto social comprovado, igual nas duas listas:</b> o dinheiro em projetos sociais (30), a continuidade (20), as causas apoiadas (15), o programa social próprio (20) e o projeto em Goiás (15). O ICMS, o porte e o cadastro não dão ponto. O valor que a empresa pode direcionar é estimado e não entra na nota.</p>
   </section>`;
 
   const q=$("ep-q"); if(q){ q.oninput=()=>{clearTimeout(window._epT);window._epT=setTimeout(()=>empFiltro("q",q.value),250);};
@@ -6047,41 +6045,17 @@ window.fichaEmpresa=async function(uid,opc){
         <p class="ep-icms"><b>ICMS:</b> ${esc(pt.icms.porque)}</p>
       </div>`:`<div class="ep-conta sem"><b>Sem estimativa de valor.</b> ${esc(pt.motivo||"dados do cadastro insuficientes")}.</div>`}
       ${_porteHtml(e.porte_fiscal)}
-      ${(()=>{const A=e.avaliacao||{};if(!A.criterios)return "";
-        // TRÊS ESTADOS, e a diferença entre os dois últimos decide o próximo passo:
-        //   pontuou        há prova e ela vale ponto
-        //   verificado     olhamos e a empresa não tem — não adianta insistir
-        //   sem prova      ninguém olhou ainda — é trabalho nosso, não falta dela
-        const fez=(A.criterios||[]).filter(c=>c.pontos>0);
-        const naoTem=(A.criterios||[]).filter(c=>c.pontos<=0&&c.apurado);
-        const semProva=(A.criterios||[]).filter(c=>c.pontos<=0&&!c.apurado);
-        const perdidos=[...naoTem,...semProva].reduce((s,c)=>s+c.peso,0);
-        const item=(c,tipo)=>`<div class="ep-nt ${tipo}">
-            <span class="ep-nt-ico" aria-hidden="true">${tipo==="fez"?"&#10003;":tipo==="nao"?"&#8722;":"?"}</span>
+      ${(()=>{const P=e.pontuacao||{}, C=P.componentes, crit=(((R.listas||{})[L.cat]||{}).criterios)||[]; if(!C||!crit.length) return "";
+        // R74 (titular, 24/12/2026): a nota é o impacto social comprovado. Três estados: pontuou; verificado, não tem; falta pesquisar
+        const diz=String(P.porque||"").split(" · "), falta=P.a_pesquisar||[];
+        const item=(c,i)=>{const n=C[c.chave]||0, t=n?"fez":falta.includes(c.chave)?"sem":"nao";
+          return `<div class="ep-nt ${t}"><span class="ep-nt-ico" aria-hidden="true">${n?"&#10003;":t==="sem"?"?":"&#8722;"}</span>
             <span class="ep-nt-txt"><b>${esc(c.rotulo)}</b><small>${esc(c.porque)}</small></span>
-            <span class="ep-nt-val">${esc(c.valor)}</span>
-            <span class="ep-nt-pt">${tipo==="fez"?"+"+c.pontos:`<i>0</i> de ${c.peso}`}</span></div>`;
-        const P=e.pontuacao||{}, C=P.componentes||{}, BD=P.bonus_detalhe||{};
-        const ROT={recursos:["Recursos destinados","30 pelo 1º mecanismo com destinação comprovada em 5 anos, +15 por mecanismo adicional",60],volume:["Volume destinado","ordem de grandeza do que destinou em 5 anos",20],frequencia:["Frequência","doações e projetos em 5 anos",15],goias:["Goiás","sede em Goiás e projeto em Goiás",10],lucro_real:["Lucro Real confirmado","doou por incentivo, logo apurou pelo Lucro Real",5],canal:["Canal","GIFE, patrocínio observado, programa social",5]};
-        const pont=`<div class="fdoc-t" style="margin-top:4px">Pontuação pela doação: ${e.pontos_lista??0} <span class=meta>· ${esc(e.nivel||"")} — ${esc(P.porque||"")}</span></div>
-          <div class="ep-nt-bloco fez">${Object.entries(ROT).map(([k,[r,q,mx]])=>`<div class="ep-nt ${C[k]?"fez":"nao"}"><span class="ep-nt-ico" aria-hidden="true">${C[k]?"+":"&#8722;"}</span><span class="ep-nt-txt"><b>${r}</b><small>${q}</small></span><span class="ep-nt-val"></span><span class="ep-nt-pt">${C[k]||0} de ${mx}</span></div>`).join("")}
-          <div class="ep-nt ${P.bonus?"fez":"nao"}"><span class="ep-nt-ico" aria-hidden="true">★</span><span class="ep-nt-txt"><b>Bônus acima de 100</b><small>${BD.anos_seguidos||0} ano(s) seguido(s) de doação${BD.varios_recursos_no_mesmo_ano?" · mais de um recurso no mesmo ano":""}${(P.anos_com_doacao||[]).length?" — "+P.anos_com_doacao.join(", "):""}</small></span><span class="ep-nt-val"></span><span class="ep-nt-pt">+${P.bonus||0}</span></div></div>
-          ${(P.prova||[]).length?`<div class=meta style="margin:4px 0 12px">${P.prova.map(esc).join(" · ")}</div>`:""}`;
-        return pont+`<div class="fdoc-t" style="margin-top:14px">Critérios de perfil (referência): ${A.pontos} de ${A.teto}
-            <span class=meta>${esc(A.nivel||"")} · ${fez.length} de ${A.total_criterios} critérios pontuaram</span></div>
-          <div class=meta style="margin-bottom:8px"><b>Porta de entrada:</b> ${esc(A.porta_de_entrada||"")}</div>
-          <div class="ep-nt-bloco fez">
-            <div class="ep-nt-cab"><span class="ep-nt-bola v"></span>O que fez pontuar
-              <b>+${A.pontos}</b></div>
-            ${fez.length?fez.map(c=>item(c,"fez")).join(""):`<p class="ep-nt-vazio">Nenhum critério pontuou nesta lista.</p>`}
-          </div>
-          ${(naoTem.length||semProva.length)?`<div class="ep-nt-bloco falta">
-            <div class="ep-nt-cab"><span class="ep-nt-bola c"></span>O que não pontuou
-              <b>${perdidos} ponto(s) deixados na mesa</b></div>
-            ${semProva.length?`<div class="ep-nt-sub">Faltou prova — ninguém levantou ainda, e é trabalho nosso</div>`+semProva.map(c=>item(c,"sem")).join(""):""}
-            ${naoTem.length?`<div class="ep-nt-sub">Verificado — a empresa não tem</div>`+naoTem.map(c=>item(c,"nao")).join(""):""}
-          </div>`:""}
-          ${semProva.length?`<p class="ep-crit-f">Os ${semProva.length} critério(s) sem prova valem até ${semProva.reduce((s,c)=>s+c.peso,0)} pontos. Enquanto não forem levantados, a nota fica abaixo do que a empresa talvez mereça — o vazio é do nosso levantamento, não dela.</p>`:""}`;})()}
+            <span class="ep-nt-val">${esc(String(diz[i]||"").replace(/: \d+$/,""))}</span><span class="ep-nt-pt">${n?`+${n} de ${c.peso}`:`<i>0</i> de ${c.peso}`}</span></div>`;};
+        return `<div class="fdoc-t" style="margin-top:4px">Nota de impacto social: ${e.pontos_lista??0} de 100 <span class=meta>· só chega a 100 quem tem o máximo nos cinco critérios</span></div>
+          ${e.porta_de_entrada?`<div class=meta style="margin-bottom:8px"><b>Porta de entrada:</b> ${esc(e.porta_de_entrada)}</div>`:""}
+          <div class="ep-nt-bloco">${crit.map(item).join("")}</div>
+          ${falta.length?`<p class="ep-crit-f">${falta.length===1?"Um critério ainda não foi pesquisado":falta.length+" critérios ainda não foram pesquisados"}: a nota pode subir quando o Eldorado pesquisar a empresa.</p>`:""}`;})()}
       ${(()=>{const meus={};(e.programas||[]).forEach(x=>meus[x.chave]=x);
         const cat=leis(R); if(!cat.length)return "";
         const com=cat.filter(L=>meus[L.chave]), sem=cat.filter(L=>!meus[L.chave]);
