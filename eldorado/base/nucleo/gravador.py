@@ -21,7 +21,7 @@ import zstandard
 
 from ...banco._sqlite import colunas
 from .contratos import Linhagem
-from .correcoes import certidoes_da_prova, corrigir
+from .correcoes import alarmes_da_prova, certidoes_da_prova, corrigir, identidade_do_alarme
 from .eventos import CATALOGO, Alvo, Diario, Evento, agora
 
 APAGAVEIS = {"aprendizado_temporario", "memoria"}   # só o temporário do Cérebro se apaga: vence em 30 dias (o aprendizado e a memória)
@@ -89,6 +89,7 @@ class Gravador:
         self._colunas: dict[tuple[str, str], set[str]] = {}
         self._zstd = zstandard.ZstdCompressor(level=3)
         self._memoria: dict[tuple[Any, Any], list[int]] | None = None   # (tabela, ref) → as linhas da memória
+        self._fechado_pelo_numero = ""                         # a hora do último alarme fechado só com o número da linha
 
     # ------------------------------------------------------------ aplicação
 
@@ -99,6 +100,18 @@ class Gravador:
             self._aplicar_evento(ev, r)
         self._fechar_recusas_resolvidas(r)
         return r
+
+    def fechar_da_remontagem(self) -> int:
+        """24/12/2026 (R62): numa remontagem, os fechamentos antigos (só com o número da linha) caem em outro alarme, e cerca de 2 mil
+        alarmes já resolvidos ficavam acesos na Sala. Os abertos até o último fechamento desse tipo são fechados; a causa que
+        continua viva abre o seu alarme de novo na passagem seguinte."""
+        cer, r = self.bancos["cerebro"], Relatorio()
+        for (aid,) in cer.execute("SELECT id FROM alarme WHERE fechado_em IS NULL AND aberto_em <= ?", (self._fechado_pelo_numero,)).fetchall():
+            dados = {**identidade_do_alarme(cer, aid), "fechado_em": agora()}
+            ev = (self.diario.emitir("alarme.fechado", "remontagem", dados) if self.diario
+                  else Evento(id=f"alarme-{aid}!remontagem", tipo="alarme.fechado", modulo="remontagem", em=agora(), dados=dados))
+            self._aplicar_evento(ev, r)
+        return r.aplicados
 
     def _fechar_recusas_resolvidas(self, r: Relatorio) -> None:
         """27/10/2026: ao fim de cada aplicação (inclusive a da partida do ciclo, que não depende da passagem), fecha os
@@ -129,7 +142,7 @@ class Gravador:
                         pass
             if not resolvido:
                 continue
-            dados = {"id": aid, "fechado_em": agora()}
+            dados = {**identidade_do_alarme(cer, aid), "fechado_em": agora()}
             ev = (self.diario.emitir("alarme.fechado", "gravador", dados) if self.diario
                   else Evento(id=f"alarme-{aid}!fechado", tipo="alarme.fechado", modulo="gravador", em=agora(), dados=dados))
             self._aplicar_evento(ev, r)
@@ -256,6 +269,14 @@ class Gravador:
                     con.execute("UPDATE certidao SET situacao = ? WHERE id = ?", (dados["situacao"], cid))
             elif con.execute("UPDATE certidao SET situacao = ? WHERE id = ?", (dados["situacao"], dados["id"])).rowcount == 0:
                 raise LinhaAusente(f"linha não encontrada em certidao para {{'id': {dados['id']}}}")
+            return
+        if alvo.operacao == "fechar":                # 24/12/2026 (R62): o alarme pela assinatura, o mesmo em qualquer banco
+            numeros = alarmes_da_prova(con, dados)
+            if "prova" not in dados:
+                self._fechado_pelo_numero = max(self._fechado_pelo_numero, str(dados["fechado_em"]))
+            if not numeros:
+                raise LinhaAusente("o alarme já está fechado ou não está neste banco")
+            con.executemany("UPDATE alarme SET fechado_em = ? WHERE id = ?", [(dados["fechado_em"], n) for n in numeros])
             return
         if alvo.operacao == "avaliar":
             # 24/12/2026 (R62): a decisão pela assinatura (a hora, a etapa e o alvo), a mesma em qualquer banco. A avaliação antiga só

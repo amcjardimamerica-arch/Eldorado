@@ -86,8 +86,10 @@ def aplicar(config: Path = CONFIG):
         # inteiro a cada vez (2,4 milhões de eventos: 10 min no Painel a cada publicação e mais 10 min no começo e no fim de
         # cada ciclo); a marca dados/aplicados.json guarda o tamanho de cada arquivo já aplicado por inteiro, junto dos bancos.
         from .eventos import MarcaAplicados
-        marca = MarcaAplicados(dados, bancos)
-        r = Gravador(bancos).aplicar(ler(eventos, pular=marca.ja, origem=marca.origem, lidos=marca.lidos))
+        marca, gravador = MarcaAplicados(dados, bancos), Gravador(bancos)
+        r = gravador.aplicar(ler(eventos, pular=marca.ja, origem=marca.origem, lidos=marca.lidos))
+        if not marca.ja and (n := gravador.fechar_da_remontagem()):       # sem a marca, os bancos estão sendo remontados pelos eventos
+            typer.echo(f"remontagem: {n} alarme(s) antigo(s) fechado(s) (R62)")
         marca.gravar(r.recusados)
     finally:
         for c in bancos.values():

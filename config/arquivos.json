@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 12673,
+   "linhas": 12716,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -456,7 +456,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/comandos.py",
-   "linhas": 1028,
+   "linhas": 1030,
    "finalidade": "Os comandos da plataforma: os mesmos no GitHub, no computador da titular e (depois) no painel.",
    "depende_de": [
     "eldorado/banco/consolidar.py",
@@ -614,7 +614,7 @@
     "test_sala_da_producao_1011.py",
     "test_veredito_nome_repetido_1212.py"
    ],
-   "linhas": 174,
+   "linhas": 179,
    "situacao": "em funcionamento",
    "ordem": 8
   },
@@ -815,6 +815,7 @@
     "test_farol_sem_prazo_1412.py",
     "test_fumaca_dados_reais.py",
     "test_governador.py",
+    "test_gravacao_uniao_0312.py",
     "test_gravador.py",
     "test_ia.py",
     "test_ia_validada.py",
@@ -941,7 +942,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/correcoes.py",
-   "linhas": 208,
+   "linhas": 231,
    "finalidade": "N-02 (manutenção de 25/11/2026; titular autorizou a regravação única em 25/11/2026): a certidão apontava para o",
    "depende_de": [],
    "eventos": [],
@@ -949,6 +950,7 @@
    "usado_por": [
     "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/comandante/solucao.py",
+    "eldorado/base/nucleo/alarmes.py",
     "eldorado/base/nucleo/comandos.py",
     "eldorado/base/nucleo/gravador.py"
    ],
@@ -987,9 +989,10 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/alarmes.py",
-   "linhas": 41,
+   "linhas": 49,
    "finalidade": "Nenhum erro é engolido: todo erro vira um evento de alarme, e o erro continua subindo.",
    "depende_de": [
+    "eldorado/base/nucleo/correcoes.py",
     "eldorado/base/nucleo/eventos.py"
    ],
    "eventos": [
@@ -998,7 +1001,11 @@
    ],
    "acionado_por": [],
    "usado_por": [
-    "eldorado/base/fluxo/executor.py"
+    "eldorado/base/cerebro/regencia.py",
+    "eldorado/base/cerebro/revisao_alarmes.py",
+    "eldorado/base/comandante/organizar.py",
+    "eldorado/base/fluxo/executor.py",
+    "eldorado/base/nucleo/portao_regras.py"
    ],
    "testes": [
     "test_alarmes.py"
@@ -1008,6 +1015,7 @@
    "parte": "BASE",
    "componente": "Núcleo da plataforma",
    "ligacoes": [
+    "eldorado/base/nucleo/correcoes.py",
     "eldorado/base/nucleo/eventos.py"
    ],
    "critico": true,
@@ -1044,7 +1052,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/eventos.py",
-   "linhas": 641,
+   "linhas": 654,
    "finalidade": "Os eventos: a única forma de escrita do Eldorado.",
    "depende_de": [
     "eldorado/base/nucleo/contrato_eventos.py",
@@ -1117,6 +1125,7 @@
     "test_farol_sem_prazo_1412.py",
     "test_fumaca_dados_reais.py",
     "test_governador.py",
+    "test_gravacao_uniao_0312.py",
     "test_gravador.py",
     "test_ia.py",
     "test_identidade.py",
@@ -1159,7 +1168,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/gravador.py",
-   "linhas": 370,
+   "linhas": 419,
    "finalidade": "O gravador único: o único que escreve nos bancos.",
    "depende_de": [
     "eldorado/banco/_sqlite.py",
@@ -1205,14 +1214,14 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/portao_regras.py",
-   "linhas": 225,
+   "linhas": 224,
    "finalidade": "O portão das regras da titular: confere todas as travas do registro (config/regras_titular.json) antes de o ciclo começar.",
    "depende_de": [
+    "eldorado/base/nucleo/alarmes.py",
     "eldorado/base/nucleo/eventos.py"
    ],
    "eventos": [
-    "alarme.aberto",
-    "alarme.fechado"
+    "alarme.aberto"
    ],
    "acionado_por": [],
    "usado_por": [
@@ -1224,6 +1233,7 @@
    "parte": "BASE",
    "componente": "Núcleo: contratos, eventos e gravação",
    "ligacoes": [
+    "eldorado/base/nucleo/alarmes.py",
     "eldorado/base/nucleo/eventos.py"
    ],
    "critico": false,
@@ -2379,16 +2389,16 @@
   },
   {
    "arquivo": "eldorado/base/comandante/organizar.py",
-   "linhas": 493,
+   "linhas": 494,
    "finalidade": "O Comandante organiza os livros do Cartório (a etapa C6; titular, 25/10/2026: \"não existem 5 mil livros e nem devem ter",
    "depende_de": [
     "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/cartorio/identidade.py",
     "eldorado/base/cartorio/localizador.py",
-    "eldorado/base/missao/itens.py"
+    "eldorado/base/missao/itens.py",
+    "eldorado/base/nucleo/alarmes.py"
    ],
    "eventos": [
-    "alarme.fechado",
     "livro.codigo",
     "livro.excluido_logicamente",
     "livro.indice"
@@ -2414,7 +2424,8 @@
     "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/cartorio/identidade.py",
     "eldorado/base/cartorio/localizador.py",
-    "eldorado/base/missao/itens.py"
+    "eldorado/base/missao/itens.py",
+    "eldorado/base/nucleo/alarmes.py"
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
@@ -2568,6 +2579,7 @@
     "eldorado/base/cerebro/rede.py",
     "eldorado/base/especial/registro.py",
     "eldorado/base/fluxo/agenda.py",
+    "eldorado/base/nucleo/alarmes.py",
     "eldorado/base/nucleo/contratos.py",
     "eldorado/base/nucleo/eventos.py",
     "eldorado/base/nucleo/recibo.py",
@@ -2581,7 +2593,6 @@
     "acionamento.feito",
     "agenda.definida",
     "alarme.aberto",
-    "alarme.fechado",
     "documento.registrado",
     "motor.execucao",
     "pagina.gravada",
@@ -2623,6 +2634,7 @@
     "eldorado/base/cerebro/rede.py",
     "eldorado/base/especial/registro.py",
     "eldorado/base/fluxo/agenda.py",
+    "eldorado/base/nucleo/alarmes.py",
     "eldorado/base/nucleo/contratos.py",
     "eldorado/base/nucleo/eventos.py",
     "eldorado/base/nucleo/recibo.py",
@@ -3611,30 +3623,6 @@
    "ordem": 93
   },
   {
-   "arquivo": "ponte/ponte.php",
-   "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
-   "parte": "BASE",
-   "componente": "Operação e configuração",
-   "ligacoes": [],
-   "critico": false,
-   "metrica": "o sistema roda sem intervenção",
-   "finalidade": "PONTE BRASIL do Eldorado (25/10/2026): a mesma ponte do Eldorado0, com os domínios de TODOS os motores do sistema novo (132 domínios registrados, que cobrem os endereços dos motores e os seus subdomín",
-   "depende_de": [],
-   "usado_por": [
-    "eldorado/motores/acesso/ponte_br.py"
-   ],
-   "acionado_por": [],
-   "eventos": [],
-   "testes": [
-    "test_mapa_completo.py",
-    "test_pilotos_rotas_1411.py",
-    "test_sala_coleta_local_1411.py"
-   ],
-   "linhas": 337,
-   "situacao": "em funcionamento",
-   "ordem": 94
-  },
-  {
    "arquivo": ".github/workflows/ponte-teste.yml",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
    "parte": "OPERACAO",
@@ -3652,7 +3640,7 @@
    "testes": [],
    "linhas": 46,
    "situacao": "o teste da ponte da HostGator, sob demanda (o ciclo testa a ponte no início)",
-   "ordem": 95
+   "ordem": 94
   },
   {
    "arquivo": "eldorado/motores/canal/periodo.py",
@@ -3680,7 +3668,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 96
+   "ordem": 95
   },
   {
    "arquivo": "eldorado/motores/descoberta/arquivos_web.py",
@@ -3704,7 +3692,7 @@
    ],
    "critico": false,
    "metrica": "endereços históricos encontrados",
-   "ordem": 97
+   "ordem": 96
   },
   {
    "arquivo": "eldorado/motores/descoberta/dados_abertos.py",
@@ -3730,7 +3718,7 @@
    ],
    "critico": false,
    "metrica": "registros novos por fonte",
-   "ordem": 98
+   "ordem": 97
   },
   {
    "arquivo": "eldorado/motores/descoberta/estrutura_site.py",
@@ -3764,7 +3752,7 @@
    ],
    "critico": false,
    "metrica": "endereços novos por domínio",
-   "ordem": 99
+   "ordem": 98
   },
   {
    "arquivo": "eldorado/motores/descoberta/metabusca.py",
@@ -3801,7 +3789,7 @@
    ],
    "critico": false,
    "metrica": "consultas respondidas por rota",
-   "ordem": 100
+   "ordem": 99
   },
   {
    "arquivo": "eldorado/motores/descoberta/subpaginas.py",
@@ -3825,7 +3813,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 101
+   "ordem": 100
   },
   {
    "arquivo": "eldorado/motores/descoberta/mapa_original.py",
@@ -3851,7 +3839,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 102
+   "ordem": 101
   },
   {
    "arquivo": "eldorado/motores/acesso/api.py",
@@ -3886,7 +3874,7 @@
    ],
    "critico": false,
    "metrica": "respostas válidas",
-   "ordem": 103
+   "ordem": 102
   },
   {
    "arquivo": "eldorado/motores/acesso/arquivo_web.py",
@@ -3914,7 +3902,7 @@
    ],
    "critico": false,
    "metrica": "cópias encontradas",
-   "ordem": 104
+   "ordem": 103
   },
   {
    "arquivo": "eldorado/motores/acesso/completa.py",
@@ -3953,7 +3941,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 105
+   "ordem": 104
   },
   {
    "arquivo": "eldorado/motores/acesso/escada.py",
@@ -4011,7 +3999,7 @@
    ],
    "critico": false,
    "metrica": "leituras com sucesso por domínio; degrau usado",
-   "ordem": 106
+   "ordem": 105
   },
   {
    "arquivo": "eldorado/motores/acesso/local.py",
@@ -4040,7 +4028,7 @@
    ],
    "critico": false,
    "metrica": "pedidos resolvidos localmente",
-   "ordem": 107
+   "ordem": 106
   },
   {
    "arquivo": "eldorado/motores/acesso/navegador.py",
@@ -4068,7 +4056,7 @@
    ],
    "critico": false,
    "metrica": "sucesso por degrau",
-   "ordem": 108
+   "ordem": 107
   },
   {
    "arquivo": "eldorado/motores/acesso/ponte_br.py",
@@ -4099,7 +4087,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 109
+   "ordem": 108
   },
   {
    "arquivo": "eldorado/motores/descoberta/fonte_oficial.py",
@@ -4126,7 +4114,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 110
+   "ordem": 109
   },
   {
    "arquivo": "eldorado/motores/acesso/leve.py",
@@ -4157,7 +4145,7 @@
    ],
    "critico": false,
    "metrica": "sucesso por domínio",
-   "ordem": 111
+   "ordem": 110
   },
   {
    "arquivo": "eldorado/motores/canal/fabrica.py",
@@ -4184,7 +4172,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 112
+   "ordem": 111
   },
   {
    "arquivo": "eldorado/motores/canal/motor.py",
@@ -4345,7 +4333,7 @@
    ],
    "critico": false,
    "metrica": "as 6 metas de qualidade do dossiê dos motores",
-   "ordem": 113
+   "ordem": 112
   },
   {
    "arquivo": "eldorado/motores/descoberta/cadeia.py",
@@ -4373,7 +4361,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 114
+   "ordem": 113
   },
   {
    "arquivo": "eldorado/motores/leitura/audio.py",
@@ -4397,7 +4385,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 115
+   "ordem": 114
   },
   {
    "arquivo": "eldorado/motores/leitura/compactado.py",
@@ -4421,7 +4409,7 @@
    ],
    "critico": false,
    "metrica": "arquivos abertos",
-   "ordem": 116
+   "ordem": 115
   },
   {
    "arquivo": "eldorado/motores/leitura/documento.py",
@@ -4445,7 +4433,7 @@
    ],
    "critico": false,
    "metrica": "documentos lidos",
-   "ordem": 117
+   "ordem": 116
   },
   {
    "arquivo": "eldorado/motores/leitura/leitores.py",
@@ -4501,7 +4489,7 @@
    ],
    "critico": false,
    "metrica": "conteúdos lidos por tipo; tipos sem leitor",
-   "ordem": 118
+   "ordem": 117
   },
   {
    "arquivo": "eldorado/motores/leitura/ocr.py",
@@ -4530,7 +4518,7 @@
    ],
    "critico": false,
    "metrica": "páginas com OCR; confiança média",
-   "ordem": 119
+   "ordem": 118
   },
   {
    "arquivo": "eldorado/motores/leitura/pagina.py",
@@ -4554,7 +4542,7 @@
    ],
    "critico": false,
    "metrica": "páginas lidas; links por página",
-   "ordem": 120
+   "ordem": 119
   },
   {
    "arquivo": "eldorado/motores/leitura/planilha.py",
@@ -4578,7 +4566,7 @@
    ],
    "critico": false,
    "metrica": "planilhas lidas",
-   "ordem": 121
+   "ordem": 120
   },
   {
    "arquivo": "eldorado/motores/leitura/universal.py",
@@ -4603,7 +4591,7 @@
    ],
    "critico": false,
    "metrica": "usos da reserva (deve ser raro)",
-   "ordem": 122
+   "ordem": 121
   },
   {
    "arquivo": "eldorado/motores/leitura/pdf.py",
@@ -4636,7 +4624,7 @@
    ],
    "critico": false,
    "metrica": "páginas por segundo; páginas sem texto",
-   "ordem": 123
+   "ordem": 122
   },
   {
    "arquivo": "config/missao/dispensas_por_regime.json",
@@ -4660,7 +4648,7 @@
    ],
    "linhas": 187,
    "situacao": "em funcionamento",
-   "ordem": 124
+   "ordem": 123
   },
   {
    "arquivo": "config/missao/municipios_brasil.json",
@@ -4684,7 +4672,7 @@
    "testes": [],
    "linhas": 16239,
    "situacao": "em funcionamento",
-   "ordem": 125
+   "ordem": 124
   },
   {
    "arquivo": "config/missao/republicadores.json",
@@ -4710,7 +4698,7 @@
    ],
    "linhas": 232,
    "situacao": "em funcionamento",
-   "ordem": 126
+   "ordem": 125
   },
   {
    "arquivo": "config/missao/territorio_goias.json",
@@ -4731,10 +4719,12 @@
    ],
    "acionado_por": [],
    "eventos": [],
-   "testes": [],
+   "testes": [
+    "test_manutencao_2412.py"
+   ],
    "linhas": 359,
    "situacao": "em funcionamento",
-   "ordem": 127
+   "ordem": 126
   },
   {
    "arquivo": "eldorado/base/missao/__init__.py",
@@ -4765,6 +4755,7 @@
     "test_linha_cartorio.py",
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
+    "test_manutencao_2412.py",
     "test_missao.py",
     "test_municipio_no_meio_do_titulo_2412.py",
     "test_ouro_sem_origem_2112.py",
@@ -4782,7 +4773,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 128
+   "ordem": 127
   },
   {
    "arquivo": "eldorado/base/missao/chave.py",
@@ -4803,7 +4794,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "chaves que geraram duplicado",
-   "ordem": 129
+   "ordem": 128
   },
   {
    "arquivo": "eldorado/base/missao/itens.py",
@@ -4837,11 +4828,11 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "itens definidos",
-   "ordem": 130
+   "ordem": 129
   },
   {
    "arquivo": "eldorado/base/missao/regras_portao.py",
-   "linhas": 616,
+   "linhas": 625,
    "finalidade": "As regras do portão da missão das oportunidades — aproveitadas do Eldorado0, com fidelidade.",
    "depende_de": [],
    "eventos": [],
@@ -4857,6 +4848,7 @@
     "test_aprendizado_chrome_1012.py",
     "test_escopo_geografico_1011.py",
     "test_manutencao_1611.py",
+    "test_manutencao_2412.py",
     "test_municipio_no_meio_do_titulo_2412.py",
     "test_portao_aprendizado_0511.py"
    ],
@@ -4867,7 +4859,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "casos de ouro do portão (100%)",
-   "ordem": 131
+   "ordem": 130
   },
   {
    "arquivo": "eldorado/base/missao/territorio.py",
@@ -4890,7 +4882,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 132
+   "ordem": 131
   },
   {
    "arquivo": "eldorado/base/missao/valor.py",
@@ -4911,7 +4903,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 133
+   "ordem": 132
   },
   {
    "arquivo": "eldorado/base/missao/aptidao.py",
@@ -4935,7 +4927,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 134
+   "ordem": 133
   },
   {
    "arquivo": "eldorado/base/missao/portao.py",
@@ -4965,7 +4957,7 @@
    ],
    "critico": false,
    "metrica": "decisões contrariadas por veredito (zero)",
-   "ordem": 135
+   "ordem": 134
   },
   {
    "arquivo": "eldorado/base/missao/fora_de_goias.py",
@@ -4996,7 +4988,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 136
+   "ordem": 135
   },
   {
    "arquivo": "eldorado/base/missao/oportunidades.py",
@@ -5046,7 +5038,7 @@
    ],
    "critico": false,
    "metrica": "missão com os dados presentes",
-   "ordem": 137
+   "ordem": 136
   },
   {
    "arquivo": "eldorado/base/cartorio/__init__.py",
@@ -5120,7 +5112,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 138
+   "ordem": 137
   },
   {
    "arquivo": "eldorado/base/cartorio/certificacao.py",
@@ -5158,7 +5150,7 @@
    ],
    "critico": false,
    "metrica": "certidões reais: reconhece 64%, valor certo 84%, ponta a ponta 54% (linha de base 22/10)",
-   "ordem": 139
+   "ordem": 138
   },
   {
    "arquivo": "eldorado/base/cartorio/origem.py",
@@ -5184,7 +5176,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 140
+   "ordem": 139
   },
   {
    "arquivo": "eldorado/base/cartorio/passaporte.py",
@@ -5224,7 +5216,7 @@
    ],
    "critico": false,
    "metrica": "livros sem passaporte (zero)",
-   "ordem": 141
+   "ordem": 140
   },
   {
    "arquivo": "eldorado/base/cartorio/releitura.py",
@@ -5262,7 +5254,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 142
+   "ordem": 141
   },
   {
    "arquivo": "eldorado/base/cartorio/selos.py",
@@ -5291,7 +5283,7 @@
    ],
    "critico": false,
    "metrica": "livros sem selo (zero; hoje 70%)",
-   "ordem": 143
+   "ordem": 142
   },
   {
    "arquivo": "eldorado/base/cartorio/identidade.py",
@@ -5340,7 +5332,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 144
+   "ordem": 143
   },
   {
    "arquivo": "eldorado/base/cartorio/indice.py",
@@ -5381,7 +5373,7 @@
    ],
    "critico": false,
    "metrica": "duplicados unidos; livros criados e vinculados",
-   "ordem": 145
+   "ordem": 144
   },
   {
    "arquivo": "eldorado/base/cartorio/cartorio.py",
@@ -5443,7 +5435,7 @@
    ],
    "critico": true,
    "metrica": "livros movidos por passagem; livros parados além do previsto",
-   "ordem": 146
+   "ordem": 145
   },
   {
    "arquivo": "eldorado/motores/pilotos/__init__.py",
@@ -5492,7 +5484,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 147
+   "ordem": 146
   },
   {
    "arquivo": "eldorado/motores/pilotos/extratores.py",
@@ -5515,7 +5507,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 148
+   "ordem": 147
   },
   {
    "arquivo": "eldorado/motores/pilotos/otimizacao.py",
@@ -5540,7 +5532,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 149
+   "ordem": 148
   },
   {
    "arquivo": "eldorado/motores/pilotos/pagina_passada.py",
@@ -5566,7 +5558,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 150
+   "ordem": 149
   },
   {
    "arquivo": "eldorado/motores/pilotos/espiao.py",
@@ -5610,7 +5602,7 @@
    ],
    "critico": false,
    "metrica": "achados por voo; fontes novas propostas",
-   "ordem": 151
+   "ordem": 150
   },
   {
    "arquivo": "eldorado/motores/pilotos/interceptador.py",
@@ -5684,7 +5676,7 @@
    ],
    "critico": false,
    "metrica": "livros resolvidos por voo; respostas válidas",
-   "ordem": 152
+   "ordem": 151
   },
   {
    "arquivo": "eldorado/base/cartorio/analise_externa.py",
@@ -5750,7 +5742,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 153
+   "ordem": 152
   },
   {
    "arquivo": "config/farol.toml",
@@ -5772,7 +5764,7 @@
    ],
    "linhas": 294,
    "situacao": "em funcionamento",
-   "ordem": 154
+   "ordem": 153
   },
   {
    "arquivo": "eldorado/base/farol/__init__.py",
@@ -5794,7 +5786,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 155
+   "ordem": 154
   },
   {
    "arquivo": "eldorado/base/farol/casos.py",
@@ -5822,7 +5814,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 156
+   "ordem": 155
   },
   {
    "arquivo": "eldorado/base/farol/normas.py",
@@ -5843,7 +5835,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 157
+   "ordem": 156
   },
   {
    "arquivo": "eldorado/base/transferencia/__init__.py",
@@ -5863,7 +5855,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 158
+   "ordem": 157
   },
   {
    "arquivo": "eldorado/base/transferencia/farol.py",
@@ -5886,7 +5878,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "livros transferidos; recusados pelo contrato",
-   "ordem": 159
+   "ordem": 158
   },
   {
    "arquivo": "config/regras.toml",
@@ -5908,7 +5900,7 @@
    ],
    "linhas": 99,
    "situacao": "em funcionamento",
-   "ordem": 160
+   "ordem": 159
   },
   {
    "arquivo": "config/regras_titular.json",
@@ -5932,9 +5924,9 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1123,
+   "linhas": 1126,
    "situacao": "em funcionamento",
-   "ordem": 161
+   "ordem": 160
   },
   {
    "arquivo": "eldorado/base/aprendizado/__init__.py",
@@ -5962,11 +5954,11 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 162
+   "ordem": 161
   },
   {
    "arquivo": "eldorado/base/aprendizado/avaliar.py",
-   "linhas": 247,
+   "linhas": 294,
    "finalidade": "O Aprendizado avalia as decisões do Comandante (a etapa A4): quando o resultado aparece, cada decisão recebe a sua",
    "depende_de": [
     "eldorado/base/comandante/destino.py",
@@ -5985,6 +5977,7 @@
     "test_comandante_fase2.py",
     "test_comparacao_motor_dia.py",
     "test_manutencao_1611.py",
+    "test_manutencao_2412.py",
     "test_r48_comandante.py",
     "test_sala_da_producao_1011.py"
    ],
@@ -5998,7 +5991,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 163
+   "ordem": 162
   },
   {
    "arquivo": "eldorado/base/aprendizado/curador.py",
@@ -6027,7 +6020,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 164
+   "ordem": 163
   },
   {
    "arquivo": "eldorado/base/aprendizado/memoria.py",
@@ -6061,7 +6054,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 165
+   "ordem": 164
   },
   {
    "arquivo": "eldorado/base/cerebro/aprendizado.py",
@@ -6101,7 +6094,7 @@
    ],
    "critico": false,
    "metrica": "aprendizados promovidos e arquivados",
-   "ordem": 166
+   "ordem": 165
   },
   {
    "arquivo": "eldorado/base/cerebro/completude.py",
@@ -6130,11 +6123,11 @@
    ],
    "critico": false,
    "metrica": "cobertura do dia (meta 100%)",
-   "ordem": 167
+   "ordem": 166
   },
   {
    "arquivo": "eldorado/base/cerebro/lote.py",
-   "linhas": 67,
+   "linhas": 85,
    "finalidade": "Os modelos em lote do Cérebro (plano C: scikit-learn): para cada pergunta da rede, um modelo treinado com o histórico",
    "depende_de": [],
    "eventos": [],
@@ -6150,7 +6143,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 168
+   "ordem": 167
   },
   {
    "arquivo": "eldorado/base/cerebro/mapa_arquivos.py",
@@ -6185,7 +6178,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 169
+   "ordem": 168
   },
   {
    "arquivo": "eldorado/base/cerebro/medicao.py",
@@ -6217,7 +6210,7 @@
    ],
    "critico": true,
    "metrica": "arquivos com as três medições na passagem (meta 100%)",
-   "ordem": 170
+   "ordem": 169
   },
   {
    "arquivo": "eldorado/base/cerebro/pertinencia.py",
@@ -6257,7 +6250,7 @@
    ],
    "critico": true,
    "metrica": "achados aceitos e barrados com motivo; decisões contrariadas por veredito",
-   "ordem": 171
+   "ordem": 170
   },
   {
    "arquivo": "eldorado/base/cerebro/regras.py",
@@ -6286,16 +6279,16 @@
    ],
    "critico": false,
    "metrica": "decisões aplicadas; contradições abertas (devem ser zero)",
-   "ordem": 172
+   "ordem": 171
   },
   {
    "arquivo": "eldorado/base/cerebro/revisao_alarmes.py",
-   "linhas": 107,
+   "linhas": 106,
    "finalidade": "O ciclo de vida dos alarmes (titular, 25/10/2026: a sala mostrava alarmes antigos, de causas já corrigidas, porque o",
-   "depende_de": [],
-   "eventos": [
-    "alarme.fechado"
+   "depende_de": [
+    "eldorado/base/nucleo/alarmes.py"
    ],
+   "eventos": [],
    "acionado_por": [
     "passagem, nó 2 «revisar_alarmes»"
    ],
@@ -6309,10 +6302,12 @@
    "etapa": "13 Aprendizado: pertinência, auditoria, completude, avaliação, curador, memória e skills",
    "parte": "BASE",
    "componente": "Aprendizado: pertinência, auditoria, completude, avaliação, curador, memória e skills",
-   "ligacoes": [],
+   "ligacoes": [
+    "eldorado/base/nucleo/alarmes.py"
+   ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 173
+   "ordem": 172
   },
   {
    "arquivo": "skills/aprendizado-avaliar-decisoes/SKILL.md",
@@ -6332,7 +6327,7 @@
    "testes": [],
    "linhas": 21,
    "situacao": "em funcionamento",
-   "ordem": 174
+   "ordem": 173
   },
   {
    "arquivo": "skills/aprendizado-curador/SKILL.md",
@@ -6352,7 +6347,7 @@
    "testes": [],
    "linhas": 21,
    "situacao": "em funcionamento",
-   "ordem": 175
+   "ordem": 174
   },
   {
    "arquivo": "skills/aprendizado-memoria/SKILL.md",
@@ -6372,7 +6367,7 @@
    "testes": [],
    "linhas": 21,
    "situacao": "em funcionamento",
-   "ordem": 176
+   "ordem": 175
   },
   {
    "arquivo": "skills/aprendizado-pertinencia/SKILL.md",
@@ -6392,7 +6387,7 @@
    "testes": [],
    "linhas": 21,
    "situacao": "em funcionamento",
-   "ordem": 177
+   "ordem": 176
   },
   {
    "arquivo": "skills/comandante-autorizar-espiao/SKILL.md",
@@ -6412,7 +6407,7 @@
    "testes": [],
    "linhas": 21,
    "situacao": "em funcionamento",
-   "ordem": 178
+   "ordem": 177
   },
   {
    "arquivo": "skills/comandante-autorizar-interceptador/SKILL.md",
@@ -6432,7 +6427,7 @@
    "testes": [],
    "linhas": 21,
    "situacao": "em funcionamento",
-   "ordem": 179
+   "ordem": 178
   },
   {
    "arquivo": "skills/comandante-conferir-20-minutos/SKILL.md",
@@ -6452,7 +6447,7 @@
    "testes": [],
    "linhas": 21,
    "situacao": "em funcionamento",
-   "ordem": 180
+   "ordem": 179
   },
   {
    "arquivo": "skills/comandante-decidir-coleta/SKILL.md",
@@ -6472,7 +6467,7 @@
    "testes": [],
    "linhas": 21,
    "situacao": "em funcionamento",
-   "ordem": 181
+   "ordem": 180
   },
   {
    "arquivo": "skills/comandante-parametrizar/SKILL.md",
@@ -6492,7 +6487,7 @@
    "testes": [],
    "linhas": 21,
    "situacao": "em funcionamento",
-   "ordem": 182
+   "ordem": 181
   },
   {
    "arquivo": "skills/espiao-missao/SKILL.md",
@@ -6514,7 +6509,7 @@
    ],
    "linhas": 21,
    "situacao": "em funcionamento",
-   "ordem": 183
+   "ordem": 182
   },
   {
    "arquivo": "skills/interceptador-plano-de-voo/SKILL.md",
@@ -6534,7 +6529,7 @@
    "testes": [],
    "linhas": 21,
    "situacao": "em funcionamento",
-   "ordem": 184
+   "ordem": 183
   },
   {
    "arquivo": "eldorado/base/cartorio/auditoria.py",
@@ -6609,7 +6604,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 185
+   "ordem": 184
   },
   {
    "arquivo": "eldorado/base/cerebro/inventario.py",
@@ -6635,7 +6630,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 186
+   "ordem": 185
   },
   {
    "arquivo": "eldorado/base/cerebro/rede.py",
@@ -6684,7 +6679,7 @@
    ],
    "critico": false,
    "metrica": "discernimento, precisão, revocação; idade do modelo",
-   "ordem": 187
+   "ordem": 186
   },
   {
    "arquivo": "eldorado/base/analise/__init__.py",
@@ -6706,7 +6701,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 188
+   "ordem": 187
   },
   {
    "arquivo": "eldorado/base/analise/programas.py",
@@ -6731,7 +6726,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 189
+   "ordem": 188
   },
   {
    "arquivo": "eldorado/base/painel/__init__.py",
@@ -6775,7 +6770,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 190
+   "ordem": 189
   },
   {
    "arquivo": "eldorado/base/painel/enquadramento.py",
@@ -6806,7 +6801,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 191
+   "ordem": 190
   },
   {
    "arquivo": "eldorado/base/painel/pilotos.py",
@@ -6834,7 +6829,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 192
+   "ordem": 191
   },
   {
    "arquivo": "eldorado/base/painel/ranking.py",
@@ -6862,7 +6857,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 193
+   "ordem": 192
   },
   {
    "arquivo": "eldorado/base/painel/sala.py",
@@ -6915,7 +6910,7 @@
    ],
    "critico": false,
    "metrica": "sala publicada no prazo",
-   "ordem": 194
+   "ordem": 193
   },
   {
    "arquivo": "eldorado/base/analise/previsao.py",
@@ -6947,7 +6942,7 @@
    ],
    "critico": true,
    "metrica": "o sistema roda sem intervenção",
-   "ordem": 195
+   "ordem": 194
   },
   {
    "arquivo": "eldorado/base/painel/cartorio.py",
@@ -6981,7 +6976,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 196
+   "ordem": 195
   },
   {
    "arquivo": "eldorado/base/painel/dados.py",
@@ -7052,7 +7047,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 197
+   "ordem": 196
   },
   {
    "arquivo": "eldorado/base/painel/legado.py",
@@ -7080,7 +7075,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 198
+   "ordem": 197
   },
   {
    "arquivo": "eldorado/base/painel/vivo.py",
@@ -7116,7 +7111,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 199
+   "ordem": 198
   },
   {
    "arquivo": "config/comparacao.toml",
@@ -7140,27 +7135,7 @@
    ],
    "linhas": 23,
    "situacao": "em funcionamento",
-   "ordem": 200
-  },
-  {
-   "arquivo": "estudos/bench_rede_2026_11_02.py",
-   "etapa": "17 Estudos (sob demanda)",
-   "parte": "BASE",
-   "componente": "Operação e configuração",
-   "ligacoes": [],
-   "critico": false,
-   "metrica": "o sistema roda sem intervenção",
-   "finalidade": "Benchmark da rede neural do Cérebro (titular, 02/11/2026): para cada pergunta (oportunidade, ação, motor), compara configurações do aprendizado contínuo em ordem cronológica e prequencial (prevê antes",
-   "depende_de": [],
-   "usado_por": [],
-   "acionado_por": [],
-   "eventos": [],
-   "testes": [
-    "test_rede_parametros.py"
-   ],
-   "linhas": 86,
-   "situacao": "estudo concluído (02/11/2026): os parâmetros da rede (taxa, L2, limiar por pergunta); só sob demanda",
-   "ordem": 201
+   "ordem": 199
   },
   {
    "arquivo": "estudos/interceptador_esg_fase0.py",
@@ -7170,7 +7145,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "o sistema roda sem intervenção",
-   "finalidade": "Fase 0 do novo Interceptador (R66): o estudo do universo de Goiás no lucro real. Roda no GitHub (o fluxo estudo-interceptador-esg), no ramo separado; não toca a produção, os bancos nem o Interceptador",
+   "finalidade": "",
    "depende_de": [],
    "usado_por": [
     ".github/workflows/estudo-interceptador-esg.yml"
@@ -7180,7 +7155,7 @@
    "testes": [],
    "linhas": 483,
    "situacao": "em funcionamento",
-   "ordem": 202
+   "ordem": 200
   },
   {
    "arquivo": "estudos/interceptador_esg_prospeccao.py",
@@ -7190,7 +7165,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "o sistema roda sem intervenção",
-   "finalidade": "O núcleo do novo Interceptador (R66, titular, 21 e 22/12/2026): o prospector de patrocínio privado (ESG).",
+   "finalidade": "",
    "depende_de": [],
    "usado_por": [
     ".github/workflows/estudo-interceptador-esg.yml",
@@ -7203,7 +7178,7 @@
    ],
    "linhas": 251,
    "situacao": "em funcionamento",
-   "ordem": 203
+   "ordem": 201
   },
   {
    "arquivo": "estudos/interceptador_esg_radar.py",
@@ -7213,7 +7188,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "o sistema roda sem intervenção",
-   "finalidade": "O radar de patrocínio do novo Interceptador (R66; titular, 23/12/2026).",
+   "finalidade": "",
    "depende_de": [],
    "usado_por": [
     ".github/workflows/estudo-radar-esg.yml",
@@ -7226,7 +7201,7 @@
    ],
    "linhas": 663,
    "situacao": "em funcionamento",
-   "ordem": 204
+   "ordem": 202
   },
   {
    "arquivo": "estudos/interceptador_esg_sombra.py",
@@ -7236,7 +7211,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "o sistema roda sem intervenção",
-   "finalidade": "Fase 1 do novo Interceptador (R66): a SOMBRA de 2 semanas (titular, 22/12/2026: «Montar o teste»).",
+   "finalidade": "",
    "depende_de": [],
    "usado_por": [
     ".github/workflows/sombra-interceptador-esg.yml"
@@ -7248,7 +7223,7 @@
    ],
    "linhas": 492,
    "situacao": "em funcionamento",
-   "ordem": 205
+   "ordem": 203
   },
   {
    "arquivo": ".github/workflows/arquivar.yml",
@@ -7270,7 +7245,7 @@
    ],
    "linhas": 45,
    "situacao": "em funcionamento",
-   "ordem": 206
+   "ordem": 204
   },
   {
    "arquivo": ".github/workflows/ciente.yml",
@@ -7293,7 +7268,7 @@
    ],
    "linhas": 53,
    "situacao": "em funcionamento",
-   "ordem": 207
+   "ordem": 205
   },
   {
    "arquivo": ".github/workflows/estudo-interceptador-esg.yml",
@@ -7315,7 +7290,7 @@
    "testes": [],
    "linhas": 40,
    "situacao": "em funcionamento",
-   "ordem": 208
+   "ordem": 206
   },
   {
    "arquivo": ".github/workflows/estudo-radar-esg.yml",
@@ -7336,7 +7311,7 @@
    "testes": [],
    "linhas": 42,
    "situacao": "em funcionamento",
-   "ordem": 209
+   "ordem": 207
   },
   {
    "arquivo": ".github/workflows/sombra-interceptador-esg.yml",
@@ -7361,7 +7336,7 @@
    ],
    "linhas": 50,
    "situacao": "em funcionamento",
-   "ordem": 210
+   "ordem": 208
   },
   {
    "arquivo": ".github/workflows/vigia.yml",
@@ -7382,7 +7357,7 @@
    ],
    "linhas": 78,
    "situacao": "em funcionamento",
-   "ordem": 211
+   "ordem": 209
   },
   {
    "arquivo": "config/associacao.toml",
@@ -7404,7 +7379,7 @@
    ],
    "linhas": 9,
    "situacao": "em funcionamento",
-   "ordem": 212
+   "ordem": 210
   },
   {
    "arquivo": "config/cartorio.toml",
@@ -7426,7 +7401,7 @@
    ],
    "linhas": 11,
    "situacao": "em funcionamento",
-   "ordem": 213
+   "ordem": 211
   },
   {
    "arquivo": "config/ponte_base.txt",
@@ -7446,7 +7421,7 @@
    "testes": [],
    "linhas": 109,
    "situacao": "em funcionamento",
-   "ordem": 214
+   "ordem": 212
   },
   {
    "arquivo": "config/pontuacao_motores.toml",
@@ -7469,7 +7444,7 @@
    ],
    "linhas": 184,
    "situacao": "em funcionamento",
-   "ordem": 215
+   "ordem": 213
   },
   {
    "arquivo": "eldorado/base/cartorio/historia.py",
@@ -7491,7 +7466,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 216
+   "ordem": 214
   },
   {
    "arquivo": "eldorado/base/cartorio/importar_ouro.py",
@@ -7524,7 +7499,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 217
+   "ordem": 215
   },
   {
    "arquivo": "eldorado/base/cartorio/janela.py",
@@ -7550,7 +7525,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 218
+   "ordem": 216
   },
   {
    "arquivo": "eldorado/base/cartorio/leis.py",
@@ -7581,7 +7556,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 219
+   "ordem": 217
   },
   {
    "arquivo": "eldorado/base/cartorio/leitura_corrida.py",
@@ -7601,7 +7576,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 220
+   "ordem": 218
   },
   {
    "arquivo": "eldorado/base/cartorio/leitura_efemera.py",
@@ -7632,7 +7607,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 221
+   "ordem": 219
   },
   {
    "arquivo": "eldorado/base/cartorio/localizacao.py",
@@ -7654,7 +7629,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 222
+   "ordem": 220
   },
   {
    "arquivo": "eldorado/base/cartorio/localizador.py",
@@ -7687,7 +7662,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 223
+   "ordem": 221
   },
   {
    "arquivo": "eldorado/base/cartorio/mecanismo.py",
@@ -7711,7 +7686,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 224
+   "ordem": 222
   },
   {
    "arquivo": "eldorado/base/cartorio/migrados.py",
@@ -7734,7 +7709,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 225
+   "ordem": 223
   },
   {
    "arquivo": "eldorado/base/cartorio/regua.py",
@@ -7763,7 +7738,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 226
+   "ordem": 224
   },
   {
    "arquivo": "eldorado/base/cartorio/vinculo_empresa.py",
@@ -7794,7 +7769,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 227
+   "ordem": 225
   },
   {
    "arquivo": "eldorado/base/cerebro/relatorio_turno.py",
@@ -7817,7 +7792,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 228
+   "ordem": 226
   },
   {
    "arquivo": "eldorado/base/cerebro/retencao.py",
@@ -7844,7 +7819,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 229
+   "ordem": 227
   },
   {
    "arquivo": "eldorado/base/cerebro/sinais_motores.py",
@@ -7873,7 +7848,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 230
+   "ordem": 228
   },
   {
    "arquivo": "eldorado/base/cartorio/expurgo_claude.py",
@@ -7903,7 +7878,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 231
+   "ordem": 229
   },
   {
    "arquivo": "eldorado/base/cerebro/pontuacao_motores.py",
@@ -7933,7 +7908,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 232
+   "ordem": 230
   },
   {
    "arquivo": "eldorado/base/cartorio/manutencao_expurgo.py",
@@ -7971,7 +7946,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 233
+   "ordem": 231
   },
   {
    "arquivo": "eldorado/base/cerebro/ciclo_pilotos.py",
@@ -8011,7 +7986,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 234
+   "ordem": 232
   }
  ],
  "motores": [

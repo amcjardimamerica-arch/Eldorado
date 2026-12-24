@@ -37,6 +37,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from ..nucleo import alarmes
+
 RANK_SELO = {"sem": 0, "bronze": 1, "prata": 2, "ouro": 3}
 AREAS = {
     "IDO": r"\bidos[oa]s?\b|pessoa idosa|terceira idade|envelhec|fundo (municipal |estadual |nacional )?do idoso",
@@ -72,10 +74,10 @@ VAZIAS = re.compile(r"\b(edital|chamada|chamamento|publica|publico|selecao|proce
                     r"\d+|20\d\d|brasil|nacional|inscricoes?|abertas?|aberto|edicao|\d+a|\d+o|segunda|terceira|primeira)\b")
 
 
+@lru_cache(maxsize=4096)
 def sem_acento(t: str | None) -> str:
     t = (t or "").lower()                      # 24/12/2026: 91 mil chamadas por passagem, muitas do mesmo texto e quase todas de texto simples
     return t if t.isascii() else "".join(c for c in unicodedata.normalize("NFD", t) if c < "\x80" or unicodedata.category(c) != "Mn")
-@lru_cache(maxsize=4096)
 
 
 def slug(t: str | None, n: int = 12) -> str:
@@ -479,18 +481,14 @@ def parecer(livros: list[dict[str, Any]], dec: dict[str, Any]) -> dict[str, Any]
 def _fechar_recusas_do_codigo(dados: Path, diario) -> int:
     """Fecha os alertas de 'evento recusado (livro.codigo, …)': o código ia para o livro recém-chegado ainda sem a ficha
     (a linha não existia); o livro recebeu o código na passagem seguinte. A causa foi corrigida (26/10/2026)."""
-    from datetime import datetime, timezone
     p = dados / "cerebro.db"
     if not p.exists():
         return 0
     c = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
     try:
         ids = [r[0] for r in c.execute("SELECT id FROM alarme WHERE fechado_em IS NULL AND modulo = 'gravador' AND mensagem LIKE 'evento recusado (livro.codigo,%'")]
+        return alarmes.fechar(diario, "comandante", c, ids)
     except sqlite3.Error:
         return 0
     finally:
         c.close()
-    agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    for i in ids:
-        diario.emitir("alarme.fechado", "comandante", {"id": i, "fechado_em": agora})
-    return len(ids)

@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from . import alarmes
 from .eventos import Diario, agora
 
 REGISTRO = Path("config/regras_titular.json")
@@ -211,14 +212,12 @@ def avisar_na_sala(dados: Path, eventos: Path) -> str:
         return "o resultado do portão já foi à Sala"
     novo = aviso(r)
     con = sqlite3.connect(f"file:{dados / 'cerebro.db'}?mode=ro", uri=True)
+    diario = Diario(eventos, "portao")
     try:
         abertos = con.execute("SELECT id, mensagem FROM alarme WHERE fechado_em IS NULL AND modulo = 'portao'").fetchall()
+        alarmes.fechar(diario, "portao", con, [aid for aid, mensagem in abertos if novo is None or mensagem != novo[1]])
     finally:
         con.close()
-    diario = Diario(eventos, "portao")
-    for aid, mensagem in abertos:
-        if novo is None or mensagem != novo[1]:
-            diario.emitir("alarme.fechado", "portao", {"id": aid, "fechado_em": agora()})
     if novo is not None and novo[1] not in {m for _, m in abertos}:
         diario.emitir("alarme.aberto", "portao", {"gravidade": novo[0], "modulo": "portao", "mensagem": novo[1], "aberto_em": agora()})
     guardar({**r, "avisado": True}, dados)

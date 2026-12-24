@@ -144,7 +144,7 @@ CATALOGO: dict[str, tuple[Alvo, ...]] = {
     "modulo.registrado": (Alvo(C, "modulo", "inserir_ou_atualizar", ("id",)),),
     "workflow.versao": (Alvo(C, "workflow", "inserir_ou_atualizar", ("id", "versao")),),
     "alarme.aberto": (Alvo(C, "alarme", "inserir"),),
-    "alarme.fechado": (Alvo(C, "alarme", "atualizar", ("id",), _so("id", "fechado_em")),),
+    "alarme.fechado": (Alvo(C, "alarme", "fechar", ("id",)),),         # R62: pela assinatura do alarme
     # o Comandante e o Aprendizado (25/10/2026): a execução e o aprendizado no Arquivo do Cérebro
     "comandante.decidiu": (Alvo(C, "comandante_decisao", "inserir"),),
     "comandante.avaliada": (Alvo(C, "comandante_decisao", "avaliar", ("em", "etapa", "alvo")),),   # R62: pela assinatura da decisão

@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import re
 import sqlite3
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from ..nucleo import alarmes
 
 
 def revisar(cer: sqlite3.Connection, expurgo: Path | None = None) -> list[tuple[int, str]]:
@@ -98,10 +99,8 @@ def no_revisar_alarmes(itens: list[dict[str, Any]], parametros: dict[str, Any], 
         return [{"fechados": 0}]
     cer = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
     try:
-        fechar = revisar(cer, Path(parametros.get("expurgo", "verificacao/expurgo")))
+        resolvidos = revisar(cer, Path(parametros.get("expurgo", "verificacao/expurgo")))
+        alarmes.fechar(contexto.diario, "revisao", cer, [aid for aid, _motivo in resolvidos])
     finally:
         cer.close()
-    agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    for aid, _motivo in fechar:
-        contexto.diario.emitir("alarme.fechado", "revisao", {"id": aid, "fechado_em": agora})
-    return [{"fechados": len(fechar)}]
+    return [{"fechados": len(resolvidos)}]

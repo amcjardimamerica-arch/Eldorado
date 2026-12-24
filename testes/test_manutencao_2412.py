@@ -10,7 +10,8 @@
 7. A implantação espera o que está em andamento, não o que nem começou: pedida, a coleta não começa motor novo.
 8. A criação recusada porque a chave já é de outro livro fica um ciclo à vista e é encerrada: não é relida em toda partida.
 9. A avaliação da decisão do Comandante vai à mesma decisão em qualquer banco (R62), com uma leitura só dos achados e das missões.
-10. Os 246 municípios de Goiás numa busca só, com a mesma resposta."""
+10. O fechamento apaga o mesmo alarme em qualquer banco (R62), e a remontagem não acende alarmes antigos na Sala.
+11. Os 246 municípios de Goiás numa busca só, com a mesma resposta."""
 
 import gzip
 import json
@@ -455,7 +456,64 @@ def test_a_avaliacao_le_os_achados_e_as_missoes_uma_vez_so(tmp_path, monkeypatch
     assert sum("FROM achado" in q for q in consultas) == 2 and sum("FROM espiao_missao" in q for q in consultas) == 1
 
 
-# --------------------------------------------------------------------------------- 10. os 246 municípios numa busca só
+# --------------------------------------------------------------------------------- 10. o alarme pela assinatura
+def test_o_fechamento_apaga_o_mesmo_alarme_em_qualquer_banco(tmp_path):
+    """24/12 (R62): o fechamento apontava para o número da linha; na remontagem, cerca de 2 mil alarmes já resolvidos ficavam
+    acesos na Sala, e outros, vivos, eram apagados no lugar deles."""
+    from eldorado.base.nucleo import alarmes
+
+    def montar(nome: str, avisos: list[tuple[str, str]]):
+        (tmp_path / nome).mkdir()
+        b = bib.abrir(tmp_path / nome / "biblioteca.db")
+        bancos = {"biblioteca": b, "especial": b, "cerebro": cer.abrir(tmp_path / nome / "cerebro.db")}
+        assert Gravador(bancos).aplicar([criar("alarme.aberto", m, {"gravidade": "alta", "modulo": m, "mensagem": t, "aberto_em": "2026-12-24T01:00:00+00:00"})
+                                         for m, t in avisos]).ok
+        return bancos
+
+    def acesos(bancos) -> list[str]:
+        return [r[0] for r in bancos["cerebro"].execute("SELECT mensagem FROM alarme WHERE fechado_em IS NULL ORDER BY mensagem")]
+    avisos = [("dou", "caiu"), ("dou", "adiado"), ("espiao", "caiu")]
+    producao, outro = montar("producao", avisos), montar("outro", [("gravador", "evento recusado"), *avisos])      # os números não batem
+    emitidos: list[Evento] = []
+    diario = SimpleNamespace(emitir=lambda tipo, modulo, dados: emitidos.append(criar(tipo, modulo, dados)))
+    assert alarmes.fechar(diario, "revisao", producao["cerebro"], [2]) == 1
+    for bancos in (producao, outro):
+        r = Gravador(bancos).aplicar(emitidos)
+        assert r.ok and not r.dispensados
+    assert acesos(producao) == ["caiu", "caiu"] and acesos(outro) == ["caiu", "caiu", "evento recusado"]
+
+
+def test_a_remontagem_nao_acende_alarmes_antigos_na_sala(tmp_path, monkeypatch):
+    """Os fechamentos de antes de 24/12 só têm o número. Na remontagem (sem a marca dos arquivos aplicados), os alarmes abertos até o
+    último deles são fechados; os que vieram depois, com a assinatura, ficam como estavam. Fora dela, nada muda."""
+    import typer
+
+    from eldorado.base.nucleo import comandos
+    from eldorado.base.nucleo.eventos import Diario
+    pasta, dados = tmp_path / "eventos", tmp_path / "dados"
+    dados.mkdir()
+    monkeypatch.setattr(comandos, "_cfg", lambda _c: (None, dados, pasta))
+    d = Diario(pasta, "t")
+    for hora, texto in (("01", "antigo A"), ("02", "antigo B"), ("23", "vivo")):
+        d.emitir("alarme.aberto", "t", {"gravidade": "alta", "modulo": "t", "mensagem": texto, "aberto_em": f"2026-12-20T{hora}:00:00+00:00"})
+    d.emitir("alarme.fechado", "t", {"id": 77, "fechado_em": "2026-12-20T05:00:00+00:00"})           # o número de outro banco
+
+    def aplicar():
+        with pytest.raises(typer.Exit) as fim:
+            comandos.aplicar(None)
+        con = cer.abrir(dados / "cerebro.db")
+        try:
+            return fim.value.exit_code, [r[0] for r in con.execute("SELECT mensagem FROM alarme WHERE fechado_em IS NULL")]
+        finally:
+            con.close()
+    assert aplicar() == (0, ["vivo"])
+    outro = Diario(pasta, "outro")
+    outro.emitir("alarme.aberto", "t", {"gravidade": "alta", "modulo": "t", "mensagem": "novo", "aberto_em": "2026-12-21T00:00:00+00:00"})
+    outro.emitir("alarme.fechado", "t", {"id": 78, "fechado_em": "2026-12-22T00:00:00+00:00"})
+    assert aplicar() == (0, ["vivo", "novo"])                                                       # não é remontagem: nada se apaga
+
+
+# --------------------------------------------------------------------------------- 11. os 246 municípios numa busca só
 def test_a_busca_unica_acha_os_mesmos_municipios_goianos():
     """24/12: cada texto era lido 246 vezes, uma por município (340 mil buscas em cada passagem, só na organização dos livros).
     A busca única responde o mesmo para cada município, em cada forma, e para os quase iguais."""

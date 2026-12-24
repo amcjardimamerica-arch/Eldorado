@@ -5,15 +5,26 @@ ficou parado por cinco dias sem que ninguém visse (17/10 a 22/10).
 """
 from __future__ import annotations
 
+import sqlite3
 import traceback
 from contextlib import contextmanager
-from typing import Iterator
+from typing import Iterable, Iterator
 
 from loguru import logger
 
+from .correcoes import identidade_do_alarme
 from .eventos import Diario, Evento, agora
 
 GRAVIDADES = ("baixa", "media", "alta", "critica")
+
+
+def fechar(diario, modulo: str, con: sqlite3.Connection, numeros: Iterable[int], quando: str | None = None) -> int:
+    """Fecha os alarmes pela assinatura (R62): o número da linha só vale no banco em que foi lido."""
+    n = 0
+    for numero in list(numeros):
+        diario.emitir("alarme.fechado", modulo, {**identidade_do_alarme(con, numero), "fechado_em": quando or agora()})
+        n += 1
+    return n
 
 
 class Alarmes:
@@ -27,9 +38,6 @@ class Alarmes:
         return self.diario.emitir("alarme.aberto", modulo, {
             "gravidade": gravidade, "modulo": modulo, "mensagem": mensagem[:2000],
             "rastro": (rastro or "")[-8000:] or None, "aberto_em": agora()})
-
-    def fechar(self, alarme_id: int, modulo: str) -> Evento:
-        return self.diario.emitir("alarme.fechado", modulo, {"id": alarme_id, "fechado_em": agora()})
 
     @contextmanager
     def vigiar(self, modulo: str, gravidade: str = "alta") -> Iterator[None]:

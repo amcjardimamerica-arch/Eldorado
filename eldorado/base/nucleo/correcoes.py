@@ -76,6 +76,29 @@ def certidoes_da_prova(con: sqlite3.Connection, livro_id: str, prova: str, numer
     return [r[0] for r in con.execute(_CERTIDAO + "c.livro_id = ?", (livro_id,)) if prova_da_certidao(r) == prova]
 
 
+def _prova_do_alarme(mensagem: str | None) -> str:
+    return hashlib.sha1((mensagem or "").encode("utf-8")).hexdigest()[:16]
+
+
+def identidade_do_alarme(con: sqlite3.Connection, numero: int) -> dict[str, Any]:
+    """24/12/2026 (R62): o que o fechamento leva para achar o alarme em qualquer banco: o módulo, a hora e a prova da mensagem."""
+    try:
+        linha = con.execute("SELECT modulo, aberto_em, mensagem FROM alarme WHERE id = ?", (numero,)).fetchone()
+    except sqlite3.Error:
+        linha = None
+    if linha is None or not linha[1]:
+        return {"id": numero}
+    return {"id": numero, "modulo": linha[0], "aberto_em": linha[1], "prova": _prova_do_alarme(linha[2])}
+
+
+def alarmes_da_prova(con: sqlite3.Connection, d: dict[str, Any]) -> list[int]:
+    """Os alarmes ainda abertos com essa assinatura (o mesmo aviso aberto duas vezes no mesmo segundo fecha junto)."""
+    if "prova" not in d:                                 # o fechamento de antes de 24/12/2026, só com o número da linha
+        return [r[0] for r in con.execute("SELECT id FROM alarme WHERE id = ?", (d["id"],))]
+    return [r[0] for r in con.execute("SELECT id, mensagem FROM alarme WHERE fechado_em IS NULL AND modulo IS ? AND aberto_em = ?",
+                                      (d["modulo"], d["aberto_em"])) if _prova_do_alarme(r[1]) == d["prova"]]
+
+
 def corrigir(tipo: str, evento_id: str, dados: dict[str, Any], caminho: Path | None = None) -> dict[str, Any]:
     """O evento pela assinatura do documento (certidao.gravada) ou pela prova (certidao.contestada), quando há a tradução dele."""
     if tipo == "certidao.contestada" and "prova" not in dados:

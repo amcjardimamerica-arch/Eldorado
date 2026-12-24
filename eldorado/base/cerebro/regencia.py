@@ -18,6 +18,7 @@ import msgspec
 
 from ..fluxo.agenda import Agenda, Devido
 from ..fluxo.agenda import carregar as carregar_agenda
+from ..nucleo import alarmes
 from ..nucleo.contratos import Achado, Plano
 from ..nucleo.eventos import Diario, agora, novo_id
 from ..nucleo.recibo import emitir_recibo, medir
@@ -335,12 +336,11 @@ def _fechar_adiamentos(dados: Path, motores: set[str], diario) -> None:
             marcas = ",".join("?" * len(motores))
             ids = [r[0] for r in cer.execute(f"SELECT id FROM alarme WHERE fechado_em IS NULL AND modulo IN ({marcas}) "
                                              "AND mensagem LIKE 'motor adiado pelo governador%'", sorted(motores))]
+            alarmes.fechar(diario, "regencia", cer, ids)
         finally:
             cer.close()
     except sqlite3.Error:
         return
-    for i in ids:
-        diario.emitir("alarme.fechado", "regencia", {"id": i, "fechado_em": agora()})
 
 
 def no_acionar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto) -> list[dict[str, Any]]:
