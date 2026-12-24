@@ -166,7 +166,9 @@ def test_o_painel_guarda_os_bancos_entre_as_publicacoes(tmp_path):
         (raiz / "verificacao/vereditos/importados").mkdir(parents=True)
         (raiz / "verificacao/vereditos/importados/velho.json").write_text("{}")
         if idade_min is not None:
-            em = (datetime.now(timezone.utc) - timedelta(minutes=idade_min)).isoformat()
+            # o relógio que o passo do fluxo lê, o do computador (no ensaio da semana o calendário do Python anda à frente)
+            agora = datetime.fromtimestamp(int(subprocess.check_output(["date", "+%s"])), timezone.utc)
+            em = (agora - timedelta(minutes=idade_min)).isoformat()
             (raiz / "dados/aplicados.json").write_text(json.dumps({"em": em}))
         if pendente:
             (raiz / "verificacao/vereditos/novo.json").write_text("{}")
