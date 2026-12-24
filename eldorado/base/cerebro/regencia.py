@@ -253,7 +253,7 @@ def _acionadas(dados: str | Path) -> tuple[set[tuple[str, str]], dict[str, datet
 
 def no_planejar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto) -> list[dict[str, Any]]:
     quando = datetime.fromisoformat(parametros["agora"]) if parametros.get("agora") else datetime.now(timezone.utc)
-    registro = carregar_registro(parametros.get("modulos", "config/modulos.toml"), contexto.diario)
+    registro = carregar_registro(parametros.get("modulos", "config/modulos.toml"), contexto.diario, Path(parametros.get("dados", "dados")) / "cerebro.db")
     acion, ultima = _acionadas(parametros.get("dados", "dados"))
     r = Regencia(carregar_agenda(parametros.get("agenda", "config/agenda.toml")), _governador(parametros, contexto.diario), registro, contexto.diario)
     forcar = bool(parametros.get("forcar")) or os.environ.get("ELDORADO_FORCAR") == "1"

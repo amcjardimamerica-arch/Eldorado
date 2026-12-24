@@ -15,7 +15,8 @@
 11. Os 246 municípios de Goiás numa busca só, com a mesma resposta.
 12. O ciclo que cai volta em seguida: o vigia chamado na hora, o limite de cada bloco, a guarda de reserva e as bibliotecas que
     instalam juntas.
-13. O teste com data fixa que vai vencer quebra 45 dias antes, no ensaio de toda semana, e não no portão da produção."""
+13. O teste com data fixa que vai vencer quebra 45 dias antes, no ensaio de toda semana, e não no portão da produção.
+14. O histórico só cresce com o que é novo: o endereço novo de cada site, e a regra, o módulo e o fluxo que mudaram."""
 
 import gzip
 import json
@@ -707,3 +708,63 @@ def test_a_bateria_de_toda_semana_roda_com_o_calendario_45_dias_a_frente(tmp_pat
         r = subprocess.run([sys.executable, "-c", "import conftest"], capture_output=True, text=True, timeout=120, env=os.environ | {
             "ELDORADO_DIAS_A_FRENTE": dias, "PYTHONPATH": os.pathsep.join([str(tmp_path), str(Path("testes").resolve()), str(Path().resolve())])})
         assert r.returncode == 0 and r.stdout.splitlines() == saida, r.stdout + r.stderr
+
+
+# --------------------------------------------------------------------------------- 14. o histórico só cresce com o que é novo
+def test_a_visita_ao_site_grava_so_os_enderecos_novos(tmp_path):
+    """Cada visita regravava a lista inteira dos endereços já vistos (até 1,4 MB por site; 38 MB num dia, em 23/12). O evento leva só
+    os novos; o banco segue com todos, também com o evento antigo (a lista inteira), e a remontagem dá o mesmo."""
+    from eldorado.motores.canal.estado import EstadoMotor
+
+    b, diario = _bancos(tmp_path / "um"), E.Diario(tmp_path / "eventos")
+
+    def mapas(x: dict) -> list[tuple]:
+        return [tuple(r) for r in x["cerebro"].execute("SELECT vistas, urls, verificado_em FROM motor_mapa_dominio")]
+
+    def visitar(dia: int, *paginas: str) -> list[str]:
+        e = EstadoMotor(tmp_path / "um/cerebro.db", "m", diario)
+        e.marcar_mapa("x.org", [f"https://x.org/{p}" for p in paginas], f"2026-12-{dia}T10:00:00+00:00")
+        e.con.close()
+        assert Gravador(b).aplicar(diario.eventos()).recusados == []
+        return json.loads(diario.eventos()[-1].dados["vistas"])
+
+    assert visitar(10, "a", "b") == ["https://x.org/a", "https://x.org/b"]
+    assert visitar(17, "a", "b", "c") == ["https://x.org/c"]
+    assert visitar(24, "b") == []
+    assert mapas(b) == [(json.dumps([f"https://x.org/{p}" for p in "abc"]), 1, "2026-12-24T10:00:00+00:00")]
+    diario.emitir("motor.mapa", "m", {"motor": "m", "dominio": "x.org", "verificado_em": "2026-12-25T10:00:00+00:00", "urls": 4,
+                                      "vistas": json.dumps([f"https://x.org/{p}" for p in "abcd"])})
+    outro = _bancos(tmp_path / "dois")
+    for x in (b, outro):
+        assert Gravador(x).aplicar(diario.eventos()).recusados == []
+    assert mapas(b) == mapas(outro) and len(json.loads(mapas(b)[0][0])) == 4
+
+
+def test_a_passagem_nova_nao_regrava_o_que_o_banco_ja_tem_igual(tmp_path, monkeypatch):
+    """A lembrança do que já foi gravado era do processo, e cada passagem é um processo novo: as mesmas 81 regras, os mesmos 62 módulos
+    e a mesma versão do fluxo voltavam a cada passagem (98% do que se gravou deles de 22 a 24/12 era repetido)."""
+    from eldorado.base.cerebro.regras import no_regras
+    from eldorado.base.fluxo.definicao import de_dicionario
+    from eldorado.base.fluxo.executor import Executor
+    from eldorado.base.nucleo.registro import carregar
+
+    b, raiz = _bancos(tmp_path / "dados"), tmp_path / "raiz"
+    (raiz / "config").mkdir(parents=True)
+    (raiz / "modulos.toml").write_text('[[modulo]]\nclasse = "modulos_teste:MotorTeste"\n', encoding="utf-8")
+    fluxo = de_dicionario({"workflow": {"id": "teste"}, "no": [{"id": "a", "tipo": "nos_teste:contar"}]})
+
+    def passagem(n: int, regra: str) -> list[str]:
+        monkeypatch.setattr(E, "_JA_EMITIDOS", {})                                    # o processo novo não lembra de nada
+        (raiz / "config/regras.toml").write_text("".join(f'[[regra]]\ntema = "t"\nregra = "{r}"\ndata = "2026-12-{d}"\n'
+                                                         for r, d in (("a antiga", 10), (regra, 20))), encoding="utf-8")
+        diario = E.Diario(tmp_path / f"eventos-{n}")
+        no_regras([], {"dados": str(tmp_path / "dados"), "raiz": str(raiz)}, SimpleNamespace(diario=diario))
+        carregar(raiz / "modulos.toml", diario, tmp_path / "dados/cerebro.db")
+        Executor(fluxo, tmp_path / f"eventos-{n}", cerebro=tmp_path / "dados/cerebro.db").executar()
+        evs = [e for e in ler(tmp_path / f"eventos-{n}") if e.tipo in ("regra.registrada", "regra.substituida", "modulo.registrado", "workflow.versao")]
+        assert Gravador(b).aplicar(evs).recusados == []
+        return sorted(e.tipo for e in evs)
+
+    assert passagem(1, "a nova") == ["modulo.registrado", "regra.registrada", "regra.registrada", "regra.substituida", "workflow.versao"]
+    assert passagem(2, "a nova") == []
+    assert passagem(3, "a novíssima") == ["regra.registrada", "regra.substituida"]     # o que muda é gravado na hora

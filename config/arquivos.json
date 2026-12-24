@@ -1060,7 +1060,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/eventos.py",
-   "linhas": 654,
+   "linhas": 679,
    "finalidade": "Os eventos: a única forma de escrita do Eldorado.",
    "depende_de": [
     "eldorado/base/nucleo/contrato_eventos.py",
@@ -1176,7 +1176,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/gravador.py",
-   "linhas": 458,
+   "linhas": 465,
    "finalidade": "O gravador único: o único que escreve nos bancos.",
    "depende_de": [
     "eldorado/banco/_sqlite.py",
@@ -1718,6 +1718,7 @@
     "test_farol_analise.py",
     "test_fila.py",
     "test_fumaca_dados_reais.py",
+    "test_manutencao_2412.py",
     "test_mapa_arquivos.py",
     "test_motor_canal.py",
     "test_motor_gife.py",
@@ -1781,6 +1782,7 @@
     "test_comandante_fase3.py",
     "test_definicao.py",
     "test_executor.py",
+    "test_manutencao_2412.py",
     "test_motor_canal.py",
     "test_n01_entregas_pilotos_2511.py",
     "test_passagem.py",
@@ -1902,7 +1904,7 @@
   },
   {
    "arquivo": "eldorado/base/fluxo/executor.py",
-   "linhas": 340,
+   "linhas": 343,
    "finalidade": "O executor durável dos workflows.",
    "depende_de": [
     "eldorado/base/fluxo/definicao.py",
@@ -1925,6 +1927,7 @@
    "testes": [
     "test_comandante_fase3.py",
     "test_executor.py",
+    "test_manutencao_2412.py",
     "test_motor_canal.py",
     "test_n01_entregas_pilotos_2511.py",
     "test_passagem.py",
@@ -3387,7 +3390,7 @@
   },
   {
    "arquivo": "eldorado/motores/canal/estado.py",
-   "linhas": 197,
+   "linhas": 198,
    "finalidade": "O aprendizado de cada motor, entregue ao Cérebro (titular, 24/10/2026): NENHUM motor tem banco de dados. O motor só",
    "depende_de": [
     "eldorado/banco/cerebro_db/esquema.py",
@@ -3403,6 +3406,7 @@
    ],
    "testes": [
     "test_arquitetura_bancos.py",
+    "test_manutencao_2412.py",
     "test_motor_canal.py",
     "test_parecer_motores_2412.py"
    ],
@@ -5955,7 +5959,8 @@
    "acionado_por": [],
    "eventos": [],
    "testes": [
-    "test_cerebro.py"
+    "test_cerebro.py",
+    "test_manutencao_2412.py"
    ],
    "linhas": 99,
    "situacao": "em funcionamento",
@@ -5983,7 +5988,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1160,
+   "linhas": 1162,
    "situacao": "em funcionamento",
    "ordem": 162
   },
@@ -6313,7 +6318,7 @@
   },
   {
    "arquivo": "eldorado/base/cerebro/regras.py",
-   "linhas": 118,
+   "linhas": 119,
    "finalidade": "A tabela única de regras e decisões da titular (reativada em 25/10/2026: estava inativa, sem nó que a chamasse).",
    "depende_de": [
     "eldorado/base/nucleo/eventos.py"
@@ -6327,6 +6332,7 @@
    "usado_por": [],
    "testes": [
     "test_cerebro.py",
+    "test_manutencao_2412.py",
     "test_regras_tabela_unica.py"
    ],
    "situacao": "em funcionamento",

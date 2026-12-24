@@ -19,8 +19,8 @@ class RegistroErro(Exception):
 
 
 class Registro:
-    def __init__(self, diario: Diario | None = None):
-        self.diario = diario
+    def __init__(self, diario: Diario | None = None, banco: str | Path | None = None):
+        self.diario, self.banco = diario, banco                    # o Cérebro: o módulo que ele já tem igual não se grava de novo
         self._modulos: dict[str, Modulo] = {}
         self._arquivados: dict[str, Modulo] = {}
 
@@ -58,7 +58,7 @@ class Registro:
         from .eventos import emitir_se_mudou  # 29/10/2026: só quando muda (eram 5.490 recadastros por dia)
         emitir_se_mudou(self.diario, "modulo.registrado", "registro", d.id, {"id": d.id, "tipo": d.tipo, "parte": d.parte, "componente": d.componente,
                                                               "finalidade": d.finalidade, "metrica": d.metrica, "ligado": ligado,
-                                                              "arquivado": arquivado, "versao": d.versao})
+                                                              "arquivado": arquivado, "versao": d.versao}, banco=self.banco)
 
 
 def instanciar(classe: str, parametros: dict[str, Any] | None = None) -> Modulo:
@@ -72,8 +72,8 @@ def instanciar(classe: str, parametros: dict[str, Any] | None = None) -> Modulo:
     return cls(**(parametros or {}))
 
 
-def carregar(arquivo: str | Path, diario: Diario | None = None) -> Registro:
-    reg = Registro(diario)
+def carregar(arquivo: str | Path, diario: Diario | None = None, banco: str | Path | None = None) -> Registro:
+    reg = Registro(diario, banco)
     p = Path(arquivo)
     if p.exists():
         for m in tomllib.loads(p.read_text(encoding="utf-8")).get("modulo", []):

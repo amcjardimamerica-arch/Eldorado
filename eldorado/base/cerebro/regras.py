@@ -55,7 +55,7 @@ class Regras:
                 saida.append((t, topo))
         return saida
 
-    def registrar(self, diario: Diario, abertos: set[str] | None = None) -> None:
+    def registrar(self, diario: Diario, abertos: set[str] | None = None, banco: Path | None = None) -> None:
         """Grava a tabela no Cérebro: cada regra, e a substituição das que não são mais vigentes."""
         import hashlib
 
@@ -65,11 +65,12 @@ class Regras:
             i = int(hashlib.sha1(f"{r.tema}|{r.regra}|{r.data}".encode()).hexdigest()[:13], 16)
             ids[r] = i
             emitir_se_mudou(diario, "regra.registrada", "regras", str(i), {"id": i, "tema": r.tema, "regra": r.regra, "data": r.data,
-                                                          "decisao_da_titular": int(r.decisao_da_titular), "precedencia": r.precedencia})
+                                                          "decisao_da_titular": int(r.decisao_da_titular), "precedencia": r.precedencia}, banco=banco)
         for t in self.temas():
             lista = self.do_tema(t)
             for antiga in lista[1:]:
-                emitir_se_mudou(diario, "regra.substituida", "regras", str(ids[antiga]), {"id": ids[antiga], "vigente": 0, "substituida_por": ids[lista[0]]})
+                emitir_se_mudou(diario, "regra.substituida", "regras", str(ids[antiga]),
+                                {"id": ids[antiga], "vigente": 0, "substituida_por": ids[lista[0]]}, banco=banco)
         for t, topo in self.contradicoes():
             msg = f"contradição no tema '{t}': {len(topo)} regras com o mesmo peso e textos diferentes"
             if msg in (abertos or set()):
@@ -114,5 +115,5 @@ def no_regras(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto)
             pass
         finally:
             con.close()
-    regras.registrar(contexto.diario, abertos)
+    regras.registrar(contexto.diario, abertos, p)
     return [{"regras": len(regras.regras), "temas": len(regras.temas()), "contradicoes": len(regras.contradicoes())}]

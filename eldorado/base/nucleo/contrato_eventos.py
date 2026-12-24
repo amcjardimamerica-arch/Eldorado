@@ -28,7 +28,7 @@ from functools import lru_cache
 from typing import Any
 
 ESTRITO = "estrito"
-_OPERACOES_DE_ESCRITA = {"inserir", "inserir_se_novo", "inserir_ou_atualizar"}
+_OPERACOES_DE_ESCRITA = {"inserir", "inserir_se_novo", "inserir_ou_atualizar", "somar_vistas"}
 _trava = threading.Lock()
 
 

@@ -112,7 +112,7 @@ def _rodar(workflow: Path, config: Path, entrada: Optional[str], execucao: Optio
         typer.echo(f"adiado: {g.motivo()}")
         raise typer.Exit(ADIADO)
     d = definicao.carregar(workflow)
-    r = Executor(d, eventos).executar(json.loads(entrada) if entrada else None, execucao)
+    r = Executor(d, eventos, cerebro=dados / "cerebro.db").executar(json.loads(entrada) if entrada else None, execucao)
     typer.echo(json.dumps({"execucao": r.execucao, "estado": r.estado, "erro": r.erro, "reagendar_em_s": r.reagendar_em_s}, ensure_ascii=False))
     if r.estado == "reagendada":
         typer.echo(f"retomar depois de {int(r.reagendar_em_s or 0)} s: eldorado retomar {workflow} {r.execucao}")

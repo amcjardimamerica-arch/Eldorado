@@ -61,7 +61,9 @@ class Executor:
         medir_memoria: bool = True,
         dormir: Callable[[float], None] = time.sleep,
         funcoes: dict[str, Callable[..., Any]] | None = None,
+        cerebro: str | Path | None = None,
     ):
+        self.cerebro = cerebro                         # 24/12/2026: a versão do fluxo que ele já tem igual não se grava de novo
         self.d = definicao
         self.pasta = Path(pasta_eventos)
         self.medir_memoria = medir_memoria
@@ -88,6 +90,7 @@ class Executor:
                 "executor",
                 f"{self.d.id}:{self.d.versao}",
                 {"id": self.d.id, "versao": self.d.versao, "definicao": self.d.como_json(), "criado_em": agora()},
+                banco=self.cerebro,
             )
             diario.emitir(
                 "execucao.iniciada",

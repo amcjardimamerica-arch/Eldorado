@@ -117,9 +117,10 @@ class EstadoMotor:
         return r[0] if r else None
 
     def marcar_mapa(self, dominio: str, urls: list[str], em: str) -> None:
-        todas = self.mapa_visto(dominio) | set(urls)
-        self._mapa[dominio] = todas
-        self._entregar("motor.mapa", {"dominio": dominio, "verificado_em": em, "urls": len(urls), "vistas": json.dumps(sorted(todas))})
+        # 24/12/2026: o evento leva só os endereços novos, e o gravador soma (a lista inteira, até 1,4 MB por site, voltava a cada visita)
+        vistas = self.mapa_visto(dominio)
+        self._mapa[dominio] = vistas | set(urls)
+        self._entregar("motor.mapa", {"dominio": dominio, "verificado_em": em, "urls": len(urls), "vistas": json.dumps(sorted(set(urls) - vistas))})
 
     # ---- os alvos (a previsão de edição se aprende pelos meses em que mudaram) ----
     def mudanca_do_alvo(self, alvo: str, em: str) -> None:

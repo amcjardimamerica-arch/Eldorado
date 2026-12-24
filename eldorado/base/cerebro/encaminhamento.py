@@ -192,7 +192,7 @@ def _contexto_pilotos(parametros: dict[str, Any], contexto):
     dados = Path(parametros.get("dados", "dados"))
     con = sqlite3.connect(f"file:{dados / 'biblioteca.db'}?mode=ro", uri=True)
     escada = escada_completa(float(parametros.get("intervalo_s", 1.0)), tentativas=1, tempo_limite=25, diario=contexto.diario, dados=dados)
-    registro = carregar_registro(parametros.get("modulos", "config/modulos.toml"), contexto.diario)
+    registro = carregar_registro(parametros.get("modulos", "config/modulos.toml"), contexto.diario, dados / "cerebro.db")
     return dados, con, escada, registro
 
 

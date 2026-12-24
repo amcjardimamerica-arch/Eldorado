@@ -10,6 +10,7 @@ Aplica cada evento aos bancos e tabelas indicados no catálogo:
 """
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 from collections import Counter
@@ -336,6 +337,12 @@ class Gravador:
             raise ValueError(f"colunas desconhecidas: {', '.join(sorted(desconhecidas))}")
         dados = {k: (msgspec.json.encode(v).decode() if isinstance(v, (dict, list)) else v) for k, v in dados.items()}
         nomes = list(dados)
+        if alvo.operacao == "somar_vistas":          # 24/12/2026: os endereços do site se somam aos já vistos (o evento antigo traz todos)
+            antes = con.execute(f"SELECT vistas FROM {alvo.tabela} WHERE {' AND '.join(f'{c}=?' for c in alvo.chave)}",
+                                [dados[c] for c in alvo.chave]).fetchone()
+            if antes and antes[0]:
+                dados["vistas"] = json.dumps(sorted({*json.loads(antes[0]), *json.loads(dados.get("vistas") or "[]")}))
+                nomes = list(dados)
         if alvo.operacao == "inserir":
             cur = con.execute(f"INSERT INTO {alvo.tabela} ({', '.join(nomes)}) VALUES ({', '.join('?' * len(nomes))})", list(dados.values()))
             if alvo.tabela == "memoria" and self._memoria is not None:
@@ -353,7 +360,7 @@ class Gravador:
                 raise LinhaAusente(f"linha não encontrada em {alvo.tabela} para {dict((c, dados[c]) for c in alvo.chave)}")
         elif alvo.operacao == "inserir_se_novo":                       # o mesmo registro encontrado de novo não é erro
             con.execute(f"INSERT INTO {alvo.tabela} ({', '.join(nomes)}) VALUES ({', '.join('?' * len(nomes))}) ON CONFLICT DO NOTHING", list(dados.values()))
-        elif alvo.operacao == "inserir_ou_atualizar":
+        elif alvo.operacao in ("inserir_ou_atualizar", "somar_vistas"):
             muda = [c for c in nomes if c not in alvo.chave]
             conflito = f"ON CONFLICT ({', '.join(alvo.chave)}) DO " + (f"UPDATE SET {', '.join(f'{c}=excluded.{c}' for c in muda)}" if muda else "NOTHING")
             con.execute(f"INSERT INTO {alvo.tabela} ({', '.join(nomes)}) VALUES ({', '.join('?' * len(nomes))}) {conflito}", list(dados.values()))

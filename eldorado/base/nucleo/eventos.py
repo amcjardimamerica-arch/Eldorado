@@ -111,7 +111,7 @@ CATALOGO: dict[str, tuple[Alvo, ...]] = {
     "motor.entregue": (Alvo(C, "motor_entregue", "inserir_se_novo"),),
     "motor.fonte": (Alvo(C, "motor_fonte", "inserir_ou_atualizar", ("motor", "nome")),),
     "motor.assinatura": (Alvo(C, "motor_assinatura", "inserir_ou_atualizar", ("motor", "fonte")),),
-    "motor.mapa": (Alvo(C, "motor_mapa_dominio", "inserir_ou_atualizar", ("motor", "dominio")),),
+    "motor.mapa": (Alvo(C, "motor_mapa_dominio", "somar_vistas", ("motor", "dominio")),),   # 24/12/2026: só os endereços novos
     "motor.alvo": (Alvo(C, "motor_alvo_mudanca", "inserir_se_novo"),),
     "motor.retorno": (Alvo(C, "motor_retorno", "inserir_se_novo"),),
     "documento.relido": (Alvo(C, "releitura", "inserir_ou_atualizar", ("documento_id",)),),  # a tentativa da releitura (aprendizado)
@@ -634,10 +634,12 @@ def emitir_se_mudou(
     renovar_s: float = 6 * 3600,
     ignorar: tuple[str, ...] = ("em", "criado_em"),
     chave_extra: str = "",
+    banco: "str | Path | None" = None,
 ) -> bool:
     """29/10/2026 (titular: o banco não foi feito para regravar): grava o evento só quando o conteúdo mudou (ou a cada 6 h,
     como confirmação). O histórico crescia 35 MB por dia, ~80% de telemetria repetida a cada passagem (os mesmos 45 módulos
-    recadastrados, as mesmas ~200 medições, as mesmas regras, a mesma memória); o dado dos livros é menos de 2 MB/dia."""
+    recadastrados, as mesmas ~200 medições, as mesmas regras, a mesma memória); o dado dos livros é menos de 2 MB/dia.
+    24/12/2026: a lembrança é do processo, e cada passagem é um processo novo; com o `banco`, o que ele já tem igual também não se grava."""
     import hashlib
     import time as _t
 
@@ -650,5 +652,28 @@ def emitir_se_mudou(
         if antes and antes[0] == h and agora_m - antes[1] < renovar_s:
             return False
         _JA_EMITIDOS[k] = (h, agora_m)
+    # só na primeira vez no processo: o que ele já emitiu pode estar no diário, ainda fora do banco
+    if antes is None and banco is not None and _ja_no_banco(banco, tipo, {c: v for c, v in dados.items() if c not in ignorar}):
+        return False
     diario.emitir(tipo, modulo, dados)
     return True
+
+
+def _ja_no_banco(banco: "str | Path", tipo: str, dados: dict[str, Any]) -> bool:
+    """O banco já tem a linha com estes mesmos valores."""
+    import sqlite3
+
+    alvo = CATALOGO[tipo][0]
+    chave = alvo.chave or ("id",)
+    try:
+        con = sqlite3.connect(f"file:{banco}?mode=ro", uri=True)
+    except sqlite3.Error:                                              # o banco ainda não existe: grava-se como sempre
+        return False
+    try:
+        linha = con.execute(f"SELECT {', '.join(dados)} FROM {alvo.tabela} WHERE {' AND '.join(f'{c} = ?' for c in chave)}",
+                            [dados[c] for c in chave]).fetchone()
+    except sqlite3.Error:
+        return False
+    finally:
+        con.close()
+    return linha is not None and list(linha) == list(dados.values())
