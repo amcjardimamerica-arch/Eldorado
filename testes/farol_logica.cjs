@@ -8,5 +8,5 @@ process.stdin.on("data", (x) => (t += x)).on("end", () => {
   try { F.trazer("[1,2]"); } catch (x) { recusou = true; }
   process.stdout.write(JSON.stringify({ av, cs, cron: F.cronograma(e, c, prm, hoje), contas: F.contas(caso, c), recusou, etapas: F.etapas(av, c, est),
     orc: F.orcamento("Som | 2 | 1.500,00\nLanche | 100 | 12,50\nBanner | 1 |"),
-    pecas: L.map((x) => ({ pasta: x.pasta, nome: x.nome, pendencias: x.pendencias, docx: Buffer.from(F.docx(x.titulo, x.blocos)).toString("base64") })) }));
+    pecas: L.map((x) => ({ pasta: x.pasta, nome: x.nome, pendencias: x.pendencias, docx: Buffer.from(F.docx(x.titulo, x.blocos, x.papel)).toString("base64") })) }));
 });

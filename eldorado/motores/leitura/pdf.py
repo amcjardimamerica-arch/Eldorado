@@ -62,6 +62,7 @@ class LeitorPDF:
             r.paginas.append(Pagina(i, texto, removidos))
             if i in com_imagem and len(texto.strip()) < MIN_CARACTERES:
                 r.precisa_ocr.append(i)                # escaneada: só sobrava o carimbo de impressão (cabeçalho e rodapé)
+        r.precisa_ocr = sorted({*r.precisa_ocr, *_so_timbre([p.texto for p in r.paginas], com_imagem)})
         try:                                           # a classificação do plano (pdf-inspector): texto, escaneado ou misto
             import pdf_inspector
             c = pdf_inspector.classify_pdf_bytes(conteudo)
@@ -140,6 +141,17 @@ class LeitorPDF:
 
 def _norma(linha: str) -> str:
     return " ".join(re.sub(r"\d+", "#", linha.lower()).split())
+
+
+def _so_timbre(textos: list[str], com_imagem: set[int]) -> list[int]:
+    """As páginas com imagem em que TODO o texto é o papel timbrado, repetido em 3 ou mais páginas (e em 30% delas).
+    24/12/2026: um edital de 67 páginas trazia o corpo em desenho e só o timbre em letras (60 caracteres): passava do
+    mínimo, não ia ao OCR, e 41 páginas do edital ficavam sem leitura e sem aviso."""
+    from collections import Counter
+    linhas = [[_norma(ln) for ln in t.splitlines() if ln.strip()] for t in textos]
+    vistas = Counter(ln for pg in linhas for ln in set(pg))
+    minimo = max(3, 0.3 * len(textos))
+    return [i for i, pg in enumerate(linhas, 1) if i in com_imagem and pg and sum(len(ln) for ln in pg if vistas[ln] < minimo) < MIN_CARACTERES]
 
 
 def _faixas_repetidas(paginas: list) -> set[str]:

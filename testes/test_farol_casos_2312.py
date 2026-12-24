@@ -48,7 +48,7 @@ def _roda(caso=None, est=None, c=None, e=None):
 
 
 def _pronto():
-    docs = {i: {"tem": True} for i in ("estatuto", "cnpj")} | {"certidao_federal": {"tem": True, "vence_em": "2027-03-01"}}
+    docs = {i: {"tem": True} for i in ("estatuto", "ata_eleicao", "cnpj")} | {"certidao_federal": {"tem": True, "vence_em": "2027-03-01"}}
     return {"perfil": PERFIL, "docs": docs, "projetos": [PROJETO]}
 
 
@@ -105,8 +105,8 @@ def test_os_documentos_saem_em_word_e_o_que_falta_fica_marcado():
     from xml.dom import minidom
     r = _roda(_caso(publica=True, esfera="municipal", documentos=F.exigidos("", "", True)), {"perfil": {**PERFIL, "cnpj": ""}, "projetos": [PROJETO]}, {"projeto": "p1"})
     pecas = {p["nome"]: p for p in r["pecas"]}
-    assert "RASCUNHO - Plano de trabalho" in pecas and pecas["RASCUNHO - Plano de trabalho"]["pendencias"] == ["cnpj"]
-    assert [p["pasta"][:2] for p in r["pecas"]] == ["01", "02", "03", "04", "04", "05", "06", "07"]
+    assert "RASCUNHO - Plano de trabalho" in pecas and pecas["RASCUNHO - Plano de trabalho"]["pendencias"] == ["CNPJ"]
+    assert [p["pasta"][:2] for p in r["pecas"]] == ["01", "02", "03", "04", "04", "04", "05", "06", "07"]
     for p in r["pecas"]:
         z = zipfile.ZipFile(io.BytesIO(base64.b64decode(p["docx"])))
         assert z.testzip() is None and {"word/document.xml", "word/styles.xml", "[Content_Types].xml"} <= set(z.namelist())
@@ -183,3 +183,59 @@ def test_as_telas_do_farol_estao_ligadas_e_nao_esperam_credencial():
         assert f in h, f
     js = (PAGINA / "farol.js").read_text(encoding="utf-8")
     assert "Eldorado0" not in js and "FAROL_AI" not in js
+
+
+# ---- 24/12/2026: os defeitos que a simulação com editais reais mostrou («Veja alguns testes se roda de forma satisfatória»)
+def test_o_registro_que_falta_elimina_e_o_nao_informado_so_pede_conferencia():
+    cond = [{"id": "cmas", "nome": "inscrição no Conselho de Assistência Social (CMAS)"}]
+    com = lambda r: _roda(_caso(condicoes=cond), {**_pronto(), "perfil": {**PERFIL, "registros": r}}, {"projeto": "p1"})  # noqa: E731
+    assert com({"cmas": "nao"})["cs"]["decisao"] == "descartar" and com({"cmas": "nao"})["av"]["cor"] == "vermelho"
+    assert com({})["cs"]["decisao"] == com({"cmas": False})["cs"]["decisao"] == "regularizar antes"
+    assert com({"cmas": "tem"})["cs"]["decisao"] == com({"cmas": True})["cs"]["decisao"] == "concorrer"       # a marca antiga continua valendo
+
+
+def test_a_condicao_de_registro_pede_o_comprovante_e_o_cneas_entra():
+    cond = F._com_o_cneas([{"id": "cmas", "nome": "inscrição no CMAS"}], "regularidade fiscal, inscrição no CMAS e no CNEAS")
+    assert [c["id"] for c in cond] == ["cmas", "cneas"] and len(F._com_o_cneas(cond, "CNEAS")) == 2
+    assert F._com_o_cneas([], "inscrição no CNEAS, se houver") == []
+    assert {"conselho", "cneas"} <= {d["id"] for d in F.exigidos("OSC conforme Lei 13.019", "", True, condicoes=cond)}
+
+
+def test_o_cadastro_do_ministerio_publico_pede_a_declaracao_dele_e_nao_a_do_artigo_39():
+    mpt = "CNPJ ativo, atos constitutivos, certidões FGTS/tributárias/trabalhistas, declaração de não parentesco, termo de adesão"
+    ids = {d["id"] for d in F.exigidos(mpt, "", False, judicial=True)}
+    assert {"certidao_federal", "certidao_estadual", "certidao_municipal", "cndt", "crf_fgts", "ata_eleicao", "decl_parentesco"} <= ids and "decl_impedimentos" not in ids
+    assert {"certidao_federal", "cndt"} <= {d["id"] for d in F.exigidos("inexistência de débitos previdenciários e trabalhistas", "", False)}
+    r = _roda(_caso(judicial=True, documentos=F.exigidos(mpt, "", False, judicial=True)), _pronto(), {"projeto": "p1"})
+    d = [p for p in r["pecas"] if p["pasta"].startswith("04")]                                     # a manchete não vale como nome do edital
+    assert [p["nome"] for p in d] == ["RASCUNHO - Declaração de não parentesco"] and d[0]["pendencias"] == ["nome e número do edital"]
+
+
+def test_a_parceria_publica_sai_com_as_tres_declaracoes_e_o_papel_da_associacao():
+    r = _roda(_caso(publica=True, esfera="municipal", documentos=F.exigidos("", "", True)), _pronto(), {"projeto": "p1", "nome_edital": "Edital de Chamamento Público nº 6/2026"})
+    d = {p["nome"]: zipfile.ZipFile(io.BytesIO(base64.b64decode(p["docx"]))) for p in r["pecas"]}
+    texto = lambda n, parte="document": d[n].read(f"word/{parte}.xml").decode()  # noqa: E731
+    assert sum(p["pasta"].startswith("04") for p in r["pecas"]) == 3
+    assert "servidor ou empregado público" in texto("Declaração sobre dirigentes e relação nominal") and "Identidade, órgão emissor e CPF" in texto("Declaração sobre dirigentes e relação nominal")
+    assert "Recurso pedido neste edital" in texto("Plano de trabalho") and "R$ 3.000,00" in texto("Plano de trabalho")
+    assert "ou que as contratará" not in texto("Declaração sobre instalações e condições materiais")       # a declaração afirma uma situação só
+    assert "nº 6/2026" in texto("Declaração de ausência de impedimentos") and "Assina" in texto("Plano de trabalho")
+    for n in d:                                                                                             # timbre e folha numerada em todos
+        assert "Associação de Teste" in texto(n, "header1") and "NUMPAGES" in texto(n, "footer1") and "PAGE" in texto(n, "footer1")
+        assert 'r:id="rId3"' in texto(n) and "header1.xml" in d[n].read("word/_rels/document.xml.rels").decode()
+
+
+def test_o_endereco_oficial_diz_de_quem_e_o_edital():
+    from eldorado.base.painel.enquadramento import orgao_do_endereco as o
+    assert o("https://www.mpf.mp.br/go/x", "Tribunal de Justiça do Estado de Goiás (Corregedoria-Geral)") == "Ministério Público Federal"
+    assert o("https://www.prt18.mpt.mp.br/y", "Ministério Público Federal — chamamentos") == "Ministério Público do Trabalho"
+    assert o("https://mpt.mp.br/y", "Ministério Público do Trabalho em Goiás (PRT 18ª Região)").endswith("(PRT 18ª Região)")
+    assert o("https://exemplo.org.br/?u=mpf.mp.br", "Instituto") == "Instituto" and o(None, "") == ""
+
+
+def test_a_pagina_que_so_tem_o_timbre_em_letras_vai_ao_ocr():
+    pdf = pytest.importorskip("eldorado.motores.leitura.pdf")
+    timbre = "Prefeitura de Exemplo\nSecretaria Municipal de Assistência Social e Cidadania\nPágina: {} de 6"
+    textos = [timbre.format(i) for i in (1, 2, 3, 4)] + [timbre.format(5) + "\nDos requisitos: um ano de existência e certidões.", timbre.format(6)]
+    assert pdf._so_timbre(textos, {1, 2, 3, 4, 5}) == [1, 2, 3, 4]                                  # a 5 tem corpo; a 6 não tem imagem
+    assert pdf._so_timbre(textos[:2], {1, 2}) == []                                                 # documento curto: o repetido pode ser o conteúdo

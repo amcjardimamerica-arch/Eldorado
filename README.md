@@ -19,7 +19,7 @@ A mecânica é única: a Regência planeja e aciona; cada módulo **só grava ev
 | O ciclo permanente (`.github/workflows/eldorado.yml`) | roda sem parar, em blocos; cada passagem percorre os 40 passos de `workflows/passagem.toml` |
 | Os motores | 59 regulares e 2 pilotos, cada um só configuração (`eldorado/motores/canal/config/`) |
 | A verificação externa | o Claude no Chrome lê cada livro antes do Farol; só ele dispensa um item ou um livro |
-| O Farol de Alexandria (23/12/2026, R68) | a decisão e o preparo de cada caso (`config/farol.toml`, `eldorado/base/farol/`, `painel/pagina/farol.js`); o perfil da associação fica só no navegador dela |
+| O Farol de Alexandria (23/12/2026, R68; revisto em 24/12 com cinco simulações de editais reais) | a decisão e o preparo de cada caso (`config/farol.toml`, `eldorado/base/farol/`, `painel/pagina/farol.js`); o perfil da associação fica só no navegador dela |
 | O painel | publicado pelo fluxo `painel.yml`; a aba Enquadramento diz quais oportunidades servem à associação |
 
 As regras da titular estão em `config/regras_titular.json`, cada uma com o teste que a defende (`eldorado travas`). Leia

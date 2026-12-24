@@ -25,9 +25,11 @@ const PROJETO=[["diagnostico","O problema e os números do território","Inciso 
   ["objetivo","Objetivo geral",""],["especificos","Objetivos específicos","um por linha"],["metas","Metas e como medir","uma por linha: meta | indicador | prazo"],
   ["cronograma","Atividades e cronograma","uma por linha: atividade | quando | responsável"],["equipe","Equipe do projeto","uma pessoa ou função por linha"],
   ["orcamento","Orçamento","um item por linha: item | quantidade | valor unitário"],["monitoramento","Acompanhamento, avaliação e prestação de contas",""],["sustentabilidade","Como continua depois do recurso",""]];
-const REGISTROS=[["cmdca","Conselho da Criança e do Adolescente"],["cmas","Conselho de Assistência Social"],["cmdpi","Conselho da Pessoa Idosa"],["lei_incentivo","Projeto aprovado em lei de incentivo"],
+const REGISTROS=[["cmdca","Conselho da Criança e do Adolescente"],["cmas","Conselho de Assistência Social"],["cmdpi","Conselho da Pessoa Idosa"],["cneas","Cadastro Nacional de Entidades de Assistência Social (CNEAS)"],["lei_incentivo","Projeto aprovado em lei de incentivo"],
   ["utilidade_municipal","Utilidade pública municipal"],["utilidade_estadual","Utilidade pública estadual"],["cebas","CEBAS"]];
 
+/* o registro tem três respostas: tem, não tem (ou foi negado) e não informado. A marca antiga, de sim ou não, continua valendo */
+const registro=(p,id)=>{const v=((p||{}).registros||{})[id];return v===true||v==="tem"?"tem":v==="nao"?"nao":"";};
 function vazio(){return {versao:1,perfil:{areas:[],experiencias:[],registros:{}},docs:{},projetos:[],casos:{}};}
 /* o arquivo trazido de fora só entra se tiver a forma certa; o que sobrar é ignorado */
 function trazer(bruto){
@@ -93,8 +95,9 @@ function portao(e,caso,est,c,hoje){
     else{const lim=String(+p.fundada_em.slice(0,4)+caso.anos)+p.fundada_em.slice(4,10);const ok=lim<=dia;
       por("anos","Tempo de existência",ok?"atende":"nao",`pede ${plural(caso.anos,"ano","anos")}; a associação ${ok?"tem":"ainda não tem"}`);}
   }
-  (caso.condicoes||[]).forEach((x,i)=>{const tem=(p.registros||{})[x.id];
-    por(`cond_${x.id}_${i}`,"Condição do edital",tem?"atende":"conferir",x.nome+(tem?" (marcado em Documentos)":""));});
+  (caso.condicoes||[]).forEach((x,i)=>{const r=registro(p,x.id);
+    por(`cond_${x.id}_${i}`,r==="nao"?`Falta o registro: ${(REGISTROS.find(y=>y[0]===x.id)||[0,x.nome])[1]}`:"Condição do edital",r==="tem"?"atende":r==="nao"?"nao":"conferir",
+      x.nome+(r==="tem"?" (marcado em Documentos)":r==="nao"?" (em Documentos está marcado que não tem; se o edital aceitar pedido em andamento, marque «atende»)":""));});
   return {itens,eliminado:itens.some(x=>x.situacao==="nao"),conferir:itens.filter(x=>x.situacao==="conferir"),atende:itens.filter(x=>x.situacao==="atende")};
 }
 
@@ -214,6 +217,9 @@ function etapas(av,c,est){
 }
 
 /* ---------- os documentos prontos, em Word (.docx), montados aqui mesmo ---------- */
+const DEC27=["não há, em seu quadro de dirigentes, membro de Poder ou do Ministério Público, nem dirigente de órgão ou entidade da administração pública da mesma esfera de governo, nem cônjuge, companheiro ou parente dessas pessoas em linha reta, colateral ou por afinidade, até o segundo grau",
+  "não contratará, para prestação de serviços, servidor ou empregado público, inclusive o que exerça cargo em comissão ou função de confiança, do órgão ou da entidade que celebra a parceria, nem seu cônjuge, companheiro ou parente em linha reta, colateral ou por afinidade, até o segundo grau, salvo as hipóteses previstas em lei específica e na lei de diretrizes orçamentárias",
+  "não pagará, a qualquer título, com os recursos repassados: membro de Poder ou do Ministério Público, ou dirigente do órgão ou da entidade que celebra a parceria; servidor ou empregado público desse órgão ou entidade, ou seu cônjuge, companheiro ou parente até o segundo grau, salvo as hipóteses previstas em lei; e pessoa condenada por crime contra a administração pública ou o patrimônio público, por crime eleitoral com pena de prisão ou por lavagem ou ocultação de bens, direitos e valores"];
 const LEI39=["está regularmente constituída e, se estrangeira, autorizada a funcionar no território nacional","não está omissa no dever de prestar contas de parceria anterior",
   "não tem como dirigente membro de Poder ou do Ministério Público, nem dirigente de órgão ou entidade da administração pública da mesma esfera de governo, nem os respectivos cônjuges, companheiros ou parentes em linha reta, colateral ou por afinidade, até o segundo grau",
   "não teve contas rejeitadas pela administração pública nos últimos cinco anos, salvo as hipóteses que a própria lei admite","não foi punida com as sanções de suspensão, impedimento ou declaração de inidoneidade ainda em vigor",
@@ -221,10 +227,14 @@ const LEI39=["está regularmente constituída e, se estrangeira, autorizada a fu
 function pecas(e,caso,av,cs,est,c,prm,hoje){
   const p=est.perfil||{},pj=(est.projetos||[]).find(x=>x.id===(c||{}).projeto),falta=new Set();
   const v=(valor,rotulo)=>{if(cheio(valor))return String(valor).trim();falta.add(rotulo);return `[preencher: ${rotulo}]`;};
-  const pf=k=>v(ehData(p[k])?br(p[k]):p[k],PERFIL.find(x=>x[0]===k)[1].toLowerCase());
+  const pf=k=>v(ehData(p[k])?br(p[k]):p[k],k==="cnpj"?"CNPJ":PERFIL.find(x=>x[0]===k)[1].toLowerCase());
+  // a declaração cita o edital pelo número; a manchete da notícia que o Eldorado achou não serve
+  const nomeEdital=()=>v(cheio((c||{}).nome_edital)?c.nome_edital:/\d+\/20\d\d/.test(e.titulo||"")&&!/…|\.\.\./.test(e.titulo)?e.titulo:"","nome e número do edital");
+  const lista=k=>cheio(p[k])?String(p[k]).split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>["li",x]):null;
   const quem=()=>`${pf("razao_social")}, inscrita no CNPJ sob o número ${pf("cnpj")}, com sede em ${pf("endereco")}, ${pf("municipio")}/${pf("uf")}`;
-  const assina=()=>[["p",`${pf("municipio")}, ____ de ______________ de ________.`],["p",""],["centro","________________________________________"],["centro",pf("representante")],["centro",pf("cargo")]];
-  const fecha=(pasta,nome,titulo,blocos)=>{const s=[...falta];falta.clear();return {pasta,nome:(s.length?"RASCUNHO - ":"")+nome,titulo,pendencias:s,blocos:s.length?[...blocos,["quebra"],["h2","Pendências deste documento"],...s.map(x=>["li",`falta ${x}`]),["p","Retire esta página antes de enviar."]]:blocos};};
+  const assina=()=>[["assina",`${pf("municipio")}, ____ de ______________ de ________.`],["assina",""],["centro","________________________________________"],["centro",pf("representante")],["centro",pf("cargo")]];
+  const papel={topo:cheio(p.razao_social)?String(p.razao_social).trim():"",pe:[p.endereco,[p.municipio,p.uf].filter(cheio).join("/"),p.telefone,p.email].filter(cheio).join(" · ")};
+  const fecha=(pasta,nome,titulo,blocos)=>{const s=[...falta];falta.clear();return {papel,pasta,nome:(s.length?"RASCUNHO - ":"")+nome,titulo,pendencias:s,blocos:s.length?[...blocos,["quebra"],["h2","Pendências deste documento"],...s.map(x=>["li",`falta ${x}`]),["p","Retire esta página antes de enviar."]]:blocos};};
   const edital=()=>[["tabela",[["Edital",e.titulo||""],["Quem publica",e.orgao||""],["Inscrições até",ehData(e.fim)?br(e.fim):"sem data de encerramento no edital lido"],["Valor",e.valor?String(e.valor):"não informado"],["Página",e.url||""]],[2600,6900]]];
   const L=[];
   // 01
@@ -242,14 +252,23 @@ function pecas(e,caso,av,cs,est,c,prm,hoje){
     ["h2","2. Realidade do território e razão do projeto"],["p",pv("diagnostico")],["h2","3. Público atendido"],["p",pv("publico")],["h2","4. Objetivos"],["p",pv("objetivo")],...lin("especificos").map(x=>["li",x.join(" ")]),
     ["h2","5. Metas e como serão medidas"],tb(["Meta","Indicador","Prazo"],"metas",[4500,3000,2000]),["h2","6. Atividades e cronograma"],tb(["Atividade","Quando","Responsável"],"cronograma",[4500,2500,2500]),
     ["h2","7. Equipe"],...lin("equipe").map(x=>["li",x.join(" · ")]),["h2","8. Previsão de receitas e despesas"],
+    ["tabela",[["Receita","Valor"],["Recurso pedido neste edital",o.total?reais(o.total):v("","orçamento")]],[7700,1800],true],
     ["tabela",[["Item","Quantidade","Valor unitário","Total"],...(o.linhas.length?o.linhas.map(x=>[x.item,x.quantidade,x.unitario==null?v("",`valor de ${x.item}`):reais(x.unitario),x.total==null?"":reais(x.total)]):[[pv("orcamento"),"","",""]]),["Total","","",reais(o.total)]],[4400,1500,1800,1800],true],
     ["h2","9. Acompanhamento, avaliação e prestação de contas"],["p",pv("monitoramento")],["h2","10. Continuidade"],["p",pv("sustentabilidade")],
     ["h2","11. Experiência da organização"],...((p.experiencias||[]).length?p.experiencias.map(x=>["li",[x.ano,x.texto,x.financiador&&`apoio: ${x.financiador}`].filter(Boolean).join(" · ")]):[["p",v("","experiências da associação")]]),...assina()]));
   // 04
-  if(caso.publica||(caso.documentos||[]).some(d=>d.id==="decl_impedimentos"))
-    L.push(fecha("04 Declarações","Declaração de ausência de impedimentos","Declaração de ausência de impedimentos",[["p",`${quem()}, por seu representante legal, ${pf("representante")}, ${pf("cargo")}, declara, para participar do edital «${e.titulo||""}», que a organização e seus dirigentes não incorrem em nenhuma das vedações do Artigo 39 da Lei 13.019/2014, em especial que:`],...LEI39.map(x=>["li",x+";"]),["p","Confira cada item com a situação real da associação e da diretoria antes de assinar."],...assina()]));
+  if(caso.publica||(caso.documentos||[]).some(d=>d.id==="decl_impedimentos"&&!caso.judicial))
+    L.push(fecha("04 Declarações","Declaração de ausência de impedimentos","Declaração de ausência de impedimentos",[["p",`${quem()}, por seu representante legal, ${pf("representante")}, ${pf("cargo")}, declara, para participar do edital «${nomeEdital()}», que a organização e seus dirigentes não incorrem em nenhuma das vedações do Artigo 39 da Lei 13.019/2014, em especial que:`],...LEI39.map(x=>["li",x+";"]),["p","Confira cada item com a situação real da associação e da diretoria antes de assinar."],...assina()]));
   if(caso.publica||(caso.documentos||[]).some(d=>d.id==="decl_estrutura"))
-    L.push(fecha("04 Declarações","Declaração sobre instalações e condições materiais","Declaração sobre instalações e condições materiais",[["p",`${quem()}, por seu representante legal, declara que dispõe de instalações e outras condições materiais para o desenvolvimento das atividades previstas e o cumprimento das metas, ou que as contratará ou adquirirá com os recursos da parceria, conforme o plano de trabalho.`],["h2","Estrutura existente"],["p",v(p.estrutura,"estrutura da associação")],["h2","Equipe existente"],["p",v(p.equipe,"equipe da associação")],...assina()]));
+    L.push(fecha("04 Declarações","Declaração sobre instalações e condições materiais","Declaração sobre instalações e condições materiais",[["p",`${quem()}, por seu representante legal, declara ${cheio(p.estrutura)?"que dispõe de instalações e outras condições materiais para o desenvolvimento das atividades previstas e o cumprimento das metas, e que contratará ou adquirirá com os recursos da parceria o que faltar, conforme o plano de trabalho":"que contratará ou adquirirá com os recursos da parceria as condições materiais para o desenvolvimento das atividades previstas e o cumprimento das metas, conforme o plano de trabalho"}.`],["h2","Estrutura existente"],...(lista("estrutura")||[["p",v("","estrutura da associação")]]),["h2","Equipe existente"],...(lista("equipe")||[["p",v("","equipe da associação")]]),...assina()]));
+  const pede=id=>(caso.documentos||[]).some(d=>d.id===id);
+  if(caso.publica||pede("decl_dirigentes"))
+    L.push(fecha("04 Declarações","Declaração sobre dirigentes e relação nominal","Declaração sobre dirigentes, servidores e pagamentos",[["p",`${quem()}, por seu representante legal, ${pf("representante")}, ${pf("cargo")}, declara, para participar do edital «${nomeEdital()}», nos termos do Artigo 27 do Decreto 8.726/2016 ou da norma local equivalente, que:`],...DEC27.map(x=>["li",x+";"]),
+      ["h2","Relação nominal dos dirigentes"],["tabela",[["Nome e cargo","Identidade, órgão emissor e CPF","Endereço residencial, telefone e e-mail"],[`${pf("representante")}, ${pf("cargo")}`,"",""],...Array(5).fill(["","",""])],[3200,2900,3400],true],
+      ["p","Preencha a tabela no Word com todos os dirigentes da ata atual. Identidade, CPF e endereço residencial não ficam no painel. Retire esta linha antes de enviar."],...assina()]));
+  if(pede("decl_parentesco"))
+    L.push(fecha("04 Declarações","Declaração de não parentesco","Declaração de que não há parentesco",[["p",`${quem()}, por seu representante legal, ${pf("representante")}, ${pf("cargo")}, declara, para participar do edital «${nomeEdital()}», que nenhum de seus dirigentes é cônjuge, companheiro ou parente, em linha reta, colateral ou por afinidade, até o terceiro grau, de membro ou servidor do órgão que publica o edital${cheio(e.orgao)?` (${e.orgao})`:""}.`],
+      ["p","Confira no edital o grau de parentesco e as pessoas que ele indica, e a situação de cada dirigente, antes de assinar. Retire esta linha antes de enviar."],...assina()]));
   // 05
   L.push(fecha("05 Formulário do edital","Dados para copiar no formulário oficial","Dados para copiar no formulário oficial",[["p","O formulário é o do próprio edital. Copie daqui para lá, campo por campo."],...edital(),["h2","Associação"],["tabela",PERFIL.map(([k,r])=>[r,pf(k)]),[3300,6200]],["h2","Projeto"],["tabela",[["Nome",v(pj&&pj.nome,"nome do projeto")],...PROJETO.filter(([k])=>k!=="orcamento").map(([k,r])=>[r,pv(k)]),["Valor total",o.total?reais(o.total):""]],[3300,6200]],["p","CPF, identidade e conta bancária não ficam neste arquivo: digite direto no formulário oficial."]]));
   // 06
@@ -270,25 +289,32 @@ function corpoDocx(titulo,blocos){
   const r=(t,n)=>String(t).split("\n").map((x,i)=>`<w:r>${n?"<w:rPr><w:b/></w:rPr>":""}${i?"<w:br/>":""}<w:t xml:space="preserve">${X(x)}</w:t></w:r>`).join("");
   const par=(est,t,n)=>`<w:p><w:pPr><w:pStyle w:val="${est}"/></w:pPr>${r(t,n)}</w:p>`;
   const tab=(ls,larg,cab)=>`<w:tbl><w:tblPr><w:tblW w:w="${larg.reduce((a,b)=>a+b,0)}" w:type="dxa"/><w:tblBorders>${["top","left","bottom","right","insideH","insideV"].map(b=>`<w:${b} w:val="single" w:sz="4" w:space="0" w:color="A6A6A6"/>`).join("")}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${larg.map(w=>`<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>${ls.map((l,i)=>`<w:tr><w:trPr><w:cantSplit/>${cab&&!i?"<w:tblHeader/>":""}</w:trPr>${larg.map((w,j)=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${cab&&!i?'<w:shd w:val="clear" w:color="auto" w:fill="E8EEF6"/>':""}</w:tcPr>${par("Celula",l[j]==null?"":l[j],(cab&&!i)||(!cab&&!j))}</w:tc>`).join("")}</w:tr>`).join("")}</w:tbl><w:p><w:pPr><w:pStyle w:val="Celula"/></w:pPr></w:p>`;
-  const M={p:"Corpo",centro:"Centro",h2:"Heading2",h3:"Heading3"};
+  const M={p:"Corpo",assina:"Assina",centro:"Centro",h2:"Heading2",h3:"Heading3"};
   const corpo=blocos.map(b=>b[0]==="tabela"?tab(b[1],b[2],b[3]):b[0]==="quebra"?'<w:p><w:r><w:br w:type="page"/></w:r></w:p>':b[0]==="li"?`<w:p><w:pPr><w:pStyle w:val="Corpo"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr>${r(b[1])}</w:p>`:par(M[b[0]],b[1])).join("");
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${par("Heading1",titulo)}${corpo}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1134" w:bottom="1134" w:left="1247" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${par("Heading1",titulo)}${corpo}<w:sectPr><w:headerReference w:type="default" r:id="rId3"/><w:footerReference w:type="default" r:id="rId4"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1134" w:bottom="1134" w:left="1247" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
 }
 const F='<w:rFonts w:ascii="Bookman Old Style" w:hAnsi="Bookman Old Style" w:cs="Bookman Old Style"/>';
 const estiloP=(id,nome,ppr,rpr,pai)=>`<w:style w:type="paragraph" ${id==="Normal"?'w:default="1" ':""}w:styleId="${id}"><w:name w:val="${nome}"/>${pai?`<w:basedOn w:val="${pai}"/>`:""}<w:qFormat/><w:pPr>${ppr}</w:pPr><w:rPr>${rpr}</w:rPr></w:style>`;
 const ESTILOS=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr>${F}<w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="pt-BR"/></w:rPr></w:rPrDefault></w:docDefaults>`
-  +estiloP("Normal","Normal","","")+estiloP("Corpo","Corpo",'<w:spacing w:before="0" w:after="120" w:line="276" w:lineRule="auto"/><w:jc w:val="both"/>',"","Normal")+estiloP("Centro","Centro",'<w:jc w:val="center"/>',"","Normal")
+  +estiloP("Normal","Normal","","")+estiloP("Corpo","Corpo",'<w:spacing w:before="0" w:after="120" w:line="276" w:lineRule="auto"/><w:jc w:val="both"/>',"","Normal")+estiloP("Centro","Centro",'<w:keepNext/><w:keepLines/><w:jc w:val="center"/>',"","Normal")+estiloP("Assina","Assina",'<w:keepNext/><w:keepLines/><w:spacing w:before="120" w:after="120"/>',"","Normal")
   +estiloP("Celula","Celula",'<w:spacing w:before="40" w:after="40"/>','<w:sz w:val="20"/>',"Normal")
   +estiloP("Heading1","heading 1",'<w:keepNext/><w:spacing w:before="0" w:after="240"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/>','<w:b/><w:sz w:val="28"/>',"Normal")
   +estiloP("Heading2","heading 2",'<w:keepNext/><w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="1"/>','<w:b/><w:sz w:val="23"/>',"Normal")
   +estiloP("Heading3","heading 3",'<w:keepNext/><w:spacing w:before="140" w:after="60"/><w:outlineLvl w:val="2"/>','<w:b/><w:sz w:val="22"/>',"Normal")+"</w:styles>";
 const NUM=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="454" w:hanging="284"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`;
 const RAIZ_REL='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
-function docx(titulo,blocos){
-  return zip([["[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>'],
+/* o papel da associação: o nome no alto, o endereço e «Página X de Y» embaixo (o edital costuma pedir timbre e folha numerada) */
+const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"',PEQ='<w:rPr><w:color w:val="595959"/><w:sz w:val="16"/></w:rPr>';
+const linhaPapel=(corpo,borda)=>`<w:p><w:pPr><w:pBdr><w:${borda} w:val="single" w:sz="6" w:space="4" w:color="7F7F7F"/></w:pBdr><w:jc w:val="center"/></w:pPr>${corpo}</w:p>`;
+const conta=c=>`<w:r>${PEQ}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${PEQ}<w:instrText xml:space="preserve"> ${c} </w:instrText></w:r><w:r>${PEQ}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${PEQ}<w:t>1</w:t></w:r><w:r>${PEQ}<w:fldChar w:fldCharType="end"/></w:r>`;
+const miudo=t=>`<w:r>${PEQ}<w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
+function docx(titulo,blocos,papel){
+  const pp=papel||{},topo=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS}>${pp.topo?linhaPapel(`<w:r><w:rPr><w:b/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">${X(pp.topo)}</w:t></w:r>`,"bottom"):"<w:p/>"}</w:hdr>`;
+  const pe=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}>${linhaPapel((pp.pe?miudo(pp.pe)+"<w:r><w:br/></w:r>":"")+miudo("Página ")+conta("PAGE")+miudo(" de ")+conta("NUMPAGES"),"top")}</w:ftr>`;
+  return zip([["[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>'],
     ["_rels/.rels",RAIZ_REL+'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
-    ["word/_rels/document.xml.rels",RAIZ_REL+'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>'],
-    ["word/document.xml",corpoDocx(titulo,blocos)],["word/styles.xml",ESTILOS],["word/numbering.xml",NUM]]);
+    ["word/_rels/document.xml.rels",RAIZ_REL+'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>'],
+    ["word/document.xml",corpoDocx(titulo,blocos)],["word/styles.xml",ESTILOS],["word/numbering.xml",NUM],["word/header1.xml",topo],["word/footer1.xml",pe]]);
 }
 /* o pacote zip sem compressão: o formato do .docx e da pasta do caso */
 const CRC=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^c>>>1:c>>>1;t[i]=c>>>0;}return t;})();
@@ -308,7 +334,7 @@ function zip(arquivos){
 }
 const nomeDeArquivo=t=>String(t).replace(/[\\/:*?"<>|\u0000-\u001f]+/g," ").replace(/\s+/g," ").trim().slice(0,90)||"arquivo";
 
-const LOGICA={vazio,trazer,perfilVazio,validade,documentosDoCaso,portao,avaliar,conselho,cronograma,orcamento,criterios,contas,etapas,pecas,docx,zip,nomeDeArquivo,sorteio,mais,entre,br,ESTADOS,PERFIL,PROJETO,REGISTROS,reais,numero};
+const LOGICA={vazio,trazer,perfilVazio,registro,validade,documentosDoCaso,portao,avaliar,conselho,cronograma,orcamento,criterios,contas,etapas,pecas,docx,zip,nomeDeArquivo,sorteio,mais,entre,br,ESTADOS,PERFIL,PROJETO,REGISTROS,reais,numero};
 if(typeof module!=="undefined"&&module.exports){module.exports=LOGICA;return;}
 /* ================= TELA ================= */
 let P=null,F0={casos:{},parametros:{documentos:{},areas:{},pesos:{},cores:{verde:70,amarelo:45},marcos:[]},historico:{},normas:{}},EST=vazio(),CHAVE="amc_farol_v1",aberto=null,parte="decisao",projetoAberto=null,salvarEm=null,guardou=true;
@@ -432,7 +458,7 @@ function pPrazos(e,f,c){
 }
 function pArquivos(e,f,c,av,cs){
   const L=pecas(e,f,av,cs,EST,c,F0.parametros,hoje());
-  return `<p>${L.length} documentos em Word, na ordem da pasta do caso. O que falta aparece como <b>[preencher]</b> no texto e na última página do rascunho. Assinar é só seu.</p>
+  return campo("nome_edital","Nome e número do edital, como ele se chama",c.nome_edital,"text","entra nas declarações; por exemplo, Edital de Chamamento Público nº 6/2026","caso")+`<p>${L.length} documentos em Word, na ordem da pasta do caso. O que falta aparece como <b>[preencher]</b> no texto e na última página do rascunho. Assinar é só seu.</p>
    <button type="button" class="fdoc-bt principal" data-fx="pasta">Baixar a pasta inteira</button>
    <div class="fx-lista">${L.map((x,i)=>`<div class="fx-item"><i style="color:${x.pendencias.length?"var(--alerta)":"var(--ok)"}">${x.pendencias.length?"✎":"✓"}</i><div><b>${esc(x.titulo)}</b><div class=meta>${esc(x.pasta)} · ${x.pendencias.length?`rascunho, falta: ${esc(x.pendencias.slice(0,5).join(", "))}${x.pendencias.length>5?` e mais ${x.pendencias.length-5}`:""}`:"completo"}</div></div><span class="fx-bts"><button type="button" class="fdoc-bt" data-fx="peca" data-k="${i}">baixar</button></span></div>`).join("")}</div>`;
 }
@@ -465,7 +491,7 @@ function documentos(){
       <div class="fx-linha" style="margin-top:8px"><button type="button" class="fdoc-bt principal" data-fx="copia">Baixar a cópia</button><label class="fdoc-bt" style="cursor:pointer">Trazer uma cópia<input type="file" accept=".json,application/json" data-fx-muda="trazer" style="position:absolute;opacity:0;width:1px"></label><span class=meta>${EST.em?`guardado em ${br(EST.em.slice(0,10))}`:""}</span></div></div>
    ${cx("perfil","Perfil da associação",semPerfil()?"em branco":`${PERFIL.filter(([k])=>cheio(p[k])).length} de ${PERFIL.length} campos`,`<div class="fx-form dois">${PERFIL.map(([k,r,t])=>campo(k,r,p[k],t,"","perfil")).join("")}</div>
       ${tit("Áreas em que atua")}<div class="fx-marcas">${Object.entries(F0.parametros.areas||{}).filter(([k])=>k!=="qualquer").map(([k,r])=>`<label><input type="checkbox" data-area="${esc(k)}" ${(p.areas||[]).includes(k)?"checked":""}> ${esc(r)}</label>`).join("")}</div>
-      ${tit("Registros e títulos")}<div class="fx-marcas">${REGISTROS.map(([k,r])=>`<label><input type="checkbox" data-registro="${k}" ${(p.registros||{})[k]?"checked":""}> ${esc(r)}</label>`).join("")}</div>
+      ${tit("Registros e títulos")}<div class="fx-form dois">${REGISTROS.map(([k,r])=>`<label class="fx-campo"><span>${esc(r)}</span><select data-registro="${k}">${[["","não informado"],["tem","tem"],["nao","não tem, ou foi negado"]].map(([x,t])=>`<option value="${x}" ${registro(p,k)===x?"selected":""}>${t}</option>`).join("")}</select></label>`).join("")}</div>
       <div class="fx-form dois">${campo("equipe","Equipe",p.equipe,"area","quem faz o quê","perfil")}${campo("estrutura","Estrutura",p.estrutura,"area","sede, equipamentos, espaços cedidos","perfil")}</div>`,semPerfil())}
    ${cx("experiencias","Experiências",plural((p.experiencias||[]).length,"registrada","registradas"),`${(p.experiencias||[]).map((x,i)=>`<div class="fx-exp">${["ano","texto","financiador"].map(k=>campo(k,{ano:"Ano",texto:"O que foi feito e quantas pessoas atendeu",financiador:"Quem apoiou"}[k],x[k],"text","","exp").replace("<input ",`<input data-i="${i}" `)).join("")}<label class="fx-campo"><span>Área</span><select data-exp="area" data-i="${i}"><option value="">escolher</option>${Object.entries(F0.parametros.areas||{}).filter(([k])=>k!=="qualquer").map(([k,r])=>`<option value="${esc(k)}" ${x.area===k?"selected":""}>${esc(r)}</option>`).join("")}</select></label><button type="button" class="fdoc-bt" data-fx="tira-exp" data-k="${i}">retirar</button></div>`).join("")}<button type="button" class="fdoc-bt principal" data-fx="nova-exp">Incluir uma experiência</button>`,semPerfil())}
    ${cx("docs","Documentos e certidões",`${prontos} de ${L.length} prontos hoje`,`<div class="fx-lista">${L.map(linhaDoc).join("")}</div>`,true)}
@@ -513,8 +539,8 @@ function acao(b){
     case "tira-exp":EST.perfil.experiencias.splice(+k,1);agoraMesmo();documentos();P.aoMudar("perfil");return;
     case "copia":return baixar(`farol-copia-${hoje()}.json`,JSON.stringify(EST,null,1),"application/json");
     case "peca":case "pasta":{const e=edital(aberto),f=F0.casos[aberto],av=calcula(aberto),L=pecas(e,f,av,conselho(e,f,av,EST,hoje()),EST,c,F0.parametros,hoje());
-      if(b.dataset.fx==="peca"){const x=L[+k];return baixar(nomeDeArquivo(x.nome)+".docx",docx(x.titulo,x.blocos),WORD);}
-      return baixar(nomeDeArquivo(e.titulo).slice(0,60)+".zip",zip(L.map(x=>[`${x.pasta}/${nomeDeArquivo(x.nome)}.docx`,docx(x.titulo,x.blocos)])),"application/zip");}
+      if(b.dataset.fx==="peca"){const x=L[+k];return baixar(nomeDeArquivo(x.nome)+".docx",docx(x.titulo,x.blocos,x.papel),WORD);}
+      return baixar(nomeDeArquivo(e.titulo).slice(0,60)+".zip",zip(L.map(x=>[`${x.pasta}/${nomeDeArquivo(x.nome)}.docx`,docx(x.titulo,x.blocos,x.papel)])),"application/zip");}
   }
 }
 function escreve(el){

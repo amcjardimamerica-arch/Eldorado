@@ -28,7 +28,8 @@ _PARCERIA = re.compile(r"termo de (?:fomento|colaboracao)|acordo de cooperacao|c
                        r"13\.?019|subvenc")
 _OUTRO_RITO = re.compile(r"matchfunding|financiamento coletivo|\bpremi|patrocinio|cessao de (?:espaco|pauta)|bolsa")
 # o dinheiro de pena ou de acordo judicial segue a regra do juízo ou da procuradoria, não o rol da Lei 13.019/2014
-_JUDICIAL = re.compile(r"pecuniari|tribunal|corregedoria|vara (?:criminal|de execuc)|ministerio publico|procuradoria (?:regional )?do trabalho|\btac\b|\bmpt\b")
+_JUDICIAL = re.compile(r"pecuniari|\bmpf\b|tribunal|corregedoria|vara (?:criminal|de execuc)|ministerio publico|"
+                       r"procuradoria (?:regional )?do trabalho|\btac\b|\bmpt\b")
 _INSTITUCIONAIS = {"estatuto", "ata_eleicao", "cnpj", "dirigentes", "endereco", "conta_bancaria", "certidao_federal", "crf_fgts"}
 _REGISTROS = (("cmdca", "Conselho da Criança"), ("cmas", "Conselho de Assistência Social"), ("cmdpi", "Conselho da Pessoa Idosa"),
               ("lei_incentivo", "aprovado em lei de incentivo"), ("ingles", "em inglês"), ("porte", "porte ou acreditação"))
@@ -60,8 +61,10 @@ def areas(texto: str, prm: dict[str, Any] | None = None) -> list[str]:
     return [a["id"] for a in (prm or parametros())["area"] if re.search(a["padrao"], t)]
 
 
-def exigidos(requisitos: str, anexos: str, publica: bool, prm: dict[str, Any] | None = None) -> list[dict[str, str]]:
-    """Os documentos: os que o edital cita (com o trecho); na parceria pública, também o rol da lei; sem citação, o conjunto de costume."""
+def exigidos(requisitos: str, anexos: str, publica: bool, prm: dict[str, Any] | None = None, judicial: bool = False,
+             condicoes: list[dict[str, str]] | None = None) -> list[dict[str, str]]:
+    """Os documentos: os que o edital cita (com o trecho); na parceria pública, também o rol da lei; sem citação, o conjunto de costume.
+    No cadastro do Judiciário e do Ministério Público, a declaração de não parentesco; e a condição de registro pede a prova dele."""
     p = prm or parametros()
     texto = "; ".join(x for x in (requisitos, anexos) if x)
     n = _norm(texto)
@@ -72,6 +75,16 @@ def exigidos(requisitos: str, anexos: str, publica: bool, prm: dict[str, Any] | 
     elif len(ja & _INSTITUCIONAIS) < 2:
         saida += [{"id": d["id"], "origem": "costume", "base": "o edital lido não lista os documentos; este é o conjunto usual"}
                   for d in p["documento"] if d.get("privada") and d["id"] not in ja]
+    tem = {x["id"] for x in saida}
+    if judicial:
+        saida += [{"id": d["id"], "origem": "costume", "base": "cadastro do Judiciário e do Ministério Público costuma pedir; confira no edital"}
+                  for d in p["documento"] if d.get("judicial") and d["id"] not in tem]
+    if "estatuto" in tem and "ata_eleicao" not in tem:           # quem pede o estatuto pede a prova de quem representa a associação
+        saida.append({"id": "ata_eleicao", "origem": "costume", "base": "acompanha o estatuto: prova quem representa a associação"})
+    for c in condicoes or []:
+        doc = "cneas" if c["id"] == "cneas" else "conselho" if c["id"] in ("cmdca", "cmas", "cmdpi") else ""
+        if doc and doc not in {x["id"] for x in saida}:
+            saida.append({"id": doc, "origem": "edital", "base": c["nome"]})
     ordem = {d["id"]: i for i, d in enumerate(p["documento"])}
     return sorted(saida, key=lambda x: ordem[x["id"]])
 
@@ -88,6 +101,15 @@ def _condicoes(ficha: dict[str, Any]) -> tuple[list[dict[str, str]], int]:
             chave = "ressalva" if "ressalva do Chrome" in c else "sede" if "sede fora" in c else "outra"
         saida.append({"id": chave, "nome": c})
     return saida, anos
+
+
+def _com_o_cneas(cond: list[dict[str, str]], requisitos: str) -> list[dict[str, str]]:
+    """O CNEAS elimina como o registro no conselho; «se houver» não é exigência."""
+    n = _norm(requisitos)
+    m = re.search(r"\bcneas\b|cadastro nacional de entidades de assistencia social", n)
+    if not m or any(c["id"] == "cneas" for c in cond) or re.search(r"(?:se|quando|caso) (?:houver|tiver|possu)|dispensad", n[m.end():m.end() + 40]):
+        return cond
+    return [*cond, {"id": "cneas", "nome": "inscrição no Cadastro Nacional de Entidades de Assistência Social (CNEAS)"}]
 
 
 def _leis_do_livro(bib: sqlite3.Connection) -> dict[str, list[str]]:
@@ -165,6 +187,7 @@ def montar(bib: sqlite3.Connection, enquadramento: list[dict[str, Any]], linhas:
         publica = bool(esfera and not judicial and not _OUTRO_RITO.search(_norm(ficha["titulo"])) and _PARCERIA.search(_norm(tudo)))
         temas = areas(" ".join((v("Área de atuação") or str(d.get("area_d") or ""), v("Objeto"), ficha["titulo"])), prm)
         cond, anos = _condicoes(ficha)
+        cond = _com_o_cneas(cond, v("Requisitos"))
         origem_anos = "edital" if anos else ""
         if publica and not anos:
             anos, origem_anos = ANOS_DA_LEI[esfera], "Lei 13.019/2014, artigo 33, inciso V, alínea a"
@@ -172,12 +195,12 @@ def montar(bib: sqlite3.Connection, enquadramento: list[dict[str, Any]], linhas:
         motivos = ficha.get("motivos") or []
         casos[ficha["id"]] = {
             "emenda": bool(rx_emenda.search(_norm(tudo))), "esfera": esfera or ("privada" if "privad" in _norm(v("Esfera")) else ""),
-            "publica": publica, "areas": temas, "area_texto": v("Área de atuação"),
+            "publica": publica, "judicial": judicial, "areas": temas, "area_texto": v("Área de atuação"),
             "territorio": next((m[len("vale para "):] for m in motivos if m.startswith("vale para ")), ""),
             "aceita": next((m for m in motivos if m.startswith("aceita ")), ""),
             "lido": ditos.get(ficha["id"], ("", ""))[0] in LIDAS,
             "condicoes": cond, "anos": anos, "anos_base": origem_anos,
-            "documentos": exigidos(v("Requisitos"), v("Anexos"), publica, prm),
+            "documentos": exigidos(v("Requisitos"), v("Anexos"), publica, prm, judicial, cond),
             "requisitos": v("Requisitos"), "anexos": v("Anexos"), "modalidade": v("Modalidade"),
             "resultado": v("Resultado"), "recurso": v("Prazo de recurso"),
             "leis": _leis_do_caso(do_livro.get(ficha["id"]) or [], leis, esfera if publica else "", temas),

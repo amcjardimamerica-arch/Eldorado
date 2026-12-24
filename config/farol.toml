@@ -70,16 +70,16 @@ norma = "Lei 13.019/2014, artigo 34, inciso II"
 publica = true
 certidao = true
 validade = 180
-padrao = "certid\\w+[^.;]{0,60}federa|regularidade[^.;]{0,30}(?:fiscal|tributari|previdenciari)|certidoes (?:negativas|tributarias)|\\bcnds?\\b"
+padrao = "certid\\w+[^.;]{0,60}(?:federa|tributari|previdenciari)|debitos previdenciarios|regularidade[^.;]{0,30}(?:fiscal|tributari|previdenciari)|certidoes (?:negativas|tributarias)|\\bcnds?\\b"
 obter = "Emissão gratuita e imediata na página da Receita Federal."
-emitir = "https://servicos.receita.fazenda.gov.br/servicos/certidao/"
+emitir = "https://servicos.receitafederal.gov.br/servico/certidoes/"     # conferida em 24/12/2026: a página antiga levava a um erro
 [[documento]]
 id = "certidao_estadual"
 nome = "Certidão estadual (Secretaria da Economia de Goiás)"
 norma = "Lei 13.019/2014, artigo 34, inciso II"
 publica = true
 certidao = true
-padrao = "certid\\w+[^.;]{0,60}estadua|regularidade[^.;]{0,30}(?:fiscal|tributari)|certidoes (?:negativas|tributarias)|\\bcnds?\\b"
+padrao = "certid\\w+[^.;]{0,60}(?:estadua|tributari)|regularidade[^.;]{0,30}(?:fiscal|tributari)|certidoes (?:negativas|tributarias)|\\bcnds?\\b"
 obter = "Emissão pela internet na página do Governo de Goiás."
 emitir = "https://www.go.gov.br/servicos-digitais/economia/emitir-certidao-negativa-de-debitos/emitir-certidao-negativa"
 [[documento]]
@@ -88,7 +88,7 @@ nome = "Certidão municipal (Prefeitura de Goiânia)"
 norma = "Lei 13.019/2014, artigo 34, inciso II"
 publica = true
 certidao = true
-padrao = "certid\\w+[^.;]{0,60}municipa|regularidade[^.;]{0,30}(?:fiscal|tributari)|certidoes (?:negativas|tributarias)|\\bcnds?\\b"
+padrao = "certid\\w+[^.;]{0,60}(?:municipa|tributari)|regularidade[^.;]{0,30}(?:fiscal|tributari)|certidoes (?:negativas|tributarias)|\\bcnds?\\b"
 obter = "Emissão pela internet na página da Prefeitura de Goiânia."
 emitir = "https://www.goiania.go.gov.br/sistemas/sccer/asp/sccer00300f0.asp"
 [[documento]]
@@ -108,7 +108,7 @@ norma = "Decreto 8.726/2016, artigo 26"
 publica = true
 certidao = true
 validade = 180
-padrao = "\\bcndt\\b|debitos trabalhistas|regularidade[^.;]{0,60}trabalhista|certidoes[^.;]{0,40}trabalhista"
+padrao = "\\bcndt\\b|debitos[^.;]{0,30}trabalhista|regularidade[^.;]{0,60}trabalhista|certidoes[^.;]{0,40}trabalhista"
 obter = "Emissão gratuita na página do Tribunal Superior do Trabalho."
 emitir = "https://www.tst.jus.br/certidao1"
 [[documento]]
@@ -131,7 +131,7 @@ nome = "Declaração de que não há impedimento"
 norma = "Lei 13.019/2014, artigo 39"
 publica = true
 gera = "impedimentos"
-padrao = "declarac\\w+[^.;]{0,60}(?:impediment|vedac|nao (?:incide|parentesco))|sem sancoes|\\bcepim\\b|\\bceis\\b"
+padrao = "declarac\\w+[^.;]{0,60}(?:impediment|vedac|nao incide)|sem sancoes|\\bcepim\\b|\\bceis\\b"
 obter = "O Farol prepara o texto; conferir e assinar é do representante legal."
 [[documento]]
 id = "decl_estrutura"
@@ -140,6 +140,21 @@ norma = "Decreto 8.726/2016, artigo 26"
 publica = true
 gera = "estrutura"
 padrao = "instalacoes e (?:outras )?condicoes|capacidade tecnica e operacional"
+obter = "O Farol prepara o texto; conferir e assinar é do representante legal."
+[[documento]]
+id = "decl_dirigentes"
+nome = "Declaração sobre dirigentes, servidores e pagamentos, com a relação dos dirigentes"
+norma = "Decreto 8.726/2016, artigo 27"
+publica = true
+gera = "dirigentes"
+padrao = "declarac\\w+[^.;]{0,60}(?:servidor|quadro de dirigentes|relacao (?:nominal )?d[oe]s dirigentes)"
+obter = "O Farol prepara o texto e a tabela; identidade, CPF e endereço de cada dirigente entram no Word."
+[[documento]]
+id = "decl_parentesco"
+nome = "Declaração de que não há parentesco com membro ou servidor do órgão"
+judicial = true
+gera = "parentesco"
+padrao = "parentesco|grau de parente"
 obter = "O Farol prepara o texto; conferir e assinar é do representante legal."
 [[documento]]
 id = "plano_trabalho"
@@ -174,6 +189,11 @@ id = "conselho"
 nome = "Registro no conselho municipal pedido pelo edital"
 padrao = "cmdca|\\bcmas\\b|cmdpi|registro no conselho|inscri\\w+ no conselho"
 obter = "Pedir ao conselho; costuma levar mais de um mês."
+[[documento]]
+id = "cneas"
+nome = "Comprovante do Cadastro Nacional de Entidades de Assistência Social (CNEAS)"
+padrao = "\\bcneas\\b"
+obter = "O cadastro é feito pelo município depois da inscrição no Conselho de Assistência Social: sem ela, não existe."
 
 # O que cada tema de lei regula no Farol (premissa: os livros de leis parametrizam o Farol)
 [temas_lei]
