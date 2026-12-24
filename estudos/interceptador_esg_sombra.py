@@ -363,6 +363,8 @@ def main() -> int:
     caps = [float(x["capital_social"] or 0) for x in universo]
     cortes = P.cortes_de_decil(caps)
     notas, classes, candidatas = {}, {}, []
+    classes_antigas: dict[str, str] = {}
+    prm_antiga = {**prm, "classes": {**prm["classes"], "patrocinador_ativo": {**prm["classes"]["patrocinador_ativo"], "sinal_proprio_exigido": False}}}
     # 23/12/2026: o mesmo site para várias empresas (as cooperativas do Sicoob caíam todas em sicoob.com.br) repetia a mesma
     # prova em todas; o site compartilhado só conta para a de maior capital, e as outras ficam sem os sinais do site
     do_site: dict[str, str] = {}
@@ -407,8 +409,9 @@ def main() -> int:
                         inicio=x["inicio"], deducoes=ded, sinais=sinais)
         n = P.nota(emp, cortes, 2023, prm)            # o «recente»: o último ano publicado no Anexo I (2022) mais um
         notas[x["cnpj_basico"]], classes[x["cnpj_basico"]] = n, P.classe(n, prm)
+        classes_antigas[x["cnpj_basico"]] = P.classe(n, prm_antiga)     # a conta sem o sinal próprio, guardada até 05/01/2027
         if x["natureza"] in prm["universo"]["naturezas_estatais"]:     # estatal: os motores e o Espião já buscam os editais dela (proposta, 4.5)
-            classes[x["cnpj_basico"]] = "fora"
+            classes[x["cnpj_basico"]] = classes_antigas[x["cnpj_basico"]] = "fora"
         if classes[x["cnpj_basico"]] in ("patrocinador_ativo", "esg_a_construir"):
             candidatas.append({"cnpj_basico": x["cnpj_basico"], "razao": x["razao"], "capital": emp.capital, "classe": classes[x["cnpj_basico"]],
                                "nota": n, "provas": v.get("provas", {}), "em": v.get("em")})
@@ -465,6 +468,14 @@ def main() -> int:
                                      "precisao_das_duas_classes_somadas": prec_cand,
                                      "regra": "a troca (Fase 2) só depois do fim da sombra, com os critérios cumpridos, e com aviso à titular (R66; "
                                               "regra dos 60% por classe desde 23/12/2026)"}
+    # 24/12/2026 (titular: «Aplicar no Interceptor»): a conta antiga (sem exigir o sinal próprio) fica ao lado até o relatório final
+    mudaram = sorted(c for c in voadas if classes_antigas.get(c) == "patrocinador_ativo" and classes.get(c) != "patrocinador_ativo")
+    ac_ant = {"patrocinador_ativo": [rot[c] for c in voadas if classes_antigas.get(c) == "patrocinador_ativo" and c in rot],
+              "esg_a_construir": [not rot[c] for c in voadas if classes_antigas.get(c) == "esg_a_construir" and c in rot]}
+    medidas["criterios_da_troca_sem_sinal_proprio"] = {
+        **P.criterios_da_troca(ac_ant, seguidos, prm),
+        "regra_anterior": "até 24/12/2026: a afinidade (com a lista da Lei Rouanet) bastava, sem sinal da própria empresa",
+        "sairam_do_patrocinador_ativo": [{"cnpj_basico": c, "classe_hoje": classes.get(c), "chrome": rot.get(c)} for c in mudaram]}
     medidas["criterios_da_troca_ate_22_12"] = {
         "regra_revogada": "60% das duas classes somadas (substituída em 23/12/2026 pela régua de cada classe)",
         "precisao_das_duas_classes_somadas": prec_cand, "cumpriria": bool(prec_cand is not None and prec_cand >= 0.6 and seguidos >= 7)}

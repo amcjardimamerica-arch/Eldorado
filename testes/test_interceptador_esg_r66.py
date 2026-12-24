@@ -193,3 +193,21 @@ def test_o_radar_le_o_texto_inteiro_so_onde_o_robots_libera():
     assert "https://jornal.go/fechado/2" not in L.pedidos and "https://jornal.go/aberto/3" not in L.pedidos
     assert conta["robots_nao_libera"] == 1 and "jornal.go" in R.Leitor.recusas(L)
     assert "Jaepel" in aberto["texto"] and len(aberto["texto"]) > 400
+
+
+def test_o_patrocinador_ativo_pela_afinidade_exige_um_sinal_da_propria_empresa():
+    """Titular, 24/12/2026: «Aplicar no Interceptor». A lista da Lei Rouanet (e o site) somam pontos, mas sozinhos não fazem
+    o patrocinador ativo: pela afinidade, a empresa precisa de pelo menos um sinal próprio (instituto, programa social,
+    página de ESG, relatório, patrocínio declarado, projeto em Goiás, notícia de patrocínio, Pacto Global, CVM ASG ou
+    Pró-Ética). A conta antiga fica ao lado da nova nas medidas até o relatório final."""
+    prm = P.parametros()
+    assert prm["classes"]["patrocinador_ativo"]["sinal_proprio_exigido"] is True
+    so_lista = {"total": 70.0, "afinidade": 30.0, "capacidade": 20, "potencial": 5, "prova_de_patrocinio": False, "sinais_proprios": []}
+    assert P.classe(so_lista, prm) != "patrocinador_ativo"
+    assert P.classe({**so_lista, "sinais_proprios": ["instituto"]}, prm) == "patrocinador_ativo"
+    n = P.nota(P.Empresa(cnpj_basico="1", razao="X", uf="GO", capital=1e9, sinais={"incentivador_rouanet": True, "site": "https://x"}), [1e5] * 9, ANO, prm)
+    assert n["sinais_proprios"] == []
+    n2 = P.nota(P.Empresa(cnpj_basico="1", razao="X", uf="GO", capital=1e9, sinais={"incentivador_rouanet": True, "pagina_esg": True}), [1e5] * 9, ANO, prm)
+    assert n2["sinais_proprios"] == ["pagina_esg"]
+    sombra = Path("estudos/interceptador_esg_sombra.py").read_text(encoding="utf-8")
+    assert 'medidas["criterios_da_troca_sem_sinal_proprio"]' in sombra and '"sinal_proprio_exigido": False' in sombra
