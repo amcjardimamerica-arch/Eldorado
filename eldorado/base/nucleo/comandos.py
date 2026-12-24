@@ -20,7 +20,7 @@ from ..fluxo.executor import Executor
 from ..fluxo.fila import Fila
 from ..fluxo.nos import abrir_bancos
 from .config import carregar as carregar_config
-from .eventos import ler
+from .eventos import ler_para_aplicar as ler
 from .gravador import Gravador
 
 app = typer.Typer(help="Eldorado: comandos da plataforma.", no_args_is_help=True, add_completion=False)

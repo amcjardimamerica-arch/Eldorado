@@ -448,6 +448,42 @@ def municipal_fora_de_goias(r: dict, uf_agregador: str | None = None) -> str | N
     return None
 
 
+_PREFEITURA_DE = re.compile(r"\b(?:prefeitura(?: municipal)?|municipio|camara municipal|secretaria municipal de [a-z ]{3,30}?|"
+                            r"fundo municipal de [a-z ]{3,30}?) (?:de |do |da )?([a-z][a-z ]{3,60})")
+
+
+def cidade_do_titulo_provada(titulo: str, prova: str) -> tuple[str, str] | None:
+    """24/12/2026 (R52): o município citado no MEIO do título («edital ciclo carnavalesco de garanhuns 2027», «Guia de Captação
+    em Araçariguamaaté 05 de fev.») só vale com a segunda prova: o texto certificado do próprio edital diz «Prefeitura de X» ou
+    «Município de X» com o mesmo nome. Nome numa única UF; sem as duas provas não se elimina (17/10/2026)."""
+    if not _MUN_BR:
+        _MUN_BR.update((_j(ROOT / "config/missao/municipios_brasil.json", {}) or {}).get("municipios") or {"-": []})
+    if not TITULO_DE_EDITAL.search(str(titulo or "")):                 # a notícia que só cita a cidade não é o ato da prefeitura
+        return None
+    limpo = lambda s: " ".join(re.sub(r"[^a-z0-9 ]", " ", _sem_acento(s).replace("-", " ")).split())  # noqa: E731
+    # o agregador cola o prazo no nome da cidade («Araçariguamaaté 05 de fev. de 2027»)
+    tit = f" {limpo(re.sub(r'at[ée] (?=[0-9]{1,2} de [a-zç]{3})', ' ', str(titulo or '')))} "
+    for m in _PREFEITURA_DE.finditer(limpo(prova)):
+        tok = m.group(1).split()
+        for k in range(min(len(tok), 6), 0, -1):                       # o nome mais longo que existir na lista
+            nome = " ".join(tok[:k])
+            ufs = _MUN_BR.get(nome)
+            if ufs:
+                onde = tit.find(f" {nome} ")
+                if onde < 0 or len(nome) < 4:
+                    break
+                resto = tit[onde:].split()                             # «São Miguel das Matas» no título vale mais que «São Miguel»
+                for j in range(min(len(resto), 6), len(nome.split()), -1):
+                    if _MUN_BR.get(" ".join(resto[:j])):
+                        nome = " ".join(resto[:j])
+                        ufs = _MUN_BR[nome]
+                        break
+                if len(ufs) == 1:
+                    return nome, ufs[0]
+                break
+    return None
+
+
 # — repositorio_unico.py · cidade_verificada
 def cidade_verificada(r: dict) -> str | None:
     """O nome do município, quando o texto ou o endereço do site oficial o NOMEIA; senão None (não se elimina)."""
