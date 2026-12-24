@@ -15,13 +15,19 @@ from typing import Any
 
 from .casos import parametros
 
-PASTA = "config/farol_gestao"
-ARQUIVOS = ("questionario", "planos", "inscricoes", "fases", "incentivos", "ferramentas", "feriados", "leituras")
+ARQUIVOS = {"questionario": "config/farol_gestao/questionario.json",
+            "planos": "config/farol_gestao/planos.json",
+            "inscricoes": "config/farol_gestao/inscricoes.json",
+            "fases": "config/farol_gestao/fases.json",
+            "incentivos": "config/farol_gestao/incentivos.json",
+            "ferramentas": "config/farol_gestao/ferramentas.json",
+            "feriados": "config/farol_gestao/feriados.json",
+            "leituras": "config/farol_gestao/leituras.json"}
 _EMPRESA = ("nome_fantasia", "municipio", "endereco", "telefone", "email", "regime", "site", "grupo")
 
 
 def _ler(raiz: Path | str, nome: str) -> Any:
-    d = json.loads((Path(raiz) / PASTA / f"{nome}.json").read_text(encoding="utf-8"))
+    d = json.loads((Path(raiz) / ARQUIVOS[nome]).read_text(encoding="utf-8"))
     return d["itens"] if "itens" in d else {k: v for k, v in d.items() if k != "o_que_e"}
 
 
