@@ -32,6 +32,7 @@ import re
 import sqlite3
 import unicodedata
 from collections import Counter, defaultdict
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -72,7 +73,9 @@ VAZIAS = re.compile(r"\b(edital|chamada|chamamento|publica|publico|selecao|proce
 
 
 def sem_acento(t: str | None) -> str:
-    return "".join(c for c in unicodedata.normalize("NFD", (t or "").lower()) if unicodedata.category(c) != "Mn")
+    t = (t or "").lower()                      # 24/12/2026: 91 mil chamadas por passagem, muitas do mesmo texto e quase todas de texto simples
+    return t if t.isascii() else "".join(c for c in unicodedata.normalize("NFD", t) if c < "\x80" or unicodedata.category(c) != "Mn")
+@lru_cache(maxsize=4096)
 
 
 def slug(t: str | None, n: int = 12) -> str:
@@ -484,7 +487,7 @@ def _fechar_recusas_do_codigo(dados: Path, diario) -> int:
     try:
         ids = [r[0] for r in c.execute("SELECT id FROM alarme WHERE fechado_em IS NULL AND modulo = 'gravador' AND mensagem LIKE 'evento recusado (livro.codigo,%'")]
     except sqlite3.Error:
-        ids = []
+        return 0
     finally:
         c.close()
     agora = datetime.now(timezone.utc).isoformat(timespec="seconds")

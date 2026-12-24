@@ -195,21 +195,30 @@ PNAE = re.compile(r"GENEROS ALIMENTICIOS|AGRICULTURA FAMILIAR|AGRICULTORES? FAMI
 
 
 # — repositorio_unico.py · _j
+def _sem_marcas(s: str) -> str:
+    """Em minúsculas e sem as marcas de acento (as demais letras ficam como são)."""
+    s = s.lower()
+    return s if s.isascii() else "".join(c for c in unicodedata.normalize("NFKD", s) if c < "\x80" or not unicodedata.combining(c))
+
+
 def _j(p, padrao=None):
     """Lê um arquivo de dados da missão. Sem o arquivo, o portão não funciona: o erro sobe (nunca devolve vazio em silêncio)."""
     return json.loads(Path(p).read_text(encoding="utf-8"))
 
 
 # — repositorio_unico.py · _municipio_goiano
+_PISTA_GO = re.compile(r"\b(?:municipio|prefeitura|camara)(?: municipal)? de |[-/(]\s*go\b")
+
+
 def _municipio_goiano(texto: str) -> bool:
     """Cita, como 'município/prefeitura de X' ou 'X/GO', um dos 246 municípios de Goiás (config/territorio_goias.json)?"""
-    import unicodedata
     if not _MUN_GO:
         T = _j(ROOT / "config/missao/territorio_goias.json", {}) or {}
-        sem = lambda s: "".join(c for c in unicodedata.normalize("NFKD", s.lower()) if not unicodedata.combining(c))
-        _MUN_GO.extend(sorted({sem(m) for m in (T.get("municipios") or []) if len(m) > 3}, key=len, reverse=True) or ["-"])
-    t = "".join(c for c in unicodedata.normalize("NFKD", texto.lower()) if not unicodedata.combining(c))
-    return any(re.search(rf"\b(?:municipio|prefeitura|camara)(?: municipal)? de {re.escape(m)}\b|\b{re.escape(m)}\s*[-/(]\s*go\b", t) for m in _MUN_GO if m != "-")
+        nomes = "|".join(re.escape(m) for m in sorted({_sem_marcas(m) for m in (T.get("municipios") or []) if len(m) > 3}, key=len, reverse=True))
+        _MUN_GO.append(re.compile(rf"\b(?:municipio|prefeitura|camara)(?: municipal)? de (?:{nomes})\b|\b(?:{nomes})\s*[-/(]\s*go\b" if nomes else r"(?!)"))
+    t = _sem_marcas(texto)
+    # 24/12/2026: uma busca só, e só no texto que tem «prefeitura de …» ou «…/GO» (eram 246 buscas por texto, 340 mil por passagem)
+    return _PISTA_GO.search(t) is not None and _MUN_GO[0].search(t) is not None
 
 
 # — repositorio_unico.py · nao_e_oportunidade

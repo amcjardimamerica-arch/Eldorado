@@ -9,7 +9,8 @@
 6. A medição da Sala lê os dois bancos inteiros uma vez por hora (não a cada mapa) e só refaz o mapa quando um arquivo muda.
 7. A implantação espera o que está em andamento, não o que nem começou: pedida, a coleta não começa motor novo.
 8. A criação recusada porque a chave já é de outro livro fica um ciclo à vista e é encerrada: não é relida em toda partida.
-9. A avaliação da decisão do Comandante vai à mesma decisão em qualquer banco (R62), com uma leitura só dos achados e das missões."""
+9. A avaliação da decisão do Comandante vai à mesma decisão em qualquer banco (R62), com uma leitura só dos achados e das missões.
+10. Os 246 municípios de Goiás numa busca só, com a mesma resposta."""
 
 import gzip
 import json
@@ -452,3 +453,28 @@ def test_a_avaliacao_le_os_achados_e_as_missoes_uma_vez_so(tmp_path, monkeypatch
     r = A.avaliar(tmp_path, SimpleNamespace(emitir=lambda *a: None))
     assert r["avaliadas"] == 30 and r["reavaliadas"] == 30
     assert sum("FROM achado" in q for q in consultas) == 2 and sum("FROM espiao_missao" in q for q in consultas) == 1
+
+
+# --------------------------------------------------------------------------------- 10. os 246 municípios numa busca só
+def test_a_busca_unica_acha_os_mesmos_municipios_goianos():
+    """24/12: cada texto era lido 246 vezes, uma por município (340 mil buscas em cada passagem, só na organização dos livros).
+    A busca única responde o mesmo para cada município, em cada forma, e para os quase iguais."""
+    import re
+    import unicodedata
+
+    from eldorado.base.missao.regras_portao import _municipio_goiano
+    sem = lambda s: "".join(c for c in unicodedata.normalize("NFKD", s.lower()) if not unicodedata.combining(c))  # noqa: E731
+    nomes = [m for m in json.loads(Path("config/missao/territorio_goias.json").read_text(encoding="utf-8"))["municipios"] if len(m) > 3]
+    assert len(nomes) > 240
+
+    def um_a_um(texto: str) -> bool:
+        t = sem(texto)
+        return any(re.search(rf"\b(?:municipio|prefeitura|camara)(?: municipal)? de {re.escape(sem(m))}\b|\b{re.escape(sem(m))}\s*[-/(]\s*go\b", t) for m in nomes)
+    r = random.Random(24)
+    achou = 0
+    for i, m in enumerate(nomes):
+        formas = [f"Prefeitura Municipal de {m}", f"Edital 3/2026 - {m.upper()}/GO", f"{m} (GO)", f"Câmara de {m} abre seleção", f"Prefeitura de {m}zinho", f"{m} - Goiás", f"{m}/MG"]
+        for texto in (formas if i % 25 == 0 else r.sample(formas, 2)):
+            assert _municipio_goiano(texto) == um_a_um(texto), texto
+            achou += _municipio_goiano(texto)
+    assert achou > 200 and not _municipio_goiano("") and not _municipio_goiano("Prefeitura de São Paulo/SP")
