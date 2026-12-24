@@ -8,7 +8,9 @@ recompensa, e a política do Comandante reaprende com ela na passagem seguinte.
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from bisect import bisect_right
+from collections import defaultdict
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +34,50 @@ def pelo_destino(livros: list, dest: dict, em: str, agora: datetime) -> tuple[fl
         return None, None
     return 0.5, f"{len(livros)} livro(s) sem destino em {ESPERA_DESTINO_DIAS} dias: vale como arquivo"
 
+
+class Aceitos:
+    """24/12/2026: os livros dos achados aceitos, por motor e dia e, no Espião, por família e dia, numa leitura só. A revisão das
+    decisões dos últimos 30 dias refazia a busca no banco para cada uma (cerca de 20 mil): 30 s em toda passagem."""
+
+    def __init__(self, bib: sqlite3.Connection):
+        self._motor: dict[tuple[str, str], list] = defaultdict(list)
+        self._familia: dict[tuple[str, str], list] = defaultdict(list)
+        self.erro_motor = self.erro_familia = None
+        try:
+            for motor, dia, livro in bib.execute("SELECT motor, substr(encontrado_em, 1, 10), livro_id FROM achado WHERE decisao = 'aceito'"):
+                self._motor[motor, dia].append(livro)
+        except sqlite3.Error as e:
+            self.erro_motor = e
+        try:
+            for familia, dia, livro in bib.execute("SELECT json_extract(dados, '$.familia'), substr(encontrado_em, 1, 10), livro_id FROM achado "
+                                                   "WHERE motor = 'espiao' AND decisao = 'aceito'"):
+                self._familia[familia, dia].append(livro)
+        except sqlite3.Error as e:
+            self.erro_familia = e
+
+    def do_motor(self, motor: str, dia: str) -> list:
+        if self.erro_motor:
+            raise self.erro_motor
+        return self._motor.get((motor, dia), [])
+
+    def da_familia(self, familia: str, de: str, ate: str) -> list:
+        """Os livros dos achados aceitos da família de um dia a outro, os dois incluídos."""
+        if self.erro_familia:
+            raise self.erro_familia
+        d0 = date.fromisoformat(de)
+        dias = ((d0 + timedelta(days=i)).isoformat() for i in range((date.fromisoformat(ate) - d0).days + 1))
+        return [x for d in dias for x in self._familia.get((familia, d), [])]
+
+
+def _missoes(cer: sqlite3.Connection) -> dict[str, tuple[list[str], list[int]]]:
+    """As missões do Espião por família, na ordem da hora (24/12/2026: cada decisão pendente lia as 47 mil missões)."""
+    por: dict[str, tuple[list[str], list[int]]] = defaultdict(lambda: ([], []))
+    for familia, em, achados in cer.execute("SELECT familia, em, achados FROM espiao_missao ORDER BY em"):
+        por[familia][0].append(em)
+        por[familia][1].append(achados or 0)
+    return por
+
+
 def avaliar(dados: Path, diario, agora: datetime | None = None) -> dict[str, int]:
     agora = agora or datetime.now(timezone.utc)
     bib = sqlite3.connect(f"file:{dados / 'biblioteca.db'}?mode=ro", uri=True)
@@ -43,14 +89,14 @@ def avaliar(dados: Path, diario, agora: datetime | None = None) -> dict[str, int
         maduras = (agora - timedelta(hours=2)).isoformat()
         from ..comandante.destino import destinos
         dest = destinos(bib)                                # C-06 (R57): o destino final de cada livro
+        aceitos, missoes = Aceitos(bib), None
         for did, etapa, alvo, em in cer.execute(
             "SELECT id, etapa, alvo, em FROM comandante_decisao WHERE avaliada_em IS NULL AND em < ?", (maduras,)
         ):
             rec, resultado = None, None
             if etapa == "coleta":
                 dia = em[:10]
-                livros = [r[0] for r in bib.execute(
-                    "SELECT livro_id FROM achado WHERE motor = ? AND decisao = 'aceito' AND substr(encontrado_em, 1, 10) = ?", (alvo, dia))]
+                livros = aceitos.do_motor(alvo, dia)
                 if em[:10] < agora.date().isoformat():
                     rec, resultado = pelo_destino(livros, dest, em, agora)       # C-06 (R57): pelo destino dos livros
                     if rec is None and resultado is None:
@@ -66,18 +112,18 @@ def avaliar(dados: Path, diario, agora: datetime | None = None) -> dict[str, int
                 fim_ = (datetime.fromisoformat(em) + timedelta(hours=24))
                 if fim_ <= agora:
                     lim2 = (datetime.fromisoformat(em) + timedelta(hours=2)).isoformat()
-                    m = cer.execute("SELECT em, achados FROM espiao_missao WHERE familia = ? AND em > ? AND em <= ? ORDER BY em LIMIT 1",
-                                    (alvo, em, lim2)).fetchone()
+                    missoes = _missoes(cer) if missoes is None else missoes
+                    horas, achou = missoes.get(alvo, ([], []))
+                    i = bisect_right(horas, em)                          # a primeira missão da família depois da decisão
+                    m = (horas[i], achou[i]) if i < len(horas) and horas[i] <= lim2 else None
                     if m is None:
                         resultado = "a família não voou nas 2 h depois da decisão: sem avaliação"
                         conta["sem_execucao"] += 1
-                    elif not (m[1] or 0):
+                    elif not m[1]:
                         rec, resultado = 0.0, "a missão autorizada trouxe 0 achado(s)"
                     else:
                         try:
-                            livros = [r[0] for r in bib.execute(
-                                "SELECT livro_id FROM achado WHERE motor = 'espiao' AND decisao = 'aceito' AND json_extract(dados, '$.familia') = ? "
-                                "AND substr(encontrado_em, 1, 10) BETWEEN ? AND ?", (alvo, m[0][:10], fim_.date().isoformat()))]
+                            livros = aceitos.da_familia(alvo, m[0][:10], fim_.date().isoformat())
                         except sqlite3.Error:
                             livros = []
                         rec, resultado = pelo_destino(livros, dest, em, agora)    # C-06 (R57): pelo destino dos livros
@@ -119,11 +165,12 @@ def avaliar(dados: Path, diario, agora: datetime | None = None) -> dict[str, int
             diario.emitir(
                 "comandante.avaliada",
                 "aprendizado",
-                {"id": did, "resultado": resultado, "recompensa": rec, "avaliada_em": agora.isoformat(timespec="seconds")},
+                {"id": did, "em": em, "etapa": etapa, "alvo": alvo,        # R62: a assinatura da decisão, que vale em qualquer banco
+                 "resultado": resultado, "recompensa": rec, "avaliada_em": agora.isoformat(timespec="seconds")},
             )
             conta["avaliadas"] += 1
             conta["acertos"] += int(rec == 1.0)
-        conta["reavaliadas"] = reavaliar(cer, bib, dest, diario, agora)     # C-06: o destino mudou, a recompensa muda
+        conta["reavaliadas"] = reavaliar(cer, bib, dest, diario, agora, aceitos=aceitos)     # C-06: o destino mudou, a recompensa muda
     finally:
         bib.close()
         cer.close()
@@ -215,7 +262,8 @@ def no_avaliar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
     return [avaliar(dados, contexto.diario)]
 
 
-def reavaliar(cer: sqlite3.Connection, bib: sqlite3.Connection, dest: dict, diario, agora: datetime, dias: int = 30) -> int:
+def reavaliar(cer: sqlite3.Connection, bib: sqlite3.Connection, dest: dict, diario, agora: datetime, dias: int = 30,
+              aceitos: Aceitos | None = None) -> int:
     """17/11/2026 (C-06, R57: «a recompensa de um livro é revista quando o destino muda»): as decisões de coleta e do Espião
     avaliadas nos últimos `dias` dias são recalculadas pelo destino atual dos livros e regravadas quando o valor mudou."""
     desde = (agora - timedelta(days=dias)).isoformat()
@@ -226,22 +274,21 @@ def reavaliar(cer: sqlite3.Connection, bib: sqlite3.Connection, dest: dict, diar
             "AND recompensa IS NOT NULL", (desde,)).fetchall()
     except sqlite3.Error:                            # o Cérebro sem as colunas da avaliação: nada a rever
         return 0
+    aceitos = aceitos or Aceitos(bib)
     for did, etapa, alvo, em, rec in decisoes:
         dia = em[:10]
-        if etapa == "coleta":
-            sql, args = ("SELECT livro_id FROM achado WHERE motor = ? AND decisao = 'aceito' AND substr(encontrado_em, 1, 10) = ?", (alvo, dia))
-        else:
-            fim = (datetime.fromisoformat(em) + timedelta(hours=24)).date().isoformat()
-            sql, args = ("SELECT livro_id FROM achado WHERE motor = 'espiao' AND decisao = 'aceito' AND json_extract(dados, '$.familia') = ? "
-                         "AND substr(encontrado_em, 1, 10) BETWEEN ? AND ?", (alvo, dia, fim))
         try:
-            livros = [r[0] for r in bib.execute(sql, args)]
+            if etapa == "coleta":
+                livros = aceitos.do_motor(alvo, dia)
+            else:
+                livros = aceitos.da_familia(alvo, dia, (datetime.fromisoformat(em) + timedelta(hours=24)).date().isoformat())
         except sqlite3.Error:
             continue
         novo, motivo = pelo_destino(livros, dest, em, agora)
         if novo is None or abs(novo - float(rec)) < 1e-9:
             continue
-        diario.emitir("comandante.avaliada", "aprendizado", {"id": did, "resultado": f"reavaliada (o destino mudou): {motivo}", "recompensa": novo,
+        diario.emitir("comandante.avaliada", "aprendizado", {"id": did, "em": em, "etapa": etapa, "alvo": alvo, "recompensa": novo,
+                                                             "resultado": f"reavaliada (o destino mudou): {motivo}",
                                                              "avaliada_em": agora.isoformat(timespec="seconds")})
         n += 1
     return n

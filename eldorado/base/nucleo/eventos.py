@@ -147,7 +147,7 @@ CATALOGO: dict[str, tuple[Alvo, ...]] = {
     "alarme.fechado": (Alvo(C, "alarme", "atualizar", ("id",), _so("id", "fechado_em")),),
     # o Comandante e o Aprendizado (25/10/2026): a execução e o aprendizado no Arquivo do Cérebro
     "comandante.decidiu": (Alvo(C, "comandante_decisao", "inserir"),),
-    "comandante.avaliada": (Alvo(C, "comandante_decisao", "atualizar", ("id",), _so("id", "resultado", "recompensa", "avaliada_em")),),
+    "comandante.avaliada": (Alvo(C, "comandante_decisao", "avaliar", ("em", "etapa", "alvo")),),   # R62: pela assinatura da decisão
     "parametro.definido": (Alvo(C, "parametro", "inserir_se_novo"),),
     "conferencia.agendada": (Alvo(C, "conferencia", "inserir"),),
     "conferencia.feita": (Alvo(C, "conferencia", "atualizar", ("id",), _so("id", "estado", "conferida_em")),),

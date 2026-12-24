@@ -8,7 +8,8 @@
 5. O que a Biblioteca guarda de um livro se acha pelo livro: sem o índice, cada geração do site lia 351 mil linhas por livro.
 6. A medição da Sala lê os dois bancos inteiros uma vez por hora (não a cada mapa) e só refaz o mapa quando um arquivo muda.
 7. A implantação espera o que está em andamento, não o que nem começou: pedida, a coleta não começa motor novo.
-8. A criação recusada porque a chave já é de outro livro fica um ciclo à vista e é encerrada: não é relida em toda partida."""
+8. A criação recusada porque a chave já é de outro livro fica um ciclo à vista e é encerrada: não é relida em toda partida.
+9. A avaliação da decisão do Comandante vai à mesma decisão em qualquer banco (R62), com uma leitura só dos achados e das missões."""
 
 import gzip
 import json
@@ -390,3 +391,64 @@ def test_a_chave_que_ja_e_de_outro_livro_fica_um_ciclo_a_vista_e_e_encerrada(tmp
     assert partida() == (0, 1, 0, 1)                                               # o ciclo seguinte: encerrada, e o alarme apaga
     assert partida() == (0, 0, 0, 0)                                               # e o arquivo dela não é mais relido
     assert [x[0] for x in b.execute("SELECT id FROM livro")] == ["L-dono"]
+
+
+# --------------------------------------------------------------------------------- 9. a decisão pela assinatura
+def test_a_avaliacao_vai_a_mesma_decisao_em_qualquer_banco(tmp_path):
+    """O número da linha só vale num banco: na remontagem de 24/12, um terço das avaliações de dezembro caía numa decisão da etapa
+    certa e nenhuma das de 18/12 em diante achava a sua. O Comandante aprendia com a recompensa de outra decisão (R62)."""
+    from eldorado.base.aprendizado.avaliar import avaliar
+    em = (datetime.now(timezone.utc) - timedelta(hours=30)).replace(microsecond=0)
+    decisoes = [criar("comandante.decidiu", "t", {"em": (em + timedelta(seconds=i)).isoformat(), "etapa": "espiao", "acao": "voar a família",
+                                                  "alvo": f"familia-{i}", "motivo": "t"}) for i in range(4)]
+    missoes = [criar("espiao.missao", "t", {"em": (em + timedelta(minutes=5)).isoformat(), "familia": f"familia-{i}", "consulta": "x",
+                                            "achados": 0}) for i in range(4)]
+
+    def montar(nome: str, ordem: list):
+        (tmp_path / nome).mkdir()
+        b = bib.abrir(tmp_path / nome / "biblioteca.db")
+        bancos = {"biblioteca": b, "especial": b, "cerebro": cer.abrir(tmp_path / nome / "cerebro.db")}
+        assert Gravador(bancos).aplicar([*ordem, *missoes]).ok
+        return bancos
+    producao, outro = montar("producao", decisoes), montar("outro", decisoes[:0:-1])        # o outro: noutra ordem e sem a primeira
+    emitidos: list[Evento] = []
+    diario = SimpleNamespace(emitir=lambda tipo, modulo, dados: emitidos.append(criar(tipo, modulo, dados)))
+    assert avaliar(tmp_path / "producao", diario)["avaliadas"] == 4
+    alvo = "SELECT alvo, resultado, recompensa FROM comandante_decisao WHERE avaliada_em IS NOT NULL ORDER BY alvo"
+    r = Gravador(producao).aplicar(emitidos)
+    assert r.ok and not r.dispensados and len(producao["cerebro"].execute(alvo).fetchall()) == 4
+    r = Gravador(outro).aplicar(emitidos)
+    assert r.ok and r.dispensados == 1                                              # a que este banco não tem: dispensada, sem alarme
+    assert outro["cerebro"].execute(alvo).fetchall() == producao["cerebro"].execute(alvo).fetchall()[1:]
+    # a avaliação antiga (só o número) não toca nenhuma decisão numa remontagem: a decisão fica por avaliar, e é avaliada pela prova
+    refeito = montar("refeito", decisoes)
+    r = Gravador(refeito).aplicar([criar("comandante.avaliada", "t", {"id": 1, "resultado": "de outra", "recompensa": 1.0, "avaliada_em": "x"})])
+    assert r.ok and r.dispensados == 1 and not refeito["cerebro"].execute(alvo).fetchall()
+
+
+def test_a_avaliacao_le_os_achados_e_as_missoes_uma_vez_so(tmp_path, monkeypatch):
+    """24/12: 30 s em toda passagem, uma busca no banco para cada uma das 20 mil decisões do mês."""
+    import sqlite3
+
+    from eldorado.base.aprendizado import avaliar as A
+    b = bib.abrir(tmp_path / "biblioteca.db")
+    c = cer.abrir(tmp_path / "cerebro.db")
+    em = datetime.now(timezone.utc) - timedelta(days=3)
+    for i in range(60):
+        quando, avaliada = (em + timedelta(minutes=i)).isoformat(), em.isoformat() if i % 2 else None
+        c.execute("INSERT INTO comandante_decisao(em, etapa, acao, motivo, alvo, avaliada_em, recompensa) VALUES (?, 'espiao', 'voar', 't', ?, ?, ?)",
+                  (quando, f"f{i % 7}", avaliada, 1.0 if i % 2 else None))
+        c.execute("INSERT INTO espiao_missao(em, familia, consulta, achados) VALUES (?, ?, 'x', 2)", ((em + timedelta(minutes=i, seconds=9)).isoformat(), f"f{i % 7}"))
+    b.commit()
+    c.commit()
+    consultas: list[str] = []
+    abrir = sqlite3.connect
+
+    def espiar(*a, **k):
+        con = abrir(*a, **k)
+        con.set_trace_callback(consultas.append)
+        return con
+    monkeypatch.setattr(A.sqlite3, "connect", espiar)
+    r = A.avaliar(tmp_path, SimpleNamespace(emitir=lambda *a: None))
+    assert r["avaliadas"] == 30 and r["reavaliadas"] == 30
+    assert sum("FROM achado" in q for q in consultas) == 2 and sum("FROM espiao_missao" in q for q in consultas) == 1

@@ -257,6 +257,17 @@ class Gravador:
             elif con.execute("UPDATE certidao SET situacao = ? WHERE id = ?", (dados["situacao"], dados["id"])).rowcount == 0:
                 raise LinhaAusente(f"linha não encontrada em certidao para {{'id': {dados['id']}}}")
             return
+        if alvo.operacao == "avaliar":
+            # 24/12/2026 (R62): a decisão pela assinatura (a hora, a etapa e o alvo), a mesma em qualquer banco. A avaliação antiga só
+            # traz o número da linha: na produção já foi aplicada; numa remontagem o número é de outra decisão (dois terços das de
+            # dezembro caíam na etapa errada ou em nenhuma), e a decisão fica por avaliar, para a próxima passagem avaliar pela prova
+            if not all(dados.get(c) for c in alvo.chave):
+                raise LinhaAusente("avaliação só com o número da linha: a decisão é avaliada de novo na próxima passagem")
+            cur = con.execute("UPDATE comandante_decisao SET resultado = ?, recompensa = ?, avaliada_em = ? WHERE em = ? AND etapa = ? AND alvo = ?",
+                              (dados.get("resultado"), dados.get("recompensa"), dados["avaliada_em"], *(dados[c] for c in alvo.chave)))
+            if cur.rowcount == 0:
+                raise LinhaAusente("a decisão avaliada já saiu do Cérebro (retenção de 30 dias)")
+            return
         cols = self._cols(alvo.banco, alvo.tabela)
         if "documento_sha256" in dados and "documento_id" in cols:      # ligação ao documento pela assinatura
             sha = dados.pop("documento_sha256")
