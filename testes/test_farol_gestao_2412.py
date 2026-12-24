@@ -209,3 +209,15 @@ def test_o_cronograma_do_plano_nao_sai_invertido():
     for nome, f in planos["formatos"].items():
         for etapa, i0, i1, _ in f["etapas"]:
             assert 0 <= i0 < i1 <= 1, (nome, etapa)
+
+
+def test_o_painel_nao_trava_quando_a_lista_de_empresas_nao_vem():
+    """Sem o arquivo da lista, desenhaApoiadores chamava carregaEmpresas de novo, sem fim (achado em 24/12)."""
+    painel = (PAGINA / "dashboard.html").read_text(encoding="utf-8")
+    assert "return window.EMP=window.EMP||{empresas:[],erro:true}; };" in painel
+
+
+def test_do_farol_se_chega_a_pagina_escolhida_do_painel():
+    """O painel abre antes de amc-menu.js: sem o pedido no fim do arquivo, «Biblioteca» caía no início (24/12)."""
+    menu = (PAGINA / "amc-menu.js").read_text(encoding="utf-8")
+    assert "if(!NO_FAROL()) window.amcPeloEndereco(); };" in menu and "document.addEventListener('DOMContentLoaded',abre); else abre();" in menu
