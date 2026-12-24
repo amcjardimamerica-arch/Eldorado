@@ -2097,7 +2097,7 @@ de margem a margem, com a dica do cursor, a gaveta da esteira e a trajetória do
 (function(){
   const a=document.getElementById("s3-dupla-corpo"),E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const D=p=>!p?"não achou o prazo":p==="continuo"?"sem data final":"até "+p.split("-").reverse().join("/");
-  const L=(n,r,ok)=>`<div style="flex:1 1 260px;min-width:0"><b>${n}</b>${ok==null?"":ok?' <span style="color:#1E7E4B">acertou</span>':' <span style="color:#B3261E">errou</span>'}<br>${r.decisao==="fora"?"não é para a associação"+(r.motivo?": "+E(r.motivo):""):"pode participar"} · ${D(r.prazo)}${r.anos?` · ${E(r.anos)} ano${r.anos>1?"s":""} de existência`:""}</div>`;
+  const L=(n,r,ok)=>`<div style="flex:1 1 260px;min-width:0"><b>${n}</b>${ok==null?"":ok?' <span style="color:#1E7E4B">acertou</span>':' <span style="color:#B3261E">errou</span>'}<br>${r.decisao==="fora"?"não é para a associação"+(r.motivo?": "+E(r.motivo):""):"pode participar"} · ${D(r.prazo)}${r.encerrado?" (já encerrou)":""}${r.anos?` · ${E(r.anos)} ano${r.anos>1?"s":""} de existência`:""}</div>`;
   const X=x=>{const c=x.claude,url=/^https?:/.test(x.documento||"")?x.documento:"";
     const pr=Object.values(x.provas||{}).filter(p=>p&&p.trecho);
     return `<div style="border:1px solid #E3E7ED;border-radius:12px;padding:12px 14px;margin:0 0 8px;font-size:13px;line-height:1.5;color:#23272E">
