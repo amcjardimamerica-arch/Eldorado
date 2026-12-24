@@ -114,7 +114,11 @@ function cabecalho(){
 /* a gaveta começa logo abaixo do console, para as ferramentas continuarem à mão */
 function mede(){const c=$("fg-console").getBoundingClientRect();document.documentElement.style.setProperty("--topo",Math.max(0,Math.round(c.bottom))+"px");
   /* com espaço, a mesa encolhe e continua inteira ao lado da gaveta */
-  const g=$("fg-gaveta"),lado=!g.hidden&&!g.classList.contains("larga")&&innerWidth>=1200;$("fg-mesa").style.width=lado?Math.max(300,innerWidth-Math.min(880,innerWidth*.64)-c.left-26)+"px":"";}
+  const g=$("fg-gaveta"),lado=!g.hidden&&!g.classList.contains("larga")&&innerWidth>=1200;const B=$("fg-mesa"),w=B.clientWidth;B.style.width=lado?Math.max(300,innerWidth-Math.min(880,innerWidth*.64)-c.left-26)+"px":"";
+  /* mudou a largura: cada linha do tempo volta a mostrar o hoje */
+  if(Math.abs(B.clientWidth-w)>40)B.querySelectorAll("[data-tp]").forEach(poeHoje);}
+/* o projeto aberto na gaveta fica à vista na mesa, marcado */
+function mostraAberto(){const o=document.querySelector("#fg-mesa .pj.on");if(o&&innerWidth>=1200&&o.scrollIntoView)o.scrollIntoView({block:"nearest"});}
 function vai(h){if(location.hash==="#"+h)navega();else location.hash=h;}
 const APELIDO={inicio:"hoje",ferramentas:"conta",mais:"hoje",processos:"hoje",projetos:"hoje"};
 function navega(){const G_=$("fg-gaveta"),y0=G_.scrollTop;let h=location.hash.slice(1)||"hoje";let [p,a,b]=parteDe(h);if(APELIDO[p])p=APELIDO[p];if(!TELAS[p])p="hoje";if(p==="hoje"){a=b=undefined;h="hoje";}
@@ -125,7 +129,7 @@ function navega(){const G_=$("fg-gaveta"),y0=G_.scrollTop;let h=location.hash.sl
   if(rota.p==="caso"){if(!F.edital(a)){vai("hoje");return;}if(F.aberto()!==a)F.abrir(a);if(b)F.parte(b);}else if(F.aberto())F.fechar();
   _ctx=null;const de=!mesma&&document.activeElement&&$("fg-mesa").contains(document.activeElement)?document.activeElement.getAttribute("href"):"";if(antes==="hoje"&&p!=="hoje")navega.de=de;desenhar();
   if(!mesma){G_.scrollTop=y;if(p==="hoje"&&antes&&antes!=="hoje"){const o=navega.de&&[...document.querySelectorAll("#fg-mesa a")].find(x=>x.getAttribute("href")===navega.de);(o||$("fg-tit")).focus({preventScroll:true});}
-    else if(p!=="hoje"){const c=$("fg-console").getBoundingClientRect().top;if(c>0&&antes==="hoje"||!antes)window.scrollTo({top:window.scrollY+c,behavior:"instant"});mede();if(antes&&$("fg-gav"))$("fg-gav").focus({preventScroll:true});}}
+    else if(p!=="hoje"){const c=$("fg-console").getBoundingClientRect().top;if(c>0&&antes==="hoje"||!antes)window.scrollTo({top:window.scrollY+c,behavior:"instant"});mede();if(p==="caso")mostraAberto();if(antes&&$("fg-gav"))$("fg-gav").focus({preventScroll:true});}}
   const alvo=tela.foco&&document.getElementById("ev-"+tela.foco)||tela.foco&&$("doc-"+tela.foco);if(alvo)alvo.scrollIntoView({block:"center"});tela.foco="";}
 function assina(el){return el&&el.dataset&&Object.keys(el.dataset).length?el.tagName+JSON.stringify(el.dataset):"";}
 function desenhar(){
@@ -379,13 +383,14 @@ function trilho(x,A,link){
   const P=["","recurso","processo","dinheiro","lei"];
   return `<ol class="tl" aria-label="Fases do projeto">${FASES5.map(([r],i)=>{const k=i<n?"foi":i===n?nao?"ruim":rec||saiu&&i===1?"al":"agora":"vem",in_=`<i aria-hidden="true">${i<n?"✓":nao&&i===n?"✕":i+1}</i><b>${r}</b><small>${esc(T[i])||"&nbsp;"}</small>`;return `<li class="${k}"${i===n?' aria-current="step"':""}>${link&&i<=n?`<a href="#caso/${esc(id)}${P[i]&&i===n?"/"+P[i]:""}" data-as="${esc(A.id)}">${in_}</a>`:`<span>${in_}</span>`}</li>`;}).join("")}</ol>`;}
 /* o que se faz agora em cada fase: um botão, que leva o projeto à fase seguinte */
+const curto=t=>{const c=String(t||"").split(":")[0].trim();return c.length<40?c:corta(c.split(/, | em \d| em até | pelo menos /)[0],52);};
 const PASSO={em_preparacao:"Já enviei",submetida:"Saiu o resultado",em_recurso:"Saiu a resposta",selecionada:"Assinei o termo",em_execucao:"Terminei a execução",prestacao_de_contas:"Contas aprovadas"};
 const botaoPasso=(x,as,c)=>PASSO[x.c.estado]?bt("passo",PASSO[x.c.estado],{id:x.id,as},c||"mini"):"";
 function proxima(x,A){const h=hoje(),l=A.ev.filter(e=>e.caso===x.id&&!e.feito),v=l.filter(e=>e.data<h&&e.tipo!=="preparo"&&!(e.tipo==="prazo"&&x.c.estado!=="em_preparacao"));return v[v.length-1]||l.find(e=>e.data>=h&&e.tipo!=="preparo")||l.find(e=>e.data>=h);}
 function linhaProjeto(x,A){
   const p=proxima(x,A),v=numero(x.c.valor_aprovado||x.c.valor_pedido),tarde=p&&p.data<hoje(),ur=p&&(tarde||p.fatal&&entre(hoje(),p.data)<=10),av=A.avisos.find(a=>a.id===x.id);
   return `<article class="pj${rota.p==="caso"&&F.aberto()===x.id?" on":""}"><div class="pj-n"><h3><a href="#caso/${esc(x.id)}" data-as="${esc(A.id)}">${esc(nomeEd(x))}</a></h3><p class="meta">${[x.e.orgao,v&&moeda(v)].filter(Boolean).map(esc).join(" · ")}</p></div>${trilho(x,A,1)}
-   <div class="pj-p">${av?`<p class="ur">Saiu publicação. Confira se é o resultado.</p>`:p?`<p class="${ur?"ur":""}"><b>${quando(p.data)}</b> ${esc(corta(p.titulo.split(":")[0],52))}</p>`:x.c.estado==="encerrada"?"<p>Concluído</p>":x.c.estado==="nao_selecionada"?"<p>Não aprovado</p>":"<p>Sem data marcada</p>"}${botaoPasso(x,A.id)}</div></article>`;}
+   <div class="pj-p">${av?`<p class="ur">Saiu publicação. Confira se é o resultado.</p>`:p?`<p class="${ur?"ur":""}"><b>${quando(p.data)}</b> ${esc(curto(p.titulo))}</p>`:x.c.estado==="encerrada"?"<p>Concluído</p>":x.c.estado==="nao_selecionada"?"<p>Não aprovado</p>":"<p>Sem data marcada</p>"}${botaoPasso(x,A.id)}</div></article>`;}
 /* a emenda destinada à associação, antes de virar processo: as fases são as do pagamento */
 function linhaEmenda(e,A){const k=M.passoEmenda(e),l=["Indicada","Empenhada","Liquidada","Paga"],emp=(e.empenhos||[])[0]||{};
   return `<article class="pj sug"><div class="pj-n"><h3><a href="#captacao/emendas" data-as="${esc(A.id)}">Emenda de ${moeda(e.valor)}, de ${esc(M.nomeParl(e.parlamentar))}</a></h3><p class="meta">${e.nossa==="cnpj"?"":"achada pelo nome: confira"}</p></div><ol class="tl" aria-label="Fases da emenda">${l.map((r,i)=>`<li class="${i<k?"foi":i===k?"agora":"vem"}"${i===k-1?' aria-current="step"':""}><span><i aria-hidden="true">${i<k?"✓":i+1}</i><b>${r}</b><small>${i===1&&k>1&&ehData(emp.data)?curta(emp.data):i===k?"falta":"&nbsp;"}</small></span></li>`).join("")}</ol><div class="pj-p"><p>${k>=4?"Falta prestar contas":k>=2?"Falta o plano e o termo":"Falta empenhar"}</p>${bt("em-caso","Acompanhar",{id:e.id,as:A.id},"mini")}</div></article>`;}
@@ -402,7 +407,7 @@ function linhaDoTempo(A){
   for(const x of A.casos){const n=corta(nomeEd(x),46),d=x.c.datas||{},v=x.c.execucao||{};
     [[d.envio,"Inscrição enviada"],[d.resultado,FIM[1]===x.c.estado?"Não aprovado":ondeEsta(x.c.estado)>1?"Aprovado":"Resultado publicado"],[v.inicio,"Começou a execução"],[v.fim,"Fim da execução"]].forEach(([q,r])=>{if(ehData(q)&&q<=h)P.push({d:q.slice(0,10),r:ano2(q),t:n,k:"proj",s:r,href:`caso/${x.id}`});});
     if(ehData(v.fim)&&v.fim>h)V.push({d:v.fim.slice(0,10),r:curta(v.fim),t:n,k:"proj",s:`termina a execução, ${quando(v.fim)}`,href:`caso/${x.id}`});}
-  A.ev.filter(e=>!e.feito&&e.tipo!=="preparo").forEach(e=>{const n=entre(h,e.data),x=e.caso&&A.casos.find(y=>y.id===e.caso);if(n<-60||n>540||n<0&&e.tipo==="prazo")return;(n<0?P:V).push({d:e.data,r:n<0?ano2(e.data):curta(e.data),t:corta(x?nomeEd(x):e.titulo,60),k:n<0?"tarde":e.fatal?"fatal":"data",s:(x?corta(e.titulo.split(":")[0],44)+", ":"")+(n<0?"passou":quando(e.data)),a:"ev",x:{id:e.id,d:e.data}});});
+  A.ev.filter(e=>!e.feito&&e.tipo!=="preparo").forEach(e=>{const n=entre(h,e.data),x=e.caso&&A.casos.find(y=>y.id===e.caso);if(n<-60||n>540||n<0&&e.tipo==="prazo")return;(n<0?P:V).push({d:e.data,r:n<0?ano2(e.data):curta(e.data),t:corta(x?nomeEd(x):e.titulo,60),k:n<0?"tarde":e.fatal?"fatal":"data",s:(x?curto(e.titulo)+", ":"")+(n<0?"passou":quando(e.data)),a:"ev",x:{id:e.id,d:e.data}});});
   if(A.ativa&&V.length<4)servem().filter(e=>e.fim&&entre(h,e.fim)<=120&&!(A.E.casos[e.id]||{}).estado).sort((a,b)=>a.fim.localeCompare(b.fim)).slice(0,6-V.length).forEach(e=>V.push({d:e.fim,r:curta(e.fim),t:corta(e.titulo,60),k:"aberto",s:`edital aberto, fecha ${quando(e.fim)}`,href:`edital/${e.id}`}));
   const o=(a,b)=>a.d<b.d?-1:a.d>b.d?1:0,it=x=>{const m=`<span class="r">${esc(x.r)}</span><i aria-hidden="true"></i><b>${esc(x.t)}</b><small>${esc(x.s)}</small>`;return `<li class="${x.k}">${x.href?`<a href="#${esc(x.href)}" data-as="${esc(as)}">${m}</a>`:`<button type="button" data-a="${x.a}"${Object.entries(x.x||{}).map(([k,v])=>` data-${k}="${esc(v)}"`).join("")} data-as="${esc(as)}">${m}</button>`}</li>`;};
   P.sort(o);V.sort(o);
@@ -438,8 +443,9 @@ function desenhaMesa(){
   const B=$("fg-mesa"),s={};B.querySelectorAll("[data-tp]").forEach(x=>s[x.dataset.tp]=x.scrollLeft);const ab=[...B.querySelectorAll("details")].map(x=>x.open);let h;
   try{h=mesa();}catch(e){console.error(e);h=`<div class="fg-nota ur">A linha do tempo não abriu. O que você guardou continua igual. ${bt("copiar","Baixar a cópia")}</div>`;}
   $("fg-console").innerHTML=consoleHtml();B.innerHTML=h;B.querySelectorAll("details").forEach((x,i)=>x.open=!!ab[i]);
-  B.querySelectorAll("[data-tp]").forEach(x=>{const k=x.dataset.tp,m=x.querySelector(".hoje");x.scrollLeft=s[k]!=null&&tela.tp===undefined?s[k]:Math.max(0,m.offsetLeft-x.clientWidth*.42);});tela.tp=undefined;
+  B.querySelectorAll("[data-tp]").forEach(x=>{const k=x.dataset.tp;if(s[k]!=null&&tela.tp===undefined)x.scrollLeft=s[k];else poeHoje(x);});tela.tp=undefined;
 }
+function poeHoje(x){const m=x.querySelector(".hoje");if(m)x.scrollLeft=Math.max(0,m.offsetLeft-x.clientWidth*.42);}
 /* levar o projeto à fase seguinte: uma janela curta, só com o que aquela mudança precisa */
 function janelaPasso(id){const x=ctx().casos.find(y=>y.id===id);if(!x)return;const c=x.c,d=c.datas||{},v=c.execucao||{},h=hoje(),cp=(n,r,val,t,aj)=>`<label class="fg-campo"><span>${r}</span><input name="${n}" type="${t||"text"}" value="${esc(val||"")}">${aj?`<small>${aj}</small>`:""}</label>`;
   const K={em_preparacao:["Inscrição enviada",cp("envio","Dia em que enviou",d.envio||h,"date")+cp("protocolo","Número da inscrição",c.protocolo)+cp("resultado_previsto","Quando sai o resultado",d.resultado_previsto,"date","se o edital disser")+cp("valor_pedido","Valor pedido",c.valor_pedido),"O Farol passa a procurar o resultado e avisa quando sair."],
