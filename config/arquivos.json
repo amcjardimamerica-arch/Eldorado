@@ -1544,7 +1544,7 @@
   },
   {
    "arquivo": "eldorado/base/especial/pesquisa_empresas.py",
-   "linhas": 532,
+   "linhas": 579,
    "finalidade": "18/11/2026 (titular): a pesquisa das empresas financiadoras pelo Claude no Chrome (825 empresas em 3 grupos) entra no",
    "depende_de": [
     "eldorado/base/cartorio/vinculo_empresa.py",
@@ -1566,7 +1566,8 @@
     "eldorado/base/cartorio/analise_externa.py"
    ],
    "testes": [
-    "test_cadastro_go_2412.py"
+    "test_cadastro_go_2412.py",
+    "test_porte_go_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "03 Bancos",
@@ -6623,11 +6624,34 @@
    "ordem": 189
   },
   {
+   "arquivo": "eldorado/base/painel/porte_fiscal.py",
+   "linhas": 88,
+   "finalidade": "24/12/2026 (titular: «envie para o Eldorado na parte de empresas e inclua no cadastro de contato de cada a opção do site»):",
+   "depende_de": [],
+   "eventos": [],
+   "acionado_por": [],
+   "usado_por": [
+    "eldorado/base/painel/ranking.py"
+   ],
+   "testes": [
+    "test_porte_go_2412.py"
+   ],
+   "situacao": "em funcionamento",
+   "etapa": "14 Análise e painel",
+   "parte": "BASE",
+   "componente": "Análise e painel",
+   "ligacoes": [],
+   "critico": false,
+   "metrica": "testes verdes e uso registrado",
+   "ordem": 190
+  },
+  {
    "arquivo": "eldorado/base/painel/ranking.py",
-   "linhas": 301,
+   "linhas": 306,
    "finalidade": "O ranking de empresas (titular, 25/10/2026: a aba \"Ranking de empresas\" estava zerada: o arquivo ranking_apoiadores.json",
    "depende_de": [
-    "eldorado/base/especial/ativas.py"
+    "eldorado/base/especial/ativas.py",
+    "eldorado/base/painel/porte_fiscal.py"
    ],
    "eventos": [],
    "acionado_por": [],
@@ -6638,6 +6662,7 @@
     "test_cadastro_go_2412.py",
     "test_correcoes_2311.py",
     "test_esg_nas_listas_2412.py",
+    "test_porte_go_2412.py",
     "test_ranking_empresas.py"
    ],
    "situacao": "em funcionamento",
@@ -6645,7 +6670,8 @@
    "parte": "BASE",
    "componente": "Análise e painel",
    "ligacoes": [
-    "eldorado/base/especial/ativas.py"
+    "eldorado/base/especial/ativas.py",
+    "eldorado/base/painel/porte_fiscal.py"
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
