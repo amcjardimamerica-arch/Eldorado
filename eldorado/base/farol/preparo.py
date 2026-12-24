@@ -177,6 +177,32 @@ def preparar(edital: dict[str, Any], buscar: Callable[[str], bytes], agora: date
     return {**base, "situacao": "com_modelo" if ms else "sem_modelo", "documentos": documentos, "modelos": ms}
 
 
+def _letras(html: bytes) -> int:
+    t = re.sub(rb"(?is)<(script|style|noscript|svg)\b.*?</\1>|<[^>]+>", b" ", html[:3_000_000])
+    return len(re.sub(rb"\s+", b" ", t))
+
+
+def abridor() -> Callable[[str], bytes]:
+    """A escada leve do sistema (com o robots e o intervalo entre pedidos) e, só para a página que vem vazia porque é montada por programa,
+    o navegador que o sistema já usa. O site que recusa a leitura fica recusado: aqui não se tenta outro caminho."""
+    from ...motores.acesso.api import DegrauAPI
+    from ...motores.acesso.escada import Escada
+    from ...motores.acesso.leve import DegrauLeve
+    from ...motores.acesso.navegador import DegrauNavegador
+    escada, navegador = Escada([DegrauAPI(), DegrauLeve()], intervalo_padrao=1.0, tentativas=2, tempo_limite=60), DegrauNavegador("patchright")
+
+    def buscar(url: str) -> bytes:
+        c = escada.buscar(url).conteudo
+        if c[:5] == b"%PDF-" or c[:2] == b"PK" or b"<" not in c[:3000] or _letras(c) >= 900:
+            return c
+        try:
+            d = navegador.buscar(url, 60).conteudo
+        except Exception:  # noqa: BLE001 — sem o navegador, fica o que a requisição leve trouxe
+            return c
+        return d if len(d) > len(c) or d[:5] == b"%PDF-" else c
+    return buscar
+
+
 # ------------------------------------------------------------------ a fila: os editais abertos do Farol
 def enderecos(con: sqlite3.Connection | None, livro: str, url: str) -> list[str]:
     us: list[str] = []
@@ -241,10 +267,7 @@ def principal(argv: list[str] | None = None) -> int:
     p.add_argument("--partes", type=int, default=1)
     p.add_argument("--so", default="", help="só estes livros, separados por vírgula")
     a = p.parse_args(argv)
-    from ...motores.acesso.api import DegrauAPI
-    from ...motores.acesso.escada import Escada
-    from ...motores.acesso.leve import DegrauLeve
-    escada = Escada([DegrauAPI(), DegrauLeve()], intervalo_padrao=1.0, tentativas=1, tempo_limite=60)
+    buscar = abridor()
     pasta, agora, fim = Path(a.pasta), datetime.now(timezone.utc), time.monotonic() + a.minutos * 60
     pasta.mkdir(parents=True, exist_ok=True)
     lista = abertos(a.site)
@@ -258,7 +281,7 @@ def principal(argv: list[str] | None = None) -> int:
     for c in minha:
         if time.monotonic() > fim:
             break
-        x = preparar({**c, "enderecos": enderecos(con, c["id"], c.get("url") or "")}, lambda u: escada.buscar(u).conteudo, datetime.now(timezone.utc))
+        x = preparar({**c, "enderecos": enderecos(con, c["id"], c.get("url") or "")}, buscar, datetime.now(timezone.utc))
         f = pasta / f"{c['id']}.json"
         try:
             velho = json.loads(f.read_text(encoding="utf-8"))

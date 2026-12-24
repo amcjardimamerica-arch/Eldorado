@@ -1030,6 +1030,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
         arquivos["farol_resultados.json"] = _gestao.resultados(raiz)
         for _id, _cr in _gestao.criterios(sis.bib, list(farol["casos"]), raiz).items():
             farol["casos"][_id]["criterios_lidos"] = _cr
+        arquivos["farol_preparo.json"] = {"gerado_em": agora, **_gestao.preparo(farol["casos"], raiz)}      # R77: os modelos do órgão e o texto por edital
     except Exception as e:  # noqa: BLE001 — a gestão não derruba o painel; o motivo aparece na página do Farol
         arquivos.setdefault("farol_gestao.json", {"gerado_em": agora})["erro"] = f"{type(e).__name__}: {str(e)[:200]}"
         print(f"::warning::Farol, gestão: {type(e).__name__}: {str(e)[:200]}")

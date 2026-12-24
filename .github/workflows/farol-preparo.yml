@@ -35,7 +35,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -q -e ".[leitura,acesso,descoberta,ocr]"
+      - run: pip install -q -e ".[leitura,acesso,descoberta,ocr,navegador]"
+      - name: O navegador do sistema (só para a página que vem vazia)
+        run: timeout 300 patchright install chromium > /dev/null 2>&1 || echo "::warning::o navegador não instalou"
       - name: A Biblioteca guardada pelo ciclo (só para os endereços dos documentos; nada é aplicado nem salvo)
         uses: actions/cache/restore@v4
         with:

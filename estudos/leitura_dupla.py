@@ -270,12 +270,10 @@ def montar_fila(lotes: Path, dados: Path | None, agora: datetime, pasta: Path = 
 def abrir_documento(livro: dict[str, Any]) -> tuple[str, list[str], str] | None:
     """(o endereço, as páginas, a assinatura) do documento que mais parece o edital, entre os endereços do livro e os documentos
     que as páginas dele apontam. Só leitura, pela mesma escada de acesso do sistema (com o robots e o intervalo entre pedidos)."""
-    from eldorado.motores.acesso.api import DegrauAPI
-    from eldorado.motores.acesso.escada import Escada
-    from eldorado.motores.acesso.leve import DegrauLeve
+    from eldorado.base.farol.preparo import abridor
     from eldorado.motores.descoberta import fonte_oficial
     from eldorado.motores.leitura import leitores
-    escada, leitura = Escada([DegrauAPI(), DegrauLeve()], intervalo_padrao=1.0, tentativas=1, tempo_limite=40), leitores.padrao()
+    buscar, leitura = abridor(), leitores.padrao()         # 24/12/2026 (R77): a página montada por programa abre no navegador; o PDF digitalizado, pelo OCR
     achados, fila, vistos = [], list(livro["enderecos"]), set()
     while fila and len(vistos) < 9:
         u = fila.pop(0)
@@ -283,15 +281,17 @@ def abrir_documento(livro: dict[str, Any]) -> tuple[str, list[str], str] | None:
             continue
         vistos.add(u)
         try:
-            c = escada.buscar(u).conteudo
+            c = buscar(u)
             lido = leitura.ler(c, u)
         except Exception:  # noqa: BLE001 — o endereço que não abre é pulado; sem nenhum, o edital fica anotado como não aberto
             continue
         pgs = [p.texto for p in lido.paginas if (p.texto or "").strip()]
         letras, corpo = sum(map(len, pgs)), norm(" ".join(pgs)[:200000])
-        if letras >= 1200:
+        if letras >= 700:                                 # a notícia curta que traz o prazo e quem pode participar também serve
             sinais = sum(bool(re.search(x, corpo)) for x in ("inscri", "edital|chamamento|chamada", "poderao participar|podem participar|proponente",
                                                              "objeto", "documentos|habilitacao", "cronograma|prazo"))
+            if letras < 1200 and sinais < 2:
+                continue
             achados.append((sinais + (2 if lido.tipo == "pdf" else 0), min(letras, 60000), u, pgs, hashlib.sha256(c).hexdigest()))
         if lido.tipo == "html" and len(vistos) <= len(livro["enderecos"]):
             fila += [x["url"] for x in fonte_oficial.candidatos(c, u, livro["titulo"], limite=2)]
