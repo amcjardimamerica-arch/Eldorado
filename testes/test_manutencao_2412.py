@@ -182,3 +182,71 @@ def test_a_virada_do_ano_nao_barra_o_edital_de_dezembro():
     assert m(date(2027, 1, 1), "Edital 2025", "https://fundacao.org.br/2025/edital")            # o de dois anos nunca volta
     assert m(date(2027, 1, 1), datas=["2025-10-01"])                                            # a página parada há mais de um ano segue fora
     assert m(date(2027, 1, 1), "Resultado final do edital 2026")                                # e o resultado também
+
+
+def test_o_endereco_que_leva_o_ano_acompanha_a_virada():
+    from eldorado.motores.canal.motor import enderecos_do_ano as e
+    pnab = "https://goias.gov.br/cultura/pnab/edital-2026-pnab/"
+    assert e(pnab, date(2026, 12, 31)) == [pnab]
+    assert e(pnab, date(2027, 1, 1)) == [pnab.replace("2026", "2027"), pnab]
+    assert e(pnab, date(2028, 3, 1)) == [pnab.replace("2026", "2028"), pnab.replace("2026", "2027"), pnab]
+    assert e("https://www.gov.br/funarte/editais/{hoje:%Y}", date(2027, 1, 1)) == ["https://www.gov.br/funarte/editais/2027", "https://www.gov.br/funarte/editais/2026"]
+    assert e("https://congresso.leg.br/loa/{hoje+365:%Y}", date(2027, 1, 2)) == ["https://congresso.leg.br/loa/2028", "https://congresso.leg.br/loa/2027"]
+    assert e("https://x.gov.br/chamamentos-publicos-2026-lei-13-019-14/", date(2027, 1, 1))[0] == "https://x.gov.br/chamamentos-publicos-2027-lei-13-019-14/"
+    # sem ano no caminho, com a data inteira ou com o ano só na consulta: o próprio endereço
+    for u, lido in (("https://x.org/editais/", "https://x.org/editais/"), ("https://x.org/d/{hoje:%Y-%m-%d}", "https://x.org/d/2027-01-01"),
+                    ("https://x.org/lista.asp?ano={hoje:%Y}", "https://x.org/lista.asp?ano=2027")):
+        assert e(u, date(2027, 1, 1)) == [lido]
+
+
+@pytest.fixture
+def site_do_ano():
+    """Um site com a página de 2026; a de 2027 ainda não existe, até ser publicada."""
+    from servidor_local import criar_servidor
+
+    def pagina(ano, extra=""):
+        return (f"<html><head><title>Editais {ano}</title></head><body><main><h1>Editais {ano}</h1><p>{'Chamamento público para organizações. ' * 5}</p>"
+                f'<a href="/arquivos/edital-1-{ano}.pdf">Edital de chamamento público nº 1/{ano} para organizações da sociedade civil</a>{extra}</main></body></html>').encode()
+    html = "text/html; charset=utf-8"
+    rotas = {"/editais-2026/": (200, pagina(2026), html)}
+    srv, est = criar_servidor(rotas)
+    yield f"http://127.0.0.1:{est.porta}", rotas, est, pagina
+    srv.shutdown()
+
+
+def _motor_do_ano(tmp_path, monkeypatch, base, hoje, alvo=False):
+    import eldorado.motores.canal.motor as mm
+    monkeypatch.setattr(mm, "hoje_local", lambda: hoje)
+    rota = (f'[[alvo]]\nid = "a1"\nnome = "Edital do ano"\nenderecos = ["{base}/editais-{{hoje:%Y}}/"]\n' if alvo else
+            f'[[fonte]]\nnome = "Editais 2026"\nurl = "{base}/editais-2026/"\ntipo = "pagina"\n')
+    texto = ('[motor]\nid = "m-ano"\nnome = "Motor do ano"\ncategoria = "Portais"\nfinalidade = "teste"\n' + rota +
+             '[acesso]\ndegraus = ["api"]\ntentativas = 1\nintervalo_s = 0\n[leitura]\ndocumentos = false\n[canivete]\nligado = false\nsubpaginas = false\nponte_br = false\n'
+             + ('' if alvo else '[lexico]\ntermos = ["edital"]\n'))
+    (tmp_path / "m-ano.toml").write_text(texto, encoding="utf-8")
+    m = mm.MotorCanal(tmp_path / "m-ano.toml", dados=tmp_path / "motores", ponte=tmp_path / "p")
+    m.escada.intervalo_padrao = 0
+    return m
+
+
+def test_na_virada_o_motor_le_a_pagina_de_2026_ate_a_de_2027_existir(site_do_ano, tmp_path, monkeypatch):
+    base, rotas, est, pagina = site_do_ano
+    m = _motor_do_ano(tmp_path, monkeypatch, base, date(2027, 1, 2))
+    assert [a.link_divulgacao for a in m.buscar(None)] == [f"{base}/arquivos/edital-1-2026.pdf"]        # a de 2027 é 404: lê a de 2026
+    assert [r for r in m.relatorio if "a página do ano novo ainda não existe" in r] and not [r for r in m.relatorio if "não lida" in r]
+    assert m.estado._fonte("Editais 2026").get("situacao") != "erro"                                       # nada de falha na Sala
+    rotas["/editais-2027/"] = (200, "<html><head><title>Página não encontrada</title></head><body>o endereço mudou, veja o menu do site para achar</body></html>".encode(), "text/html")
+    m = _motor_do_ano(tmp_path, monkeypatch, base, date(2027, 1, 3))
+    m.estado.gravar_assinatura("Editais 2026", "", "2027-01-01")                                          # (o 200 com «não encontrada» não engana)
+    m._descobrir(m.cfg.fonte[0])
+    assert m.endereco_lido.endswith("/editais-2026/")
+    rotas["/editais-2027/"] = (200, pagina(2027), "text/html; charset=utf-8")                             # publicada: passa a ser ela
+    pistas = m._descobrir(m.cfg.fonte[0])
+    assert m.endereco_lido.endswith("/editais-2027/") and [p.link for p in pistas] == [f"{base}/arquivos/edital-1-2027.pdf"]
+
+
+def test_o_alvo_entrega_o_endereco_lido_e_nunca_o_modelo(site_do_ano, tmp_path, monkeypatch):
+    """O alvo da LOA entregou em 29/10 um livro com o link «…/loa/{hoje+365:%Y}» (o modelo, sem a data): o link abria em erro."""
+    base, _, _, _ = site_do_ano
+    m = _motor_do_ano(tmp_path, monkeypatch, base, date(2026, 12, 24), alvo=True)
+    links = [a.link_divulgacao for a in m.buscar(None)]
+    assert links == [f"{base}/editais-2026/"]

@@ -50,6 +50,9 @@ nomes_anteriores = «nomes_anteriores»       # os motores antigos reunidos nest
 #   siconv     a API do Transferegov (convênios)
 #   cadeia     a listagem em etapas: [[fonte.cadeia]] (elos json | html | atos | linhas; corpo = POST na sessão) e [fonte.pista]
 # No endereço: {hoje:%Y-%m-%d}, {hoje-1:%Y%m%d}, {hoje+365:%Y}, {pagina} e as chaves de valores.
+# O ANO no endereço de uma página ("…/edital-2026-pnab/" ou "…/editais/{hoje:%Y}"), nas fontes e nos alvos: na virada, o motor
+# tenta primeiro a página do ano corrente e, enquanto ela não existe, segue lendo a do ano anterior, sem acusar falha
+# (24/12/2026; motor.enderecos_do_ano). Não é preciso trocar o endereço todo janeiro.
 # ---------------------------------------------------------------------------------------------------------------------
 # «rotas_candidatas»
 #

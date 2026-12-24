@@ -301,6 +301,28 @@ def preencher(modelo: str, hoje: date, valores: dict[str, Any] | None = None) ->
     return t
 
 
+ANO_NO_CAMINHO = re.compile(r"(?<!\d)20\d\d(?!\d)")
+SO_O_ANO = re.compile(r"\{hoje(?:[+-]\d+)?:%Y\}")
+PAGINA_AUSENTE = re.compile("(?is)<(title|h1)\\b[^>]*>[^<]{0,120}(?:p[áa]gina n[ãa]o (?:foi )?(?:encontrada|localizada)|page not found|\\b404\\b)")
+
+
+def enderecos_do_ano(modelo: str, hoje: date) -> list[str]:
+    """24/12/2026: o endereço que leva o ano («…/edital-2026-pnab/», «…/editais/{hoje:%Y}»), do ano mais novo ao mais antigo que
+    vale ler. O ano escrito na configuração já passou: primeiro a página do ano corrente (sem isto o motor vigiaria a de 2026
+    para sempre, «sem mudança», e perderia a de 2027). O ano vem do modelo de data: a do ano anterior é a reserva enquanto a
+    nova não é publicada (na virada, a listagem de 2026 ainda tem edital aberto). Sem ano no caminho, ou com a data inteira:
+    só o próprio endereço."""
+    from urllib.parse import urlsplit
+    atual = preencher(modelo, hoje) if "{hoje" in modelo else modelo
+    caminho = urlsplit(atual).path
+    anos = [int(a) for a in ANO_NO_CAMINHO.findall(caminho)]
+    if not anos or ("{hoje" in modelo and not SO_O_ANO.search(modelo)):
+        return [atual]
+    escrito = max(anos)
+    candidatos = {escrito, escrito - 1} if "{hoje" in modelo else {escrito, *(a for a in (hoje.year, hoje.year - 1) if a > escrito)}
+    return [atual.replace(caminho, re.sub(rf"(?<!\d){escrito}(?!\d)", str(ano), caminho), 1) for ano in sorted(candidatos, reverse=True)]
+
+
 def _agora() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
@@ -665,6 +687,8 @@ class MotorCanal(Motor):
                 fonte = CfgFonte(nome=f"alvo · {alvo.id}", url=url, tipo="pagina", papel="principal" if n == 0 else "alternativa", seletor=alvo.seletor)
                 try:
                     pistas = self._descobrir(fonte)
+                    url = self.endereco_lido                        # 24/12/2026: o endereço lido (com a data preenchida), nunca o modelo:
+                    # o alvo da LOA entregava «…/loa/{hoje+365:%Y}» como link do livro
                 except (Bloqueado, Indisponivel, Pendente, ValueError) as e:
                     self.estado.leitura(fonte.nome, _agora(), erro=f"{url}: {str(e)[:250]}")
                     continue                                        # a próxima rota do alvo
@@ -756,12 +780,35 @@ class MotorCanal(Motor):
             barradas["filtro da fonte"] = barradas.get("filtro da fonte", 0) + len(pistas) - len(ficam)
         return ficam
 
+    def _pagina_do_ano(self, f: CfgFonte) -> tuple[Any, CfgFonte]:
+        """A página lida e a fonte com o endereço que respondeu (enderecos_do_ano). Só passa ao ano anterior quando a página do
+        ano não existe; o bloqueio e a falha de rede sobem como sempre (não dizem nada sobre a página)."""
+        from urllib.parse import urlsplit
+        enderecos = enderecos_do_ano(f.url, hoje_local())
+        for n, url in enumerate(enderecos):
+            ultimo = n == len(enderecos) - 1
+            try:
+                r = self.escada.buscar(url)
+            except Indisponivel as e:
+                if ultimo or "não existe" not in str(e):
+                    raise
+                continue
+            ano = max(ANO_NO_CAMINHO.findall(urlsplit(url).path), default="")
+            # o site que manda o endereço inexistente para a página inicial, ou que responde 200 com «página não encontrada»
+            if ultimo or (ano in str(r.url) and not PAGINA_AUSENTE.search(r.conteudo[:200_000].decode("utf-8", errors="replace"))):
+                if n:
+                    self.relatorio.append(f"{f.nome}: a página do ano novo ainda não existe; lida a de {ano} ({url})")
+                self.endereco_lido = url
+                return r, f.model_copy(update={"url": url})
+        raise Indisponivel(f"{f.nome}: nenhum endereço")            # não chega aqui: o último endereço devolve ou levanta
+
     def _descobrir_bruto(self, f: CfgFonte) -> list[Pista] | None:
         buscar = self.escada.buscar
-        if f.tipo in ("pagina", "feed", "mapa", "wordpress", "ckan") and "{hoje" in f.url:     # os modelos de data no endereço
+        if f.tipo == "pagina":
+            r, f = self._pagina_do_ano(f)
+        elif f.tipo in ("feed", "mapa", "wordpress", "ckan") and "{hoje" in f.url:     # os modelos de data no endereço
             f = f.model_copy(update={"url": preencher(f.url, hoje_local())})
         if f.tipo == "pagina":
-            r = buscar(f.url)
             ass = vigilancia.assinatura(r.conteudo, f.seletor)
             if not vigilancia.mudou(self.estado.assinatura(f.nome), ass):
                 return None
