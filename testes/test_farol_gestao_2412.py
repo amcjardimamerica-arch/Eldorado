@@ -167,6 +167,8 @@ def test_a_gestao_tem_pagina_propria_e_esta_no_menu():
     assert all(f'<script src="{n}"></script>' in html for n in ("farol.js", "farol-motor.js", "farol-gestao.js")) and 'href="farol-gestao.css"' in html
     js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-gestao.css"))
     assert all(f"function {t}(" in js for t in ("tHoje", "tAgenda", "tEditais", "tEdital", "tProcessos", "tAssociacao", "tInscricoes", "tCaptacao", "tFerramentas", "horizonte"))
-    assert ".hz-facho" in css and "@media(max-width:760px)" in css                               # a agenda tem desenho próprio e serve no celular
+    painel = re.search(r"/Android\|[^/]+/i\.test", p).group(0)
+    assert painel in js and "O Farol abre só no computador, como o painel." in js                # a decisão de 24/09 vale para a página nova
+    assert ".hz-facho" in css and "@media(max-width:760px)" in css                               # a agenda tem desenho próprio e serve em janela estreita
     from eldorado.base.painel import dados
     assert {"farol-motor.js", "farol-gestao.css", "farol-gestao.js"} <= set(dados.VERSIONADOS)

@@ -485,7 +485,10 @@ function ligar(){
 
 /* =================== O COMEÇO =================== */
 const pegar=f=>fetch(`dados/${f}.json?t=${Date.now()}`,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(f);return r.json();});
+/* ACESSO SÓ PELO COMPUTADOR (titular, 24/09), igual ao painel: a página não abre no celular; as datas vão para ele pelo arquivo da agenda */
+const ehCelular=()=>/Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(navigator.userAgent||"")||matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<820;
 (async function(){
+  if(ehCelular()){$("fg-pagina").innerHTML=`<div class="fg-nota"><b>O Farol abre só no computador, como o painel.</b> Para ter as datas no celular, abra a Agenda no computador e use Levar para o celular.</div>`;return;}
   let D;try{D=await Promise.all([pegar("farol"),pegar("farol_gestao"),pegar("farol_empresas").catch(()=>({empresas:[]})),pegar("farol_resultados").catch(()=>({resultados:{}}))]);}
   catch(e){$("fg-pagina").innerHTML=`<div class="fg-nota ur"><b>Os dados do Farol não carregaram.</b> Confira a internet e abra de novo. O que você guardou neste navegador continua igual.</div>`;return;}
   const [fa,g,em,rs]=D;G=g;EMP=em.empresas||[];RES=rs||{};PRM=fa.parametros||{};
