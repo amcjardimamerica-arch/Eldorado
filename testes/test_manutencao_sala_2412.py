@@ -5,8 +5,10 @@
 2. A tela mostra o que o sistema publica: a etapa era pintada pela cor crua do instrumento, e a operação aparecia como alarme.
 3. O motor que roda e não lê nenhuma fonte não conta como leitura (R45), e nem por isso a Regência o aciona em toda passagem.
 4. «Na fila do Interceptador» é a fila do Comandante, a que ele voa (R43): a conta antiga só via as abertas.
-5. O alarme da entrega parcial do Chrome (R41) fecha quando os livros que faltavam tiveram resposta, e só então."""
+5. O alarme da entrega parcial do Chrome (R41) fecha quando os livros que faltavam tiveram resposta, e só então.
+6. Os fluxos do GitHub são lidos um a um: o Painel, que roda a cada mudança, escondia o Vigia. E a idade do lote é a da geração dele."""
 
+import io
 import json
 import re
 import shutil
@@ -19,7 +21,7 @@ from types import SimpleNamespace
 import pytest
 
 from eldorado.base.cartorio import analise_externa
-from eldorado.base.cerebro import sinais_motores
+from eldorado.base.cerebro import medicao, sinais_motores
 from eldorado.base.cerebro.revisao_alarmes import no_revisar_alarmes, revisar
 from eldorado.base.nucleo.eventos import ler
 from eldorado.base.painel import sala
@@ -340,3 +342,74 @@ def test_o_livro_cobrado_segue_devido_em_qualquer_etapa_ate_a_resposta(bancos, d
     _veredito(b, "L-1", 1)
     b.commit()
     assert _revisa(tmp_path, diario) == 1
+
+
+# --------------------------------------------------------------------------------- 6. os fluxos do GitHub, um a um, e a idade do lote (R20, R33)
+SISTEMA = {"arquivar", "ciente", "eldorado", "farol-resultados", "implantar", "painel", "qualidade", "vigia"}
+OBSERVACAO = ("estudo-", "experimentar-", "leitura-dupla", "ponte-teste", "sombra-")
+
+
+def _execucao(resultado: str | None, ha_h: float, minutos: int = 7, nome: str = "Painel") -> dict:
+    return {"name": nome, "status": "completed" if resultado else "in_progress", "conclusion": resultado, "event": "schedule", "html_url": "u",
+            "run_started_at": (T - timedelta(hours=ha_h, minutes=minutos)).isoformat(), "updated_at": _ha(ha_h)}
+
+
+@pytest.fixture
+def api(monkeypatch):
+    """A API do GitHub de mentira: as respostas por fluxo (o resto, um sucesso) e os endereços pedidos."""
+    pedidos, respostas = [], {}
+
+    def responde(req, timeout=0):
+        pedidos.append(req.full_url)
+        fluxo = re.search(r"/actions/workflows/([\w-]+)\.yml/runs", req.full_url)
+        runs = respostas.get(fluxo.group(1), [_execucao("success", 3)]) if fluxo else [_execucao("success", 0.1)] * 60
+        if runs is None:
+            raise OSError("a API não respondeu")
+        return io.BytesIO(json.dumps({"workflow_runs": runs}).encode())
+
+    monkeypatch.setenv("GITHUB_TOKEN", "chave-de-teste")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "dona/repositorio")
+    monkeypatch.setattr("urllib.request.urlopen", responde)
+    return SimpleNamespace(pedidos=pedidos, respostas=respostas)
+
+
+def _nome(fluxo: str) -> str:
+    return re.search(r"^name: (.+)$", Path(f".github/workflows/{fluxo}.yml").read_text(encoding="utf-8"), re.M).group(1)
+
+
+def test_cada_fluxo_do_sistema_aparece_na_sala_com_o_resultado_dele(api):
+    """Nas 60 últimas execuções de todos juntos o Vigia faltou em 86 das 114 medições de 24/12: parado ou em falha, nada acenderia. O estudo e
+    a sombra ficam no mapa dos arquivos: a falha de um estudo pôs o Farol da página em atenção em 30 medições (R59)."""
+    api.respostas.update({"vigia": [_execucao("failure", 2, 9, "nome antigo")], "arquivar": [], "ciente": None,
+                          "eldorado": [_execucao(None, 0.1), _execucao("success", 4), *[_execucao("failure", h) for h in (5, 6, 7)]]})
+    f = {x["nome"]: x for x in sala._github(T)}
+    assert {_nome(x) for x in SISTEMA - {"arquivar", "ciente"}} <= set(f)                    # o nunca executado e o que não respondeu não a derrubam
+    assert not {_nome(p.stem) for p in Path(".github/workflows").glob("*.yml") if p.name.startswith(OBSERVACAO)} & set(f)
+    assert len(api.pedidos) == len(set(api.pedidos)) and all("/actions/workflows/" in u for u in api.pedidos)
+    vigia, ciclo = f["Vigia"], f["Eldorado"]
+    assert (vigia["conclusao"], vigia["ultima_conclusao"], vigia["idade_h"], vigia["duracao_min"]) == ("failure", "failure", 2.0, 9)
+    assert (ciclo["situacao"], ciclo["conclusao"], ciclo["ultima_conclusao"], ciclo["duracao_min"]) == ("in_progress", None, "success", None)
+    assert [x["conclusao"] for x in ciclo["ultimas"]] == [None, "success", "failure", "failure", "failure"]
+    assert set(ciclo["ultimas"][0]) == {"situacao", "conclusao", "quando"}                   # o que a janela do fluxo mostra na página
+
+
+def test_a_medicao_da_passagem_ve_a_falha_do_vigia_e_le_os_fluxos_uma_vez(api):
+    """Em dezembro o Vigia saiu como «fluxo manual, sem execução recente» em 459 de 693 linhas da medição."""
+    api.respostas["vigia"] = [_execucao("failure", 2)]
+    ev = medicao.evidencias(T)
+    assert ev[".github/workflows/vigia.yml"] == (False, "última execução: failure") and ev[".github/workflows/qualidade.yml"][0] is True
+    assert len(api.pedidos) == len(set(api.pedidos))
+
+
+def test_a_idade_do_lote_e_a_da_geracao(bancos, tmp_path):
+    """A data do arquivo é a da cópia do repositório, sempre nova: em 61 dias o mostrador nunca passou de 3,5 h. Com a fila do Chrome vazia não
+    há lote a gerar, e a idade do último não é falha (R59)."""
+    _livro(bancos["biblioteca"], "L-1", "analise externa")
+    estado = lambda: (lambda x: (x["valor"], x["estado"]))(_medir(bancos, tmp_path)[0]["al_externa"])  # noqa: E731
+    for horas, cor in ((30, "verde"), (60, "amarelo"), (130, "vermelho")):
+        _lote(tmp_path, "lote-2026-12-19", "L-1", ha_h=horas)
+        assert estado() == (horas, cor)
+    bancos["biblioteca"].execute("UPDATE passaporte SET fase = 'farol'")
+    assert estado() == (130, "verde")
+    (tmp_path / "verificacao/lotes/lote-2026-12-20.json").write_text('{"livros": []}', encoding="utf-8")       # sem a hora da geração: sem leitura
+    assert estado() == (None, "cinza")

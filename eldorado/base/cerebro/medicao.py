@@ -210,10 +210,12 @@ def evidencias(agora_: datetime | None = None) -> dict[str, tuple[bool | None, s
         ev[".github/workflows/eldorado.yml"] = (ok, "o ciclo em funcionamento; " + mot)
     except (OSError, ValueError, KeyError):
         ev["scripts/gravar.sh"] = (None, "ainda sem gravação registrada neste ciclo")
+    fluxos: dict[str, dict[str, Any]] = {}
     try:
         from ..painel.sala import _github
 
-        q = next((f for f in _github(agora_) if f["nome"] == "Qualidade"), None)
+        fluxos = {f["nome"]: f for f in _github(agora_)}          # 24/12/2026: uma leitura só (cada fluxo é um pedido à API)
+        q = fluxos.get("Qualidade")
         if q:
             c = q.get("conclusao") if q.get("situacao") == "completed" else q.get("ultima_conclusao")
             ev[".github/workflows/qualidade.yml"] = ({"success": True, "failure": False}.get(c), f"última Qualidade terminada: {c or 'nenhuma'}")
@@ -237,24 +239,13 @@ def evidencias(agora_: datetime | None = None) -> dict[str, tuple[bool | None, s
             ev.setdefault(str(arq), (ok, "configuração válida, lida pelo sistema ao partir" if ok else "arquivo vazio"))
         except (OSError, ValueError) as e:
             ev.setdefault(str(arq), (False, f"configuração inválida: {str(e)[:100]}"))
-    try:
-        fluxos = {f["nome"]: f for f in _github(agora_)} if "_github" in dir() else {}
-    except Exception:  # noqa: BLE001
-        fluxos = {}
-    if not fluxos:
-        try:
-            from ..painel.sala import _github as _gh
-
-            fluxos = {f["nome"]: f for f in _gh(agora_)}
-        except Exception:  # noqa: BLE001
-            fluxos = {}
     for wf in sorted(Path(".github/workflows").glob("*.yml")):
         if str(wf) in ev:
             continue
         m = _re.search(r"^name:\s*(.+)$", wf.read_text(encoding="utf-8"), _re.M)
         f = fluxos.get(m.group(1).strip().strip("'\"")) if m else None
         if not f:
-            ev[str(wf)] = (None, "fluxo manual, sem execução recente (informativo)")
+            ev[str(wf)] = (None, "fluxo de observação, ou nunca executado (informativo)")
             continue
         c = f.get("conclusao") if f.get("situacao") == "completed" else (f.get("ultima_conclusao") or "em execução")
         ev[str(wf)] = ({"success": True, "failure": False, "em execução": True}.get(c), f"última execução: {c}")

@@ -28,7 +28,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 9 | `scripts/guarda_bancos.py` | 23/11/2026 (C-01): a guarda dos bancos entre uma execução e a seguinte (o cache do GitHub Actions). | em funcionamento |  | eldorado | 0 |
 | 10 | `scripts/instalar_bibliotecas.py` | As bibliotecas do plano, em camadas independentes (scripts/instalar.sh): o núcleo é obrigatório; cada grupo do | em funcionamento |  | qualidade, instalar | 1 |
 | 11 | `.github/workflows/painel.yml` | O painel (titular, 23/10/2026): a imagem atual do sistema. A página é a do Eldorado0 (o HTML, os scripts e as  | em funcionamento | comandos, passagem |  | 5 |
-| 12 | `.github/workflows/qualidade.yml` | Qualidade: a cada gravação, instala as dependências fixadas, roda o verificador e a bateria inteira. Uma vez p | em funcionamento | comandos, gerar_ponte, instalar_bibliotecas |  | 1 |
+| 12 | `.github/workflows/qualidade.yml` | Qualidade: a cada gravação, instala as dependências fixadas, roda o verificador e a bateria inteira. Uma vez p | em funcionamento | comandos, gerar_ponte, instalar_bibliotecas |  | 2 |
 | 13 | `scripts/instalar.sh` | !/usr/bin/env bash A instalação completa do Eldorado (plano C: as ferramentas adotadas), usada por todos os fl | em funcionamento | settings, instalar_bibliotecas | eldorado, experimentar-motor | 0 |
 | 14 | `.github/workflows/eldorado.yml` | O Eldorado em FUNCIONAMENTO PERMANENTE (titular, 22/10/2026): sem horário fixo, sem trabalho e descanso. Cada  | em funcionamento | ia_local, comandos, gravar, guarda_bancos, instalar, passagem |  | 12 |
 
@@ -311,7 +311,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 217 | `.github/workflows/farol-resultados.yml` | A busca ativa dos resultados do Farol (titular, 24/12/2026: «vindo ainda buscar ativamente quando os resultado | em funcionamento |  |  | 1 |
 | 218 | `.github/workflows/leitura-dupla.yml` | A leitura dupla em observação (titular, 24/12/2026: «Ligar em observação»): os editais que aguardam o Claude s | em funcionamento | ia_local, leitura_dupla |  | 1 |
 | 219 | `.github/workflows/sombra-interceptador-esg.yml` | A sombra do novo Interceptador (R66, Fase 1; titular, 22/12/2026: «Montar o teste»): de 22/12/2026 a 05/01/202 | em funcionamento | interceptador_esg_prospeccao, interceptador_esg_radar, interceptador_esg_sombra, passagem |  | 1 |
-| 220 | `.github/workflows/vigia.yml` | O VIGIA (titular, 29/10/2026): um olho de fora do ciclo, a cada 30 minutos. Hoje o sistema ficou 12 h sem grav | em funcionamento |  |  | 2 |
+| 220 | `.github/workflows/vigia.yml` | O VIGIA (titular, 29/10/2026): um olho de fora do ciclo, a cada 30 minutos. Hoje o sistema ficou 12 h sem grav | em funcionamento |  |  | 3 |
 | 221 | `config/associacao.toml` | A associação que o Eldorado serve: só fatos públicos, o mínimo para dizer se um edital pode ser disputado por  | em funcionamento |  | aptidao | 1 |
 | 222 | `config/cartorio.toml` | O Cartório (titular, 29/10/2026). Quantos livros da fila da análise externa vão no lote do dia ao Claude no Ch | em funcionamento |  | analise_externa | 1 |
 | 223 | `config/farol_gestao/fases.json` | A lei em cada fase do processo (R73): o que cada regime de recurso pede da inscrição ao encerramento, com o pr | em funcionamento |  | gestao | 0 |

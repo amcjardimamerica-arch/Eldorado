@@ -176,41 +176,46 @@ def _faixa(v: float | None, verde, amarelo, maior_melhor: bool = True) -> str:
     return "verde" if v <= verde else "amarelo" if v <= amarelo else "vermelho"
 
 
+# 24/12/2026 (R59): o estudo, a sombra e o teste são observação: a falha deles não é do sistema e segue à vista no mapa dos arquivos
+FLUXOS_DE_OBSERVACAO = ("estudo-", "experimentar-", "leitura-dupla", "ponte-teste", "sombra-")
+
+
 def _github(agora: datetime) -> list[dict[str, Any]]:
-    """Os fluxos automáticos (o sistema nervoso): a última execução de cada fluxo do GitHub."""
+    """Os fluxos automáticos (o sistema nervoso): a última execução de cada fluxo do GitHub. Lidos um a um (24/12/2026), como no mapa dos
+    arquivos: as 60 últimas execuções de todos juntos são quase só o Painel e a Qualidade, e o Vigia faltou em 86 de 114 medições do dia."""
     token, repo = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"), os.environ.get("GITHUB_REPOSITORY")
     if not (token and repo):
         return []
+    import re
     import urllib.request
+    from concurrent.futures import ThreadPoolExecutor
 
-    try:
-        req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/runs?per_page=60", headers={"Authorization": f"Bearer {token}"})
-        runs = json.loads(urllib.request.urlopen(req, timeout=20).read())["workflow_runs"]
-    except Exception:  # noqa: BLE001 — sem a API, os fluxos ficam sem leitura (cinza)
-        return []
-    # 29/10/2026: com a última execução, o resultado da última TERMINADA (o ciclo está sempre em execução, por desenho)
-    terminada: dict[str, str | None] = {}
-    for r in runs:
-        if r.get("status") == "completed" and r["name"] not in terminada:
-            terminada[r["name"]] = r.get("conclusion")
-    vistos, saida = set(), []
-    for r in runs:
-        if r["name"] in vistos:
-            continue
-        vistos.add(r["name"])
-        saida.append(
-            {
-                "nome": r["name"],
+    def ler(arq: Path) -> dict[str, Any] | None:
+        try:
+            req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/{arq.name}/runs?per_page=5",
+                                         headers={"Authorization": f"Bearer {token}"})
+            runs = json.loads(urllib.request.urlopen(req, timeout=20).read())["workflow_runs"]
+            r, nome = runs[0], re.search(r"^name:\s*(.+)$", arq.read_text(encoding="utf-8"), re.M)
+            minutos = (datetime.fromisoformat(r["updated_at"]) - datetime.fromisoformat(r["run_started_at"])).total_seconds() / 60
+            return {
+                "nome": nome.group(1).strip().strip("'\"") if nome else r["name"],
                 "conclusao": r.get("conclusion"),
-                "ultima_conclusao": terminada.get(r["name"]),
+                # 29/10/2026: com a última execução, o resultado da última TERMINADA (o ciclo está sempre em execução, por desenho)
+                "ultima_conclusao": next((x.get("conclusion") for x in runs if x.get("status") == "completed"), None),
                 "situacao": r.get("status"),
                 "idade_h": _idade_h(r.get("updated_at"), agora),
                 "quando": r.get("updated_at"),
                 "evento": r.get("event"),
                 "url": r.get("html_url"),
+                "duracao_min": round(minutos) if r.get("status") == "completed" else None,
+                "ultimas": [{"situacao": x.get("status"), "conclusao": x.get("conclusion"), "quando": x.get("updated_at")} for x in runs],
             }
-        )
-    return saida
+        except Exception:  # noqa: BLE001 — sem a API, ou nunca executado: o fluxo fica sem leitura
+            return None
+
+    arquivos = [p for p in sorted(Path(".github/workflows").glob("*.yml")) if not p.name.startswith(FLUXOS_DE_OBSERVACAO)]
+    with ThreadPoolExecutor(max_workers=8) as juntos:               # todos ao mesmo tempo: a espera máxima segue a de um pedido só
+        return [f for f in juntos.map(ler, arquivos) if f]
 
 
 def montar(
@@ -715,14 +720,19 @@ def montar(
 
     )
     ult_lote = lotes[-1].stem if lotes else None
-    idade_l = _idade_h(datetime.fromtimestamp(lotes[-1].stat().st_mtime, timezone.utc).isoformat(), agora) if lotes else None
+    # 24/12/2026: a idade é a da geração; a data do arquivo é a da cópia do repositório, sempre nova no ciclo que começa
+    try:
+        gerado_l = json.loads(lotes[-1].read_text(encoding="utf-8")).get("gerado_em") if lotes else None
+    except (OSError, ValueError):
+        gerado_l = None
+    idade_l = _idade_h(gerado_l, agora)
     I(
         "al_externa",
         "Alimentação externa (o último lote)",
         idade_l,
-        _faixa(idade_l, 48, 120, False) if idade_l is not None else "cinza",
-        f"último lote: {ult_lote}" if ult_lote else "nenhum lote gerado",
-        None if not lotes else datetime.fromtimestamp(lotes[-1].stat().st_mtime, timezone.utc).isoformat(),
+        "cinza" if idade_l is None else _faixa(idade_l, 48, 120, False) if ext else "verde",
+        (f"último lote: {ult_lote}" if ult_lote else "nenhum lote gerado") + ("" if ext else "; a fila do Chrome está vazia, sem lote a gerar"),
+        gerado_l,
       faixa={"normal": [None, 48], "alarme": [None, 120]},
 
     )
