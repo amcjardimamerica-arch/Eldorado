@@ -220,7 +220,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
 | 153 | `config/farol.toml` | O Farol de Alexandria (titular, 23/12/2026, R68): os parâmetros da segunda parte do Eldorado, trazidos das pre | em funcionamento |  | casos | 1 |
-| 154 | `config/farol_cadastros_mp.json` | Os cadastros permanentes do Ministério Público, para qualquer associação do Farol (titular, 24/12/2026: «Inclu | em funcionamento |  | casos | 1 |
+| 154 | `config/farol_cadastros_mp.json` | Os cadastros permanentes do Ministério Público e o roteiro para pedir os dois, para qualquer associação do Far | em funcionamento |  | casos | 1 |
 | 155 | `eldorado/base/farol/__init__.py` | O Farol de Alexandria: a segunda parte do Eldorado, que decide e prepara (titular, 23/12/2026, R68). | pacote |  |  | 7 |
 | 156 | `eldorado/base/farol/casos.py` | O caso de cada oportunidade no Farol: os FATOS do edital que a decisão usa (titular, 23/12/2026, R68). | em funcionamento | territorio, enquadramento | gestao, dados | 1 |
 | 157 | `eldorado/base/farol/criterios.py` | Os critérios de julgamento do edital, lidos sem IA (titular, 24/12/2026: a chance de ganhar de cada associação | em funcionamento | territorio | gestao | 0 |
@@ -228,7 +228,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 159 | `eldorado/base/farol/resultados.py` | A busca ativa dos resultados do Farol (titular, 24/12/2026: «vindo ainda buscar ativamente quando os resultado | em funcionamento | territorio | gestao | 1 |
 | 160 | `eldorado/base/transferencia/__init__.py` |  | pacote |  |  | 1 |
 | 161 | `eldorado/base/transferencia/farol.py` | A transferência ao Farol (etapa 08 do plano): o único ponto de comunicação com a segunda metade do sistema. | em funcionamento |  | passagem, nó 22 «farol» | 0 |
-| 162 | `eldorado/base/farol/gestao.py` | A gestão da captação no Farol: as regras públicas que a página usa (titular, 24/12/2026, R73). | em funcionamento | casos, criterios, resultados | dados | 0 |
+| 162 | `eldorado/base/farol/gestao.py` | A gestão da captação no Farol: as regras públicas que a página usa (titular, 24/12/2026, R73). | em funcionamento | casos, criterios, resultados | dados | 1 |
 
 ## 13 Aprendizado: pertinência, auditoria, completude, avaliação, curador, memória e skills
 

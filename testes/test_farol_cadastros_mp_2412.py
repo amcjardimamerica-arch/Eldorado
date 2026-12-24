@@ -54,3 +54,18 @@ def test_nenhum_dado_de_associacao_ou_de_pessoa_no_arquivo_dos_cadastros():
     t = ARQUIVO.read_text(encoding="utf-8")
     assert not re.search(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}|\d{3}\.\d{3}\.\d{3}-\d{2}|Jardim América", t)
     assert set(re.findall(r"[\w.-]+@[\w.-]+", t)) == {"cadastrocivel@mpgo.mp.br", "cadastrodaamp@mpgo.mp.br"} and json.loads(t)["conferido_em"]
+
+
+def test_o_roteiro_do_ministerio_publico_tem_aba_no_farol():
+    """titular, 24/12/2026: «Inclua este roteiro em alguma aba do farol de alexandria»: a aba fica em Inscrições e vale para qualquer associação."""
+    from eldorado.base.farol.gestao import para_a_pagina
+    g, docs = para_a_pagina(), F.para_a_pagina()["documentos"]
+    r, fichas = g["roteiro_mp"], {f["id"] for f in g["inscricoes"]}
+    assert [e["ficha"] for e in r["etapas"]] == ["mpf_goias", "mpgo_compor"] and r["tambem"]["ficha"] in fichas and all(e["passos"] for e in r["etapas"])
+    for c in r["certidoes"]:
+        assert set(c["fichas"]) <= fichas and c["de_quem"] and (not c["doc"] or c["doc"] in docs) and (not c["url"] or c["url"].startswith("https://")), c["id"]
+    for ficha in ("mpf_goias", "mpgo_compor"):                                              # toda certidão que a ficha pede está no roteiro
+        pede = {q["doc"] for q in CAD[ficha]["requisitos"] if q["doc"].startswith("certidao_") or q["doc"] in ("crf_fgts", "cndt")}
+        assert pede <= {c["doc"] for c in r["certidoes"] if ficha in c["fichas"]}, ficha
+    js = (PAGINA / "farol-gestao.js").read_text(encoding="utf-8")
+    assert "function tRoteiroMP(" in js and '["inscricoes/roteiro-mp","Roteiro do Ministério Público"' in js and "Assinar, declarar e enviar é do representante" in js
