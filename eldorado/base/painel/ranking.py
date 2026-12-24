@@ -6,20 +6,19 @@ As duas listas:
                          verificado) e os maiores contribuintes do ICMS de Goiás (o potencial para o Goyazes e os
                          incentivos estaduais);
   doação e patrocínio    as empresas sem incentivo fiscal registrado (o patrocínio direto, o instituto, o marketing social).
-A pontuação (0 a 100, com o motivo): o valor patrocinado pela Rouanet (escala logarítmica), ser grande contribuinte do ICMS,
-ter o cadastro completo (CNPJ, atividade, site) e ser de Goiás.
+A pontuação (0 a 100, com o motivo) é a do impacto social comprovado (R74, impacto_social.py), igual nas duas listas.
 """
 
 from __future__ import annotations
 
 import json
-import math
 import re
 import sqlite3
 from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Any
 
+from . import impacto_social
 from .porte_fiscal import aplicar as aplicar_porte
 
 LEIS = [
@@ -106,6 +105,7 @@ _ESG_DA_PESQUISA = {"ESG declarado": ESG_OPCOES[0], "ações sociais sem program
 _ESG_NEGA = re.compile(r"(?i)\bn[ãa]o\b|nenhum|\bsem\b|prov[áa]vel|a confirmar|pr[óo]pria entidade|^\W*$")
 _ESG_PAGINA = re.compile(r"(?i)sustent|sustain|\besg\b|\basg\b|social|impact|respons|\bcsr\b|commitment|governan")
 _ESG_INSTITUTO = re.compile(r"(?i)institut|funda[çc]|foundation|fondation")
+_DO_PERFIL = ("pagina_esg", "relatorio_sustentabilidade", "instituto_ou_fundacao", "pesquisado_em")
 NIVEIS = {"Destinadora ativa": 1, "Grande contribuinte do ICMS": 2, "Parceira social": 3, "A qualificar": 5}
 
 
@@ -133,6 +133,31 @@ def esg_da_empresa(pesquisa: dict | None, perfil: tuple | None) -> dict[str, Any
             "em": str(em or "")[:10]}
 
 
+def _dar_nota(sociais: list[dict[str, Any]]) -> None:
+    """R74: a nota do impacto social. A nota é da empresa (R61): a linha com mais provas, a matriz no empate, recebe a soma dos
+    estabelecimentos do mesmo CNPJ de oito dígitos; as outras linhas ficam só com as próprias provas."""
+    grupos: dict[str, list[dict]] = defaultdict(list)
+    for x in sociais:
+        x["nota"] = impacto_social.nota(x["provas"], x["programa"], x["perfil"])
+        c = re.sub(r"\D", "", str(x["e"]["cadastro"].get("cnpj") or ""))
+        if len(c) in (8, 14):
+            grupos[c[:8]].append({**x, "matriz": c[8:12] == "0001", "x": x})
+    for g in grupos.values():
+        if len(g) < 2:
+            continue
+        dona = max(g, key=lambda y: (y["nota"]["base"], y["matriz"]))
+        pv = dona["provas"]
+        for y in g:
+            if y is not dona:
+                pv = impacto_social.juntar(pv, y["provas"])
+        prog = max((y["programa"] for y in g), key=lambda t: t[0])
+        perfil = next((y["perfil"] for y in g if impacto_social.em_goias(y["perfil"])), dona["perfil"])
+        dona["x"]["nota"], dona["x"]["provas"] = impacto_social.nota(pv, prog, perfil), pv
+    for x in sociais:
+        x["e"]["pontuacao"], x["e"]["pontos_lista"] = x["nota"], x["nota"]["base"]
+        x["e"]["valor_social"] = round(max(sum(x["provas"]["por_lei"].values()), x["provas"]["declarado"]))
+
+
 def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
     fmt = bib.row_factory
     bib.row_factory = None
@@ -149,40 +174,24 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
     except sqlite3.Error:
         empresas, inc = [], {}
     try:
-        perfis = {c: tuple(resto) for c, *resto in bib.execute(
-            "SELECT cnpj, pagina_esg, relatorio_sustentabilidade, instituto_ou_fundacao, pesquisado_em FROM empresa_perfil")}
+        cur = bib.execute("SELECT * FROM empresa_perfil")
+        nomes = [c[0] for c in cur.description]
+        perfis = {x["cnpj"]: x for x in (dict(zip(nomes, linha, strict=True)) for linha in cur)}
     except sqlite3.Error:                                         # o banco antigo, sem os perfis
         perfis = {}
     finally:
         bib.row_factory = fmt
-    saida = []
+    saida, sociais = [], []
     for cnpj, razao, fantasia, uf, mun, porte, atividade, regime, site, por, ficha in empresas:
         regs = inc.get(cnpj, [])
         rou = [x for x in regs if (x["lei"] or "").lower() == "rouanet"]
         icms = [x for x in regs if (x["lei"] or "").upper() == "ICMS"]
-        valor_rou = sum(x["valor"] or 0 for x in rou)
-        base, porque = 0, []
-        if rou:
-            pts = min(60, 25 + int(10 * math.log10(max(valor_rou, 10))))
-            base += pts
-            porque.append(f"patrocinou pela Rouanet ({_din(valor_rou)} no Salic): {pts}")
-        if icms:
-            base += 25
-            porque.append("um dos 500 maiores contribuintes do ICMS de Goiás (potencial para o Goyazes): 25")
-        cad = sum(bool(x) for x in (cnpj, atividade, site))
-        base += 3 * cad
-        porque.append(f"cadastro ({cad} de 3: CNPJ, atividade, site): {3 * cad}")
-        if uf == "GO":
-            base += 6
-            porque.append("de Goiás: 6")
-        base = min(100, base)
-        anos = sorted({x["ano"] for x in rou if x["ano"]})
-        bonus = 5 * max(0, len(anos) - 1)
+        valor_rou = max((x["valor"] or 0 for x in rou), default=0)     # 24/12/2026: a mesma soma do Salic, lida em três varreduras, contava três vezes
         nivel = (
             "Destinadora ativa" if rou else "Grande contribuinte do ICMS" if icms else "Parceira social" if por == "importacao" else "A qualificar"
         )
         programas = (
-            [{"chave": "rouanet", "verificado": True, "historico": True, "prova": f"{len(rou)} registro(s) no Salic · {_din(valor_rou)}"}]
+            [{"chave": "rouanet", "verificado": True, "historico": True, "prova": f"Salic · {_din(valor_rou)}"}]
             if rou
             else []
         ) + ([{"chave": "goyazes", "verificado": False, "historico": False, "prova": "contribuinte do ICMS-GO (o potencial)"}] if icms else [])
@@ -205,16 +214,8 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
                 "programas": programas,
                 "nivel": nivel,
                 "nivel_ordem": NIVEIS[nivel],
-                "pontuacao": {"base": base, "bonus": bonus, "porque": " · ".join(porque)},
-                "pontos_lista": base + bonus,
                 "potencial": {"apurou": False},
                 "apoia": ", ".join(p["chave"] for p in programas),
-                "avaliacao": {
-                    "criterios": [
-                        {"chave": "cadastro", "rotulo": "cadastro", "pontos": 3 * cad, "valor": f"{cad} de 3", "porque": "CNPJ, atividade e site"},
-                        {"chave": "goias", "rotulo": "Goiás", "pontos": 6 if uf == "GO" else 0, "valor": uf or "—", "porque": "a sede em Goiás"},
-                    ]
-                },
                 "valor_rouanet": valor_rou,
                 "incentivos": [{"lei": x["lei"], "ano": x["ano"], "valor": x["valor"], "fonte": x["fonte"]} for x in regs][:12],
             }
@@ -234,11 +235,12 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
                 e[k] = go[k]
         if f.get("porte_fiscal"):                                  # 24/12/2026: a receita, os impostos e o que cabe em cada lei
             e["porte_fiscal"] = f["porte_fiscal"]
-        esg = esg_da_empresa(go, perfis.get(cnpj))
+        perfil = perfis.get(cnpj)
+        esg = esg_da_empresa(go, tuple(perfil.get(k) for k in _DO_PERFIL) if perfil else None)
         if esg:
             e["esg"] = esg
         if e0:
-            for k in ("potencial", "salic", "avaliacao", "faixa", "via_de_entrada", "condicao"):
+            for k in ("potencial", "salic", "faixa", "via_de_entrada", "condicao"):
                 if e0.get(k):
                     e[k] = e0[k]
             prog = {p["chave"]: p for p in (e0.get("programas") or []) if isinstance(p, dict) and p.get("chave")}
@@ -248,18 +250,15 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
             e["apoia"] = ", ".join(prog)
             if e0.get("origem") in (ORIGEM_TRIB, ORIGEM_DOA):
                 e["origem"] = e0["origem"]
-            if (e0.get("pontos_lista") or 0) > e["pontos_lista"]:  # vale a melhor avaliação (a do Eldorado0 ou a de agora)
-                # 23/11/2026: a avaliação herdada nem sempre traz o «porque» (R20: todo número com o motivo) — sem ele, o
-                # motivo é o da própria avaliação herdada (a trava caía no portão das regras e parou o sistema)
-                p0 = {"base": 0, "bonus": 0, **(e0.get("pontuacao") or {})}   # vale a herdada inteira, com o motivo dela
-                if not p0.get("porque"):
-                    p0["porque"] = f"a avaliação do Eldorado0: {e0['pontos_lista']} pontos" + (f" ({e0['nivel']})" if e0.get("nivel") else "")
-                e["pontos_lista"], e["pontuacao"] = e0["pontos_lista"], p0
-                if e0.get("nivel"):
-                    e["nivel"], e["nivel_ordem"] = e0["nivel"], e0.get("nivel_ordem") or 5
+            if e0.get("nivel") == "Parceira social":
+                e["nivel"], e["nivel_ordem"] = e0["nivel"], 1
+            if (e0.get("avaliacao") or {}).get("porta_de_entrada"):
+                e["porta_de_entrada"] = e0["avaliacao"]["porta_de_entrada"]
             e["valor_rouanet"] = max(e["valor_rouanet"], float((e0.get("salic") or {}).get("total") or 0))
         if go.get("via_de_entrada"):                               # a porta de entrada pesquisada vale mais que a genérica do Eldorado0
             e["via_de_entrada"] = go["via_de_entrada"]
+        sociais.append({"e": e, "provas": impacto_social.provas(regs, f, perfil), "programa": impacto_social.programa(f, perfil, esg), "perfil": perfil})
+    _dar_nota(sociais)
     aplicar_porte(saida)                                           # 24/12/2026: o site e o porte valem para toda a empresa
     for e in saida:                                                # o arquivo enxuto: o que se repete fica de fora
         e.pop("incentivos", None)
@@ -270,7 +269,7 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
             c["a_completar"] = [x for x in c["a_completar"] if not tem.get(x)]
     for origem in (ORIGEM_TRIB, ORIGEM_DOA):
         lista = sorted(
-            [e for e in saida if e["origem"] == origem], key=lambda e: (-e["pontos_lista"], -e["valor_rouanet"], e["nome"] or "")
+            [e for e in saida if e["origem"] == origem], key=lambda e: (-e["pontos_lista"], -e["valor_social"], -e["valor_rouanet"], e["nome"] or "")
         )  # o desempate: quem mais destinou
         for n, e in enumerate(lista, 1):
             e["n_na_lista"] = e["posicao"] = n
@@ -284,7 +283,7 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
             "por_pagina": 100,
             "catalogo_de_leis": LEIS,
             "empresas": sorted(saida, key=lambda e: (e["origem"], e["n_na_lista"])),
-            "regra": "o ranking montado da Biblioteca: as empresas e os incentivos registrados (a Rouanet pelo Salic, o ICMS de Goiás)",
+            "regra": "R74: a nota de 0 a 100 mede o impacto social comprovado da empresa, igual nas duas listas",
             "total": len(saida),
             "nas_duas_listas": 0,
             "com_cnpj": sum(1 for e in saida if e["cadastro"].get("cnpj")),
@@ -301,10 +300,10 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
             "rotulo": rot,
             "total": len(lst),
             "paginas": [{"n": i // 100 + 1, "de": i + 1, "ate": min(i + 100, len(lst))} for i in range(0, len(lst), 100)],
-            "criterios": ["Rouanet (Salic)", "ICMS-GO", "cadastro", "Goiás"],
+            "criterios": [{"chave": k, "rotulo": t, "peso": n, "porque": q} for k, t, n, q in impacto_social.CRITERIOS],
             "teto": 100,
-            "confianca_media": round(sum(e["pontuacao"]["base"] for e in lst) / len(lst), 1) if lst else 0,
+            "confianca_media": round(1 - sum(len(e["pontuacao"]["a_pesquisar"]) for e in lst) / (5 * len(lst)), 2) if lst else 0,
             "esg": {o: sum(1 for e in lst if (e.get("esg") or {}).get("opcao") == o) for o in ESG_OPCOES},
-            "criterios_sem_dado": ["o valor direcionável do IRPJ (o lucro real não é público)"],
+            "criterios_sem_dado": ["o programa social próprio e os projetos em Goiás das empresas ainda não pesquisadas"],
         }
     return r

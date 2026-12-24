@@ -1,5 +1,5 @@
 {
- "o_que_e": "Os cadastros permanentes do Ministério Público, para qualquer associação do Farol (titular, 24/12/2026: «Inclua nos cadastros das associações do farol»). Só regra e endereço público: nenhum dado de associação ou de dirigente entra aqui (R68). As fichas têm a forma e os identificadores de config/farol_gestao/inscricoes.json: quando aquele registro entrar no sistema, mpgo_compor e mpgo_destina passam para ele, mpf_goias fica com uma ficha só, e este arquivo e a sua caixa na tela saem.",
+ "o_que_e": "Os cadastros permanentes do Ministério Público e o roteiro para pedir os dois, para qualquer associação do Farol (titular, 24/12/2026: «Inclua nos cadastros das associações do farol» e «Inclua este roteiro em alguma aba do farol de alexandria»). Só regra e endereço público: nenhum dado de associação ou de dirigente entra aqui (R68). As fichas têm a forma de config/farol_gestao/inscricoes.json e entram na mesma tela (gestao.py).",
  "conferido_em": "2026-12-24",
  "cadastros": [
   {
@@ -406,5 +406,203 @@
     }
    ]
   }
- ]
+ ],
+ "roteiro": {
+  "id": "roteiro-mp",
+  "titulo": "Roteiro dos cadastros no Ministério Público",
+  "resumo": "A ordem para pedir os dois cadastros que ficam abertos o ano todo: primeiro o do MPF, que pede menos papel, depois o do MP de Goiás.",
+  "conferido_em": "2026-12-24",
+  "certidoes": [
+   {
+    "id": "federal",
+    "nome": "Certidão federal",
+    "onde": "Receita Federal",
+    "url": "https://servicos.receitafederal.gov.br/servico/certidoes/",
+    "de_quem": [
+     "associação"
+    ],
+    "fichas": [
+     "mpf_goias",
+     "mpgo_compor"
+    ],
+    "doc": "certidao_federal",
+    "nota": ""
+   },
+   {
+    "id": "estadual",
+    "nome": "Certidão estadual",
+    "onde": "Secretaria da Economia de Goiás",
+    "url": "https://www.go.gov.br/servicos-digitais/economia/emitir-certidao-negativa-de-debitos/emitir-certidao-negativa",
+    "de_quem": [
+     "associação"
+    ],
+    "fichas": [
+     "mpgo_compor"
+    ],
+    "doc": "certidao_estadual",
+    "nota": ""
+   },
+   {
+    "id": "municipal",
+    "nome": "Certidão municipal",
+    "onde": "Prefeitura de Goiânia",
+    "url": "https://www.goiania.go.gov.br/sistemas/sccer/asp/sccer00300f0.asp",
+    "de_quem": [
+     "associação"
+    ],
+    "fichas": [
+     "mpgo_compor"
+    ],
+    "doc": "certidao_municipal",
+    "nota": "Associação de outra cidade: na prefeitura dela."
+   },
+   {
+    "id": "fgts",
+    "nome": "Certificado do FGTS",
+    "onde": "Caixa",
+    "url": "https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf",
+    "de_quem": [
+     "associação"
+    ],
+    "fichas": [
+     "mpf_goias",
+     "mpgo_compor"
+    ],
+    "doc": "crf_fgts",
+    "nota": "Vale 30 dias: deixe para o fim."
+   },
+   {
+    "id": "trabalhista",
+    "nome": "Certidão de débitos trabalhistas",
+    "onde": "Tribunal Superior do Trabalho",
+    "url": "https://www.tst.jus.br/certidao1",
+    "de_quem": [
+     "associação"
+    ],
+    "fichas": [
+     "mpf_goias",
+     "mpgo_compor"
+    ],
+    "doc": "cndt",
+    "nota": ""
+   },
+   {
+    "id": "justica_federal",
+    "nome": "Certidão da Justiça Federal",
+    "onde": "Conselho da Justiça Federal",
+    "url": "https://certidao-unificada.cjf.jus.br/",
+    "de_quem": [
+     "associação",
+     "representante"
+    ],
+    "fichas": [
+     "mpgo_compor"
+    ],
+    "doc": "",
+    "nota": ""
+   },
+   {
+    "id": "justica_estadual",
+    "nome": "Certidão da Justiça Estadual",
+    "onde": "TJGO, em Emissão de Certidões",
+    "url": "https://www.tjgo.jus.br",
+    "de_quem": [
+     "associação",
+     "representante"
+    ],
+    "fichas": [
+     "mpgo_compor"
+    ],
+    "doc": "",
+    "nota": "A de 1º grau de pessoa jurídica é paga: a guia sai no Projudi e o pedido segue pelo cartório distribuidor. Certidão com processo encontrado não sai pela internet."
+   },
+   {
+    "id": "justica_trabalho",
+    "nome": "Certidão da Justiça do Trabalho",
+    "onde": "TRT de Goiás, em Serviços, Certidão Online",
+    "url": "https://www.trt18.jus.br",
+    "de_quem": [
+     "associação",
+     "representante"
+    ],
+    "fichas": [
+     "mpgo_compor"
+    ],
+    "doc": "",
+    "nota": ""
+   },
+   {
+    "id": "cpf",
+    "nome": "Situação cadastral do CPF",
+    "onde": "Receita Federal",
+    "url": "",
+    "de_quem": [
+     "representante"
+    ],
+    "fichas": [
+     "mpgo_compor"
+    ],
+    "doc": "",
+    "nota": ""
+   }
+  ],
+  "etapas": [
+   {
+    "ficha": "mpf_goias",
+    "titulo": "Primeiro, o MPF em Goiás",
+    "passos": [
+     "Emitir as certidões federal, do FGTS e trabalhista da associação",
+     "Preencher e assinar o formulário de inscrição e termo de adesão, pelo modelo do Anexo II da Portaria PGR/MPF 1.097/2024",
+     "Preparar e assinar a declaração sobre parentesco com membro ou servidor do MPF",
+     "Enviar tudo pelo protocolo eletrônico do MPF à Procuradoria da República em Goiás",
+     "Guardar o número do protocolo na ficha",
+     "Se pedirem correção, responder no prazo da notificação, de pelo menos 5 dias úteis"
+    ]
+   },
+   {
+    "ficha": "mpgo_compor",
+    "titulo": "Depois, o MP de Goiás",
+    "passos": [
+     "Escolher o contador e anotar o nome e o CRC: ele assina todas as prestações de contas",
+     "Emitir as demais certidões, da associação e do representante, deixando o FGTS por último",
+     "Preencher o formulário do Anexo II, com o histórico e as fotos da sede e das atividades",
+     "Conferir e assinar o formulário e as declarações dos Anexos III e IV",
+     "Juntar tudo em um único PDF, com o formulário na frente e os documentos em ordem de data",
+     "Enviar para cadastrocivel@mpgo.mp.br e guardar o comprovante na ficha",
+     "Se pedirem complemento, responder em 5 dias: sem resposta, o pedido é indeferido",
+     "Aprovado, anotar a data na ficha: o cadastro vale 36 meses"
+    ]
+   }
+  ],
+  "conferir": [
+   {
+    "nome": "Parentesco",
+    "texto": "A declaração vale para toda a diretoria, até o terceiro grau, inclusive cunhados e sogros. Pergunte a cada diretor."
+   },
+   {
+    "nome": "Ata de eleição",
+    "texto": "O número de votos tem de caber no número de votantes, e o mandato tem de estar em vigor."
+   },
+   {
+    "nome": "Estatuto",
+    "texto": "Use a versão registrada em cartório. Mudança que ainda não foi registrada não vale para o pedido."
+   },
+   {
+    "nome": "Utilidade pública",
+    "texto": "Só declare o título com a lei em mãos."
+   },
+   {
+    "nome": "Certidão positiva",
+    "texto": "Veja o processo antes de enviar. Positiva com efeito de negativa serve para os tributos."
+   },
+   {
+    "nome": "Modelo do MPF",
+    "texto": "O modelo está no Anexo II da Portaria PGR/MPF 1.097/2024. Se a página da Procuradoria trouxer arquivo próprio, use o dela."
+   }
+  ],
+  "tambem": {
+   "ficha": "mpgo_destina",
+   "texto": "O Destina recebe projeto pronto, com três orçamentos. O edital é de 2024: confirme se continua valendo antes de preparar o projeto."
+  }
+ }
 }

@@ -253,6 +253,20 @@ def test_a_auditoria_contesta_com_a_prova(tmp_path):
     assert [d["livro_id"] for d in emitidos] == ["L1"] and all(len(d["prova"]) == 24 and d["situacao"] == "contestado" for d in emitidos)
 
 
+def test_nenhum_lugar_contesta_a_certidao_so_pelo_numero():
+    """Uma emissão nova só com o número da linha volta a tocar a certidão de outro livro numa remontagem (R62)."""
+    import ast
+
+    achadas = 0
+    for arq in sorted(Path("eldorado").rglob("*.py")):
+        for no in ast.walk(ast.parse(arq.read_text(encoding="utf-8"))):
+            if isinstance(no, ast.Call) and getattr(no.func, "attr", "") == "emitir" and no.args and getattr(no.args[0], "value", None) == "certidao.contestada":
+                achadas += 1
+                chaves = {getattr(k, "value", None) for d in ast.walk(no) if isinstance(d, ast.Dict) for k in d.keys}
+                assert "id" not in chaves, f"{arq}:{no.lineno} contesta pelo número: use identidade_da_certidao"
+    assert achadas >= 4
+
+
 def test_a_contestacao_antiga_recebe_a_prova_na_producao_e_nunca_a_de_outro_livro(tmp_path, monkeypatch):
     """As contestações antigas só têm o número. Na produção, o número diz a certidão e a ficha gravada em seguida diz o livro: a
     tradução só vale quando os dois concordam. A que não confere fica à vista (`sem_prova`) e não vira prova de outro livro."""

@@ -940,6 +940,7 @@
     "testes/test_n02_certidao_pela_assinatura_2511.py::test_remontar_dos_eventos_da_o_mesmo_documento_a_cada_certidao",
     "testes/test_n02_certidao_pela_assinatura_2511.py::test_expurgo_e_descarte_pela_assinatura_nao_tocam_outro_documento",
     "testes/test_manutencao_2412.py::test_a_contestacao_vai_a_mesma_certidao_em_qualquer_banco",
+    "testes/test_manutencao_2412.py::test_nenhum_lugar_contesta_a_certidao_so_pelo_numero",
     "testes/test_manutencao_2412.py::test_a_avaliacao_vai_a_mesma_decisao_em_qualquer_banco",
     "testes/test_manutencao_2412.py::test_o_fechamento_apaga_o_mesmo_alarme_em_qualquer_banco",
     "testes/test_manutencao_2412.py::test_a_remontagem_nao_acende_alarmes_antigos_na_sala",
@@ -1056,7 +1057,7 @@
    "revoga": {
     "premissas do Eldorado0": "o conselho e o parecer escritos por IA na nuvem (FAROL_AI_API_KEY e um modelo por tarefa): a decisão é determinística, pela R24; os documentos da associação guardados no repositório: ficam no navegador dela, porque o repositório é público"
    },
-   "onde": "config/farol.toml (os pesos, os documentos, os prazos e as contas); config/farol_cadastros_mp.json (os cadastros permanentes do Ministério Público, titular, 24/12/2026: «Inclua nos cadastros das associações do farol»); eldorado/base/farol/casos.py (os fatos de cada caso, em dados/farol.json); eldorado/base/farol/normas.py e cartorio/leis.py (a revisão das leis); eldorado/base/painel/pagina/farol.js e farol.css (a decisão, os documentos em Word e as telas); eldorado/base/painel/pagina/dashboard.html (ligaFarol)",
+   "onde": "config/farol.toml (os pesos, os documentos, os prazos e as contas); config/farol_cadastros_mp.json (os cadastros permanentes do Ministério Público, titular, 24/12/2026: «Inclua nos cadastros das associações do farol») e o roteiro para pedir os dois, na aba Inscrições («Inclua este roteiro em alguma aba do farol de alexandria»); eldorado/base/farol/casos.py (os fatos de cada caso, em dados/farol.json); eldorado/base/farol/normas.py e cartorio/leis.py (a revisão das leis); eldorado/base/painel/pagina/farol.js e farol.css (a decisão, os documentos em Word e as telas); eldorado/base/painel/pagina/dashboard.html (ligaFarol)",
    "travas": [
     "testes/test_farol_casos_2312.py::test_os_documentos_dizem_de_onde_vem_a_exigencia",
     "testes/test_farol_casos_2312.py::test_a_exigencia_que_elimina_prevalece_e_o_que_falta_conferir_nao_vira_sim",
@@ -1072,7 +1073,8 @@
     "testes/test_farol_cadastros_mp_2412.py::test_os_cadastros_do_mp_estao_no_farol_de_toda_associacao",
     "testes/test_farol_cadastros_mp_2412.py::test_cada_exigencia_do_cadastro_diz_de_onde_vem_e_o_endereco_e_oficial",
     "testes/test_farol_cadastros_mp_2412.py::test_o_cadastro_mostra_o_que_falta_sem_supor_o_que_nao_sabe",
-    "testes/test_farol_cadastros_mp_2412.py::test_nenhum_dado_de_associacao_ou_de_pessoa_no_arquivo_dos_cadastros"
+    "testes/test_farol_cadastros_mp_2412.py::test_nenhum_dado_de_associacao_ou_de_pessoa_no_arquivo_dos_cadastros",
+    "testes/test_farol_cadastros_mp_2412.py::test_o_roteiro_do_ministerio_publico_tem_aba_no_farol"
    ]
   },
   {
@@ -1114,6 +1116,7 @@
    "travas": [
     "testes/test_parecer_motores_2412.py::test_a_data_do_comeco_e_a_da_publicacao_nunca_sao_o_fim",
     "testes/test_parecer_motores_2412.py::test_o_valido_aberto_sai_do_arquivo_e_o_encerrado_fica",
+    "testes/test_parecer_motores_2412.py::test_o_prazo_continuo_que_a_regua_antiga_contestou_volta_a_valer",
     "testes/test_parecer_motores_2412.py::test_a_busca_diz_quem_nao_respondeu_e_nao_pede_buscador_desativado",
     "testes/test_parecer_motores_2412.py::test_o_cartao_traz_o_prazo_e_o_bloco_sem_link_vira_pista",
     "testes/test_parecer_motores_2412.py::test_a_inscricao_vencida_e_lida_antes_de_criar_o_livro",
@@ -1188,6 +1191,25 @@
     "testes/test_farol_criterios_2412.py::test_a_tabela_sem_rotulo_e_a_que_nao_fecha",
     "testes/test_farol_criterios_2412.py::test_o_peso_que_multiplica_a_nota",
     "testes/test_farol_criterios_2412.py::test_os_blocos_que_so_juntos_fecham_em_cem"
+   ]
+  },
+  {
+   "id": "R74",
+   "data": "2026-12-24",
+   "tema": "a nota de impacto social das empresas e a coluna do ESG",
+   "regra": "A nota de 0 a 100 das empresas mede só o impacto social comprovado, com os mesmos cinco critérios nas duas listas: o dinheiro em projetos sociais (30), a continuidade (20), as causas diferentes (15), o programa social próprio (20) e o projeto em Goiás (15). Só chega a 100 quem tem o máximo nos cinco. O ICMS, o porte, o PAT, a sede em Goiás e o cadastro completo não dão ponto, não há bônus, e a mesma soma do Salic lida em mais de uma varredura conta uma vez. O que ninguém pesquisou vale zero e a ficha diz que falta pesquisar. O ESG tem coluna própria, antes da nota.",
+   "porque": "titular, 24/12/2026: «O icone de ESG deve ter coluna propria antes da nota da associação. Revise os critérios de nota para ser 100 apenas as que tem alto impacto social». Medido no dia: 89 empresas tinham 100, porque o ICMS valia 25 e qualquer patrocínio pela Rouanet acima de R$ 3 mil valia 60.",
+   "revoga": {
+    "a pontuação pela doação de 25/09/2026": "os recursos, o volume, a frequência, o Lucro Real, o canal e o bônus acima de 100, e a nota herdada do Eldorado0"
+   },
+   "onde": "eldorado/base/painel/impacto_social.py (os critérios e as provas); eldorado/base/painel/ranking.py (_dar_nota); eldorado/base/painel/pagina/dashboard.html (a coluna ep-cesg, a nota e a ficha)",
+   "travas": [
+    "testes/test_nota_social_2412.py::test_so_quem_tem_o_maximo_nos_cinco_criterios_chega_a_100",
+    "testes/test_nota_social_2412.py::test_imposto_pago_pat_e_cadastro_nao_dao_ponto",
+    "testes/test_nota_social_2412.py::test_a_mesma_soma_lida_tres_vezes_conta_uma",
+    "testes/test_nota_social_2412.py::test_o_edital_negado_a_parceria_e_o_grupo_nao_valem_como_programa_proprio",
+    "testes/test_nota_social_2412.py::test_a_lista_segue_a_nota_social_e_a_nota_e_da_empresa",
+    "testes/test_nota_social_2412.py::test_o_esg_tem_coluna_propria_antes_da_nota"
    ]
   }
  ]
