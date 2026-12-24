@@ -31,6 +31,9 @@ jobs:
           python-version: "3.12"
       # 23/12/2026 (titular: «Noticias e midia devem ser o foco»): o radar de patrocínio lê as notícias, os jornais de Goiás e
       # a lista da Lei Rouanet antes da rodada (estudos/interceptador_esg_radar.py); a prova entra na nota da rodada
+      # 24/12/2026 (titular: «Instalar»): a newspaper4k separa o texto inteiro da notícia na página já baixada pelo radar
+      - name: Instalar a leitura das notícias
+        run: pip install -q "newspaper4k==0.9.6.1" || echo "sem a newspaper4k o radar segue com a limpeza simples"
       - name: Radar de patrocínio (da notícia ao patrocinador; só lê e anota)
         run: python estudos/interceptador_esg_radar.py --minutos-leitura 20 || echo "o radar falhou (ver radar_medidas.json)"
       - name: Rodada da sombra (só anota candidatas)
