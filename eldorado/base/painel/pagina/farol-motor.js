@@ -5,7 +5,7 @@
 (function(raiz){
 "use strict";
 const L=typeof module!=="undefined"&&module.exports?require("./farol.js"):raiz.Farol.logica;
-const {mais,entre,br,numero,reais,orcamento}=L;
+const {mais,entre,br,numero,reais,orcamento}=L,PL=typeof module!=="undefined"&&module.exports?require("./farol-plano.js"):raiz.FarolPlano;
 const ehData=s=>/^\d{4}-\d{2}-\d{2}/.test(String(s||""));
 const cheio=v=>Array.isArray(v)?v.length>0:!!String(v==null?"":v).trim();
 const norm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -200,20 +200,24 @@ function montar(x,e,caso,est,c,G,hoje,T){
   const res=ehData(lt.resultado_em)?lt.resultado_em:"",base=res||(ehData(e.fim)?e.fim:hoje),b0=base<hoje?hoje:base,ini=(maisMeses(b0,res?2:4)).slice(0,8)+"01",fimP=maisMeses(ini,meses),em=q=>maisMeses(ini,Math.min(meses-1,Math.floor(q*meses+1e-9)));
   const ateMes=q=>mesAno(mais(maisMeses(ini,Math.max(1,Math.ceil(q*meses))),-1)),bairro=cheio(R.territorio_txt)?linhas(R.territorio_txt)[0].replace(/[.\s]+$/,""):cheio(p.endereco)?`${p.municipio||""}`:"";
   const quem=cheio(p.razao_social)?p.razao_social:"A associação",sub=s=>s.replace("{g}",g.toLocaleString("pt-BR")),itens=m.itens||f.itens,qt=q=>q==="g"?g:q==="m"?meses:q;
-  let soma=0;const orc=itens.map(([item,un,q,pct],i)=>{const n=qt(q),u=Math.floor(V*pct/100/n*100)/100;soma+=Math.round(u*n*100)/100;return `${item} (${un}) | ${n} | ${u.toFixed(2).replace(".",",")}`;});
+  // R77: o preço de compra pública, os números do bairro e o texto escrito para este edital, quando existem
+  const pre=(caso||{}).preparo||{},comum=pre.comum||{},ia=(pre.planos||{})[m.id]||null,num=PL.numerosDoBairro(est,comum.bairros,m),orc=PL.orcar(itens,qt,V,T.moeda==="BRL"?comum.precos:null);
   const hist=meus.length?`${x.parecido?"A associação já fez trabalho parecido":"A associação já atua na área"}: ${meus.map(y=>`${(y.titulo||y.texto).replace(/\s*\(completar[^)]*\)/gi,"").replace(/[.\s]+$/,"")}${y.ano||y.data?` (${y.data?y.data.slice(0,4):y.ano})`:""}`).join("; ")}.`
     :`É a primeira edição deste projeto pela associação. Por isso ele começa em escala possível de cumprir, com parceiro técnico [completar: nome do parceiro que já faz este trabalho] e reunião de acompanhamento a cada mês.`;
-  const resp={coordenação:"coordenação"};
-  return {nome:m.nome,area:(x.na&&x.na[0])||m.areas[0],modelo:m.id,
-    diagnostico:`${m.problema} ${bairro?`O projeto atende ${bairro}.`:"[completar: bairros ou cidade que o projeto atende]"}\n[completar: ${m.levantar}, com a fonte e o ano]\n${hist}`,
+  const X={m,f,est,meus,numeros:num,ia,quem,bairro:num?num.bairros.join(", "):bairro,pessoas:g.toLocaleString("pt-BR"),meses,orc},diz=t=>PL.trocar(t,X);
+  const pj={nome:m.nome,area:(x.na&&x.na[0])||m.areas[0],modelo:m.id,
+    diagnostico:`${m.problema} ${bairro?`O projeto atende ${bairro}.`:"[completar: bairros ou cidade que o projeto atende]"}\n${num?num.texto:`[completar: ${m.levantar}, com a fonte e o ano]`}${ia&&ia.justificativa?`\n${diz(ia.justificativa)}`:""}\n${hist}`,
     publico:`${m.publico[0].toUpperCase()+m.publico.slice(1)}. Meta de ${g.toLocaleString("pt-BR")} ${m.formato==="verde"||m.formato==="mapa"?"participações":"pessoas"} no período. ${f.inclusao}`,
     objetivo:`${m.objetivo}${bairro?`, em ${p.municipio||bairro}`:""}, em ${meses} meses.`,especificos:m.especificos.join("\n"),
     metas:m.metas.map(([a,i,q])=>`${sub(a)} | ${i} | até ${ateMes(q)}`).join("\n"),
     cronograma:f.etapas.map(([a,i0,i1,r])=>{const a1=mesAno(em(i0)),b1=ateMes(i1);return `${a} | ${a1===b1?a1:`${a1} a ${b1}`} | ${r}`;}).join("\n"),
-    equipe:f.equipe.map((q,i)=>i===0&&cheio(p.representante)?`${q} [completar: nome e formação]`:q).join("\n"),orcamento:orc.join("\n"),
+    equipe:f.equipe.map((q,i)=>i===0&&cheio(p.representante)?`${q} [completar: nome e formação]`:q).join("\n"),orcamento:orc.texto,
     monitoramento:`${f.acompanhamento} A cada três meses, um relatório compara o previsto e o alcançado. As despesas são pagas por transferência, da conta só do projeto, e entram na prestação de contas com nota fiscal. Risco principal e resposta: ${f.risco[0].toLowerCase()+f.risco.slice(1)}`,
-    sustentabilidade:`${m.continua} Parceiros a procurar: ${m.parceiros}.`,
-    _meses:meses,_pessoas:g,_valor:valor,_origem:T.origem,_inicio:ini,_fim:fimP,_hipotese:valor?"":"O edital lido não diz o valor por projeto. O orçamento usa R$ 50 mil só como exemplo de divisão."};
+    sustentabilidade:`${m.continua} Parceiros a procurar: ${m.parceiros}.`,metodologia:ia&&ia.metodologia?diz(ia.metodologia):"",
+    _meses:meses,_pessoas:g,_valor:valor,_origem:T.origem,_inicio:ini,_fim:fimP,_hipotese:valor?"":"O edital lido não diz o valor por projeto. O orçamento usa R$ 50 mil só como exemplo de divisão.",
+    _levantar:num?m.levantar:"",_precos:orc.comPreco,_passa:orc.passa};
+  const K=criteriosDo(e.id,c,caso,G).criterios;if(K.length)pj.respostas=PL.respostas(K,{...X,pj});
+  return pj;
 }
 /* o rascunho vira um projeto da associação */
 function adotar(plano,novoId){const p={...plano.projeto};for(const k of Object.keys(p))if(k[0]==="_")delete p[k];return {...p,id:novoId,origem:"plano do Farol",nome:plano.nome};}

@@ -205,7 +205,7 @@ function doOrgao(e,caso,est,c){
 }
 
 /* ---------- A CONFERÊNCIA FINAL: a pasta pronta contra o edital ---------- */
-function conferir(e,caso,av,est,c,prontos,hoje){
+function conferir(e,caso,av,est,c,prontos,hoje,precos){
   const X=contexto(e,caso,est,c),{pj,o,pe,p}=X,barra=[],aviso=[],ok=[],poe=(l,nome,porque,acao)=>l.push({nome,porque,acao:acao||""}),pr=(caso||{}).preparo||{},lt=pr.leitura||{},vp=lt.valor_projeto||null;
   const nao=av.portao.itens.filter(x=>x.situacao==="nao"),conf=av.portao.conferir;
   nao.forEach(x=>poe(barra,x.nome,x.porque,"Sem isto a inscrição é eliminada."));
@@ -228,7 +228,8 @@ function conferir(e,caso,av,est,c,prontos,hoje){
       const mp=partes(pj.metas).flatMap(x=>meses(x[2])).map(([a,b])=>a*12+b);if(mp.length&&Math.max(...mp)>pe.f)poe(aviso,"Meta depois do fim do projeto","há meta com prazo depois da última atividade do cronograma");}
     else poe(barra,"Cronograma","as atividades estão sem mês e ano");
     const semInd=partes(pj.metas).filter(x=>!cheio(x[1])).length;if(!partes(pj.metas).length)poe(barra,"Metas","sem meta escrita");else if(semInd)poe(aviso,"Metas sem indicador",`${semInd} meta(s) sem dizer como serão medidas`);
-    const cot=Object.keys(est.cotacoes||{}).length;if(!cot&&o.linhas.length)poe(aviso,"Pesquisa de preços","nenhuma cotação guardada","Junte a cotação ou a fonte pública do preço de cada item.");
+    const cot=Object.keys(est.cotacoes||{}).length,cp=((precos||{}).linhas||[]).length;((precos||{}).acima||[]).forEach(x=>poe(aviso,"Preço acima das compras públicas",x,"Reduza ou justifique com três cotações."));
+    if(cp)poe(ok,"Preços com fonte pública",`${cp} de ${o.linhas.length} itens`);if(!cot&&o.linhas.length>cp)poe(aviso,"Pesquisa de preços",`${o.linhas.length-cp} item(ns) sem cotação nem fonte pública`,"Junte três cotações desses itens.");
     const cr=(lt.criterios||[]),resp=norm(pj.respostas||"");cr.forEach(x=>{if(!resp.includes(norm(x.nome||x).slice(0,40)))poe(aviso,"Critério sem resposta própria",`«${x.nome||x}»`,"Escreva na parte do projeto que responde aos critérios.");});
     if(cr.length&&cr.every(x=>resp.includes(norm(x.nome||x).slice(0,40))))poe(ok,"Critérios de julgamento",`${cr.length} respondidos, um a um`);
   }

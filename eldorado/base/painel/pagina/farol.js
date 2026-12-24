@@ -20,7 +20,7 @@ const norm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLo
 const ESTADOS=[["em_preparacao","Em preparo"],["submetida","Inscrição enviada"],["em_recurso","Em recurso"],["selecionada","Selecionada"],["nao_selecionada","Não selecionada"],
   ["em_execucao","Em execução"],["prestacao_de_contas","Prestação de contas"],["encerrada","Encerrada"],["dispensada","Dispensada"]];
 /* os documentos no modelo do órgão e a conferência final (R77); sem o arquivo, o Farol segue com os documentos gerais */
-const DOC=typeof module!=="undefined"&&module.exports?require("./farol-documentos.js"):raiz.FarolDocumentos;
+const DOC=typeof module!=="undefined"&&module.exports?require("./farol-documentos.js"):raiz.FarolDocumentos,PLA=typeof module!=="undefined"&&module.exports?require("./farol-plano.js"):raiz.FarolPlano;
 const PERFIL=[["razao_social","Nome completo da associação"],["cnpj","CNPJ"],["fundada_em","Data de fundação","date"],["endereco","Endereço da sede"],["municipio","Município"],["uf","Estado"],
   ["representante","Representante legal"],["cargo","Cargo"],["mandato_fim","Fim do mandato da diretoria","date"],["email","E-mail"],["telefone","Telefone"]];
 const PROJETO=[["diagnostico","O problema e os números do território","Inciso I do artigo 22: a realidade e a ligação dela com as atividades"],["publico","Quem será atendido e quantas pessoas",""],
@@ -309,7 +309,10 @@ function pecas(e,caso,av,cs,est,c,prm,hoje){
   L.push(fecha("07 Prestação de contas","Matriz de prestação de contas","Matriz de prestação de contas",[...edital(),["p",`Onde se presta contas: ${ct.onde||"no lugar e na forma que o termo assinado indicar"}${ct.url?` (${ct.url})`:""}.`],
     ["tabela",[["Meta","Prova da entrega","Despesa ligada","Documento fiscal"],...lin("metas").map(x=>[x[0]||"",x[1]||"relatório, fotos com data e lista de presença","",""])],[3200,2500,1900,1900],true],
     ["h2","Regras"],...(caso.publica?["Conta bancária só do projeto; pagamento por transferência ao fornecedor.","Relatório de execução do objeto, com metas previstas e alcançadas; relatório financeiro quando pedido.","Contas finais até 90 dias depois do fim da vigência, com mais 30 se houver justificativa (Artigo 69 da Lei 13.019/2014).","Guardar os originais por dez anos (Artigo 68 da Lei 13.019/2014)."]:["Seguir o termo assinado com o financiador.","Guardar nota fiscal, comprovante de pagamento e prova da entrega de cada despesa.","Relatório com metas previstas e alcançadas, fotos com data e listas de presença."]).map(x=>["li",x]),...contas(caso,c).map(x=>["li",`${x.nome}: ${br(x.em)}`])]));
-  if(DOC){const r=DOC.conferir(e,caso,av,est,c||{},doOrgao,hoje);L.unshift({papel,pasta:"00 Conferência final",nome:r.pronta?"Conferência final, pode assinar":"NÃO ENVIAR AINDA, o que falta",titulo:"Conferência final da pasta contra o edital",pendencias:[],conferencia:r,blocos:DOC.folhaDaConferencia(r,edital())});}
+  const fp=PLA&&pj?PLA.fontesDePreco(pj.orcamento,((caso.preparo||{}).comum||{}).precos,numero,reais):null;
+  if(fp&&fp.linhas.length)L.splice(3,0,fecha("03 Projeto","Fontes dos preços do orçamento","Fontes dos preços do orçamento",[["p",`Referência: ${fp.fonte}. Consulta de ${br(fp.em)}. A mediana é o preço do meio: metade das compras custou menos, metade custou mais.`],["tabela",[["Item","No orçamento","Compra pública","Amostra"],...fp.linhas],[2900,1500,2700,2400],true],
+    ...(fp.sem.length?[["h2","Itens que ainda precisam de cotação"],...fp.sem.map(x=>["li",x])]:[]),["p","Muitos editais pedem três cotações de fornecedores locais. Esta folha ajuda a justificar o valor e não substitui a exigência do edital."]]));
+  if(DOC){const r=DOC.conferir(e,caso,av,est,c||{},doOrgao,hoje,fp);L.unshift({papel,pasta:"00 Conferência final",nome:r.pronta?"Conferência final, pode assinar":"NÃO ENVIAR AINDA, o que falta",titulo:"Conferência final da pasta contra o edital",pendencias:[],conferencia:r,blocos:DOC.folhaDaConferencia(r,edital())});}
   return L;
 }
 
