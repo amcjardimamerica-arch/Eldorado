@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13398,
+   "linhas": 13380,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -1850,7 +1850,6 @@
     ".github/workflows/estudo-interceptador-esg.yml",
     ".github/workflows/estudo-radar-esg.yml",
     ".github/workflows/farol-planos.yml",
-    ".github/workflows/farol-preparo.yml",
     ".github/workflows/implantar.yml",
     ".github/workflows/painel.yml",
     ".github/workflows/sombra-interceptador-esg.yml",
@@ -6129,7 +6128,7 @@
   },
   {
    "arquivo": "eldorado/base/farol/escrita.py",
-   "linhas": 234,
+   "linhas": 238,
    "finalidade": "O texto do plano para cada edital, escrito pela inteligência do próprio sistema (titular, 24/12/2026: «Construir nessa ordem»; R78).",
    "depende_de": [
     "eldorado/base/farol/casos.py",
@@ -6421,7 +6420,7 @@
   },
   {
    "arquivo": "eldorado/base/cerebro/mapa_arquivos.py",
-   "linhas": 638,
+   "linhas": 642,
    "finalidade": "O mapa REAL dos arquivos do sistema (titular, 24/10/2026: nada decorativo nem exemplificativo).",
    "depende_de": [
     "eldorado/base/cerebro/sinais_motores.py",
@@ -7695,6 +7694,8 @@
    "metrica": "o sistema roda sem intervenção",
    "finalidade": "Os números que entram nos planos do Farol (titular, 24/12/2026: «Construir nessa ordem»; R78): os preços de compras públicas, do Compras.gov.br, e os moradores de cada unidade de planejamento de Goiân",
    "depende_de": [
+    "eldorado/base/farol/bairros.py",
+    "eldorado/base/farol/precos.py",
     "scripts/gravar_pasta.sh"
    ],
    "usado_por": [],
@@ -7716,6 +7717,7 @@
    "finalidade": "O texto do plano para cada edital (titular, 24/12/2026: «Construir nessa ordem»; R78): a IA local (o mesmo Qwen3-8B dos pilotos), em máquinas próprias, escreve por que o projeto serve ao edital, como ",
    "depende_de": [
     "config/ia_local.toml",
+    "eldorado/base/farol/escrita.py",
     "scripts/gravar_pasta.sh",
     "workflows/passagem.toml"
    ],
@@ -7737,14 +7739,15 @@
    "metrica": "o sistema roda sem intervenção",
    "finalidade": "O preparo dos editais do Farol (titular, 24/12/2026: «Construir nessa ordem»; R78): abre o edital e os anexos de cada oportunidade aberta e tira o modelo que o órgão manda preencher (plano, ficha, dec",
    "depende_de": [
-    "scripts/gravar_pasta.sh",
-    "workflows/passagem.toml"
+    "eldorado/base/farol/preparo.py",
+    "eldorado/base/farol/preparo_junta.py",
+    "scripts/gravar_pasta.sh"
    ],
    "usado_por": [],
    "acionado_por": [],
    "eventos": [],
    "testes": [],
-   "linhas": 78,
+   "linhas": 75,
    "situacao": "em funcionamento",
    "ordem": 225
   },
@@ -7757,7 +7760,9 @@
    "critico": false,
    "metrica": "o sistema roda sem intervenção",
    "finalidade": "A busca ativa dos resultados do Farol (titular, 24/12/2026: «vindo ainda buscar ativamente quando os resultados sairem»; R68). Lê do site a lista de TODAS as oportunidades que serviram a uma associaçã",
-   "depende_de": [],
+   "depende_de": [
+    "eldorado/base/farol/resultados.py"
+   ],
    "usado_por": [],
    "acionado_por": [],
    "eventos": [],
