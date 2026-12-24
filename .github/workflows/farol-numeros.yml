@@ -1,0 +1,44 @@
+# Os números que entram nos planos do Farol (titular, 24/12/2026: «Construir nessa ordem»; R77): os preços de compras públicas, do
+# Compras.gov.br, e os moradores de cada unidade de planejamento de Goiânia, do Censo 2022 do IBGE. Só dado público e agregado, com fonte e
+# data, em verificacao/farol_precos.json e verificacao/farol_bairros.json. Sem a resposta da fonte, vale o arquivo de antes.
+name: Números dos planos (Farol)
+
+on:
+  schedule:
+    - cron: "20 7 * * 0"       # domingo, 04h20 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: farol-numeros-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  numeros:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -e ".[leitura]"
+      - name: Os moradores, do IBGE
+        run: python -m eldorado.base.farol.bairros --raiz . || echo "::warning::o IBGE não respondeu"
+      - name: Os preços, do Compras.gov.br
+        run: timeout 2400 python -m eldorado.base.farol.precos --raiz . || echo "::warning::o Compras.gov.br não respondeu"
+      - name: Gravar, só se mudou
+        run: |
+          git config user.name "eldorado-farol"
+          git config user.email "eldorado-farol@users.noreply.github.com"
+          git add -A verificacao/farol_precos.json verificacao/farol_bairros.json || true
+          git diff --cached --quiet && exit 0
+          git commit -qm "Farol: preços públicos e números dos bairros em $(TZ=America/Sao_Paulo date +%d/%m/%Y)"
+          for n in 1 2 3 4 5 6 7 8; do
+            timeout 180 git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin HEAD:"$GITHUB_REF_NAME" && exit 0
+            sleep $((n * 9))
+          done
+          exit 1

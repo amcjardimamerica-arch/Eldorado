@@ -267,6 +267,6 @@ def test_nada_da_associacao_sai_do_navegador():
     for pag in ("farol.html", "dashboard.html"):
         h = (PAGINA / pag).read_text(encoding="utf-8")
         assert h.index("farol-documentos.js") < h.index("farol-plano.js") < h.index('src="farol.js"')
-    for y in ("farol-preparo.yml", "farol-planos.yml"):
+    for y, onde in (("farol-preparo.yml", "farol_preparo"), ("farol-planos.yml", "farol_planos")):
         t = Path(".github/workflows", y).read_text(encoding="utf-8")
-        assert "verificacao/farol_preparo" in t and "secrets." not in t
+        assert f"verificacao/{onde}" in t and "secrets." not in t

@@ -24,7 +24,7 @@ _TIPOS: tuple[tuple[str, str], ...] = (
     ("fora", r"minuta|termo de (?:fomento|colaboracao|referencia|execucao|parceria|outorga|compromisso cultural|convenio)|acordo de cooperacao|\brecurso|renuncia ao prazo|"
              r"impugnacao|cronograma d[oe] (?:edital|chamamento|selecao)|criterios? de (?:avaliacao|selecao|pontuacao|julgamento|analise)|tabela de pontuacao|"
              r"relatorio (?:de|final|parcial)|prestacao de contas|glossario|legislacao|diretrizes|objeto detalhado|relacao de municipios|distribuicao de vagas|"
-             r"recibo|barema|quadro de vagas|manual|avaliacao a ser|grupo tecnico|analise de elegibilidade|relatorio tecnico|\btemas\b|especificacoes tecnicas|apresentacao oral|"
+             r"recibo|barema|quadro de vagas|manual|avaliacao a ser|grupo tecnico|analise de elegibilidade|relatorio tecnico|\btemas\b|especificacoes tecnicas|apresentacao oral|matriz de avaliacao|plano de trabalho de referencia|"
              r"\borgao: \d|ficha de avaliacao|lista de verificacao da comissao"),
     ("dirigentes", r"relacao (?:nominal )?(?:atualizada )?d[eo]s dirigentes|dirigentes da entidade"),
     ("orcamento", r"planilha|orcament|plano de aplicacao|memoria de calculo|cronograma de desembolso|previsao de receitas"),
@@ -294,7 +294,7 @@ def preenche(bl: list[list[Any]]) -> bool:
     """O anexo tem o que preencher (campo, opção, lacuna, tabela vazia ou declaração)?"""
     if any(b[0] in ("campo", "op") for b in bl):
         return True
-    if any(b[0] == "tab" and any(not c for ln in b[1][1:] for c in ln) for b in bl):
+    if any(b[0] == "tab" and any(not ln[-1] or re.search(r"clique|escolh(?:a|er) um item", ln[-1], re.I) for ln in b[1][1:] if ln) for b in bl):
         return True
     return any(b[0] != "tab" and (_PEDE.search(b[1]) or "____" in b[1] or re.search(r"\bdeclar(?:o|a|amos)\b", b[1], re.I)) for b in bl)
 
@@ -311,6 +311,8 @@ def montar(rotulo: str, titulo: str, linhas: list[Linha], url: str, paginas: lis
         return None                                                  # a ficha é da comissão, não da associação
     n = Counter(b[0] for b in bl)
     lacunas = n["campo"] + n["op"] + n["tab"]
+    if tipo == "plano" and lacunas < 6 and len(re.findall(r"\bdever(?:á|a|ão|ao)\b", corpo)) >= 10:
+        return None                                                  # as regras de como escrever a proposta, e não o papel para preencher
     if tipo == "outro" and (lacunas < 3 or lacunas < len(bl) * .25) or n["p"] > (90 if tipo == "plano" else 45) and lacunas < n["p"]:
         return None                                                  # um regulamento ou um estudo com um ou outro dois-pontos
     if tipo == "plano" and not lacunas and n["h"] < 3 and len(corpo) < 700:

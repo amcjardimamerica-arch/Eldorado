@@ -139,7 +139,8 @@ def principal(argv: list[str] | None = None) -> int:
         r = x["referencias"].get(k)
         print(k, len(u), "compras", (r["q1"], r["mediana"], r["q3"]) if r else "sem preço", flush=True)
     if a.amostra:
-        ver = {k: [[u["precoUnitario"], u.get("nomeUnidadeMedida"), u.get("quantidade"), _texto(u)[:260], u.get("estado")] for u in v[:400]] for k, v in usadas.items()}
+        campos = ("precoUnitario", "nomeUnidadeMedida", "quantidade", "estado")
+        ver = {k: [[*(u.get(c) for c in campos), _texto(u)[:260]] for u in v[:400]] for k, v in usadas.items()}
         Path(a.amostra).write_text(json.dumps(ver, ensure_ascii=False, indent=0), encoding="utf-8")
     destino = raiz / "verificacao/farol_precos.json"
     if len(x["referencias"]) < 5:                                    # a fonte não respondeu: vale o que já estava guardado

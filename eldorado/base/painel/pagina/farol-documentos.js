@@ -24,7 +24,7 @@ const CURTOS=[
   ["telefone",/telefone|celular|whats|\bfone\b|\btel\b|contato/],
   ["mandato_fim",/mandato/],
   ["cargo",/\bcargo|\bfuncao|na qualidade de/],
-  ["representante",/representante|presidente|dirigente|responsavel legal|^\W*(?:nome )?(?:completo )?(?:d?[oa]? ?)responsavel\W*$|responsavel pel[ao] (?:entidade|osc|organizacao|instituicao)|sr\W{0,3}\(?a?\)?\W*$|^\W*eu\b|nome (?:completo|legivel)|assinatura/],
+  ["representante",/representante|presidente|dirigente|responsavel legal|^\W*(?:nome )?(?:completo )?(?:d?[oa]? ?)responsavel\W*$|responsavel pel[ao] (?:proposta|inscricao|entidade|osc|organizacao|instituicao)|sr\W{0,3}\(?a?\)?\W*$|^\W*eu\b|nome (?:completo|legivel)|assinatura/],
   ["razao_social",/razao social|(?:nome|identificacao|denominacao)[^:]{0,14} d?[aeo]?s? ?\(?[ao]?\)? ?(?:entidade|organizacao|instituicao|osc|proponente|associacao|empresa|pessoa juridica|inscrita|interessad|candidat|coletivo|requerente)|^\W*(?:entidade|organizacao|instituicao|osc|proponente|associacao)(?: proponente| da sociedade civil)?(?:\s*\/\s*\w+)?\W*$|nome fantasia|organizacao da sociedade civil\W*(?:osc)?\W*$|\b(?:a|o|da|do|pela|pelo) (?:osc|entidade|organizacao|instituicao|associacao)\W*$/],
   ["cnpj",/cnpj/],
   ["fundada_em",/fundacao|constituicao|data de (?:abertura|criacao)|criada em/],
@@ -57,7 +57,7 @@ const LONGOS=[
   ["sustentabilidade",/sustentabilidade|continuidade|perenidade|apos o (?:termino|fim)|futuro/],
   ["acessibilidade",/acessib|inclusao|acoes afirmativas/],
   ["parceiros",/parceri|parceiros|\bredes?\b(?! socia)|articulac/],
-  ["experiencia",/experiencia|historico|capacidade (?:tecnica|operacional|instalad|gerencial)|curriculo|portfolio|trajetoria|atuacao|breve apresentacao|sobre (?:a|o) (?:organizacao|entidade|instituicao|grupo)|apresentacao da (?:entidade|osc|organizacao|instituicao)|qualificacao tecnica/],
+  ["experiencia",/experiencia|historico|\bhistoria\b|capacidade (?:tecnica|operacional|instalad|gerencial)|curriculo|portfolio|trajetoria|atuacao|quem somos|breve apresentacao|sobre (?:a|o) (?:sua )?(?:organizacao|entidade|instituicao|grupo)|apresentacao da (?:entidade|osc|organizacao|instituicao)|qualificacao tecnica/],
   ["estrutura",/estrutura|instalac|espaco fisico|\bbens\b|equipamentos disponiveis|condicoes materiais/],
   ["comunicacao",/divulgac|comunicac|visibilidade/],
   ["riscos",/riscos?/],
@@ -65,6 +65,8 @@ const LONGOS=[
 ];
 /* o documento que é da pessoa ou do banco nunca é preenchido, mesmo quando o rótulo traz outra palavra conhecida */
 function rotulo(t,so){const n=norm(t).replace(/\s+/g," ").trim();if(!n)return null;
+  if(/(?:orcamento|receita|faturamento|movimenta|captad[oa]|recursos)[^.]{0,60}(?:anual|ano anterior|ultim[oa]s? (?:\w+ )?anos?)/.test(n))return null;   // o dinheiro da associação no ano não é o do projeto
+ 
   if(PESSOAL.test(n)&&!/^(?:endereco )?(?:completo )?(?:da )?(?:entidade|osc)\b/.test(n))return ["pessoal",n];if(BANCO.test(n)&&!/contas? (?:publica|rejeitad|de parceria)/.test(n))return ["banco",n];
   if(so!=="longo")for(const [k,rx] of CURTOS)if(rx.test(n))return ["curto",k];
   if(so!=="curto")for(const [k,rx] of LONGOS)if(rx.test(n))return ["longo",k];return null;}
@@ -153,8 +155,20 @@ function tabelaDeRotulos(bruta,X,puxa,curto,quem){const tb=juntaRotulos(bruta); 
 const largura=(ls,total)=>{const n=Math.max(...ls.map(l=>l.length)),peso=Array.from({length:n},(_,j)=>Math.min(46,Math.max(5,...ls.map(l=>Math.min(46,String(l[j]||"").length)))));const s=peso.reduce((a,b)=>a+b,0);return peso.map(w=>Math.max(480,Math.floor(w/s*total)));};
 
 /* o que a leitura do PDF partiu ou chamou de título sem ser: a palavra que sobrou na linha de baixo, o campo numerado e o item «a) Descrição…» do plano */
+const LIMITE=/(?:m[áa]ximo|at[ée]|limite)[^\d]{0,12}(\d[\d.]*)\s*(caracteres|palavras|linhas|p[áa]ginas|laudas|toques)/i;
+const vazia=c=>!cheio(c)||/^\s*clique (?:ou toque )?aqui para inserir|^\s*escolh(?:a|er) um item/i.test(String(c));
+/* o formulário do Word que é uma tabela de uma coluna só: a pergunta numa linha e o espaço da resposta na de baixo */
+function desenrola(b){
+  const L=b[1],uma=L.filter(l=>l.length===1).length;if(L.length<4||uma<L.length*.4||L.some(l=>l.length>2))return [b];const s=[];
+  for(let i=0;i<L.length;i++){const l=L[i].map(String),t=l[0].replace(/\s+/g," ").trim(),prox=L[i+1];if(!cheio(t)||vazia(t))continue;
+    if(l.length===2){s.push(vazia(l[1])?["campo",t.replace(/:\s*$/,"")]:["p",`${t} ${l[1]}`]);continue;}
+    if(!(prox&&prox.length===1&&vazia(prox[0]))){s.push(/lista suspensa/i.test(t)?["campo",(s[s.length-1]||[])[0]==="h"?s.pop()[1]:"Opção da lista"]:t.length<90?["h",t]:["p",t]);continue;}
+    i++;const lim=t.match(LIMITE),corte=t.match(/^(.{4,70}?)(?:\s[–-]\s|:\s|\?\s)(.{12,})$/),nome=corte?corte[1]+(t[corte[1].length]==="?"?"?":""):t,r=rotulo(nome,"longo")||rotulo(t.slice(0,160),"longo");
+    if((!r||r[0]!=="longo")&&t.length<110){s.push(["campo",t.replace(/:\s*$/,"")]);continue;}
+    s.push(["h",nome,lim?{n:+lim[1].replace(/\./g,""),de:norm(lim[2])}:null,r&&r[0]==="longo"?r[1]:""]);if(corte)s.push(["i",corte[2]]);if(!r)s.push(["campo","Resposta"]);}
+  return s;}
 function arruma(B,tipo){
-  const s=[];B.forEach((b,i)=>{const a=s[s.length-1],t=b[0]==="tab"&&b[1].length===1?String(b[1][0].filter(cheio).join(" ")):typeof b[1]==="string"?b[1]:"";
+  const s=[];B=B.flatMap(b=>b[0]==="tab"?desenrola(b):[b]);B.forEach((b,i)=>{const a=s[s.length-1],t=b[0]==="tab"&&b[1].length===1?String(b[1][0].filter(cheio).join(" ")):typeof b[1]==="string"?b[1]:"";
     if(a&&a[0]==="p"&&(b[0]==="campo"||b[0]==="tab")&&/^[a-zà-ú]/.test(t)&&!/[.;:!?]\s*$/.test(a[1])){a[1]+=" "+t+(b[0]==="campo"?":":"");return;}
     const limpo=b[0]==="tab"?b:[b[0],String(b[1]).replace(/[\uE000-\uF8FF]\s*/g,""),...b.slice(2)],prox=B[i+1];
     if(b[0]==="h"&&tipo==="inscricao"&&/^\d+\.\d+/.test(t)&&(!prox||["h","campo"].includes(prox[0]))&&t.length<110&&(rotulo(t,"longo")||[])[0]!=="longo")limpo[0]="campo";
@@ -166,7 +180,7 @@ function preencher(modelo,X){
   const faltas=new Set(),limites=[],S=[],postos=new Map(),puxa=t=>faltas.add(t),B=arruma(modelo.blocos||[],modelo.tipo),plano=["plano","inscricao","orcamento","outro"].includes(modelo.tipo);
   const feitas=new Set();let grupo="",outra="";
   // o telefone da testemunha não é o do presidente: enquanto o modelo fala de outra pessoa, os dados dela ficam para ela
-  const quem=t=>{const n=norm(t),m=n.match(/testemunha|contador|fiador|(?:responsavel|coordenador|gestor)(?: tecnic[oa])?(?: (?:pel[ao]|d[oae]) (?:projeto|execucao|acompanhamento|elaboracao|atividade|proposta))|responsavel tecnic[oa]|coordenador(?! d)|conjuge|agente artistico|\bartista\b|integrante|bolsista/);
+  const quem=t=>{const n=norm(t),m=n.match(/testemunha|contador|fiador|(?:responsavel|coordenador|gestor)(?: tecnic[oa])?(?: (?:pel[ao]|d[oae]) (?:projeto|execucao|acompanhamento|elaboracao|atividade))|responsavel tecnic[oa]|coordenador(?! d)|conjuge|agente artistico|\bartista\b|integrante|bolsista/);
     if(m)outra=m[0];else if(/representante|presidente|dirigente|razao social|entidade|instituicao|associacao|\bosc\b|proponente|cnpj/.test(n))outra="";};
   const val=(r,rot)=>{const nome=String(rot||"").replace(/^\d+(?:\.\d+)+\.?\s*/,"").replace(/[\s:_*]+$/,"").slice(0,70),n0=norm(nome).trim();quem(nome);
     if(outra&&(!r||["representante","cargo","email","telefone","endereco","cep","bairro","municipio","uf","municipio_uf","mandato_fim"].includes(r[1])||/^nome/.test(n0))&&!(r&&(r[0]==="pessoal"||r[0]==="longo"))&&!/^(?:local|data)/.test(n0)){puxa(`dados de outra pessoa: ${outra}`);return `[preencher: ${nome||outra}]`;}
@@ -208,13 +222,13 @@ function preencher(modelo,X){
   let campos=[],op=null;
   const despeja=()=>{if(campos.length){S.push(["tabela",campos,[3300,6200]]);campos=[];}},fechaOp=()=>{if(op&&!op.marcada)puxa(`marcar a opção que vale em «${(op.nome||"opções do modelo").slice(0,60)}»`);op=null;};
   const instrucao=b=>b&&(b[0]==="i"||(b[0]==="p"&&(b[1].length<700&&!/____|\bdeclar/i.test(b[1])&&/^(?:[-•(\[]|as consideracoes dever|fundamentar|a partir d|definir|listar|relacionar|especificar|demonstrar|os objetivos especificos (?:caract|dev)|descrev|inform|apresent|detalh|indi|explic|neste|aqui|deve|quais|qual|como|a proposta deve|o proponente|no caso|caso )/i.test(norm(b[1])))));
-  const familia={objetivo:["objetivo","especificos"],resumo:["resumo","objetivo","diagnostico"],metas:["metas"],cronograma:["cronograma"],orcamento:["orcamento"],metodologia:["metodologia","cronograma","metas"]};
+  const familia={objetivo:["objetivo","especificos"],resumo:["resumo","objetivo"],metas:["metas"],cronograma:["cronograma"],orcamento:["orcamento"],metodologia:["metodologia","cronograma","metas"]};
   for(let i=0;i<B.length;i++){
     if(B[i][0]==="h"&&/se (?:o proponente )?for (?:uma )?pessoa fisica/.test(norm(B[i][1]))&&!/juridica/.test(norm(B[i][1]))){   // a parte da pessoa física não é da associação
       despeja();fechaOp();S.push(["h2",B[i][1]],["p","Não se aplica: a associação é pessoa jurídica."]);let j=i+1;while(j<B.length&&B[j][0]!=="h")j++;i=j-1;continue;}
     const b=B[i],[t,x]=b;if(t!=="op")fechaOp();if(t!=="campo")despeja();
     if(t==="h"||(t==="campo"&&(rotulo(x,"longo")||[])[0]==="longo"&&!(rotulo(x)||[])[0].startsWith("c"))){
-      quem(x);const r=(plano||modelo.tipo==="curriculo")&&(x.length<150||/^[a-z][)-]/.test(x))&&!/voce tambem|encoraja|observacoes e comentarios|este documento/.test(norm(x))?rotulo(x.length<150?x:x.slice(0,90),"longo"):null;let k=r&&r[0]==="longo"?r[1]:"";grupo=x;if(k==="metodologia"&&/acessib/.test(norm(modelo.titulo)))k="acessibilidade";if(modelo.tipo==="orcamento"&&k!=="orcamento")k="";
+      quem(x);const r=(plano||modelo.tipo==="curriculo")&&(x.length<150||/^[a-z][)-]/.test(x))&&!/voce tambem|encoraja|observacoes e comentarios|este documento/.test(norm(x))?rotulo(x.length<150?x:x.slice(0,90),"longo"):null;let k=b[3]||(r&&r[0]==="longo"?r[1]:"");grupo=x;if(k==="metodologia"&&/acessib/.test(norm(modelo.titulo)))k="acessibilidade";if(modelo.tipo==="orcamento"&&k!=="orcamento")k="";
       let j=i+1,l=b[2]||null;while(j<B.length&&instrucao(B[j])){l=l||B[j][2]||null;j++;}
       const prox=B[j],kp=prox&&(prox[0]==="h"||prox[0]==="campo")&&(rotulo(prox[1],"longo")||[])[1],desce=prox&&(prox[0]==="tab"||(kp&&(familia[k]||[]).includes(kp))||(prox[0]==="campo"&&t==="h"&&(rotulo(prox[1])||[])[0]&&!kp));
       despeja();S.push([t==="h"?"h2":"h3",x]);
@@ -224,7 +238,7 @@ function preencher(modelo,X){
       continue;}
     if(t==="campo"){const r=rotulo(x,modelo.tipo==="declaracao"||modelo.tipo==="carta"?"curto":undefined);campos.push([x,val(r,x)]);continue;}
     if(t==="op"){if(!op){op={nome:grupo,marcada:false};}const n=norm(x),sim=/sem fins (?:lucrativos|economicos)|organizacao da sociedade civil|\bosc\b/.test(n)&&!/\bnao\b|cooperativa/.test(n)&&!op.marcada;if(sim)op.marcada=true;S.push(["p",`(${sim?"X":"  "}) ${x}`]);continue;}
-    if(t==="tab"){const tb=x.map(l=>l.map(c=>/^\s*(?:R\$)?\s*(?:0,00|[-–])?\s*$|^\s*x\s*$/i.test(String(c))?"":String(c)));if(x.some(l=>l.some(c=>/^\s*x\s*$/i.test(String(c)))))puxa(`marcar a opção que vale em «${(grupo||"quadro do modelo").slice(0,60)}»`);if(tb.slice(0,3).some(l=>{const n=l.map(norm);return n.includes("sim")&&n.includes("nao")&&n.some(c=>/peso|comentario|nota|pontu/.test(c));}))continue;   // a ficha da comissão
+    if(t==="tab"){const tb=x.map(l=>l.map(c=>/^\s*(?:R\$)?\s*(?:0,00|[-–])?\s*$|^\s*x\s*$|^\s*clique (?:ou toque )?aqui para inserir/i.test(String(c))?"":String(c)));if(x.some(l=>l.some(c=>/^\s*x\s*$/i.test(String(c)))))puxa(`marcar a opção que vale em «${(grupo||"quadro do modelo").slice(0,60)}»`);if(tb.slice(0,3).some(l=>{const n=l.map(norm);return n.includes("sim")&&n.includes("nao")&&n.some(c=>/peso|comentario|nota|pontu/.test(c));}))continue;   // a ficha da comissão
       const dir=/dirigent|identidade/.test(norm(tb[0].join(" ")))&&tb[0].length>1;
       let r;if(dir){puxa("dado pessoal, para digitar no Word: relação dos dirigentes");r=[tb[0],...Array.from({length:Math.max(4,tb.length-1)},(_,k)=>tb[0].map((h,j)=>k===0&&!j?[X.V.representante,X.V.cargo].filter(cheio).join(", "):""))];}
       else r=(plano&&tabelaDoOrgao(tb,X,puxa,grupo,feitas))||tabelaDeRotulos(tb,X,puxa,curto,quem);

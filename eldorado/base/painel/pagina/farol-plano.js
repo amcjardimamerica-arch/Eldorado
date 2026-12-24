@@ -17,14 +17,16 @@ function bairrosDe(est,B){
   if(!B||!B.lista)return [];const p=est.perfil||{},R=est.respostas||{},mun=norm(p.municipio);if(mun&&B.municipio&&mun!==norm(B.municipio))return [];
   const nomes=Object.keys(B.lista).sort((a,b)=>b.length-a.length);
   const acha=t=>{let n=" "+norm(t).replace(/[^a-z0-9]+/g," ")+" ";const s=[];for(const k of nomes){if(k.length<4)continue;for(const v of [k,k.replace(/^setor /,"")])if(v.length>4&&n.includes(` ${v} `)&&(v===k||/\bsetor\b|\bbairro\b/.test(n)||v.includes(" "))){s.push(k);n=n.split(` ${v} `).join(" ");break;}if(s.length>=4)break;}return s;};
-  for(const t of [R.territorio_txt,p.bairro,p.razao_social,p.endereco]){const s=cheio(t)?acha(t):[];if(s.length)return s.map(k=>B.lista[k]);}return [];}
+  for(const t of [R.territorio_txt,p.bairro,p.razao_social,p.endereco]){const s=cheio(t)?acha(t):[];if(s.length)return s.map(k=>B.lista[k]).filter((x,i,l)=>l.findIndex(y=>(y.cod||y.nome)===(x.cod||x.nome))===i);}return [];}
 const FAIXAS=[["i60",/idos|envelhec|60 anos|sozinh/,"pessoas com 60 anos ou mais"],["c14",/crianca|infan|brincar|creche|escolar/,"crianças de 0 a 14 anos"],["j24",/jove|juventude|adolescent/,"adolescentes e jovens de 15 a 24 anos"],
   ["mulheres",/mulher/,"mulheres"],["negros",/negr|racia|afro|quilomb/,"pessoas pretas e pardas"]];
 function numerosDoBairro(est,B,m){
   const L=bairrosDe(est,B);if(!L.length)return null;const soma=k=>L.every(x=>x[k]!=null)?L.reduce((s,x)=>s+x[k],0):null,pop=soma("pop");if(!pop)return null;
   const alvo=norm(`${m.publico||""} ${m.problema||""} ${m.nome||""}`),f=FAIXAS.filter(([k,rx])=>rx.test(alvo)&&soma(k)!=null).slice(0,2),nomes=e_(L.map(x=>x.nome)),partes=f.map(([k,,r])=>`${mil(soma(k))} ${r} (${pct(soma(k),pop)})`);
   const dom=soma("dom"),na=soma("nao_alfab");
-  let t=`${L.length>1?`${nomes} têm, juntos,`:`${nomes} tem`} ${mil(pop)} moradores${dom?` em ${mil(dom)} domicílios`:""}`;if(partes.length)t+=`, entre eles ${e_(partes)}`;t+=".";
+  // em Goiânia o Censo sai por unidade de planejamento, que leva o nome do bairro: o texto diz isso
+  const un=B.unidade?(L.length>1?`As ${B.unidade.replace(/^(\S+?)e\b/,"$1es")} ${nomes} têm, juntas,`:`A ${B.unidade} ${nomes} tem`):L.length>1?`${nomes} têm, juntos,`:`${nomes} tem`;
+  let t=`${un} ${mil(pop)} moradores${dom?` em ${mil(dom)} domicílios`:""}`;if(partes.length)t+=`, entre eles ${e_(partes)}`;t+=".";
   if(na&&/alfabetiz|leitura|escola|estud|digital/.test(alvo))t+=` Há ${mil(na)} moradores com 15 anos ou mais que não sabem ler e escrever.`;
   return {texto:`${t} Fonte: ${B.fonte}.`,pop,bairros:L.map(x=>x.nome),fonte:B.fonte,url:B.url};
 }
