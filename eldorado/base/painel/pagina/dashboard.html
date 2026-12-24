@@ -512,6 +512,9 @@ body:has(#emp-caixa:not(.oculto)) #ed-legenda{display:none}
 #emp-ranking-caixa .ep-nome{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;min-width:0}
 #emp-ranking-caixa .ep-nome .ep-nivel{order:-1;margin-left:0!important;flex:none}
 #emp-ranking-caixa .ep-nome b{display:inline!important;overflow:hidden;text-overflow:ellipsis;min-width:0}#emp-ranking-caixa .ep-nome small{flex:none;display:inline!important}
+/* 24/12/2026: a linha com a etiqueta ESG tem dois andares: o nível e o nome em cima, a etiqueta e o CNPJ embaixo (o nome não se espreme) */
+#emp-ranking-caixa .ep-nome:has(.ep-tag-esg){flex-wrap:wrap;row-gap:3px}
+#emp-ranking-caixa .ep-nome:has(.ep-tag-esg) b{flex:1 1 calc(100% - 180px)}#emp-ranking-caixa .ep-nome .ep-tag-esg{margin-left:0;flex:none}
 #emp-ranking-caixa .ep-prog{display:flex;flex-wrap:nowrap;gap:3px;overflow:hidden}#emp-ranking-caixa .ep-lei{margin:0!important;padding:1px 7px!important;font-size:10.5px!important;flex:none}
 #emp-ranking-caixa .ep-esg small{display:none!important}
 #emp-ranking-caixa .ep-valor,#emp-ranking-caixa .ep-ct{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#emp-ranking-caixa .ep-valor b,#emp-ranking-caixa .ep-valor em{display:inline!important}#emp-ranking-caixa .ep-valor small{display:inline!important;margin-left:5px}
