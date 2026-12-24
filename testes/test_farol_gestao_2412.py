@@ -42,9 +42,9 @@ def test_dez_ideias_de_plano_para_cada_area_e_para_cada_edital_lido():
     lidos = list(gestao.para_a_pagina()["leituras"]["leituras"])
     s = _roda(*[[f"a:{a}", "planos", {"e": EDITAL, "f": _fatos(areas=[a]), "est": {"perfil": PERFIL}}] for a in areas],
               *[[f"l:{i}", "planos", {"e": {**EDITAL, "id": i}, "f": _fatos(areas=[areas[k % len(areas)]]), "est": {}}] for k, i in enumerate(lidos)])
-    for nome, l in s.items():
-        assert len(l) == 10 and len({p["id"] for p in l}) == 10, nome
-        assert all(p["porque"] or p["encaixe"] < 50 for p in l), nome
+    for nome, ideias in s.items():
+        assert len(ideias) == 10 and len({p["id"] for p in ideias}) == 10, nome
+        assert all(p["porque"] or p["encaixe"] < 50 for p in ideias), nome
 
 
 def test_o_plano_nunca_inventa_experiencia():
@@ -141,8 +141,8 @@ def test_cada_regra_publica_tem_fonte_e_o_que_nao_foi_confirmado_aparece():
     acervo = set(prm["documentos"]) | {a["id"] for a in g["questionario"]["acervo"]}
     for q in g["questionario"]["perguntas"]:
         assert re.fullmatch(r"linha|(?:perfil|registros|docs|resp)\.\w+", q["onde"]) and q["porque"] and set(q.get("docs", [])) <= acervo, q["id"]
-    for i, l in g["leituras"]["leituras"].items():
-        assert all(c.get("trecho") and c.get("url", "").startswith("http") for c in l["criterios"]), i   # critério sem o trecho do edital não entra
+    for i, lida in g["leituras"]["leituras"].items():
+        assert all(c.get("trecho") and c.get("url", "").startswith("http") for c in lida["criterios"]), i   # critério sem o trecho do edital não entra
     js = (PAGINA / "farol-gestao.js").read_text(encoding="utf-8")
     assert "Não foi possível confirmar:" in js and "não confirmado" in js
 
