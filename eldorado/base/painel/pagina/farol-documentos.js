@@ -18,12 +18,12 @@ const maiuscula=t=>t?t[0].toUpperCase()+t.slice(1):t;
 const PESSOAL=/\bcpf\b|\brg\b|identidade|orgao (?:expedidor|emissor)|expedi|nascimento|nacionalidade|naturalidade|estado civil|profissao|filiacao|titulo de eleitor|\bpis\b|\braca\b|\bcor\b|\bgenero\b|orientacao|endereco residencial|\bresidente|domiciliad/;
 const BANCO=/\bbanco\b|agencia|conta (?:corrente|bancaria|poupanca|especifica)|n[o.º° ]*da conta|\bconta\b|\bpix\b|favorecido/;
 const CURTOS=[
-  ["edital",/(?:nome|numero|n[o.º°]*)? ?d[oe] (?:edital|chamamento)|edital (?:de|n)|chamamento publico n|\bedital\b\W*$/],
+  ["edital",/(?:nome|numero|n[o.º°]+|titulo) ?(?:e numero )?d[oe] (?:edital|chamamento)|edital (?:de|n)|chamamento publico n|^(?!.*(?:conforme|\bitem\b|previst)).*\bedital\W*$/],
   ["nome_projeto",/(?:nome|titulo|denominacao) d[oae] ?(?:projeto|proposta|acao|iniciativa|objeto|programa|evento|oficina|servico|atividade)|titulo\W*$|^projeto\W*$/],
   ["email",/e-?mail|correio eletronico|endereco eletronico/],
   ["telefone",/telefone|celular|whats|\bfone\b|\btel\b|contato/],
   ["mandato_fim",/mandato/],
-  ["cargo",/cargo|funcao|na qualidade de/],
+  ["cargo",/\bcargo|\bfuncao|na qualidade de/],
   ["representante",/representante|presidente|dirigente|responsavel legal|^\W*(?:nome )?(?:completo )?(?:d?[oa]? ?)responsavel\W*$|responsavel pel[ao] (?:entidade|osc|organizacao|instituicao)|sr\W{0,3}\(?a?\)?\W*$|^\W*eu\b|nome (?:completo|legivel)|assinatura/],
   ["razao_social",/razao social|(?:nome|identificacao|denominacao)[^:]{0,14} d?[aeo]?s? ?\(?[ao]?\)? ?(?:entidade|organizacao|instituicao|osc|proponente|associacao|empresa|pessoa juridica|inscrita|interessad|candidat|coletivo|requerente)|^\W*(?:entidade|organizacao|instituicao|osc|proponente|associacao)(?: proponente| da sociedade civil)?(?:\s*\/\s*\w+)?\W*$|nome fantasia|organizacao da sociedade civil\W*(?:osc)?\W*$|\b(?:a|o|da|do|pela|pelo) (?:osc|entidade|organizacao|instituicao|associacao)\W*$/],
   ["cnpj",/cnpj/],
@@ -32,35 +32,36 @@ const CURTOS=[
   ["bairro",/^\W*bairro/],
   ["municipio_uf",/(?:cidade|municipio|local)\s*[\/e-]+\s*(?:uf|estado)|local ?[-\/] ?uf/],
   ["municipio",/cidade|municipio|\blocal\W*$/],
-  ["uf",/\buf\b|^\W*estado\W*$/],
+  ["uf",/\buf\b|^\W*estado\W*$|^\W*estado d[oa]s? (?!civil)/],
   ["endereco",/endereco|logradouro|\bsede\b|^\W*rua\b|estabelecid|situad[ao]|localizad/],
   ["site",/\bsite\b|pagina (?:na|da) internet|redes? socia|instagram|facebook|homepage/],
   ["valor_total",/custo total|valor (?:total|global|solicitado|do projeto|da proposta|pretendido|do repasse|pleiteado|requerido)|valor \(?r\$|^\W*valor\W*$/],
   ["inicio",/(?:data|mes|previsao) (?:de|do)? ?inicio|\binicio\W*$|^\W*inicio/],
   ["termino",/(?:data|mes|previsao) (?:de|do)? ?(?:termino|fim|conclusao)|\btermino\W*$|^\W*fim\W*$/],
   ["duracao",/duracao|periodo de (?:execucao|realizacao|vigencia)|prazo de (?:execucao|vigencia)|vigencia/],
-  ["quantos",/(?:numero|quantidade|n[o.º°]+|total|quantitativo) (?:de|do|estimad[oa] de) (?:beneficiari|pessoas|atendid|participant|publico)|quantas pessoas/],
+  ["quantos",/(?:numero|quantidade|n[o.º°]+|total|quantitativo) (?:de|do|estimad[oa] de) (?:beneficiari|pessoas|atendid|participant|publico)|quantas pessoas(?!.*(?:grupo|coletivo|equipe))/],
 ];
 const LONGOS=[
+  ["onde",/localizacao|abrangencia|local (?:de|da) (?:execuc|realizac)|onde (?:sera|o projeto|vai)|area de (?:atuacao do projeto|influencia)/],
   ["contrapartida",/contrapartida/],
   ["especificos",/objetivos? especific/],
   ["objetivo",/objetivo (?:geral|principal|central)|^\W*(?:\d[\d.]*\W+)?(?:d?os? )?objetivos?\b(?! especif)|finalidade/],
-  ["diagnostico",/justificativa|diagnostic|realidade|contextualiz|problema|razao do projeto|relevancia|territorio|contexto|por que|importancia|interesse publico/],
+  ["diagnostico",/justificativa|cenario|diagnostic|realidade|contextualiz|problema|razao do projeto|relevancia|territorio|contexto|por que|importancia|interesse publico/],
   ["publico",/publico|beneficiari|quem sera|clientela|perfil d[oa]s? (?:participante|atendid)/],
   ["metas",/\bmetas?\b|indicador|meios? de verificac|resultados? (?:esperad|a serem|pretendid)|impacto|afericao/],
   ["orcamento",/orcament|custos|plano de aplicac|planilha|receitas e despesas|previsao de (?:receita|despesa)|despesas|memoria de calculo|desembolso|recursos financeiros|detalhamento d[eo]s? (?:recurso|gasto)/],
   ["cronograma",/cronograma|etapas|fases? de execuc/],
-  ["metodologia",/metodolog|forma(?:s)? de execuc|modo de execuc|estrategia|descricao d(?:as|e) (?:ativ|ac)|atividades|acoes|desenvolvimento|como sera|modelo de execucao|plano de acao/],
+  ["metodologia",/metodolog|forma(?:s)? de execuc|modo de execuc|estrategia|descricao d(?:as|e) (?:ativ|ac)|\batividades|\bacoes|desenvolvimento|como sera|modelo de execucao|plano de acao/],
   ["equipe",/equipe|recursos humanos|profissiona|ficha tecnica|corpo tecnico/],
   ["monitoramento",/monitor|avaliac|acompanhament|prestacao de contas|fiscaliza/],
   ["sustentabilidade",/sustentabilidade|continuidade|perenidade|apos o (?:termino|fim)|futuro/],
   ["acessibilidade",/acessib|inclusao|acoes afirmativas/],
-  ["parceiros",/parceri|parceiros|rede|articulac/],
+  ["parceiros",/parceri|parceiros|\bredes?\b(?! socia)|articulac/],
   ["experiencia",/experiencia|historico|capacidade (?:tecnica|operacional|instalad|gerencial)|curriculo|portfolio|trajetoria|atuacao|breve apresentacao|sobre (?:a|o) (?:organizacao|entidade|instituicao|grupo)|apresentacao da (?:entidade|osc|organizacao|instituicao)|qualificacao tecnica/],
-  ["estrutura",/estrutura|instalac|espaco fisico|bens|equipamentos disponiveis|condicoes materiais/],
+  ["estrutura",/estrutura|instalac|espaco fisico|\bbens\b|equipamentos disponiveis|condicoes materiais/],
   ["comunicacao",/divulgac|comunicac|visibilidade/],
   ["riscos",/riscos?/],
-  ["resumo",/resumo|sintese|sinopse|objeto|descricao (?:do|da|resumida|sucinta|geral)|apresentacao/],
+  ["resumo",/resumo|consideracoes gerais|introducao|sintese|sinopse|objeto|descricao (?:do|da|resumida|sucinta|geral)|apresentacao/],
 ];
 /* o documento que é da pessoa ou do banco nunca é preenchido, mesmo quando o rótulo traz outra palavra conhecida */
 function rotulo(t,so){const n=norm(t).replace(/\s+/g," ").trim();if(!n)return null;
@@ -90,6 +91,7 @@ function contexto(e,caso,est,c){
   const T={diagnostico:pj.diagnostico,publico:pj.publico,objetivo:pj.objetivo,especificos:pj.especificos,metas:pj.metas,cronograma:pj.cronograma,equipe:pj.equipe,orcamento:pj.orcamento,monitoramento:pj.monitoramento,sustentabilidade:pj.sustentabilidade,
     metodologia:metodologia(pj),estrutura:p.estrutura,parceiros:R.parceiros,contrapartida:R.contrapartida,comunicacao:R.divulga_txt,
     acessibilidade:(linhas(pj.publico).join(" ").match(/[^.]*(?:defici|acessib|libras|rampa|letra ampliada)[^.]*\./gi)||[]).map(x=>x.trim()).join(" "),
+    onde:cheio(pj.local)?pj.local:[[...new Set([...[pj.objetivo,pj.especificos,pj.publico,pj.diagnostico].join(" ").matchAll(/\b(?:Setor|Jardim|Vila|Parque|Residencial|Conjunto)\s+[A-ZÀ-Ú][\wà-ú]+(?:\s(?:d[aeo]s?\s)?[A-ZÀ-Ú][\wà-ú]+)*/g)].map(x=>x[0]))].join(", "),mun].filter(cheio).join(", "),
     riscos:(String(pj.monitoramento||"").match(/Risco principal e resposta:[^\n]*/)||[""])[0].replace(/^Risco principal e resposta:\s*/,""),
     resumo:cheio(pj.nome)&&cheio(pj.objetivo)?`${pj.nome}. ${pj.objetivo}`:pj.objetivo,
     experiencia:(p.experiencias||[]).filter(x=>cheio(x.texto)||cheio(x.titulo)).map(x=>[x.ano||br(x.data),semMarca(x.titulo&&x.texto&&x.texto!==x.titulo?`${x.titulo}: ${x.texto}`:x.texto||x.titulo),x.publico&&`${x.publico} pessoas`,x.financiador&&`apoio: ${x.financiador}`].filter(cheio).join(" · ")).join("\n")};
@@ -98,46 +100,80 @@ function contexto(e,caso,est,c){
 const NOME={edital:"nome e número do edital",nome_projeto:"nome do projeto",cargo:"cargo do representante",representante:"nome do representante",razao_social:"nome da associação",cnpj:"CNPJ",fundada_em:"data de fundação",email:"e-mail",telefone:"telefone",cep:"CEP",bairro:"bairro da sede",
   municipio:"município",uf:"estado",municipio_uf:"município e estado",endereco:"endereço da sede",site:"página ou rede social",mandato_fim:"fim do mandato",valor_total:"orçamento do projeto",inicio:"início do projeto",termino:"fim do projeto",duracao:"duração do projeto",quantos:"número de pessoas atendidas",
   diagnostico:"o problema e os números do território",publico:"quem será atendido",objetivo:"objetivo geral",especificos:"objetivos específicos",metas:"metas e como medir",cronograma:"atividades e cronograma",equipe:"equipe do projeto",orcamento:"orçamento",monitoramento:"acompanhamento e avaliação",sustentabilidade:"continuidade",
-  metodologia:"como o projeto será feito",estrutura:"estrutura da associação",parceiros:"parceiros",contrapartida:"contrapartida",comunicacao:"divulgação",acessibilidade:"acessibilidade",riscos:"riscos",resumo:"resumo do projeto",experiencia:"experiências da associação"};
+  metodologia:"como o projeto será feito",estrutura:"estrutura da associação",parceiros:"parceiros",contrapartida:"contrapartida",comunicacao:"divulgação",acessibilidade:"acessibilidade",riscos:"riscos",resumo:"resumo do projeto",experiencia:"experiências da associação",onde:"onde o projeto acontece"};
 
 /* ---------- as tabelas do modelo ---------- */
-const COL={orcamento:[["item",/item|descri|especific|despesa|material|servico|natureza|discrimina|rubrica|elemento/],["un",/\bunid|medida/],["q",/quant|qtd|qte/],["u",/unit/],["t",/total|valor|custo|concedente/]],
-  metas:[["a",/\bmeta|resultado|objetivo/],["b",/indicador|verificac|afericao|parametro|meio/],["c",/prazo|periodo|quando|data/]],
+const COL={orcamento:[["item",/item|descri|especific|despesa|material|servico|natureza|discrimina|rubrica|elemento/],["un",/\bunid|medida/],["q",/quant|qtd|qte/],["u",/unit/],["t",/total|estimad|medio|concedente|^(?!.*unit).*(?:valor|custo|preco)/]],
+  metas:[["a",/\bmeta|resultado|objetivo/],["b",/indicador|verificac|afericao|parametro|meio|evidenc/],["c",/prazo|periodo|quando|termino|^data(?!.*inicio)/]],
   cronograma:[["a",/ativid|etapa|\bacao|\bacoes|fase|descri|meta|especific/],["b",/periodo|quando|prazo|duracao|\bmes(?:es)?\b|data/],["i",/inicio/],["f",/termino|\bfim\b|conclusao/],["c",/respons/]],
   equipe:[["a",/nome|profissional|cargo|funcao|membro|integrante/],["b",/atribui|funcao no|formacao|qualific|carga|vinculo|atividade/]]};
-function tabelaDoOrgao(tb,X,puxa){
-  const cab=tb.findIndex(l=>l.filter(c=>cheio(c)).length>=Math.max(2,Math.ceil(l.length*.5)));if(cab<0)return null;const H=tb[cab].map(norm);
-  const grade=H.map((h,j)=>/^(?:mes )?0?(\d{1,2})[ºo°]?(?: mes)?$/.test(h)?j:-1).filter(j=>j>=0);
+/* a despesa por natureza, quando o modelo separa as tabelas assim: o que é serviço vai como pessoa jurídica, e a associação muda o que for de pessoa física */
+const NATUREZA=[["fisica",/pessoas? fisica/],["encargos",/encargos|obrigac/],["passagens",/passage|locomoc/],["diarias",/diaria/],["permanente",/permanente|equipamentos/],["consumo",/consumo|materia(?:l|is)\b/],["juridica",/pessoas? juridica|terceiros|servicos/]];
+const naturezaDe=t=>(NATUREZA.find(([,rx])=>rx.test(norm(t)))||[])[0]||"";
+const naturezaDoItem=t=>{const n=norm(t);return /encargo|inss|fgts/.test(n)?"encargos":/passage|transporte|combustivel/.test(n)?"passagens":/\bdiarias?\b(?!.*(?:som|palco|tenda))/.test(n)?"diarias":/computador|notebook|impressora|projetor|mobiliario|\bmesas?\b|cadeiras?|aquisicao de equip/.test(n)?"permanente":/\bmaterial\b(?!.*grafic)|materiais|lanche|agua mineral|camiseta|uniforme|\bkits?\b|papelaria|insumos/.test(n)?"consumo":"juridica";};
+function juntaRotulos(tb){                                       // «NOME DO» numa linha e «REPRESENTANTE» na outra são o mesmo rótulo
+  const s=[];for(const l of tb){const a=s[s.length-1];
+    if(a&&a.length===l.length&&l.every((c,j)=>!j||!cheio(c)||!cheio(a[j]))&&(/\b(?:d[oae]s?|n[oa]s?|e|ao?|represent\.)$/i.test(a[0].trim())||(cheio(a[0])&&/^(?:d[oae]s?|n[oa]s?|sociais|anterior|legal)\b/i.test(l[0].trim()))))s[s.length-1]=a.map((c,j)=>[c,l[j]].filter(cheio).join(" "));
+    else s.push(l);}
+  return s;}
+function tabelaDoOrgao(tb,X,puxa,grupo,feitas){
+  const cab=tb.findIndex(l=>l.filter(c=>cheio(c)).length>=Math.max(2,Math.ceil(l.length*.5)));if(cab<0)return null;const acima=cab?tb[cab-1]:[],H=tb[cab].map((c,j)=>norm(cheio(c)?c:acima[j]||""));
+  const NM=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"],mesDe=h=>/^(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?$/.test(h)?NM.indexOf(h.slice(0,3)):-1;
+  const grade=H.map((h,j)=>/^(?:mes )?0?(\d{1,2})[ºo°]?(?: mes)?$/.test(h)||mesDe(h)>=0?j:-1).filter(j=>j>=0),porNome=grade.length&&grade.every(j=>mesDe(H[j])>=0);
   const casa=k=>{const m={};H.forEach((h,j)=>{if(grade.includes(j))return;const a=COL[k].find(([n,rx])=>!(n in m)&&rx.test(h));if(a)m[a[0]]=j;});return m;};
   const n=k=>Object.keys(casa(k)).length,O=casa("orcamento");let k="";
-  if(("u" in O||"q" in O)&&n("orcamento")>=3)k="orcamento";else if(grade.length>=3)k="cronograma";else if("i" in casa("cronograma")&&n("cronograma")>=2)k="cronograma";else if(n("metas")>=2&&"b" in casa("metas"))k="metas";else if(n("cronograma")>=2)k="cronograma";else if(n("equipe")>=2)k="equipe";
-  if(!k)return null;const m=casa(k),L=k==="orcamento"?X.o.linhas:partes(X.T[k]);
+  const valor="t" in O&&/valor|custo|preco/.test(H[O.t])&&"item" in O&&!grade.length&&n("orcamento")>=2&&!H.some(h=>/\bmeta|indicador|inicio/.test(h));
+  if(("u" in O||"q" in O)&&n("orcamento")>=3||valor)k="orcamento";else if(grade.length>=3)k="cronograma";else if("i" in casa("cronograma")&&n("cronograma")>=2)k="cronograma";else if(n("metas")>=2&&"b" in casa("metas"))k="metas";else if(n("cronograma")>=2)k="cronograma";else if(n("equipe")>=2)k="equipe";
+  if(!k)return null;const m=casa(k);let L=k==="orcamento"?X.o.linhas:partes(X.T[k]);
+  if(k==="orcamento"){
+    const fixas=tb.slice(cab+1).filter(l=>cheio(l[0])&&!/^\W*(?:total|\d+|\.+)/i.test(l[0])&&l.slice(1).every(c=>!cheio(c)));
+    if(fixas.length>=3){puxa(`dividir o orçamento nas linhas do modelo («${fixas[0][0].slice(0,40)}», «${fixas[1][0].slice(0,40)}»…)`);return tb;}
+    const nat=naturezaDe(grupo),vazia=[...tb.slice(0,cab+1),...Array.from({length:3},()=>H.map(()=>""))];
+    if(nat){if(nat==="fisica"&&L.length){puxa("dizer quais serviços do orçamento são de pessoa física (o Farol pôs todos como pessoa jurídica)");return vazia;}
+      if(L.length&&feitas.has(nat))return vazia;feitas.add(nat);if(L.length&&!(L=L.filter(x=>naturezaDoItem(x.item)===nat)).length)return vazia;}
+    else if(feitas.has("tudo"))return vazia;else feitas.add("tudo");}
   if(!L.length){puxa(NOME[k]);return tb;}
   const saida=L.map(x=>{const r=H.map(()=>"");
     if(k==="orcamento"){const u=(x.item.match(/\(([^()]{2,18})\)\s*$/)||[])[1];if("item" in m)r[m.item]=u&&"un" in m?x.item.replace(/\s*\([^()]*\)\s*$/,""):x.item;if("un" in m)r[m.un]=u||"unidade";if("q" in m)r[m.q]=x.quantidade;if("u" in m)r[m.u]=reais(x.unitario);if("t" in m)r[m.t]=reais(x.total);}
     else{if("a" in m)r[m.a]=x[0]||"";if("b" in m)r[m.b]=x[1]||"";if("c" in m)r[m.c]=x[2]||"";
-      if(k==="cronograma"){const ms=meses(x[1]).map(([a,b])=>a*12+b);if(ms.length&&X.pe){const i=Math.min(...ms)-X.pe.i,f=Math.max(...ms)-X.pe.i;grade.forEach((j,g)=>{if(g>=i&&g<=f)r[j]="X";});const nm=v=>`${String((X.pe.i+v)%12+1).padStart(2,"0")}/${Math.floor((X.pe.i+v)/12)}`;if("i" in m)r[m.i]=nm(i);if("f" in m)r[m.f]=nm(f);}}
+      if(k==="cronograma"){const ms=meses(x[1]).map(([a,b])=>a*12+b);if(ms.length&&X.pe){const i=Math.min(...ms)-X.pe.i,f=Math.max(...ms)-X.pe.i;grade.forEach((j,g)=>{const v=porNome?(mesDe(H[j])-X.pe.i%12+12)%12:g;if(v>=i&&v<=f)r[j]="X";});const nm=v=>`${String((X.pe.i+v)%12+1).padStart(2,"0")}/${Math.floor((X.pe.i+v)/12)}`;if("i" in m)r[m.i]=nm(i);if("f" in m)r[m.f]=nm(f);}}
       if(k==="equipe"&&!("b" in m)&&"a" in m)r[m.a]=x.join(" · ");}
     return r;});
-  if(k==="orcamento"&&"t" in m){const r=H.map(()=>"");r["item" in m?m.item:0]="Total";r[m.t]=reais(X.o.total);saida.push(r);}
-  tb[cab].forEach((h,j)=>{if(cheio(h)&&!grade.includes(j)&&!saida.some(r=>cheio(r[j]))&&!/^n[ºo.]*$|^item$|observ/.test(norm(h)))puxa(`coluna «${h}» da tabela`);});
+  if(k==="orcamento"&&"t" in m){const r=H.map(()=>"");r["item" in m?m.item:0]="Total";r[m.t]=reais(L.reduce((s,x)=>s+(x.total||0),0));saida.push(r);}
+  tb[cab].forEach((h,j)=>{if(cheio(h)&&!grade.includes(j)&&!saida.some(r=>cheio(r[j]))&&!/^\W*(?:[ºo] )?n[ºo.]*(?: (?:de )?meses)?$|^item$|observ|opcional|contrapartida/.test(norm(h)))puxa(`coluna «${h}» da tabela`);});
+  if(k==="cronograma"&&grade.length&&X.pe&&(porNome?grade.length<12&&X.pe.meses>1:X.pe.meses>grade.length))puxa(`o projeto dura ${X.pe.meses} meses e a tabela do modelo tem ${grade.length}`);
   return [...tb.slice(0,cab+1),...saida];
 }
-function tabelaDeRotulos(tb,X,puxa,curto){                       // «Nome da OSC | (vazio)»: o valor entra na casa vazia ao lado, ou depois dos dois-pontos
+function tabelaDeRotulos(bruta,X,puxa,curto,quem){const tb=juntaRotulos(bruta);                       // «Nome da OSC | (vazio)»: o valor entra na casa vazia ao lado, ou depois dos dois-pontos
   return tb.map(l=>l.map((c,j)=>{
-    if(!cheio(c)&&j&&cheio(l[j-1])&&l[j-1].length<90){const r=rotulo(l[j-1]);return r?curto(r,l[j-1]):"";}
+    if(!cheio(c)&&j&&cheio(l[j-1])&&l[j-1].length<90){const r=rotulo(l[j-1]);quem(l[j-1]);return r?curto(r,l[j-1]):"";}
     const m=String(c).match(/^([^:]{2,80}):\s*(?:____)?\s*$/);if(m&&(l.length===1||cheio(l[j+1])||j===l.length-1)){const r=rotulo(m[1]);return r?`${m[1]}: ${curto(r,m[1])}`:c;}
     return c.includes("____")||/\[[^\]]{3,}\]/.test(c)?curto(null,c):c;}));
 }
 const largura=(ls,total)=>{const n=Math.max(...ls.map(l=>l.length)),peso=Array.from({length:n},(_,j)=>Math.min(46,Math.max(5,...ls.map(l=>Math.min(46,String(l[j]||"").length)))));const s=peso.reduce((a,b)=>a+b,0);return peso.map(w=>Math.max(480,Math.floor(w/s*total)));};
 
+/* o que a leitura do PDF partiu ou chamou de título sem ser: a palavra que sobrou na linha de baixo, o campo numerado e o item «a) Descrição…» do plano */
+function arruma(B,tipo){
+  const s=[];B.forEach((b,i)=>{const a=s[s.length-1],t=b[0]==="tab"&&b[1].length===1?String(b[1][0].filter(cheio).join(" ")):typeof b[1]==="string"?b[1]:"";
+    if(a&&a[0]==="p"&&(b[0]==="campo"||b[0]==="tab")&&/^[a-zà-ú]/.test(t)&&!/[.;:!?]\s*$/.test(a[1])){a[1]+=" "+t+(b[0]==="campo"?":":"");return;}
+    const limpo=b[0]==="tab"?b:[b[0],String(b[1]).replace(/[\uE000-\uF8FF]\s*/g,""),...b.slice(2)],prox=B[i+1];
+    if(b[0]==="h"&&tipo==="inscricao"&&/^\d+\.\d+/.test(t)&&(!prox||["h","campo"].includes(prox[0]))&&t.length<110&&(rotulo(t,"longo")||[])[0]!=="longo")limpo[0]="campo";
+    else if(b[0]==="p"&&tipo==="plano"&&/^[a-z][)-]\s*(?:descricao|previsao|formas?|definicao|plano de|justificativa|metodologia|indicac|identificac|metas|cronograma|objetivo|diagnostico)/.test(norm(t))&&t.length<600)limpo[0]="h";
+    s.push(limpo);});
+  return s;}
 /* ---------- um modelo preenchido: {blocos, faltas, limites} ---------- */
 function preencher(modelo,X){
-  const faltas=new Set(),limites=[],S=[],postos=new Map(),puxa=t=>faltas.add(t),B=modelo.blocos||[],plano=["plano","inscricao","orcamento","outro"].includes(modelo.tipo);
-  let grupo="";
-  const val=(r,rot)=>{const nome=String(rot||"").replace(/[\s:_]+$/,"").slice(0,70),n0=norm(nome).trim();
+  const faltas=new Set(),limites=[],S=[],postos=new Map(),puxa=t=>faltas.add(t),B=arruma(modelo.blocos||[],modelo.tipo),plano=["plano","inscricao","orcamento","outro"].includes(modelo.tipo);
+  const feitas=new Set();let grupo="",outra="";
+  // o telefone da testemunha não é o do presidente: enquanto o modelo fala de outra pessoa, os dados dela ficam para ela
+  const quem=t=>{const n=norm(t),m=n.match(/testemunha|contador|fiador|(?:responsavel|coordenador|gestor)(?: tecnic[oa])?(?: (?:pel[ao]|d[oae]) (?:projeto|execucao|acompanhamento|elaboracao|atividade|proposta))|responsavel tecnic[oa]|coordenador(?! d)|conjuge|agente artistico|\bartista\b|integrante|bolsista/);
+    if(m)outra=m[0];else if(/representante|presidente|dirigente|razao social|entidade|instituicao|associacao|\bosc\b|proponente|cnpj/.test(n))outra="";};
+  const val=(r,rot)=>{const nome=String(rot||"").replace(/^\d+(?:\.\d+)+\.?\s*/,"").replace(/[\s:_*]+$/,"").slice(0,70),n0=norm(nome).trim();quem(nome);
+    if(outra&&(!r||["representante","cargo","email","telefone","endereco","cep","bairro","municipio","uf","municipio_uf","mandato_fim"].includes(r[1])||/^nome/.test(n0))&&!(r&&(r[0]==="pessoal"||r[0]==="longo"))&&!/^(?:local|data)/.test(n0)){puxa(`dados de outra pessoa: ${outra}`);return `[preencher: ${nome||outra}]`;}
     if(/^(?:local\W+(?:e )?)?data(?: d[ao] (?:assinatura|preenchimento))?$/.test(n0))return /local/.test(n0)?`${X.V.municipio_uf||"____________"}, ____ de ______________ de ________`:"____/____/________";
     if(/^complemento$/.test(n0))return "";
+    if(/^documentos?\b/.test(n0)&&!/cpf|cnpj|identidade/.test(n0)){puxa("anexar: "+nome);return "[anexar]";}
+    if(/checkbox|sim ?\/ ?nao|\?$/.test(n0)&&!/^(?:qual|quais|quem|quant|como|onde|por que|nome)/.test(n0)){puxa("responder: "+nome);return `[preencher: ${nome}]`;}
     if(/^0{2}\.?0{3}/.test(n0))r=["curto","cnpj"];
     if(/^nome(?: completo| legivel)?$/.test(n0))r=["curto",/entidade|proponente|organizac|instituic|osc|associac|empresa/.test(norm(grupo))&&!/represent|dirigent|respons/.test(norm(grupo))?"razao_social":"representante"];
     if(/objetivo/.test(norm(grupo))&&/^(?:geral|especificos?)$/.test(n0))r=["longo",n0==="geral"?"objetivo":"especificos"];
@@ -153,8 +189,10 @@ function preencher(modelo,X){
     for(const m of s.matchAll(rx)){saida.push(s.slice(u,m.index));u=m.index+m[0].length;const dica=m[1]||m[2]||m[3],antes=s.slice(Math.max(0,m.index-74),m.index).replace(/\u0001/g," ");
       if(dica&&/^(?:x|\d+|se houver|quando houver|sic|\.+)$/i.test(dica.trim())){saida.push(m[0]);continue;}
       if((m[1]||m[2])&&dica.length>60&&/caso|adot|suprim|descrev|obs|instru/i.test(dica)){const r=rotulo(dica.slice(0,60),"longo");if(r&&r[0]==="longo"&&cheio(X.T[r[1]])){saida.push(val(r,dica));continue;}puxa(dica.slice(0,70));saida.push(m[0]);continue;}
-      const ult=dica||(antes.match(/([^,;.(]{3,60})[\s,(]*$/)||["",antes])[1],r=rotulo(ult)||(dica?null:rotulo(antes.slice(-46)));saida.push(val(r,ult.trim()));}
+      const ult=dica||(antes.match(/([^,;.(]{3,60})[\s,(]*$/)||["",antes])[1],r=rotulo(ult)||(dica?null:rotulo(antes.slice(-46)));
+      if(X.V.municipio_uf&&!dica&&ult.trim().endsWith(X.V.municipio_uf)){saida.push("____ de ______________ de ________");continue;}saida.push(val(r,ult.trim()));}
     s=saida.join("")+s.slice(u);
+    if(X.V.municipio_uf&&s.length<90)s=s.replace(/,\s*(?:de\s+){1,2}(?:20)?[\s_]*\.?$/,", ____ de ______________ de ________.");
     return s.replace(/\u0001(\s*(?:\/|de)\s*)\u0001(\s*(?:\/|de)\s*)\u0001/g,(_,a,b)=>`____${a}${/de/.test(a)?"______________":"____"}${b}________`).replace(/([,.;])\s*\1/g,"$1").replace(/\s{2,}/g," ").trim();
   }
   const conteudo=k=>{                                          // o texto do projeto, na forma que ele tem
@@ -167,12 +205,14 @@ function preencher(modelo,X){
   const mede=(k,l,onde)=>{if(!l||!cheio(X.T[k]))return;const t=String(X.T[k]),n={caracteres:t.length,toques:t.length,palavras:t.split(/\s+/).length,linhas:Math.ceil(t.length/88)+linhas(t).length-1,paginas:t.length/2600,laudas:t.length/2100}[l.de];limites.push({onde:onde.slice(0,80),campo:NOME[k],n:l.n,de:l.de,tem:Math.ceil(n),passou:n>l.n});};
   let campos=[],op=null;
   const despeja=()=>{if(campos.length){S.push(["tabela",campos,[3300,6200]]);campos=[];}},fechaOp=()=>{if(op&&!op.marcada)puxa(`marcar a opção que vale em «${(op.nome||"opções do modelo").slice(0,60)}»`);op=null;};
-  const instrucao=b=>b&&(b[0]==="i"||(b[0]==="p"&&(b[1].length<420&&!/____|\bdeclar/i.test(b[1])&&/^(?:[-•(\[]|descrev|inform|apresent|detalh|indi|explic|neste|aqui|deve|quais|qual|como|a proposta deve|o proponente|no caso|caso )/i.test(norm(b[1])))));
+  const instrucao=b=>b&&(b[0]==="i"||(b[0]==="p"&&(b[1].length<700&&!/____|\bdeclar/i.test(b[1])&&/^(?:[-•(\[]|as consideracoes dever|fundamentar|a partir d|definir|listar|relacionar|especificar|demonstrar|os objetivos especificos (?:caract|dev)|descrev|inform|apresent|detalh|indi|explic|neste|aqui|deve|quais|qual|como|a proposta deve|o proponente|no caso|caso )/i.test(norm(b[1])))));
   const familia={objetivo:["objetivo","especificos"],resumo:["resumo","objetivo","diagnostico"],metas:["metas"],cronograma:["cronograma"],orcamento:["orcamento"],metodologia:["metodologia","cronograma","metas"]};
   for(let i=0;i<B.length;i++){
+    if(B[i][0]==="h"&&/se (?:o proponente )?for (?:uma )?pessoa fisica/.test(norm(B[i][1]))&&!/juridica/.test(norm(B[i][1]))){   // a parte da pessoa física não é da associação
+      despeja();fechaOp();S.push(["h2",B[i][1]],["p","Não se aplica: a associação é pessoa jurídica."]);let j=i+1;while(j<B.length&&B[j][0]!=="h")j++;i=j-1;continue;}
     const b=B[i],[t,x]=b;if(t!=="op")fechaOp();if(t!=="campo")despeja();
     if(t==="h"||(t==="campo"&&(rotulo(x,"longo")||[])[0]==="longo"&&!(rotulo(x)||[])[0].startsWith("c"))){
-      const r=plano||modelo.tipo==="curriculo"?rotulo(x,"longo"):null,k=r&&r[0]==="longo"?r[1]:"";grupo=x;
+      quem(x);const r=(plano||modelo.tipo==="curriculo")&&(x.length<150||/^[a-z][)-]/.test(x))&&!/voce tambem|encoraja|observacoes e comentarios|este documento/.test(norm(x))?rotulo(x.length<150?x:x.slice(0,90),"longo"):null;let k=r&&r[0]==="longo"?r[1]:"";grupo=x;if(modelo.tipo==="orcamento"&&k!=="orcamento")k="";
       let j=i+1,l=b[2]||null;while(j<B.length&&instrucao(B[j])){l=l||B[j][2]||null;j++;}
       const prox=B[j],kp=prox&&(prox[0]==="h"||prox[0]==="campo")&&(rotulo(prox[1],"longo")||[])[1],desce=prox&&(prox[0]==="tab"||(kp&&(familia[k]||[]).includes(kp))||(prox[0]==="campo"&&t==="h"&&(rotulo(prox[1])||[])[0]&&!kp));
       despeja();S.push([t==="h"?"h2":"h3",x]);
@@ -182,9 +222,10 @@ function preencher(modelo,X){
       continue;}
     if(t==="campo"){const r=rotulo(x,modelo.tipo==="declaracao"||modelo.tipo==="carta"?"curto":undefined);campos.push([x,val(r,x)]);continue;}
     if(t==="op"){if(!op){op={nome:grupo,marcada:false};}const n=norm(x),sim=/sem fins (?:lucrativos|economicos)|organizacao da sociedade civil|\bosc\b/.test(n)&&!/\bnao\b|cooperativa/.test(n)&&!op.marcada;if(sim)op.marcada=true;S.push(["p",`(${sim?"X":"  "}) ${x}`]);continue;}
-    if(t==="tab"){const tb=x.map(l=>l.map(String)),dir=/dirigent|identidade/.test(norm(tb[0].join(" ")))&&tb[0].length>1;
+    if(t==="tab"){const tb=x.map(l=>l.map(c=>/^\s*(?:R\$)?\s*(?:0,00|[-–])?\s*$|^\s*x\s*$/i.test(String(c))?"":String(c)));if(x.some(l=>l.some(c=>/^\s*x\s*$/i.test(String(c)))))puxa(`marcar a opção que vale em «${(grupo||"quadro do modelo").slice(0,60)}»`);if(tb.slice(0,3).some(l=>{const n=l.map(norm);return n.includes("sim")&&n.includes("nao")&&n.some(c=>/peso|comentario|nota|pontu/.test(c));}))continue;   // a ficha da comissão
+      const dir=/dirigent|identidade/.test(norm(tb[0].join(" ")))&&tb[0].length>1;
       let r;if(dir){puxa("dado pessoal, para digitar no Word: relação dos dirigentes");r=[tb[0],...Array.from({length:Math.max(4,tb.length-1)},(_,k)=>tb[0].map((h,j)=>k===0&&!j?[X.V.representante,X.V.cargo].filter(cheio).join(", "):""))];}
-      else r=(plano&&tabelaDoOrgao(tb,X,puxa))||tabelaDeRotulos(tb,X,puxa,curto);
+      else r=(plano&&tabelaDoOrgao(tb,X,puxa,grupo,feitas))||tabelaDeRotulos(tb,X,puxa,curto,quem);
       const n=Math.max(...r.map(l=>l.length));r=r.map(l=>[...l,...Array(n-l.length).fill("")]);S.push(["tabela",r,largura(r,9500),r[0].filter(cheio).length>=2&&r.length>1&&!/:$/.test(r[0][0])]);continue;}
     if(t==="i"){if(/adotar[áa] uma das|escolher? uma das|conforme a sua situa/i.test(x)){puxa("escolher no texto a redação que vale para a associação e apagar as outras");S.push(["p",x]);}else if(/\bnota\b|^obs/i.test(x))S.push(["p",x]);continue;}
     if(/^_{3,}\W*$/.test(x))continue;
