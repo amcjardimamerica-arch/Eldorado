@@ -19,12 +19,16 @@ const norm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLo
 
 const ESTADOS=[["em_preparacao","Em preparo"],["submetida","Inscrição enviada"],["em_recurso","Em recurso"],["selecionada","Selecionada"],["nao_selecionada","Não selecionada"],
   ["em_execucao","Em execução"],["prestacao_de_contas","Prestação de contas"],["encerrada","Encerrada"],["dispensada","Dispensada"]];
+/* os documentos no modelo do órgão e a conferência final (R77); sem o arquivo, o Farol segue com os documentos gerais */
+const DOC=typeof module!=="undefined"&&module.exports?require("./farol-documentos.js"):raiz.FarolDocumentos;
 const PERFIL=[["razao_social","Nome completo da associação"],["cnpj","CNPJ"],["fundada_em","Data de fundação","date"],["endereco","Endereço da sede"],["municipio","Município"],["uf","Estado"],
   ["representante","Representante legal"],["cargo","Cargo"],["mandato_fim","Fim do mandato da diretoria","date"],["email","E-mail"],["telefone","Telefone"]];
 const PROJETO=[["diagnostico","O problema e os números do território","Inciso I do artigo 22: a realidade e a ligação dela com as atividades"],["publico","Quem será atendido e quantas pessoas",""],
   ["objetivo","Objetivo geral",""],["especificos","Objetivos específicos","um por linha"],["metas","Metas e como medir","uma por linha: meta | indicador | prazo"],
   ["cronograma","Atividades e cronograma","uma por linha: atividade | quando | responsável"],["equipe","Equipe do projeto","uma pessoa ou função por linha"],
   ["orcamento","Orçamento","um item por linha: item | quantidade | valor unitário"],["monitoramento","Acompanhamento, avaliação e prestação de contas",""],["sustentabilidade","Como continua depois do recurso",""]];
+/* os dois campos que ajudam a pontuar e não travam o projeto que não os tem */
+const PROJETO_MAIS=[["metodologia","Como o projeto será feito","passo a passo; vazio, o Farol usa a ordem das atividades"],["respostas","Resposta a cada critério do edital","um por linha: critério: o que o projeto faz para atender"]];
 const REGISTROS=[["cmdca","Conselho da Criança e do Adolescente"],["cmas","Conselho de Assistência Social"],["cmdpi","Conselho da Pessoa Idosa"],["cneas","Cadastro Nacional de Entidades de Assistência Social (CNEAS)"],["lei_incentivo","Projeto aprovado em lei de incentivo"],
   ["utilidade_municipal","Utilidade pública municipal"],["utilidade_estadual","Utilidade pública estadual"],["cebas","CEBAS"],["mpf_goias","Cadastro no MPF em Goiás"],["mpgo_compor","Cadastro no Ministério Público de Goiás"]];
 
@@ -244,6 +248,7 @@ const LEI39=["está regularmente constituída e, se estrangeira, autorizada a fu
   "não tem como dirigente membro de Poder ou do Ministério Público, nem dirigente de órgão ou entidade da administração pública da mesma esfera de governo, nem os respectivos cônjuges, companheiros ou parentes em linha reta, colateral ou por afinidade, até o segundo grau",
   "não teve contas rejeitadas pela administração pública nos últimos cinco anos, salvo as hipóteses que a própria lei admite","não foi punida com as sanções de suspensão, impedimento ou declaração de inidoneidade ainda em vigor",
   "não teve contas de parceria julgadas irregulares ou rejeitadas por Tribunal ou Conselho de Contas, em decisão irrecorrível, nos últimos oito anos","não tem entre seus dirigentes pessoa nas situações do inciso VII do mesmo artigo"];
+const linhasDe=t=>String(t||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 function pecas(e,caso,av,cs,est,c,prm,hoje){
   const p=est.perfil||{},pj=(est.projetos||[]).find(x=>x.id===(c||{}).projeto),falta=new Set();
   const v=(valor,rotulo)=>{if(cheio(valor))return String(valor).trim();falta.add(rotulo);return `[preencher: ${rotulo}]`;};
@@ -256,7 +261,7 @@ function pecas(e,caso,av,cs,est,c,prm,hoje){
   const papel={topo:cheio(p.razao_social)?String(p.razao_social).trim():"",pe:[p.endereco,[p.municipio,p.uf].filter(cheio).join("/"),p.telefone,p.email].filter(cheio).join(" · ")};
   const fecha=(pasta,nome,titulo,blocos)=>{(JSON.stringify(blocos).match(/[\[(]completar: [^\])"]{3,160}/g)||[]).forEach(x=>falta.add(x.slice(12)));const s=[...falta];falta.clear();return {papel,pasta,nome:(s.length?"RASCUNHO - ":"")+nome,titulo,pendencias:s,blocos:s.length?[...blocos,["quebra"],["h2","Pendências deste documento"],...s.map(x=>["li",`falta ${x}`]),["p","Retire esta página antes de enviar."]]:blocos};};
   const edital=()=>[["tabela",[["Edital",e.titulo||""],["Quem publica",e.orgao||""],["Inscrições até",ehData(e.fim)?br(e.fim):"sem data de encerramento no edital lido"],["Valor",e.valor?String(e.valor):"não informado"],["Página",e.url||""]],[2600,6900]]];
-  const L=[];
+  const L=[],doOrgao=DOC?DOC.doOrgao(e,caso,est,c):[],temPlano=doOrgao.some(x=>x.tipo==="plano"),cobre=rx=>!!DOC&&DOC.cobre(caso,rx);
   // 01
   L.push(fecha("01 Edital e decisão","Parecer do conselho","Parecer do conselho sobre a participação",[...edital(),["h2","Decisão"],["p",`${cs.decisao[0].toUpperCase()+cs.decisao.slice(1)}: ${cs.porque}.`],["p",`Nota comprovada: ${av.nota} de 100. Nota possível: ${av.possivel} de 100.`],
     ["h2","As sete posições"],...cs.posicoes.flatMap(x=>[["h3",`${x.nome} (${x.cadeira})`],...x.pontos.map(y=>["li",y])]),["h2","Parâmetros de qualidade"],...cs.parametros.map(x=>["li",x]),
@@ -268,25 +273,28 @@ function pecas(e,caso,av,cs,est,c,prm,hoje){
   const pv=(k)=>v(pj&&pj[k],PROJETO.find(x=>x[0]===k)[1].toLowerCase());
   const lin=k=>cheio(pj&&pj[k])?partes(pj[k]):[[pv(k)]];
   const o=orcamento(pj&&pj.orcamento),tb=(cab,k,larg)=>["tabela",[cab,...lin(k).map(x=>cab.map((_,i)=>x[i]||""))],larg,true];
-  L.push(fecha("03 Projeto","Plano de trabalho","Plano de trabalho",[["h2","1. Identificação"],["tabela",[["Organização",pf("razao_social")],["CNPJ",pf("cnpj")],["Fundação",pf("fundada_em")],["Endereço",`${pf("endereco")}, ${pf("municipio")}/${pf("uf")}`],["Representante legal",`${pf("representante")}, ${pf("cargo")}`],["Contato",`${pf("email")} · ${pf("telefone")}`],["Projeto",v(pj&&pj.nome,"nome do projeto")]],[2600,6900]],
+  L.push(fecha("03 Projeto",temPlano?"Plano de trabalho completo, de apoio (o oficial é o do modelo do edital)":"Plano de trabalho","Plano de trabalho",[["h2","1. Identificação"],["tabela",[["Organização",pf("razao_social")],["CNPJ",pf("cnpj")],["Fundação",pf("fundada_em")],["Endereço",`${pf("endereco")}, ${pf("municipio")}/${pf("uf")}`],["Representante legal",`${pf("representante")}, ${pf("cargo")}`],["Contato",`${pf("email")} · ${pf("telefone")}`],["Projeto",v(pj&&pj.nome,"nome do projeto")]],[2600,6900]],
     ["h2","2. Realidade do território e razão do projeto"],["p",pv("diagnostico")],["h2","3. Público atendido"],["p",pv("publico")],["h2","4. Objetivos"],["p",pv("objetivo")],...lin("especificos").map(x=>["li",x.join(" ")]),
     ["h2","5. Metas e como serão medidas"],tb(["Meta","Indicador","Prazo"],"metas",[4500,3000,2000]),["h2","6. Atividades e cronograma"],tb(["Atividade","Quando","Responsável"],"cronograma",[4500,2500,2500]),
-    ["h2","7. Equipe"],...lin("equipe").map(x=>["li",x.join(" · ")]),["h2","8. Previsão de receitas e despesas"],
+    ...(cheio(pj&&pj.metodologia)?[["h3","Como será feito"],...linhasDe(pj.metodologia).map(x=>["p",x])]:[]),["h2","7. Equipe"],...lin("equipe").map(x=>["li",x.join(" · ")]),["h2","8. Previsão de receitas e despesas"],
     ["tabela",[["Receita","Valor"],["Recurso pedido neste edital",o.total?reais(o.total):v("","orçamento")]],[7700,1800],true],
     ["tabela",[["Item","Quantidade","Valor unitário","Total"],...(o.linhas.length?o.linhas.map(x=>[x.item,x.quantidade,x.unitario==null?v("",`valor de ${x.item}`):reais(x.unitario),x.total==null?"":reais(x.total)]):[[pv("orcamento"),"","",""]]),["Total","","",reais(o.total)]],[4400,1500,1800,1800],true],
     ["h2","9. Acompanhamento, avaliação e prestação de contas"],["p",pv("monitoramento")],["h2","10. Continuidade"],["p",pv("sustentabilidade")],
     ["h2","11. Experiência da organização"],...((p.experiencias||[]).length?p.experiencias.map(x=>["li",[x.ano,x.texto,x.financiador&&`apoio: ${x.financiador}`].filter(Boolean).join(" · ")]):[["p",v("","experiências da associação")]]),...assina()]));
+  if(cheio(pj&&pj.respostas))L.push(fecha("03 Projeto","Resposta a cada critério do edital","Como o projeto responde a cada critério de julgamento",[["p",`Projeto: ${v(pj.nome,"nome do projeto")}. Edital: ${nomeEdital()}.`],...linhasDe(pj.respostas).flatMap(x=>{const i=x.indexOf(": ");return i>2&&i<140?[["h3",x.slice(0,i)],["p",x.slice(i+2)]]:[["p",x]];})]));
+  // os anexos do próprio edital, preenchidos (R77)
+  doOrgao.forEach(x=>{x.faltas.forEach(y=>falta.add(y));L.push({...fecha(x.pasta,x.nome,x.titulo,x.blocos),origem:x.origem,url:x.url,limites:x.limites,faltas:x.faltas});});
   // 04
-  if(caso.publica||(caso.documentos||[]).some(d=>d.id==="decl_impedimentos"&&!caso.judicial))
+  if((caso.publica||(caso.documentos||[]).some(d=>d.id==="decl_impedimentos"&&!caso.judicial))&&!cobre(/art(?:igo|\.) ?39|impediment/))
     L.push(fecha("04 Declarações","Declaração de ausência de impedimentos","Declaração de ausência de impedimentos",[["p",`${quem()}, por seu representante legal, ${pf("representante")}, ${pf("cargo")}, declara, para participar do edital «${nomeEdital()}», que a organização e seus dirigentes não incorrem em nenhuma das vedações do Artigo 39 da Lei 13.019/2014, em especial que:`],...LEI39.map(x=>["li",x+";"]),["p","Confira cada item com a situação real da associação e da diretoria antes de assinar."],...assina()]));
-  if(caso.publica||(caso.documentos||[]).some(d=>d.id==="decl_estrutura"))
+  if((caso.publica||(caso.documentos||[]).some(d=>d.id==="decl_estrutura"))&&!cobre(/instalac|condicoes materiais|infraestrutura/))
     L.push(fecha("04 Declarações","Declaração sobre instalações e condições materiais","Declaração sobre instalações e condições materiais",[["p",`${quem()}, por seu representante legal, declara ${cheio(p.estrutura)?"que dispõe de instalações e outras condições materiais para o desenvolvimento das atividades previstas e o cumprimento das metas, e que contratará ou adquirirá com os recursos da parceria o que faltar, conforme o plano de trabalho":"que contratará ou adquirirá com os recursos da parceria as condições materiais para o desenvolvimento das atividades previstas e o cumprimento das metas, conforme o plano de trabalho"}.`],["h2","Estrutura existente"],...(lista("estrutura")||[["p",v("","estrutura da associação")]]),["h2","Equipe existente"],...(lista("equipe")||[["p",v("","equipe da associação")]]),...assina()]));
   const pede=id=>(caso.documentos||[]).some(d=>d.id===id);
-  if(caso.publica||pede("decl_dirigentes"))
+  if((caso.publica||pede("decl_dirigentes"))&&!cobre(/dirigentes/))
     L.push(fecha("04 Declarações","Declaração sobre dirigentes e relação nominal","Declaração sobre dirigentes, servidores e pagamentos",[["p",`${quem()}, por seu representante legal, ${pf("representante")}, ${pf("cargo")}, declara, para participar do edital «${nomeEdital()}», nos termos do Artigo 27 do Decreto 8.726/2016 ou da norma local equivalente, que:`],...DEC27.map(x=>["li",x+";"]),
       ["h2","Relação nominal dos dirigentes"],["tabela",[["Nome e cargo","Identidade, órgão emissor e CPF","Endereço residencial, telefone e e-mail"],[`${pf("representante")}, ${pf("cargo")}`,"",""],...Array(5).fill(["","",""])],[3200,2900,3400],true],
       ["p","Preencha a tabela no Word com todos os dirigentes da ata atual. Identidade, CPF e endereço residencial não ficam no painel. Retire esta linha antes de enviar."],...assina()]));
-  if(pede("decl_parentesco"))
+  if(pede("decl_parentesco")&&!cobre(/parente/))
     L.push(fecha("04 Declarações","Declaração de não parentesco","Declaração de que não há parentesco",[["p",`${quem()}, por seu representante legal, ${pf("representante")}, ${pf("cargo")}, declara, para participar do edital «${nomeEdital()}», que nenhum de seus dirigentes é cônjuge, companheiro ou parente, em linha reta, colateral ou por afinidade, até o terceiro grau, de membro ou servidor do órgão que publica o edital${cheio(e.orgao)?` (${e.orgao})`:""}.`],
       ["p","Confira no edital o grau de parentesco e as pessoas que ele indica, e a situação de cada dirigente, antes de assinar. Retire esta linha antes de enviar."],...assina()]));
   // 05
@@ -301,6 +309,7 @@ function pecas(e,caso,av,cs,est,c,prm,hoje){
   L.push(fecha("07 Prestação de contas","Matriz de prestação de contas","Matriz de prestação de contas",[...edital(),["p",`Onde se presta contas: ${ct.onde||"no lugar e na forma que o termo assinado indicar"}${ct.url?` (${ct.url})`:""}.`],
     ["tabela",[["Meta","Prova da entrega","Despesa ligada","Documento fiscal"],...lin("metas").map(x=>[x[0]||"",x[1]||"relatório, fotos com data e lista de presença","",""])],[3200,2500,1900,1900],true],
     ["h2","Regras"],...(caso.publica?["Conta bancária só do projeto; pagamento por transferência ao fornecedor.","Relatório de execução do objeto, com metas previstas e alcançadas; relatório financeiro quando pedido.","Contas finais até 90 dias depois do fim da vigência, com mais 30 se houver justificativa (Artigo 69 da Lei 13.019/2014).","Guardar os originais por dez anos (Artigo 68 da Lei 13.019/2014)."]:["Seguir o termo assinado com o financiador.","Guardar nota fiscal, comprovante de pagamento e prova da entrega de cada despesa.","Relatório com metas previstas e alcançadas, fotos com data e listas de presença."]).map(x=>["li",x]),...contas(caso,c).map(x=>["li",`${x.nome}: ${br(x.em)}`])]));
+  if(DOC){const r=DOC.conferir(e,caso,av,est,c||{},doOrgao,hoje);L.unshift({papel,pasta:"00 Conferência final",nome:r.pronta?"Conferência final, pode assinar":"NÃO ENVIAR AINDA, o que falta",titulo:"Conferência final da pasta contra o edital",pendencias:[],conferencia:r,blocos:DOC.folhaDaConferencia(r,edital())});}
   return L;
 }
 
@@ -356,7 +365,9 @@ const nomeDeArquivo=t=>String(t).replace(/[\\/:*?"<>|\u0000-\u001f]+/g," ").repl
 
 /* R69: o livro que se juntou a outro leva o caso junto; se o livro que ficou já tem um caso começado, os dois ficam guardados */
 function seguirUniao(casos,unidos){let n=0;for(const id of Object.keys(casos||{})){const f=(unidos||{})[id];if(!f||f===id||(casos[f]&&casos[f].estado))continue;casos[f]=casos[id];delete casos[id];n++;}return n;}
-const LOGICA={cheio,seguirUniao,vazio,trazer,perfilVazio,registro,validade,documentosDoCaso,cadastroPermanente,portao,avaliar,conselho,cronograma,orcamento,criterios,contas,etapas,pecas,docx,zip,nomeDeArquivo,sorteio,mais,entre,br,ESTADOS,PERFIL,PROJETO,REGISTROS,reais,numero};
+/* o preparo público (os modelos do órgão, os textos por critério, os números do bairro e os preços) entra nos fatos de cada caso */
+function juntarPreparo(f0,j){f0.preparo=true;const comum={bairros:j.bairros||null,precos:j.precos||null};for(const [id,f] of Object.entries(f0.casos||{}))f.preparo={...((j.casos||{})[id]||{}),comum};return f0;}
+const LOGICA={juntarPreparo,PROJETO_MAIS,cheio,seguirUniao,vazio,trazer,perfilVazio,registro,validade,documentosDoCaso,cadastroPermanente,portao,avaliar,conselho,cronograma,orcamento,criterios,contas,etapas,pecas,docx,zip,nomeDeArquivo,sorteio,mais,entre,br,ESTADOS,PERFIL,PROJETO,REGISTROS,reais,numero};
 if(typeof module!=="undefined"&&module.exports){module.exports=LOGICA;return;}
 /* ================= TELA ================= */
 let P=null,F0={casos:{},parametros:{documentos:{},areas:{},pesos:{},cores:{verde:70,amarelo:45},marcos:[]},historico:{},normas:{}},EST=vazio(),CHAVE="amc_farol_v1",aberto=null,parte="decisao",projetoAberto=null,salvarEm=null,guardou=true;
@@ -470,7 +481,7 @@ function formProjeto(pj){
   const o=orcamento(pj.orcamento);
   return `<div class="fx-form" data-projeto="${esc(pj.id)}">${campo("nome","Nome do projeto",pj.nome,"text","","pj")}
     <label class="fx-campo"><span>Área</span><select data-pj="area"><option value="">escolher</option>${Object.entries(F0.parametros.areas||{}).filter(([k])=>k!=="qualquer").map(([k,r])=>`<option value="${esc(k)}" ${pj.area===k?"selected":""}>${esc(r)}</option>`).join("")}</select></label>
-    ${PROJETO.map(([k,r,a])=>campo(k,r,pj[k],"area",a,"pj")+(k==="orcamento"?`<div class=meta id="fx-total">${o.linhas.length?`Total: ${reais(o.total)}${o.incompletas?` · ${plural(o.incompletas,"linha sem quantidade ou valor","linhas sem quantidade ou valor")}`:""}`:""}</div>`:"")).join("")}</div>`;
+    ${[...PROJETO,...PROJETO_MAIS].map(([k,r,a])=>campo(k,r,pj[k],"area",a,"pj")+(k==="orcamento"?`<div class=meta id="fx-total">${o.linhas.length?`Total: ${reais(o.total)}${o.incompletas?` · ${plural(o.incompletas,"linha sem quantidade ou valor","linhas sem quantidade ou valor")}`:""}`:""}</div>`:"")).join("")}</div>`;
 }
 function pProjeto(e,f,c){
   const pj=EST.projetos.find(x=>x.id===c.projeto);
@@ -582,7 +593,7 @@ function acao(b){
     case "copia":return baixar(`farol-copia-${hoje()}.json`,JSON.stringify(EST,null,1),"application/json");
     case "peca":case "pasta":{const e=edital(aberto),f=fatos(aberto),av=calcula(aberto),L=pecas(e,f,av,conselho(e,f,av,EST,hoje()),EST,c,F0.parametros,hoje());
       if(b.dataset.fx==="peca"){const x=L[+k];return baixar(nomeDeArquivo(x.nome)+".docx",docx(x.titulo,x.blocos,x.papel),WORD);}
-      return baixar(nomeDeArquivo(e.titulo).slice(0,60)+".zip",zip(L.map(x=>[`${x.pasta}/${nomeDeArquivo(x.nome)}.docx`,docx(x.titulo,x.blocos,x.papel)])),"application/zip");}
+      return baixar(`${(L[0].conferencia||{pronta:true}).pronta?"":"NÃO ENVIAR AINDA - "}${nomeDeArquivo(e.titulo).slice(0,60)}.zip`,zip(L.map(x=>[`${x.pasta}/${nomeDeArquivo(x.nome)}.docx`,docx(x.titulo,x.blocos,x.papel)])),"application/zip");}
   }
 }
 function escreve(el){
@@ -623,6 +634,7 @@ function iniciar(pagina){
   ler();
   return (pagina.farol?Promise.resolve(pagina.farol):fetch("dados/farol.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}))
     .then(j=>{if(j&&j.parametros&&j.parametros.documentos)F0=j;else if(j&&j.erro)F0.erro=j.erro;}).catch(e=>{F0.erro=String(e.message||e);})
+    .then(()=>F0.preparo?null:fetch("dados/farol_preparo.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j)juntarPreparo(F0,j);}).catch(()=>{}))      // sem ele, os documentos gerais
     .then(()=>{const n=seguirUniao(EST.casos,F0.unidos);Object.keys(EST.casos).filter(id=>EST.casos[id].estado).forEach(fotografar);if(n)agoraMesmo();calculos.clear();documentos();if(!digitando($("farol-caso")))desenhaCaso();P.aoMudar("dados");});
 }
 raiz.Farol={iniciar,selo,ordenar,resumo,fila,abrir,documentos,biblioteca,dispensada,erro:()=>F0.erro||"",aberto:()=>aberto,

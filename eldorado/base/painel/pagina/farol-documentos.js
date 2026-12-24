@@ -132,7 +132,7 @@ const largura=(ls,total)=>{const n=Math.max(...ls.map(l=>l.length)),peso=Array.f
 
 /* ---------- um modelo preenchido: {blocos, faltas, limites} ---------- */
 function preencher(modelo,X){
-  const faltas=new Set(),limites=[],S=[],postos=new Set(),puxa=t=>faltas.add(t),B=modelo.blocos||[],plano=["plano","inscricao","orcamento","outro"].includes(modelo.tipo);
+  const faltas=new Set(),limites=[],S=[],postos=new Map(),puxa=t=>faltas.add(t),B=modelo.blocos||[],plano=["plano","inscricao","orcamento","outro"].includes(modelo.tipo);
   const val=(r,rot)=>{const nome=String(rot||"").replace(/[\s:_]+$/,"").slice(0,70);
     if(!r){puxa(nome||"um campo do modelo");return `[preencher: ${nome||"campo do modelo"}]`;}
     if(r[0]==="pessoal"){puxa("dado pessoal, para digitar no Word: "+nome);return "______________________";}
@@ -168,7 +168,7 @@ function preencher(modelo,X){
       let j=i+1,l=b[2]||null;while(j<B.length&&instrucao(B[j])){l=l||B[j][2]||null;j++;}
       const prox=B[j],kp=prox&&(prox[0]==="h"||prox[0]==="campo")&&(rotulo(prox[1],"longo")||[])[1],desce=prox&&(prox[0]==="tab"||(kp&&(familia[k]||[]).includes(kp))||prox[0]==="op"||(prox[0]==="campo"&&t==="h"&&(rotulo(prox[1])||[])[0]&&!kp));
       despeja();S.push([t==="h"?"h2":"h3",x]);
-      if(k&&!desce){if(postos.has(k))S.push(["p",`Descrito no item «${NOME[k]}» deste documento.`]);else{postos.add(k);S.push(...conteudo(k));}mede(k,l,x);i=j-1;}
+      if(k&&!desce){if(postos.has(k))S.push(["p",`Descrito em «${postos.get(k)}», neste documento.`]);else{postos.set(k,x);S.push(...conteudo(k));}mede(k,l,x);i=j-1;}
       else if(k&&desce&&prox[0]==="tab"){i=j-1;}
       else if(t==="campo"&&!k)S.push(["p",val(null,x)]);
       continue;}
@@ -206,7 +206,7 @@ function doOrgao(e,caso,est,c){
 
 /* ---------- A CONFERÊNCIA FINAL: a pasta pronta contra o edital ---------- */
 function conferir(e,caso,av,est,c,prontos,hoje){
-  const X=contexto(e,caso,est,c),{pj,o,pe,p}=X,barra=[],aviso=[],ok=[],poe=(l,nome,porque,acao)=>l.push({nome,porque,acao:acao||""}),pr=(caso||{}).preparo||{},lt=(c||{})._leitura||{};
+  const X=contexto(e,caso,est,c),{pj,o,pe,p}=X,barra=[],aviso=[],ok=[],poe=(l,nome,porque,acao)=>l.push({nome,porque,acao:acao||""}),pr=(caso||{}).preparo||{},lt=pr.leitura||{},vp=lt.valor_projeto||null;
   const nao=av.portao.itens.filter(x=>x.situacao==="nao"),conf=av.portao.conferir;
   nao.forEach(x=>poe(barra,x.nome,x.porque,"Sem isto a inscrição é eliminada."));
   conf.forEach(x=>poe(barra,x.nome,x.porque,"Marque «atende» ou «não atende» na parte Decisão."));
@@ -218,12 +218,12 @@ function conferir(e,caso,av,est,c,prontos,hoje){
     if(/simula[çc]|exemplo de simula/i.test(tudo))poe(barra,"Projeto de verdade","o texto do projeto diz que é uma simulação","Troque pelo projeto real antes de enviar.");
     ab.forEach(x=>poe(barra,"Trecho por completar no projeto",x));
     if(!o.linhas.length||o.incompletas)poe(barra,"Orçamento",o.linhas.length?`${o.incompletas} linha(s) sem quantidade ou valor`:"sem itens");
-    const teto=pr.valor&&pr.valor.max?pr.valor:null,T=numero(c.valor_pedido)||(teto&&teto.moeda!=="USD"?teto.max:null)||lt.teto||null,min=(teto&&teto.min)||lt.minimo||null;
+    const br_=vp&&(!vp.moeda||vp.moeda==="BRL"),T=numero(c.valor_pedido)||(br_&&vp.max)||null,min=(br_&&vp.min)||null;
     if(T&&o.total>T+.5)poe(barra,"Valor acima do limite",`o orçamento soma ${reais(o.total)} e o limite por projeto é ${reais(T)}`,"Corte itens ou reduza as quantidades.");
     else if(min&&o.total&&o.total<min-.5)poe(barra,"Valor abaixo do mínimo",`o orçamento soma ${reais(o.total)} e o mínimo é ${reais(min)}`);
     else if(T&&o.total)poe(ok,"Valor pedido",`${reais(o.total)}, dentro do limite de ${reais(T)}`);
     else if(o.total)poe(aviso,"Limite de valor","o edital lido não diz o valor por projeto","Confira no edital antes de enviar.");
-    if(pe){const m=lt.duracao||null;if(m&&pe.meses>m)poe(barra,"Duração acima do permitido",`o cronograma tem ${pe.meses} meses e o edital aceita até ${m}`);
+    if(pe){const m=lt.duracao_max_meses||null;if(m&&pe.meses>m)poe(barra,"Duração acima do permitido",`o cronograma tem ${pe.meses} meses e o edital aceita até ${m}`);
       if(e.fim&&pe.i<+e.fim.slice(0,4)*12+ +e.fim.slice(5,7)-1)poe(barra,"Cronograma antes do edital",`a primeira atividade é em ${pe.inicio}, antes do fim das inscrições (${br(e.fim)})`,"Mude as datas do cronograma.");
       const mp=partes(pj.metas).flatMap(x=>meses(x[2])).map(([a,b])=>a*12+b);if(mp.length&&Math.max(...mp)>pe.f)poe(aviso,"Meta depois do fim do projeto","há meta com prazo depois da última atividade do cronograma");}
     else poe(barra,"Cronograma","as atividades estão sem mês e ano");
