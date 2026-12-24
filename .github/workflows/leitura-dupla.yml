@@ -1,0 +1,120 @@
+# A leitura dupla em observação (titular, 24/12/2026: «Ligar em observação»): os editais que aguardam o Claude são lidos também
+# pelo código do sistema e pela IA local (o mesmo Qwen3-8B dos pilotos), em máquinas próprias, e a comparação vai a
+# estudos/leitura_dupla/, que o painel mostra. SÓ ANOTA: não grava banco nem evento, não implanta, não toca o ciclo e não
+# dispensa a leitura do Claude. Sem edital novo na fila, nenhuma máquina de leitura é ligada.
+name: Leitura dupla (observação)
+
+on:
+  schedule:
+    - cron: "40 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      minutos:
+        description: "Quantos minutos cada máquina lê"
+        default: "300"
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: leitura-dupla
+  cancel-in-progress: false
+
+jobs:
+  fila:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      maquinas: ${{ steps.fila.outputs.maquinas }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: A Biblioteca guardada pelo ciclo (só para os endereços dos documentos; nada é aplicado nem salvo)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            dados/biblioteca.db
+            dados/cerebro.db
+            dados/aplicados.json
+          key: leitura-dupla-${{ github.run_id }}
+          restore-keys: |
+            eldorado-bancos-
+            painel-bancos-
+      - id: fila
+        run: |
+          N=$(python3 estudos/leitura_dupla.py fila --dados dados --saida /tmp/fila.json | tail -1)
+          M=$(( N == 0 ? 0 : (N + 11) / 12 )); [ "$M" -gt 6 ] && M=6
+          echo "na fila: $N editais; máquinas: $M"
+          echo "maquinas=$(python3 -c "import json;print(json.dumps(list(range($M))))")" >> "$GITHUB_OUTPUT"
+          echo "$M" > /tmp/maquinas.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fila-leitura-dupla
+          path: |
+            /tmp/fila.json
+            /tmp/maquinas.txt
+          retention-days: 3
+
+  ler:
+    needs: fila
+    if: needs.fila.outputs.maquinas != '[]' && needs.fila.outputs.maquinas != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(needs.fila.outputs.maquinas) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -e ".[leitura,acesso,descoberta]"
+      - uses: actions/download-artifact@v4
+        with:
+          name: fila-leitura-dupla
+          path: /tmp/fila
+      - name: O motor llama.cpp (a versão fixada em config/ia_local.toml)
+        run: |
+          mkdir -p ia_local/motor ia_local/modelos
+          URL=$(python3 -c "import tomllib;print(tomllib.load(open('config/ia_local.toml','rb'))['motor']['download'])")
+          curl -sL --retry 3 --fail -o /tmp/llama.tgz "$URL" && tar xzf /tmp/llama.tgz -C /tmp && cp -r /tmp/llama-*/* ia_local/motor/
+      - name: O modelo do cache do sistema (só leitura)
+        uses: actions/cache/restore@v4
+        with:
+          path: ia_local/modelos
+          key: modelos-gguf-Qwen3-8B-Q4_K_M
+      - name: Os espelhos, se o cache faltar
+        run: |
+          ARQ=$(python3 -c "import tomllib;print(tomllib.load(open('config/ia_local.toml','rb'))['modelo']['arquivo'])"); DEST="ia_local/modelos/$ARQ"
+          [ -s "$DEST" ] && { echo "do cache"; exit 0; }
+          for U in $(python3 -c "import tomllib;print(' '.join(tomllib.load(open('config/ia_local.toml','rb'))['modelo']['espelhos']))"); do
+            curl -L --retry 3 --fail -sS -o "$DEST" "$U" && exit 0; rm -f "$DEST"
+          done; exit 1
+      - name: Subir o modelo
+        run: |
+          ARQ=$(python3 -c "import tomllib;print(tomllib.load(open('config/ia_local.toml','rb'))['modelo']['arquivo'])")
+          LD_LIBRARY_PATH=ia_local/motor nohup ia_local/motor/llama-server -m "ia_local/modelos/$ARQ" -c 8192 -np 1 -t 3 \
+            --cache-type-k q8_0 --cache-type-v q8_0 --port 8082 --jinja --host 127.0.0.1 > /tmp/llama.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8082/health > /dev/null && exit 0; sleep 2; done
+          tail -30 /tmp/llama.log; exit 1
+      - name: Ler e gravar, de dois em dois editais
+        env:
+          MINUTOS: ${{ inputs.minutos || '300' }}
+        run: |
+          git config user.name "eldorado-leitura-dupla"
+          git config user.email "eldorado-leitura-dupla@users.noreply.github.com"
+          ATE=$(( $(date +%s) + MINUTOS * 60 )); FIM=0
+          while [ "$FIM" = 0 ]; do
+            python estudos/leitura_dupla.py ler --fila /tmp/fila/fila.json --parte ${{ matrix.parte }} --partes "$(cat /tmp/fila/maquinas.txt)" \
+              --quantos 2 --ate "$ATE" || { [ $? = 3 ] && FIM=1 || { tail -30 /tmp/llama.log; FIM=2; }; }
+            git add estudos/leitura_dupla
+            git diff --cached --quiet && continue
+            git commit -qm "Leitura dupla (observação): editais lidos pela máquina ${{ matrix.parte }}"
+            for n in $(seq 1 12); do
+              git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break
+              sleep $((RANDOM % 20 + 5))
+            done
+          done
+          [ "$FIM" = 1 ]

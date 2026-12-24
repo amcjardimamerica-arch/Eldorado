@@ -14,7 +14,7 @@ canal = "portal"
 uf = "GO"
 orgao = "Tribunal de Justiça do Estado de Goiás (Corregedoria-Geral)"
 destino = "biblioteca"
-nomes_anteriores = ["dje-tjgo", "judiciario-cnj-tjgo"]
+nomes_anteriores = ["dje-tjgo", "judiciario-cnj-tjgo", "judiciario-cnj", "cnj-destinacoes", "dj-trf1-go"]
 
 # ---- diagnóstico (23/10/2026, testes/paginas/judiciario-sondagem/): o zero do Eldorado0 era BLOQUEIO: o site do TJ-GO
 # recusa a nuvem (403, inclusive o RSS). O Banco de Projetos Sociais da Corregedoria responde: é a porta das entidades
@@ -112,6 +112,137 @@ nome = "TJGO - penas pecuniárias 1ª Vara de Execução Penal de Goiânia"
 enderecos = ["https://corregedoria.tjgo.jus.br/basesocial/projects", "https://www.tjgo.jus.br/"]   # corrigido: o cadastro antigo apontava o CNJ, o TJ-GO e o TRT-18
 orgao = "CNJ — política de destinação de penas e prestações pecuniárias"
 
+# ---- diagnóstico (23/10/2026): o portal do CNJ responde à nuvem; a busca por "prestação pecuniária" traz as notícias
+# dos editais das comarcas (por exemplo, Itaberaí-GO): o CNJ divulga, a origem é a comarca (decidida por livro).
+# 24/12/2026: veio do motor judiciario-cnj (reunido, R70)
+
+[[fonte]]
+nome = "CNJ — busca por prestação pecuniária"
+url = "https://www.cnj.jus.br/?s=presta%C3%A7%C3%A3o+pecuni%C3%A1ria"
+lexico = { termos = ["re:edital|sele[çc]|projetos|destina|cadastr|entidade|recursos de presta"], vetos = ["re:encontro de apenados|^continue lendo|resultados da pesquisa|(^| )curso( |$)|semin[áa]rio|webin|pr[êe]mio cnj", "re:repass(a|ou|aram)\\b|repasse de R\\$|destin(a|ou|am) R\\$|entreg(a|ou|am) (R\\$|recursos)|balan[çc]o|relat[óo]rio|auditori|a[çc][õo]es coordenadas|gest[ãa]o e destina[çc][ãa]o de valores|(juizado|vara|comarca|tribunal|justi[çc]a) .{0,40}\\bfinancia(m|ram|ou)?\\b"], termos_em = "titulo", idade_maxima_dias = 365 }   # o léxico do motor judiciario-cnj (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+seletor = "main"
+papel = "principal"
+
+# 08/11/2026 (parecer): a busca da API do WordPress do CNJ devolve [] para qualquer termo (a busca foi desligada na API; a
+# lista sem busca responde): a rota alternativa passa a ser a busca HTML com outra frase, que traz os editais das varas
+# ("Edital seleciona entidades sociais de Goiás para receber recursos de penas pecuniárias").
+# 24/12/2026: veio do motor judiciario-cnj (reunido, R70)
+
+[[fonte]]
+nome = "CNJ — busca por penas pecuniárias e edital"
+url = "https://www.cnj.jus.br/?s=penas+pecuni%C3%A1rias+edital"
+lexico = { termos = ["re:edital|sele[çc]|projetos|destina|cadastr|entidade|recursos de presta"], vetos = ["re:encontro de apenados|^continue lendo|resultados da pesquisa|(^| )curso( |$)|semin[áa]rio|webin|pr[êe]mio cnj", "re:repass(a|ou|aram)\\b|repasse de R\\$|destin(a|ou|am) R\\$|entreg(a|ou|am) (R\\$|recursos)|balan[çc]o|relat[óo]rio|auditori|a[çc][õo]es coordenadas|gest[ãa]o e destina[çc][ãa]o de valores|(juizado|vara|comarca|tribunal|justi[çc]a) .{0,40}\\bfinancia(m|ram|ou)?\\b"], termos_em = "titulo", idade_maxima_dias = 365 }   # o léxico do motor judiciario-cnj (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+seletor = "main"
+papel = "alternativa"
+
+# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
+# 24/12/2026: reunida com o motor judiciario-cnj (R70)
+
+[[fonte]]
+nome = "CNJ — atos normativos (Resolução 558 e seguintes)"
+url = "https://atos.cnj.jus.br/atos"
+lexico = { termos = ["re:edital|sele[çc]|projetos|destina|cadastr|entidade|recursos de presta"], vetos = ["re:encontro de apenados|^continue lendo|resultados da pesquisa|(^| )curso( |$)|semin[áa]rio|webin|pr[êe]mio cnj", "re:repass(a|ou|aram)\\b|repasse de R\\$|destin(a|ou|am) R\\$|entreg(a|ou|am) (R\\$|recursos)|balan[çc]o|relat[óo]rio|auditori|a[çc][õo]es coordenadas|gest[ãa]o e destina[çc][ãa]o de valores|(juizado|vara|comarca|tribunal|justi[çc]a) .{0,40}\\bfinancia(m|ram|ou)?\\b"], termos_em = "titulo", idade_maxima_dias = 365 }   # o léxico do motor judiciario-cnj (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+
+# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
+# 24/12/2026: reunida com o motor judiciario-cnj (R70)
+
+[[fonte]]
+nome = "CNJ — editais"
+url = "https://www.cnj.jus.br/transparencia-cnj/licitacoes-e-contratos/editais/"
+lexico = { termos = ["re:edital|sele[çc]|projetos|destina|cadastr|entidade|recursos de presta"], vetos = ["re:encontro de apenados|^continue lendo|resultados da pesquisa|(^| )curso( |$)|semin[áa]rio|webin|pr[êe]mio cnj", "re:repass(a|ou|aram)\\b|repasse de R\\$|destin(a|ou|am) R\\$|entreg(a|ou|am) (R\\$|recursos)|balan[çc]o|relat[óo]rio|auditori|a[çc][õo]es coordenadas|gest[ãa]o e destina[çc][ãa]o de valores|(juizado|vara|comarca|tribunal|justi[çc]a) .{0,40}\\bfinancia(m|ram|ou)?\\b"], termos_em = "titulo", idade_maxima_dias = 365 }   # o léxico do motor judiciario-cnj (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+
+# 09/11/2026: local novo (novo — sondagem 09/11) — mapa do site do local
+# 24/12/2026: reunida com o motor judiciario-cnj (R70)
+
+[[fonte]]
+nome = "Mapa do site — www.cnj.jus.br"
+url = "https://www.cnj.jus.br/sitemap_index.xml"
+lexico = { termos = ["re:edital|sele[çc]|projetos|destina|cadastr|entidade|recursos de presta"], vetos = ["re:encontro de apenados|^continue lendo|resultados da pesquisa|(^| )curso( |$)|semin[áa]rio|webin|pr[êe]mio cnj", "re:repass(a|ou|aram)\\b|repasse de R\\$|destin(a|ou|am) R\\$|entreg(a|ou|am) (R\\$|recursos)|balan[çc]o|relat[óo]rio|auditori|a[çc][õo]es coordenadas|gest[ãa]o e destina[çc][ãa]o de valores|(juizado|vara|comarca|tribunal|justi[çc]a) .{0,40}\\bfinancia(m|ram|ou)?\\b"], termos_em = "titulo", idade_maxima_dias = 365 }   # o léxico do motor judiciario-cnj (cada fonte reunida mantém o próprio filtro)
+tipo = "mapa"
+papel = "alternativa"
+
+# 24/12/2026: veio do motor judiciario-cnj (reunido, R70)
+
+[[alvo]]
+id = "f260-captacao-193"
+nome = "CNJ - política de destinação de penas pecuniárias"
+enderecos = ["https://www.cnj.jus.br/search/resolu%C3%A7%C3%A3o+558/"]   # corrigido: a busca da Resolução 558/2024 (a regra nacional)
+seletor = "main"
+orgao = "CNJ — política de destinação de penas e prestações pecuniárias"
+
+# ---- diagnóstico (23/10/2026): a Justiça Federal em Goiás responde; não há página própria de prestação pecuniária (os
+# editais e portarias são processuais: correição, inspeção, varas). O motor fica com as notícias e os editais, com léxico estreito.
+# 24/12/2026: veio do motor dj-trf1-go (reunido, R70)
+
+[[fonte]]
+nome = "Justiça Federal em Goiás — notícias"
+url = "https://www.trf1.jus.br/sjgo/imprensa/noticias"
+lexico = { termos = ["re:pecuni|destina[çc][ãa]o de (valores|recursos|bens)|entidades? (sociais|assistenciais|benefici)|projetos socia|cadastr[a-z]* de entidades"], vetos = ["re:est[áa]gio|correi[çc][ãa]o|inspe[çc][ãa]o|perit|advogad|push|concurso|suprimento de fundos|portarias da"], termos_em = "titulo" }   # o léxico do motor dj-trf1-go (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+seletor = ".col-md-9"
+papel = "principal"
+
+# 24/12/2026: veio do motor dj-trf1-go (reunido, R70)
+
+[[fonte]]
+nome = "Justiça Federal em Goiás — editais e portarias"
+url = "https://www.trf1.jus.br/sjgo/processual/editais-e-portarias"
+lexico = { termos = ["re:pecuni|destina[çc][ãa]o de (valores|recursos|bens)|entidades? (sociais|assistenciais|benefici)|projetos socia|cadastr[a-z]* de entidades"], vetos = ["re:est[áa]gio|correi[çc][ãa]o|inspe[çc][ãa]o|perit|advogad|push|concurso|suprimento de fundos|portarias da"], termos_em = "titulo" }   # o léxico do motor dj-trf1-go (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+seletor = "#corpo_pagina"
+papel = "alternativa"
+
+# 08/11/2026 (passada no Chrome): os editais de chamamento da SJGO saem em "Avisos" (Chamamento Público nº 02/2026, 27/10).
+# 24/12/2026: veio do motor dj-trf1-go (reunido, R70)
+
+[[fonte]]
+nome = "SJGO — avisos (editais de chamamento para entidades)"
+url = "https://www.trf1.jus.br/sjgo/imprensa/avisos"
+lexico = { termos = ["re:pecuni|destina[çc][ãa]o de (valores|recursos|bens)|entidades? (sociais|assistenciais|benefici)|projetos socia|cadastr[a-z]* de entidades"], vetos = ["re:est[áa]gio|correi[çc][ãa]o|inspe[çc][ãa]o|perit|advogad|push|concurso|suprimento de fundos|portarias da"], termos_em = "titulo" }   # o léxico do motor dj-trf1-go (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+filtro = { titulo = '(?i)chamamento|cadastramento|entidade' }
+
+# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
+# 24/12/2026: reunida com o motor dj-trf1-go (R70)
+
+[[fonte]]
+nome = "SJGO — notícias (edital de cadastramento de entidades)"
+url = "https://www.trf1.jus.br/sjgo/noticias/"
+lexico = { termos = ["re:pecuni|destina[çc][ãa]o de (valores|recursos|bens)|entidades? (sociais|assistenciais|benefici)|projetos socia|cadastr[a-z]* de entidades"], vetos = ["re:est[áa]gio|correi[çc][ãa]o|inspe[çc][ãa]o|perit|advogad|push|concurso|suprimento de fundos|portarias da"], termos_em = "titulo" }   # o léxico do motor dj-trf1-go (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+
+# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
+# 24/12/2026: reunida com o motor dj-trf1-go (R70)
+
+[[fonte]]
+nome = "SJGO — página inicial"
+url = "https://www.trf1.jus.br/sjgo/home/"
+lexico = { termos = ["re:pecuni|destina[çc][ãa]o de (valores|recursos|bens)|entidades? (sociais|assistenciais|benefici)|projetos socia|cadastr[a-z]* de entidades"], vetos = ["re:est[áa]gio|correi[çc][ãa]o|inspe[çc][ãa]o|perit|advogad|push|concurso|suprimento de fundos|portarias da"], termos_em = "titulo" }   # o léxico do motor dj-trf1-go (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+
+# 09/11/2026 (titular): ligado — lido todo dia pela ponte BR (IP do Brasil); não abriu na nuvem nem no Chrome em 09/11
+# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
+# 24/12/2026: reunida com o motor dj-trf1-go (R70)
+
+[[fonte]]
+nome = "TRF1 — repositório de portarias (DSpace)"
+url = "https://portal.trf1.jus.br/dspace/"
+lexico = { termos = ["re:pecuni|destina[çc][ãa]o de (valores|recursos|bens)|entidades? (sociais|assistenciais|benefici)|projetos socia|cadastr[a-z]* de entidades"], vetos = ["re:est[áa]gio|correi[çc][ãa]o|inspe[çc][ãa]o|perit|advogad|push|concurso|suprimento de fundos|portarias da"], termos_em = "titulo" }   # o léxico do motor dj-trf1-go (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+exige_brasil = true                 # abre só pelo navegador no Brasil (verificação de 09/11/2026)
+
+
+
 [acesso]
 degraus = ["api", "leve", "lightpanda", "patchright", "camoufox", "arquivo", "local"]   # a escada completa (o motor padrão)
 
@@ -128,10 +259,10 @@ idade_maxima_dias = 365                # 08/11/2026: a busca aberta traz o acerv
 territorio = "goias"                   # a busca aberta pode trazer comarcas de outros estados
 
 [aprendizado]
-licoes = ["09/11/2026: organização dos 43 motores (titular) — motor 08, grupo «Judiciário»", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): achado só pelo Claude: \"Foro de Itapuranga abre seleção de projetos para destinação de recursos de prestações pecuniárias\" (Edital 1/2026, 06/11). O Banco de Projetos Sociais da CGJ (basesocial/projects) é cadastro CONTÍNUO, sem data. Os PDFs dos editais das comarcas ficam em tjgo.jus.br/files/2026/<NN - Mês>/.", "08/11/2026 (conferido pelo Chrome, do Brasil): o RSS de notícias do TJGO responde do Brasil (14 itens) e o tjgo.jus.br tem mapa do site (502 páginas): a segunda etapa (R49) o lê pela ponte; o endereço antigo do Banco de Projetos (/index.php/banco-de-projetos-sociais) dá 404.", "08/11/2026 (parecer): 1 achado em 59 execuções — o Banco de Projetos lista projetos, não editais; entrou a busca aberta restrita ao TJ-GO e às comarcas de Goiás. A pendência da titular continua: cadastrar a associação no Banco de Projetos Sociais da CGJ-GO.", "PENDÊNCIA DA TITULAR: cadastrar a associação no Banco de Projetos Sociais da Corregedoria do TJ-GO (corregedoria.tjgo.jus.br/basesocial; regras no Provimento: tjdocs.tjgo.jus.br/documentos/504488).", "O zero do Eldorado0 (235 leituras) era bloqueio da nuvem, não fonte errada (diagnóstico de 23/10/2026).", "Rota de acesso única para os domínios com bloqueio (pncp.gov.br, www.cnj.jus.br, www.tjgo.jus.br, www.trt18.jus.br): ponte pelo Brasil, navegador do titular ou espelho.", "1 fonte(s) abrem a página e não acham nada: verificar contra as publicações conhecidas; candidatas ao teste do copiloto de IA.", "Os 1 alvos são vigiados só na janela prevista da próxima edição.", "Corrigir o domínio dos alvos cadastrados com o site do TRT-18.", "Nenhum resultado em 235 leituras: diagnosticar se é bloqueio ou fonte errada antes de reconstruir.", "Leitura do TJGO pela ponte da Hostgator (IP brasileiro) quando os segredos ELDORADO_PONTE_URL e ELDORADO_PONTE_CHAVE estiverem gravados; até lá, só no computador do titular.", "Leitura do TJGO pela ponte da Hostgator (IP brasileiro) quando os segredos ELDORADO_PONTE_URL e ELDORADO_PONTE_CHAVE estiverem gravados; até lá, só no computador do titular.", "robots_proibe: None", "ponte_brasil_aprendida: None", "alternativas_conhecidas: None", "14/11/2026 (análise externa, grupo 2): 11 livros — 2 válidos, 5 encerradas, 4 descartes; o veto proposto barraria o válido L-597b6cc30ba81fd0: não aplicado", "10/12/2026 (verificação externa no Chrome): 18 livros, 2 válidos (MPGO COMPOR), 56% de ruído — atos judiciais sem chamamento.", "10/12/2026 (256 livros da fila, no Chrome): 2 descartes — credenciamento SUS de prefeitura e edital de acordo direto de precatórios. Agora: vetos de acordo direto, precatório e credores habilitados."]
+licoes = ["24/12/2026 (titular, «Aplicar assim», R70): reúne o motor dj-trf1-go, com as fontes e o filtro próprios", "24/12/2026 (titular, «Aplicar assim», R70): reúne o motor judiciario-cnj, com as fontes e o filtro próprios", "09/11/2026: organização dos 43 motores (titular) — motor 08, grupo «Judiciário»", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): achado só pelo Claude: \"Foro de Itapuranga abre seleção de projetos para destinação de recursos de prestações pecuniárias\" (Edital 1/2026, 06/11). O Banco de Projetos Sociais da CGJ (basesocial/projects) é cadastro CONTÍNUO, sem data. Os PDFs dos editais das comarcas ficam em tjgo.jus.br/files/2026/<NN - Mês>/.", "08/11/2026 (conferido pelo Chrome, do Brasil): o RSS de notícias do TJGO responde do Brasil (14 itens) e o tjgo.jus.br tem mapa do site (502 páginas): a segunda etapa (R49) o lê pela ponte; o endereço antigo do Banco de Projetos (/index.php/banco-de-projetos-sociais) dá 404.", "08/11/2026 (parecer): 1 achado em 59 execuções — o Banco de Projetos lista projetos, não editais; entrou a busca aberta restrita ao TJ-GO e às comarcas de Goiás. A pendência da titular continua: cadastrar a associação no Banco de Projetos Sociais da CGJ-GO.", "PENDÊNCIA DA TITULAR: cadastrar a associação no Banco de Projetos Sociais da Corregedoria do TJ-GO (corregedoria.tjgo.jus.br/basesocial; regras no Provimento: tjdocs.tjgo.jus.br/documentos/504488).", "O zero do Eldorado0 (235 leituras) era bloqueio da nuvem, não fonte errada (diagnóstico de 23/10/2026).", "Rota de acesso única para os domínios com bloqueio (pncp.gov.br, www.cnj.jus.br, www.tjgo.jus.br, www.trt18.jus.br): ponte pelo Brasil, navegador do titular ou espelho.", "1 fonte(s) abrem a página e não acham nada: verificar contra as publicações conhecidas; candidatas ao teste do copiloto de IA.", "Os 1 alvos são vigiados só na janela prevista da próxima edição.", "Corrigir o domínio dos alvos cadastrados com o site do TRT-18.", "Nenhum resultado em 235 leituras: diagnosticar se é bloqueio ou fonte errada antes de reconstruir.", "Leitura do TJGO pela ponte da Hostgator (IP brasileiro) quando os segredos ELDORADO_PONTE_URL e ELDORADO_PONTE_CHAVE estiverem gravados; até lá, só no computador do titular.", "Leitura do TJGO pela ponte da Hostgator (IP brasileiro) quando os segredos ELDORADO_PONTE_URL e ELDORADO_PONTE_CHAVE estiverem gravados; até lá, só no computador do titular.", "robots_proibe: None", "ponte_brasil_aprendida: None", "alternativas_conhecidas: None", "14/11/2026 (análise externa, grupo 2): 11 livros — 2 válidos, 5 encerradas, 4 descartes; o veto proposto barraria o válido L-597b6cc30ba81fd0: não aplicado", "10/12/2026 (verificação externa no Chrome): 18 livros, 2 válidos (MPGO COMPOR), 56% de ruído — atos judiciais sem chamamento.", "10/12/2026 (256 livros da fila, no Chrome): 2 descartes — credenciamento SUS de prefeitura e edital de acordo direto de precatórios. Agora: vetos de acordo direto, precatório e credores habilitados."]
 bloqueios_conhecidos = ["pncp.gov.br", "www.cnj.jus.br", "www.tjgo.jus.br"]
 alternativas_para_bloqueio = []
-rotas_que_falharam = ["https://www.tjgo.jus.br pela nuvem (403, 23/10/2026)", "https://comunicaapi.pje.jus.br (a API do Diário de Justiça Eletrônico Nacional; 403 da nuvem: candidata para o computador local)", "https://www.tjgo.jus.br/files/2026/ — retirada em 14/11/2026 (403 até no navegador do Brasil; parecer dos motores da Bússola)", "https://projudi.tjgo.jus.br/ConsultaPublicacao — retirada em 14/11/2026 (formulário com captcha: ninguém lê por robô; parecer dos motores da Bússola)"]
+rotas_que_falharam = ["https://www.tjgo.jus.br pela nuvem (403, 23/10/2026)", "https://comunicaapi.pje.jus.br (a API do Diário de Justiça Eletrônico Nacional; 403 da nuvem: candidata para o computador local)", "https://www.tjgo.jus.br/files/2026/ — retirada em 14/11/2026 (403 até no navegador do Brasil; parecer dos motores da Bússola)", "https://projudi.tjgo.jus.br/ConsultaPublicacao — retirada em 14/11/2026 (formulário com captcha: ninguém lê por robô; parecer dos motores da Bússola)", "a frase inteira «prestação pecuniária» na API do WordPress (0 resultados; a palavra sozinha é a busca)", "a busca da API do WordPress do CNJ (search= devolve [] para qualquer termo em 08/11/2026; trocada pela busca HTML)", "https://www.cnj.jus.br/?s=prestação pecuniária Goiás (a busca do CNJ é do motor judiciario-cnj)", "https://www.jfgo.jus.br/sjgo — retirada em 14/11/2026 (não completa a conexão segura nem no navegador; o site da Seção é trf1.jus.br/sjgo, já lido; parecer dos motores da Bússola)"]
 [metrica]
 esporadica = true   # R48 (titular, 08/11/2026): o Judiciário e os MPs publicam raramente; a vigilância sem erro cumpre a finalidade
 cadencia_h = 24

@@ -13,7 +13,7 @@ tipo_finalidade = "descoberta"
 canal = "portal"
 uf = "BR"
 destino = "biblioteca"
-nomes_anteriores = ["cnpq-extensao", "plat-cnpq-extensao", "site-finep", "site-funarte", "salic", "rouanet", "plat-salic", "f260-espalhado-rouanet-cultura-gov-br"]
+nomes_anteriores = ["cnpq-extensao", "plat-cnpq-extensao", "site-finep", "site-funarte", "salic", "rouanet", "plat-salic", "f260-espalhado-rouanet-cultura-gov-br", "pncp-api", "pncp", "plat-pncp"]
 
 # 09/11/2026: veio do motor cnpq-extensao (organização dos 43 motores)
 
@@ -251,6 +251,64 @@ url = "https://www.gov.br/sitemap.xml.gz"
 tipo = "mapa"
 papel = "alternativa"
 
+# 24/12/2026 (parecer dos motores, R70): as cinco pastas de ministério que nenhum motor lia, a da Receita em Goiás e a lista da FINEP
+
+[[fonte]]
+nome = "Ministério do Desenvolvimento Agrário — editais de chamamento público do ano"
+url = "https://www.gov.br/mda/pt-br/acesso-a-informacao/participacao-social/Editais-de-chamamento-publico/{hoje:%Y}"
+tipo = "pagina"
+seletor = "#content"
+papel = "principal"
+
+[[fonte]]
+nome = "Ministério do Empreendedorismo — editais"
+url = "https://www.gov.br/memp/pt-br/acesso-a-informacao/editais"
+tipo = "pagina"
+seletor = "#content"
+papel = "principal"
+
+[[fonte]]
+nome = "Ministério das Cidades — editais de chamamento público"
+url = "https://www.gov.br/cidades/pt-br/acesso-a-informacao/participacao-social/editais-de-chamamento-publico"
+tipo = "pagina"
+seletor = "#content"
+papel = "principal"
+
+[[fonte]]
+nome = "Ministério da Justiça — políticas sobre drogas: editais"
+url = "https://www.gov.br/mj/pt-br/assuntos/sua-protecao/politicas-sobre-drogas/editais-1"
+tipo = "pagina"
+seletor = "#content"
+papel = "principal"
+
+[[fonte]]
+nome = "Ministério do Trabalho — economia solidária: editais e chamamentos"
+url = "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/economia-solidaria/editais-e-chamamentos-publicos"
+tipo = "pagina"
+seletor = "#content"
+papel = "principal"
+
+[[fonte]]
+nome = "Receita Federal, 1ª Região (Goiás) — chamamentos do ano (doação de mercadorias)"
+url = "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/licitacoes-e-contratos/chamamentos-publicos/regioes-fiscais/rf01/{hoje:%Y}"
+tipo = "pagina"
+seletor = "#content"
+papel = "principal"
+
+[[fonte]]
+nome = "FINEP — chamadas públicas abertas (a lista da própria FINEP)"
+url = "https://www.finep.gov.br/o/c/chamadapublicas?filter=situacao%20eq%20%27aberta%27&pageSize=100&fields=id,titulo,descricaoRawText,prazoProposto,publicoAlvo,tipoDeOportunidade,regiao"
+lexico = { termos = ["re:terceiro setor|sociedade civil|\\boscs?\\b|sem fins lucrativos|associac(ao|oes) (de|comunit|sem)|cooperativas? (de|sociais)|tecnologia(s)? socia|impacto social|extensao"], termos_em = "tudo", barra_encerrada = true }   # a FINEP é quase toda para empresa e pesquisa: só o que fala de entidade
+tipo = "api"
+papel = "alternativa"
+
+[fonte.caminhos]
+itens = "items[*]"
+titulo = "titulo"
+link = "join('', ['https://www.finep.gov.br/e/chamada-publica/222684/', to_string(id)])"
+fim = "prazoProposto"
+resumo = "join(' ', [to_string(publicoAlvo || ''), to_string(descricaoRawText || '')])"
+
 # 09/11/2026: veio do motor dou (organização dos 43 motores)
 
 # ---- os alvos do estudo (19/10/2026): pontos de captação vigiados na janela prevista; endereços do cadastro.
@@ -287,6 +345,39 @@ nome = "Lei Rouanet - doação de pessoa física"
 enderecos = ["https://www.gov.br/cultura/pt-br/assuntos/editais"]
 orgao = "Ministério da Cultura / SALIC"
 
+# 24/12/2026: veio do motor pncp-api (reunido, R70)
+
+[[fonte]]
+nome = "API do PNCP — propostas abertas"
+url = "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta?dataFinal={hoje+500:%Y%m%d}&codigoModalidadeContratacao={mod}&uf={uf}&pagina={pagina}&tamanhoPagina=50"
+lexico = { termos = ["re:13\\.019|termo de (fomento|colaboracao)|organizac(ao|oes) da sociedade civil|\\boscs?\\b|mrosc|associac(ao|oes) (de )?estudant|gremios? estudant|centros? academic|\\bilpis?\\b|longa permanencia|cooperativas? (e|ou|/)? ?associac(ao|oes) de catadores|associac(ao|oes) de catadores|acordo de cooperacao(?! tecnica)|entidades? (socioassistencia|de assistencia social)|\\bcmas\\b|\\bcmdca\\b|pnab|aldir blanc|paulo gustavo|agentes? cultura|pontos? de cultura|(entidades|instituicoes) (de assistencia social|privadas sem fins|filantropicas|sem fins)|termo de execucao cultural"], vetos = ["re:\\bpregao\\b|\\bconcorrencia\\b|\\bleilao\\b|registro de precos?|\\baquisicao de\\b|\\bfornecimento de\\b|contratacao de empresa|empresas? especializadas?|menor preco|\\bme/epp\\b|microempresas?|eventuais e futuras contratacoes|contratac(ao|oes) de servicos?|generos alimenticios|alimentacao escolar|\\bpnae\\b"], territorio = "goias", salvos = ["re:13\\.019|termo de (fomento|colaboracao)|mrosc|termo de execucao cultural"] }   # o léxico do motor pncp-api (cada fonte reunida mantém o próprio filtro)
+tipo = "api"
+valores = { mod = [12, 3, 10, 11], uf = ["GO", "DF"] }   # 08/11/2026: + DF (os órgãos federais e a capital)
+paginacao = { inicio = 1, maximo = 5, total = "totalPaginas" }
+
+[fonte.caminhos]
+itens = "data[*]"
+titulo = "join(' — ', [orgaoEntidade.razaoSocial || '', objetoCompra || ''])"
+link = "join('', ['https://pncp.gov.br/app/editais/', orgaoEntidade.cnpj, '/', to_string(anoCompra), '/', to_string(sequencialCompra)])"
+data = "dataPublicacaoPncp"
+fim = "dataEncerramentoProposta"
+orgao = "orgaoEntidade.razaoSocial"
+uf = "unidadeOrgao.ufSigla"
+municipio = "unidadeOrgao.municipioNome"
+modalidade = "modalidadeNome"
+resumo = "informacaoComplementar"
+
+# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
+# 24/12/2026: reunida com o motor pncp-api (R70)
+
+[[fonte]]
+nome = "PNCP — busca de editais (termo \"chamamento\")"
+url = "https://pncp.gov.br/app/editais?q=chamamento%20p%C3%BAblico&status=recebendo_proposta"
+lexico = { termos = ["re:13\\.019|termo de (fomento|colaboracao)|organizac(ao|oes) da sociedade civil|\\boscs?\\b|mrosc|associac(ao|oes) (de )?estudant|gremios? estudant|centros? academic|\\bilpis?\\b|longa permanencia|cooperativas? (e|ou|/)? ?associac(ao|oes) de catadores|associac(ao|oes) de catadores|acordo de cooperacao(?! tecnica)|entidades? (socioassistencia|de assistencia social)|\\bcmas\\b|\\bcmdca\\b|pnab|aldir blanc|paulo gustavo|agentes? cultura|pontos? de cultura|(entidades|instituicoes) (de assistencia social|privadas sem fins|filantropicas|sem fins)|termo de execucao cultural"], vetos = ["re:\\bpregao\\b|\\bconcorrencia\\b|\\bleilao\\b|registro de precos?|\\baquisicao de\\b|\\bfornecimento de\\b|contratacao de empresa|empresas? especializadas?|menor preco|\\bme/epp\\b|microempresas?|eventuais e futuras contratacoes|contratac(ao|oes) de servicos?|generos alimenticios|alimentacao escolar|\\bpnae\\b"], territorio = "goias", salvos = ["re:13\\.019|termo de (fomento|colaboracao)|mrosc|termo de execucao cultural"] }   # o léxico do motor pncp-api (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+
+
 [acesso]
 degraus = ["api", "leve", "lightpanda", "patchright", "camoufox", "arquivo", "local"]   # a escada completa (o motor padrão)
 
@@ -295,6 +386,9 @@ paginas_dos_achados = true
 seguir_oficial = true
 
 [lexico]
+# 24/12/2026 (R70): o período de inscrição é lido antes de criar o livro; o que já encerrou não entra
+barra_encerrada = true
+
 termos = ["re:edital|chamada|convocat|programa|pr[êe]mio|sele[çc][ãa]o|fomento|mostra|resid[êe]ncia"]
 vetos = ["re:resultado|homologa|habilita|selecionad|compartilhe|copiar", "re:\\b(convocacao n|ata d[ae]|extrato|homologacao|perit[oa]s|banco de curriculos|processo seletivo simplificado)\\b"]
 termos_em = "titulo"
@@ -302,10 +396,10 @@ vetos_endereco = ["re:/modalidade-de-licitacoes/", "re:/convocacao"]
 idade_maxima_dias = 120
 
 [aprendizado]
-licoes = ["09/11/2026: organização dos 43 motores (titular) — motor 21, grupo «Executivo federal»; reúne cnpq-extensao, site-funarte, salic", "09/11/2026: motor criado na organização dos 43 motores (titular); as seções técnicas vieram do motor irmão site-funarte.", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): 5 chamadas abertas no CNPq (31 Petrobras inspirAÇÃO até 08/12; 36 biodiversidade; 34 eventos; 32 ANR; 33 produtividade) — 4 já estavam no motor.", "08/11/2026 (parecer): 2 achados em 36 execuções, ambos errados. Léxico estreitado para sociedade civil, extensão e tecnologia social; a decisão de fundir este motor num motor federal único ou desligá-lo é da titular (R19).", "O gov.br do CNPq respondeu da nuvem em 23/10/2026 (o Eldorado0 registrava bloqueio).", "Rota de acesso única para os domínios com bloqueio (www.gov.br): ponte pelo Brasil, navegador do titular ou espelho.", "O afinador já achou 10 rota(s) que funcionaram: entram como rotas do motor.", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): idem: os 4 abertos do MinC estão na lista /editais/inscricoes-abertas (sem data). O VerSalic migrou para aplicacoes.cultura.gov.br/comparar/salicnet/.", "08/11/2026 (parecer): 109 execuções em 30 dias para 5 livros — o mecanismo muda uma vez por ano (instrução normativa e janela do Salic); o programa só entrega quando o texto oficial muda.", "08/11/2026: as páginas do gov.br falharam em 16 de 109 leituras (computador local); a API do Salic (api.salic.cultura.gov.br) responde pela ponte e já é lida pelo motor-gife.", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 57 livros: 2 válidos, 15 encerradas, 40 descartes — vetos +1; vetos_endereco +2; idade_maxima_dias=120", "10/12/2026 (verificação externa no Chrome): 10 livros, 0 válidos, 70% de ruído — a raiz gov.br/<órgão> e atos de resultado. Ajuste indicado: recusar a página raiz do órgão e «Resultado Definitivo»."]
+licoes = ["24/12/2026 (titular, «Aplicar assim», R70): lê as pastas dos ministérios do Desenvolvimento Agrário, do Empreendedorismo, das Cidades, da Justiça (drogas) e do Trabalho, a da Receita em Goiás e a lista da FINEP", "24/12/2026 (titular, «Aplicar assim», R70): o período de inscrição é lido antes de criar o livro, e o edital já encerrado não entra", "24/12/2026 (titular, «Aplicar assim», R70): reúne o motor pncp-api, com as fontes e o filtro próprios; ficaram de fora 2 fontes que não publicam edital para entidade", "09/11/2026: organização dos 43 motores (titular) — motor 21, grupo «Executivo federal»; reúne cnpq-extensao, site-funarte, salic", "09/11/2026: motor criado na organização dos 43 motores (titular); as seções técnicas vieram do motor irmão site-funarte.", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): 5 chamadas abertas no CNPq (31 Petrobras inspirAÇÃO até 08/12; 36 biodiversidade; 34 eventos; 32 ANR; 33 produtividade) — 4 já estavam no motor.", "08/11/2026 (parecer): 2 achados em 36 execuções, ambos errados. Léxico estreitado para sociedade civil, extensão e tecnologia social; a decisão de fundir este motor num motor federal único ou desligá-lo é da titular (R19).", "O gov.br do CNPq respondeu da nuvem em 23/10/2026 (o Eldorado0 registrava bloqueio).", "Rota de acesso única para os domínios com bloqueio (www.gov.br): ponte pelo Brasil, navegador do titular ou espelho.", "O afinador já achou 10 rota(s) que funcionaram: entram como rotas do motor.", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): idem: os 4 abertos do MinC estão na lista /editais/inscricoes-abertas (sem data). O VerSalic migrou para aplicacoes.cultura.gov.br/comparar/salicnet/.", "08/11/2026 (parecer): 109 execuções em 30 dias para 5 livros — o mecanismo muda uma vez por ano (instrução normativa e janela do Salic); o programa só entrega quando o texto oficial muda.", "08/11/2026: as páginas do gov.br falharam em 16 de 109 leituras (computador local); a API do Salic (api.salic.cultura.gov.br) responde pela ponte e já é lida pelo motor-gife.", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 57 livros: 2 válidos, 15 encerradas, 40 descartes — vetos +1; vetos_endereco +2; idade_maxima_dias=120", "10/12/2026 (verificação externa no Chrome): 10 livros, 0 válidos, 70% de ruído — a raiz gov.br/<órgão> e atos de resultado. Ajuste indicado: recusar a página raiz do órgão e «Resultado Definitivo»."]
 bloqueios_conhecidos = ["www.gov.br"]
 alternativas_para_bloqueio = []
-rotas_que_falharam = ["http://memoria2.cnpq.br/web/guest/chamadas-publicas (403)", "http://resultado.cnpq.br/chamadas (404)", "https://www.finep.gov.br/chamadas-publicas (responde, mas a lista não está numa região reconhecível: provável JavaScript; 23/10/2026)"]
+rotas_que_falharam = ["http://memoria2.cnpq.br/web/guest/chamadas-publicas (403)", "http://resultado.cnpq.br/chamadas (404)", "https://www.finep.gov.br/chamadas-publicas (responde, mas a lista não está numa região reconhecível: provável JavaScript; 23/10/2026)", "https://pncp.gov.br/api/consulta/swagger-ui/index.html — PNCP — documentação da API de consulta: saiu em 24/12/2026 na junção do motor pncp-api (R70)", "https://dadosabertos.compras.gov.br/swagger-ui/index.html — Compras.gov.br — API de dados abertos: saiu em 24/12/2026 na junção do motor pncp-api (R70)"]
 
 [metrica]
 cadencia_h = 24

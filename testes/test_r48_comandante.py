@@ -112,4 +112,4 @@ def test_a_fonte_esporadica_nao_acende_sem_novidade():
     c.execute("INSERT INTO motor_entregue VALUES ('m','k','2026-10-24T10:00:00+00:00','a','A')")
     assert sinais(c, "m", ["A"], False, agora, rara=True)["luz"] == "verde"
     assert sinais(c, "m", ["A"], False, agora, rara=False)["luz"] == "amarelo"
-    assert all(esporadica(m) for m in ("dj-trf1-go", "judiciario-cnj", "judiciario-tjgo", "mptgo-destinacao", "mpgo-destinacao", "mpu-destinacao"))
+    assert all(esporadica(m) for m in ("judiciario-tjgo", "mptgo-destinacao", "mpgo-destinacao", "mpu-destinacao"))

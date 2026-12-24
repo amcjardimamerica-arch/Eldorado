@@ -26,6 +26,8 @@ class Pertinencia:
         try:
             if injecao:                                              # reprovação automática, antes do portão
                 aceito, motivo = False, f"reprovação automática: padrão de injeção de instruções no documento: “{str(injecao)[:200]}”"
+            elif (achado.dados or {}).get("sem_livro") and not (achado.dados or {}).get("livro_id"):
+                aceito, motivo = False, str(achado.dados["sem_livro"])   # 24/12/2026 (R70): o motor que só acompanha ou só vigia
             else:
                 aceito, motivo = self.missao.portao(achado)
         except Exception as e:  # noqa: BLE001 — o portão com erro não aceita nem descarta: barra com o motivo e alarma

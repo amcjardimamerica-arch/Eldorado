@@ -407,6 +407,12 @@ def juntar_ficha(ficha: str | None, rec: dict) -> str:
     except ValueError:
         f = {}
     cad = dict(f.get("cadastro") or {})
+    if cad.get("uf") and cad["uf"] != "GO" and rec.get("uf") == "GO":   # 24/12/2026: constava em outro estado e a matriz está em Goiás:
+        local = ["uf", "municipio", "endereco"]                         # vale a sede da Receita de hoje; a anterior fica guardada ao lado
+        if str(cad.get("municipio") or "").upper() != str(rec.get("municipio") or "").upper():
+            local += ["telefone", "email"]                              # o contato era do outro município
+        cad["sede_anterior"] = {k: cad[k] for k in local if not _vazio(cad.get(k))}
+        cad |= {k: rec.get(k) for k in local}
     for k in CADASTRO:
         if _vazio(cad.get(k)) and not _vazio(rec.get(k)):
             cad[k] = rec[k]
@@ -467,8 +473,10 @@ def importar_cadastro(caminho: Path, con: sqlite3.Connection, diario, agora: str
                  "nome_fantasia": a.get("nome_fantasia") or rec.get("nome_fantasia"),
                  "atividade_principal": a.get("atividade_principal") or rec.get("cnae_principal"),
                  "regime_tributario": a.get("regime_tributario") or (rec["regime"] if real else None), "site": a.get("site") or rec.get("site"),
-                 "uf": a.get("uf") if a.get("uf") in UFS else "GO", "ficha": juntar_ficha(a.get("ficha"), rec),
+                 "uf": "GO", "ficha": juntar_ficha(a.get("ficha"), rec),
                  "descoberta_por": a.get("descoberta_por") or "titular", "descoberta_em": a.get("descoberta_em") or agora, "atualizada_em": agora}
+        if a.get("uf") in UFS and a["uf"] != "GO" and "municipio_ibge" in cols:   # a matriz está em Goiás: o município acompanha a UF
+            linha["municipio_ibge"] = rec.get("municipio")
         if not a:
             linha["tipo"] = tipo_da(rec["razao_social"], {})
         diario.emitir("empresa.registrada", "pesquisa-empresas", linha)
@@ -503,16 +511,63 @@ def importar_cadastro(caminho: Path, con: sqlite3.Connection, diario, agora: str
     return {"arquivo": Path(caminho).name, **conta, "em": agora}
 
 
+def importar_porte(caminho: Path, con: sqlite3.Connection, diario, agora: str) -> dict[str, Any]:
+    """24/12/2026 (titular: «envie para o Eldorado na parte de empresas e inclua no cadastro de contato de cada a opção do site»):
+    a receita, os impostos e o que cabe em cada lei entram na parte «porte_fiscal» da ficha, e o site no campo vazio. Só completa
+    empresa que já consta; nada do que constava muda. O site cujo dono não foi confirmado fica escrito na ficha, fora do campo."""
+    from .ativas import ativas
+    pac = json.loads(Path(caminho).read_text(encoding="utf-8"))
+    cols = ("cnpj", "razao_social", "uf", "site", "ficha", "descoberta_por", "descoberta_em")
+    cad = {r[0]: dict(zip(cols, r, strict=True)) for r in con.execute(f"SELECT {', '.join(cols)} FROM empresa WHERE {ativas(con)}")}
+    por_raiz: dict[str, str] = {}
+    com_site = {c[:8] for c, x in cad.items() if x["site"]}
+    for c in sorted(cad, key=lambda x: (cad[x]["uf"] != "GO", x[8:12] != "0001", x)):      # a matriz em Goiás recebe o dado
+        if re.fullmatch(r"\d{8}(\d{6})?", c):
+            por_raiz.setdefault(c[:8], c)
+    conta = {"empresas": 0, "nao_constavam": 0, "sites": 0, "sites_a_confirmar": 0, "receita_publicada": 0, "receita_estimada": 0}
+    fora = sum(1 for rec in pac["empresas"] if rec["cnpj"][:8] not in por_raiz)
+    if len(cad) > 1000 and fora > LIMITE_NOVAS * max(1, len(pac["empresas"])):             # C-08: não reconheceu o cadastro
+        return {"arquivo": Path(caminho).name, **conta, "parado": f"{fora} de {len(pac['empresas'])} não constam no cadastro "
+                f"({len(cad)} empresas): nada foi gravado", "em": agora}
+    for rec in pac["empresas"]:
+        cnpj = por_raiz.get(rec["cnpj"][:8])
+        if not cnpj:
+            conta["nao_constavam"] += 1
+            continue
+        a, s = cad[cnpj], rec.get("site") or {}
+        try:
+            f = json.loads(a["ficha"]) if a["ficha"] else {}
+        except ValueError:
+            f = {}
+        f["porte_fiscal"] = {**{k: rec[k] for k in ("receita", "impostos", "destinacao") if rec.get(k)}, "site": s, "em": pac.get("pesquisado_em") or agora}
+        confirmado = str(s.get("situacao") or "").startswith(("da empresa", "do grupo"))
+        novo_site = _url(s.get("endereco")) if confirmado and cnpj[:8] not in com_site else None
+        diario.emitir("empresa.registrada", "pesquisa-empresas", {
+            "cnpj": cnpj, "razao_social": a["razao_social"], "uf": a["uf"], "site": a["site"] or novo_site, "ficha": json.dumps(f, ensure_ascii=False),
+            "descoberta_por": a["descoberta_por"] or "titular", "descoberta_em": a["descoberta_em"] or agora, "atualizada_em": agora})
+        r = rec.get("receita") or {}
+        diario.emitir("aprofundamento.registrado", "pesquisa-empresas", {
+            "cnpj": cnpj, "piloto": "pesquisa-go", "o_que": "receita, impostos e incentivos da empresa com matriz em Goiás",
+            "achou": f"receita {r.get('tipo')}: {r.get('valor')}" + (f" ({r['ano']})" if r.get("ano") else ""), "fonte": r.get("fonte"), "em": agora})
+        conta["empresas"] += 1
+        conta["sites"] += bool(novo_site)
+        conta["sites_a_confirmar"] += bool(s.get("endereco") and not confirmado)
+        conta["receita_publicada" if r.get("tipo") == "publicada" else "receita_estimada"] += 1
+    return {"arquivo": Path(caminho).name, **conta, "em": agora}
+
+
 def importar_pasta(con: sqlite3.Connection, diario, pasta: Path = PASTA) -> dict[str, Any]:
     agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
     feitos, saida, perfis = pasta / "importados", [], {}
     retiradas = retirar_pessoas_fisicas(con, diario, agora)
     if pasta.exists():
-        for arq in [*sorted(pasta.glob("pesquisa-*.json")), *sorted(pasta.glob("cadastro-*.json"))]:
+        for arq in [*sorted(pasta.glob("pesquisa-*.json")), *sorted(pasta.glob("cadastro-*.json")), *sorted(pasta.glob("porte-*.json"))]:
             if (feitos / (arq.stem + "-relatorio.json")).exists():       # importado uma vez (a lição da C-13)
                 continue
-            novo = arq.name.startswith("cadastro-")
-            r = importar_cadastro(arq, con, diario, agora) if novo else importar_arquivo(arq, con, diario, agora, perfis)
+            if arq.name.startswith("porte-") and saida:                 # a ficha recém-gravada ainda não está no banco: na próxima passagem
+                continue
+            novo = {"cadastro": importar_cadastro, "porte": importar_porte}.get(arq.name.split("-")[0])
+            r = novo(arq, con, diario, agora) if novo else importar_arquivo(arq, con, diario, agora, perfis)
             saida.append(r)
             if r.get("parado"):                                          # C-08: a conferência parou — o arquivo fica para revisão
                 diario.emitir("alarme.aberto", "pesquisa-empresas", {"gravidade": "alta", "modulo": "pesquisa-empresas", "aberto_em": agora,

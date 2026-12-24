@@ -85,6 +85,8 @@ def recorte(antigo: str, pasta: Path = PASTA) -> str:
                     continue
                 d = tomllib.loads("\n".join(ls))
                 lx = (d.get(nome) or [{}])[0].get("lexico") if nome == "fonte" else None
+                if proprio and any("reunida com o motor" in x for x in antes):
+                    lx = None                                  # 24/12/2026 (R70): o filtro é o do motor reunido, não o deste
                 if lx is not None and lexico is None:
                     lexico = lx
                 (fontes if nome == "fonte" else alvos).append([x for x in ls if not re.match(r"\s*lexico\s*=", x)])
