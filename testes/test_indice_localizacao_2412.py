@@ -165,3 +165,27 @@ def test_o_caso_do_farol_segue_o_livro_que_ficou(bancos, gravador):
           "const c={B:{estado:'em_preparacao'},D:{estado:'x'},E:{estado:'y'},Z:{estado:'z'}};const n=F.seguirUniao(c,u);console.log(JSON.stringify([n,c]))")
     n, c = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True, timeout=60).stdout)
     assert n == 1 and c == {"A": {"estado": "em_preparacao"}, "D": {"estado": "x"}, "E": {"estado": "y"}, "Z": {"estado": "z"}}
+
+
+def test_a_tela_publica_sem_as_bibliotecas_de_leitura():
+    """24/12/2026: a publicação do painel instala só o básico. O índice puxou uma biblioteca de leitura e a tela parou de ser
+    publicada, com a bateria inteira verde (ela instala tudo). Nenhum módulo que a tela usa pode depender delas."""
+    import subprocess
+    import sys
+    codigo = """
+import importlib, sys
+fora = {'price_parser', 'validate_docbr', 'dateparser', 'pymupdf', 'pypdfium2', 'selectolax', 'charset_normalizer', 'docx2python', 'httpx',
+        'curl_cffi', 'primp', 'protego', 'tenacity', 'feedparser', 'jmespath', 'resiliparse', 'chompjs'}
+class Barra:
+    def find_spec(self, nome, *_):
+        if nome.split('.')[0] in fora:
+            raise ModuleNotFoundError('fora da publicação: ' + nome)
+sys.meta_path.insert(0, Barra())
+fila = ['eldorado.base.painel.cartorio', 'eldorado.base.painel.dados', 'eldorado.base.farol.casos', 'eldorado.base.cartorio.localizador',
+        'eldorado.base.cartorio.indice', 'eldorado.base.cartorio.identidade']
+for m in fila:
+    importlib.import_module(m)
+print('ok', len(fila))
+"""
+    r = subprocess.run([sys.executable, "-c", codigo], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0 and r.stdout.startswith("ok"), r.stderr[-600:]

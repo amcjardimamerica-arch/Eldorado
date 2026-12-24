@@ -28,7 +28,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-from ...motores.leitura.normalizar import valor_inteiro
+from ..missao.valor import valor_inteiro
 
 SEM = "?"
 MENOR_VALOR = 500
