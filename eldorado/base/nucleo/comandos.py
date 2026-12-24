@@ -454,45 +454,31 @@ def copia_drive():
 
 
 @app.command()
-def travas():
+def travas(
+    partes: int = typer.Option(0, help="quantas partes ao mesmo tempo (0: uma por núcleo da máquina, até 4)"),
+    limite_min: float = typer.Option(12, help="para aqui e diz o que ficou sem conferir (o passo do fluxo tem 15 minutos)"),
+    config: Path = CONFIG,
+):
     """O portão das regras da titular: roda todas as travas do registro (config/regras_titular.json) e o teste-mestre.
-    Falha se alguma regra estiver quebrada (o ciclo permanente não começa)."""
-    import json
-    import subprocess
-    import sys
+    Falha se alguma regra estiver quebrada; a regra que não deu para conferir é dita, e as duas coisas vão à Sala."""
+    from . import portao_regras
 
-    reg = json.loads(Path("config/regras_titular.json").read_text(encoding="utf-8"))
-    try:
-        import pytest  # noqa: F401
-    except ImportError:  # a ferramenta do portão ausente: alarme, mas o sistema não para (R18)
-        typer.echo("::error::o portão não pôde rodar: o pytest não está instalado (o grupo 'testes'); o ciclo segue, sem a conferência das regras")
-        return
-    alvos = sorted({t for r in reg["regras"] for t in r.get("travas", [])}) + ["testes/test_regras_titular.py"]
-    try:  # o tempo máximo do portão (24/10/2026: uma trava lenta segurou o ciclo)
-        r = subprocess.run(
-            [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-W", "ignore", "--durations=6", *alvos],
-            capture_output=True,
-            text=True,
-            timeout=480,
-        )
-    except subprocess.TimeoutExpired as e:
-        saida = (e.stdout or b"").decode() if isinstance(e.stdout, bytes) else (e.stdout or "")
-        typer.echo(f"::error::o portão passou de 8 minutos (infraestrutura): o ciclo segue sem a conferência completa · {saida[-600:]}")
-        return
-    lentas = [x.strip() for x in r.stdout.splitlines() if x.strip().endswith(("call", "setup")) and "s " in x][:6]
-    if lentas:
-        typer.echo("::notice::as travas mais lentas: " + " | ".join(lentas))
-    falhas = [linha for linha in r.stdout.splitlines() if linha.startswith(("FAILED", "ERROR"))]
-    if r.returncode != 0:
-        for f in falhas:
-            quebrada = [x["id"] + " — " + x["regra"][:90] for x in reg["regras"] if any(t.split("::")[0] in f for t in x.get("travas", []))]
-            typer.echo(f"::error::regra da titular quebrada: {f[:300]} {quebrada}")
-        if not falhas:  # o erro que não é falha de teste (a coleta, a preparação): a saída inteira
-            ult = " | ".join(x for x in (r.stdout + r.stderr).splitlines()[-12:] if x.strip())
-            typer.echo(f"::error::o portão não terminou: {ult[:900]}")
-        typer.echo(r.stdout[-3000:])
+    _, dados, _ = _cfg(config)
+    portao_regras.em_andamento(dados)
+    r = portao_regras.conferir(partes=partes, limite_s=limite_min * 60)
+    portao_regras.guardar(r, dados)
+    textos = {x["id"]: x["regra"][:90] for x in json.loads(portao_regras.REGISTRO.read_text(encoding="utf-8"))["regras"]}
+    for q in r["quebradas"]:
+        nomes = "; ".join(f"{i} — {textos[i]}" if i in textos else i for i in q["regras"])
+        typer.echo(f"::error::regra da titular quebrada: {nomes} · {q['trava']}: {q['motivo']}")
+    if r["nao_conferidas"]:   # a infraestrutura não para o sistema (R18), mas nunca passa por conferido
+        typer.echo(f"::error::o portão conferiu {r['conferidas']} das {r['travas']} travas; ficaram sem conferir: "
+                   + "; ".join(f"{x['trava'].split('::')[-1]} ({', '.join(x['regras'])}: {x['motivo'][:160]})" for x in r["nao_conferidas"][:8]))
+    typer.echo("::notice::as travas mais lentas: " + " | ".join(r["lentas"]))
+    if r["quebradas"]:
         raise typer.Exit(1)
-    typer.echo(f"as {len(reg['regras'])} regras da titular estão de pé ({len(alvos)} travas)")
+    if not r["nao_conferidas"]:
+        typer.echo(f"as {r['regras']} regras da titular estão de pé ({r['travas']} travas em {r['duracao_s']:.0f} s)")
 
 
 PORTA_API = typer.Option(8000, help="a porta da API")
@@ -672,6 +658,11 @@ def permanente(
     if gravar and not marca.exists():
         marca.write_text(datetime.now(timezone.utc).isoformat(), encoding="utf-8")
         os.utime(marca, (time.time() - 5, time.time() - 5))
+    try:   # 24/12/2026: o que o portão das regras achou vai à Sala (a regra quebrada ou não conferida acende; resolvida, apaga)
+        from .portao_regras import avisar_na_sala
+        typer.echo(f"  portão das regras: {avisar_na_sala(dados, eventos)}")
+    except Exception as e:  # noqa: BLE001 — o aviso nunca impede o sistema de trabalhar (R18)
+        typer.echo(f"::warning::o aviso do portão das regras não foi à Sala: {type(e).__name__}: {str(e)[:200]}")
 
     ultima_gravacao = [0.0]
 
