@@ -403,7 +403,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
     stage.innerHTML=D.html(); D.init(stage.querySelector('#w'));
     var logo=stage.querySelector('[data-amc="logo"]');
     if(logo) logo.addEventListener('click',function(e){ e.stopImmediatePropagation(); e.preventDefault(); if(window.irInicio) window.irInicio(); setTimeout(titulo,250); },true);
-    window.addEventListener('amc-menu',function(e){ var r=(e.detail||{}).rotulo; if(r==='Gestão da captação'){ location.href='farol.html'; return; } var m=MAPA[r]; if(!m) return;   /* R70: a gestão da captação tem página própria */
+    window.addEventListener('amc-menu',function(e){ var r=(e.detail||{}).rotulo; if(r==='Gestão da captação'){ location.href='farol.html'; return; } var m=MAPA[r]; if(!m) return;   /* R73: a gestão da captação tem página própria */
       if(window.modulo) window.modulo(m[0]);
       setTimeout(function(){ var b=document.querySelector('.subnav button[data-v="'+m[1]+'"]'); if(b) b.click(); setTimeout(titulo,300); },40); });
     var palco=document.getElementById('palco'); if(palco) new MutationObserver(titulo).observe(palco,{subtree:true,attributes:true,attributeFilter:['class']});

@@ -1,4 +1,4 @@
-/* FAROL DE ALEXANDRIA · AS TELAS DA GESTÃO DA CAPTAÇÃO (titular, 24/12/2026, R70).
+/* FAROL DE ALEXANDRIA · AS TELAS DA GESTÃO DA CAPTAÇÃO (titular, 24/12/2026, R73).
    As contas estão em farol-motor.js e o caso em farol.js; aqui só se desenha, se guarda e se copia. O que a associação escreve e
    anexa fica neste navegador (localStorage e IndexedDB): esta página só lê os quatro arquivos públicos de dados/ e não envia nada. */
 (function(){

@@ -1010,7 +1010,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
         if D["enquadramento"]:
             _certs_enq = sis.certidoes({r["id"] for r in [*_ab, *_me]})
             farol["casos"] = _farol.montar(sis.bib, D["enquadramento"], [*_ab, *_me], _certs_enq, _L, sis.hoje)
-        farol["enquadramento"] = D["enquadramento"]            # 24/12/2026 (R70): a página própria do Farol não carrega o painel inteiro
+        farol["enquadramento"] = D["enquadramento"]            # 24/12/2026 (R73): a página própria do Farol não carrega o painel inteiro
     except Exception as e:  # noqa: BLE001 — o Farol não derruba o painel; o motivo aparece na aba e no registro
         farol["erro"] = f"{type(e).__name__}: {str(e)[:200]}"
         print("::warning::Farol: " + farol["erro"])
@@ -1021,7 +1021,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     except Exception as e:  # noqa: BLE001 — a lista não derruba o painel; o motivo aparece na aba
         D["proximas_aberturas"], D["proximas_aberturas_erro"] = [], f"{type(e).__name__}: {str(e)[:200]}"
     arquivos: dict[str, Any] = {"farol.json": farol}
-    # 24/12/2026 (R70): a gestão da captação — as regras públicas, as empresas a visitar e os resultados achados
+    # 24/12/2026 (R73): a gestão da captação — as regras públicas, as empresas a visitar e os resultados achados
     try:
         from ..farol import gestao as _gestao
         arquivos["farol_gestao.json"] = {"gerado_em": agora, **_gestao.para_a_pagina(raiz),

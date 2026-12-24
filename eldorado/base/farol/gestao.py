@@ -1,4 +1,4 @@
-"""A gestão da captação no Farol: as regras públicas que a página usa (titular, 24/12/2026, R70).
+"""A gestão da captação no Farol: as regras públicas que a página usa (titular, 24/12/2026, R73).
 
 O questionário, as ideias de plano, as inscrições permanentes, a lei de cada fase, os incentivos, os feriados e a leitura dos
 critérios de cada edital ficam em config/farol_gestao/, um arquivo por assunto, com a fonte e a data da conferência. Aqui eles

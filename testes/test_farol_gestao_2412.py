@@ -1,4 +1,4 @@
-"""R70 (titular, 24/12/2026: «O Farol deverá ser um direcionador de planos de trabalho para vencer editais […] Crie uma Linha do
+"""R73 (titular, 24/12/2026: «O Farol deverá ser um direcionador de planos de trabalho para vencer editais […] Crie uma Linha do
 tempo para cada associação […] Crie um calendário diferente e otimizado para servir de agenda»): a gestão da captação. O que
 aqui se prende: nenhuma experiência inventada, nenhuma porcentagem sem base, nada da associação fora do navegador dela."""
 import base64

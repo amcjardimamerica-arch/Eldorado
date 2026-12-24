@@ -1,4 +1,4 @@
-/* FAROL DE ALEXANDRIA · O MOTOR DA GESTÃO DA CAPTAÇÃO (titular, 24/12/2026, R70): as contas da gestão, sem tela.
+/* FAROL DE ALEXANDRIA · O MOTOR DA GESTÃO DA CAPTAÇÃO (titular, 24/12/2026, R73): as contas da gestão, sem tela.
    Usa a lógica do Farol (farol.js) e as regras públicas de dados/farol_gestao.json. Tudo é calculado neste navegador, com o que
    a pessoa cadastrou: nada é enviado. Sem IA: a mesma entrada dá sempre a mesma saída, com o motivo de cada ponto.
    Regra de ouro: o que não foi lido no edital aparece como não lido, e nenhum plano afirma experiência que não foi cadastrada. */

@@ -42,7 +42,7 @@ function trazer(bruto){
   base.perfil.registros=p.registros&&typeof p.registros==="object"?p.registros:{};
   for(const k of ["docs","casos"])if(d[k]&&typeof d[k]==="object"&&!Array.isArray(d[k]))base[k]=d[k];
   if(Array.isArray(d.projetos))base.projetos=d.projetos.filter(x=>x&&typeof x==="object"&&x.id);
-  for(const k of ["respostas","inscricoes","empresas","cotacoes","vistos"])if(d[k]&&typeof d[k]==="object"&&!Array.isArray(d[k]))base[k]=d[k];   // a gestão (R70)
+  for(const k of ["respostas","inscricoes","empresas","cotacoes","vistos"])if(d[k]&&typeof d[k]==="object"&&!Array.isArray(d[k]))base[k]=d[k];   // a gestão (R73)
   if(Array.isArray(d.agenda))base.agenda=d.agenda.filter(x=>x&&typeof x==="object"&&x.id);
   if(typeof d.em==="string")base.em=d.em;
   return base;
@@ -351,7 +351,7 @@ const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").rep
 const elo=(u,t)=>/^https?:\/\//.test(String(u||""))?`<a class="fdoc-bt" href="${esc(u)}" target=_blank rel="noopener noreferrer">${esc(t)} ↗</a>`:"";
 const hoje=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
 const assoc=()=>((P.D.enquadramento||[])[0])||{editais:[],nome:"",associacao:""};
-/* o edital que fechou sai da lista do site; o caso começado guarda aqui a foto dele, e o processo trazido de fora tem a própria ficha (R70) */
+/* o edital que fechou sai da lista do site; o caso começado guarda aqui a foto dele, e o processo trazido de fora tem a própria ficha (R73) */
 const naLista=id=>(assoc().editais||[]).find(x=>x.id===id),foto=id=>(EST.casos[id]||{}).foto||{};
 const edital=id=>naLista(id)||foto(id).e;
 const fatos=id=>F0.casos[id]||foto(id).f;
@@ -582,7 +582,7 @@ function ligar(){
   window.addEventListener("storage",ev=>{if(ev.key===CHAVE){ler();documentos();if(!digitando($("farol-caso")))desenhaCaso();P.aoMudar("caso");}});
   window.addEventListener("beforeunload",()=>{if(salvarEm)gravar();});
 }
-/* a associação em uso (R70): cada uma tem o seu lugar no navegador; sem escolha, é a do Enquadramento */
+/* a associação em uso (R73): cada uma tem o seu lugar no navegador; sem escolha, é a do Enquadramento */
 const ativa=()=>{try{return localStorage.getItem("amc_farol_ativa")||"";}catch(e){return "";}};
 function trocar(id){if(salvarEm)agoraMesmo();try{localStorage.setItem("amc_farol_ativa",id);}catch(e){return;}aberto=null;projetoAberto=null;CHAVE="amc_farol_v1_"+id;guardou=true;ler();const b=$("fdoc-lista");if(b)delete b.dataset.feito;}
 /* a página entrega os dados e o que fazer quando algo muda; os fatos dos casos vêm num arquivo à parte */
