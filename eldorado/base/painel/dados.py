@@ -937,15 +937,16 @@ def _tabelas(sis: Sistema, status: list[dict], descricao: dict, agora: str) -> d
 # que guarda por 10 minutos) seguia servindo a cópia antiga. Agora cada arquivo leva a impressão digital do conteúdo:
 # mudou o arquivo, mudou o endereço, e o navegador busca a versão nova.
 VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "pergaminho.css", "pergaminho.js", "farol.css", "farol.js",
-               "giroscopio/giroscopio.html")
+               "giroscopio/giroscopio.html", "farol-motor.js", "farol-gestao.css", "farol-gestao.js")
 
 
 def _versionar(saida: Path) -> dict[str, str]:
     import hashlib
 
     impressoes = {n: hashlib.sha1((saida / n).read_bytes()).hexdigest()[:10] for n in VERSIONADOS if (saida / n).exists()}
-    pag = saida / "dashboard.html"
-    if pag.exists() and impressoes:
+    for pag in (saida / "dashboard.html", saida / "farol.html"):
+        if not pag.exists() or not impressoes:
+            continue
         s = pag.read_text(encoding="utf-8")
         for n, h in impressoes.items():
             s = re.sub(r'(["(])' + re.escape(n) + r'(\?v=[0-9a-f]+)?(["\)])', lambda m, n=n, h=h: f"{m.group(1)}{n}?v={h}{m.group(3)}", s)
@@ -1009,6 +1010,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
         if D["enquadramento"]:
             _certs_enq = sis.certidoes({r["id"] for r in [*_ab, *_me]})
             farol["casos"] = _farol.montar(sis.bib, D["enquadramento"], [*_ab, *_me], _certs_enq, _L, sis.hoje)
+        farol["enquadramento"] = D["enquadramento"]            # 24/12/2026 (R70): a página própria do Farol não carrega o painel inteiro
     except Exception as e:  # noqa: BLE001 — o Farol não derruba o painel; o motivo aparece na aba e no registro
         farol["erro"] = f"{type(e).__name__}: {str(e)[:200]}"
         print("::warning::Farol: " + farol["erro"])
@@ -1019,6 +1021,17 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     except Exception as e:  # noqa: BLE001 — a lista não derruba o painel; o motivo aparece na aba
         D["proximas_aberturas"], D["proximas_aberturas_erro"] = [], f"{type(e).__name__}: {str(e)[:200]}"
     arquivos: dict[str, Any] = {"farol.json": farol}
+    # 24/12/2026 (R70): a gestão da captação — as regras públicas, as empresas a visitar e os resultados achados
+    try:
+        from ..farol import gestao as _gestao
+        arquivos["farol_gestao.json"] = {"gerado_em": agora, **_gestao.para_a_pagina(raiz)}
+        arquivos["farol_empresas.json"] = {"gerado_em": agora, "empresas": _gestao.empresas(raiz)}
+        arquivos["farol_resultados.json"] = _gestao.resultados(raiz)
+        for _id, _cr in _gestao.criterios(sis.bib, list(farol["casos"]), raiz).items():
+            farol["casos"][_id]["criterios_lidos"] = _cr
+    except Exception as e:  # noqa: BLE001 — a gestão não derruba o painel; o motivo aparece na página do Farol
+        arquivos.setdefault("farol_gestao.json", {"gerado_em": agora})["erro"] = f"{type(e).__name__}: {str(e)[:200]}"
+        print(f"::warning::Farol, gestão: {type(e).__name__}: {str(e)[:200]}")
     sm = _molde("status_motores.json")
     cont = Counter(s["luz"] for s in status)
     sm.update(

@@ -1,0 +1,1150 @@
+{
+ "blocos": [
+  {
+   "id": "identidade",
+   "nome": "Quem é a associação",
+   "resumo": "O que todo edital pergunta primeiro."
+  },
+  {
+   "id": "legal",
+   "nome": "Estatuto e diretoria",
+   "resumo": "O que a Lei 13.019/2014 cobra antes de olhar o projeto."
+  },
+  {
+   "id": "regular",
+   "nome": "Certidões e contas",
+   "resumo": "O que elimina na habilitação."
+  },
+  {
+   "id": "trajetoria",
+   "nome": "Experiência",
+   "resumo": "O que vale ponto. Os eventos ficam na linha do tempo, com as provas."
+  },
+  {
+   "id": "equipe",
+   "nome": "Equipe e estrutura",
+   "resumo": "Quem faz e com o quê."
+  },
+  {
+   "id": "territorio",
+   "nome": "Território e público",
+   "resumo": "O que sustenta a justificativa do plano de trabalho."
+  },
+  {
+   "id": "projeto",
+   "nome": "Jeito de fazer projeto",
+   "resumo": "O que a comissão pontua em metodologia, parcerias e continuidade."
+  },
+  {
+   "id": "titulos",
+   "nome": "Registros e títulos",
+   "resumo": "O que abre fontes que a maioria não alcança."
+  }
+ ],
+ "perguntas": [
+  {
+   "id": "razao_social",
+   "bloco": "identidade",
+   "tipo": "texto",
+   "texto": "Qual é o nome completo da associação, como está no CNPJ?",
+   "porque": "Entra em todas as declarações e no plano.",
+   "peso": 3,
+   "onde": "perfil.razao_social",
+   "docs": [
+    "cnpj"
+   ]
+  },
+  {
+   "id": "cnpj",
+   "bloco": "identidade",
+   "tipo": "texto",
+   "texto": "Qual é o CNPJ?",
+   "porque": "Sem ele nenhum documento sai completo.",
+   "peso": 3,
+   "onde": "perfil.cnpj",
+   "docs": [
+    "cnpj"
+   ]
+  },
+  {
+   "id": "fundada_em",
+   "bloco": "identidade",
+   "tipo": "data",
+   "texto": "Em que data o CNPJ foi aberto?",
+   "porque": "Parceria pública exige de um a três anos de CNPJ ativo.",
+   "peso": 3,
+   "onde": "perfil.fundada_em",
+   "base": "Lei 13.019/2014, artigo 33, inciso V, alínea a",
+   "docs": [
+    "cnpj",
+    "ata_fundacao"
+   ],
+   "criterios": [
+    "tempo"
+   ]
+  },
+  {
+   "id": "endereco",
+   "bloco": "identidade",
+   "tipo": "texto",
+   "texto": "Qual é o endereço da sede, com o CEP?",
+   "porque": "O edital pede prova de que a associação funciona no endereço.",
+   "peso": 2,
+   "onde": "perfil.endereco",
+   "base": "Lei 13.019/2014, artigo 34, inciso VII",
+   "docs": [
+    "endereco"
+   ],
+   "criterios": [
+    "territorio"
+   ]
+  },
+  {
+   "id": "municipio",
+   "bloco": "identidade",
+   "tipo": "texto",
+   "texto": "Em que município fica a sede?",
+   "porque": "Define em quais editais municipais a associação pode entrar.",
+   "peso": 3,
+   "onde": "perfil.municipio"
+  },
+  {
+   "id": "uf",
+   "bloco": "identidade",
+   "tipo": "texto",
+   "texto": "Em que estado? (sigla)",
+   "porque": "Define os editais estaduais e regionais.",
+   "peso": 2,
+   "onde": "perfil.uf"
+  },
+  {
+   "id": "representante",
+   "bloco": "identidade",
+   "tipo": "texto",
+   "texto": "Quem assina pela associação?",
+   "porque": "É quem assina o plano e as declarações.",
+   "peso": 3,
+   "onde": "perfil.representante",
+   "docs": [
+    "ata_eleicao"
+   ]
+  },
+  {
+   "id": "cargo",
+   "bloco": "identidade",
+   "tipo": "texto",
+   "texto": "Qual é o cargo dessa pessoa?",
+   "porque": "Precisa ser igual ao da ata.",
+   "peso": 1,
+   "onde": "perfil.cargo"
+  },
+  {
+   "id": "email",
+   "bloco": "identidade",
+   "tipo": "texto",
+   "texto": "Qual é o e-mail oficial?",
+   "porque": "É por ele que chegam a convocação e o prazo de recurso.",
+   "peso": 1,
+   "onde": "perfil.email"
+  },
+  {
+   "id": "telefone",
+   "bloco": "identidade",
+   "tipo": "texto",
+   "texto": "Qual é o telefone?",
+   "porque": "Pedido em todo formulário.",
+   "peso": 1,
+   "onde": "perfil.telefone"
+  },
+  {
+   "id": "areas",
+   "bloco": "identidade",
+   "tipo": "areas",
+   "texto": "Em que áreas a associação atua, de acordo com o estatuto?",
+   "porque": "O edital só aceita quem tem a área no estatuto. Também escolhe as ideias de plano.",
+   "peso": 3,
+   "onde": "perfil.areas",
+   "docs": [
+    "estatuto"
+   ],
+   "criterios": [
+    "adequacao"
+   ]
+  },
+  {
+   "id": "finalidade",
+   "bloco": "legal",
+   "tipo": "sim",
+   "texto": "O estatuto traz objetivos de relevância pública e social?",
+   "porque": "Sem isso não há parceria pública.",
+   "peso": 3,
+   "onde": "resp.finalidade",
+   "base": "Lei 13.019/2014, artigo 33, inciso I",
+   "docs": [
+    "estatuto"
+   ]
+  },
+  {
+   "id": "patrimonio",
+   "bloco": "legal",
+   "tipo": "sim",
+   "texto": "O estatuto diz que, na dissolução, o patrimônio vai para outra entidade do mesmo tipo?",
+   "porque": "Exigência para celebrar a parceria.",
+   "peso": 3,
+   "onde": "resp.patrimonio",
+   "base": "Lei 13.019/2014, artigo 33, inciso III",
+   "docs": [
+    "estatuto"
+   ]
+  },
+  {
+   "id": "escrituracao",
+   "bloco": "legal",
+   "tipo": "sim",
+   "texto": "O estatuto prevê contabilidade de acordo com as normas brasileiras?",
+   "porque": "Exigência para celebrar a parceria.",
+   "peso": 3,
+   "onde": "resp.escrituracao",
+   "base": "Lei 13.019/2014, artigo 33, inciso IV",
+   "docs": [
+    "estatuto",
+    "contabil"
+   ]
+  },
+  {
+   "id": "mandato_fim",
+   "bloco": "legal",
+   "tipo": "data",
+   "texto": "Quando termina o mandato da diretoria atual?",
+   "porque": "Mandato vencido no meio do edital derruba a inscrição.",
+   "peso": 3,
+   "onde": "perfil.mandato_fim",
+   "docs": [
+    "ata_eleicao"
+   ]
+  },
+  {
+   "id": "dirigente_publico",
+   "bloco": "legal",
+   "tipo": "nao",
+   "texto": "Algum dirigente é político eleito, membro do Ministério Público ou dirigente de órgão público, ou é parente até o segundo grau?",
+   "porque": "Impede a parceria com a mesma esfera de governo.",
+   "peso": 3,
+   "onde": "resp.dirigente_publico",
+   "base": "Lei 13.019/2014, artigo 39, inciso III",
+   "docs": [
+    "decl_impedimentos",
+    "dirigentes"
+   ]
+  },
+  {
+   "id": "diretoria_remunerada",
+   "bloco": "legal",
+   "tipo": "escolha",
+   "texto": "A diretoria recebe pagamento?",
+   "porque": "Alguns títulos e editais só aceitam diretoria sem pagamento.",
+   "peso": 1,
+   "onde": "resp.diretoria_remunerada",
+   "docs": [
+    "ata_eleicao"
+   ],
+   "opcoes": [
+    [
+     "nao",
+     "Não recebe",
+     1
+    ],
+    [
+     "sim",
+     "Recebe",
+     0.5
+    ]
+   ]
+  },
+  {
+   "id": "estatuto_cultura",
+   "bloco": "legal",
+   "tipo": "sim",
+   "texto": "O estatuto e o CNAE do CNPJ trazem atividade cultural?",
+   "porque": "Rouanet, Goyazes e o Fundo de Arte e Cultura só aceitam quem tem.",
+   "peso": 2,
+   "onde": "resp.estatuto_cultura",
+   "docs": [
+    "estatuto",
+    "cnpj"
+   ]
+  },
+  {
+   "id": "contador",
+   "bloco": "regular",
+   "tipo": "sim",
+   "texto": "A associação tem contador?",
+   "porque": "Assina o balanço e a prestação de contas.",
+   "peso": 3,
+   "onde": "resp.contador",
+   "docs": [
+    "contabil"
+   ],
+   "criterios": [
+    "orcamento"
+   ]
+  },
+  {
+   "id": "balanco",
+   "bloco": "regular",
+   "tipo": "sim",
+   "texto": "O balanço do último ano está pronto?",
+   "porque": "Editais maiores e títulos pedem o balanço assinado.",
+   "peso": 2,
+   "onde": "docs.contabil",
+   "docs": [
+    "contabil"
+   ]
+  },
+  {
+   "id": "contas_pendentes",
+   "bloco": "regular",
+   "tipo": "nao",
+   "texto": "Há prestação de contas em atraso ou rejeitada em algum órgão?",
+   "porque": "Impede nova parceria até resolver.",
+   "peso": 3,
+   "onde": "resp.contas_pendentes",
+   "base": "Lei 13.019/2014, artigo 39, incisos II e IV"
+  },
+  {
+   "id": "dividas",
+   "bloco": "regular",
+   "tipo": "nao",
+   "texto": "Há dívida com a Receita, o Estado, o Município, o FGTS ou a Justiça do Trabalho?",
+   "porque": "Sem as certidões não há assinatura.",
+   "peso": 3,
+   "onde": "resp.dividas",
+   "base": "Lei 13.019/2014, artigo 34, inciso II",
+   "docs": [
+    "certidao_federal",
+    "certidao_estadual",
+    "certidao_municipal",
+    "crf_fgts",
+    "cndt"
+   ]
+  },
+  {
+   "id": "conta_banco",
+   "bloco": "regular",
+   "tipo": "sim",
+   "texto": "A associação tem conta bancária em nome dela?",
+   "porque": "O recurso só cai em conta da própria associação.",
+   "peso": 2,
+   "onde": "docs.conta_bancaria",
+   "docs": [
+    "conta_bancaria"
+   ]
+  },
+  {
+   "id": "transparencia",
+   "bloco": "regular",
+   "tipo": "sim",
+   "texto": "A associação publica na internet as parcerias e as contas?",
+   "porque": "A lei manda divulgar cada parceria no site e na sede.",
+   "peso": 1,
+   "onde": "resp.transparencia",
+   "base": "Lei 13.019/2014, artigo 11",
+   "criterios": [
+    "comunicacao"
+   ]
+  },
+  {
+   "id": "eventos",
+   "bloco": "trajetoria",
+   "tipo": "linha",
+   "texto": "Que projetos, eventos e ações a associação já fez?",
+   "porque": "É o que mais pesa quando o edital pontua experiência. Cada evento com prova vale mais.",
+   "peso": 4,
+   "onde": "linha",
+   "base": "Lei 13.019/2014, artigo 33, inciso V, alínea b",
+   "docs": [
+    "experiencia",
+    "relatorio_atividades"
+   ],
+   "criterios": [
+    "experiencia"
+   ]
+  },
+  {
+   "id": "recurso_terceiros",
+   "bloco": "trajetoria",
+   "tipo": "escolha",
+   "texto": "A associação já executou dinheiro de edital, emenda ou patrocínio?",
+   "porque": "Mostra que sabe gastar e prestar contas.",
+   "peso": 2,
+   "onde": "resp.recurso_terceiros",
+   "criterios": [
+    "experiencia",
+    "orcamento"
+   ],
+   "opcoes": [
+    [
+     "sim",
+     "Sim, com contas aprovadas",
+     1
+    ],
+    [
+     "parcial",
+     "Sim, contas em análise",
+     0.6
+    ],
+    [
+     "nao",
+     "Ainda não",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "equipe_txt",
+   "bloco": "equipe",
+   "tipo": "longo",
+   "texto": "Quem trabalha na associação? Diga a função, a formação e as horas por semana.",
+   "porque": "Vai direto para o plano de trabalho e para a nota de capacidade.",
+   "peso": 3,
+   "onde": "perfil.equipe",
+   "base": "Lei 13.019/2014, artigo 33, inciso V, alínea c",
+   "docs": [
+    "curriculos"
+   ],
+   "criterios": [
+    "equipe"
+   ],
+   "ajuda": "uma pessoa por linha, sem CPF"
+  },
+  {
+   "id": "coordenador",
+   "bloco": "equipe",
+   "tipo": "escolha",
+   "texto": "Quem vai coordenar já coordenou projeto parecido?",
+   "porque": "Muitos editais pontuam o currículo do coordenador.",
+   "peso": 2,
+   "onde": "resp.coordenador",
+   "docs": [
+    "curriculos"
+   ],
+   "criterios": [
+    "equipe",
+    "experiencia"
+   ],
+   "opcoes": [
+    [
+     "sim",
+     "Já coordenou e tem como provar",
+     1
+    ],
+    [
+     "parcial",
+     "Tem experiência, falta reunir a prova",
+     0.6
+    ],
+    [
+     "nao",
+     "Seria a primeira vez",
+     0.1
+    ]
+   ]
+  },
+  {
+   "id": "voluntarios",
+   "bloco": "equipe",
+   "tipo": "numero",
+   "texto": "Quantos voluntários ativos a associação tem?",
+   "porque": "Serve de contrapartida e mostra apoio da comunidade.",
+   "peso": 1,
+   "onde": "resp.voluntarios",
+   "docs": [
+    "termo_voluntariado"
+   ],
+   "criterios": [
+    "contrapartida",
+    "parcerias"
+   ]
+  },
+  {
+   "id": "estrutura_txt",
+   "bloco": "equipe",
+   "tipo": "longo",
+   "texto": "Que espaço e equipamentos a associação tem ou usa?",
+   "porque": "Vai para a declaração de instalações e para o plano.",
+   "peso": 2,
+   "onde": "perfil.estrutura",
+   "docs": [
+    "fotos_sede"
+   ],
+   "criterios": [
+    "equipe"
+   ],
+   "ajuda": "um item por linha"
+  },
+  {
+   "id": "territorio_txt",
+   "bloco": "territorio",
+   "tipo": "longo",
+   "texto": "Que bairros a associação atende e o que falta neles?",
+   "porque": "É o começo da justificativa de todo plano.",
+   "peso": 3,
+   "onde": "resp.territorio_txt",
+   "docs": [
+    "diagnostico"
+   ],
+   "criterios": [
+    "territorio",
+    "relevancia"
+   ]
+  },
+  {
+   "id": "numeros",
+   "bloco": "territorio",
+   "tipo": "escolha",
+   "texto": "A associação tem números do território (população, renda, escolas, postos)?",
+   "porque": "Justificativa sem número perde ponto em relevância.",
+   "peso": 2,
+   "onde": "resp.numeros",
+   "docs": [
+    "diagnostico"
+   ],
+   "criterios": [
+    "relevancia",
+    "territorio"
+   ],
+   "opcoes": [
+    [
+     "sim",
+     "Tem, com a fonte",
+     1
+    ],
+    [
+     "parcial",
+     "Tem alguns",
+     0.5
+    ],
+    [
+     "nao",
+     "Não tem",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "vulneravel",
+   "bloco": "territorio",
+   "tipo": "escolha",
+   "texto": "O trabalho atende pessoas em situação de vulnerabilidade?",
+   "porque": "Critério comum em editais sociais e nas ações afirmativas.",
+   "peso": 2,
+   "onde": "resp.vulneravel",
+   "criterios": [
+    "relevancia",
+    "inclusao"
+   ],
+   "opcoes": [
+    [
+     "sim",
+     "É o público principal",
+     1
+    ],
+    [
+     "parcial",
+     "Atende uma parte",
+     0.5
+    ],
+    [
+     "nao",
+     "Não é o foco",
+     0.1
+    ]
+   ]
+  },
+  {
+   "id": "inclusao",
+   "bloco": "territorio",
+   "tipo": "escolha",
+   "texto": "As atividades têm acessibilidade (rampa, Libras, material adaptado)?",
+   "porque": "Editais de cultura e do governo federal exigem ou pontuam.",
+   "peso": 2,
+   "onde": "resp.inclusao",
+   "criterios": [
+    "inclusao"
+   ],
+   "opcoes": [
+    [
+     "sim",
+     "Sempre",
+     1
+    ],
+    [
+     "parcial",
+     "Às vezes",
+     0.5
+    ],
+    [
+     "nao",
+     "Ainda não",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "diversidade",
+   "bloco": "territorio",
+   "tipo": "escolha",
+   "texto": "A liderança tem mulheres, pessoas negras, indígenas ou com deficiência?",
+   "porque": "Alguns editais reservam vaga ou dão ponto. Responda só se quiser.",
+   "peso": 1,
+   "onde": "resp.diversidade",
+   "criterios": [
+    "inclusao"
+   ],
+   "opcoes": [
+    [
+     "sim",
+     "Sim, a maioria",
+     1
+    ],
+    [
+     "parcial",
+     "Sim, uma parte",
+     0.6
+    ],
+    [
+     "nao",
+     "Não",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "parceiros",
+   "bloco": "projeto",
+   "tipo": "longo",
+   "texto": "Que escolas, órgãos, empresas e grupos já apoiam a associação?",
+   "porque": "Parceria com nome vale mais que promessa de parceria.",
+   "peso": 2,
+   "onde": "resp.parceiros",
+   "docs": [
+    "cartas_apoio"
+   ],
+   "criterios": [
+    "parcerias"
+   ],
+   "ajuda": "um por linha"
+  },
+  {
+   "id": "cartas",
+   "bloco": "projeto",
+   "tipo": "sim",
+   "texto": "Há carta de apoio assinada por algum parceiro?",
+   "porque": "É a prova que a comissão aceita.",
+   "peso": 2,
+   "onde": "docs.cartas_apoio",
+   "docs": [
+    "cartas_apoio"
+   ],
+   "criterios": [
+    "parcerias"
+   ]
+  },
+  {
+   "id": "mede",
+   "bloco": "projeto",
+   "tipo": "escolha",
+   "texto": "A associação mede o resultado do que faz (presença, pesquisa, antes e depois)?",
+   "porque": "Metodologia e indicadores costumam ter peso alto.",
+   "peso": 2,
+   "onde": "resp.mede",
+   "docs": [
+    "relatorio_atividades"
+   ],
+   "criterios": [
+    "metas"
+   ],
+   "opcoes": [
+    [
+     "sim",
+     "Mede e guarda",
+     1
+    ],
+    [
+     "parcial",
+     "Conta o público",
+     0.5
+    ],
+    [
+     "nao",
+     "Não mede",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "contrapartida",
+   "bloco": "projeto",
+   "tipo": "longo",
+   "texto": "O que a associação pode oferecer de contrapartida (espaço, voluntários, equipamento)?",
+   "porque": "Bens e serviços contam quando o edital pede contrapartida.",
+   "peso": 1,
+   "onde": "resp.contrapartida",
+   "criterios": [
+    "contrapartida"
+   ],
+   "ajuda": "um item por linha"
+  },
+  {
+   "id": "outras_fontes",
+   "bloco": "projeto",
+   "tipo": "escolha",
+   "texto": "A associação tem outra renda (mensalidade, doação, evento)?",
+   "porque": "Mostra que o projeto continua depois do recurso.",
+   "peso": 1,
+   "onde": "resp.outras_fontes",
+   "criterios": [
+    "sustentabilidade"
+   ],
+   "opcoes": [
+    [
+     "sim",
+     "Tem, todo mês",
+     1
+    ],
+    [
+     "parcial",
+     "De vez em quando",
+     0.5
+    ],
+    [
+     "nao",
+     "Não tem",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "divulga",
+   "bloco": "projeto",
+   "tipo": "escolha",
+   "texto": "A associação divulga o que faz em site ou rede social?",
+   "porque": "A comissão procura a associação na internet.",
+   "peso": 1,
+   "onde": "resp.divulga",
+   "docs": [
+    "portfolio"
+   ],
+   "criterios": [
+    "comunicacao"
+   ],
+   "opcoes": [
+    [
+     "sim",
+     "Sempre",
+     1
+    ],
+    [
+     "parcial",
+     "Às vezes",
+     0.5
+    ],
+    [
+     "nao",
+     "Não divulga",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "utilidade_municipal",
+   "bloco": "titulos",
+   "tipo": "registro",
+   "texto": "Tem utilidade pública municipal?",
+   "porque": "Pontua ou é exigida em editais e benefícios do Município.",
+   "peso": 1,
+   "onde": "registros.utilidade_municipal",
+   "docs": [
+    "utilidade_publica"
+   ]
+  },
+  {
+   "id": "utilidade_estadual",
+   "bloco": "titulos",
+   "tipo": "registro",
+   "texto": "Tem utilidade pública estadual?",
+   "porque": "Pontua ou é exigida em fontes do Estado.",
+   "peso": 1,
+   "onde": "registros.utilidade_estadual",
+   "docs": [
+    "utilidade_publica"
+   ]
+  },
+  {
+   "id": "cmas",
+   "bloco": "titulos",
+   "tipo": "registro",
+   "texto": "Tem inscrição no Conselho Municipal de Assistência Social?",
+   "porque": "Obrigatória para a assistência social e porta do CNEAS e do CEBAS.",
+   "peso": 1,
+   "onde": "registros.cmas",
+   "docs": [
+    "conselho"
+   ]
+  },
+  {
+   "id": "cneas",
+   "bloco": "titulos",
+   "tipo": "registro",
+   "texto": "Está no Cadastro Nacional de Entidades de Assistência Social?",
+   "porque": "Exigido em chamamentos da assistência.",
+   "peso": 1,
+   "onde": "registros.cneas",
+   "docs": [
+    "cneas"
+   ]
+  },
+  {
+   "id": "cmdca",
+   "bloco": "titulos",
+   "tipo": "registro",
+   "texto": "Tem registro no Conselho da Criança e do Adolescente?",
+   "porque": "Obrigatório para o Fundo da Criança.",
+   "peso": 1,
+   "onde": "registros.cmdca",
+   "docs": [
+    "conselho"
+   ]
+  },
+  {
+   "id": "cmdpi",
+   "bloco": "titulos",
+   "tipo": "registro",
+   "texto": "Tem registro ou atestado do Conselho da Pessoa Idosa?",
+   "porque": "Obrigatório para o Fundo da Pessoa Idosa.",
+   "peso": 1,
+   "onde": "registros.cmdpi",
+   "docs": [
+    "conselho"
+   ]
+  },
+  {
+   "id": "cebas",
+   "bloco": "titulos",
+   "tipo": "registro",
+   "texto": "Tem CEBAS?",
+   "porque": "Isenta contribuições sociais.",
+   "peso": 1,
+   "onde": "registros.cebas"
+  },
+  {
+   "id": "lei_incentivo",
+   "bloco": "titulos",
+   "tipo": "registro",
+   "texto": "Tem projeto aprovado em lei de incentivo?",
+   "porque": "Empresas só patrocinam com dedução se houver aprovação.",
+   "peso": 1,
+   "onde": "registros.lei_incentivo"
+  }
+ ],
+ "acervo": [
+  {
+   "id": "ata_fundacao",
+   "nome": "Ata de fundação registrada",
+   "para_que": "Prova quando a associação nasceu e é pedida nos títulos.",
+   "obter": "Cópia no cartório do estatuto.",
+   "grupo": "associacao"
+  },
+  {
+   "id": "alvara",
+   "nome": "Alvará de funcionamento",
+   "para_que": "Pedido por conselhos e em atendimento ao público.",
+   "obter": "Prefeitura, pelo endereço da sede.",
+   "grupo": "associacao"
+  },
+  {
+   "id": "inscricao_municipal",
+   "nome": "Inscrição municipal",
+   "para_que": "Pedida na certidão do Município e em nota de serviço.",
+   "obter": "Prefeitura.",
+   "grupo": "associacao"
+  },
+  {
+   "id": "relatorio_atividades",
+   "nome": "Relatório de atividades do último ano",
+   "para_que": "Conselhos, utilidade pública e editais pedem todo ano.",
+   "obter": "O Farol monta a partir da linha do tempo. Conferir e assinar é do representante.",
+   "grupo": "associacao"
+  },
+  {
+   "id": "plano_acao",
+   "nome": "Plano de ação do ano",
+   "para_que": "Exigido na inscrição e na renovação do Conselho de Assistência Social.",
+   "obter": "O Farol monta a partir dos projetos. Conferir e assinar é do representante.",
+   "grupo": "associacao"
+  },
+  {
+   "id": "certificado_digital",
+   "nome": "Certificado digital da associação",
+   "para_que": "Alguns portais só abrem com ele.",
+   "obter": "Autoridade certificadora credenciada. É pago.",
+   "grupo": "portais"
+  },
+  {
+   "id": "conta_govbr",
+   "nome": "Conta gov.br do representante, nível prata ou ouro",
+   "para_que": "Abre Transferegov, SEI e a assinatura eletrônica.",
+   "obter": "Aplicativo gov.br, pelo próprio representante.",
+   "grupo": "portais"
+  },
+  {
+   "id": "curriculos",
+   "nome": "Currículos da equipe do projeto",
+   "para_que": "Provam a capacidade técnica e valem ponto.",
+   "obter": "Uma página por pessoa, com formação e projetos que já fez.",
+   "grupo": "plano"
+  },
+  {
+   "id": "diagnostico",
+   "nome": "Números do território, com a fonte",
+   "para_que": "Sustentam a justificativa do plano.",
+   "obter": "Censo do IBGE, escolas, unidade de saúde e CRAS do bairro.",
+   "grupo": "plano"
+  },
+  {
+   "id": "cartas_apoio",
+   "nome": "Cartas de apoio de parceiros",
+   "para_que": "Provam parceria e mobilização.",
+   "obter": "Uma página assinada, dizendo o que o parceiro oferece.",
+   "grupo": "plano"
+  },
+  {
+   "id": "cotacoes",
+   "nome": "Três cotações por item do orçamento",
+   "para_que": "Mostram que o preço é de mercado.",
+   "obter": "Lojas, notas públicas de compras ou tabela oficial. Guarde a data.",
+   "grupo": "plano"
+  },
+  {
+   "id": "termo_voluntariado",
+   "nome": "Termos de voluntariado assinados",
+   "para_que": "Transformam hora de voluntário em contrapartida.",
+   "obter": "Um termo por pessoa (Lei 9.608/1998).",
+   "grupo": "plano"
+  },
+  {
+   "id": "fotos_sede",
+   "nome": "Fotos da sede e dos equipamentos",
+   "para_que": "Provam a estrutura declarada.",
+   "obter": "Fotos com data, por cômodo.",
+   "grupo": "plano"
+  },
+  {
+   "id": "portfolio",
+   "nome": "Portfólio em PDF",
+   "para_que": "Rouanet, Ponto de Cultura e fundações pedem.",
+   "obter": "O Farol organiza a partir da linha do tempo.",
+   "grupo": "plano"
+  },
+  {
+   "id": "logomarca",
+   "nome": "Logomarca em boa resolução",
+   "para_que": "Usada na divulgação e no papel timbrado.",
+   "obter": "Arquivo original de quem criou.",
+   "grupo": "plano"
+  }
+ ],
+ "provas": [
+  [
+   "relatorio",
+   "Relatório da atividade",
+   25
+  ],
+  [
+   "fotos",
+   "Fotos com data",
+   20
+  ],
+  [
+   "presenca",
+   "Lista de presença",
+   20
+  ],
+  [
+   "declaracao",
+   "Declaração de quem apoiou ou recebeu",
+   20
+  ],
+  [
+   "nota",
+   "Nota fiscal, contrato ou termo",
+   15
+  ],
+  [
+   "materia",
+   "Notícia ou publicação",
+   10
+  ],
+  [
+   "outro",
+   "Outro",
+   5
+  ]
+ ],
+ "tipos_evento": [
+  [
+   "projeto",
+   "Projeto"
+  ],
+  [
+   "evento",
+   "Evento"
+  ],
+  [
+   "oficina",
+   "Oficina ou curso"
+  ],
+  [
+   "campanha",
+   "Campanha ou mutirão"
+  ],
+  [
+   "cobranca",
+   "Defesa do bairro ou cobrança ao poder público"
+  ],
+  [
+   "parceria",
+   "Parceria assinada"
+  ],
+  [
+   "titulo",
+   "Título ou registro"
+  ],
+  [
+   "marco",
+   "Marco da associação"
+  ]
+ ],
+ "criterios": [
+  [
+   "adequacao",
+   "Adequação ao edital",
+   "adequac|atendimento a[oe]s? (?:objet|eixo|linha)|clareza|coerencia|aderencia|alinhamento|consistencia|qualidade d[ao] (?:projet|propost)|merito"
+  ],
+  [
+   "experiencia",
+   "Experiência",
+   "experienc|historico|trajetoria|portfolio|atuacao|curricul|realizac\\w+ anterior"
+  ],
+  [
+   "equipe",
+   "Equipe e capacidade",
+   "equipe|capacidade|qualificac|ficha tecnica|tecnic\\w+ operacional|gestao|governanca"
+  ],
+  [
+   "orcamento",
+   "Orçamento e viabilidade",
+   "orcament|exequib|viabilid|economicid|custo|preco|factib|financeir"
+  ],
+  [
+   "metas",
+   "Metas, método e cronograma",
+   "meta|indicador|cronograma|metodolog|monitora|avaliac\\w+ d[eo]s? resultad|planejamento|resultados esperados"
+  ],
+  [
+   "inclusao",
+   "Inclusão e diversidade",
+   "acessib|inclus|diversid|afirmativ|racia|genero|equidade|deficien|mulher"
+  ],
+  [
+   "territorio",
+   "Território",
+   "territ|descentraliz|perifer|regional|local\\b|interior|abrangencia"
+  ],
+  [
+   "relevancia",
+   "Relevância e impacto social",
+   "relevan|impacto|interesse publico|vulnerab|necessidade|justificativa|beneficio|transformac|social"
+  ],
+  [
+   "parcerias",
+   "Parcerias e participação",
+   "parceri|articulac|participac|mobilizac|rede|comunidade"
+  ],
+  [
+   "contrapartida",
+   "Contrapartida",
+   "contrapartida"
+  ],
+  [
+   "sustentabilidade",
+   "Continuidade",
+   "sustentab|continuid|replicab|escalab|legado|longo prazo|multiplica"
+  ],
+  [
+   "inovacao",
+   "Originalidade",
+   "inovac|original|criativ|singular|artistic|estetic"
+  ],
+  [
+   "comunicacao",
+   "Divulgação",
+   "divulgac|comunicac|visibilid|circulac|alcance"
+  ],
+  [
+   "tempo",
+   "Tempo de existência",
+   "tempo de (?:existencia|constituic|atuac)|anos de"
+  ]
+ ],
+ "fases": [
+  [
+   "em_preparacao",
+   "Em inscrição",
+   "inscricao",
+   "Juntar documentos, fechar o plano e enviar."
+  ],
+  [
+   "submetida",
+   "Inscrito",
+   "resultado",
+   "Aguardar a análise e conferir o resultado."
+  ],
+  [
+   "em_recurso",
+   "Em recurso",
+   "recurso",
+   "Recurso em preparo ou à espera de decisão."
+  ],
+  [
+   "selecionada",
+   "Aprovado",
+   "celebracao",
+   "Assinar o termo, abrir a conta e planejar a execução."
+  ],
+  [
+   "em_execucao",
+   "Em execução",
+   "execucao",
+   "Fazer, registrar e pagar de acordo com o plano."
+  ],
+  [
+   "prestacao_de_contas",
+   "Prestação de contas",
+   "contas",
+   "Reunir provas e notas e entregar no prazo."
+  ],
+  [
+   "encerrada",
+   "Encerrado",
+   "encerramento",
+   "Guardar os originais e registrar na linha do tempo."
+  ],
+  [
+   "nao_selecionada",
+   "Não aprovado",
+   "recurso",
+   "Ler o motivo, decidir se recorre e aprender para o próximo."
+  ]
+ ]
+}
