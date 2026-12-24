@@ -24,7 +24,8 @@ _TIPOS: tuple[tuple[str, str], ...] = (
     ("fora", r"minuta|termo de (?:fomento|colaboracao|referencia|execucao|parceria|outorga|compromisso cultural|convenio)|acordo de cooperacao|\brecurso|renuncia ao prazo|"
              r"impugnacao|cronograma d[oe] (?:edital|chamamento|selecao)|criterios? de (?:avaliacao|selecao|pontuacao|julgamento|analise)|tabela de pontuacao|"
              r"relatorio (?:de|final|parcial)|prestacao de contas|glossario|legislacao|diretrizes|objeto detalhado|relacao de municipios|distribuicao de vagas|"
-             r"recibo|barema|quadro de vagas|manual"),
+             r"recibo|barema|quadro de vagas|manual|avaliacao a ser|grupo tecnico|analise de elegibilidade|relatorio tecnico|\btemas\b|especificacoes tecnicas|apresentacao oral|"
+             r"\borgao: \d|ficha de avaliacao|lista de verificacao da comissao"),
     ("dirigentes", r"relacao (?:nominal )?(?:atualizada )?d[eo]s dirigentes|dirigentes da entidade"),
     ("orcamento", r"planilha|orcament|plano de aplicacao|memoria de calculo|cronograma de desembolso|previsao de receitas"),
     ("plano", r"plano de trabalho|plano de acao|modelo de (?:projeto|proposta)|formulario d[eo] (?:projeto|proposta|apresentacao)|proposta (?:de trabalho|tecnica)|"
@@ -35,7 +36,7 @@ _TIPOS: tuple[tuple[str, str], ...] = (
     ("inscricao", r"formulario|ficha|inscricao|cadastro|check.?list|dados d[oa] (?:proponente|entidade|osc)"),
 )
 _DE_OUTRO = (r"etnico|racial|quilombol|indigena|pessoa com deficiencia|\bpcd\b|residencia|grupo ou coletivo|coletivos? sem|pessoa fisica|profissional|gestor (?:do|municipal)|"
-             r"membros? da equipe|parceir[ao]|instituicao executora|bolsista|uso de (?:voz|imagem)|menor de idade|\bmei\b|nome social|coletiva de anuencia")
+             r"identidade de genero|laudo medico|membros? da equipe|parceir[ao]|instituicao executora|bolsista|uso de (?:voz|imagem)|menor de idade|\bmei\b|nome social|coletiva de anuencia")
 _PEDE = re.compile(r"_{3,}|\.{6,}|…{2,}|\(\s*\)|\[[^\]]{3,90}\]|\bX{3,}\b|_\s*/\s*_|\(\s?(?:inserir|nome|cargo|informar|descrever|preencher)[^)]{0,80}\)", re.I)
 _PESSOAL = (re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b"), "[CPF]"), (re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"), "[e-mail do órgão]")
 
@@ -330,7 +331,8 @@ def do_documento(paginas: list[tuple[int, str]], url: str, tabelas: dict[int, li
         i = next((k for k, (_, x) in enumerate(ls) if x and (_AVULSO.match(x) or _maiusculas(x))), 0)
         titulo, j = _titulo(ls, i - 1, "") if ls else ("", 0)
         m = montar("", titulo if tipo_de(titulo) != "outro" else avulso, ls[j:] or ls, url, [paginas[0][0], paginas[-1][0]], tabelas)
-        if m and m["tipo"] != "outro":
+        n = Counter(b[0] for b in m["blocos"]) if m else Counter()
+        if m and m["tipo"] != "outro" and (m["tipo"] == "declaracao" or n["campo"] + n["op"] + 3 * n["tab"] >= max(3, n["p"] * .2)):
             saida = [m]
     return saida[:MODELOS_POR_EDITAL]
 

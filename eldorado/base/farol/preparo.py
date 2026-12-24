@@ -24,12 +24,18 @@ from ..missao.territorio import _norm
 from . import modelos as M
 
 PASTA = Path("verificacao/farol_preparo")
-VERSAO = 1
+VERSAO = 2
 RELER, TENTAR_DE_NOVO = 7, 2                                       # dias: o que foi lido pode ganhar retificação; o que não abriu, outra tentativa
 DOCUMENTOS = 14                                                    # quantos arquivos um edital pode ter
 _ANEXO = re.compile(r"\banexos?\b|\bmodelos?\b|formulario|plano de trabalho|plano de acao|declarac|ficha|planilha|roteiro|minuta de projeto|check.?list")
 _EDITAL = re.compile(r"\bedital\b|chamamento|chamada publica|regulamento|retificac|prorrogac")
+_REDE = re.compile(r"(?:facebook|instagram|twitter|linkedin|youtube|whatsapp|wa\.me|t\.me|x\.com|tiktok|mailto:|forms\.gle|docs\.google\.com/forms)", re.I)
 _NAO = re.compile(r"resultado|homologac|classificac|habilitad|ata d[ae]|recurso|convocac|gabarito|extrato|\bnota de empenho\b|licitacao de")
+# a página que não traz o arquivo, mas aponta quem traz: «acesse o edital», «regulamento completo», «site oficial»
+_CAMINHO = re.compile(r"(?:acess|baix|confir|consult|leia|ve[jr]|clique|download|integra|complet|pagina|site) ?.{0,30}"
+                      r"(?:edital|regulamento|chamada|chamamento|oficial)|"
+                      r"^(?:o )?(?:edital|regulamento|chamada publica|site oficial|pagina oficial)\b.{0,60}$|"
+                      r"edital (?:completo|na integra)|\binscric(?:ao|oes) (?:e|no) (?:edital|site)")
 _ARQUIVO = re.compile(r"\.(?:pdf|docx?|odt|rtf|zip)(?:$|[?#/])|/download|/arquivos?/|/@@download|/files?/|drive\.google|/uploads?/", re.I)
 
 
@@ -60,8 +66,9 @@ def _tabelas_do_pdf(conteudo: bytes, paginas: set[int]) -> dict[int, list[list[l
     return saida
 
 
-def ligacoes(html: bytes, url: str) -> list[dict[str, str]]:
-    """Os arquivos que a página do edital aponta: o edital e os anexos, na ordem da página."""
+def ligacoes(html: bytes, url: str, caminhos: bool = False) -> list[dict[str, str]]:
+    """Os arquivos que a página do edital aponta: o edital e os anexos, na ordem da página. Com «caminhos», também a página que
+    leva ao edital, quando nenhum arquivo aparece."""
     from .resultados import _decodifica, _Pagina, _publico
     p = _Pagina()
     try:
@@ -84,6 +91,17 @@ def ligacoes(html: bytes, url: str) -> list[dict[str, str]]:
         if (anexo or _EDITAL.search(n)) and _ARQUIVO.search(alvo):
             vistos.add(alvo)
             saida.append({"url": alvo, "texto": t[:160], "anexo": "1" if anexo else ""})
+    if caminhos and not saida:
+        for a in p.ligacoes:
+            t = _norm(" ".join(((a["antes"][-60:] + " " if len(a["texto"].strip()) < 14 else "") + (a["texto"] or a["dica"])).split()))
+            try:
+                alvo = urldefrag(urljoin(urljoin(url, p.base) if p.base else url, a["href"].strip()))[0]
+            except ValueError:
+                continue
+            if alvo not in vistos and alvo != url and not a["menu"] and _publico(alvo) and _CAMINHO.search(t) and not _NAO.search(t) and not _REDE.search(alvo):
+                vistos.add(alvo)
+                saida.append({"url": alvo, "texto": t[:160], "anexo": ""})
+        return saida[:3]
     return sorted(saida, key=lambda x: not x["anexo"])[:DOCUMENTOS]
 
 
@@ -97,7 +115,7 @@ def _baixa(url: str) -> str:
 
 
 def ler_documento(conteudo: bytes, url: str, texto_do_link: str = "",
-                  ler: Callable[[bytes, str], Any] | None = None) -> tuple[list[dict[str, Any]], int, list[str]]:
+                  ler: Callable[[bytes, str], Any] | None = None, titulo: str = "") -> tuple[list[dict[str, Any]], int, list[str]]:
     """(os modelos, quantas páginas, os endereços que o documento aponta) de um arquivo."""
     nome = re.sub(r"\.\w{2,4}$", "", texto_do_link or unquote(url).rsplit("/", 1)[-1]).replace("_", " ").replace("-", " ").strip()
     if conteudo[:2] == b"PK":
@@ -112,9 +130,23 @@ def ler_documento(conteudo: bytes, url: str, texto_do_link: str = "",
     pgs = [(p.numero, p.texto) for p in lido.paginas if (p.texto or "").strip()]
     if lido.tipo == "html" or not pgs:
         return [], len(pgs), list(getattr(lido, "links", []) or [])
+    if len(pgs) > 80:                                                # o diário oficial inteiro: só as páginas deste edital
+        pgs = _trecho_do_edital(pgs, titulo)
+        if not pgs:
+            return [], len(lido.paginas), []
     alvo = {n for a in M.separar(pgs) for n in range(a["paginas"][0], min(a["paginas"][1], a["paginas"][0] + 14) + 1)} or {n for n, _ in pgs[:20]}
     tabelas = _tabelas_do_pdf(conteudo, alvo) if conteudo[:5] == b"%PDF-" else {}
     return M.do_documento(pgs, url, tabelas, avulso=nome if _ANEXO.search(_norm(nome)) else ""), len(pgs), list(getattr(lido, "links", []) or [])
+
+
+def _trecho_do_edital(pgs: list[tuple[int, str]], titulo: str) -> list[tuple[int, str]]:
+    """No diário com muitos atos, as páginas a partir da que traz o número do edital, até 45 adiante."""
+    m = re.search(r"(\d{1,4})\s*/\s*(20\d\d)", titulo)
+    if not m:
+        return []
+    rx = re.compile(rf"(?:edital|chamamento|chamada|credenciamento)[^\n]{{0,90}}\b0*{int(m[1])}\s*/\s*{m[2]}\b")
+    i = next((n for n, t in pgs if rx.search(_norm(t))), None)
+    return [p for p in pgs if i is not None and i <= p[0] <= i + 45]
 
 
 def _pontos(m: dict[str, Any]) -> int:
@@ -156,11 +188,13 @@ def preparar(edital: dict[str, Any], buscar: Callable[[str], bytes], agora: date
                 raise OSError("vazio")
             pagina = c[:5] != b"%PDF-" and c[:2] != b"PK" and b"<" in c[:4000] and re.search(rb"<(?:!doctype html|html|head|body|div)", c[:20000].lower())
             if pagina:
-                novos = ligacoes(c, u) if len(vistos) <= len(edital["enderecos"]) + 1 else []
+                novos = ligacoes(c, u, caminhos=not x.get("passo")) if len(vistos) <= len(edital["enderecos"]) + 4 else []
+                if not x.get("passo"):
+                    novos = [{**y, "passo": "1"} for y in novos]
                 fila = [y for y in novos if y["url"] not in vistos] + fila
                 abriu += 1
                 continue
-            ms, n, links = ler_documento(c, x["url"], x["texto"], ler)
+            ms, n, links = ler_documento(c, x["url"], x["texto"], ler, edital.get("titulo") or "")
         except Exception as e:  # noqa: BLE001 — um arquivo que não abre não para os outros; o motivo fica anotado
             erros.append(f"{type(e).__name__}: {str(e)[:80]}")
             continue
@@ -171,6 +205,8 @@ def preparar(edital: dict[str, Any], buscar: Callable[[str], bytes], agora: date
         if len(vistos) <= len(edital["enderecos"]) + 2:
             fila += [{"url": y, "texto": "", "anexo": "1"} for y in dict.fromkeys(links) if _ARQUIVO.search(y) and _ANEXO.search(_norm(unquote(y)))][:6]
     ms = juntar(listas)
+    if not documentos and abriu and not erros:                       # a página abriu e nem ela nem as que ela aponta trazem arquivo
+        return {**base, "situacao": "so_pagina", "modelos": [], "motivo": "o edital está só na página, sem arquivo nem anexo para baixar"}
     if not documentos:
         return {**base, "situacao": "nao_abriu", "modelos": [], "motivo":
                 (erros or ["a página não aponta o arquivo do edital" if abriu else "nenhum endereço abriu"])[0]}

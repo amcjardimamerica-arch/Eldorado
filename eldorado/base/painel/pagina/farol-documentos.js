@@ -243,7 +243,7 @@ function conferir(e,caso,av,est,c,prontos,hoje,precos){
   }
   const M=modelos(caso);
   if(M.length)poe(ok,"Modelos do órgão",`${M.length} preenchidos no formato do edital: ${M.map(m=>m.rotulo||m.titulo).slice(0,8).join(", ")}`);
-  else poe(aviso,"Modelos do órgão",pr.situacao==="sem_modelo"?"o edital foi lido e não traz modelo próprio":"o Farol não encontrou os anexos deste edital","Veja na página oficial se há plano, ficha ou declaração em modelo próprio.");
+  else poe(aviso,"Modelos do órgão",pr.situacao==="sem_modelo"?"o edital foi lido e não traz modelo próprio":pr.situacao==="so_pagina"?"o edital está só na página, sem arquivo nem anexo para baixar":"o Farol não encontrou os anexos deste edital","Veja na página oficial se há plano, ficha ou declaração em modelo próprio.");
   const outros=((pr.modelos)||[]).filter(m=>m&&m.quem==="outro");if(outros.length)poe(aviso,"Anexos que só valem em certos casos",outros.map(m=>`${m.rotulo||""} ${m.titulo}`.trim()).join("; ").slice(0,400),"Use só se for o caso da associação ou da equipe.");
   (prontos||[]).forEach(x=>(x.limites||[]).forEach(l=>{if(l.passou)poe(barra,"Texto maior que o permitido",`«${l.onde}» aceita ${l.n} ${l.de} e o texto tem cerca de ${l.tem}`);}));
   (prontos||[]).filter(x=>x.origem).forEach(x=>{const f=x.faltas.filter(y=>!/^dado (?:pessoal|bancário)/.test(y));if(f.length)poe(barra,x.nome,`falta: ${f.slice(0,6).join("; ")}${f.length>6?` e mais ${f.length-6}`:""}`);});
