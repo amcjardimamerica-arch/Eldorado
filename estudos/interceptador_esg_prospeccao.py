@@ -134,6 +134,12 @@ def cortes_de_decil(capitais: list[float]) -> list[float]:
     return [v[min(len(v) - 1, int(len(v) * k / 10))] for k in range(1, 10)]
 
 
+# 24/12/2026 (titular: «Aplicar no Interceptor»): os sinais da PRÓPRIA empresa; a lista da Lei Rouanet e o site sozinhos não
+# fazem o patrocinador ativo (a regra de 23/12: «a lista sozinha não basta»)
+SINAIS_PROPRIOS = ("instituto", "programa_proprio", "pagina_esg", "relatorio_sustentabilidade", "patrocinio_declarado", "projeto_go_declarado",
+                   "patrocinio_noticia", "pacto_global", "cvm_asg", "pro_etica")
+
+
 def nota(e: Empresa, cortes: list[float], ano_corrente: int, p: dict | None = None) -> dict | None:
     """A nota de 0 a 100 com o motivo de cada bloco. None: risco que corta (fica fora da prospecção)."""
     pp = (p or parametros())["pontuacao"]
@@ -168,7 +174,8 @@ def nota(e: Empresa, cortes: list[float], ano_corrente: int, p: dict | None = No
         fator = aa["nenhuma"] if n == 0 else aa["uma"] if n == 1 else aa["duas_ou_mais"]
     total = round(min(100.0, (afin + mat + cap + pot) * fator), 1)
     return {"total": total, "afinidade": round(afin, 1), "maturidade": mat, "capacidade": round(cap, 1), "potencial": pot, "fator_associacao": fator,
-            "cuidado": sorted(riscos & set(pp["risco_cuidado"])), "prova_de_patrocinio": prova}
+            "cuidado": sorted(riscos & set(pp["risco_cuidado"])), "prova_de_patrocinio": prova,
+            "sinais_proprios": [k for k in SINAIS_PROPRIOS if s.get(k)]}
 
 
 def classe(n: dict | None, p: dict | None = None) -> str:
@@ -178,7 +185,9 @@ def classe(n: dict | None, p: dict | None = None) -> str:
     k = (p or parametros())["classes"]
     if n.get("prova_de_patrocinio") and k["patrocinador_ativo"].get("prova_de_patrocinio_basta"):
         return "patrocinador_ativo"
-    if n["afinidade"] >= k["patrocinador_ativo"]["afinidade_min"] and n["total"] >= k["patrocinador_ativo"]["total_min"]:
+    # 24/12/2026 (titular: «Aplicar no Interceptor»): pela afinidade, só com pelo menos um sinal da própria empresa
+    proprio = bool(n.get("sinais_proprios")) or not k["patrocinador_ativo"].get("sinal_proprio_exigido")
+    if proprio and n["afinidade"] >= k["patrocinador_ativo"]["afinidade_min"] and n["total"] >= k["patrocinador_ativo"]["total_min"]:
         return "patrocinador_ativo"
     if n["total"] >= k["esg_a_construir"]["total_min"] and n["capacidade"] + n["potencial"] >= k["esg_a_construir"]["capacidade_mais_potencial_min"]:
         return "esg_a_construir"
