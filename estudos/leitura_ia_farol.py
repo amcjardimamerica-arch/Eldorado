@@ -68,10 +68,21 @@ PERGUNTAS: dict[str, tuple[str, str, dict]] = {
         _obj(trecho_por_projeto=T, por_projeto=T, trecho_total=T, total=T, trecho_orgao=T, orgao=T,
              esfera={"type": "string", "enum": ["federal", "estadual", "municipal", "privado"]})),
 }
+# 2ª versão da pergunta dos documentos: na 1ª, ela copiava a lista de certidões e, ainda assim, respondia «não informa» em cada uma.
+# O defeito apareceu nos editais já conhecidos; a versão nova sai deles, e vale o que ela acertar nos novos.
+PERGUNTAS["documentos2"] = (
+    PERGUNTAS["documentos"][0],
+    "Quais destas provas de regularidade o edital pede à pessoa jurídica, na inscrição ou depois de selecionada? Marque em 'certidoes' "
+    "só as pedidas: 'federal' = Receita Federal, tributos federais ou dívida ativa da União; 'estadual' = Fazenda ou tributos do Estado; "
+    "'municipal' = Fazenda ou tributos do Município; 'fgts' = CRF ou regularidade do FGTS; 'trabalhista' = CNDT ou débitos trabalhistas. "
+    "Lista vazia se nenhuma for pedida. Certidão criminal, de falência ou de contas não conta. Em 'trecho', copie onde estão pedidas.",
+    _obj(trecho=T, certidoes={"type": "array", "maxItems": 5,
+                              "items": {"type": "string", "enum": ["federal", "estadual", "municipal", "fgts", "trabalhista"]}}))
 FORTE = {"prazo": r"inscri[çc][õo]es|per[íi]odo de inscri|cronograma|prorrog|prazo (?:de|para) (?:inscri|envio|submiss)|at[ée] (?:o dia|[àa]s)|fluxo cont",
          "participacao": r"poder[ãa]o participar|podem participar|podem se inscrever|quem pode|condi[çc][õo]es (?:de|para) participa|no m[íi]nimo|"
                          r"requisitos|sem fins lucrativos|vedad",
          "documentos": r"certid[ãa]o negativa|certid[õo]es|fgts|trabalhista|regularidade fiscal|habilita[çc][ãa]o",
+         "documentos2": r"certid[ãa]o negativa|certid[õo]es|fgts|trabalhista|regularidade fiscal|habilita[çc][ãa]o|garantia do tempo",
          "valor_orgao": r"R\$|valor m[áa]ximo|por projeto|cada projeto|torna p[úu]blic"}
 
 
@@ -124,14 +135,16 @@ def main() -> None:
     a.add_argument("--partes", type=int, default=1)
     a.add_argument("--url", default="http://127.0.0.1:8082")
     a.add_argument("--limite", type=int, default=13000)
-    a.add_argument("--so-prazo", action="store_true")
+    a.add_argument("--temas", default="prazo,participacao,documentos,valor_orgao")
+    a.add_argument("--saida", default=str(SAIDA))
     o = a.parse_args()
     db = sqlite3.connect("file:dados/biblioteca.db?mode=ro", uri=True)
-    SAIDA.mkdir(parents=True, exist_ok=True)
+    saida = Path(o.saida)
+    saida.mkdir(parents=True, exist_ok=True)
     for doc in (CONHECIDOS + NOVOS)[o.parte::o.partes]:
         pgs = paginas(db, doc)
         inteiro, fim = norm(" ".join(pgs)), {}
-        for tema in PERGUNTAS:
+        for tema in o.temas.split(","):
             t0, limite, r, erro = time.monotonic(), o.limite, None, ""
             for _ in range(3):                       # o contexto estourou: menos texto
                 try:
@@ -149,7 +162,7 @@ def main() -> None:
                     x["erro"] = f"resposta fora do formato: {e}"
             fim[tema] = x
             print(doc, tema, x["segundos"], "s", x.get("erro", ""), flush=True)
-        (SAIDA / f"{doc}.json").write_text(json.dumps({"documento": doc, "novo": doc in NOVOS, "paginas": len(pgs), "leitura": fim},
+        (saida / f"{doc}.json").write_text(json.dumps({"documento": doc, "novo": doc in NOVOS, "paginas": len(pgs), "leitura": fim},
                                                       ensure_ascii=False, indent=1), encoding="utf-8")
 
 

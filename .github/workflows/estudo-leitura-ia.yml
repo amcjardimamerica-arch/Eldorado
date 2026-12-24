@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -47,14 +47,14 @@ jobs:
           LD_LIBRARY_PATH=ia_local/motor nohup ia_local/motor/llama-server -m "ia_local/modelos/$ARQ" -c 8192 -np 1 -t 3 --cache-type-k q8_0 --cache-type-v q8_0 --port 8082 --jinja --host 127.0.0.1 > /tmp/llama.log 2>&1 &
           for i in $(seq 1 90); do curl -sf http://127.0.0.1:8082/health > /dev/null && break; sleep 2; done
           nproc; free -g | head -2
-          python estudos/leitura_ia_farol.py --parte ${{ matrix.parte }} --partes 10 || tail -30 /tmp/llama.log
+          python estudos/leitura_ia_farol.py --parte ${{ matrix.parte }} --partes 14 --temas documentos2 --limite 8000 --saida estudos/leitura_ia_resultado_v2 || tail -30 /tmp/llama.log
       - name: Gravar no ramo do estudo
         if: always()
         run: |
           git config user.name "eldorado-estudo"
           git config user.email "eldorado-estudo@users.noreply.github.com"
-          git add estudos/leitura_ia_resultado || true
+          git add estudos/leitura_ia_resultado_v2 || true
           git diff --cached --quiet && exit 0
-          git commit -qm "Estudo da leitura pela IA local: parte ${{ matrix.parte }}"
+          git commit -qm "Estudo da leitura pela IA local, 2ª pergunta: parte ${{ matrix.parte }}"
           for n in $(seq 1 12); do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep $((RANDOM % 20 + 5)); done
           exit 1
