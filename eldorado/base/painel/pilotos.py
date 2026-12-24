@@ -78,7 +78,7 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection, molde, agora: datet
         {
             "em": iso,
             "papel": "a busca aberta no terceiro setor, orientada pelo Cérebro (o canivete de busca)",
-            "modelo": "o canivete de busca (o buscador próprio, o DDGS por seis motores, o Marginalia, o Querido Diário e o PNCP)",
+            "modelo": "o canivete de busca (o buscador próprio, o DDGS, o Marginalia, o Querido Diário e o PNCP)",
             "estado": "em voo" if (_idade_min(ult_m, agora) or 1e9) < 15 else ("no pátio" if ult_m else "aguardando a primeira missão"),
         }
     )

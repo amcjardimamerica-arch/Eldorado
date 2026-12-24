@@ -33,6 +33,8 @@ INSTRUCOES_LEI = ("Persiga o edital oficial, com todas as regras da oportunidade
                   "No incentivo fiscal por lei (Rouanet, Goyazes, fundos da criança e do idoso) não há edital comum: "
                   "a lei e o chamamento são o documento oficial — comprove os itens neles. ")
 INSTRUCOES = (
+    "FLUXO CONTÍNUO: o livro com 'reconferir_fluxo_continuo': true já está no Farol; confirme se o edital continua aberto hoje "
+    "(decida 'valido' com o Prazo de inscrição) ou, se fechou, decida 'encerrada' com o motivo. "
     "EXPURGO JUNTO (R42): esta verificação externa leva o expurgo junto — faça também os lotes de documentos listados em "
     "'expurgo_junto' (pasta verificacao/expurgo), cada um completo, num veredito próprio por arquivo. Os livros SEM DADOS (sem site "
     "oficial e sem prazo, marcados com 'verificacao_para_expurgo') vieram do sistema sem nenhuma informação: ache a oportunidade "
@@ -175,11 +177,30 @@ def aplicar_triagem(con: sqlite3.Connection, diario, cfg: dict[str, Any] | None 
     return [x["livro_id"] for x in alvo]
 
 
+RECONFERIR_DIAS, RECONFERIR_POR_LOTE = 30, 10
+
+
+def continuos_a_reconferir(con: sqlite3.Connection, hoje: date, limite: int = RECONFERIR_POR_LOTE) -> list[str]:
+    """24/12/2026 (parecer dos motores): o edital contínuo no Farol (aberto, sem data de fim) é lido de novo pelo Chrome a cada
+    30 dias, para o Farol não guardar edital morto. Ele continua no Farol enquanto isso; no máximo 10 por lote, os mais antigos
+    primeiro. O programa que é só a lei (R60) não entra: não há edital a conferir."""
+    corte = (hoje - timedelta(days=RECONFERIR_DIAS)).isoformat()
+    try:
+        return [r[0] for r in con.execute(
+            "SELECT l.id FROM livro l JOIN passaporte p ON p.livro_id = l.id JOIN livro_dados d ON d.livro_id = l.id "
+            "LEFT JOIN (SELECT livro_id, MAX(em) AS lido FROM veredito WHERE origem LIKE '%chrome%' GROUP BY livro_id) v ON v.livro_id = l.id "
+            "WHERE p.fase = 'farol' AND l.situacao NOT IN ('excluido', 'unido') AND d.situacao_prazo = 'aberta' "
+            "AND COALESCE(d.inscricao_fim, '') = '' AND COALESCE(d.tipo_livro, '') <> 'mecanismo' AND COALESCE(v.lido, '') < ? "
+            "ORDER BY COALESCE(v.lido, ''), l.id LIMIT ?", (corte, limite))]
+    except sqlite3.Error:                          # a Biblioteca antiga (os ensaios), sem as colunas
+        return []
+
+
 PENDENTES = ("analise externa", "recepcao", "certificacao", "preparacao", "validacao")   # 04/11/2026: as etapas sem decisão
 
 
 def gerar_lote(con: sqlite3.Connection, hoje: date, maximo: int | None = None,
-               fases: tuple[str, ...] = ("analise externa",)) -> dict[str, Any]:   # None = todos (titular, 29/10/2026)
+               fases: tuple[str, ...] = ("analise externa",), reconferir: tuple[str, ...] = ()) -> dict[str, Any]:   # None = todos (titular, 29/10/2026)
     con.row_factory = sqlite3.Row
     livros = []
     tem_base = "base_buscar" in {r[1] for r in con.execute("PRAGMA table_info(livro_dados)")}
@@ -187,8 +208,8 @@ def gerar_lote(con: sqlite3.Connection, hoje: date, maximo: int | None = None,
     marcas = ",".join("?" * len(fases))
     for lv in con.execute(f"SELECT l.*, p.fase AS etapa, d.inscricao_fim, d.situacao_prazo, d.abrangencia{extra} FROM livro l "
                           "JOIN passaporte p ON p.livro_id = l.id LEFT JOIN livro_dados d ON d.livro_id = l.id "
-                          f"WHERE p.fase IN ({marcas}) AND l.situacao NOT IN ('excluido', 'unido') "
-                          "ORDER BY (d.situacao_prazo = 'aberta') DESC, d.inscricao_fim", fases):
+                          f"WHERE (p.fase IN ({marcas}) OR l.id IN ({','.join('?' * len(reconferir))})) AND l.situacao NOT IN ('excluido', 'unido') "
+                          "ORDER BY (d.situacao_prazo = 'aberta') DESC, d.inscricao_fim", (*fases, *reconferir)):
         certs = I.melhor([dict(c) for c in con.execute("SELECT * FROM certidao WHERE livro_id=? AND situacao IN ('comprovado','dispensado')", (lv["id"],))])
         validas = {k: v for k, v in certs.items() if I.resolvido(v)}
         livros.append({"livro_id": lv["id"], "etapa": lv["etapa"], "titulo": lv["titulo"], "orgao": lv["orgao"], "uf": lv["uf"],
@@ -202,7 +223,7 @@ def gerar_lote(con: sqlite3.Connection, hoje: date, maximo: int | None = None,
                        "faltam": I.faltando(validas),
                        # a base do livro (25/10/2026): os dados que o Interceptador não achou em 2 tentativas
                        "buscar": json.loads(lv["base_buscar"] or "[]") if tem_base else [], "classe": lv["base_classe"] if tem_base else None,
-                       "_abr": lv["abrangencia"]})
+                       "_abr": lv["abrangencia"]} | ({"reconferir_fluxo_continuo": True} if lv["id"] in reconferir else {}))
         if maximo and len(livros) >= maximo:
             break
     # 02/11/2026 (titular, R38): a ordem do Comandante — Goiás → Brasil → internacional → outras capitais e estados
@@ -234,7 +255,7 @@ def atualizar_lote_do_dia(con: sqlite3.Connection, pasta_lotes: Path, hoje: date
     ordem, mantendo o arquivo completo. Etapa vazia: apaga o arquivo do dia e as partes. `saiu`: os livros que a importação
     desta passagem tirou da etapa (o banco só os mostra fora na aplicação seguinte)."""
     cfg = cfg or config_analise_externa()
-    lote = gerar_lote(con, hoje, cfg["maximo_lote"])
+    lote = gerar_lote(con, hoje, cfg["maximo_lote"], reconferir=tuple(continuos_a_reconferir(con, hoje)))
     saiu = saiu or set()
     vered = {r[0] for r in con.execute("SELECT DISTINCT livro_id FROM veredito WHERE origem LIKE '%chrome%' OR origem LIKE '%externa%'")}
     fila = [x for x in lote["livros"] if x["livro_id"] not in saiu]
@@ -653,6 +674,10 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
             # 05/11/2026: o fluxo contínuo (prazo aberto sem data) também vai ao Farol (antes ia ao arquivo e a devolução
             # automática o trazia de volta à recepção)
             aberta = bool(fim and ((fim[0] and fim[0] >= date.today().isoformat()) or (not fim[0] and fim[1] == "aberta")))
+            # 24/12/2026 (parecer dos motores): vale o prazo lido AGORA, com a certidão deste veredito. A ficha do banco é a de
+            # antes dele: o Instituto C&A, a Havan e a Flora voltaram «contínuo» do Chrome e foram ao arquivo «sem prazo»
+            if res.get("prazo") in ("aberta", "encerrada"):
+                aberta = res["prazo"] == "aberta"
             destino = "farol" if aberta else "arquivo"
             motivo = "validado pelo Claude no Chrome com itens ainda faltando: " + (
                 "ao Farol com o prazo aberto" if aberta else "ao arquivo (prazo encerrado ou sem prazo)")
