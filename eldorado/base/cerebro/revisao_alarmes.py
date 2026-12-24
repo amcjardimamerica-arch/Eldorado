@@ -4,6 +4,7 @@ sistema abria alarmes e nada os fechava). A cada passagem, cada alarme aberto é
   a recusa de um evento     → "UNIQUE constraint failed": aquilo já estava no banco (a união, o livro, o achado): duplicata
   a carga acima de 85%      → as leituras do servidor depois do alarme estão abaixo de 85%
   o veredito recusado (R41) → o veredito daquele lote foi importado (08/11/2026: o de 05/11 ficava aceso para sempre)
+  a entrega parcial (R41)   → os livros dela, os que faltavam e os que vieram, tiveram o veredito ou saíram da verificação (24/12/2026)
   10/11/2026 (parecer da Sala, passo 4): a carga do Comandante (comandante:carga), o motor preso além do orçamento que voltou
   a ler, o voo do Interceptador que caiu e o piloto voltou a voar, e a triagem aprendida recusada pela R41
 O que não se resolveu continua aberto (e aceso na sala)."""
@@ -18,7 +19,7 @@ from typing import Any
 from ..nucleo import alarmes
 
 
-def revisar(cer: sqlite3.Connection, expurgo: Path | None = None) -> list[tuple[int, str]]:
+def revisar(cer: sqlite3.Connection, expurgo: Path | None = None, bib: sqlite3.Connection | None = None) -> list[tuple[int, str]]:
     """Os alarmes resolvidos: [(o id, o motivo do fechamento)]."""
     volta = dict(cer.execute("SELECT no, MAX(em) FROM execucao_passo WHERE estado = 'concluido' GROUP BY no").fetchall())
     leituras = cer.execute("SELECT em, MAX(processador, memoria) FROM maquina ORDER BY em").fetchall() if \
@@ -34,6 +35,10 @@ def revisar(cer: sqlite3.Connection, expurgo: Path | None = None) -> list[tuple[
         elif expurgo is not None and (lt := re.search(r"recusado \(R41[^)]*\).*?do (lote-chrome-documentos-[\w-]+)", msg)) and \
                 (expurgo / "vereditos" / "importados" / f"veredito-{lt.group(1)}.json").exists():
             fechar.append((aid, f"o veredito do {lt.group(1)} foi importado"))
+        elif bib is not None and (cobrados := _da_entrega_recusada(cer, aid, msg)):
+            # 24/12/2026 (R41): nada dela entrou. Só a parte que faltava não resolve: os que vieram na entrega recusada seguem à espera
+            if not any(_ainda_devido(bib, x, aberto) for x in cobrados):
+                fechar.append((aid, "os livros da entrega recusada do Chrome já tiveram resposta"))
         elif modulo in ("governador", "comandante:carga") and "acima de 85%" in msg:
             # 10/11/2026 (parecer, passo 4): também o alarme do Comandante (o mesmo aviso, outro módulo): 12 abertos desde 28/10
             depois = [c for em, c in leituras if (em or "") > aberto]
@@ -71,6 +76,25 @@ def revisar(cer: sqlite3.Connection, expurgo: Path | None = None) -> list[tuple[
     return fechar
 
 
+def _da_entrega_recusada(cer: sqlite3.Connection, aid: int, msg: str) -> list[str]:
+    """Os livros da entrega parcial recusada: os que faltavam e os que vieram, guardados no alarme; no de antes de 24/12/2026, os 12 da mensagem."""
+    lista = re.search(r"entrega parcial do .*?faltam \d+ livro\(s\): (.+)", msg)
+    if not lista:
+        return []
+    guardados = cer.execute("SELECT rastro FROM alarme WHERE id = ?", (aid,)).fetchone()[0]
+    return (guardados or "").split() or [x.strip(" …") for x in lista.group(1).split(",")]
+
+
+def _ainda_devido(bib: sqlite3.Connection, livro: str, desde: str) -> bool:
+    """O livro cobrado do Chrome segue devido: vivo, numa etapa sem decisão (a conta de `conferir_completo`) e sem veredito desde a cobrança."""
+    from ..cartorio.analise_externa import DECISIVAS_NAO, PENDENTES
+    r = bib.execute("SELECT l.situacao, p.fase FROM livro l JOIN passaporte p ON p.livro_id = l.id WHERE l.id = ?", (livro,)).fetchone()
+    if r is None or r[0] in ("excluido", "unido") or r[1] not in PENDENTES:
+        return False
+    depois = bib.execute("SELECT decisao FROM veredito WHERE livro_id = ? AND em >= ?", (livro, desde)).fetchall()
+    return all(str(d or "").strip().lower() in DECISIVAS_NAO for (d,) in depois)
+
+
 def _leu_depois(cer: sqlite3.Connection, motor: str, desde: str) -> bool:
     try:
         return cer.execute("SELECT 1 FROM execucao_motor WHERE motor = ? AND inicio > ? AND fim IS NOT NULL AND erro IS NULL LIMIT 1",
@@ -100,10 +124,14 @@ def no_revisar_alarmes(itens: list[dict[str, Any]], parametros: dict[str, Any], 
     p = Path(parametros.get("dados", "dados")) / "cerebro.db"
     if not p.exists():
         return [{"fechados": 0}]
+    livros = p.with_name("biblioteca.db")
     cer = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+    bib = sqlite3.connect(f"file:{livros}?mode=ro", uri=True) if livros.exists() else None
     try:
-        resolvidos = revisar(cer, Path(parametros.get("expurgo", "verificacao/expurgo")))
+        resolvidos = revisar(cer, Path(parametros.get("expurgo", "verificacao/expurgo")), bib)
         alarmes.fechar(contexto.diario, "revisao", cer, [aid for aid, _motivo in resolvidos])
     finally:
         cer.close()
+        if bib is not None:
+            bib.close()
     return [{"fechados": len(resolvidos)}]

@@ -4,7 +4,8 @@
    verde e entravam na conta dos «livros parados». O livro guardado de outro estado (R70) não vai ao lote e não deixa o lote sem retorno.
 2. A tela mostra o que o sistema publica: a etapa era pintada pela cor crua do instrumento, e a operação aparecia como alarme.
 3. O motor que roda e não lê nenhuma fonte não conta como leitura (R45), e nem por isso a Regência o aciona em toda passagem.
-4. «Na fila do Interceptador» é a fila do Comandante, a que ele voa (R43): a conta antiga só via as abertas."""
+4. «Na fila do Interceptador» é a fila do Comandante, a que ele voa (R43): a conta antiga só via as abertas.
+5. O alarme da entrega parcial do Chrome (R41) fecha quando os livros que faltavam tiveram resposta, e só então."""
 
 import json
 import re
@@ -13,10 +14,14 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from itertools import product
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from eldorado.base.cartorio import analise_externa
 from eldorado.base.cerebro import sinais_motores
+from eldorado.base.cerebro.revisao_alarmes import no_revisar_alarmes, revisar
+from eldorado.base.nucleo.eventos import ler
 from eldorado.base.painel import sala
 
 T = datetime.now(timezone.utc).replace(microsecond=0)
@@ -261,3 +266,77 @@ def test_sem_a_fila_do_comandante_o_mostrador_fica_sem_leitura(bancos, tmp_path,
     monkeypatch.setattr(interceptador, "fila", lambda *_: 1 / 0)
     i, _ = _medir(bancos, tmp_path)
     assert (i["pi_interceptador"]["valor"], i["pi_interceptador"]["estado"]) == (None, "cinza") and "não pôde ser lida" in i["pi_interceptador"]["motivo"]
+
+
+# --------------------------------------------------------------------------------- 5. o alarme da entrega parcial (R41)
+def _revisa(raiz, diario) -> int:
+    """O nó da passagem, sobre os dois bancos da pasta: quantos alarmes ele fecha."""
+    return no_revisar_alarmes([], {"dados": str(raiz)}, SimpleNamespace(diario=diario))[0]["fechados"]
+
+
+def test_o_alarme_da_entrega_parcial_fecha_quando_os_livros_tiveram_resposta(bancos, gravador, diario, tmp_path, monkeypatch):
+    """A entrega recusada em 12/12 foi refeita inteira 26 minutos depois, e o alarme seguiu 12 dias aceso, cobrando os 26 livros. Fecha quando
+    nenhum livro dela é mais devido, pela mesma conta que o abriu; sem a Biblioteca para conferir, segue aceso."""
+    monkeypatch.chdir(tmp_path)
+    b, c = bancos["biblioteca"], bancos["cerebro"]
+    faltam = ["captacao-7", "op-bdda6f400ec9", *(f"L-{n:016x}" for n in range(11))]             # 13: a mensagem lista os 12 primeiros e «…»
+    for x in ["L-entregue", *faltam]:
+        _livro(b, x, "analise externa", 30)
+    b.commit()
+    _lote(tmp_path, "lote-x", "L-entregue", *faltam)
+
+    def entrega(*livros):
+        r = {"lote": "lote-x", "vereditos": [{"livro_id": x, "decisao": "descartar", "motivo": "não é edital"} for x in livros]}
+        saida = analise_externa.importar(json.dumps(r), b, diario)
+        assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+        return saida
+
+    aceso = lambda: [m for (m,) in c.execute("SELECT mensagem FROM alarme WHERE fechado_em IS NULL")]  # noqa: E731
+    assert "R41" in entrega("L-entregue")[0]["recusado"] and len(aceso()) == 1 and aceso()[0].endswith(f"{faltam[11]}…")
+    assert _revisa(tmp_path, diario) == 0
+    b.executemany("UPDATE livro SET situacao = 'excluido', justificativa_exclusao = 'fora' WHERE id = ?", [(x,) for x in faltam[:6]])
+    b.executemany("UPDATE passaporte SET fase = 'arquivo' WHERE livro_id = ?", [(x,) for x in faltam[6:11]])
+    b.commit()
+    assert _revisa(tmp_path, diario) == 0                                                    # o último da lista ainda é devido
+    entrega("L-entregue", *faltam[11:])                                                      # completa: os outros onze já saíram, sem veredito
+    assert revisar(c) == [] and len(aceso()) == 1
+    assert _revisa(tmp_path, diario) == 1
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok and aceso() == []
+
+
+def test_a_parte_que_faltava_nao_apaga_a_recusa_da_entrega(bancos, gravador, diario, tmp_path, monkeypatch):
+    """Recusada a entrega, nada dela entrou. O Claude também entrega por partes: se só a parte que faltava entra, os livros que vieram na
+    recusada seguem sem resposta, e o alarme segue aceso até eles serem respondidos."""
+    monkeypatch.chdir(tmp_path)
+    b = bancos["biblioteca"]
+    vieram, faltavam = ["L-1", "L-2", "L-3"], ["L-8", "L-9"]
+    for x in vieram + faltavam:
+        _livro(b, x, "analise externa", 30)
+    b.commit()
+    for nome, livros in {"lote-x": vieram + faltavam, "lote-x-parte-1": vieram, "lote-x-parte-2": faltavam}.items():
+        _lote(tmp_path, nome, *livros)
+    fecha = []
+    for lote, livros in (("lote-x", vieram), ("lote-x-parte-2", faltavam), ("lote-x-parte-1", vieram)):
+        r = {"lote": lote, "vereditos": [{"livro_id": x, "decisao": "descartar", "motivo": "não é edital"} for x in livros]}
+        analise_externa.importar(json.dumps(r), b, diario)
+        assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+        fecha.append(_revisa(tmp_path, diario))
+    assert fecha == [0, 0, 1]
+
+
+@pytest.mark.parametrize("fase", analise_externa.PENDENTES)
+def test_o_livro_cobrado_segue_devido_em_qualquer_etapa_ate_a_resposta(bancos, diario, tmp_path, fase):
+    """A conta da R41: o livro vivo em qualquer etapa sem decisão. «Pendente» não é resposta, nem a que veio antes da cobrança. O alarme de
+    antes de 24/12/2026 só tem a mensagem, com os 12 primeiros livros."""
+    b, c = bancos["biblioteca"], bancos["cerebro"]
+    _livro(b, "L-1", fase, 30)
+    c.execute("INSERT INTO alarme (gravidade, modulo, mensagem, aberto_em) VALUES ('media', 'analise-externa', 'veredito recusado (R41, nada parcial): "
+              "entrega parcial do lote-2026-12-21: 7 veredito(s), faltam 13 livro(s): L-fora-do-banco, L-1…', ?)", (_ha(2),))
+    _veredito(b, "L-1", 3)
+    _veredito(b, "L-1", 1, "pendente")
+    b.commit()
+    c.commit()
+    assert _revisa(tmp_path, diario) == 0
+    _veredito(b, "L-1", 1)
+    b.commit()
+    assert _revisa(tmp_path, diario) == 1

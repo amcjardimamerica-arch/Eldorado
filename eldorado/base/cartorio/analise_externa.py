@@ -768,8 +768,10 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
             motivo = falta if isinstance(falta, str) else (
                 f"entrega parcial do {r.lote}: {len(r.vereditos)} veredito(s), faltam {len(falta)} livro(s): {', '.join(falta[:12])}"
                 + ("…" if len(falta) > 12 else ""))
+            # 24/12/2026: o alarme leva os livros da entrega, os que faltam e os que vieram: só fecha com todos respondidos (revisao_alarmes)
+            livros = None if isinstance(falta, str) else " ".join([*falta, *(v.livro_id for v in r.vereditos)])
             diario.emitir("alarme.aberto", "analise-externa", {"gravidade": "media", "modulo": "analise-externa", "aberto_em": agora(),
-                                                               "mensagem": f"veredito recusado (R41, nada parcial): {motivo}"[:500]})
+                                                               "mensagem": f"veredito recusado (R41, nada parcial): {motivo}"[:500], "rastro": livros})
             return [{"recusado": f"R41 — veredito recusado por inteiro, nada importado: {motivo}"}]
     receber_paginas(r.paginas, con, diario)                     # R70: os editais das listas que só abrem no navegador
     cartorio = Cartorio(con, None, diario)
