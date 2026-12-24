@@ -167,26 +167,34 @@ def test_nada_da_gestao_sai_do_navegador():
 def test_a_gestao_tem_pagina_propria_e_esta_no_menu():
     p, menu, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html"))
     # R75 (titular, 24/12/2026, 14h34): os sub-botões do Farol são as telas da gestão, os mesmos no painel e na página do Farol
-    assert p.count("farol.html") >= 4 and '"opcoes": ["Associação", "Editais", "Processos", "Agenda", "Inscrições", "Captação", "Biblioteca"]' in menu and "location.href='farol.html'" in menu
+    assert p.count("farol.html") >= 4 and '"opcoes": ["Projetos", "Associação", "Editais", "Agenda", "Inscrições", "Captação", "Biblioteca"]' in menu and "location.href='farol.html'" in menu
     assert all(f'<script src="{n}"></script>' in html for n in ("amc-menu.js", "farol.js", "farol-motor.js", "farol-gestao.js")) and 'href="farol-gestao.css"' in html
     js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-gestao.css"))
-    assert all(f"function {t}(" in js for t in ("tHoje", "tAgenda", "tEditais", "tEdital", "tProcessos", "tAssociacao", "tInscricoes", "tCaptacao", "tConta", "horizonte"))
+    assert all(f"function {t}(" in js for t in ("mesa", "tAgenda", "tEditais", "tEdital", "tAssociacao", "tInscricoes", "tCaptacao", "tConta", "horizonte"))
     painel = re.search(r"/Android\|[^/]+/i\.test", p).group(0)
     assert painel in js and "O Farol abre só no computador, como o painel." in js                # a decisão de 24/09 vale para a página nova
-    assert ".hz-facho" in css and "@media(max-width:760px)" in css                               # a agenda tem desenho próprio e serve em janela estreita
+    assert ".hz-facho" in css and "@media(max-width:760px)" in css and "@container (max-width:600px)" in css                               # a agenda tem desenho próprio e serve em janela estreita
     from eldorado.base.painel import dados
     assert {"farol-motor.js", "farol-gestao.css", "farol-gestao.js"} <= set(dados.VERSIONADOS)
 
 
-def test_as_telas_do_farol_seguem_o_botao_central_e_tem_voltar():
+def test_o_farol_e_uma_tela_so_com_a_fase_de_cada_projeto():
+    """R75 (titular, 24/12, 17h59): «ficou muito complexo com páginas separadas […] Este CRM deve ser intuitivo e mostrar em qual fase
+    cada projeto de cada associação está». Substitui a trava dos quatro modelos de tela, da ordem das 14h34, que esta ordem mudou."""
     p, menu, html, js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html", "farol-gestao.js", "farol-gestao.css"))
     assert all(f'id="{i}"' in html and f'id="{i}"' in p for i in ("amc-topo", "amc-stage", "pv-titulo")) and "arte/cabecalho-sem-logo.png" in css    # o topo é o mesmo do painel
-    partes = re.search(r'const AREAS=\[(.+?)\];', js).group(1)
-    nomes = re.findall(r'\["(\w+)","([^"]+)"\]', partes)
-    assert [n for _, n in nomes] == ["Associação", "Editais", "Processos", "Agenda", "Inscrições", "Captação"]
-    assert all(f'"{n}":"{k}"' in menu for k, n in nomes)                                       # o sub-botão leva à tela de mesmo nome
-    assert 'class="cubo-m"' in js and "Próximo passo" in js and 'class="fg-volta"' in js and "Voltar<em> para" in js and 'class="fg-trilha"' in js
-    assert "fg-nav" not in html + js + css and "tela.todas=true" in js and 'class="fg-mais"' in js
+    nomes = re.findall(r'\["(\w+)","([^"]+)"\]', re.search(r'const AREAS=\[(.+?)\];', js).group(1))
+    assert [n for _, n in nomes] == ["Projetos", "Associação", "Editais", "Agenda", "Inscrições", "Captação"]
+    assert all(f'"{n}":"{k}"' in menu for k, n in nomes)                                       # o sub-botão leva à parte de mesmo nome
+    # a mesa fica no corpo da página e as ferramentas, na gaveta ao lado
+    corpo, gaveta = html.index('id="fg-corpo"'), html.index('id="fg-gaveta"')
+    assert corpo < html.index('id="fg-console"') < html.index('id="fg-mesa"') < html.index("</main>") < gaveta < html.index('id="fg-pagina"') < html.index('id="farol-caso"') < html.index("</aside>")
+    fases = re.findall(r'\["([^"]+)",\[((?:"\w+",?)+)\],"', re.search(r"const FASES5=\[(.+?)\];\n", js).group(1))
+    assert [n for n, _ in fases] == ["Inscrição", "Resultado", "Aprovado", "Execução", "Contas"]
+    estados = {e for _, l in fases for e in re.findall(r"\w+", l)} | {"encerrada"}
+    assert {f[0] for f in gestao.para_a_pagina()["questionario"]["fases"]} - {"dispensada"} <= estados   # nenhum projeto fica sem fase na tela
+    assert "TD=T.map(daAssoc)" in js and "function linhaDoTempo(A)" in js and "sem prova" in js           # todas as associações, com o histórico e a prova de cada evento
+    assert 'class="co-m"' in js and "Próximo passo" in js and 'class="fg-volta"' in js and "Voltar<em> para" in js and "Fechar ✕" in js and "tela.todas=true" in js
     assert "amcPeloEndereco" in p and "amcPeloEndereco" in menu                                 # quem volta ao painel cai na página que escolheu
     for fonte in re.findall(r"url\((arte/[^)]+)\)", css):
         assert (PAGINA / fonte).exists(), fonte

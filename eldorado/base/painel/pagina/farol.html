@@ -16,12 +16,18 @@
 <a class="fg-pular" href="#fg-corpo">Ir para o conteúdo</a>
 <!-- o topo é o mesmo do painel: a logomarca no centro, o Eldorado à esquerda e o Farol à direita, com os sub-botões (amc-menu.js) -->
 <header class="fg-arte"><div id="amc-topo" data-theme="light"><div class="stage" id="amc-stage"></div><p class="amc-sr" id="status" aria-live="polite"></p></div></header>
-<div class="fg-rumo" id="fg-rumo"></div>
-<div id="pv-titulo"><h1 id="fg-tit" tabindex="-1">Farol de Alexandria</h1><span class="pv-fio" aria-hidden="true"></span></div>
 <main id="fg-corpo" tabindex="-1">
-  <div id="fg-pagina" aria-live="off"><p class="fg-carregando">Acendendo o farol…</p></div>
-  <div id="farol-caso"></div>
+  <div id="pv-titulo"><a class="fg-volta" href="dashboard.html"><i aria-hidden="true">‹</i><span>Voltar<em> para o painel</em></span></a><h1 id="fg-tit" tabindex="-1">Farol de Alexandria</h1><span class="pv-fio" aria-hidden="true"></span></div>
+  <div id="fg-console"></div>
+  <!-- a mesa: a linha do tempo e a fase de cada projeto, de todas as associações. Ela não sai da tela -->
+  <div id="fg-mesa"><p class="fg-carregando">Acendendo o farol…</p></div>
 </main>
+<!-- a gaveta: as ferramentas abrem aqui, ao lado da mesa -->
+<aside id="fg-gaveta" aria-labelledby="fg-gav" hidden>
+  <div class="fg-rumo" id="fg-rumo"></div>
+  <div id="fg-fase" hidden></div>
+  <div id="fg-tela"><div id="fg-pagina" aria-live="off"></div><div id="farol-caso"></div></div>
+</aside>
 <dialog id="fg-dialogo" aria-labelledby="fg-dialogo-tit"></dialog>
 <div id="fg-aviso" role="status" aria-live="polite"></div>
 <noscript><p class="fg-carregando">O Farol precisa de JavaScript para funcionar neste navegador.</p></noscript>
