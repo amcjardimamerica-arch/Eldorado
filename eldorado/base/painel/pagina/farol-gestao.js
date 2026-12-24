@@ -235,7 +235,7 @@ function tEditais(){
    ${t.f==="conferir"?`<div class="fg-nota">Nestes, o sistema não conseguiu confirmar se a associação pode participar. Abra a página oficial antes de gastar tempo.</div>`:""}
    <div class="ed-l">${l.slice(0,t.n).map(edLinha).join("")||`<div class="fg-vazio">Nenhum edital aqui com esse filtro.</div>`}</div>${l.length>t.n?`<p class="fg-centro">${bt("ed-mais",`Mostrar mais ${Math.min(12,l.length-t.n)} de ${l.length-t.n}`)}</p>`:""}`;
 }
-/* os editais contínuos (titular, 24/12/2026, R76): as fontes que recebem pedido o ano todo, com o critério e a regra de cada uma. A
+/* os editais contínuos (titular, 24/12/2026, R77): as fontes que recebem pedido o ano todo, com o critério e a regra de cada uma. A
    ficha (os papéis, a base legal, o que não foi confirmado) é a de Inscrições; o edital sem prazo que o Farol já leu entra sozinho */
 const CONTINUO=/fluxo cont[ií]nuo|cont[ií]nuo|permanente|o ano todo/i,daFonte=id=>((G.continuos||{}).fontes||[]).find(x=>x.ficha===id);
 function continuos(){

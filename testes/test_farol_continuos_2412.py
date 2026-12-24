@@ -1,4 +1,4 @@
-"""R76 (titular, 24/12/2026: «Coloque esta inscrição no farol como editais continuos, junto com receita federal, varas de
+"""R77 (titular, 24/12/2026: «Coloque esta inscrição no farol como editais continuos, junto com receita federal, varas de
 execuções penais e demais fontes de captação contínuas […] veja quais outras fonte de captação e certificações entram em período
 contínuo e faça os critérios e regras de todas»): a lista dos contínuos, com o critério e a regra de cada fonte."""
 import json

@@ -1220,6 +1220,22 @@
   {
    "id": "R76",
    "data": "2026-12-24",
+   "tema": "o Capta e a Plataforma Conjunta lidos pelo Claude",
+   "regra": "O Capta (44) e a Plataforma Conjunta (51) passam do papel BUSCA para o papel CLAUDE da R70: a lista de cada um vai no lote da verificação externa, e o edital que o Claude acha ali passa pelo mesmo portão de todos. São 10 os motores lidos pelo Claude, 6 deles prontos e 4 à espera do que depende da titular. As fontes dos dois continuam ligadas para a coleta pelo computador da titular.",
+   "porque": "titular, 24/12/2026: «Quais motores ainda não leem nada depois das correções?» e, à pergunta se os dois passam para a leitura do Claude, «Passar os dois». Medido no dia: as três fontes de cada um falharam; as últimas leituras boas foram em 22/12 (Capta) e 21/12 (Conjunta), pelo computador da titular; as duas listas abrem no navegador.",
+   "revoga": {
+    "R70": "a contagem de 8 sites lidos pelo Claude (são 10)"
+   },
+   "onde": "eldorado/motores/canal/config/site-capta.toml e site-conjunta.toml (motor.papel, papel_motivo, [claude]); config/motores_previstos.json",
+   "travas": [
+    "testes/test_parecer_motores_2412.py::test_o_capta_e_a_conjunta_sao_lidos_pelo_claude",
+    "testes/test_parecer_motores_2412.py::test_nenhum_dos_16_saiu_e_cada_um_tem_o_seu_papel",
+    "testes/test_parecer_motores_2412.py::test_as_paginas_do_claude_vao_no_lote_e_o_que_ele_acha_passa_pelo_portao"
+   ]
+  },
+  {
+   "id": "R77",
+   "data": "2026-12-24",
    "tema": "os editais contínuos no Farol, com os critérios e as regras de cada fonte",
    "regra": "O Farol tem a lista dos editais contínuos, na tela Editais: as fontes de dinheiro, de bens e espaços, as certificações e os cadastros que recebem pedido o ano todo. Cada uma diz quando recebe, quanto dá, como o órgão escolhe e as regras, com a norma ou a página de onde vêm, e leva à ficha com os documentos. A lista separa o que recebe o ano todo, o que para em parte do ano ou no ano de eleição e o que só abre por edital, que está ali só para acompanhar e não entra na conta dos contínuos. A fonte que não escreve que fica aberta o ano todo aparece como «sem prazo publicado». O edital sem data de fim que o Farol já leu entra sozinho, e a mesma fonte não aparece duas vezes.",
    "porque": "titular, 24/12/2026: «Coloque esta inscrição no farol como editais continuos, junto com receita federal, varas de execuções penais e demais fontes de captação contínuas. Ao implantar no farol veja quais outras fonte de captação e certificações entram em período contínuo e faça os critérios e regras de todas»",
