@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 12552,
+   "linhas": 12598,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -203,6 +203,7 @@
     "test_motores_api.py",
     "test_motores_bussola_1411.py",
     "test_motores_executivo_federal.py",
+    "test_municipio_no_meio_do_titulo_2412.py",
     "test_n01_entregas_pilotos_2511.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_n03_versoes_do_lote_2511.py",
@@ -247,6 +248,7 @@
     "test_regras_tabela_unica.py",
     "test_regua_unica.py",
     "test_releitura.py",
+    "test_remontagem_sem_estourar_memoria_2412.py",
     "test_revisao_alarmes.py",
     "test_sala_alertas_claude.py",
     "test_sala_ceu_estrelado.py",
@@ -379,6 +381,7 @@
     "test_motor_canal.py",
     "test_motor_gife.py",
     "test_motores_api.py",
+    "test_municipio_no_meio_do_titulo_2412.py",
     "test_n01_entregas_pilotos_2511.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_n03_versoes_do_lote_2511.py",
@@ -415,6 +418,7 @@
     "test_regras_tabela_unica.py",
     "test_regua_unica.py",
     "test_releitura.py",
+    "test_remontagem_sem_estourar_memoria_2412.py",
     "test_revisao_alarmes.py",
     "test_sala_alertas_claude.py",
     "test_sala_coleta_local_1411.py",
@@ -828,6 +832,7 @@
     "test_reanalise_sala_1111.py",
     "test_rede_neural.py",
     "test_regras_tabela_unica.py",
+    "test_remontagem_sem_estourar_memoria_2412.py",
     "test_revisao_alarmes.py",
     "test_sala_controle_2611.py",
     "test_sala_da_producao_1011.py",
@@ -1018,7 +1023,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/eventos.py",
-   "linhas": 600,
+   "linhas": 639,
    "finalidade": "Os eventos: a única forma de escrita do Eldorado.",
    "depende_de": [
     "eldorado/base/nucleo/contrato_eventos.py",
@@ -1129,7 +1134,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/gravador.py",
-   "linhas": 347,
+   "linhas": 363,
    "finalidade": "O gravador único: o único que escreve nos bancos.",
    "depende_de": [
     "eldorado/banco/_sqlite.py",
@@ -1251,7 +1256,6 @@
     "test_bancos.py",
     "test_cartorio_site.py",
     "test_guarda_c23.py",
-    "test_manutencao_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_parecer_sala_2910.py",
     "test_previsao_programas_2312.py",
@@ -1326,7 +1330,6 @@
    "acionado_por": [],
    "usado_por": [],
    "testes": [
-    "test_manutencao_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_previsao_programas_2312.py",
     "test_reanalise_sala_1111.py",
@@ -1521,7 +1524,7 @@
   },
   {
    "arquivo": "eldorado/banco/cerebro_db/esquema.py",
-   "linhas": 180,
+   "linhas": 172,
    "finalidade": "O esquema do banco do Cérebro (cerebro.db): a operação e o aprendizado do sistema, sem nenhuma oportunidade.",
    "depende_de": [
     "eldorado/banco/_sqlite.py"
@@ -3252,6 +3255,7 @@
     "test_historico_extintos.py",
     "test_incentivos.py",
     "test_manutencao_1611.py",
+    "test_manutencao_2412.py",
     "test_mapa_original.py",
     "test_motor_canal.py",
     "test_motor_diarios_municipais.py",
@@ -3283,7 +3287,7 @@
   },
   {
    "arquivo": "eldorado/motores/canal/estado.py",
-   "linhas": 169,
+   "linhas": 182,
    "finalidade": "O aprendizado de cada motor, entregue ao Cérebro (titular, 24/10/2026): NENHUM motor tem banco de dados. O motor só",
    "depende_de": [
     "eldorado/banco/cerebro_db/esquema.py",
@@ -4066,7 +4070,7 @@
   },
   {
    "arquivo": "eldorado/motores/canal/motor.py",
-   "linhas": 1278,
+   "linhas": 1336,
    "finalidade": "O motor genérico de canal: um motor é uma CONFIGURAÇÃO (um arquivo TOML), sem código próprio.",
    "depende_de": [
     "eldorado/base/missao/regras_portao.py",
@@ -4171,6 +4175,7 @@
     "test_historico_extintos.py",
     "test_incentivos.py",
     "test_manutencao_1611.py",
+    "test_manutencao_2412.py",
     "test_mapa_original.py",
     "test_motor_canal.py",
     "test_motor_diarios_municipais.py",
@@ -4641,6 +4646,7 @@
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
     "test_missao.py",
+    "test_municipio_no_meio_do_titulo_2412.py",
     "test_ouro_sem_origem_2112.py",
     "test_painel_site.py",
     "test_portao_aprendizado_0511.py",
@@ -4714,7 +4720,7 @@
   },
   {
    "arquivo": "eldorado/base/missao/regras_portao.py",
-   "linhas": 580,
+   "linhas": 616,
    "finalidade": "As regras do portão da missão das oportunidades — aproveitadas do Eldorado0, com fidelidade.",
    "depende_de": [],
    "eventos": [],
@@ -4729,6 +4735,7 @@
     "test_aprendizado_chrome_1012.py",
     "test_escopo_geografico_1011.py",
     "test_manutencao_1611.py",
+    "test_municipio_no_meio_do_titulo_2412.py",
     "test_portao_aprendizado_0511.py"
    ],
    "situacao": "em funcionamento",
@@ -4908,6 +4915,7 @@
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
     "test_manutencao_expurgo.py",
+    "test_municipio_no_meio_do_titulo_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_n03_versoes_do_lote_2511.py",
     "test_n06_regua_unica_2511.py",
@@ -6329,7 +6337,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/auditoria.py",
-   "linhas": 789,
+   "linhas": 831,
    "finalidade": "A auditoria de cada livro: a validação individual e a decupagem dos dados em colunas (livro_dados).",
    "depende_de": [
     "eldorado/base/cartorio/certificacao.py",
@@ -6370,6 +6378,7 @@
     "test_incentivos.py",
     "test_linha_cartorio.py",
     "test_manutencao_1611.py",
+    "test_municipio_no_meio_do_titulo_2412.py",
     "test_regua_unica.py",
     "test_travas_motores.py"
    ],

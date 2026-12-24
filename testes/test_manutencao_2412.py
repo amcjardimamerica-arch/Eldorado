@@ -1,8 +1,9 @@
-"""A manutenção preditiva de 24/12/2026: o que ainda não tinha quebrado, mas ia quebrar com o tamanho do histórico.
+"""A manutenção preditiva de 24/12/2026: o que ainda não tinha quebrado, mas ia quebrar com o tamanho do histórico ou com o calendário.
 
-1. A leitura do histórico em fluxo (um dia de cada vez): a mesma ordem de antes, sem os 13 GB de memória.
-2. A memória do Cérebro: a exclusão pelo índice e o vencimento de 30 dias num evento só.
-3. A virada do ano: o edital de dezembro com a inscrição aberta em janeiro não é página do ano passado."""
+1. A origem de cada evento sem um registro por evento (com o histórico de um ano, só ela passaria da memória do servidor).
+2. O vencimento de 30 dias da memória do Cérebro num evento só, com a data do corte.
+3. A virada do ano: o edital de dezembro com a inscrição aberta em janeiro não é página do ano passado; o endereço que leva o ano
+   acompanha o calendário."""
 
 import gzip
 import random
@@ -12,13 +13,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from eldorado.banco.cerebro_db import esquema as cer
-from eldorado.base.aprendizado.memoria import buscar, no_memorizar
+from eldorado.base.aprendizado.memoria import no_memorizar
 from eldorado.base.nucleo import eventos as E
-from eldorado.base.nucleo.eventos import Evento, EventoInvalido, OrigemPorArquivo, criar, ler
+from eldorado.base.nucleo.eventos import Evento, OrigemPorArquivo, criar, ler
 
 
-# ------------------------------------------------------------------------------------------- 1. a leitura em fluxo
+# --------------------------------------------------------------------------------- 1. a origem de cada evento
 def _id(dia: int, segundo: float, n: int = 0) -> str:
     t = datetime(2026, 11, dia, tzinfo=timezone.utc) + timedelta(seconds=segundo)
     return f"{int(t.timestamp() * 10**9):020d}-{n:06d}-{n:08x}"
@@ -30,102 +30,32 @@ def _gravar(arquivo: Path, ids: list[str], quem: str = "t") -> None:
     arquivo.write_bytes(gzip.compress(linhas) if arquivo.name.endswith(".gz") else linhas)
 
 
-def _historico(raiz: Path) -> Path:
-    """Três dias, com tudo o que o histórico real tem: a pasta permanente, a de operação (compactada) e a efêmera; o arquivo
-    que atravessa a meia-noite; o relógio que volta alguns segundos na virada; o mesmo evento em dois arquivos; e um arquivo
-    fora das pastas por dia."""
-    sorteio, ev = random.Random(2412), raiz / "eventos"
+@pytest.mark.parametrize("limite", [0, E.LIMITE_LEITURA_INTEIRA])
+def test_a_origem_do_recusado_e_achada_no_proprio_arquivo(tmp_path, monkeypatch, limite):
+    """De que arquivo veio cada evento: só a faixa de identificadores de cada arquivo (eram 8,9 milhões de registros, 1,7 GB). As
+    faixas se cruzam — arquivos do mesmo dia, e um que atravessa a meia-noite —; a resposta é conferida dentro do arquivo. Sem
+    recusado, nenhum arquivo é aberto. Vale nas duas leituras: a inteira e a aos poucos."""
+    sorteio, ev = random.Random(2412), tmp_path / "eventos"
     for dia in (1, 2, 3):
         for quem in ("um", "dois"):
-            _gravar(ev / f"2026/11/{dia:02d}/{quem}.jsonl", [_id(dia, sorteio.uniform(0, 86399), n) for n in range(40)], quem)
-        _gravar(raiz / f"operacao/2026/11/{dia:02d}/passos.jsonl.gz", [_id(dia, sorteio.uniform(0, 86399), n) for n in range(40)], "op")
-        _gravar(raiz / f"dados/leitura_efemera/2026/11/{dia:02d}/leitura.jsonl", [_id(dia, sorteio.uniform(0, 86399), n) for n in range(9)], "ef")
-    _gravar(ev / "2026/11/01/longo.jsonl", [_id(1, 86000), _id(1, 86399), _id(2, 5), _id(2, 90000), _id(3, 70000)], "longo")
-    _gravar(ev / "2026/11/02/adiantado.jsonl", [_id(2, -20), _id(2, 5), _id(2, 6)], "adiantado")     # 23h59min40 do dia 1
-    _gravar(ev / "solto.jsonl", [_id(1, 3), _id(3, 3)], "solto")
-    return ev
-
-
-def _ordem_antiga(pasta: Path) -> list[tuple[str, str]]:
-    """A leitura de antes: tudo na memória, na ordem dos arquivos, e a ordenação (estável) pelo identificador."""
-    arquivos = sorted(pasta.rglob("*.jsonl")) + sorted(E.pasta_efemera(pasta).rglob("*.jsonl")) + sorted(E.pasta_operacao(pasta).rglob("*.jsonl*"))
-    evs = [E._dec.decode(linha) for a in arquivos for linha in E._conteudo(a).splitlines()]
-    return [(e.id, e.modulo) for e in sorted(evs, key=lambda e: e.id)]
-
-
-def test_a_leitura_em_fluxo_sai_na_mesma_ordem_de_antes(tmp_path):
-    pasta = _historico(tmp_path)
-    antiga = _ordem_antiga(pasta)
-    lidos: dict[str, int] = {}
-    assert [(e.id, e.modulo) for e in ler(pasta, lidos=lidos)] == antiga and len(antiga) > 300
-    assert len(lidos) == 15 and all(Path(a).stat().st_size == t for a, t in lidos.items())      # cada arquivo lido uma vez
-    # o arquivo já aplicado (mesmo tamanho) é pulado, e a ordem do resto não muda
-    pular = {a: t for a, t in lidos.items() if a.endswith("um.jsonl")}
-    assert [(e.id, e.modulo) for e in ler(pasta, pular=pular)] == [x for x in antiga if x[1] != "um"]
-
-
-def test_a_leitura_guarda_so_um_dia_na_memoria(tmp_path, monkeypatch):
-    """O histórico inteiro na memória eram 13 GB (8,9 milhões de eventos; o servidor tem 16 GB): sem a guarda dos bancos o
-    sistema não conseguiria voltar. Nenhum arquivo de um dia é aberto antes de os eventos do dia anterior terem saído."""
-    pasta = _historico(tmp_path)
-    abertos: list[str] = []
-    monkeypatch.setattr(E, "_conteudo", lambda a, _c=E._conteudo: (abertos.append(a.as_posix()), _c(a))[1])
-    eventos = ler(pasta)
-    assert not abertos                                                             # pedir a leitura não lê nada
-    next(eventos)
-    assert abertos and not [a for a in abertos if "/11/02/" in a or "/11/03/" in a]
-    vistos = 1
-    for e in eventos:
-        vistos += 1
-        if e.id >= _id(2, 3600):
-            break
-    assert [a for a in abertos if "/11/02/" in a] and not [a for a in abertos if "/11/03/" in a] and vistos > 100
-
-
-def test_a_linha_corrompida_de_um_dia_seguinte_ainda_e_erro(tmp_path):
-    pasta = _historico(tmp_path)
-    with open(pasta / "2026/11/03/um.jsonl", "ab") as f:
-        f.write(b'{"quebrado": \n')
-    with pytest.raises(EventoInvalido, match="um.jsonl, linha 41"):
-        list(ler(pasta))
-
-
-def test_a_origem_do_recusado_e_achada_no_proprio_arquivo(tmp_path, monkeypatch):
-    """De que arquivo veio cada evento, sem um registro por evento: só a faixa de cada arquivo. As faixas se cruzam (dois
-    arquivos do mesmo dia); a resposta é conferida dentro do arquivo. Sem recusado, nenhum arquivo é aberto."""
-    pasta = _historico(tmp_path)
+            _gravar(ev / f"2026/11/{dia:02d}/{quem}.jsonl", sorted(_id(dia, sorteio.uniform(0, 86399), n) for n in range(40)), quem)
+        _gravar(tmp_path / f"operacao/2026/11/{dia:02d}/passos.jsonl.gz", sorted(_id(dia, sorteio.uniform(0, 86399), n) for n in range(40)), "op")
+    _gravar(ev / "2026/11/01/longo.jsonl", [_id(1, 86000), _id(2, 5), _id(3, 70000)], "longo")
+    _gravar(ev / "2026/11/02/outro.jsonl", [_id(2, 5), _id(2, 6)], "outro")                          # o mesmo evento em dois arquivos
     origem = OrigemPorArquivo()
-    todos = list(ler(pasta, origem=origem))
-    alvo = next(e for e in todos if e.modulo == "dois" and e.id > _id(2, 40000))
-    dia = "2" if alvo.id < _id(3, 0) else "3"
-    assert origem.arquivos_de({alvo.id}) == {str(pasta / f"2026/11/0{dia}/dois.jsonl")}
-    assert origem.arquivos_de({_id(2, 5)}) == {str(pasta / "2026/11/01/longo.jsonl"), str(pasta / "2026/11/02/adiantado.jsonl")}
-    compactado = next(e for e in todos if e.modulo == "op")
-    assert origem.arquivos_de({compactado.id}) == {str(tmp_path / "operacao/2026/11/01/passos.jsonl.gz")}
-    monkeypatch.setattr(E, "_conteudo", lambda a: pytest.fail(f"abriu {a} sem precisar"))
+    todos = list(E.ler_para_aplicar(ev, origem=origem, limite=limite))
+    assert len(todos) == 365
+    alvo = next(e for e in todos if e.modulo == "dois" and _id(2, 40000) < e.id < _id(3, 0))
+    assert origem.arquivos_de({alvo.id}) == {str(ev / "2026/11/02/dois.jsonl")}
+    assert origem.arquivos_de({_id(2, 5)}) == {str(ev / "2026/11/01/longo.jsonl"), str(ev / "2026/11/02/outro.jsonl")}
+    assert origem.arquivos_de({next(e for e in todos if e.modulo == "op").id}) == {str(tmp_path / "operacao/2026/11/01/passos.jsonl.gz")}
+    monkeypatch.setattr(Path, "read_bytes", lambda a: pytest.fail(f"abriu {a} sem precisar"))
     assert origem.arquivos_de(set()) == set() and origem.arquivos_de({"99999999999999999999-000000-00000000"}) == set()
 
 
 # ---------------------------------------------------------------------------------------- 2. a memória do Cérebro
 def _memoria(con, n: int, em: str, tabela: str = "livro") -> None:
     con.executemany("INSERT INTO memoria(tabela, ref, texto, em) VALUES (?,?,?,?)", [(tabela, f"r{em[:10]}-{i}", f"edital de número {i}", em) for i in range(n)])
-
-
-def test_apagar_uma_linha_da_memoria_usa_o_indice(bancos, gravador):
-    """Cada exclusão varria a tabela de busca inteira (423 mil linhas, 0,13 s): 404 mil exclusões no histórico eram 15 horas de
-    remontagem, e o passo do GitHub tem 4."""
-    con = bancos["cerebro"]
-    _memoria(con, 30, "2026-11-01T00:00:00+00:00")
-    vistos: list[str] = []
-    con.set_trace_callback(vistos.append)
-    assert gravador.aplicar([criar("memoria.expirada", "aprendizado", {"tabela": "livro", "ref": "r2026-11-01-7"})]).ok
-    con.set_trace_callback(None)
-    assert con.execute("SELECT COUNT(*), SUM(ref='r2026-11-01-7') FROM memoria").fetchone()[:] == (29, 0)
-    assert buscar(con, "número 8")[0] and not [x for x in buscar(con, "número 7")[0] if x["ref"] == "r2026-11-01-7"]   # saiu da busca
-    procura = [s for s in vistos if "memoria" in s and s.lstrip().upper().startswith(("SELECT", "DELETE")) and "WHERE" in s]
-    planos = [" ".join(r[3] for r in con.execute("EXPLAIN QUERY PLAN " + s)) for s in procura]
-    assert planos and any("memoria_chave" in p for p in planos), planos
-    assert not [p for p in planos if "SCAN memoria VIRTUAL TABLE INDEX 0:" in p and not p.endswith("0:=")], planos      # nada de varrer
 
 
 def test_a_memoria_vencida_sai_num_evento_so(bancos, gravador, diario, tmp_path):
@@ -152,20 +82,16 @@ def test_o_vencimento_nunca_alcanca_o_que_nao_e_temporario(bancos, gravador, mon
     assert len(r.recusados) == 1 and "nada se apaga em alarme" in r.recusados[0][2]
 
 
-def test_o_cerebro_da_versao_anterior_ganha_o_indice_sem_perder_nada(tmp_path):
-    con = cer.abrir(tmp_path / "cerebro.db")
-    _memoria(con, 3, "2026-12-20T00:00:00+00:00")
-    con.execute("DROP INDEX memoria_chave")
-    con.execute("PRAGMA user_version=13")
-    con.close()
-    con = cer.abrir(tmp_path / "cerebro.db")
-    try:
-        assert con.execute("PRAGMA user_version").fetchone()[0] == cer.VERSAO >= 14
-        assert con.execute("SELECT tbl_name FROM sqlite_master WHERE name='memoria_chave'").fetchone()[0] == "memoria_content"
-        assert con.execute("SELECT COUNT(*) FROM memoria").fetchone()[0] == 3 and buscar(con, "edital")[0]
-        con.execute("INSERT INTO memoria(memoria) VALUES ('integrity-check')")                              # a busca continua íntegra
-    finally:
-        con.close()
+def test_depois_do_vencimento_a_exclusao_antiga_nao_leva_a_linha_nova(bancos, gravador):
+    """A remontagem aplica juntos os vencimentos de antes (um por linha, pelo número dela) e os de agora (por data). O número da
+    linha que venceu volta a ser usado pela seguinte: sem refazer o índice, a exclusão antiga levaria o registro novo."""
+    con, velho, novo = bancos["cerebro"], "2026-11-01T00:00:00+00:00", "2026-12-20T00:00:00+00:00"
+    registrar = lambda ref, em: criar("memoria.registrada", "aprendizado", {"tabela": "livro", "ref": ref, "texto": f"edital {ref}", "em": em})  # noqa: E731
+    r = gravador.aplicar([registrar("a", velho), registrar("b", velho), criar("memoria.expirada", "aprendizado", {"tabela": "livro", "ref": "a"}),
+                          criar("memoria.vencida", "aprendizado", {"em": "2026-12-01T00:00:00+00:00"}), registrar("c", novo),
+                          criar("memoria.expirada", "aprendizado", {"tabela": "livro", "ref": "b"})])
+    assert not r.recusados and r.dispensados == 1                                          # a linha «b» já tinha vencido
+    assert [x for (x,) in con.execute("SELECT ref FROM memoria")] == ["c"]
 
 
 # ------------------------------------------------------------------------------------------------ 3. a virada do ano

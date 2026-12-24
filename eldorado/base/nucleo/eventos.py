@@ -9,13 +9,13 @@ O diário guarda os eventos de cada execução num arquivo que só recebe acrés
 from __future__ import annotations
 
 import gzip
+import heapq
 import json
 import os
 import re
 import threading
 import time
 import uuid
-from bisect import bisect_left
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -433,7 +433,7 @@ class OrigemPorArquivo:
         for arquivo, (menor, maior) in self._faixas.items() if eventos else ():
             na_faixa = [e for e in eventos if menor <= e <= maior]
             try:
-                conteudo = _conteudo(Path(arquivo)) if na_faixa else b""
+                conteudo = b"" if not na_faixa else gzip.decompress(Path(arquivo).read_bytes()) if arquivo.endswith(".gz") else Path(arquivo).read_bytes()
             except OSError:
                 continue
             if any(e.encode() in conteudo for e in na_faixa):
@@ -487,33 +487,11 @@ class MarcaAplicados:
             pass
 
 
-def _conteudo(a: Path) -> bytes:
-    return gzip.decompress(a.read_bytes()) if a.name.endswith(".gz") else a.read_bytes()
-
-
-FOLGA_DO_DIA_NS = 3600 * 10**9   # a última hora do dia espera o dia seguinte (o relógio que volta alguns instantes na virada)
-
-
-def _piso(a: Path) -> str:
-    """O menor identificador que um arquivo pode ter: o começo do dia da pasta dele (AAAA/MM/DD, UTC) — o diário nasce na
-    pasta do dia e só recebe o que foi emitido depois (conferido em 24/12/2026 nos 8,9 milhões de eventos do histórico:
-    nenhum anterior ao dia da pasta). O arquivo fora desse desenho entra no primeiro lote."""
-    try:
-        ano, mes, dia = (int(x) for x in a.parts[-4:-1])
-        inicio = int(datetime(ano, mes, dia, tzinfo=timezone.utc).timestamp()) * 10**9
-    except ValueError:
-        return ""
-    return f"{inicio - FOLGA_DO_DIA_NS:020d}"
-
-
 def ler(pasta: str | Path, desde: float | None = None, pular: dict[str, int] | None = None, origem: Any = None,
         lidos: dict[str, int] | None = None) -> Iterator[Evento]:
     """Lê os eventos da pasta, na ordem de criação. Linha corrompida levanta EventoInvalido (nunca é ignorada).
     desde (29/10/2026): só os arquivos modificados a partir desse instante (a aplicação dentro da passagem lia o histórico
-    inteiro — ~600 mil eventos — em cada etapa de aplicar: a memória ia de 1,1 GB a 2,9 GB numa etapa).
-    24/12/2026: EM FLUXO, um dia de cada vez, na mesma ordem de antes (a do identificador; no empate, a do arquivo). A
-    leitura guardava o histórico inteiro na memória para ordenar: 13 GB com 8,9 milhões de eventos, e o servidor tem 16 GB —
-    sem a guarda dos bancos, a remontagem (o sistema voltando do zero) já não caberia. Agora a memória é a de um dia."""
+    inteiro — ~600 mil eventos — em cada etapa de aplicar: a memória ia de 1,1 GB a 2,9 GB numa etapa)."""
     arquivos = sorted(a for a in Path(pasta).rglob("*.jsonl") if desde is None or a.stat().st_mtime >= desde)
     ef = pasta_efemera(pasta)   # R35: as leituras efêmeras DEPOIS do histórico (o documento é registrado antes da leitura)
     if ef.exists() and ef != Path(pasta):
@@ -523,48 +501,109 @@ def ler(pasta: str | Path, desde: float | None = None, pular: dict[str, int] | N
         # 05/11/2026: o .jsonl que já tem a cópia .gz ao lado não é lido de novo (o mesmo conteúdo; só repetia eventos)
         arquivos += sorted(a for a in op.rglob("*.jsonl*") if a.name.endswith((".jsonl", ".jsonl.gz"))
                            and not (a.name.endswith(".jsonl") and a.with_name(a.name + ".gz").exists()) and (desde is None or a.stat().st_mtime >= desde))
-    return _em_fluxo(arquivos, pular, origem, lidos)
+    eventos: list[Evento] = []
+    for a in arquivos:
+        if pular is not None or lidos is not None:              # 11/11/2026: só os arquivos novos ou que cresceram
+            try:
+                tam = a.stat().st_size                           # o tamanho ANTES da leitura (o que for escrito depois é relido)
+            except OSError:
+                continue
+            if pular and pular.get(str(a)) == tam:
+                continue
+            if lidos is not None:
+                lidos[str(a)] = tam
+        bruto = gzip.decompress(a.read_bytes()) if a.name.endswith(".gz") else a.read_bytes()
+        for n, linha in enumerate(bruto.splitlines(), 1):
+            if not linha.strip():
+                continue
+            try:
+                ev = _dec.decode(linha)
+            except msgspec.DecodeError as e:
+                raise EventoInvalido(f"{a.name}, linha {n}: {e}") from e
+            if ev.tipo not in CATALOGO:
+                raise EventoInvalido(f"{a.name}, linha {n}: tipo fora do catálogo: {ev.tipo}")
+            if origem is not None:
+                origem[ev.id] = str(a)
+            eventos.append(ev)
+    eventos.sort(key=lambda e: e.id)
+    return iter(eventos)
 
 
-def _em_fluxo(arquivos: list[Path], pular: dict[str, int] | None, origem: Any, lidos: dict[str, int] | None) -> Iterator[Evento]:
-    lotes: dict[str, list[tuple[int, Path]]] = {}
-    for i, a in enumerate(arquivos):
-        lotes.setdefault(_piso(a), []).append((i, a))
-    pisos = sorted(lotes)
-    espera: list[tuple[int, Evento]] = []                       # o que já foi lido e ainda pode ter algo anterior a ele por ler
-    for k, piso in enumerate(pisos):
-        for i, a in lotes.pop(piso):
-            espera.extend((i, ev) for ev in _eventos_do_arquivo(a, pular, origem, lidos))
-        espera.sort(key=lambda x: (x[1].id, x[0]))
-        pronto = len(espera) if k + 1 == len(pisos) else bisect_left(espera, pisos[k + 1], key=lambda x: x[1].id)
-        sai, espera = espera[:pronto], espera[pronto:]
-        sai.reverse()
-        while sai:                                              # cada evento aplicado devolve a sua memória
-            yield sai.pop()[1]
+# 24/12/2026: acima disto a leitura inteira não cabe na máquina (2,9 GB de eventos ocupavam mais de 13 GB de memória e a
+# remontagem dos bancos era encerrada pelo sistema); a partir daqui os arquivos são lidos aos poucos, na mesma ordem
+LIMITE_LEITURA_INTEIRA = 300 * 2**20
 
 
-def _eventos_do_arquivo(a: Path, pular: dict[str, int] | None, origem: Any, lidos: dict[str, int] | None) -> Iterator[Evento]:
-    if pular is not None or lidos is not None:                  # 11/11/2026: só os arquivos novos ou que cresceram
-        try:
-            tam = a.stat().st_size                              # o tamanho ANTES da leitura (o que for escrito depois é relido)
-        except OSError:
-            return
-        if pular and pular.get(str(a)) == tam:
-            return
-        if lidos is not None:
-            lidos[str(a)] = tam
-    for n, linha in enumerate(_conteudo(a).splitlines(), 1):
-        if not linha.strip():
+def _arquivos_de_eventos(pasta: str | Path) -> list[Path]:
+    """Os arquivos do histórico, das leituras efêmeras e da telemetria (o .jsonl que já tem a cópia .gz ao lado fica de fora)."""
+    arquivos = list(Path(pasta).rglob("*.jsonl"))
+    ef, op = pasta_efemera(pasta), pasta_operacao(pasta)
+    if ef.exists() and ef != Path(pasta):
+        arquivos += ef.rglob("*.jsonl")
+    if op.exists() and op != Path(pasta):
+        arquivos += [a for a in op.rglob("*.jsonl*") if a.name.endswith((".jsonl", ".jsonl.gz"))
+                     and not (a.name.endswith(".jsonl") and a.with_name(a.name + ".gz").exists())]
+    return sorted(arquivos)
+
+
+def _primeiro_id(a: Path) -> str:
+    abrir = gzip.open if a.name.endswith(".gz") else open
+    with abrir(a, "rb") as f:
+        for linha in f:
+            if linha.strip():
+                try:
+                    return _dec.decode(linha).id
+                except msgspec.DecodeError as e:
+                    raise EventoInvalido(f"{a.name}, linha 1: {e}") from e
+    return ""
+
+
+def ler_para_aplicar(pasta: str | Path, pular: dict[str, int] | None = None, origem: Any = None,
+                     lidos: dict[str, int] | None = None, limite: int = LIMITE_LEITURA_INTEIRA) -> Iterator[Evento]:
+    """Os eventos a aplicar, na ordem de criação. Poucos: a leitura de sempre (`ler`). Muitos (a remontagem dos bancos pela
+    fotografia): cada arquivo só é aberto quando chega a vez do seu primeiro evento e sai da memória quando acaba."""
+    novos = [(a, a.stat().st_size) for a in _arquivos_de_eventos(pasta)]
+    novos = [(a, t) for a, t in novos if not (pular and pular.get(str(a)) == t)]
+    if sum(t * (12 if a.name.endswith(".gz") else 1) for a, t in novos) <= limite:
+        yield from ler(pasta, pular=pular, origem=origem, lidos=lidos)
+        return
+    fila = sorted(((_primeiro_id(a), str(a), t) for a, t in novos), reverse=True)      # o próximo arquivo fica no fim da lista
+    abertos: list[tuple[str, int, Evento, Iterator[Evento]]] = []
+    n = 0
+    while fila or abertos:
+        while fila and (not abertos or fila[-1][0] <= abertos[0][0]):
+            _, caminho, tam = fila.pop()
+            if lidos is not None:
+                lidos[caminho] = tam
+            a, evs = Path(caminho), []
+            bruto = gzip.decompress(a.read_bytes()) if a.name.endswith(".gz") else a.read_bytes()
+            for i, linha in enumerate(bruto.splitlines(), 1):
+                if not linha.strip():
+                    continue
+                try:
+                    ev = _dec.decode(linha)
+                except msgspec.DecodeError as e:
+                    raise EventoInvalido(f"{a.name}, linha {i}: {e}") from e
+                if ev.tipo not in CATALOGO:
+                    raise EventoInvalido(f"{a.name}, linha {i}: tipo fora do catálogo: {ev.tipo}")
+                if origem is not None:
+                    origem[ev.id] = caminho
+                evs.append(ev)
+            evs.sort(key=lambda e: e.id)
+            resto = iter(evs)
+            ev = next(resto, None)
+            if ev is not None:
+                n += 1
+                heapq.heappush(abertos, (ev.id, n, ev, resto))
+        if not abertos:
             continue
-        try:
-            ev = _dec.decode(linha)
-        except msgspec.DecodeError as e:
-            raise EventoInvalido(f"{a.name}, linha {n}: {e}") from e
-        if ev.tipo not in CATALOGO:
-            raise EventoInvalido(f"{a.name}, linha {n}: tipo fora do catálogo: {ev.tipo}")
-        if origem is not None:
-            origem[ev.id] = str(a)
+        _, m, ev, resto = abertos[0]
         yield ev
+        ev = next(resto, None)
+        if ev is None:
+            heapq.heappop(abertos)
+        else:
+            heapq.heapreplace(abertos, (ev.id, m, ev, resto))
 
 
 _JA_EMITIDOS: dict[tuple[str, str], tuple[str, float]] = {}

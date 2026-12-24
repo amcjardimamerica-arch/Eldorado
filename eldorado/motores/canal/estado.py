@@ -9,6 +9,7 @@ gravador, na hora, sobre o Cérebro da pasta indicada.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from pathlib import Path
@@ -76,6 +77,18 @@ class EstadoMotor:
     def gravar_assinatura(self, fonte: str, valor: str, em: str) -> None:
         self._assinaturas[fonte] = valor
         self._entregar("motor.assinatura", {"fonte": fonte, "valor": valor, "em": em})
+
+    # ---- a rodada de uma fonte grande (24/12/2026): as páginas já lidas e recusadas, até a fonte terminar ----
+    @staticmethod
+    def _marca_da_pagina(link: str) -> str:
+        return hashlib.sha256(link.encode()).hexdigest()[:12]
+
+    def rodada(self, fonte: str) -> set[str]:
+        """As páginas (pela marca do endereço) que a rodada aberta desta fonte já leu e recusou; vazia se a fonte terminou."""
+        return {x for x in (self.assinatura(f"rodada · {fonte}") or "").split(" ") if x}
+
+    def guardar_rodada(self, fonte: str, marcas: set[str], em: str) -> None:
+        self.gravar_assinatura(f"rodada · {fonte}", " ".join(sorted(marcas)), em)
 
     # ---- o mapa do site original (domínios e URLs, nunca livros) ----
     def mapa_visto(self, dominio: str) -> set[str]:

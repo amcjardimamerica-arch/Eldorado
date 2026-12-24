@@ -612,15 +612,23 @@ class MotorCanal(Motor):
                 continue
             proprios = {self.cfg.programa.link_divulgacao.rstrip("/"), self.cfg.programa.link_oficial.rstrip("/")} if self.cfg.programa else set()
             parou = False
+            # 24/12/2026: a página lida e recusada (sem prazo vigente, com veto) não era lembrada; na fonte grande o motor relia as
+            # mesmas a cada acionamento, batia no tempo máximo e nunca passava delas (o AltEditais, desde 15/12). A rodada guarda
+            # o que já foi lido até a fonte terminar; terminada, a leitura seguinte começa de novo, com todas as páginas.
+            lidas = antes = self.estado.rodada(fonte.nome)
             for pista in pistas:
                 if _t.monotonic() - inicio_leitura > self.cfg.acesso.tempo_maximo_s:
                     # 27/10/2026: o tempo dentro de uma fonte grande (o diário): a fonte não é dada como lida e volta primeiro
                     self.relatorio.append(f"{fonte.nome}: tempo máximo no meio da fonte; o restante fica para o próximo acionamento")
                     self.incompleto, parou = True, True
+                    if lidas != antes:
+                        self.estado.guardar_rodada(fonte.nome, lidas, _agora())
+                    if fonte.tipo in ("pagina", "cadeia"):            # sem isto a volta diria «sem mudança» e o resto da lista se perdia
+                        self.estado.gravar_assinatura(fonte.nome, "interrompida no meio", _agora())
                     break
                 if pista.link.rstrip("/") in proprios:
                     continue                                        # o próprio programa já é entregue pela seção programa
-                if not self._passa_entrada(pista) or self._ja_entregue(pista.link):
+                if not self._passa_entrada(pista) or self._ja_entregue(pista.link) or self.estado._marca_da_pagina(pista.link) in antes:
                     continue
                 try:
                     achado = self._achado(fonte, pista, entregues)
@@ -628,12 +636,15 @@ class MotorCanal(Motor):
                     self.relatorio.append(f"{fonte.nome}: o achado {pista.link[:120]} falhou ({type(e).__name__}: {str(e)[:150]})")
                     continue
                 if achado is None:
+                    lidas = lidas | {self.estado._marca_da_pagina(pista.link)}
                     continue
                 entregues += 1
                 self.estado.marcar_entregue(pista.link, _agora(), achado.id, fonte.nome)
                 yield achado
             if parou:
                 return                                              # a fonte pela metade não é dada como lida: volta primeiro
+            if antes:
+                self.estado.guardar_rodada(fonte.nome, set(), _agora())   # a rodada terminou: a próxima lê tudo de novo
             self.estado.leitura(fonte.nome, _agora(), achados=entregues)
             self.relatorio.append(f"{fonte.nome}: {len(pistas)} pista(s), {entregues} achado(s)")
         self._lexico_fonte = None                                # os alvos e as subpáginas: o léxico do motor

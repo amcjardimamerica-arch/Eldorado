@@ -84,11 +84,13 @@ class Gravador:
         self.diario = diario
         self._colunas: dict[tuple[str, str], set[str]] = {}
         self._zstd = zstandard.ZstdCompressor(level=3)
+        self._memoria: dict[tuple[Any, Any], list[int]] | None = None   # (tabela, ref) → as linhas da memória
 
     # ------------------------------------------------------------ aplicação
 
     def aplicar(self, eventos: Iterable[Evento]) -> Relatorio:
         r = Relatorio()
+        self._memoria = None                                   # o índice da memória vale só durante esta aplicação
         for ev in eventos:
             self._aplicar_evento(ev, r)
         self._fechar_recusas_resolvidas(r)
@@ -116,7 +118,8 @@ class Gravador:
             if not resolvido:
                 for nome in {a.banco for a in CATALOGO.get(tipo, ())}:
                     try:
-                        if self.bancos[nome].execute("SELECT 1 FROM evento_aplicado WHERE id LIKE ?", (f"{eid}#%",)).fetchone():
+                        # 24/12/2026: a faixa «eid#…» pelo índice; o LIKE lia os 3 milhões de eventos a cada alarme aberto
+                        if self.bancos[nome].execute("SELECT 1 FROM evento_aplicado WHERE id >= ? AND id < ?", (f"{eid}#", f"{eid}$")).fetchone():
                             resolvido = True
                     except (sqlite3.Error, KeyError):
                         pass
@@ -154,6 +157,8 @@ class Gravador:
             except (sqlite3.Error, KeyError, ValueError, TypeError) as e:
                 if con.in_transaction:
                     con.execute("ROLLBACK")
+                    if alvo.tabela == "memoria" and not isinstance(e, LinhaAusente):
+                        self._memoria = None                   # o que foi desfeito no banco não fica no índice
                 if ev.tipo == "tentativa.registrada" and "numero BETWEEN 1 AND 3" in str(e) \
                         and str(ev.dados.get("ferramenta") or "").startswith("ia pendente"):
                     # 23/11/2026 (C-04): SÓ a marca do defeito — a pendência «ia pendente · abordagem N» acima de 3, emitida de 19
@@ -242,7 +247,9 @@ class Gravador:
         dados = {k: (msgspec.json.encode(v).decode() if isinstance(v, (dict, list)) else v) for k, v in dados.items()}
         nomes = list(dados)
         if alvo.operacao == "inserir":
-            con.execute(f"INSERT INTO {alvo.tabela} ({', '.join(nomes)}) VALUES ({', '.join('?' * len(nomes))})", list(dados.values()))
+            cur = con.execute(f"INSERT INTO {alvo.tabela} ({', '.join(nomes)}) VALUES ({', '.join('?' * len(nomes))})", list(dados.values()))
+            if alvo.tabela == "memoria" and self._memoria is not None:
+                self._memoria.setdefault((dados.get("tabela"), dados.get("ref")), []).append(cur.lastrowid)
         elif alvo.operacao in ("atualizar", "atualizar_se_existe"):
             falta = [c for c in alvo.chave if c not in dados]
             if falta:
@@ -263,22 +270,31 @@ class Gravador:
         elif alvo.operacao == "apagar":
             if alvo.tabela not in APAGAVEIS:
                 raise ValueError(f"nada se apaga em {alvo.tabela}")
-            if alvo.tabela == "memoria":     # 24/12/2026: pelo índice da chave (a tabela de busca não o usa: varria tudo a cada linha)
-                saem = con.execute("SELECT id FROM memoria_content WHERE c0=? AND c1=?", [dados[c] for c in alvo.chave]).fetchall()
-                for (linha,) in saem:
-                    con.execute("DELETE FROM memoria WHERE rowid=?", (linha,))
-                saiu = len(saem)
-            else:
-                saiu = con.execute(f"DELETE FROM {alvo.tabela} WHERE {' AND '.join(f'{c}=?' for c in alvo.chave)}",
-                                   [dados[c] for c in alvo.chave]).rowcount
-            if saiu == 0:
+            if alvo.tabela == "memoria":
+                self._apagar_memoria(con, dados)
+                return
+            cur = con.execute(f"DELETE FROM {alvo.tabela} WHERE {' AND '.join(f'{c}=?' for c in alvo.chave)}", [dados[c] for c in alvo.chave])
+            if cur.rowcount == 0:
                 raise LinhaAusente(f"linha não encontrada em {alvo.tabela}")   # 26/11/2026: a linha que já saiu (dispensável por tipo)
         elif alvo.operacao == "vencer":      # 24/12/2026: o que passou do prazo sai de uma vez (nada a tirar não é erro)
             if alvo.tabela not in APAGAVEIS:
                 raise ValueError(f"nada se apaga em {alvo.tabela}")
+            self._memoria = None                               # o número da linha que saiu pode ser reaproveitado: o índice é refeito
             con.execute(f"DELETE FROM {alvo.tabela} WHERE {alvo.chave[0]} < ?", (dados[alvo.chave[0]],))
         else:
             raise ValueError(f"operação desconhecida: {alvo.operacao}")
+
+    def _apagar_memoria(self, con: sqlite3.Connection, d: dict[str, Any]) -> None:
+        """24/12/2026: a memória é uma tabela de busca (FTS5) e não tem índice pela referência: cada linha que vencia lia as
+        423 mil linhas inteiras (0,12 s; de 2 a 22 mil vencem por dia). Uma leitura só monta o índice; cada linha sai pelo número."""
+        if self._memoria is None:
+            self._memoria = {}
+            for rid, tabela, ref in con.execute("SELECT rowid, tabela, ref FROM memoria"):
+                self._memoria.setdefault((tabela, ref), []).append(rid)
+        linhas = self._memoria.pop((d["tabela"], d["ref"]), [])
+        if not linhas:
+            raise LinhaAusente("linha não encontrada em memoria")
+        con.executemany("DELETE FROM memoria WHERE rowid = ?", [(rid,) for rid in linhas])
 
     def _pagina(self, con: sqlite3.Connection, d: dict[str, Any]) -> None:
         """O texto literal da página: comprimido com zstd e indexado na busca, sem uma segunda cópia do texto."""
