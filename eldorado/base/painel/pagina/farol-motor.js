@@ -197,7 +197,7 @@ function planos(e,caso,av,est,c,G,hoje,n){
 function montar(x,e,caso,est,c,G,hoje,T){
   const {m,f,meus}=x,p=est.perfil||{},R=est.respostas||{},lt=((G.leituras||{}).leituras||{})[e.id]||{};
   const meses=Math.min(f.meses,lt.duracao_max_meses||f.meses),valor=T.valor?Math.min(T.valor,T.moeda==="BRL"&&T.valor>300000?300000:T.valor):null,V=valor||PADRAO,g=pessoas(m,f,V);
-  const res=ehData(lt.resultado_em)?lt.resultado_em:"",base=res||(ehData(e.fim)?e.fim:hoje),b0=base<hoje?hoje:base,ini=(maisMeses(b0,res?2:4)).slice(0,8)+"01",fimP=maisMeses(ini,meses),em=q=>maisMeses(ini,Math.max(0,Math.round(q*meses)-(q>=1?0:0)));
+  const res=ehData(lt.resultado_em)?lt.resultado_em:"",base=res||(ehData(e.fim)?e.fim:hoje),b0=base<hoje?hoje:base,ini=(maisMeses(b0,res?2:4)).slice(0,8)+"01",fimP=maisMeses(ini,meses),em=q=>maisMeses(ini,Math.min(meses-1,Math.floor(q*meses+1e-9)));
   const ateMes=q=>mesAno(mais(maisMeses(ini,Math.max(1,Math.ceil(q*meses))),-1)),bairro=cheio(R.territorio_txt)?linhas(R.territorio_txt)[0].replace(/[.\s]+$/,""):cheio(p.endereco)?`${p.municipio||""}`:"";
   const quem=cheio(p.razao_social)?p.razao_social:"A associação",sub=s=>s.replace("{g}",g.toLocaleString("pt-BR")),itens=m.itens||f.itens,qt=q=>q==="g"?g:q==="m"?meses:q;
   let soma=0;const orc=itens.map(([item,un,q,pct],i)=>{const n=qt(q),u=Math.floor(V*pct/100/n*100)/100;soma+=Math.round(u*n*100)/100;return `${item} (${un}) | ${n} | ${u.toFixed(2).replace(".",",")}`;});
