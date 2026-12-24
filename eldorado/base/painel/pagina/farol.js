@@ -17,7 +17,7 @@ const cheio=v=>Array.isArray(v)?v.length>0:!!String(v==null?"":v).trim();
 const plural=(n,um,varios)=>`${n} ${n===1?um:varios}`;
 const norm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 
-const ESTADOS=[["em_preparacao","Em preparo"],["submetida","Inscrição enviada"],["selecionada","Selecionada"],["nao_selecionada","Não selecionada"],
+const ESTADOS=[["em_preparacao","Em preparo"],["submetida","Inscrição enviada"],["em_recurso","Em recurso"],["selecionada","Selecionada"],["nao_selecionada","Não selecionada"],
   ["em_execucao","Em execução"],["prestacao_de_contas","Prestação de contas"],["encerrada","Encerrada"],["dispensada","Dispensada"]];
 const PERFIL=[["razao_social","Nome completo da associação"],["cnpj","CNPJ"],["fundada_em","Data de fundação","date"],["endereco","Endereço da sede"],["municipio","Município"],["uf","Estado"],
   ["representante","Representante legal"],["cargo","Cargo"],["mandato_fim","Fim do mandato da diretoria","date"],["email","E-mail"],["telefone","Telefone"]];
@@ -42,6 +42,9 @@ function trazer(bruto){
   base.perfil.registros=p.registros&&typeof p.registros==="object"?p.registros:{};
   for(const k of ["docs","casos"])if(d[k]&&typeof d[k]==="object"&&!Array.isArray(d[k]))base[k]=d[k];
   if(Array.isArray(d.projetos))base.projetos=d.projetos.filter(x=>x&&typeof x==="object"&&x.id);
+  for(const k of ["respostas","inscricoes","empresas","cotacoes","vistos"])if(d[k]&&typeof d[k]==="object"&&!Array.isArray(d[k]))base[k]=d[k];   // a gestão (R73)
+  if(Array.isArray(d.agenda))base.agenda=d.agenda.filter(x=>x&&typeof x==="object"&&x.id);
+  if(typeof d.em==="string")base.em=d.em;
   return base;
 }
 const perfilVazio=p=>!p||(!(p.areas||[]).length&&!cheio(p.razao_social)&&!cheio(p.fundada_em)&&!(p.experiencias||[]).length);
@@ -217,6 +220,7 @@ function contas(caso,c){
   if(ehData(x.fim)&&caso.publica){
     saida.push({nome:"Prestação de contas final",em:mais(x.fim,90),base:"até 90 dias depois do fim da vigência, com mais 30 se houver justificativa (Lei 13.019/2014, artigo 69)"});
     saida.push({nome:"Guardar os originais até",em:String(+mais(x.fim,90).slice(0,4)+10)+mais(x.fim,90).slice(4),base:"dez anos, contados do dia seguinte ao da prestação de contas (Lei 13.019/2014, artigo 68)"});
+    if(caso.esfera==="federal")saida.push({nome:"Relatório final de execução do objeto",em:mais(x.fim,30),base:"até 30 dias depois do fim da vigência, com mais 15 se for justificado; é o prazo da parceria federal, menor que o da lei (Decreto 8.726/2016, artigo 65)"});
     if(ehData(x.inicio)&&entre(x.inicio,x.fim)>365)
       for(let a=1;a<=5;a++){const f=String(+x.inicio.slice(0,4)+a)+x.inicio.slice(4,10);if(f>=x.fim)break;
         saida.push({nome:`Relatório do ${a}º ano`,em:caso.esfera==="federal"?mais(f,30):f,base:caso.esfera==="federal"?"até 30 dias depois de cada 12 meses (Decreto 8.726/2016, artigo 59)":"ao fim de cada ano, porque a parceria passa de um ano (Lei 13.019/2014, artigo 69)"});}
@@ -228,7 +232,7 @@ const ETAPAS=["Exigências conferidas","Documentos reunidos","Projeto escolhido"
 function etapas(av,c,est){
   const pj=(est.projetos||[]).find(x=>x.id===(c||{}).projeto),o=pj?orcamento(pj.orcamento):{linhas:[]};
   const f=[!av.portao.conferir.length&&!av.portao.eliminado,!av.documentos.some(d=>!d.ok&&!["plano_trabalho","orcamento"].includes(d.id)),!!pj,!!pj&&PROJETO.every(([k])=>cheio(pj[k])),o.linhas.length>0&&!o.incompletas,
-    ["submetida","selecionada","nao_selecionada","em_execucao","prestacao_de_contas","encerrada"].includes((c||{}).estado)];
+    ["submetida","em_recurso","selecionada","nao_selecionada","em_execucao","prestacao_de_contas","encerrada"].includes((c||{}).estado)];
   return {lista:ETAPAS.map((nome,i)=>({nome,feita:f[i]})),prontas:f.filter(Boolean).length,total:f.length,pronto:f.slice(0,5).every(Boolean)};
 }
 
@@ -250,7 +254,7 @@ function pecas(e,caso,av,cs,est,c,prm,hoje){
   const quem=()=>`${pf("razao_social")}, inscrita no CNPJ sob o número ${pf("cnpj")}, com sede em ${pf("endereco")}, ${pf("municipio")}/${pf("uf")}`;
   const assina=()=>[["assina",`${pf("municipio")}, ____ de ______________ de ________.`],["assina",""],["centro","________________________________________"],["centro",pf("representante")],["centro",pf("cargo")]];
   const papel={topo:cheio(p.razao_social)?String(p.razao_social).trim():"",pe:[p.endereco,[p.municipio,p.uf].filter(cheio).join("/"),p.telefone,p.email].filter(cheio).join(" · ")};
-  const fecha=(pasta,nome,titulo,blocos)=>{const s=[...falta];falta.clear();return {papel,pasta,nome:(s.length?"RASCUNHO - ":"")+nome,titulo,pendencias:s,blocos:s.length?[...blocos,["quebra"],["h2","Pendências deste documento"],...s.map(x=>["li",`falta ${x}`]),["p","Retire esta página antes de enviar."]]:blocos};};
+  const fecha=(pasta,nome,titulo,blocos)=>{(JSON.stringify(blocos).match(/\[completar: [^\]"]{3,160}/g)||[]).forEach(x=>falta.add(x.slice(12)));const s=[...falta];falta.clear();return {papel,pasta,nome:(s.length?"RASCUNHO - ":"")+nome,titulo,pendencias:s,blocos:s.length?[...blocos,["quebra"],["h2","Pendências deste documento"],...s.map(x=>["li",`falta ${x}`]),["p","Retire esta página antes de enviar."]]:blocos};};
   const edital=()=>[["tabela",[["Edital",e.titulo||""],["Quem publica",e.orgao||""],["Inscrições até",ehData(e.fim)?br(e.fim):"sem data de encerramento no edital lido"],["Valor",e.valor?String(e.valor):"não informado"],["Página",e.url||""]],[2600,6900]]];
   const L=[];
   // 01
@@ -352,7 +356,7 @@ const nomeDeArquivo=t=>String(t).replace(/[\\/:*?"<>|\u0000-\u001f]+/g," ").repl
 
 /* R69: o livro que se juntou a outro leva o caso junto; se o livro que ficou já tem um caso começado, os dois ficam guardados */
 function seguirUniao(casos,unidos){let n=0;for(const id of Object.keys(casos||{})){const f=(unidos||{})[id];if(!f||f===id||(casos[f]&&casos[f].estado))continue;casos[f]=casos[id];delete casos[id];n++;}return n;}
-const LOGICA={seguirUniao,vazio,trazer,perfilVazio,registro,validade,documentosDoCaso,cadastroPermanente,portao,avaliar,conselho,cronograma,orcamento,criterios,contas,etapas,pecas,docx,zip,nomeDeArquivo,sorteio,mais,entre,br,ESTADOS,PERFIL,PROJETO,REGISTROS,reais,numero};
+const LOGICA={cheio,seguirUniao,vazio,trazer,perfilVazio,registro,validade,documentosDoCaso,cadastroPermanente,portao,avaliar,conselho,cronograma,orcamento,criterios,contas,etapas,pecas,docx,zip,nomeDeArquivo,sorteio,mais,entre,br,ESTADOS,PERFIL,PROJETO,REGISTROS,reais,numero};
 if(typeof module!=="undefined"&&module.exports){module.exports=LOGICA;return;}
 /* ================= TELA ================= */
 let P=null,F0={casos:{},parametros:{documentos:{},areas:{},pesos:{},cores:{verde:70,amarelo:45},marcos:[]},historico:{},normas:{}},EST=vazio(),CHAVE="amc_farol_v1",aberto=null,parte="decisao",projetoAberto=null,salvarEm=null,guardou=true;
@@ -363,10 +367,13 @@ const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").rep
 const elo=(u,t)=>/^https?:\/\//.test(String(u||""))?`<a class="fdoc-bt" href="${esc(u)}" target=_blank rel="noopener noreferrer">${esc(t)} ↗</a>`:"";
 const hoje=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
 const assoc=()=>((P.D.enquadramento||[])[0])||{editais:[],nome:"",associacao:""};
-const edital=id=>(assoc().editais||[]).find(x=>x.id===id);
+/* o edital que fechou sai da lista do site; o caso começado guarda aqui a foto dele, e o processo trazido de fora tem a própria ficha (R73) */
+const naLista=id=>(assoc().editais||[]).find(x=>x.id===id),foto=id=>(EST.casos[id]||{}).foto||{};
+const edital=id=>naLista(id)||foto(id).e;
+const fatos=id=>F0.casos[id]||foto(id).f;
 const casoDe=id=>EST.casos[id]||{};
 const calculos=new Map();
-const calcula=id=>{if(calculos.has(id))return calculos.get(id);const e=edital(id),f=F0.casos[id];if(!e||!f)return null;const av=avaliar(e,f,F0.parametros,EST,casoDe(id),hoje());calculos.set(id,av);return av;};
+const calcula=id=>{if(calculos.has(id))return calculos.get(id);const e=edital(id),f=fatos(id);if(!e||!f)return null;const av=avaliar(e,f,F0.parametros,EST,casoDe(id),hoje());calculos.set(id,av);return av;};
 
 function ler(){if(!guardou)return;try{const t=localStorage.getItem(CHAVE);EST=t?trazer(t):vazio();}catch(e){EST=vazio();}calculos.clear();}
 function gravar(){calculos.clear();try{EST.em=new Date().toISOString();localStorage.setItem(CHAVE,JSON.stringify(EST));guardou=true;}catch(e){guardou=false;}}
@@ -383,7 +390,7 @@ const dispensada=id=>casoDe(id).estado==="dispensada";
 const candidatos=()=>(assoc().editais||[]).filter(e=>F0.casos[e.id]&&!F0.casos[e.id].emenda&&!dispensada(e.id));
 function ordenar(l){if(semPerfil()||!temDados())return l;const n=e=>{const a=calcula(e.id);return a?(a.portao.eliminado?-100:0)+a.nota:-1;};return [...l].sort((a,b)=>n(b)-n(a));}
 function selo(id){
-  const f=F0.casos[id];if(!f)return "";
+  const f=fatos(id);if(!f)return "";
   const c=casoDe(id),av=calcula(id),nome=c.estado?(ESTADOS.find(x=>x[0]===c.estado)||[])[1]:"";
   const nota=semPerfil()?`<span class="fx-nota" style="--c:${COR.cinza}" title="preencha o perfil em Documentos para ver a nota">nota —</span>`
     :`<span class="fx-nota" style="--c:${COR[av.cor]}" title="nota comprovada ${av.nota} de 100; possível ${av.possivel}">${av.nota}<small>/100</small></span><span class=meta>${NOMECOR[av.cor]}${av.possivel>av.nota?` · pode chegar a ${av.possivel}`:""}</span>`;
@@ -399,7 +406,7 @@ function resumo(){
     dims:semPerfil()||!bons.length?null:bons[0].dims.map((d,i)=>({nome:d.nome,valor:Math.round(bons.reduce((s,a)=>s+a.dims[i].pontos,0)/bons.length/(d.peso||1)*100)}))};
 }
 function fila(){
-  return Object.entries(EST.casos).filter(([id,c])=>["em_preparacao","submetida","selecionada","em_execucao","prestacao_de_contas"].includes(c.estado)&&edital(id)&&F0.casos[id]).map(([id,c])=>{
+  return Object.entries(EST.casos).filter(([id,c])=>["em_preparacao","submetida","em_recurso","selecionada","em_execucao","prestacao_de_contas"].includes(c.estado)&&edital(id)&&fatos(id)).map(([id,c])=>{
     const e=edital(id),et=etapas(calcula(id),c,EST);
     return {id,titulo:e.titulo,associacao:assoc().nome,area:((P.D.editais||[]).find(x=>x.id===id)||{}).area||"",fonte_nome:e.orgao||"",valor_texto:e.valor||"",fim:e.fim,etapas_prontas:et.prontas,etapas_total:et.total,protocolo_pronto:et.pronto};});
 }
@@ -407,32 +414,36 @@ function fila(){
 /* ---- o caso ---- */
 const PARTES=[["decisao","Decisão"],["conselho","Conselho"],["documentos","Documentos"],["projeto","Projeto"],["prazos","Prazos"],["arquivos","Arquivos prontos"],["contas","Leis e contas"],["andamento","Andamento"]];
 function abrir(id){
-  const e=edital(id);if(!e||!F0.casos[id])return;
-  if(!EST.casos[id]||!EST.casos[id].estado){EST.casos[id]=Object.assign({conferidos:{}},EST.casos[id],{estado:"em_preparacao",em:hoje()});agoraMesmo();}
+  const e=edital(id);if(!e||!fatos(id))return;
+  if(!EST.casos[id]||!EST.casos[id].estado){EST.casos[id]=Object.assign({conferidos:{}},EST.casos[id],{estado:"em_preparacao",em:hoje(),titulo:e.titulo});}
+  fotografar(id);agoraMesmo();
   aberto=id;parte="decisao";P.irPara("editais");desenhaCaso();P.aoMudar("caso");const b=$("farol-caso");if(b){b.scrollIntoView({block:"start"});const t=b.querySelector("h3");if(t)t.focus({preventScroll:true});}
 }
+function fotografar(id){const c=EST.casos[id],e=naLista(id),f=F0.casos[id];if(c&&e&&f)c.foto={e:JSON.parse(JSON.stringify({...e,iguais:[]})),f:JSON.parse(JSON.stringify(f)),em:hoje()};}
 function fechar(){aberto=null;desenhaCaso();P.aoMudar("caso");}
 function desenhaCaso(){
   const box=$("farol-caso");if(!box)return;
-  const e=aberto&&edital(aberto),f=aberto&&F0.casos[aberto];
+  const e=aberto&&edital(aberto),f=aberto&&fatos(aberto);
   for(const x of ["enq-topo","farol-perfis"])if($(x))$(x).style.display=e?"none":"";
   if(!e||!f){box.innerHTML="";return;}
   const c=casoDe(aberto),av=calcula(aberto),cs=conselho(e,f,av,EST,hoje()),et=etapas(av,c,EST);
   const DC={concorrer:"var(--ok)","regularizar antes":"var(--alerta)",descartar:"var(--urgente)"};
+  const partes=P.partes?P.partes(c,av):PARTES,extra=P.extra||{};if(!partes.some(x=>x[0]===parte))parte=partes[0][0];
   box.innerHTML=`<div class="cartao faixa-total fx-caso">
     <button type="button" class="fdoc-bt" data-fx="fechar">‹ Todas as oportunidades</button>
     <h3 tabindex="-1">${esc(e.titulo)}</h3>
     <div class=meta>${[e.orgao,e.fim?`até ${br(e.fim)}`:"sem data de encerramento",e.valor&&String(e.valor).slice(0,90)].filter(Boolean).map(esc).join(" · ")}</div>
     <div class="fx-topo">
-      <div class="fx-quadro" style="--c:${COR[av.cor]}"><b>${semPerfil()?"—":av.nota}</b><span>nota comprovada<br><small>${semPerfil()?"preencha o perfil":`possível: ${av.possivel}`}</small></span></div>
+      <div class="fx-quadro" style="--c:${COR[av.cor]}"><b>${semPerfil()?"—":av.nota}</b><span>${P.rotuloNota||"nota comprovada"}<br><small>${semPerfil()?"preencha o perfil":`possível: ${av.possivel}`}</small></span></div>
       <div class="fx-quadro" style="--c:${DC[cs.decisao]}"><b class="fx-dec">${esc(cs.decisao)}</b><span><small>${esc(cs.porque)}</small></span></div>
       <div class="fx-quadro" style="--c:#0B4EA2"><b>${et.prontas}/${et.total}</b><span>etapas<br><small>${esc((et.lista.find(x=>!x.feita)||{nome:"tudo feito"}).nome.toLowerCase())}</small></span></div>
       ${elo(e.url,"Página do edital")}
     </div>
     ${semPerfil()?`<div class="fx-aviso">O perfil da associação está em branco neste navegador. <button type="button" class="fdoc-bt principal" data-fx="ir-documentos">Preencher em Documentos</button></div>`:""}
     ${f.emenda?`<div class="fx-aviso">${esc(F0.parametros.aviso_emenda||"")}</div>`:""}
-    <div class="abas fx-abas" role="tablist">${PARTES.map(([k,r])=>`<button type="button" role="tab" aria-selected="${k===parte}" class="${k===parte?"on":""}" data-fx="parte" data-k="${k}">${r}</button>`).join("")}</div>
-    <div id="fx-parte">${({decisao:pDecisao,conselho:pConselho,documentos:pDocs,projeto:pProjeto,prazos:pPrazos,arquivos:pArquivos,contas:pContas,andamento:pAndamento})[parte](e,f,c,av,cs,et)}</div></div>`;
+    <div class="abas fx-abas" role="tablist">${partes.map(([k,r])=>`<button type="button" role="tab" aria-selected="${k===parte}" class="${k===parte?"on":""}" data-fx="parte" data-k="${k}">${r}</button>`).join("")}</div>
+    <div id="fx-parte">${({decisao:pDecisao,conselho:pConselho,documentos:pDocs,projeto:pProjeto,prazos:pPrazos,arquivos:pArquivos,contas:pContas,andamento:pAndamento,...extra})[parte](e,f,c,av,cs,et)}</div></div>`;
+  if(P.aoDesenhar)P.aoDesenhar(parte);
 }
 const tit=(t,m)=>`<h4>${t}${m?` <span class=meta>${m}</span>`:""}</h4>`;
 function pDecisao(e,f,c,av){
@@ -569,7 +580,7 @@ function acao(b){
     case "nova-exp":(EST.perfil.experiencias=EST.perfil.experiencias||[]).push({ano:"",texto:"",area:"",financiador:""});agoraMesmo();documentos();return;
     case "tira-exp":EST.perfil.experiencias.splice(+k,1);agoraMesmo();documentos();P.aoMudar("perfil");return;
     case "copia":return baixar(`farol-copia-${hoje()}.json`,JSON.stringify(EST,null,1),"application/json");
-    case "peca":case "pasta":{const e=edital(aberto),f=F0.casos[aberto],av=calcula(aberto),L=pecas(e,f,av,conselho(e,f,av,EST,hoje()),EST,c,F0.parametros,hoje());
+    case "peca":case "pasta":{const e=edital(aberto),f=fatos(aberto),av=calcula(aberto),L=pecas(e,f,av,conselho(e,f,av,EST,hoje()),EST,c,F0.parametros,hoje());
       if(b.dataset.fx==="peca"){const x=L[+k];return baixar(nomeDeArquivo(x.nome)+".docx",docx(x.titulo,x.blocos,x.papel),WORD);}
       return baixar(nomeDeArquivo(e.titulo).slice(0,60)+".zip",zip(L.map(x=>[`${x.pasta}/${nomeDeArquivo(x.nome)}.docx`,docx(x.titulo,x.blocos,x.papel)])),"application/zip");}
   }
@@ -590,8 +601,8 @@ function escreve(el){
 }
 function ligar(){
   document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-fx]");if(b){ev.preventDefault();ev.stopPropagation();acao(b);}});
-  document.addEventListener("input",ev=>{const t=ev.target;if(t.closest&&t.closest("#farol-caso,#fdoc-lista")&&t.type!=="checkbox"&&t.type!=="date"&&t.tagName!=="SELECT"&&escreve(t))depois();});
-  document.addEventListener("change",ev=>{const t=ev.target;if(!t.closest||!t.closest("#farol-caso,#fdoc-lista"))return;
+  document.addEventListener("input",ev=>{const t=ev.target;if(t.closest&&t.closest("#farol-caso,#fdoc-lista,[data-farol-form]")&&t.type!=="checkbox"&&t.type!=="date"&&t.tagName!=="SELECT"&&escreve(t))depois();});
+  document.addEventListener("change",ev=>{const t=ev.target;if(!t.closest||!t.closest("#farol-caso,#fdoc-lista,[data-farol-form]"))return;
     if(t.dataset.fxMuda==="trazer"){const f=t.files&&t.files[0];if(!f)return;f.text().then(x=>{const n=trazer(x);if(!semPerfil()&&!confirm("Trocar tudo o que está neste navegador pela cópia escolhida?"))return;EST=n;agoraMesmo();delete $("fdoc-lista").dataset.feito;t.blur();documentos();desenhaCaso();P.aoMudar("perfil");})
       .catch(()=>P.abreModal("<h3 style='margin:0'>A cópia não foi trazida</h3>","<p>O arquivo não é uma cópia do Farol. O que estava aqui continua igual.</p>"));return;}
     if(t.dataset.fxMuda==="projeto-caso"){EST.casos[aberto].projeto=t.value;agoraMesmo();desenhaCaso();P.aoMudar("caso");return;}
@@ -600,16 +611,21 @@ function ligar(){
   window.addEventListener("storage",ev=>{if(ev.key===CHAVE){ler();documentos();if(!digitando($("farol-caso")))desenhaCaso();P.aoMudar("caso");}});
   window.addEventListener("beforeunload",()=>{if(salvarEm)gravar();});
 }
+/* a associação em uso (R73): cada uma tem o seu lugar no navegador; sem escolha, é a do Enquadramento */
+const ativa=()=>{try{return localStorage.getItem("amc_farol_ativa")||"";}catch(e){return "";}};
+function trocar(id){if(salvarEm)agoraMesmo();try{localStorage.setItem("amc_farol_ativa",id);}catch(e){return;}aberto=null;projetoAberto=null;CHAVE="amc_farol_v1_"+id;guardou=true;ler();const b=$("fdoc-lista");if(b)delete b.dataset.feito;}
 /* a página entrega os dados e o que fazer quando algo muda; os fatos dos casos vêm num arquivo à parte */
 function iniciar(pagina){
   const primeira=!P;P=pagina;
-  const a=assoc();CHAVE="amc_farol_v1"+(a.associacao?"_"+a.associacao:"");
+  const a=assoc();CHAVE="amc_farol_v1_"+(ativa()||a.associacao||"");if(CHAVE.endsWith("_"))CHAVE="amc_farol_v1";
   if(primeira)ligar();
   if(salvarEm)agoraMesmo();
   ler();
-  return fetch("dados/farol.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
+  return (pagina.farol?Promise.resolve(pagina.farol):fetch("dados/farol.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}))
     .then(j=>{if(j&&j.parametros&&j.parametros.documentos)F0=j;else if(j&&j.erro)F0.erro=j.erro;}).catch(e=>{F0.erro=String(e.message||e);})
-    .then(()=>{if(seguirUniao(EST.casos,F0.unidos))agoraMesmo();calculos.clear();documentos();if(!digitando($("farol-caso")))desenhaCaso();P.aoMudar("dados");});
+    .then(()=>{const n=seguirUniao(EST.casos,F0.unidos);Object.keys(EST.casos).filter(id=>EST.casos[id].estado).forEach(fotografar);if(n)agoraMesmo();calculos.clear();documentos();if(!digitando($("farol-caso")))desenhaCaso();P.aoMudar("dados");});
 }
-raiz.Farol={iniciar,selo,ordenar,resumo,fila,abrir,documentos,biblioteca,dispensada,erro:()=>F0.erro||"",aberto:()=>aberto};
+raiz.Farol={iniciar,selo,ordenar,resumo,fila,abrir,documentos,biblioteca,dispensada,erro:()=>F0.erro||"",aberto:()=>aberto,
+  logica:LOGICA,estado:()=>EST,trazer:n=>{EST=n;agoraMesmo();},gravar:agoraMesmo,depois,guardou:()=>guardou,trocar,associacao:()=>CHAVE.replace(/^amc_farol_v1_?/,""),edital,naLista,fatos,calcula,candidatos,dados:()=>F0,parte:k=>{parte=k;desenhaCaso();},
+  desenhar:desenhaCaso,fechar,novoProjeto,formProjeto,fotografar};
 })(typeof window!=="undefined"?window:globalThis);
