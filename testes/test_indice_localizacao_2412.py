@@ -146,3 +146,22 @@ def test_a_pagina_mostra_e_pesquisa_pelo_indice():
     assert 'id="a4-mes"' in h and 'id="a4-valor"' in h and "livros deste programa" in h
     p = Path("eldorado/base/painel/cartorio.py").read_text(encoding="utf-8")
     assert '"indice": lv["indice"]' in p and '"familia": familias.get(' in p
+
+
+def test_o_caso_do_farol_segue_o_livro_que_ficou(bancos, gravador):
+    """O caso começado (R68) num livro que se juntou a outro não some: vai com ele; com dois casos começados, os dois ficam."""
+    import json
+    import shutil
+    import subprocess
+
+    from eldorado.base.farol.casos import unidos
+    _banco(gravador, [("A", "Um", "R$ 1 mil"), ("B", "Dois", "R$ 1 mil"), ("C", "Tres", "R$ 1 mil")])
+    evs = [criar("livro.unido", "t", {"livro_que_fica": f, "livro_unido": u, "em": AGORA, "motivo": "t"}) for f, u in (("B", "C"), ("A", "B"))]
+    evs += [criar("livro.situacao", "t", {"id": x, "situacao": "unido", "atualizado_em": AGORA}) for x in "BC"]
+    assert gravador.aplicar(evs).ok and unidos(bancos["biblioteca"]) == {"B": "A", "C": "A"}
+    if not shutil.which("node"):
+        return
+    js = ("const F=require('./eldorado/base/painel/pagina/farol.js');const u={B:'A',D:'E'};"
+          "const c={B:{estado:'em_preparacao'},D:{estado:'x'},E:{estado:'y'},Z:{estado:'z'}};const n=F.seguirUniao(c,u);console.log(JSON.stringify([n,c]))")
+    n, c = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True, timeout=60).stdout)
+    assert n == 1 and c == {"A": {"estado": "em_preparacao"}, "D": {"estado": "x"}, "E": {"estado": "y"}, "Z": {"estado": "z"}}

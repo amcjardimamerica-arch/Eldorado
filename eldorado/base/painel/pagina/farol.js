@@ -334,7 +334,9 @@ function zip(arquivos){
 }
 const nomeDeArquivo=t=>String(t).replace(/[\\/:*?"<>|\u0000-\u001f]+/g," ").replace(/\s+/g," ").trim().slice(0,90)||"arquivo";
 
-const LOGICA={vazio,trazer,perfilVazio,registro,validade,documentosDoCaso,portao,avaliar,conselho,cronograma,orcamento,criterios,contas,etapas,pecas,docx,zip,nomeDeArquivo,sorteio,mais,entre,br,ESTADOS,PERFIL,PROJETO,REGISTROS,reais,numero};
+/* R69: o livro que se juntou a outro leva o caso junto; se o livro que ficou já tem um caso começado, os dois ficam guardados */
+function seguirUniao(casos,unidos){let n=0;for(const id of Object.keys(casos||{})){const f=(unidos||{})[id];if(!f||f===id||(casos[f]&&casos[f].estado))continue;casos[f]=casos[id];delete casos[id];n++;}return n;}
+const LOGICA={seguirUniao,vazio,trazer,perfilVazio,registro,validade,documentosDoCaso,portao,avaliar,conselho,cronograma,orcamento,criterios,contas,etapas,pecas,docx,zip,nomeDeArquivo,sorteio,mais,entre,br,ESTADOS,PERFIL,PROJETO,REGISTROS,reais,numero};
 if(typeof module!=="undefined"&&module.exports){module.exports=LOGICA;return;}
 /* ================= TELA ================= */
 let P=null,F0={casos:{},parametros:{documentos:{},areas:{},pesos:{},cores:{verde:70,amarelo:45},marcos:[]},historico:{},normas:{}},EST=vazio(),CHAVE="amc_farol_v1",aberto=null,parte="decisao",projetoAberto=null,salvarEm=null,guardou=true;
@@ -578,7 +580,7 @@ function iniciar(pagina){
   ler();
   return fetch("dados/farol.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
     .then(j=>{if(j&&j.parametros&&j.parametros.documentos)F0=j;else if(j&&j.erro)F0.erro=j.erro;}).catch(e=>{F0.erro=String(e.message||e);})
-    .then(()=>{calculos.clear();documentos();if(!digitando($("farol-caso")))desenhaCaso();P.aoMudar("dados");});
+    .then(()=>{if(seguirUniao(EST.casos,F0.unidos))agoraMesmo();calculos.clear();documentos();if(!digitando($("farol-caso")))desenhaCaso();P.aoMudar("dados");});
 }
 raiz.Farol={iniciar,selo,ordenar,resumo,fila,abrir,documentos,biblioteca,dispensada,erro:()=>F0.erro||"",aberto:()=>aberto};
 })(typeof window!=="undefined"?window:globalThis);
