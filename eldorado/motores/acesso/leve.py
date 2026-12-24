@@ -22,10 +22,8 @@ class DegrauLeve:
     def _por_primp(self, url: str, tempo_limite: float) -> Resposta:
         import primp
         if self._primp is None:
-            try:
-                self._primp = primp.Client(impersonate="chrome_131", follow_redirects=True, timeout=tempo_limite, proxy=self.proxy)
-            except Exception:  # noqa: BLE001 — nome de perfil muda entre versões: o aleatório também é um navegador real
-                self._primp = primp.Client(impersonate="random", follow_redirects=True, timeout=tempo_limite, proxy=self.proxy)
+            # «random» é sempre um navegador real; o nome com a versão (chrome_131) deixou de existir no primp 2 e caía aqui de todo jeito
+            self._primp = primp.Client(impersonate="random", follow_redirects=True, timeout=tempo_limite, proxy=self.proxy)
         r = self._primp.get(url)
         return Resposta(str(r.url), r.status_code, r.content, (r.headers or {}).get("content-type", ""))
 

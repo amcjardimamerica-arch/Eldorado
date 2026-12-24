@@ -24,7 +24,7 @@ permissions:
 jobs:
   passagem:
     runs-on: ubuntu-24.04
-    timeout-minutes: 705
+    timeout-minutes: 360            # o limite do GitHub (o ciclo para antes, aos 345)
     env:
       TZ: America/Sao_Paulo
     steps:
@@ -50,7 +50,11 @@ jobs:
             dados/cerebro.db
             dados/aplicados.json
           key: eldorado-bancos-${{ github.run_id }}
-          restore-keys: eldorado-bancos-
+          # 24/12/2026: sem a guarda do ciclo, a do Painel (os mesmos bancos e a marca, dos eventos do repositório) antes da remontagem
+          # inteira, que leva até 4 horas sem passagem
+          restore-keys: |
+            eldorado-bancos-
+            painel-bancos-
       - name: Conferir a guarda (PRAGMA quick_check; corrompida, volta à fotografia)
         if: ${{ steps.guarda.outputs.cache-matched-key != '' }}
         run: python3 scripts/guarda_bancos.py conferir
@@ -122,6 +126,7 @@ jobs:
       # limite não chega ao fim); o limite do trabalho inteiro (345 min) segue valendo em cada bloco
       - name: Funcionamento permanente — bloco 1 de 5 (uma passagem depois da outra enquanto houver fila)
         if: ${{ !cancelled() }}
+        timeout-minutes: 150   # 24/12/2026: o bloco é de 60 min (o maior levou 117, na coleta do dia); um travado não segura o ciclo até o vigia passar
         env:
           ELDORADO_FORCAR: ${{ inputs.acionar_todos && '1' || '0' }}
           ELDORADO_IA_URL: http://127.0.0.1:8082
@@ -164,6 +169,7 @@ jobs:
         run: python3 scripts/guarda_bancos.py limpar "eldorado-bancos-${{ github.run_id }}-h1"
       - name: Laço permanente — bloco 2 de 5 (uma passagem depois da outra enquanto houver fila)
         if: ${{ !cancelled() }}
+        timeout-minutes: 150
         env:
           ELDORADO_FORCAR: ${{ inputs.acionar_todos && '1' || '0' }}
           ELDORADO_IA_URL: http://127.0.0.1:8082
@@ -193,6 +199,7 @@ jobs:
         run: python3 scripts/guarda_bancos.py limpar "eldorado-bancos-${{ github.run_id }}-h2"
       - name: Laço permanente — bloco 3 de 5 (uma passagem depois da outra enquanto houver fila)
         if: ${{ !cancelled() }}
+        timeout-minutes: 150
         env:
           ELDORADO_FORCAR: ${{ inputs.acionar_todos && '1' || '0' }}
           ELDORADO_IA_URL: http://127.0.0.1:8082
@@ -222,6 +229,7 @@ jobs:
         run: python3 scripts/guarda_bancos.py limpar "eldorado-bancos-${{ github.run_id }}-h3"
       - name: Laço permanente — bloco 4 de 5 (uma passagem depois da outra enquanto houver fila)
         if: ${{ !cancelled() }}
+        timeout-minutes: 150
         env:
           ELDORADO_FORCAR: ${{ inputs.acionar_todos && '1' || '0' }}
           ELDORADO_IA_URL: http://127.0.0.1:8082
@@ -251,6 +259,7 @@ jobs:
         run: python3 scripts/guarda_bancos.py limpar "eldorado-bancos-${{ github.run_id }}-h4"
       - name: Laço permanente — bloco 5 de 5 (uma passagem depois da outra enquanto houver fila)
         if: ${{ !cancelled() }}
+        timeout-minutes: 150
         env:
           ELDORADO_FORCAR: ${{ inputs.acionar_todos && '1' || '0' }}
           ELDORADO_IA_URL: http://127.0.0.1:8082

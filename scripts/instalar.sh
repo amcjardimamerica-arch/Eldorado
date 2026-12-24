@@ -50,7 +50,6 @@ if command -v docker > /dev/null; then
     else aviso "SearXNG subiu mas não respondeu em JSON: $(docker logs searxng 2>&1 | tail -3 | tr '\n' ' ' | cut -c1-200)"; fi
   else aviso "SearXNG não subiu; a metabusca segue pelo ddgs"; fi
 fi
-marca "SearXNG"
 marca "SearXNG"; export TEMPOS
 python - <<'P' || true
 import importlib

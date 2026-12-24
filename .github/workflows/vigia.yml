@@ -10,6 +10,11 @@ name: Vigia
 on:
   schedule:
     - cron: "*/30 * * * *"
+  # 24/12/2026: o GitHub atrasa e descarta os agendamentos (em 56 dias, uma vez a cada 6,8 horas, e não a cada 30 min). O fim de um
+  # ciclo ou de uma implantação chama o vigia na hora: o ciclo que caiu sem deixar a continuação na fila é religado em seguida
+  workflow_run:
+    workflows: ["Eldorado", "Implantar (parar, implantar e religar)"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -31,11 +36,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           R: ${{ github.repository }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then sleep 60; fi      # a lista do GitHub demora a mostrar o que terminou e o que entrou
           agora=$(date -u +%s)
           ult=$(gh api "repos/$R/commits?per_page=60" -q '[.[] | select(.commit.message | startswith("Eldorado: trabalho até"))][0].commit.committer.date')
           idade=$(( (agora - $(date -u -d "${ult:-1970-01-01T00:00:00Z}" +%s)) / 60 ))
           ciclos=$(gh run list -R "$R" -w eldorado.yml --json status -q '[.[] | select(.status!="completed")] | length')
           impl=$(gh run list -R "$R" -w implantar.yml --json status,createdAt -q '[.[] | select(.status=="in_progress")][0].createdAt // ""')
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ] && { [ "${ciclos:-0}" != "0" ] || [ -n "$impl" ]; }; then
+            echo "um ciclo ou uma implantação terminou, e o seguinte já está na fila ou em andamento: nada a religar"; exit 0
+          fi
           problemas=""
           [ "$idade" -gt 45 ] && problemas="$problemas\n- a última gravação foi há ${idade} min (limite: 45)"
           # 23/11/2026 (C-02): o ciclo TRAVADO — a gravação há mais de 90 min e o ciclo em andamento há mais de 90 min — é

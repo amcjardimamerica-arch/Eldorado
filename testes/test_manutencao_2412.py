@@ -11,7 +11,9 @@
 8. A criação recusada porque a chave já é de outro livro fica um ciclo à vista e é encerrada: não é relida em toda partida.
 9. A avaliação da decisão do Comandante vai à mesma decisão em qualquer banco (R62), com uma leitura só dos achados e das missões.
 10. O fechamento apaga o mesmo alarme em qualquer banco (R62), e a remontagem não acende alarmes antigos na Sala.
-11. Os 246 municípios de Goiás numa busca só, com a mesma resposta."""
+11. Os 246 municípios de Goiás numa busca só, com a mesma resposta.
+12. O ciclo que cai volta em seguida: o vigia chamado na hora, o limite de cada bloco, a guarda de reserva e as bibliotecas que
+    instalam juntas."""
 
 import gzip
 import json
@@ -536,3 +538,95 @@ def test_a_busca_unica_acha_os_mesmos_municipios_goianos():
             assert _municipio_goiano(texto) == um_a_um(texto), texto
             achou += _municipio_goiano(texto)
     assert achou > 200 and not _municipio_goiano("") and not _municipio_goiano("Prefeitura de São Paulo/SP")
+
+
+# --------------------------------------------------------------------------------- 12. o ciclo que cai volta em seguida
+def _fluxo(nome: str) -> dict:
+    import yaml
+    return yaml.safe_load(Path(f".github/workflows/{nome}.yml").read_text(encoding="utf-8"))
+
+
+def _vigiar(tmp_path: Path, evento: str, ciclos: int, implantacao: str = "") -> tuple[int, str]:
+    """Roda o passo do vigia com um «gh» de ensaio: a gravação há 5 min, `ciclos` na fila ou em andamento e a implantação."""
+    import os
+    import subprocess
+    pedidos = tmp_path / f"pedidos-{evento}-{ciclos}-{bool(implantacao)}.txt"
+    pedidos.write_text("")
+    (tmp_path / "gh").write_text(f"""#!/usr/bin/env bash
+case "$*" in
+  *"/commits?"*) date -u -d '5 minutes ago' +%Y-%m-%dT%H:%M:%SZ ;;
+  "run list"*eldorado.yml*"| length"*) echo {ciclos} ;;
+  "run list"*implantar.yml*) echo "{implantacao}" ;;
+  "workflow run"*) echo "$*" >> "{pedidos}" ;;
+esac
+""")
+    (tmp_path / "sleep").write_text("#!/bin/sh\n")
+    for f in ("gh", "sleep"):
+        (tmp_path / f).chmod(0o755)
+    passo = _fluxo("vigia")["jobs"]["vigiar"]["steps"][0]["run"]
+    amb = {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_EVENT_NAME": evento, "R": "x/y", "GITHUB_SERVER_URL": "", "GITHUB_RUN_ID": "1"}
+    r = subprocess.run(["bash", "-e", "-c", passo], env=amb, capture_output=True, text=True, timeout=60)
+    return r.returncode, pedidos.read_text()
+
+
+def test_o_ciclo_que_caiu_e_religado_quando_termina_e_nao_horas_depois(tmp_path):
+    """24/12: o vigia devia rodar a cada 30 min, mas o GitHub descarta os agendamentos: rodava a cada 6,8 horas. O fim do ciclo e o da
+    implantação o chamam na hora; com a continuação na fila, ou uma implantação em andamento, ele não faz nada."""
+    gatilho = _fluxo("vigia")[True]["workflow_run"]
+    assert gatilho["types"] == ["completed"]
+    assert set(gatilho["workflows"]) == {_fluxo("eldorado")["name"], _fluxo("implantar")["name"]}      # o nome de cada fluxo, por extenso
+    for evento in ("workflow_run", "schedule"):
+        codigo, pedidos = _vigiar(tmp_path, evento, 0)
+        assert codigo == 1 and "eldorado.yml" in pedidos, evento
+    assert _vigiar(tmp_path, "workflow_run", 1) == (0, "")
+    assert _vigiar(tmp_path, "workflow_run", 0, "2026-12-24T17:00:00Z") == (0, "")
+
+
+def test_um_bloco_travado_nao_segura_o_ciclo_e_a_guarda_do_painel_e_a_reserva():
+    """24/12: cada bloco do laço tem limite (o maior dos últimos 90 ciclos levou 117 min); sem a guarda do ciclo, a do Painel vem antes
+    da remontagem inteira, que leva até 4 horas."""
+    passos = _fluxo("eldorado")["jobs"]["passagem"]["steps"]
+    blocos = [p for p in passos if "bloco" in p.get("name", "") and "eldorado permanente" in p.get("run", "")]
+    assert len(blocos) == 5 and all(120 < p["timeout-minutes"] <= 180 for p in blocos)
+    reserva = next(p for p in passos if "actions/cache/restore" in p.get("uses", "") and "aplicados.json" in str(p["with"]["path"]))
+    do_painel = next(p for p in _fluxo("painel")["jobs"]["publicar"]["steps"] if "actions/cache/save" in p.get("uses", ""))
+    assert reserva["with"]["restore-keys"].split() == ["eldorado-bancos-", "painel-bancos-"]
+    assert do_painel["with"]["key"].startswith("painel-bancos-") and do_painel["with"]["path"] == reserva["with"]["path"]
+
+
+def test_as_versoes_fixadas_das_bibliotecas_combinam_entre_si():
+    """24/12: o grupo dos motores (48 bibliotecas) nunca instalava de uma vez, porque duas versões fixadas eram incompatíveis (o Camoufox
+    pede o Playwright abaixo de 1.63); a produção instalava uma por uma, e a última instalada desfazia a anterior."""
+    import importlib.metadata as M
+    import tomllib
+
+    from packaging.requirements import Requirement
+    from packaging.utils import canonicalize_name
+    p = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
+    fixadas: dict[str, set[str]] = {}
+    for r in (Requirement(x) for x in [*p.get("dependencies", []), *(x for g in p["optional-dependencies"].values() for x in g)]):
+        fixadas.setdefault(canonicalize_name(r.name), set()).update(s.version for s in r.specifier if s.operator == "==")
+    assert not [n for n, v in fixadas.items() if len(v) > 1]                    # a mesma biblioteca com duas versões
+    conferidas, ruins = 0, []
+    for nome in fixadas:
+        try:
+            pede = M.distribution(nome).requires or []
+        except M.PackageNotFoundError:                                          # a Qualidade não instala todas
+            continue
+        for r in map(Requirement, pede):
+            if r.marker is None or r.marker.evaluate({"extra": ""}):
+                for v in fixadas.get(canonicalize_name(r.name), ()):
+                    conferidas += 1
+                    ruins += [] if r.specifier.contains(v, prereleases=True) else [f"{nome} pede {r}; fixada a {v}"]
+    assert not ruins and conferidas > 0
+
+
+def test_a_ponte_br_diz_quando_o_site_recusou(monkeypatch):
+    """24/12: o teste da ponte respondia «ok» com a página recusada (403)."""
+    from eldorado.motores.acesso import ponte_br
+    from eldorado.motores.acesso.escada import Resposta
+    monkeypatch.setattr(ponte_br, "configurada", lambda: True)
+    for status, abriu in ((200, True), (403, False), (503, False)):
+        monkeypatch.setattr(ponte_br, "buscar", lambda url, s=status: Resposta(url, s, b"x", "text/html"))
+        r = ponte_br.diagnostico("https://cese.org.br/")
+        assert r["ok"] is abriu and r["status"] == status and ("recusou" in r.get("erro", "")) is not abriu

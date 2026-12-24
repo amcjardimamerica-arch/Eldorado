@@ -103,7 +103,9 @@ def diagnostico(url: str) -> dict:
     t = time.monotonic()
     try:
         r = buscar(url)
-        return {"configurada": True, "ok": True, "status": r.status, "bytes": len(r.conteudo), "s": round(time.monotonic() - t, 1)}
+        # 24/12/2026: a ponte respondia «ok» com a página recusada (403): ela funciona, mas quem recusou foi o site
+        return {"configurada": True, "ok": r.status < 400, "status": r.status, "bytes": len(r.conteudo), "s": round(time.monotonic() - t, 1),
+                **({} if r.status < 400 else {"erro": f"a ponte respondeu, mas o site recusou o endereço brasileiro ({r.status})"})}
     except Exception as e:  # noqa: BLE001
         return {"configurada": True, "ok": False, "erro": f"{type(e).__name__}: {str(e)[:200]}"}
 
