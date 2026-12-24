@@ -407,6 +407,12 @@ def juntar_ficha(ficha: str | None, rec: dict) -> str:
     except ValueError:
         f = {}
     cad = dict(f.get("cadastro") or {})
+    if cad.get("uf") and cad["uf"] != "GO" and rec.get("uf") == "GO":   # 24/12/2026: constava em outro estado e a matriz está em Goiás:
+        local = ["uf", "municipio", "endereco"]                         # vale a sede da Receita de hoje; a anterior fica guardada ao lado
+        if str(cad.get("municipio") or "").upper() != str(rec.get("municipio") or "").upper():
+            local += ["telefone", "email"]                              # o contato era do outro município
+        cad["sede_anterior"] = {k: cad[k] for k in local if not _vazio(cad.get(k))}
+        cad |= {k: rec.get(k) for k in local}
     for k in CADASTRO:
         if _vazio(cad.get(k)) and not _vazio(rec.get(k)):
             cad[k] = rec[k]
@@ -467,8 +473,10 @@ def importar_cadastro(caminho: Path, con: sqlite3.Connection, diario, agora: str
                  "nome_fantasia": a.get("nome_fantasia") or rec.get("nome_fantasia"),
                  "atividade_principal": a.get("atividade_principal") or rec.get("cnae_principal"),
                  "regime_tributario": a.get("regime_tributario") or (rec["regime"] if real else None), "site": a.get("site") or rec.get("site"),
-                 "uf": a.get("uf") if a.get("uf") in UFS else "GO", "ficha": juntar_ficha(a.get("ficha"), rec),
+                 "uf": "GO", "ficha": juntar_ficha(a.get("ficha"), rec),
                  "descoberta_por": a.get("descoberta_por") or "titular", "descoberta_em": a.get("descoberta_em") or agora, "atualizada_em": agora}
+        if a.get("uf") in UFS and a["uf"] != "GO" and "municipio_ibge" in cols:   # a matriz está em Goiás: o município acompanha a UF
+            linha["municipio_ibge"] = rec.get("municipio")
         if not a:
             linha["tipo"] = tipo_da(rec["razao_social"], {})
         diario.emitir("empresa.registrada", "pesquisa-empresas", linha)

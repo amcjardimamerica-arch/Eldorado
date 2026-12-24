@@ -659,6 +659,10 @@ body:has(#emp-caixa:not(.oculto)) #ed-legenda{display:none}
 .ep-nivel.n1{background:#0E2A55;color:#fff;border-color:#0E2A55}.ep-nivel.n2{background:#1E7E4B;color:#fff;border-color:#1E7E4B}
 .ep-nivel.n3{color:#1E7E4B;border-color:#8FC9A3;background:#F1F9F4}.ep-nivel.n4{color:#8A6D1E;border-color:#E6D39A;background:#FFFBEF}
 .ep-nivel.n5{color:#9AA5B1;border-color:#E3E8ED;background:#F7F9FA;font-weight:600}
+/* 24/12/2026 (titular): a opção ESG na linha e na ficha da empresa, igual nas duas listas */
+.ep-tag-esg{font-style:normal;font-size:10px;font-weight:700;border-radius:8px;padding:1px 7px;margin-left:6px;display:inline-block;border:1px solid;white-space:nowrap}
+.ep-tag-esg.sim{color:#14532D;border-color:#86C79C;background:#E9F7EE}.ep-tag-esg.criar{color:#7A4B00;border-color:#E9C46A;background:#FFF7E0}
+.ep-tag-esg.cinza{color:#5F6B78;border-color:#D5DBE1;background:#F4F6F8}
 .ep-bonus{display:block;color:#1E7E4B!important;font-weight:700}
 .ep-lei{font-style:normal;font-size:9.5px;font-weight:700;border-radius:9px;padding:1.5px 7px;
   white-space:nowrap;border:1px solid;letter-spacing:.01em;line-height:1.5}
@@ -5787,6 +5791,10 @@ const CRIT_COR={patrocinio:"#C2185B",recorrencia:"#1E8E3E",instituto:"#8E24AA",
 const CRIT_CURTO={patrocinio:"Patrocínio",recorrencia:"Recorrente",instituto:"Instituto",
   area_afim:"Área afim",investimento_social:"Inv. social",marketing_social:"Marketing",valor_percentual:"Valores"};
 function _corCrit(k){ return CRIT_COR[k]||"#5B7A9E"; }
+/* 24/12/2026 (titular): a opção ESG, a mesma nas duas listas. Sem pesquisa, sem etiqueta; site não lido fica cinza (R45). */
+const ESG_OPC=[["ESG declarado","sim"],["cabe criar ESG","criar"],["ESG não verificado","cinza"]];
+function _tagEsg(e){ const g=e.esg; if(!g||!g.opcao) return ""; const c=(ESG_OPC.find(o=>o[0]===g.opcao)||["","cinza"])[1];
+  return `<i class="ep-tag-esg ${c}" title="${esc(g.resumo||g.tipo||g.achado||"")}">${esc(g.opcao)}</i>`; }
 function _curtoCrit(k){ return CRIT_CURTO[k]||k; }
 function _curto(n){ return String(n||"")
   .replace("Fundo da Criança e do Adolescente","FIA · criança")
@@ -5806,13 +5814,14 @@ window.empLista=function(k){ window.EMPV.lista=k; window.EMPV.pagina=0; window.d
 window.empPagina=function(n){ window.EMPV.pagina=n; window.desenhaApoiadores();
   const c=$("emp-ranking-caixa"); if(c&&c.scrollIntoView)c.scrollIntoView({block:"start"}); };
 window.empFiltro=function(c,v){ window.EMPV[c]=v; window.EMPV.pagina=0; window.desenhaApoiadores(); };
-window.empLimpa=function(){ window.EMPV.q="";window.EMPV.uf="";window.EMPV.so="";window.EMPV.lei="";window.EMPV.dest="";window.EMPV.nivel="";
+window.empLimpa=function(){ window.EMPV.q="";window.EMPV.uf="";window.EMPV.so="";window.EMPV.lei="";window.EMPV.dest="";window.EMPV.nivel="";window.EMPV.esg="";
   window.EMPV.pagina=0; window.desenhaApoiadores(); };
 
 function _filtra(e){ const F=window.EMPV, c=e.cadastro||{}, pt=e.potencial||{};
   if(F.uf && (c.uf||"")!==F.uf) return false;
   // 25/09 (titular): tipo de recurso (lei) e estado de DESTINO do recurso aplicado (estado do projeto que recebeu)
   if(F.nivel && e.nivel!==F.nivel) return false;
+  if(F.esg && (e.esg||{}).opcao!==F.esg) return false;
   if(F.lei && !(e.programas||[]).some(p=>p.chave===F.lei && (p.verificado||p.historico))) return false;
   if(F.dest && !(((e.salic||{}).destino||{})[F.dest])) return false;
   if(F.so==="contato" && !(c.telefone||c.email||e.site)) return false;
@@ -5871,11 +5880,12 @@ window.desenhaApoiadores=function(){
       <select id="ep-nivel" class="ep-sel" onchange="EMPV.nivel=this.value;EMPV.pagina=0;desenhaApoiadores()"><option value="">todos os níveis</option>${["Parceira social","Destinadora ativa","Destinadora eventual","Potencial","A prospectar"].map(n=>`<option ${F.nivel===n?"selected":""} value="${n}">${n}${(R.niveis||{})[n]!=null?" ("+R.niveis[n]+")":""}</option>`).join("")}</select>
       <select id="ep-lei" class="ep-sel" onchange="EMPV.lei=this.value;EMPV.pagina=0;desenhaApoiadores()"><option value="">todos os tipos de recurso</option>${(R.catalogo_de_leis||[]).map(l=>`<option ${F.lei===l.chave?"selected":""} value="${esc(l.chave)}">${esc(l.curto||l.nome)}</option>`).join("")}</select>
       <select id="ep-dest" class="ep-sel" onchange="EMPV.dest=this.value;EMPV.pagina=0;desenhaApoiadores()"><option value="">qualquer estado de destino</option>${(R.estados_de_destino||[]).map(u=>`<option ${F.dest===u?"selected":""} value="${esc(u)}">destino: ${esc(u)}</option>`).join("")}</select>
+      <select id="ep-esg" class="ep-sel" aria-label="ESG da empresa" onchange="empFiltro('esg',this.value)"><option value="">ESG: todas</option>${ESG_OPC.map(([o])=>`<option ${F.esg===o?"selected":""} value="${o}">${o} (${daLista.filter(e=>(e.esg||{}).opcao===o).length})</option>`).join("")}</select>
       <select id="ep-so" class="ep-sel"><option value="">todas</option>
         <option ${F.so==="contato"?"selected":""} value="contato">com contato</option>
         <option ${F.so==="valor"?"selected":""} value="valor">com valor estimado</option>
         <option ${F.so==="goias"?"selected":""} value="goias">só de Goiás</option></select>
-      ${(F.q||F.uf||F.so||F.lei||F.dest||F.nivel)?`<button class="ep-limpa" onclick="empLimpa()">limpar filtros</button>`:""}
+      ${(F.q||F.uf||F.so||F.lei||F.dest||F.nivel||F.esg)?`<button class="ep-limpa" onclick="empLimpa()">limpar filtros</button>`:""}
     </div>
 
 
@@ -5892,7 +5902,7 @@ window.desenhaApoiadores=function(){
       return `<li class="ep-l" tabindex="0" role="button" aria-label="abrir ficha de ${esc(e.nome)}, ${e.n_na_lista}ª da lista"
         onclick="fichaEmpresa('${esc(e.uid)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();fichaEmpresa('${esc(e.uid)}')}">
         <span class="ep-pos">${e.n_na_lista||e.posicao}</span>
-        <span class="ep-nome"><b>${esc(e.nome)}</b>${e.nivel?`<i class="ep-nivel n${e.nivel_ordem||5}" title="${esc((e.pontuacao||{}).porque||"")}">${esc(e.nivel)}</i>`:""}${c.cnpj?`<small>${esc(c.cnpj)}</small>`:`<small class="ep-falta">CNPJ a levantar</small>`}</span>
+        <span class="ep-nome"><b>${esc(e.nome)}</b>${e.nivel?`<i class="ep-nivel n${e.nivel_ordem||5}" title="${esc((e.pontuacao||{}).porque||"")}">${esc(e.nivel)}</i>`:""}${_tagEsg(e)}${c.cnpj?`<small>${esc(c.cnpj)}</small>`:`<small class="ep-falta">CNPJ a levantar</small>`}</span>
         <span class="ep-prog">${(()=>{const A=e.avaliacao||{};
           if(F.lista==="tributaria"){
             // TODAS as leis sempre à vista: colorida quando há destinação registrada,
@@ -5923,7 +5933,7 @@ window.desenhaApoiadores=function(){
       let html="", ant=-1; mostra.forEach(i=>{ if(i-ant>1) html+=`<span class="ep-rot">…</span>`; const x=paginas[i];
         html+=`<button class="ep-pg ${i===atual?"on":""}" onclick="empPagina(${i})" title="empresas ${x.de} a ${x.ate}"><b>${x.de}–${x.ate}</b></button>`; ant=i; });
       return `<nav class="ep-paginas" aria-label="Páginas do ranking"><button class="ep-pg" ${atual?"":"disabled"} onclick="empPagina(${Math.max(0,atual-1)})">Anterior</button>${html}<span class="ep-rot">${paginas.length} páginas</span><button class="ep-pg" ${atual<ult?"":"disabled"} onclick="empPagina(${Math.min(ult,atual+1)})">Próxima</button></nav>`;})():""}
-    ${!fatia.length?`<p class="ep-vazio">Nenhuma empresa desta lista passa pelos filtros. ${(F.q||F.uf||F.porte||F.so)?'<button class="ep-limpa" onclick="empLimpa()">Limpar filtros</button>':""}</p>`:""}
+    ${!fatia.length?`<p class="ep-vazio">Nenhuma empresa desta lista passa pelos filtros. ${(F.q||F.uf||F.porte||F.so||F.esg)?'<button class="ep-limpa" onclick="empLimpa()">Limpar filtros</button>':""}</p>`:""}
     <p class="ep-pe"><b>A ordem é por evidência social, e cada lista tem a sua:</b> nesta trilha vale ${F.lista==="tributaria"?"o histórico de destinação por lei, a variedade de mecanismos e o porte tributário":"o patrocínio já feito, a recorrência, o instituto próprio e a verba de marketing aplicada em causa social"}. Quem já fez vem antes de quem apenas poderia, porque o caminho interno já existe. Valores estimados a partir do porte e do capital social registrados na Receita Federal.</p>
   </section>`;
 
@@ -5955,7 +5965,7 @@ window.fichaEmpresa=async function(uid,opc){
     :`<div class="doss"><div class="doss-t">Dossiê investigativo</div><div class=meta>ainda não elaborado — as empresas de Goiás do cadastro entram na fila do Interceptador logo depois das missões especiais</div></div>`;
   abreModal(
    `<h3 style="margin:0">${esc(e.nome)}</h3>
-    <div class=meta><span class="ep-selo" style="background:${L.cor}">${esc(L.rot)}</span>posição ${e.posicao}${c.uf?" · "+esc(c.uf):""}</div>`,
+    <div class=meta><span class="ep-selo" style="background:${L.cor}">${esc(L.rot)}</span>posição ${e.posicao}${c.uf?" · "+esc(c.uf):""}${_tagEsg(e)}</div>`,
    `<div class="rel-janela">${dossHtml}
       ${pt.apurou?`<div class="ep-conta">
         <span class="ep-rot">Pode direcionar por ano</span>
@@ -6045,7 +6055,11 @@ window.fichaEmpresa=async function(uid,opc){
         <ul class="rel-lista">${(c.qsa||[]).map(s=>`<li>${esc(s.nome)}${s.qualificacao?` — <span class=meta>${esc(s.qualificacao)}</span>`:""}</li>`).join("")}</ul>`:""}
       ${(e.por||[]).length?`<div class="fdoc-t" style="margin-top:14px">Por que está nesta lista</div>
         <ul class="rel-lista">${(e.por||[]).slice(0,8).map(x=>`<li>${esc(String(x))}</li>`).join("")}</ul>`:""}
-      ${(e.programa||e.apoia||e.via_de_entrada)?`<div class="fdoc-t" style="margin-top:14px">Investimento social conhecido</div>${li("Programa",e.programa)}${li("Apoia",e.apoia)}${li("Via de entrada",e.via_de_entrada)}`:""}
+      ${(e.programa||e.apoia||e.via_de_entrada||e.endereco_da_porta)?`<div class="fdoc-t" style="margin-top:14px">Investimento social conhecido</div>${li("Programa",e.programa)}${li("Apoia",e.apoia)}${li("Via de entrada",e.via_de_entrada)}${li("Onde pedir",e.endereco_da_porta)}`:""}
+      ${e.esg?`<div class="fdoc-t" style="margin-top:14px">ESG ${_tagEsg(e)}</div>
+        ${li("O que foi encontrado",(e.esg.achado||"")+(e.esg.tipo?" ("+e.esg.tipo+")":""))}${li("Resumo",e.esg.resumo)}
+        ${/^https?:\/\/\S+$/.test(e.esg.prova||"")?`<div class="rel-linha"><b>Prova:</b> <a href="${esc(e.esg.prova)}" target=_blank rel="noopener noreferrer">${esc(e.esg.prova)}</a></div>`:li("Prova",e.esg.prova)}
+        ${li("Como abordar",e.esg.argumento)}${li("Pesquisado em",br(String(e.esg.em||"").slice(0,10)))}`:""}
       <div class="ep-futuro"><b>Relatório completo desta empresa</b>
         <p>Quem decide, projetos já apoiados e contatos diretos entram aqui quando você enviar o material.</p>
         ${(c.a_completar||[]).length?`<p class=meta>Ainda falta no cadastro: ${(c.a_completar||[]).join(", ")}.</p>`:""}</div>
@@ -7973,7 +7987,9 @@ function lista(){
     const porLei=ord.length?[corta(ord.map(v=>grupos[v].length===1?`${String(grupos[v][0]).replace("Lei ","")} até ${din(v)}`:`${um.length?"outras leis":"cada lei"} até ${din(v)}${grupos[v].length>1?" cada":""}`).join("; ")+".",75)]:[];
     const cont=[e.site&&("Site: "+e.site), c.email&&("E-mail: "+c.email), c.telefone&&("Telefone: "+c.telefone)];
     if(DZ&&DZ.contatos){ (DZ.contatos.telefones||[]).slice(0,2).forEach(x=>cont.push("Telefone: "+x)); if(DZ.contatos.email) cont.push("E-mail: "+DZ.contatos.email); }
+    if(c.endereco) cont.push("Endereço: "+c.endereco);
     if(DZ&&DZ.socios) cont.push(corta("Sócios e administradores: "+String(DZ.socios).replace(/<[^>]+>/g,""),110));
+    else if((c.qsa||[]).length) cont.push("Sócios e administradores: "+c.qsa.map(s=>s.nome).join(", "));
     const contatos=[...new Set(cont.filter(Boolean).map(x=>corta(x,90)))].slice(0,6);
     return {titulo:e.nome,
       capa:{titulo:corta(e.nome,70), linha1:corta(`${e.n_na_lista||e.posicao}ª da lista${e.nivel?" · "+e.nivel:""}${c.uf?" · "+c.uf:""}`,70),
@@ -7981,8 +7997,8 @@ function lista(){
       paginas:[
         {kicker:"Apresentação", titulo:corta(e.nome_fantasia||e.nome,60), texto:[
           corta(`CNPJ ${c.cnpj||"não divulgado"} · ${[c.municipio,c.uf].filter(Boolean).join("/")||"local não informado"}`,110),
-          corta(`${c.cnae||"Atividade não informada"} · porte ${c.porte||"não informado"}`,140),
-          corta(`Nota ${e.pontos_lista??"—"} de 100 na lista${e.nivel?" · nível "+e.nivel:""}.`,100)]},
+          corta(`${c.cnae||c.cnae_principal||"Atividade não informada"} · porte ${c.porte||"não informado"}`,140),
+          corta(`Nota ${e.pontos_lista??"—"} de 100 na lista${e.nivel?" · nível "+e.nivel:""}${e.esg?" · "+e.esg.opcao:""}.`,100)]},
         {kicker:"Potencial", titulo:"Quanto pode direcionar",
           destaque:{grande:faixa?din(ir.direcionavel_max):"—", legenda:faixa?"por ano · desde "+din(ir.direcionavel_min):corta(pt.motivo||"sem estimativa de valor",50)},
           texto:porLei.length?porLei:[faixa?"Estimativa pelo imposto devido e pelos tetos de cada lei.":"O valor aparece quando o cadastro da empresa tiver os dados necessários."]},
