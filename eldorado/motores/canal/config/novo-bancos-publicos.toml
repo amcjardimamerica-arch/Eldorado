@@ -13,7 +13,7 @@ tipo_finalidade = "recorrencia"
 canal = "portal"
 uf = "BR"
 destino = "biblioteca"
-nomes_anteriores = ["site-petrobras"]
+nomes_anteriores = ["site-petrobras", "sistema-s"]
 
 # ---- rotas confirmadas (23/10/2026, testes/paginas/novo-bancos-publicos/): o Banco do Nordeste publica o ciclo anual dos
 # editais sociais com incentivos fiscais (FIA, Idoso, Esporte, Pronon, Pronas, Reciclar); o BNDES Periferias responde.
@@ -170,6 +170,110 @@ nome = "Banco do Nordeste — Editais Sociais (incentivo fiscal)"
 enderecos = ["https://www.bnb.gov.br/web/guest/sustentabilidade/investimentos-sociais-e-esportivos", "https://www.bnb.gov.br/ConveniosWeb/Logar.aspx"]
 orgao = "Banco do Nordeste do Brasil — BNB"
 
+# 09/11/2026: veio do motor novo-bancos-publicos (organização dos 43 motores)
+# 09/11/2026 (titular): mantido no Sistema S (não abriu em 09/11 (nuvem e Chrome em 09/11 — a ponte BR tenta todo dia)
+# 24/12/2026: reunida com o motor sistema-s (R70)
+
+[[fonte]]
+nome = "Sebrae Goiás"
+url = "https://sebraego.com.br/"
+lexico = { termos = ["re:chamada|edital|inscri[çc][õo]es abertas|sele[çc][ãa]o|apresenta[çc][ãa]o de projetos|programa|apoio a projetos"], vetos = ["re:resultado|selecionad|ler ?mais|e-?mail|@|bolsa fam|fies|p[ée]-de-meia|integridade", "re:notifica[çc][ãa]o|intima[çc][ãa]o|^edital de \\d+ de \\w+ de \\d{4}$", "re:\\b(pregao|concorrencia|convite|tomada de precos|leilao|registro de precos|aquisicao|contratacao de empresa|credenciamento de (fornecedor|profissionais|guias)|instrutor|programacao|semana s)\\b", "re:\\b(cursos?|matr[ií]culas?|inscri[çc][õo]es para (o )?curso|aprendizagem|t[ée]cnico em|qualifica[çc][ãa]o profissional|ead|turmas?)\\b"], termos_em = "titulo", idade_maxima_dias = 180, salvos = ["re:doacao"], vetos_endereco = ["re:/licitac", "re:/eventos/", "re:/curso_evento/", "re:/cursos/", "re:/noticias/"], exige_prazo = true }   # o léxico do motor sistema-s (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+seletor = "body"
+papel = "alternativa"
+exige_brasil = true                 # tempo esgotado da nuvem (23/10/2026)
+
+# 09/11/2026: local novo (proposto (v2)) — fonte
+# 24/12/2026: reunida com o motor sistema-s (R70)
+
+[[fonte]]
+nome = "Sebrae Goiás — novo endereço"
+url = "https://sebrae.com.br/go/empreendedores"
+lexico = { termos = ["re:chamada|edital|inscri[çc][õo]es abertas|sele[çc][ãa]o|apresenta[çc][ãa]o de projetos|programa|apoio a projetos"], vetos = ["re:resultado|selecionad|ler ?mais|e-?mail|@|bolsa fam|fies|p[ée]-de-meia|integridade", "re:notifica[çc][ãa]o|intima[çc][ãa]o|^edital de \\d+ de \\w+ de \\d{4}$", "re:\\b(pregao|concorrencia|convite|tomada de precos|leilao|registro de precos|aquisicao|contratacao de empresa|credenciamento de (fornecedor|profissionais|guias)|instrutor|programacao|semana s)\\b", "re:\\b(cursos?|matr[ií]culas?|inscri[çc][õo]es para (o )?curso|aprendizagem|t[ée]cnico em|qualifica[çc][ãa]o profissional|ead|turmas?)\\b"], termos_em = "titulo", idade_maxima_dias = 180, salvos = ["re:doacao"], vetos_endereco = ["re:/licitac", "re:/eventos/", "re:/curso_evento/", "re:/cursos/", "re:/noticias/"], exige_prazo = true }   # o léxico do motor sistema-s (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+
+# 09/11/2026: local novo (proposto (v2)) — fonte
+# 24/12/2026: reunida com o motor sistema-s (R70)
+
+[[fonte]]
+nome = "Sesc Goiás"
+url = "https://www.sescgo.com.br/"
+lexico = { termos = ["re:chamada|edital|inscri[çc][õo]es abertas|sele[çc][ãa]o|apresenta[çc][ãa]o de projetos|programa|apoio a projetos"], vetos = ["re:resultado|selecionad|ler ?mais|e-?mail|@|bolsa fam|fies|p[ée]-de-meia|integridade", "re:notifica[çc][ãa]o|intima[çc][ãa]o|^edital de \\d+ de \\w+ de \\d{4}$", "re:\\b(pregao|concorrencia|convite|tomada de precos|leilao|registro de precos|aquisicao|contratacao de empresa|credenciamento de (fornecedor|profissionais|guias)|instrutor|programacao|semana s)\\b", "re:\\b(cursos?|matr[ií]culas?|inscri[çc][õo]es para (o )?curso|aprendizagem|t[ée]cnico em|qualifica[çc][ãa]o profissional|ead|turmas?)\\b"], termos_em = "titulo", idade_maxima_dias = 180, salvos = ["re:doacao"], vetos_endereco = ["re:/licitac", "re:/eventos/", "re:/curso_evento/", "re:/cursos/", "re:/noticias/"], exige_prazo = true }   # o léxico do motor sistema-s (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+
+# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
+# 24/12/2026: reunida com o motor sistema-s (R70)
+
+[[fonte]]
+nome = "Sesc Goiás — notícias"
+url = "https://www.sescgo.com.br/noticias/"
+lexico = { termos = ["re:chamada|edital|inscri[çc][õo]es abertas|sele[çc][ãa]o|apresenta[çc][ãa]o de projetos|programa|apoio a projetos"], vetos = ["re:resultado|selecionad|ler ?mais|e-?mail|@|bolsa fam|fies|p[ée]-de-meia|integridade", "re:notifica[çc][ãa]o|intima[çc][ãa]o|^edital de \\d+ de \\w+ de \\d{4}$", "re:\\b(pregao|concorrencia|convite|tomada de precos|leilao|registro de precos|aquisicao|contratacao de empresa|credenciamento de (fornecedor|profissionais|guias)|instrutor|programacao|semana s)\\b", "re:\\b(cursos?|matr[ií]culas?|inscri[çc][õo]es para (o )?curso|aprendizagem|t[ée]cnico em|qualifica[çc][ãa]o profissional|ead|turmas?)\\b"], termos_em = "titulo", idade_maxima_dias = 180, salvos = ["re:doacao"], vetos_endereco = ["re:/licitac", "re:/eventos/", "re:/curso_evento/", "re:/cursos/", "re:/noticias/"], exige_prazo = true }   # o léxico do motor sistema-s (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+
+# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
+# 24/12/2026: reunida com o motor sistema-s (R70)
+
+[[fonte]]
+nome = "Senar Goiás — credenciamento"
+url = "https://sistemafaeg.com.br/credenciamento"
+lexico = { termos = ["re:chamada|edital|inscri[çc][õo]es abertas|sele[çc][ãa]o|apresenta[çc][ãa]o de projetos|programa|apoio a projetos"], vetos = ["re:resultado|selecionad|ler ?mais|e-?mail|@|bolsa fam|fies|p[ée]-de-meia|integridade", "re:notifica[çc][ãa]o|intima[çc][ãa]o|^edital de \\d+ de \\w+ de \\d{4}$", "re:\\b(pregao|concorrencia|convite|tomada de precos|leilao|registro de precos|aquisicao|contratacao de empresa|credenciamento de (fornecedor|profissionais|guias)|instrutor|programacao|semana s)\\b", "re:\\b(cursos?|matr[ií]culas?|inscri[çc][õo]es para (o )?curso|aprendizagem|t[ée]cnico em|qualifica[çc][ãa]o profissional|ead|turmas?)\\b"], termos_em = "titulo", idade_maxima_dias = 180, salvos = ["re:doacao"], vetos_endereco = ["re:/licitac", "re:/eventos/", "re:/curso_evento/", "re:/cursos/", "re:/noticias/"], exige_prazo = true }   # o léxico do motor sistema-s (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+
+# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
+# 24/12/2026: reunida com o motor sistema-s (R70)
+
+[[fonte]]
+nome = "FAPEG/Senar — chamadas conjuntas (Acelera Campo)"
+url = "https://goias.gov.br/fapeg/categoria/editais/"
+lexico = { termos = ["re:chamada|edital|inscri[çc][õo]es abertas|sele[çc][ãa]o|apresenta[çc][ãa]o de projetos|programa|apoio a projetos"], vetos = ["re:resultado|selecionad|ler ?mais|e-?mail|@|bolsa fam|fies|p[ée]-de-meia|integridade", "re:notifica[çc][ãa]o|intima[çc][ãa]o|^edital de \\d+ de \\w+ de \\d{4}$", "re:\\b(pregao|concorrencia|convite|tomada de precos|leilao|registro de precos|aquisicao|contratacao de empresa|credenciamento de (fornecedor|profissionais|guias)|instrutor|programacao|semana s)\\b", "re:\\b(cursos?|matr[ií]culas?|inscri[çc][õo]es para (o )?curso|aprendizagem|t[ée]cnico em|qualifica[çc][ãa]o profissional|ead|turmas?)\\b"], termos_em = "titulo", idade_maxima_dias = 180, salvos = ["re:doacao"], vetos_endereco = ["re:/licitac", "re:/eventos/", "re:/curso_evento/", "re:/cursos/", "re:/noticias/"], exige_prazo = true }   # o léxico do motor sistema-s (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+
+# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
+# 24/12/2026: reunida com o motor sistema-s (R70)
+
+[[fonte]]
+nome = "Sistema OCB/GO — processos seletivos e editais"
+url = "https://www.goiascooperativo.coop.br/processos-seletivos/"
+lexico = { termos = ["re:chamada|edital|inscri[çc][õo]es abertas|sele[çc][ãa]o|apresenta[çc][ãa]o de projetos|programa|apoio a projetos"], vetos = ["re:resultado|selecionad|ler ?mais|e-?mail|@|bolsa fam|fies|p[ée]-de-meia|integridade", "re:notifica[çc][ãa]o|intima[çc][ãa]o|^edital de \\d+ de \\w+ de \\d{4}$", "re:\\b(pregao|concorrencia|convite|tomada de precos|leilao|registro de precos|aquisicao|contratacao de empresa|credenciamento de (fornecedor|profissionais|guias)|instrutor|programacao|semana s)\\b", "re:\\b(cursos?|matr[ií]culas?|inscri[çc][õo]es para (o )?curso|aprendizagem|t[ée]cnico em|qualifica[çc][ãa]o profissional|ead|turmas?)\\b"], termos_em = "titulo", idade_maxima_dias = 180, salvos = ["re:doacao"], vetos_endereco = ["re:/licitac", "re:/eventos/", "re:/curso_evento/", "re:/cursos/", "re:/noticias/"], exige_prazo = true }   # o léxico do motor sistema-s (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+
+# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
+# 24/12/2026: reunida com o motor sistema-s (R70)
+
+[[fonte]]
+nome = "Sest Senat — editais"
+url = "https://www.sestsenat.org.br/editais/"
+lexico = { termos = ["re:chamada|edital|inscri[çc][õo]es abertas|sele[çc][ãa]o|apresenta[çc][ãa]o de projetos|programa|apoio a projetos"], vetos = ["re:resultado|selecionad|ler ?mais|e-?mail|@|bolsa fam|fies|p[ée]-de-meia|integridade", "re:notifica[çc][ãa]o|intima[çc][ãa]o|^edital de \\d+ de \\w+ de \\d{4}$", "re:\\b(pregao|concorrencia|convite|tomada de precos|leilao|registro de precos|aquisicao|contratacao de empresa|credenciamento de (fornecedor|profissionais|guias)|instrutor|programacao|semana s)\\b", "re:\\b(cursos?|matr[ií]culas?|inscri[çc][õo]es para (o )?curso|aprendizagem|t[ée]cnico em|qualifica[çc][ãa]o profissional|ead|turmas?)\\b"], termos_em = "titulo", idade_maxima_dias = 180, salvos = ["re:doacao"], vetos_endereco = ["re:/licitac", "re:/eventos/", "re:/curso_evento/", "re:/cursos/", "re:/noticias/"], exige_prazo = true }   # o léxico do motor sistema-s (cada fonte reunida mantém o próprio filtro)
+tipo = "pagina"
+papel = "alternativa"
+
+# 09/11/2026: veio do motor novo-bancos-publicos (organização dos 43 motores)
+# 09/11/2026 (titular): mantido no Sistema S (não abriu em 09/11 (nuvem e Chrome em 09/11 — a ponte BR tenta todo dia)
+# 24/12/2026: reunida com o motor sistema-s (R70)
+
+[[fonte]]
+nome = "Sesc Goiás — notícias (RSS)"
+url = "https://www.sescgo.com.br/feed/"
+lexico = { termos = ["re:chamada|edital|inscri[çc][õo]es abertas|sele[çc][ãa]o|apresenta[çc][ãa]o de projetos|programa|apoio a projetos"], vetos = ["re:resultado|selecionad|ler ?mais|e-?mail|@|bolsa fam|fies|p[ée]-de-meia|integridade", "re:notifica[çc][ãa]o|intima[çc][ãa]o|^edital de \\d+ de \\w+ de \\d{4}$", "re:\\b(pregao|concorrencia|convite|tomada de precos|leilao|registro de precos|aquisicao|contratacao de empresa|credenciamento de (fornecedor|profissionais|guias)|instrutor|programacao|semana s)\\b", "re:\\b(cursos?|matr[ií]culas?|inscri[çc][õo]es para (o )?curso|aprendizagem|t[ée]cnico em|qualifica[çc][ãa]o profissional|ead|turmas?)\\b"], termos_em = "titulo", idade_maxima_dias = 180, salvos = ["re:doacao"], vetos_endereco = ["re:/licitac", "re:/eventos/", "re:/curso_evento/", "re:/cursos/", "re:/noticias/"], exige_prazo = true }   # o léxico do motor sistema-s (cada fonte reunida mantém o próprio filtro)
+tipo = "feed"
+papel = "principal"
+exige_brasil = true
+
+# 24/12/2026: veio do motor sistema-s (reunido, R70)
+
+[[alvo]]
+id = "f260-captacao-238"
+nome = "Sebrae Goiás - parcerias com OSC para empreendedorismo"
+enderecos = ["https://sebraego.com.br/", "https://diariooficial.abc.go.gov.br/"]
+orgao = "Sebrae Goiás"
+
+
 [acesso]
 degraus = ["api", "leve", "lightpanda", "patchright", "camoufox", "arquivo", "local"]   # a escada completa (o motor padrão)
 
@@ -186,10 +290,10 @@ termos_em = "titulo"
 idade_maxima_dias = 365
 
 [aprendizado]
-licoes = ["09/11/2026: organização dos 43 motores (titular) — motor 25, grupo «Sistema S e bancos públicos»", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): rotas mortas na passada: BNDES Fundo Social (404), BNDES Periferias (redireciona para /onde-atuamos/social), Sebrae GO (página de erro), BNB ConveniosWeb e Portal do Cliente BNDES (login). Os 22 itens \"só Claude\" atribuídos a este motor vêm da busca do DOU (alvo comum). Decisão da titular para trocar/retirar (R19).", "08/11/2026 (parecer): o Banco do Nordeste só financia projetos na sua área (Nordeste, norte de MG e ES) — para Goiás é fonte de baixa aderência; a Caixa (patrocínio) não respondeu da nuvem nem da sandbox em 08/11 e fica a localizar pela ponte. A rota que mais rende é a busca no DOU de um alvo (7 de 7 aceitas).", "Rota de acesso única para os domínios com bloqueio (sebraego.com.br, www.bnb.gov.br, www.bndes.gov.br): ponte pelo Brasil, navegador do titular ou espelho.", "Os 5 alvos são vigiados só na janela prevista da próxima edição.", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 10 livros: 0 válidos, 0 encerradas, 10 descartes — sem mudança no léxico: os vetos propostos não barravam nenhum descarte deste lote (só risco)"]
+licoes = ["24/12/2026 (titular, «Aplicar assim», R70): reúne o motor sistema-s, com as fontes e o filtro próprios; ficaram de fora 16 fontes que não publicam edital para entidade", "09/11/2026: organização dos 43 motores (titular) — motor 25, grupo «Sistema S e bancos públicos»", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): rotas mortas na passada: BNDES Fundo Social (404), BNDES Periferias (redireciona para /onde-atuamos/social), Sebrae GO (página de erro), BNB ConveniosWeb e Portal do Cliente BNDES (login). Os 22 itens \"só Claude\" atribuídos a este motor vêm da busca do DOU (alvo comum). Decisão da titular para trocar/retirar (R19).", "08/11/2026 (parecer): o Banco do Nordeste só financia projetos na sua área (Nordeste, norte de MG e ES) — para Goiás é fonte de baixa aderência; a Caixa (patrocínio) não respondeu da nuvem nem da sandbox em 08/11 e fica a localizar pela ponte. A rota que mais rende é a busca no DOU de um alvo (7 de 7 aceitas).", "Rota de acesso única para os domínios com bloqueio (sebraego.com.br, www.bnb.gov.br, www.bndes.gov.br): ponte pelo Brasil, navegador do titular ou espelho.", "Os 5 alvos são vigiados só na janela prevista da próxima edição.", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 10 livros: 0 válidos, 0 encerradas, 10 descartes — sem mudança no léxico: os vetos propostos não barravam nenhum descarte deste lote (só risco)"]
 bloqueios_conhecidos = []
 alternativas_para_bloqueio = []
-rotas_que_falharam = ["https://www.bndes.gov.br/wps/portal/site/home/onde-atuamos/desenvolvimento-social-e-urbano/bndes-fundo-social (página montada por JavaScript)", "https://petrobras.com.br/sociedade-e-meio-ambiente (404)", "https://www.caixa.gov.br/sustentabilidade (só programas para pessoas: nenhum edital para OSC)"]
+rotas_que_falharam = ["https://www.bndes.gov.br/wps/portal/site/home/onde-atuamos/desenvolvimento-social-e-urbano/bndes-fundo-social (página montada por JavaScript)", "https://petrobras.com.br/sociedade-e-meio-ambiente (404)", "https://www.caixa.gov.br/sustentabilidade (só programas para pessoas: nenhum edital para OSC)", "https://scf3.sebrae.com.br/PortalCf/Licitacoes — retirada em 14/11/2026 (a análise externa em 3 grupos: só trouxe compras ou páginas institucionais)", "https://www3.sescgo.com.br/licitacoes — retirada em 14/11/2026 (a análise externa em 3 grupos: só trouxe compras ou páginas institucionais)", "https://www.go.senac.br/ — Senac Goiás: saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://sesigoias.com.br/transparencia/ — Sesi Goiás (Sistema Fieg): saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://senaigoias.com.br/transparencia/ — Senai Goiás (Sistema Fieg): saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://sistemafaeg.com.br/senar — Senar Goiás (Sistema Faeg): saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://www.sestsenat.org.br/ — Sest Senat: saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://www.goiascooperativo.coop.br/ — Sescoop Goiás (Sistema OCB/GO — Goiás Cooperativo): saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://www.fieg.com.br/licitacao/site/Licitacao.do — Sistema Fieg (Sesi/Senai) — portal de licitações: saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://sesigoias.com.br/ — Sesi Goiás — portal: saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://www.somoscooperativismo.coop.br/institucional/sescoop/portal-de-licitacoes-e-contratacoes-diretas — Sescoop — portal de licitações e contratações: saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://sebrae.com.br/sitemap.xml — Mapa do site — sebrae.com.br: saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://www.sescgo.com.br/wp-sitemap.xml — Mapa do site — www.sescgo.com.br: saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://www.go.senac.br/wp-sitemap.xml — Mapa do site — www.go.senac.br: saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://sistemafaeg.com.br/sitemap.xml — Mapa do site — sistemafaeg.com.br: saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://www.sestsenat.org.br/sitemap.xml — Mapa do site — www.sestsenat.org.br: saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://www.goiascooperativo.coop.br/wp-sitemap.xml — Mapa do site — www.goiascooperativo.coop.br: saiu em 24/12/2026 na junção do motor sistema-s (R70)", "https://goias.gov.br/fapeg/wp-sitemap.xml — Mapa do site — goias.gov.br/fapeg: saiu em 24/12/2026 na junção do motor sistema-s (R70)"]
 
 [metrica]
 cadencia_h = 24

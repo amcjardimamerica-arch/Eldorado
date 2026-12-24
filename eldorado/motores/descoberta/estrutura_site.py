@@ -207,7 +207,9 @@ def links(buscar: Buscar, url: str, mesmo_dominio: bool = True, seletor: str | N
         texto = a.text(strip=True)
         if u in posicao:                    # o mesmo endereço de novo: o link com texto substitui o do ícone, sem texto (Plone)
             if texto and u in sem_texto:
-                saida[posicao[u]] = Pista(titulo=texto, link=u, origem="links da página")
+                # 24/12/2026: a situação, o fim e a data do cartão ficam (o link do logotipo vem antes e guardava o que se leu)
+                velha = saida[posicao[u]]
+                saida[posicao[u]] = Pista(titulo=texto, link=u, origem="links da página", data=velha.data, extra=velha.extra)
                 sem_texto.discard(u)
             continue
         posicao[u] = len(saida)
@@ -220,6 +222,9 @@ def links(buscar: Buscar, url: str, mesmo_dominio: bool = True, seletor: str | N
         situ = situacao_do_bloco(a)
         if situ:
             extra["situacao"] = situ
+        fim = fim_do_bloco(a, u)
+        if fim:
+            extra["fim"] = fim
         saida.append(Pista(titulo=titulo, link=u, origem="links da página", data=data_do_bloco(a), extra=extra))
     return saida
 
@@ -314,6 +319,76 @@ def data_do_bloco(a) -> str | None:
             except ValueError:
                 return None
     return None
+
+
+_FIM_DO_CARTAO = re.compile(r"(?i)inscri[cç][oõ]es\s+(?:abertas|prorrogadas)\s+at[eé]\s*:?\s*(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})\b")
+
+
+def fim_do_bloco(a, endereco: str) -> str | None:
+    """24/12/2026 (Prosas, R70): o fim da inscrição escrito no cartão do edital («Inscrições abertas até 28/12/26»). A lista pública
+    do Prosas mostrava 95 editais abertos e nenhum virava livro: o prazo está no cartão, com o ano de dois algarismos, e só se
+    procurava na página do edital. Sobe pelo cartão enquanto ele for de um edital só (os links dele apontam ao mesmo endereço)."""
+    from datetime import date
+    alvo, no = endereco.split("#")[0], a
+    for _ in range(8):
+        no = no.parent
+        if no is None or no.tag in ("body", "main", "ul", "ol", "table", "tbody"):
+            return None
+        if any(urljoin(endereco, h.attributes.get("href") or "").split("#")[0] != alvo for h in no.css("a[href]")):
+            return None
+        m = _FIM_DO_CARTAO.search(re.sub(r"\s+", " ", no.text(separator=" ")))
+        if m:
+            ano = int(m.group(3))
+            try:
+                return date(ano + 2000 if ano < 100 else ano, int(m.group(2)), int(m.group(1))).isoformat()
+            except ValueError:
+                return None
+    return None
+
+
+def texto_visivel(conteudo: bytes | str) -> str:
+    from selectolax.lexbor import LexborHTMLParser
+    arvore = LexborHTMLParser(conteudo.decode("utf-8", errors="replace") if isinstance(conteudo, bytes) else conteudo)
+    for no in arvore.css("script, style, noscript"):
+        no.decompose()
+    return re.sub(r"\s+", " ", arvore.body.text(separator=" ") if arvore.body else "").strip()
+
+
+_TITULO_DE_EDITAL = re.compile(r"(?i)abre (?:as )?inscri|inscri[cç][oõ]es abertas|\bedital\b|chamamento|chamada p[uú]blica|sele[cç][aã]o de (?:projetos|osc|organiza)")
+
+
+def blocos_sem_link(conteudo: bytes | str, url: str, maximo: int = 30) -> list[Pista]:
+    """24/12/2026 (Mapa das OSC, R70): o edital publicado num bloco que abre na própria página, sem link nenhum. O título (20 a 250
+    letras, com cara de edital) seguido, no mesmo bloco, do texto que fala de inscrição: a pista é a própria página, com o texto
+    do bloco como documento."""
+    import unicodedata
+
+    from selectolax.lexbor import LexborHTMLParser
+    arvore = LexborHTMLParser(conteudo.decode("utf-8", errors="replace") if isinstance(conteudo, bytes) else conteudo)
+    for no in arvore.css("script, style, noscript, nav, header, footer"):
+        no.decompose()
+    saida: list[Pista] = []
+    vistos: set[str] = set()
+    for no in arvore.css("button, summary, h2, h3, h4, h5, div, span"):
+        titulo = re.sub(r"\s+", " ", no.text(separator=" ")).strip()
+        if not 20 <= len(titulo) <= 250 or titulo in vistos or not _TITULO_DE_EDITAL.search(titulo) or no.css_first("a[href]") is not None:
+            continue
+        bloco, corpo = no, ""
+        for _ in range(4):                       # o bloco: o primeiro ancestral com bem mais texto do que o título
+            bloco = bloco.parent
+            if bloco is None or bloco.tag in ("body", "main", "html"):
+                break
+            corpo = re.sub(r"[ \t]+", " ", bloco.text(separator="\n")).strip()
+            if len(corpo) > len(titulo) + 200:
+                break
+        if not len(titulo) + 200 < len(corpo) < 20000 or not re.search(r"(?i)inscri", corpo) or not corpo.startswith(titulo[:15]):
+            continue
+        vistos.add(titulo)
+        apelido = re.sub(r"[^a-z0-9]+", "-", unicodedata.normalize("NFKD", titulo).encode("ascii", "ignore").decode().lower()).strip("-")[:80]
+        saida.append(Pista(titulo=titulo, link=f"{url}#{apelido}", origem="bloco da página", extra={"documento_texto": corpo}))
+        if len(saida) >= maximo:
+            break
+    return saida
 
 
 def _texto(v) -> str:

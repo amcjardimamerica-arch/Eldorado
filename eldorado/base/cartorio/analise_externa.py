@@ -55,6 +55,32 @@ INSTRUCOES = (
     "Registre em 'aprendizado' o que o sistema deveria ter feito para achar sozinho (onde estava a informação, que caminho funcionou).")
 
 
+INSTRUCOES_PAGINAS = (
+    "PÁGINAS PARA LER (R70): a lista de 'paginas_para_ler' só abre no navegador. Abra cada uma e traga em 'paginas', no mesmo veredito, "
+    "a página (motor e url), 'lida': true ou false com o motivo, e em 'oportunidades' cada edital com inscrição aberta hoje que serve a "
+    "uma associação de Goiás (os de Goiás, os nacionais e os internacionais abertos ao Brasil), com titulo, link do edital, orgao, uf e "
+    "inscricao_fim (AAAA-MM-DD). Não traga os encerrados nem os de governo de outro estado. A página que pedir senha, cadastro ou "
+    "confirmação de que há uma pessoa fica como 'lida': false; não crie conta nem responda à confirmação.")
+
+
+class OportunidadeDaPagina(msgspec.Struct):
+    titulo: str
+    link: str
+    link_oficial: str | None = None
+    orgao: str | None = None
+    uf: str | None = None
+    inscricao_fim: str | None = None
+    resumo: str | None = None
+
+
+class PaginaLida(msgspec.Struct):
+    motor: str
+    url: str
+    lida: bool = True
+    motivo: str | None = None
+    oportunidades: list[OportunidadeDaPagina] = []
+
+
 class ItemEncontrado(msgspec.Struct):
     item: str
     valor: str
@@ -85,6 +111,7 @@ class Retorno(msgspec.Struct):
     vereditos: list[Veredito]
     lote: str | None = None
     lote_gerado_em: str | None = None                                # R41: a versão do lote que o Chrome recebeu
+    paginas: list[PaginaLida] = []                                   # R70: as listas que só abrem no navegador, lidas pelo Claude
 
 
 CONFIG = Path("config/cartorio.toml")
@@ -196,20 +223,44 @@ def continuos_a_reconferir(con: sqlite3.Connection, hoje: date, limite: int = RE
         return []
 
 
+def _texto_do_livro(lv) -> str:
+    return " ".join(str(lv[c] or "") for c in ("titulo", "orgao", "link_oficial", "link_divulgacao"))
+
+
+def guardados_de_fora(con: sqlite3.Connection) -> set[str]:
+    """R70: os livros da etapa 5 que o lote não leva (governo de outro estado ou de capital de fora). A tela conta os que esperam
+    o Claude sem eles."""
+    from ..missao.fora_de_goias import so_guardado
+    try:
+        linhas = con.execute("SELECT l.id, l.titulo, l.orgao, l.link_oficial, l.link_divulgacao, d.abrangencia, d.esfera FROM livro l "
+                             "JOIN passaporte p ON p.livro_id = l.id JOIN livro_dados d ON d.livro_id = l.id "
+                             "WHERE p.fase = 'analise externa' AND l.situacao NOT IN ('excluido', 'unido')").fetchall()
+    except sqlite3.Error:
+        return set()
+    return {r[0] for r in linhas if so_guardado(r[0], r[5], r[6], " ".join(str(x or "") for x in r[1:5]))}
+
+
 PENDENTES = ("analise externa", "recepcao", "certificacao", "preparacao", "validacao")   # 04/11/2026: as etapas sem decisão
 
 
 def gerar_lote(con: sqlite3.Connection, hoje: date, maximo: int | None = None,
-               fases: tuple[str, ...] = ("analise externa",), reconferir: tuple[str, ...] = ()) -> dict[str, Any]:   # None = todos (titular, 29/10/2026)
+               fases: tuple[str, ...] = ("analise externa",), reconferir: tuple[str, ...] = (),
+               paginas: tuple[dict[str, Any], ...] = ()) -> dict[str, Any]:   # maximo None = todos (titular, 29/10/2026)
     con.row_factory = sqlite3.Row
-    livros = []
+    livros, guardados = [], 0
+    from ..missao.fora_de_goias import so_guardado
     tem_base = "base_buscar" in {r[1] for r in con.execute("PRAGMA table_info(livro_dados)")}
     extra = ", d.base_buscar, d.base_classe" if tem_base else ""
     marcas = ",".join("?" * len(fases))
-    for lv in con.execute(f"SELECT l.*, p.fase AS etapa, d.inscricao_fim, d.situacao_prazo, d.abrangencia{extra} FROM livro l "
+    for lv in con.execute(f"SELECT l.*, p.fase AS etapa, d.inscricao_fim, d.situacao_prazo, d.abrangencia, d.esfera AS esfera_ficha{extra} FROM livro l "
                           "JOIN passaporte p ON p.livro_id = l.id LEFT JOIN livro_dados d ON d.livro_id = l.id "
                           f"WHERE (p.fase IN ({marcas}) OR l.id IN ({','.join('?' * len(reconferir))})) AND l.situacao NOT IN ('excluido', 'unido') "
                           "ORDER BY (d.situacao_prazo = 'aberta') DESC, d.inscricao_fim", (*fases, *reconferir)):
+        # 24/12/2026 (R70): o edital de governo de outro estado ou capital continua guardado (R52), sem ocupar a leitura do Claude
+        if lv["etapa"] == "analise externa" and lv["id"] not in reconferir and \
+                so_guardado(lv["id"], lv["abrangencia"], lv["esfera_ficha"], _texto_do_livro(lv)):
+            guardados += 1
+            continue
         certs = I.melhor([dict(c) for c in con.execute("SELECT * FROM certidao WHERE livro_id=? AND situacao IN ('comprovado','dispensado')", (lv["id"],))])
         validas = {k: v for k, v in certs.items() if I.resolvido(v)}
         livros.append({"livro_id": lv["id"], "etapa": lv["etapa"], "titulo": lv["titulo"], "orgao": lv["orgao"], "uf": lv["uf"],
@@ -239,6 +290,8 @@ def gerar_lote(con: sqlite3.Connection, hoje: date, maximo: int | None = None,
             # R42 (titular, 03/11/2026): a verificação externa leva o expurgo junto — os lotes de documentos do expurgo
             # pendentes, cada um entregue completo (R41), num veredito próprio em verificacao/expurgo/vereditos/
             "expurgo_junto": junto,
+            **({"guardados_de_outros_estados": guardados} if guardados else {}),
+            **({"paginas_para_ler": [dict(x) for x in paginas], "instrucoes_das_paginas": INSTRUCOES_PAGINAS} if paginas else {}),
             "instrucoes": ENTREGA_COMPLETA + INSTRUCOES_LEI + INSTRUCOES, "itens_validos": list(I.DOZE),
             "formato_do_veredito": {"vereditos": [{"livro_id": "…", "decisao": "valido | descartar", "motivo": "…", "como_encontrou": "…",
                                                    "itens": [{"item": "…", "valor": "…", "trecho": "…", "pagina": 1, "url": "…"}],
@@ -246,8 +299,26 @@ def gerar_lote(con: sqlite3.Connection, hoje: date, maximo: int | None = None,
             "livros": livros}
 
 
+def paginas_do_claude(pasta: Path = Path("eldorado/motores/canal/config"), prontas: bool = True) -> tuple[dict[str, Any], ...]:
+    """24/12/2026 (R70): as listas dos motores que o Claude lê (motor.papel = "claude"), da configuração de cada um. `prontas`: só as
+    que já podem ser lidas; as outras esperam o que depende da titular (claude.depende: o cadastro, a assinatura)."""
+    import tomllib
+    saida = []
+    for arq in sorted(pasta.glob("*.toml")):
+        try:
+            c = tomllib.loads(arq.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        cl = c.get("claude") or {}
+        if (c.get("motor") or {}).get("papel") != "claude" or bool(cl.get("depende")) == prontas:
+            continue
+        saida += [{"motor": c["motor"]["id"], "nome": x["nome"], "url": x["url"], "criterio": cl.get("criterio") or "",
+                   **({"depende": cl["depende"]} if cl.get("depende") else {})} for x in cl.get("pagina", [])]
+    return tuple(saida)
+
+
 def atualizar_lote_do_dia(con: sqlite3.Connection, pasta_lotes: Path, hoje: date, saiu: set[str] | None = None,
-                          cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+                          cfg: dict[str, Any] | None = None, paginas: tuple[dict[str, Any], ...] = ()) -> dict[str, Any]:
     """29/10/2026 (titular): o lote do dia leva TODA a fila da etapa 5 (o limite em config/cartorio.toml; 0 = todos) e é
     REGERADO sempre que a lista muda (antes: um arquivo por dia, gravado uma vez, com 40 livros: 186 na fila e 40 no Chrome).
     As abertas primeiro, depois por prazo; o livro que já tem veredito e continua na etapa (faltam itens) vai ao fim, com
@@ -255,7 +326,7 @@ def atualizar_lote_do_dia(con: sqlite3.Connection, pasta_lotes: Path, hoje: date
     ordem, mantendo o arquivo completo. Etapa vazia: apaga o arquivo do dia e as partes. `saiu`: os livros que a importação
     desta passagem tirou da etapa (o banco só os mostra fora na aplicação seguinte)."""
     cfg = cfg or config_analise_externa()
-    lote = gerar_lote(con, hoje, cfg["maximo_lote"], reconferir=tuple(continuos_a_reconferir(con, hoje)))
+    lote = gerar_lote(con, hoje, cfg["maximo_lote"], reconferir=tuple(continuos_a_reconferir(con, hoje)), paginas=paginas)
     saiu = saiu or set()
     vered = {r[0] for r in con.execute("SELECT DISTINCT livro_id FROM veredito WHERE origem LIKE '%chrome%' OR origem LIKE '%externa%'")}
     fila = [x for x in lote["livros"] if x["livro_id"] not in saiu]
@@ -269,17 +340,18 @@ def atualizar_lote_do_dia(con: sqlite3.Connection, pasta_lotes: Path, hoje: date
     except OSError:
         pass
     partes_velhas = sorted(pasta_lotes.glob(f"{nome}-parte-*.json"))
-    if not livros:
+    if not livros and not paginas:
         for f in [completo, *partes_velhas]:
             f.unlink(missing_ok=True)
         return {"lote": None, "livros": 0, "partes": [], "mudou": bool(partes_velhas) or completo.exists()}
     antes = None
     if completo.exists():
         try:
-            antes = [x["livro_id"] for x in json.loads(completo.read_text(encoding="utf-8")).get("livros", [])]
+            _velho = json.loads(completo.read_text(encoding="utf-8"))
+            antes = [x["livro_id"] for x in _velho.get("livros", [])] + [x.get("url") for x in _velho.get("paginas_para_ler", [])]
         except (ValueError, OSError):
             antes = None
-    ids = [x["livro_id"] for x in livros]
+    ids = [x["livro_id"] for x in livros] + [x["url"] for x in paginas]
     tam = cfg["tamanho_parte"] or 0
     n_partes = -(-len(livros) // tam) if tam and len(livros) > tam else 0
     nomes_partes = [f"{nome}-parte-{k}" for k in range(1, n_partes + 1)]
@@ -299,7 +371,9 @@ def atualizar_lote_do_dia(con: sqlite3.Connection, pasta_lotes: Path, hoje: date
             f.unlink(missing_ok=True)
     for k, np_ in enumerate(nomes_partes):
         parte = livros[k * tam:(k + 1) * tam]
-        (pasta_lotes / f"{np_}.json").write_text(json.dumps({**base, "lote": np_, "parte": k + 1, "de": n_partes, "total_livros": len(parte),
+        # R70: as páginas para ler vão uma vez só, na primeira parte
+        da_parte = base if k == 0 else {x: v for x, v in base.items() if x not in ("paginas_para_ler", "instrucoes_das_paginas")}
+        (pasta_lotes / f"{np_}.json").write_text(json.dumps({**da_parte, "lote": np_, "parte": k + 1, "de": n_partes, "total_livros": len(parte),
                                                               "livros": parte}, ensure_ascii=False, indent=1), encoding="utf-8")
     return {"lote": nome, "livros": len(livros), "partes": nomes_partes, "mudou": True}
 
@@ -584,6 +658,33 @@ def conferir_completo(r: "Retorno", con: sqlite3.Connection, pasta_lotes: Path =
     return [i for i in devidos if i not in entregues]
 
 
+def receber_paginas(paginas: list[PaginaLida], con: sqlite3.Connection, diario: Diario) -> int:
+    """24/12/2026 (R70): cada edital que o Claude achou numa lista entra como achado do motor daquela página, sem decisão: a passagem
+    seguinte o leva à Pertinência (o mesmo portão de todos) e, aceito, ele vira livro. O que já está na Biblioteca não se repete."""
+    import hashlib
+    n, hoje = 0, date.today().isoformat()
+    for p in paginas:
+        novos = 0
+        for o in p.oportunidades if p.lida else []:
+            if not str(o.link).startswith("http") or len((o.titulo or "").strip()) < 6 or (o.inscricao_fim and o.inscricao_fim[:10] < hoje):
+                continue
+            ident = f"{p.motor}-claude-{hashlib.sha256(o.link.encode()).hexdigest()[:16]}"
+            if con.execute("SELECT 1 FROM achado WHERE id = ? OR link_divulgacao = ? OR link_oficial = ?", (ident, o.link, o.link)).fetchone():
+                continue
+            dados = {"uf": o.uf, "orgao": o.orgao, "fim": o.inscricao_fim, "resumo": o.resumo, "fonte": f"leitura do Claude · {p.url}",
+                     "origem": "lista lida pelo Claude na verificação externa"}
+            diario.emitir("achado.entregue", p.motor, {"id": ident, "motor": p.motor, "encontrado_em": hoje, "link_divulgacao": o.link,
+                                                       "link_oficial": o.link_oficial, "titulo": o.titulo.strip()[:300],
+                                                       "dados": {k: v for k, v in dados.items() if v}, "decisao": "pendente"})
+            novos += 1
+        n += novos
+        diario.emitir("aprendizado.registrado", "chrome", {
+            "modulo": p.motor, "criado_em": agora(), "expira_em": (date.today() + timedelta(days=29)).isoformat(),
+            "o_que": (f"página lida pelo Claude: {len(p.oportunidades)} edital(is) aberto(s), {novos} novo(s)" if p.lida
+                      else f"página não lida pelo Claude: {p.motivo or 'sem motivo'}")[:2000], "evidencia": p.url})
+    return n
+
+
 def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exigir_completo: bool = True) -> list[dict[str, Any]]:
     """Valida e armazena o veredito do Chrome; o livro segue na linha. Item fora dos 12, sem trecho ou de livro fora da
     etapa 5 é recusado com o motivo (nada entra sem prova)."""
@@ -599,6 +700,7 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
             diario.emitir("alarme.aberto", "analise-externa", {"gravidade": "media", "modulo": "analise-externa", "aberto_em": agora(),
                                                                "mensagem": f"veredito recusado (R41, nada parcial): {motivo}"[:500]})
             return [{"recusado": f"R41 — veredito recusado por inteiro, nada importado: {motivo}"}]
+    receber_paginas(r.paginas, con, diario)                     # R70: os editais das listas que só abrem no navegador
     cartorio = Cartorio(con, None, diario)
     for v in r.vereditos:   # 05/11/2026: a análise preditiva pelas edições anteriores que o Chrome achou nos documentos oficiais
         _prever_pelas_edicoes(v, diario)
@@ -816,7 +918,7 @@ def no_analise_externa(itens: list[dict[str, Any]], parametros: dict[str, Any], 
         triados = aplicar_triagem(con, contexto.diario)            # 30/10/2026: o que o Chrome sempre descarta não vai a ele
         saiu |= set(triados)
         resultado["triados"] = len(triados)
-        r_lote = atualizar_lote_do_dia(con, pasta / "lotes", hoje, saiu)   # 29/10/2026: depois da importação, sempre atualizado
+        r_lote = atualizar_lote_do_dia(con, pasta / "lotes", hoje, saiu, paginas=paginas_do_claude())   # 29/10/2026: depois da importação, sempre atualizado
         resultado.update(lote=r_lote["lote"], livros_no_lote=r_lote["livros"], partes=r_lote["partes"])
     finally:
         con.close()

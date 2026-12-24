@@ -58,6 +58,17 @@ def esporadica(motor: str) -> bool:
         return False
 
 
+def papel(motor: str) -> str:
+    """R70 (titular, 24/12/2026): o papel do motor — busca, acompanha, vigia, claude ou pausa (motor.papel na configuração)."""
+    import tomllib
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[2] / "motores" / "canal" / "config" / f"{motor}.toml"
+    try:
+        return str(tomllib.loads(p.read_text(encoding="utf-8")).get("motor", {}).get("papel") or "busca")
+    except (OSError, ValueError):
+        return "busca"
+
+
 def _estreia(cer: sqlite3.Connection, motor: str) -> datetime | None:
     """A primeira leitura registrada do motor (a sua estreia)."""
     try:
@@ -125,16 +136,20 @@ def sinais(cer: sqlite3.Connection, motor: str, fontes_config: list[str] | None 
     # criados em 09/11 ficavam vermelhos com um dia de vida
     estreia = _estreia(cer, motor)
     em_carencia = estreia is not None and estreia > limite
-    nunca = not especial and not ultima_nov and bool(linhas) and not em_carencia
+    # R70: o motor que só acompanha, só vigia, é lido pelo Claude ou está em pausa não deve oportunidade; a falha de leitura acende
+    do_papel = papel(motor)
+    nunca = do_papel == "busca" and not especial and not ultima_nov and bool(linhas) and not em_carencia
     if nunca:
         s.append("nunca entregou nenhuma oportunidade" + (" (fonte esporádica)" if rara else ""))
-    elif not especial and not ultima_nov and bool(linhas) and em_carencia:
+    elif do_papel == "busca" and not especial and not ultima_nov and bool(linhas) and em_carencia:
         s.append(f"em carência: lê há {(agora - estreia).days} dia(s), sem oportunidade ainda (o motor novo tem {DIAS} dias)")
     elif not especial and not rara and ultima_nov and _dt(ultima_nov) < limite:
         s.append(f"sem oportunidade nova há {(agora - _dt(ultima_nov)).days} dias (a última em {str(ultima_nov)[8:10]}/{str(ultima_nov)[5:7]})")
     restantes = [n for n in nomes if n not in pend]
     todas_falham = bool(restantes) and len(falha) + len(aband) == len(restantes)
-    if nomes and not restantes:                        # todas as fontes são de coleta local: sem cor de alerta (R56)
+    if do_papel == "pausa":
+        luz, s = "cinza", ["em pausa: o endereço saiu do ar; volta se o site voltar"]
+    elif nomes and not restantes:                        # todas as fontes são de coleta local: sem cor de alerta (R56)
         luz = "cinza"
     else:
         luz = "vermelho" if (todas_falham or (nunca and not rara)) else ("amarelo" if s else "verde")

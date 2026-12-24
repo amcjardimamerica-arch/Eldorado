@@ -199,7 +199,7 @@ def test_os_vetos_novos_barram_o_ruido_confirmado():
 
 
 def test_as_fontes_de_compras_sairam_e_a_ferramenta_esta_no_modelo():
-    ss = tomllib.loads((CFG / "sistema-s.toml").read_text(encoding="utf-8"))
+    ss = tomllib.loads((CFG / "novo-bancos-publicos.toml").read_text(encoding="utf-8"))
     assert not any("www3.sescgo.com.br/licitac" in f["url"] or "PortalCf/Licitacoes" in f["url"] for f in ss["fonte"])
     tg = tomllib.loads((CFG / "site-transferegov.toml").read_text(encoding="utf-8"))
     assert not any("www.gov.br/sitemap.xml.gz" in f["url"] for f in tg["fonte"])

@@ -155,11 +155,12 @@ class EstadoMotor:
                                    "falhas": 0, "ultimo_erro": None, "ultima": None, "situacao": None})
         return self._fontes[nome]
 
-    def leitura(self, fonte: str, em: str, achados: int = 0, sem_mudanca: bool = False, erro: str | None = None) -> None:
+    def leitura(self, fonte: str, em: str, achados: int = 0, sem_mudanca: bool = False, erro: str | None = None,
+                detalhe: str | None = None) -> None:
         f = self._fonte(fonte)
         f.update(leituras=f["leituras"] + 1, sem_mudanca=f["sem_mudanca"] + int(sem_mudanca), achados=f["achados"] + achados,
                  falhas=f["falhas"] + int(bool(erro)), ultimo_erro=erro or f["ultimo_erro"], ultima=em,
-                 situacao="erro" if erro else ("sem mudança" if sem_mudanca else "lida"))
+                 situacao="erro" if erro else ("sem mudança" if sem_mudanca else (detalhe or "lida")))   # R70: a fonte muda com o motivo
         self._entregar("motor.fonte", {k: v for k, v in f.items() if k != "motor"})
 
     def retorno(self, achado: str, fonte: str | None, decisao: str, motivo: str | None, em: str) -> None:

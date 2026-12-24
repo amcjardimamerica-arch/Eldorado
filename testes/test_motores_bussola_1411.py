@@ -52,12 +52,12 @@ def test_a_resposta_do_computador_local_vence_em_24_horas(tmp_path):
 
 def test_os_enderecos_do_parecer():
     urls = {m: {f["url"] for f in _cfg(m)["fonte"]} for m in ("mpgo-destinacao", "prefeitura-goiania", "fundacoes-nacionais", "novo-internacional",
-                                                            "judiciario-tjgo", "dj-trf1-go", "prefeituras-rm-goiania", "tcm-go")}
+                                                            "judiciario-tjgo", "prefeituras-50-go", "tcm-go")}   # R70: a Justiça Federal no TJ; a Região Metropolitana nas prefeituras
     assert "https://www.mpgo.mp.br/portal/noticias" in urls["mpgo-destinacao"] and "https://www.goiania.go.gov.br/procon/" in urls["prefeitura-goiania"]
     assert "https://abong.org.br/wp-sitemap.xml" in urls["fundacoes-nacionais"] and "https://echoinggreen.org/fellowship/" in urls["novo-internacional"]
     assert not {"https://www.tjgo.jus.br/files/2026/", "https://projudi.tjgo.jus.br/ConsultaPublicacao"} & urls["judiciario-tjgo"]
-    assert "https://www.jfgo.jus.br/sjgo" not in urls["dj-trf1-go"] and "https://eventos.aparecida.go.gov.br/" not in urls["prefeituras-rm-goiania"]
-    assert any("jfgo.jus.br" in r for r in _cfg("dj-trf1-go")["aprendizado"]["rotas_que_falharam"])      # para ninguém recolocar
+    assert "https://www.jfgo.jus.br/sjgo" not in urls["judiciario-tjgo"] and "https://eventos.aparecida.go.gov.br/" not in urls["prefeituras-50-go"]
+    assert any("jfgo.jus.br" in r for r in _cfg("judiciario-tjgo")["aprendizado"]["rotas_que_falharam"])      # para ninguém recolocar
     for m in ("site-radar-editais", "site-radar-editais-culturais", "site-editaisculturais-com"):
         assert not any("wp-json" in f["url"] for f in _cfg(m)["fonte"])
     novas = {m: [f for f in _cfg(m)["fonte"] if f["tipo"] == "api"] for m in ("site-agente-cultural", "site-editaisculturais-com", "site-radar-editais-culturais")}
@@ -67,7 +67,7 @@ def test_os_enderecos_do_parecer():
 def test_o_sesc_e_a_ponte():
     # 14/11/2026 (a análise externa em 3 grupos): a fonte de licitações do Sesc saiu — os 271 livros dela eram compras, nenhuma
     # oportunidade (a decisão 6 do parecer dava as duas saídas: o léxico próprio, aplicado antes, ou a retirada, com evidência)
-    ss = _cfg("sistema-s")
+    ss = _cfg("novo-bancos-publicos")   # R70: o Sistema S nos bancos públicos
     assert not any("www3.sescgo.com.br/licitac" in f["url"] for f in ss["fonte"])
     assert any("www3.sescgo.com.br/licitac" in r for r in ss["aprendizado"]["rotas_que_falharam"])
     ponte = Path("config/ponte_dominios.txt").read_text(encoding="utf-8")
