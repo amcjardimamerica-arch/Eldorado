@@ -1,0 +1,60 @@
+# Estudo (24/12/2026): a IA local do Eldorado lê editais bem o bastante para o Farol? Roda só no ramo do estudo, na mesma
+# máquina e com o mesmo modelo do funcionamento permanente; não grava banco, não implanta e não decide nada na produção.
+name: Estudo da leitura pela IA local
+on:
+  push:
+    branches: [claude/estudo-ia-leitura]
+    paths: ["estudos/leitura_ia_farol.py", ".github/workflows/estudo-leitura-ia.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: estudo-leitura-ia
+  cancel-in-progress: true
+jobs:
+  ler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q zstandard
+      - name: O motor llama.cpp (versão fixada)
+        run: |
+          mkdir -p ia_local/motor ia_local/modelos
+          URL=$(python3 -c "import tomllib;print(tomllib.load(open('config/ia_local.toml','rb'))['motor']['download'])")
+          curl -sL --retry 3 -o /tmp/llama.tgz "$URL" && tar xzf /tmp/llama.tgz -C /tmp && cp -r /tmp/llama-*/* ia_local/motor/
+      - name: O modelo do cache do sistema (só leitura)
+        uses: actions/cache/restore@v4
+        with:
+          path: ia_local/modelos
+          key: modelos-gguf-Qwen3-8B-Q4_K_M
+      - name: Os espelhos, se o cache faltar
+        run: |
+          ARQ=$(python3 -c "import tomllib;print(tomllib.load(open('config/ia_local.toml','rb'))['modelo']['arquivo'])"); DEST="ia_local/modelos/$ARQ"
+          [ -s "$DEST" ] && { echo "do cache"; exit 0; }
+          for U in $(python3 -c "import tomllib;print(' '.join(tomllib.load(open('config/ia_local.toml','rb'))['modelo']['espelhos']))"); do
+            curl -L --retry 3 --fail -sS -o "$DEST" "$U" && exit 0; rm -f "$DEST"
+          done; exit 1
+      - name: Subir o modelo e ler os editais
+        run: |
+          ARQ=$(python3 -c "import tomllib;print(tomllib.load(open('config/ia_local.toml','rb'))['modelo']['arquivo'])")
+          LD_LIBRARY_PATH=ia_local/motor nohup ia_local/motor/llama-server -m "ia_local/modelos/$ARQ" -c 8192 -np 1 -t 3 --cache-type-k q8_0 --cache-type-v q8_0 --port 8082 --jinja --host 127.0.0.1 > /tmp/llama.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8082/health > /dev/null && break; sleep 2; done
+          nproc; free -g | head -2
+          python estudos/leitura_ia_farol.py --parte ${{ matrix.parte }} --partes 10 || tail -30 /tmp/llama.log
+      - name: Gravar no ramo do estudo
+        if: always()
+        run: |
+          git config user.name "eldorado-estudo"
+          git config user.email "eldorado-estudo@users.noreply.github.com"
+          git add estudos/leitura_ia_resultado || true
+          git diff --cached --quiet && exit 0
+          git commit -qm "Estudo da leitura pela IA local: parte ${{ matrix.parte }}"
+          for n in $(seq 1 12); do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep $((RANDOM % 20 + 5)); done
+          exit 1
