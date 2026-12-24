@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -60,6 +61,11 @@ def achado_para_evento(a: Achado) -> dict[str, Any]:
 
 
 PENDENTES_DO_DIA: dict[str, set[str]] = {}   # os motores que ainda não terminaram o trabalho do dia (27/10/2026)
+# 24/12/2026 (R09): o pedido de implantação, visto pelo ciclo (nucleo/comandos.py, permanente). A implantação AGUARDA o que está em
+# andamento, até 45 min; na coleta do dia (03 h UTC, dezenas de motores) a passagem não terminava nesse tempo, porque continuava
+# começando motores, e o que estava em andamento se perdia. Pedida a implantação, nenhum motor novo começa: os que estão rodando
+# terminam e são gravados, e os que faltam continuam devidos (a primeira passagem do ciclo novo os aciona)
+IMPLANTACAO_PEDIDA = threading.Event()
 
 
 def _hoje() -> str:
@@ -116,8 +122,14 @@ class Regencia:
         pool = ThreadPoolExecutor(max_workers=max(1, self.governador.paralelismo_maximo))
         _inicio_m: dict = {}
         folga = float(getattr(self, "folga_coleta_s", 300))
+        self.nao_iniciados: list[str] = []
         try:
             while fila or pendentes:
+                if fila and IMPLANTACAO_PEDIDA.is_set():
+                    self.nao_iniciados = [str(m["modulo"]) for m in fila]
+                    fila.clear()
+                    print(f"  implantação pedida: {len(pendentes)} motor(es) terminam; {len(self.nao_iniciados)} ficam para o ciclo novo", flush=True)
+                    continue
                 vencidos = [f_ for f_, (_m, _i) in pendentes.items() if _t.monotonic() - _inicio_m.get(f_, inicio_coleta) > orcamento + folga]
                 if vencidos:
                     # 27/10/2026: um motor preso segurou a etapa 'acionar' (e a passagem inteira) por mais de 5 horas: passado o
@@ -351,7 +363,7 @@ def no_acionar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
                                                                  "mensagem": f"motor adiado pelo governador: {r.governador.motivo()}"})
         # 04/11/2026: o motor que voltou a rodar fecha os seus alarmes de adiamento (eles nunca fechavam: 279 abertos)
         plano_m = item["plano"].get("motores") or [] if isinstance(item.get("plano"), dict) else []
-        rodaram = {str(m.get("modulo") if isinstance(m, dict) else m) for m in plano_m} - set(adiados)
+        rodaram = {str(m.get("modulo") if isinstance(m, dict) else m) for m in plano_m} - set(adiados) - set(r.nao_iniciados)
         _fechar_adiamentos(Path(parametros.get("dados", "dados")), rodaram, contexto.diario)
     if especial is not None:
         especial.close()

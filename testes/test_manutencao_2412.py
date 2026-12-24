@@ -6,11 +6,13 @@
    acompanha o calendário.
 4. A certidão contestada pela prova: numa remontagem, 3.934 contestações caíam na certidão de outro livro.
 5. O que a Biblioteca guarda de um livro se acha pelo livro: sem o índice, cada geração do site lia 351 mil linhas por livro.
-6. A medição da Sala lê os dois bancos inteiros uma vez por hora (não a cada mapa) e só refaz o mapa quando um arquivo muda."""
+6. A medição da Sala lê os dois bancos inteiros uma vez por hora (não a cada mapa) e só refaz o mapa quando um arquivo muda.
+7. A implantação espera o que está em andamento, não o que nem começou: pedida, a coleta não começa motor novo."""
 
 import gzip
 import json
 import random
+import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -320,3 +322,42 @@ def test_o_mapa_so_e_refeito_quando_um_arquivo_do_sistema_muda(monkeypatch):
     datas["a.py"] = 2
     mapa_arquivos.montar()
     assert len(vezes) == 2
+
+
+# ------------------------------------------------------------------------- 7. a implantação e a coleta do dia
+def test_com_a_implantacao_pedida_nenhum_motor_novo_comeca(bancos, diario, tmp_path, monkeypatch):
+    """R09: a implantação aguarda o que está em andamento, até 45 min. Na coleta do dia a passagem continuava começando motores, não
+    terminava nesse tempo e se perdia inteira (53 min em 24/12). O motor que está rodando termina e é gravado; os que faltam não são
+    «adiados pelo governador» (sem alarme) e o alarme de adiamento deles não se fecha, porque não rodaram."""
+    from eldorado.base.cerebro import regencia
+    from eldorado.base.cerebro.governador import Governador, Leitura
+    from eldorado.base.nucleo.contratos import Achado
+    from eldorado.base.nucleo.registro import Registro
+    rodaram, fechados = [], []
+
+    class Motor:
+        def __init__(self, mid):
+            self.id = mid
+
+        def buscar(self, plano):
+            rodaram.append(self.id)
+            regencia.IMPLANTACAO_PEDIDA.set()                               # o pedido chega com este motor rodando
+            time.sleep(0.2)
+            return [Achado(id=f"{self.id}-1", motor=self.id, titulo="Edital", link_divulgacao=f"https://x/{self.id}", encontrado_em="2026-12-24", dados={})]
+    registro = Registro()
+    for i in range(4):
+        registro._modulos[f"m{i}"] = Motor(f"m{i}")
+    monkeypatch.setattr(regencia, "carregar_registro", lambda _: registro)
+    monkeypatch.setattr(regencia, "_governador", lambda *_: SimpleNamespace(
+        paralelismo=lambda *_: 1, paralelismo_maximo=2, pode_iniciar=lambda _: True, aprender_custo=lambda *_: None, motivo=lambda: "", ler=lambda: Leitura(.2, .3, .4)))
+    monkeypatch.setattr(regencia, "_fechar_adiamentos", lambda _d, motores, _di: fechados.append(motores))
+    plano = {"passagem": "p", "motores": [{"modulo": f"m{i}", "janela_inicio": "", "janela_fim": "", "motivo": "teste"} for i in range(4)]}
+    try:
+        achados = regencia.no_acionar([{"plano": plano}], {"dados": str(tmp_path / "dados")}, SimpleNamespace(diario=diario, execucao=None))
+    finally:
+        regencia.IMPLANTACAO_PEDIDA.clear()
+    assert rodaram == ["m0"] and [a["id"] for a in achados] == ["m0-1"] and fechados == [{"m0"}]
+    emitidos = [e.tipo for e in ler(diario.pasta)]
+    assert emitidos.count("achado.entregue") == 1 and emitidos.count("motor.execucao") == 1 and "alarme.aberto" not in emitidos
+    ciclo = Path("eldorado/base/nucleo/comandos.py").read_text(encoding="utf-8")
+    assert "import IMPLANTACAO_PEDIDA as implantar" in ciclo and Governador  # o ciclo e a coleta veem o mesmo pedido

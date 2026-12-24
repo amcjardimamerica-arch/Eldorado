@@ -738,7 +738,9 @@ def permanente(
     # o pedido de implantação (a regra R09): o fluxo Implantar grava implantar/pedido.txt no repositório; o sistema o confere a
     # cada 2 minutos e, ao vê-lo, TERMINA a passagem em andamento, grava e para (o ciclo se religa com o código novo). Assim
     # a mudança entra sem cortar a passagem no meio (25/10/2026: os pilotos nunca voavam, a passagem era cortada antes deles)
-    implantar = threading.Event()
+    from ..cerebro.regencia import IMPLANTACAO_PEDIDA as implantar  # 24/12/2026: a coleta também o vê (nenhum motor novo começa)
+
+    implantar.clear()
 
     def pedido_atual() -> str:
         try:
