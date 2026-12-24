@@ -188,9 +188,14 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
         except ValueError:
             f = {}
         e0 = f.get("eldorado0") or {}
+        e = saida[-1]
+        # 24/12/2026: o cadastro da ficha (endereço, telefone, sócios) aparece em toda empresa que o tem, não só na do Eldorado0
+        e["cadastro"] = {**(f.get("cadastro") or {}), **{k: v for k, v in e["cadastro"].items() if v}}
+        go = f.get("pesquisa_go") or {}
+        for k in ("via_de_entrada", "programa"):
+            if go.get(k):
+                e[k] = go[k]
         if e0:
-            e = saida[-1]
-            e["cadastro"] = {**(f.get("cadastro") or {}), **{k: v for k, v in e["cadastro"].items() if v}}
             for k in ("potencial", "salic", "avaliacao", "faixa", "via_de_entrada", "condicao"):
                 if e0.get(k):
                     e[k] = e0[k]
