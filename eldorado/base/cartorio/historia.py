@@ -9,19 +9,21 @@ import json
 import sqlite3
 from typing import Any
 
-TABELAS = {   # tabela: (colunas, ordem) — tudo o que a Biblioteca guarda de um livro
+# tabela: (colunas, ordem) — tudo o que a Biblioteca guarda de um livro. O rowid: no mesmo segundo vale a ordem de chegada, e
+# não a do índice por livro (24/12/2026)
+TABELAS = {
     "certidoes": ("certidao", "item, valor, situacao, fase, trecho, pagina, documento_id, justificativa, em", "item, em"),
     "achados": ("achado", "id, motor, encontrado_em, publicado_em, link_divulgacao, link_oficial, titulo, decisao, motivo, documento_id, pista, "
                           "veio_de_copia_arquivada", "encontrado_em"),
-    "vereditos": ("veredito", "origem, decisao, motivo, como_encontrou, em", "em"),
+    "vereditos": ("veredito", "origem, decisao, motivo, como_encontrou, em", "em, rowid"),
     "tentativas": ("tentativa", "fase, ferramenta, numero, resultado, em, proxima_em", "em"),
-    "relatorios": ("relatorio_etapa", "fase, gerou, aprendeu, faltou, analise, em", "em"),
+    "relatorios": ("relatorio_etapa", "fase, gerou, aprendeu, faltou, analise, em", "em, rowid"),
     "passagens": ("passagem", "*", "em"),
     "previsoes": ("previsao", "motores_que_encontraram, datas_encontrado, proxima_abertura_prevista, alerta_em, confianca, calculada_em", "calculada_em"),
     "leis": ("livro_lei", "lei_id, papel, em", "em"),
     "transferencias": ("transferencia", "em, versao_formato", "em"),
-    "analises_rede": ("analise_rede", "nota, pertinencia, explicacao, modelo_versao, em", "em"),
-    "empresas": ("vinculo_livro", "cnpj, papel, em", "em"),
+    "analises_rede": ("analise_rede", "nota, pertinencia, explicacao, modelo_versao, em", "em, rowid"),
+    "empresas": ("vinculo_livro", "cnpj, papel, em", "em, rowid"),
 }
 
 

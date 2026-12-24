@@ -4,7 +4,8 @@
 2. O vencimento de 30 dias da memória do Cérebro num evento só, com a data do corte.
 3. A virada do ano: o edital de dezembro com a inscrição aberta em janeiro não é página do ano passado; o endereço que leva o ano
    acompanha o calendário.
-4. A certidão contestada pela prova: numa remontagem, 3.934 contestações caíam na certidão de outro livro."""
+4. A certidão contestada pela prova: numa remontagem, 3.934 contestações caíam na certidão de outro livro.
+5. O que a Biblioteca guarda de um livro se acha pelo livro: sem o índice, cada geração do site lia 351 mil linhas por livro."""
 
 import gzip
 import json
@@ -18,7 +19,7 @@ import pytest
 import eldorado.banco.biblioteca.esquema as bib
 import eldorado.banco.cerebro_db.esquema as cer
 from eldorado.base.aprendizado.memoria import no_memorizar
-from eldorado.base.cartorio import auditoria
+from eldorado.base.cartorio import auditoria, historia
 from eldorado.base.nucleo import correcoes
 from eldorado.base.nucleo import eventos as E
 from eldorado.base.nucleo.eventos import Evento, OrigemPorArquivo, criar, ler
@@ -261,3 +262,14 @@ def test_a_contestacao_antiga_recebe_a_prova_na_producao_e_nunca_a_de_outro_livr
     assert _situacoes(b) == {("L1", "maio de 1990"): "contestado", ("L2", "hortas"): "comprovado"}
     depois = correcoes.gerar_contestacoes(tmp_path / "producao" / "biblioteca.db", tmp_path / "eventos", caminho=tabela, agora=ontem + timedelta(days=2))
     assert depois["novos"] == 0 and depois["concluida_em"]                    # conclui sozinha: daí em diante não lê mais nada
+
+
+# ------------------------------------------------------------------------- 5. a história do livro pelo índice
+def test_tudo_o_que_e_do_livro_se_acha_pelo_livro(tmp_path):
+    """A página de cada livro reúne 11 tabelas. Em quatro delas (os relatórios, os vereditos, as notas da rede e as empresas) a
+    leitura por livro percorria a tabela inteira: 157 dos 206 s de cada geração do site, com 3.898 livros. Tabela nova na história
+    do livro nasce com o índice."""
+    con = bib.abrir(tmp_path / "b.db")
+    inteiras = [tabela for tabela, _, _ in historia.TABELAS.values()
+                if any(str(r[3]).startswith("SCAN") for r in con.execute(f"EXPLAIN QUERY PLAN SELECT * FROM {tabela} WHERE livro_id IN ('a', 'b')"))]
+    assert not inteiras, f"lidas inteiras a cada livro: {inteiras}"
