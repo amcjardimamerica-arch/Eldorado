@@ -24,7 +24,7 @@ const CURTOS=[
   ["telefone",/telefone|celular|whats|\bfone\b|\btel\b|contato/],
   ["mandato_fim",/mandato/],
   ["cargo",/\bcargo|\bfuncao|na qualidade de/],
-  ["representante",/representante|presidente|dirigente|responsavel legal|^\W*(?:nome )?(?:completo )?(?:d?[oa]? ?)responsavel\W*$|responsavel pel[ao] (?:proposta|inscricao|entidade|osc|organizacao|instituicao)|sr\W{0,3}\(?a?\)?\W*$|^\W*eu\b|nome (?:completo|legivel)|assinatura/],
+  ["representante",/representante|represent\. legal|presidente|dirigente|responsavel legal|^\W*(?:nome )?(?:completo )?(?:d?[oa]? ?)responsavel\W*$|responsavel pel[ao] (?:proposta|inscricao|entidade|osc|organizacao|instituicao)|sr\W{0,3}\(?a?\)?\W*$|^\W*eu\b|nome (?:completo|legivel)|assinatura/],
   ["razao_social",/razao social|(?:nome|identificacao|denominacao)[^:]{0,14} d?[aeo]?s? ?\(?[ao]?\)? ?(?:entidade|organizacao|instituicao|osc|proponente|associacao|empresa|pessoa juridica|inscrita|interessad|candidat|coletivo|requerente)|^\W*(?:entidade|organizacao|instituicao|osc|proponente|associacao)(?: proponente| da sociedade civil)?(?:\s*\/\s*\w+)?\W*$|nome fantasia|organizacao da sociedade civil\W*(?:osc)?\W*$|\b(?:a|o|da|do|pela|pelo) (?:osc|entidade|organizacao|instituicao|associacao)\W*$/],
   ["cnpj",/cnpj/],
   ["fundada_em",/fundacao|constituicao|data de (?:abertura|criacao)|criada em/],
@@ -116,10 +116,14 @@ const NATUREZA=[["fisica",/pessoas? fisica/],["encargos",/encargos|obrigac/],["p
 const naturezaDe=t=>(NATUREZA.find(([,rx])=>rx.test(norm(t)))||[])[0]||"";
 const naturezaDoItem=t=>{const n=norm(t);return /encargo|inss|fgts/.test(n)?"encargos":/passage|transporte|combustivel/.test(n)?"passagens":/\bdiarias?\b(?!.*(?:som|palco|tenda))/.test(n)?"diarias":/computador|notebook|impressora|projetor|mobiliario|\bmesas?\b|cadeiras?|aquisicao de equip/.test(n)?"permanente":/\bmaterial\b(?!.*grafic)|materiais|lanche|agua mineral|camiseta|uniforme|\bkits?\b|papelaria|insumos/.test(n)?"consumo":"juridica";};
 function juntaRotulos(tb){                                       // «NOME DO» numa linha e «REPRESENTANTE» na outra são o mesmo rótulo
-  const s=[];for(const l of tb){const a=s[s.length-1];
-    if(a&&a.length===l.length&&l.every((c,j)=>!j||!cheio(c)||!cheio(a[j]))&&(/\b(?:d[oae]s?|n[oa]s?|e|ao?|represent\.)$/i.test(a[0].trim())||(cheio(a[0])&&/^(?:d[oae]s?|n[oa]s?|sociais|anterior|legal)\b/i.test(l[0].trim()))))s[s.length-1]=a.map((c,j)=>[c,l[j]].filter(cheio).join(" "));
-    else s.push(l);}
-  return s;}
+  const T=tb.map(l=>[...l]),abre=/\b(?:d[oae]s?|n[oa]s?|e|ao?|represent\.)$/i,segue=/^(?:(?:d[oae]s?|n[oa]s?|e)\s|(?:sociais|anterior|legal)\b)/i,n=Math.max(...T.map(l=>l.length)),mexeu=new Set();
+  for(let j=0;j<n;j++)for(let i=0;i<T.length;i++){let u=i;for(let v=0;v<3&&cheio(T[i][j])&&T[i][j].length<40;v++){
+    const k=[u+1,u+2].find(q=>T[q]&&cheio(T[q][j]));if(k===undefined||T[k][j].length>40||T[k].length!==T[i].length||!(abre.test(T[i][j].trim())||segue.test(T[k][j].trim())))break;
+    if(cheio(T[i][j+1])&&cheio(T[k][j+1]))break;
+    T[i][j]=`${T[i][j].trim()} ${T[k][j].trim()}`;T[k][j]="";if(cheio(T[k][j+1])){T[i][j+1]=T[k][j+1];T[k][j+1]="";}mexeu.add(i);mexeu.add(k);u=k;}}
+  const S=[];T.forEach((l,i)=>{if(!l.some(cheio)&&mexeu.has(i))return;const a=S[S.length-1];   // o que ficou solto ao lado do rótulo juntado volta para a linha dele
+    if(a&&mexeu.has(a.i)&&!cheio(l[0])&&l.length===a.l.length&&l.every((c,j)=>!cheio(c)||!cheio(a.l[j])))a.l=a.l.map((c,j)=>cheio(c)?c:l[j]);else S.push({i,l});});
+  return S.map(x=>x.l);}
 function tabelaDoOrgao(tb,X,puxa,grupo,feitas){
   const cab=tb.findIndex(l=>l.filter(c=>cheio(c)).length>=Math.max(2,Math.ceil(l.length*.5)));if(cab<0)return null;const acima=cab?tb[cab-1]:[],H=tb[cab].map((c,j)=>norm(cheio(c)?c:acima[j]||""));
   const NM=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"],mesDe=h=>/^(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?$/.test(h)?NM.indexOf(h.slice(0,3)):-1;
@@ -154,7 +158,9 @@ function tabelaDeRotulos(bruta,X,puxa,curto,quem){const tb=juntaRotulos(bruta); 
     const m=String(c).match(/^([^:]{2,80}):\s*(?:____)?\s*$/);if(m&&(l.length===1||cheio(l[j+1])||j===l.length-1)){const r=rotulo(m[1]);return r?`${m[1]}: ${curto(r,m[1])}`:c;}
     return c.includes("____")||/\[[^\]]{3,}\]/.test(c)?curto(null,c):c;}));
 }
-const largura=(ls,total)=>{const n=Math.max(...ls.map(l=>l.length)),peso=Array.from({length:n},(_,j)=>Math.min(46,Math.max(5,...ls.map(l=>Math.min(46,String(l[j]||"").length)))));const s=peso.reduce((a,b)=>a+b,0);return peso.map(w=>Math.max(480,Math.floor(w/s*total)));};
+const largura=(ls,total)=>{                                     // nenhuma palavra partida no meio: cada coluna tem ao menos a sua palavra mais comprida
+  const n=Math.max(...ls.map(l=>l.length)),col=j=>ls.map(l=>String(l[j]||"")),minimo=Array.from({length:n},(_,j)=>Math.min(22,Math.max(3,...col(j).flatMap(c=>c.split(/\s+/).map(w=>w.length)))+2)*105),quer=Array.from({length:n},(_,j)=>Math.min(46,Math.max(3,...col(j).map(c=>c.length))));
+  const sm=minimo.reduce((a,b)=>a+b,0),sq=quer.reduce((a,b)=>a+b,0);if(sm>=total)return minimo.map(w=>Math.floor(w/sm*total));return minimo.map((w,j)=>Math.floor(w+(total-sm)*quer[j]/sq));};
 
 /* o que a leitura do PDF partiu ou chamou de título sem ser: a palavra que sobrou na linha de baixo, o campo numerado e o item «a) Descrição…» do plano */
 const LIMITE=/(?:m[áa]ximo|at[ée]|limite)[^\d]{0,12}(\d[\d.]*)\s*(caracteres|palavras|linhas|p[áa]ginas|laudas|toques)/i;
@@ -245,7 +251,9 @@ function preencher(modelo,X){
       const dir=/dirigent|identidade/.test(norm(tb[0].join(" ")))&&tb[0].length>1;
       let r;if(dir){puxa("dado pessoal, para digitar no Word: relação dos dirigentes");r=[tb[0],...Array.from({length:Math.max(4,tb.length-1)},(_,k)=>tb[0].map((h,j)=>k===0&&!j?[X.V.representante,X.V.cargo].filter(cheio).join(", "):""))];}
       else r=(plano&&tabelaDoOrgao(tb,X,puxa,grupo,feitas))||tabelaDeRotulos(tb,X,puxa,curto,quem);
-      const n=Math.max(...r.map(l=>l.length));r=r.map(l=>[...l,...Array(n-l.length).fill("")]);S.push(["tabela",r,largura(r,9500),r[0].filter(cheio).length>=2&&r.length>1&&!/:$/.test(r[0][0])]);continue;}
+      const n=Math.max(...r.map(l=>l.length));r=r.map(l=>[...l,...Array(n-l.length).fill("")]);
+      const uteis=Array.from({length:n},(_,j)=>j).filter(j=>r.some(l=>cheio(l[j])));if(uteis.length&&uteis.length<n)r=r.map(l=>uteis.map(j=>l[j]));   // a coluna que o PDF inventou sai
+      S.push(["tabela",r,largura(r,9500),r[0].filter(cheio).length>=2&&r.length>1&&!/:$/.test(r[0][0])]);continue;}
     if(t==="i"){if(/adotar[áa] uma das|escolher? uma das|conforme a sua situa/i.test(x)){puxa("escolher no texto a redação que vale para a associação e apagar as outras");S.push(["p",x]);}else if(/\bnota\b|^obs/i.test(x))S.push(["p",x]);continue;}
     if(/^_{3,}\W*$/.test(x))continue;
     if(/^nota explicativa/i.test(x)){puxa("ler as notas explicativas do modelo e deixar em cada item só a redação que vale para a associação");continue;}
