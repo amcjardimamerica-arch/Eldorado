@@ -1,0 +1,83 @@
+# O preparo dos editais do Farol (titular, 24/12/2026: «Construir nessa ordem»; R77): abre o edital e os anexos de cada oportunidade
+# aberta e tira o modelo que o órgão manda preencher (plano, ficha, declarações). Só lê páginas públicas e só grava
+# verificacao/farol_preparo/ (o texto do modelo, nunca o arquivo: R35). Nada da associação passa por aqui. Não grava banco e não
+# toca o ciclo. O OCR fica ligado: o anexo digitalizado também é lido.
+name: Preparo dos editais (Farol)
+
+on:
+  schedule:
+    - cron: "10 8 * * *"       # 05h10 em Brasília, depois da passagem da madrugada
+    - cron: "25 17 * * *"      # 14h25
+  workflow_dispatch:
+  push:
+    branches: [claude/farol-autonomia]
+    paths: ["eldorado/base/farol/preparo.py", "eldorado/base/farol/modelos.py", ".github/workflows/farol-preparo.yml"]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: farol-preparo-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  modelos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -e ".[leitura,acesso,descoberta,ocr]"
+      - name: A Biblioteca guardada pelo ciclo (só para os endereços dos documentos; nada é aplicado nem salvo)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            dados/biblioteca.db
+            dados/cerebro.db
+            dados/aplicados.json
+          key: farol-preparo-${{ github.run_id }}
+          restore-keys: |
+            eldorado-bancos-
+            painel-bancos-
+      - name: Ler os anexos dos editais abertos
+        run: >-
+          python -m eldorado.base.farol.preparo --site https://amcjardimamerica-arch.github.io/Eldorado
+          --dados dados --minutos 60 --parte ${{ matrix.parte }} --partes 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preparo-${{ matrix.parte }}
+          path: verificacao/farol_preparo
+          retention-days: 2
+
+  gravar:
+    needs: modelos
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: preparo-*
+          path: /tmp/preparo
+      - name: Gravar, só se mudou
+        run: |
+          python3 eldorado/base/farol/preparo_junta.py /tmp/preparo verificacao/farol_preparo
+          git config user.name "eldorado-farol"
+          git config user.email "eldorado-farol@users.noreply.github.com"
+          git add -A verificacao/farol_preparo
+          git diff --cached --quiet && exit 0
+          git commit -qm "Farol: modelos dos editais em $(TZ=America/Sao_Paulo date +%d/%m/%Y)"
+          for n in 1 2 3 4 5 6 7 8; do
+            timeout 180 git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin HEAD:"$GITHUB_REF_NAME" && exit 0
+            sleep $((n * 9))
+          done
+          exit 1
