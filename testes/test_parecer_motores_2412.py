@@ -125,6 +125,14 @@ def test_o_edital_de_governo_de_fora_fica_guardado_sem_ocupar_a_leitura():
     assert not so_guardado("captacao-9", "estadual_outro_estado", "Estadual", ma)                            # o catálogo (R44)
     assert not so_guardado("L1", "estadual_outro_estado", "Privada", "Fundação Boticário https://fundacaogrupoboticario.org.br")
     assert not so_guardado("L1", "nacional", "Federal", "CNPq https://www.gov.br/cnpq")
+    # a esfera lida na página errava: o endereço oficial do estado ou da cidade e a fundação de amparo dizem quem publica
+    fora = "estadual_outro_estado"
+    assert so_guardado("L1", fora, "federal", "MA - Edital de Chamamento Público nº 14/2026 https://www.saoluis.ma.gov.br/portal/editais/0/5/4239/")
+    assert so_guardado("L1", fora, "internacional", "Edital FAPEMIG 007/2026 https://fapemig.br/oportunidades/")
+    assert not so_guardado("L1", fora, "federal", "Chamada CNPq e FAPESP 38/2026 https://alteditais.com.br/1")   # na dúvida, vai ao lote
+    assert not so_guardado("L1", fora, "municipal", "Aviso de Chamamento Público do CAU/PR https://www.in.gov.br/web/dou/-/aviso-1")
+    assert not so_guardado("L1", "nacional", "federal", "Chamada aberta a todo o país https://www.fappr.pr.gov.br/chamada")
+    assert not so_guardado("L1", fora, "estadual", "Edital da FAPEG https://www.fapeg.go.gov.br/edital-1")
     assert publica_de_outro_estado({"titulo": "Edital PNAB", "orgao": "Secretaria de Estado da Cultura do Maranhão", "url": "https://prosas.com.br/1"})
     assert not publica_de_outro_estado({"titulo": "Edital 5", "orgao": "Secretaria de Estado da Cultura de Goiás", "url": "https://goias.gov.br/x", "uf": "GO"})
 
