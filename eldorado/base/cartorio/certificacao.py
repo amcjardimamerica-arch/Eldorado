@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from ..missao import itens as I
 from ..nucleo.eventos import Diario, agora
-from . import leitura_corrida
+from . import janela, leitura_corrida
 
 MES = r"(?:janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)"
 DATA = (r"(\d{1,2}/\d{1,2}(?:/\d{2,4})?|\d{4}-\d{2}-\d{2}|\d{1,2}º?\s+de\s+" + MES + r"(?:\s+de\s+\d{4})?)")
@@ -34,7 +34,8 @@ PADROES: dict[str, list[re.Pattern]] = {
     "Resultado": [re.compile(r"resultado(?:s)? (?:final|preliminar|provis[óo]rio|definitivo|da sele[çc][ãa]o)?[^\n]{0,80}?" + DATA, F)],
     "Prazo de recurso": [re.compile(r"recursos?[^\n]{0,100}?(\d{1,2} ?(?:\([a-zç ]+\))? ?dias? (?:[úu]teis|corridos)?)", F),
                          re.compile(r"(?:interposi[çc][ãa]o|apresenta[çc][ãa]o)(?: d[eo]s?)? recursos?[^\n]{0,80}?(?:até\s*)?" + DATA, F)],
-    "Valor": [re.compile(r"(R\$ ?\d{1,3}(?:\.\d{3})*(?:,\d{2})?(?: ?(?:mil|milh(?:ão|ões|ao|oes)))?)", re.I)],
+    # 24/12/2026 (R69): «R$ 30 milhões» virava «R$ 30 mil» (o «mil» vinha antes do «milhões») e «R$ 3,2 milhões», «R$ 3»: 881 certidões
+    "Valor": [re.compile(r"(R\$ ?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?(?: ?(?:milh(?:ão|ões|ao|oes)|bilh(?:ão|ões|ao|oes)|mil)\b)?)", re.I)],
     "Órgão / financiador": [re.compile(r"((?:Secretaria|Prefeitura|Funda[çc][ãa]o|Minist[ée]rio|Instituto|Fundo|Governo|Ag[êe]ncia|Banco)"
                                        r"(?: (?:de|do|da|dos|das|Municipal|Estadual|Nacional|[A-ZÀ-Ú][\wÀ-ú-]+)){1,8})")],
     "Território": [re.compile(r"((?:Estado|Munic[íi]pio) d[eoa] [A-ZÀ-Ú][\wÀ-ú]+(?: [A-ZÀ-Ú][\wÀ-ú]+){0,3}|todo (?:o )?territ[óo]rio (?:nacional|brasileiro)|"
@@ -116,7 +117,19 @@ def para_busca(texto: str) -> str:
     return re.sub(r"[ \t]+", " ", t)
 
 
+_CONTINUO_PERTO = re.compile(r"(?i)fluxo cont[íi]nuo|prazo indeterminado|a qualquer tempo|cadastro permanente")
+
+
+def _so_o_comeco(m: re.Match, busca: str) -> bool:
+    """24/12/2026 (parecer dos motores): a data que o texto anuncia como publicação ou começo («a partir de 22/04/2026») não é o
+    fim do prazo. Vale só para a data sozinha: no período («de X a Y») o fim é a outra ponta."""
+    datas = [g for g in m.groups() if g]
+    antes = busca[max(0, m.start(1) - 48):m.start(1)] if m.group(1) else ""
+    return len(datas) == 1 and bool(janela.COMECO.search(antes)) and not janela.FIM.search(antes)
+
+
 def _localizar(item: str, paginas: list[Pagina]) -> dict | None:
+    comeco: dict | None = None                             # só a data do começo: guardada com as palavras, se nada melhor aparecer
     for p in paginas:
         busca = para_busca(p.texto)
         if item == "Órgão / financiador":                  # 24/12/2026: o nome quebrado na linha saía «Ministério do», «Fundo Municipal do»
@@ -125,6 +138,13 @@ def _localizar(item: str, paginas: list[Pagina]) -> dict | None:
             m = rx.search(busca)
             while m and item == "Órgão / financiador" and _SO_O_TIPO.fullmatch(re.sub(r"\s+", " ", m.group(1)).strip()):
                 m = rx.search(busca, m.end())              # «Ministério do», «Fundo Municipal do»: falta o nome
+            while m and item == "Prazo de inscrição" and _so_o_comeco(m, busca):
+                if comeco is None:
+                    continuo = "fluxo contínuo " if _CONTINUO_PERTO.search(busca[max(0, m.start() - 120):m.end() + 120]) else ""
+                    comeco = {"valor": f"{continuo}a partir de {re.sub(r'\s+', ' ', m.group(1)).strip()}", "pagina": p.numero,
+                              "trecho": re.sub(r"\s+", " ", busca[max(0, m.start() - 60):m.end() + 60]).strip()[:500],
+                              **ref_documento(p.documento_id)}
+                m = rx.search(busca, m.end())
             if m:
                 valor = re.sub(r"\s+", " ", m.group(m.lastindex or 0)).strip(" .;:–-")
                 if item == "Órgão / financiador":
@@ -133,7 +153,7 @@ def _localizar(item: str, paginas: list[Pagina]) -> dict | None:
                 trecho = re.sub(r"\s+", " ", busca[ini:fim]).strip()
                 if len(valor) >= 3:
                     return {"valor": valor[:300], "trecho": trecho[:500], "pagina": p.numero, **ref_documento(p.documento_id)}
-    return None
+    return comeco
 
 
 class Certificacao:

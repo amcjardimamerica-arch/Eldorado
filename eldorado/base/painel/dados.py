@@ -1005,6 +1005,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
         farol["parametros"] = _farol.para_a_pagina()
         farol["normas"] = _normas(raiz)
         farol["historico"] = _farol.historico_da_biblioteca(sis.bib, sis.hoje)
+        farol["unidos"] = _farol.unidos(sis.bib)
         if D["enquadramento"]:
             _certs_enq = sis.certidoes({r["id"] for r in [*_ab, *_me]})
             farol["casos"] = _farol.montar(sis.bib, D["enquadramento"], [*_ab, *_me], _certs_enq, _L, sis.hoje)

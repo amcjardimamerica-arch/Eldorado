@@ -10,6 +10,8 @@ finalidade = "as oportunidades divulgadas pelo Conecta Oportunidades (Utarget)"
 canal = "portal"
 uf = "BR"
 destino = "biblioteca"
+papel = "claude"   # 24/12/2026 (titular, R70)
+papel_motivo = "a lista só aparece para quem tem conta"
 nomes_anteriores = []
 
 [[fonte]]
@@ -42,4 +44,16 @@ vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscrico
 idade_maxima_dias = 120
 
 [aprendizado]
-licoes = ["09/11/2026: criado pela decisão da titular (R51) — motor 54, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial"]
+licoes = ["24/12/2026 (titular, «Aplicar assim», R70): lido pelo Claude na verificação externa: a lista só aparece para quem tem conta; espera o cadastro, que só a titular pode abrir (liberado em até um dia útil)", "09/11/2026: criado pela decisão da titular (R51) — motor 54, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial"]
+
+[metrica]
+esporadica = true
+
+# 24/12/2026 (R70): as páginas que o Claude lê na verificação externa; com «depende», esperam a titular
+[claude]
+criterio = "Os editais de Goiás e os nacionais para entidades."
+depende = "o cadastro, que só a titular pode abrir (liberado em até um dia útil)"
+
+[[claude.pagina]]
+nome = "Utarget — Conecta Oportunidades"
+url = "https://utarget.com.br/conecta-oportunidades/"

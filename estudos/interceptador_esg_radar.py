@@ -15,6 +15,10 @@ Fontes:
   - os feeds RSS dos jornais e portais de Goiás e a busca por RSS dos sites em WordPress («?s=patrocínio&feed=rss2»);
   - SALIC (API aberta da Lei Rouanet, Ministério da Cultura): os incentivadores pessoa jurídica com sede em Goiás.
 
+O texto inteiro (titular, 24/12/2026: «Instalar»): a newspaper4k separa o corpo da notícia do menu, das «leia também» e da
+propaganda, na página que o próprio Leitor já baixou (a newspaper4k nunca baixa nada sozinha). Antes de abrir a página da
+notícia, o radar lê o robots.txt do jornal: página que o jornal não libera a robôs fica de fora e vai para as recusas.
+
 Cada achado liga a empresa do universo (sede em Goiás, lucro real) à prova: o endereço da notícia e o trecho literal
 curto (R35). Nome sem correspondência no universo fica em «a conferir» (pode estar fora do lucro real ou de Goiás).
 Grava só em estudos/interceptador_esg_sombra/ (radar.jsonl e radar_medidas.json); não grava banco nem toca o ciclo.
@@ -34,10 +38,20 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+import urllib.robotparser
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timezone
 from pathlib import Path
+
+try:   # titular, 24/12/2026: «Instalar» (a newspaper4k só extrai o texto; sem ela, o radar segue com a limpeza simples)
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")   # o aviso da nltk (os recursos de resumo não são usados)
+        import newspaper as _newspaper
+except Exception:   # noqa: BLE001
+    _newspaper = None
 
 AQUI = Path(__file__).resolve().parent
 PASTA = AQUI / "interceptador_esg_sombra"
@@ -243,7 +257,7 @@ class Leitor:
             return 0, url, ""
 
     def recusas(self) -> dict[str, dict[str, int]]:
-        return {h: c for h, c in self.por_host.items() if any(k in c for k in ("401", "403", "429", "451", "503", "999"))}
+        return {h: c for h, c in self.por_host.items() if any(k in c for k in ("401", "403", "429", "451", "503", "999", "robots"))}
 
 
 def itens_rss(xml: str) -> list[dict]:
@@ -457,20 +471,89 @@ def fonte_salic(L: Leitor) -> tuple[list[dict], int]:
     return saida, cod0
 
 
-def ler_textos(L: Leitor, itens: list[dict], simultaneos: int, minutos: float) -> None:
-    """O texto da notícia no próprio jornal (só quando o feed não trouxe e o jornal responde)."""
-    faltam = [i for i in itens if len(i.get("texto") or "") < 400 and i["url"].startswith("http") and "news.google.com" not in i["url"]]
+ROBOS: dict[str, urllib.robotparser.RobotFileParser | None] = {}
+_ROBOS_TRAVA = threading.Lock()
+
+
+def robots_libera(L: Leitor, url: str) -> bool:
+    """O robots.txt do site libera esta página ao nosso robô? Sem robots.txt (ou sem resposta), vale a leitura; o robots.txt
+    que proíbe tudo (401/403) é recusa."""
+    sp = urllib.parse.urlsplit(url)
+    raiz = f"{sp.scheme}://{sp.netloc}"
+    with _ROBOS_TRAVA:
+        conhecido = raiz in ROBOS
+        rp = ROBOS.get(raiz)
+    if not conhecido:
+        cod, _, corpo = L.ler(raiz + "/robots.txt", 15, 500_000)
+        rp = urllib.robotparser.RobotFileParser()
+        if cod in (401, 403):
+            rp.parse(["User-agent: *", "Disallow: /"])
+        elif cod == 200 and corpo:
+            rp.parse(corpo.splitlines())
+        else:
+            rp = None
+        with _ROBOS_TRAVA:
+            ROBOS[raiz] = rp
+    return rp is None or rp.can_fetch(UA["User-Agent"], url)
+
+
+def texto_da_noticia(url: str, corpo: str) -> tuple[str, str, bool]:
+    """(texto, data, se veio da newspaper4k) do corpo da notícia: a newspaper4k separa o texto do menu e das «leia também»; a página já foi baixada
+    pelo Leitor (download com input_html não faz pedido). Sem a newspaper4k, ou se ela não achar o corpo, a limpeza simples."""
+    if _newspaper is not None:
+        try:
+            a = _newspaper.Article(url, language="pt", fetch_images=False, follow_meta_refresh=False)
+            a.download(input_html=corpo, ignore_read_more=True)
+            a.parse()
+            t = re.sub(r"\s+", " ", f"{a.title or ''}. {a.text or ''}").strip()
+            if len(a.text or "") >= 200:
+                return t, a.publish_date.isoformat() if a.publish_date else "", True
+        except Exception:   # noqa: BLE001 — página que a newspaper4k não entende fica com a limpeza simples
+            pass
+    return texto_de(corpo), "", False
+
+
+def precisa_do_texto(i: dict) -> bool:
+    """O feed trouxe pouco texto, ou trouxe só o começo de uma notícia que fala de patrocínio (a lista de patrocinadores
+    costuma estar no fim da matéria)."""
+    if not i["url"].startswith("http") or "news.google.com" in i["url"]:
+        return False
+    t = i.get("texto") or ""
+    return len(t) < 400 or (len(t) < 3000 and bool(PATROCINIO.search(f"{i['titulo']} {t}")))
+
+
+def ler_textos(L: Leitor, itens: list[dict], simultaneos: int, minutos: float) -> dict[str, int]:
+    """O texto da notícia no próprio jornal (só quando o feed não trouxe tudo, o robots.txt libera e o jornal responde)."""
+    faltam = [i for i in itens if precisa_do_texto(i)]
+    conta = {"a_ler": len(faltam), "lidas": 0, "pela_newspaper4k": 0, "robots_nao_libera": 0}
     limite = time.time() + minutos * 60
+
+    def um(i: dict) -> tuple[int, str, str]:
+        if not robots_libera(L, i["url"]):
+            L._conta(i["url"], "robots")
+            return -1, i["url"], ""
+        return L.ler(i["url"], 20)
+
     with ThreadPoolExecutor(simultaneos) as ex:
-        fut = {ex.submit(L.ler, i["url"], 20): i for i in faltam}
+        fut = {ex.submit(um, i): i for i in faltam}
         for f in as_completed(fut):
-            cod, _, corpo = f.result()
-            if cod == 200 and corpo:
-                fut[f]["texto"] = texto_de(corpo)[:60000]
+            cod, fim, corpo = f.result()
+            it = fut[f]
+            if cod == -1:
+                conta["robots_nao_libera"] += 1
+            elif cod == 200 and corpo:
+                texto, data, pela_n4k = texto_da_noticia(fim, corpo)
+                if len(texto) > len(it.get("texto") or ""):
+                    it["texto"] = texto[:60000]
+                    conta["lidas"] += 1
+                    conta["pela_newspaper4k"] += int(pela_n4k)
+                if data and not it.get("data"):
+                    it["data"] = data
             if time.time() > limite:
                 for g in fut:
                     g.cancel()
                 break
+    return conta
 
 
 # ----------------------------------------------------------------------------------------------- a leitura
@@ -533,7 +616,8 @@ def main() -> int:
     gn = fonte_google_noticias(L)
     fg = fonte_feeds_go(L)
     sal, cod_sal = fonte_salic(L)
-    ler_textos(L, gd + fg, a.simultaneos, a.minutos_leitura)
+    medidas["leitura_do_texto"] = ler_textos(L, gd + fg, a.simultaneos, a.minutos_leitura)
+    medidas["leitura_do_texto"]["newspaper4k"] = getattr(_newspaper, "__version__", "instalada") if _newspaper is not None else "ausente"
     itens = gd + gn + fg
     achados, conferir = achados_de(itens, U)
     # SALIC: o incentivador da Lei Rouanet com sede em Goiás, pela raiz do CNPJ

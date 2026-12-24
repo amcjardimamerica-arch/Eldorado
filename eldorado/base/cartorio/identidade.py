@@ -474,6 +474,20 @@ def grupos(con: sqlite3.Connection) -> list[tuple[str, list[tuple[str, str]]]]:
             membros_de[ra] = membros_de[ra] + membros_de.pop(rb)
             motivos[b] = motivos.get(b) or m
             motivos[ids[0]] = motivos.get(ids[0]) or m
+    # 24/12/2026 (R69): o índice de localização (o prazo, o local, o objeto e o valor) indica o livro que já existe
+    from . import localizador
+    do_indice = {lv["id"]: lv for lv in localizador.carregar_se_der(con)}
+    for ia, ib, _s, m in localizador.repetidos(list(do_indice.values())):
+        ra, rb = raiz(ia), raiz(ib)
+        if ra == rb or ia not in por_id or ib not in por_id:
+            continue
+        if any(localizador.separa(do_indice[x["id"]], do_indice[y["id"]], abertura=False) for x in membros_de[ra] for y in membros_de[rb]
+               if x["id"] in do_indice and y["id"] in do_indice):
+            continue                                                 # nunca em cadeia sobre um conflito
+        pai[rb] = ra
+        membros_de[ra] = membros_de[ra] + membros_de.pop(rb)
+        motivos[ib] = motivos.get(ib) or m
+        motivos[ia] = motivos.get(ia) or m
     comp: dict[str, list[dict]] = defaultdict(list)
     for x in list(pai):
         comp[raiz(x)].append(por_id[x])

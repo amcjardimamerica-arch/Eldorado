@@ -156,3 +156,40 @@ def test_o_radar_so_le_fontes_abertas_e_a_noticia_prova_o_patrocinio():
     assert not P.prova_de_noticia_valida({"tipo": "noticia", "titulo": "Corinthians e a Neo Química Arena", "trecho": "naming rights",
                                           "data": "Tue, 22 Dec 2026 10:00:00 GMT"}, _d(2026, 12, 23), prm)                 # fora de Goiás
     assert "prova_de_noticia_valida(r, hoje, prm)" in Path("estudos/interceptador_esg_sombra.py").read_text(encoding="utf-8")
+
+
+def test_o_radar_le_o_texto_inteiro_so_onde_o_robots_libera():
+    """Titular, 24/12/2026: «Instalar» (a newspaper4k no radar). A newspaper4k só separa o texto da página que o Leitor já
+    baixou (nunca baixa sozinha); antes de abrir a página da notícia, o robots.txt do jornal manda: o que ele não libera
+    fica de fora e entra nas recusas; a notícia de patrocínio que o feed trouxe pela metade é lida inteira."""
+    fonte = Path("estudos/interceptador_esg_radar.py").read_text(encoding="utf-8")
+    assert "newspaper4k==" in Path("pyproject.toml").read_text(encoding="utf-8")
+    assert "newspaper4k==" in Path(".github/workflows/sombra-interceptador-esg.yml").read_text(encoding="utf-8")
+    assert re.search(r"\.download\(input_html=corpo", fonte) and ".download()" not in fonte
+    spec = importlib.util.spec_from_file_location("radar_teste_n4k", Path("estudos/interceptador_esg_radar.py"))
+    R = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(R)
+
+    class LeitorFalso(R.Leitor):
+        def __init__(self) -> None:
+            super().__init__()
+            self.pedidos: list[str] = []
+
+        def ler(self, url: str, tempo: int = 25, limite: int = 3_000_000) -> tuple[int, str, str]:
+            self.pedidos.append(url)
+            if url.endswith("/robots.txt"):
+                return 200, url, "User-agent: *\nDisallow: /fechado/\n"
+            corpo = "<html><body><nav>Menu Esporte Política</nav><article><h1>Festival</h1>" + "<p>O festival em Goiânia reuniu famílias. " * 20 \
+                + "Os patrocinadores são a Jaepel e a Sicoob.</p></article><aside>Leia também: Caixa abre vagas</aside></body></html>"
+            self._conta(url, "200")
+            return 200, url, corpo
+
+    R.ROBOS.clear()
+    L = LeitorFalso()
+    aberto = {"fonte": "feed:x", "url": "https://jornal.go/aberto/1", "titulo": "Festival tem patrocínio", "texto": "O festival tem patrocínio de…"}
+    fechado = {"fonte": "feed:x", "url": "https://jornal.go/fechado/2", "titulo": "Outro", "texto": ""}
+    completo = {"fonte": "feed:x", "url": "https://jornal.go/aberto/3", "titulo": "Chuva", "texto": "x" * 500}
+    conta = R.ler_textos(L, [aberto, fechado, completo], 2, 1)
+    assert "https://jornal.go/fechado/2" not in L.pedidos and "https://jornal.go/aberto/3" not in L.pedidos
+    assert conta["robots_nao_libera"] == 1 and "jornal.go" in R.Leitor.recusas(L)
+    assert "Jaepel" in aberto["texto"] and len(aberto["texto"]) > 400

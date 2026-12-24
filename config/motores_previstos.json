@@ -15,6 +15,15 @@
    "novos": 10,
    "extintos_reunidos": 14,
    "alvos": 113
+  },
+  "organizacao_24_12": {
+   "motores": 56,
+   "regulares": 54,
+   "reunidos": 5,
+   "so_acompanham": 4,
+   "so_vigiam": 7,
+   "lidos_pelo_claude": 8,
+   "em_pausa": 1
   }
  },
  "motores": [
@@ -384,7 +393,9 @@
     ]
    },
    "numero": 5,
-   "grupo": "Legislativo"
+   "grupo": "Legislativo",
+   "papel": "acompanha",
+   "papel_motivo": "projeto de lei não é edital; vai à lista de leis, e a utilidade pública da associação continua vigiada"
   },
   {
    "id": "alego-pl",
@@ -475,7 +486,9 @@
     ]
    },
    "numero": 6,
-   "grupo": "Legislativo"
+   "grupo": "Legislativo",
+   "papel": "acompanha",
+   "papel_motivo": "projeto de lei não é edital; vai à lista de leis"
   },
   {
    "id": "congresso-nacional",
@@ -550,7 +563,9 @@
     ]
    },
    "numero": 7,
-   "grupo": "Legislativo"
+   "grupo": "Legislativo",
+   "papel": "acompanha",
+   "papel_motivo": "projeto de lei não é edital; vai à lista de leis, e o aviso do prazo das emendas continua"
   },
   {
    "id": "judiciario-tjgo",
@@ -640,6 +655,26 @@
       "confianca_rota": "primaria"
      },
      "forma_divulgacao": "edital_destinacao_judicial"
+    },
+    {
+     "id": "f260-captacao-193",
+     "nome": "CNJ - política de destinação de penas pecuniárias",
+     "dominios": [
+      "www.trt18.jus.br"
+     ],
+     "motivo": "ponto de captação: vira alvo vigiado do motor (política do CNJ (o cadastro aponta para o TRT-18: corrigir o domínio))",
+     "enderecos": [
+      "https://www.cnj.jus.br/",
+      "https://www.tjgo.jus.br/",
+      "https://www.trt18.jus.br/portal/"
+     ],
+     "orgao": "CNJ — política de destinação de penas e prestações pecuniárias",
+     "padrao": {
+      "natureza": "recurso",
+      "canal": "varredura_html + querido_diario",
+      "confianca_rota": "primaria"
+     },
+     "forma_divulgacao": "edital_destinacao_judicial"
     }
    ],
    "motor_novo": "judiciario-tjgo",
@@ -686,156 +721,6 @@
     ]
    },
    "numero": 8,
-   "grupo": "Judiciário"
-  },
-  {
-   "id": "judiciario-cnj",
-   "nome": "CNJ",
-   "categoria": "JUD",
-   "categoria_nome": "Judiciário e Ministérios Públicos",
-   "tipo_no_estudo": "mantido",
-   "tipo": "regular",
-   "finalidade": "editais e regra nacional de destinação de prestações pecuniárias no Portal do CNJ",
-   "agrega": [
-    {
-     "id": "cnj-destinacoes",
-     "nome": "CNJ — destinações de penas e prestações pecuniárias",
-     "dominios": [
-      "www.cnj.jus.br",
-      "www.tjgo.jus.br"
-     ],
-     "licoes": [
-      "dominios: ['www.cnj.jus.br', 'www.tjgo.jus.br']",
-      "bloqueios_registrados: {'www.cnj.jus.br': {'bloqueios': 55, 'erros': {'HTTPError': 52, 'TimeoutError': 3}, 'ultimo': '2026-10-02T15:20:14+00:00'}, 'www.tjgo.jus.br': {'bloqueios': 140, 'erros': {'HTTPError': 140}, 'ultimo': '2026-09-20T12:10:23+00:00'}}",
-      "robots_proibe: None",
-      "ponte_brasil_aprendida: None",
-      "alternativas_conhecidas: None",
-      "rotas_quebradas: []"
-     ],
-     "rotas_conhecidas": [
-      "https://www.cnj.jus.br/",
-      "https://www.tjgo.jus.br/"
-     ],
-     "bloqueados": [
-      "www.cnj.jus.br",
-      "www.tjgo.jus.br"
-     ],
-     "leituras": 40,
-     "com_resultado": 0
-    }
-   ],
-   "alvos": [
-    {
-     "id": "f260-captacao-193",
-     "nome": "CNJ - política de destinação de penas pecuniárias",
-     "dominios": [
-      "www.trt18.jus.br"
-     ],
-     "motivo": "ponto de captação: vira alvo vigiado do motor (política do CNJ (o cadastro aponta para o TRT-18: corrigir o domínio))",
-     "enderecos": [
-      "https://www.cnj.jus.br/",
-      "https://www.tjgo.jus.br/",
-      "https://www.trt18.jus.br/portal/"
-     ],
-     "orgao": "CNJ — política de destinação de penas e prestações pecuniárias",
-     "padrao": {
-      "natureza": "recurso",
-      "canal": "varredura_html + querido_diario",
-      "confianca_rota": "primaria"
-     },
-     "forma_divulgacao": "edital_destinacao_judicial"
-    }
-   ],
-   "motor_novo": "judiciario-cnj",
-   "situacao": "conforme",
-   "observacao": "criado pelo diagnóstico: a busca do CNJ (divulga os editais das comarcas, como Itaberaí-GO) e a API do WordPress; alvo da Resolução 558",
-   "aprendizado_eldorado0": {
-    "leituras": 113,
-    "com_resultado": 0,
-    "melhorias": [
-     "Rota de acesso única para os domínios com bloqueio (pncp.gov.br, www.cnj.jus.br, www.tjgo.jus.br, www.trt18.jus.br): ponte pelo Brasil, navegador do titular ou espelho.",
-     "O afinador já achou 10 rota(s) que funcionaram: entram como rotas do motor.",
-     "1 fonte(s) abrem a página e não acham nada: verificar contra as publicações conhecidas; candidatas ao teste do copiloto de IA.",
-     "Os 1 alvos são vigiados só na janela prevista da próxima edição.",
-     "Corrigir o domínio dos alvos cadastrados com o site do TRT-18.",
-     "Nenhum resultado em 113 leituras: diagnosticar se é bloqueio ou fonte errada antes de reconstruir."
-    ],
-    "dominios": [
-     "corregedoria.tjgo.jus.br",
-     "pncp.gov.br",
-     "www.cnj.jus.br",
-     "www.tjgo.jus.br"
-    ],
-    "bloqueados": [
-     "pncp.gov.br",
-     "www.cnj.jus.br",
-     "www.tjgo.jus.br"
-    ],
-    "robots_proibe": [],
-    "licoes": [
-     "dominios: ['corregedoria.tjgo.jus.br', 'pncp.gov.br', 'www.cnj.jus.br', 'www.tjgo.jus.br']",
-     "bloqueios_registrados: {'pncp.gov.br': {'bloqueios': 162, 'erros': {'HTTPError': 74, 'TimeoutError': 73, 'URLError': 11, 'RemoteDisconnected': 4}, 'ultimo': '2026-10-10T01:03:12+00:00'}, 'www.cnj.jus.br': {'bloqueios': 55, 'erros': {'HTTPError': 52, 'TimeoutError': 3}, 'ul",
-     "robots_proibe: None",
-     "ponte_brasil_aprendida: None",
-     "alternativas_conhecidas: None",
-     "rotas_quebradas: []"
-    ],
-    "rotas_conhecidas": [
-     "https://www.tjgo.jus.br/index.php/agencia-de-noticias/noticias-ccs?format=feed&type=rss",
-     "https://www.tjgo.jus.br/files/",
-     "https://corregedoria.tjgo.jus.br/basesocial",
-     "https://www.cnj.jus.br/?s=presta%C3%A7%C3%A3o+pecuni%C3%A1ria+edital",
-     "https://pncp.gov.br/app/editais"
-    ]
-   },
-   "numero": 9,
-   "grupo": "Judiciário"
-  },
-  {
-   "id": "dj-trf1-go",
-   "nome": "Justiça Federal em Goiás",
-   "categoria": "JUD",
-   "categoria_nome": "Judiciário e Ministérios Públicos",
-   "tipo_no_estudo": "mantido",
-   "tipo": "regular",
-   "finalidade": "encontrar oportunidade aberta para OSC em destinações de pena federais — raras em Goiás",
-   "agrega": [],
-   "alvos": [],
-   "motor_novo": "dj-trf1-go",
-   "situacao": "conforme",
-   "observacao": "criado pelo diagnóstico: notícias e editais da SJGO; experimento real: 2 editais de cadastramento de entidades para projetos sociais (Goiás e Jataí)",
-   "aprendizado_eldorado0": {
-    "leituras": 80,
-    "com_resultado": 0,
-    "melhorias": [
-     "Rota de acesso única para os domínios com bloqueio (www.cnj.jus.br): ponte pelo Brasil, navegador do titular ou espelho.",
-     "O afinador já achou 2 rota(s) que funcionaram: entram como rotas do motor.",
-     "1 fonte(s) abrem a página e não acham nada: verificar contra as publicações conhecidas; candidatas ao teste do copiloto de IA.",
-     "Nenhum resultado em 80 leituras: diagnosticar se é bloqueio ou fonte errada antes de reconstruir."
-    ],
-    "dominios": [
-     "www.cnj.jus.br",
-     "www.trf1.jus.br"
-    ],
-    "bloqueados": [
-     "www.cnj.jus.br"
-    ],
-    "robots_proibe": [],
-    "licoes": [
-     "dominios: ['www.cnj.jus.br', 'www.trf1.jus.br']",
-     "bloqueios_registrados: {'www.cnj.jus.br': {'bloqueios': 55, 'erros': {'HTTPError': 52, 'TimeoutError': 3}, 'ultimo': '2026-10-02T15:20:14+00:00'}}",
-     "robots_proibe: None",
-     "ponte_brasil_aprendida: None",
-     "alternativas_conhecidas: None",
-     "rotas_quebradas: []"
-    ],
-    "rotas_conhecidas": [
-     "https://www.trf1.jus.br/sjgo/imprensa/noticias",
-     "https://www.trf1.jus.br/sjgo/processual/editais-e-portarias",
-     "https://www.cnj.jus.br/?s=presta%C3%A7%C3%A3o+pecuni%C3%A1ria+Goi%C3%A1s"
-    ]
-   },
-   "numero": 10,
    "grupo": "Judiciário"
   },
   {
@@ -1145,7 +1030,9 @@
    "observacao": "organização dos 43 motores (titular, 09/11/2026)",
    "aprendizado_eldorado0": {},
    "numero": 14,
-   "grupo": "Tribunais de Contas"
+   "grupo": "Tribunais de Contas",
+   "papel": "vigia",
+   "papel_motivo": "tribunal de contas não publica edital de apoio; vale como aviso de norma e curso de prestação de contas"
   },
   {
    "id": "tce-go",
@@ -1162,7 +1049,9 @@
    "observacao": "organização dos 43 motores (titular, 09/11/2026)",
    "aprendizado_eldorado0": {},
    "numero": 15,
-   "grupo": "Tribunais de Contas"
+   "grupo": "Tribunais de Contas",
+   "papel": "vigia",
+   "papel_motivo": "tribunal de contas não publica edital de apoio; vale como aviso de norma de prestação de contas"
   },
   {
    "id": "tcu",
@@ -1179,7 +1068,9 @@
    "observacao": "organização dos 43 motores (titular, 09/11/2026)",
    "aprendizado_eldorado0": {},
    "numero": 16,
-   "grupo": "Tribunais de Contas"
+   "grupo": "Tribunais de Contas",
+   "papel": "vigia",
+   "papel_motivo": "tribunal de contas não publica edital de apoio; vale como aviso de mudança nas normas de prestação de contas"
   },
   {
    "id": "prefeitura-goiania",
@@ -1259,42 +1150,6 @@
    "grupo": "Executivo municipal"
   },
   {
-   "id": "prefeituras-rm-goiania",
-   "nome": "Região Metropolitana de Goiânia",
-   "categoria": "EXE",
-   "categoria_nome": "Executivo — diários e portais do governo",
-   "tipo_no_estudo": "novo",
-   "tipo": "regular",
-   "finalidade": "encontrar chamamentos, editais e programas para OSC nas secretarias, conselhos, portais de transparência e subdomínios de Aparecida, Senador Canedo, Trindade e Inhumas",
-   "agrega": [],
-   "alvos": [
-    {
-     "id": "f260-espalhado-senadorcanedo-go-gov-br",
-     "nome": "PNCP — FUNDO MUNICIPAL DE EDUCACAO E CULTURA - FMEC — oportunidades (espalhado de edital validado)",
-     "dominios": [
-      "senadorcanedo.go.gov.br"
-     ],
-     "motivo": "ponto de captação: vira alvo vigiado do motor (município de Goiás: vira alvo das Prefeituras e continua coberto pelo PNCP)",
-     "enderecos": [
-      "https://senadorcanedo.go.gov.br/"
-     ],
-     "orgao": "PNCP — FUNDO MUNICIPAL DE EDUCACAO E CULTURA - FMEC",
-     "padrao": {
-      "natureza": "edital",
-      "canal": "site_oficial",
-      "confianca_rota": "primaria"
-     },
-     "forma_divulgacao": null
-    }
-   ],
-   "motor_novo": "prefeituras-rm-goiania",
-   "situacao": "criado em 09/11/2026",
-   "observacao": "organização dos 43 motores (titular, 09/11/2026)",
-   "aprendizado_eldorado0": {},
-   "numero": 18,
-   "grupo": "Executivo municipal"
-  },
-  {
    "id": "prefeituras-50-go",
    "nome": "Prefeituras de Goiás",
    "categoria": "EXE",
@@ -1345,6 +1200,24 @@
       "https://acessoainformacao.cavalcante.go.gov.br/"
      ],
      "orgao": "PNCP — FUNDO MUNICIPAL DE CULTURA - CAVALCANTE",
+     "padrao": {
+      "natureza": "edital",
+      "canal": "site_oficial",
+      "confianca_rota": "primaria"
+     },
+     "forma_divulgacao": null
+    },
+    {
+     "id": "f260-espalhado-senadorcanedo-go-gov-br",
+     "nome": "PNCP — FUNDO MUNICIPAL DE EDUCACAO E CULTURA - FMEC — oportunidades (espalhado de edital validado)",
+     "dominios": [
+      "senadorcanedo.go.gov.br"
+     ],
+     "motivo": "ponto de captação: vira alvo vigiado do motor (município de Goiás: vira alvo das Prefeituras e continua coberto pelo PNCP)",
+     "enderecos": [
+      "https://senadorcanedo.go.gov.br/"
+     ],
+     "orgao": "PNCP — FUNDO MUNICIPAL DE EDUCACAO E CULTURA - FMEC",
      "padrao": {
       "natureza": "edital",
       "canal": "site_oficial",
@@ -2150,90 +2023,6 @@
    "grupo": "Executivo federal"
   },
   {
-   "id": "pncp-api",
-   "nome": "PNCP",
-   "categoria": "EXE",
-   "categoria_nome": "Plataformas federais",
-   "tipo_no_estudo": "mantido",
-   "tipo": "regular",
-   "finalidade": "credenciamentos, concursos e chamamentos com prazo oficial de encerramento",
-   "agrega": [],
-   "alvos": [],
-   "motor_novo": "pncp-api",
-   "situacao": "conforme",
-   "observacao": "faltam os 17 alvos",
-   "aprendizado_eldorado0": {
-    "leituras": 165,
-    "com_resultado": 23,
-    "melhorias": [
-     "Ler primeiro pela API do PNCP; as páginas ficam como reserva.",
-     "Rota de acesso única para os domínios com bloqueio (carazinho.atende.net, pncp.gov.br, sistema.mirassoldoeste.mt.gov.br, transparencia.agilicloud.com.br, www.bentogoncalves.rs.gov.br…): ponte pelo Brasil, navegador do titular ou espelho.",
-     "O afinador já achou 17 rota(s) que funcionaram: entram como rotas do motor.",
-     "3 fonte(s) abrem a página e não acham nada: verificar contra as publicações conhecidas; candidatas ao teste do copiloto de IA.",
-     "Os 17 alvos são vigiados só na janela prevista da próxima edição."
-    ],
-    "dominios": [
-     "pncp.gov.br"
-    ],
-    "bloqueados": [
-     "pncp.gov.br"
-    ],
-    "robots_proibe": [],
-    "licoes": [
-     "dominios: ['pncp.gov.br']",
-     "bloqueios_registrados: {'pncp.gov.br': {'bloqueios': 162, 'erros': {'HTTPError': 74, 'TimeoutError': 73, 'URLError': 11, 'RemoteDisconnected': 4}, 'ultimo': '2026-10-10T01:03:12+00:00'}}",
-     "robots_proibe: None",
-     "ponte_brasil_aprendida: None",
-     "alternativas_conhecidas: None",
-     "rotas_quebradas: []"
-    ],
-    "rotas_conhecidas": [
-     "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta",
-     "https://pncp.gov.br/api/search/",
-     "https://pncp.gov.br/pncp-api/v1/orgaos/"
-    ]
-   },
-   "numero": 23,
-   "grupo": "Executivo federal"
-  },
-  {
-   "id": "sistema-s",
-   "nome": "Sistema S",
-   "categoria": "EXE",
-   "categoria_nome": "Executivo — diários e portais do governo",
-   "tipo_no_estudo": "novo",
-   "tipo": "regular",
-   "finalidade": "encontrar editais, chamadas públicas e credenciamentos de parceria para OSC do Sistema S em Goiás",
-   "agrega": [],
-   "alvos": [
-    {
-     "id": "f260-captacao-238",
-     "nome": "Sebrae Goiás - parcerias com OSC para empreendedorismo",
-     "dominios": [
-      "sebraego.com.br"
-     ],
-     "motivo": "ponto de captação: vira alvo vigiado do motor (banco público ou Sistema S)",
-     "enderecos": [
-      "https://sebraego.com.br/",
-      "https://diariooficial.abc.go.gov.br/"
-     ],
-     "orgao": "Sebrae Goiás",
-     "padrao": {
-      "natureza": "recurso",
-      "canal": "portais_estaduais + querido_diario",
-      "confianca_rota": "primaria"
-     },
-     "forma_divulgacao": "diario_oficial_estado"
-    }
-   ],
-   "motor_novo": "sistema-s",
-   "situacao": "criado em 09/11/2026",
-   "observacao": "organização dos 43 motores (titular, 09/11/2026)",
-   "aprendizado_eldorado0": {},
-   "numero": 24,
-   "grupo": "Sistema S e bancos públicos"
-  },
-  {
    "id": "novo-bancos-publicos",
    "nome": "Bancos Públicos",
    "categoria": "EXE",
@@ -2322,6 +2111,25 @@
       "confianca_rota": "primaria"
      },
      "forma_divulgacao": "site_oficial"
+    },
+    {
+     "id": "f260-captacao-238",
+     "nome": "Sebrae Goiás - parcerias com OSC para empreendedorismo",
+     "dominios": [
+      "sebraego.com.br"
+     ],
+     "motivo": "ponto de captação: vira alvo vigiado do motor (banco público ou Sistema S)",
+     "enderecos": [
+      "https://sebraego.com.br/",
+      "https://diariooficial.abc.go.gov.br/"
+     ],
+     "orgao": "Sebrae Goiás",
+     "padrao": {
+      "natureza": "recurso",
+      "canal": "portais_estaduais + querido_diario",
+      "confianca_rota": "primaria"
+     },
+     "forma_divulgacao": "diario_oficial_estado"
     }
    ],
    "motor_novo": "novo-bancos-publicos",
@@ -2527,7 +2335,9 @@
     "rotas_conhecidas": []
    },
    "numero": 26,
-   "grupo": "Leis de incentivo fiscal"
+   "grupo": "Leis de incentivo fiscal",
+   "papel": "acompanha",
+   "papel_motivo": "alimenta a base de empresas e os livros de mecanismo; o edital de empresa é do motor dos institutos"
   },
   {
    "id": "novo-fundacoes-institutos",
@@ -3759,7 +3569,9 @@
     ]
    },
    "numero": 34,
-   "grupo": "Sites de divulgação — terceiro setor"
+   "grupo": "Sites de divulgação — terceiro setor",
+   "papel": "vigia",
+   "papel_motivo": "a fonte publica artigos, não editais"
   },
   {
    "id": "site-capitaai",
@@ -4475,7 +4287,9 @@
     ]
    },
    "numero": 41,
-   "grupo": "Sites de divulgação — cultura"
+   "grupo": "Sites de divulgação — cultura",
+   "papel": "vigia",
+   "papel_motivo": "a página vende cursos e modelos de projeto, sem lista de editais com prazo"
   },
   {
    "id": "piloto-aberto",
@@ -4631,7 +4445,9 @@
    "motor_novo": "site-licitario",
    "situacao": "criado em 09/11/2026",
    "observacao": "09/11/2026 (titular, R51): um motor por site de divulgação",
-   "aprendizado_eldorado0": null
+   "aprendizado_eldorado0": null,
+   "papel": "claude",
+   "papel_motivo": "a página por estado só mostra os editais no navegador"
   },
   {
    "id": "site-editalong",
@@ -4648,7 +4464,9 @@
    "motor_novo": "site-editalong",
    "situacao": "criado em 09/11/2026",
    "observacao": "09/11/2026 (titular, R51): um motor por site de divulgação",
-   "aprendizado_eldorado0": null
+   "aprendizado_eldorado0": null,
+   "papel": "vigia",
+   "papel_motivo": "a página dizia ter zero editais abertos em 24/12/2026"
   },
   {
    "id": "site-escola-aberta-3setor",
@@ -4699,7 +4517,9 @@
    "motor_novo": "site-i3s",
    "situacao": "criado em 09/11/2026",
    "observacao": "09/11/2026 (titular, R51): um motor por site de divulgação",
-   "aprendizado_eldorado0": null
+   "aprendizado_eldorado0": null,
+   "papel": "claude",
+   "papel_motivo": "o site pede confirmação de que há uma pessoa"
   },
   {
    "id": "site-conjunta",
@@ -4733,7 +4553,9 @@
    "motor_novo": "site-rit",
    "situacao": "criado em 09/11/2026",
    "observacao": "09/11/2026 (titular, R51): um motor por site de divulgação",
-   "aprendizado_eldorado0": null
+   "aprendizado_eldorado0": null,
+   "papel": "vigia",
+   "papel_motivo": "é uma rede de apoio a entidades de crianças e jovens, não uma lista de editais"
   },
   {
    "id": "site-radar-editais",
@@ -4750,7 +4572,9 @@
    "motor_novo": "site-radar-editais",
    "situacao": "criado em 09/11/2026",
    "observacao": "09/11/2026 (titular, R51): um motor por site de divulgação",
-   "aprendizado_eldorado0": null
+   "aprendizado_eldorado0": null,
+   "papel": "claude",
+   "papel_motivo": "a lista só aparece para quem tem conta"
   },
   {
    "id": "site-utarget",
@@ -4767,7 +4591,9 @@
    "motor_novo": "site-utarget",
    "situacao": "criado em 09/11/2026",
    "observacao": "09/11/2026 (titular, R51): um motor por site de divulgação",
-   "aprendizado_eldorado0": null
+   "aprendizado_eldorado0": null,
+   "papel": "claude",
+   "papel_motivo": "a lista só aparece para quem tem conta"
   },
   {
    "id": "site-exitos",
@@ -4784,7 +4610,9 @@
    "motor_novo": "site-exitos",
    "situacao": "criado em 09/11/2026",
    "observacao": "09/11/2026 (titular, R51): um motor por site de divulgação",
-   "aprendizado_eldorado0": null
+   "aprendizado_eldorado0": null,
+   "papel": "claude",
+   "papel_motivo": "a lista só aparece para assinante"
   },
   {
    "id": "site-mapa-osc",
@@ -4818,7 +4646,9 @@
    "motor_novo": "site-agente-cultural",
    "situacao": "criado em 09/11/2026",
    "observacao": "09/11/2026 (titular, R51): um motor por site de divulgação",
-   "aprendizado_eldorado0": null
+   "aprendizado_eldorado0": null,
+   "papel": "claude",
+   "papel_motivo": "a lista abre no navegador e o robô não a alcança; quase toda de cidades de Goiás"
   },
   {
    "id": "site-radar-editais-culturais",
@@ -4852,7 +4682,9 @@
    "motor_novo": "site-editais-de-cultura",
    "situacao": "criado em 09/11/2026",
    "observacao": "09/11/2026 (titular, R51): um motor por site de divulgação",
-   "aprendizado_eldorado0": null
+   "aprendizado_eldorado0": null,
+   "papel": "pausa",
+   "papel_motivo": "o endereço não tem mais site; volta se o site voltar"
   },
   {
    "id": "site-editaisculturais-com",
@@ -4869,7 +4701,9 @@
    "motor_novo": "site-editaisculturais-com",
    "situacao": "criado em 09/11/2026",
    "observacao": "09/11/2026 (titular, R51): um motor por site de divulgação",
-   "aprendizado_eldorado0": null
+   "aprendizado_eldorado0": null,
+   "papel": "claude",
+   "papel_motivo": "o site recusa o robô; a lista abre no navegador"
   },
   {
    "id": "site-fundingcalls",
@@ -4886,7 +4720,9 @@
    "motor_novo": "site-fundingcalls",
    "situacao": "criado em 09/11/2026",
    "observacao": "09/11/2026 (titular, R51): um motor por site de divulgação",
-   "aprendizado_eldorado0": null
+   "aprendizado_eldorado0": null,
+   "papel": "claude",
+   "papel_motivo": "a lista de chamadas internacionais só aparece no navegador"
   }
  ],
  "eliminados": [
@@ -5999,6 +5835,288 @@
   {
    "decisao": "titular, 09/11/2026: os 31 locais «propostos para sair» saem (o Sebrae fica no Sistema S)",
    "alvos_retirados_do_estudo": 27
+  }
+ ],
+ "reunidos_24_12": [
+  {
+   "id": "judiciario-cnj",
+   "nome": "CNJ",
+   "categoria": "JUD",
+   "categoria_nome": "Judiciário e Ministérios Públicos",
+   "tipo_no_estudo": "mantido",
+   "tipo": "regular",
+   "finalidade": "editais e regra nacional de destinação de prestações pecuniárias no Portal do CNJ",
+   "agrega": [
+    {
+     "id": "cnj-destinacoes",
+     "nome": "CNJ — destinações de penas e prestações pecuniárias",
+     "dominios": [
+      "www.cnj.jus.br",
+      "www.tjgo.jus.br"
+     ],
+     "licoes": [
+      "dominios: ['www.cnj.jus.br', 'www.tjgo.jus.br']",
+      "bloqueios_registrados: {'www.cnj.jus.br': {'bloqueios': 55, 'erros': {'HTTPError': 52, 'TimeoutError': 3}, 'ultimo': '2026-10-02T15:20:14+00:00'}, 'www.tjgo.jus.br': {'bloqueios': 140, 'erros': {'HTTPError': 140}, 'ultimo': '2026-09-20T12:10:23+00:00'}}",
+      "robots_proibe: None",
+      "ponte_brasil_aprendida: None",
+      "alternativas_conhecidas: None",
+      "rotas_quebradas: []"
+     ],
+     "rotas_conhecidas": [
+      "https://www.cnj.jus.br/",
+      "https://www.tjgo.jus.br/"
+     ],
+     "bloqueados": [
+      "www.cnj.jus.br",
+      "www.tjgo.jus.br"
+     ],
+     "leituras": 40,
+     "com_resultado": 0
+    }
+   ],
+   "alvos": [
+    {
+     "id": "f260-captacao-193",
+     "nome": "CNJ - política de destinação de penas pecuniárias",
+     "dominios": [
+      "www.trt18.jus.br"
+     ],
+     "motivo": "ponto de captação: vira alvo vigiado do motor (política do CNJ (o cadastro aponta para o TRT-18: corrigir o domínio))",
+     "enderecos": [
+      "https://www.cnj.jus.br/",
+      "https://www.tjgo.jus.br/",
+      "https://www.trt18.jus.br/portal/"
+     ],
+     "orgao": "CNJ — política de destinação de penas e prestações pecuniárias",
+     "padrao": {
+      "natureza": "recurso",
+      "canal": "varredura_html + querido_diario",
+      "confianca_rota": "primaria"
+     },
+     "forma_divulgacao": "edital_destinacao_judicial"
+    }
+   ],
+   "motor_novo": "judiciario-cnj",
+   "situacao": "conforme",
+   "observacao": "criado pelo diagnóstico: a busca do CNJ (divulga os editais das comarcas, como Itaberaí-GO) e a API do WordPress; alvo da Resolução 558",
+   "aprendizado_eldorado0": {
+    "leituras": 113,
+    "com_resultado": 0,
+    "melhorias": [
+     "Rota de acesso única para os domínios com bloqueio (pncp.gov.br, www.cnj.jus.br, www.tjgo.jus.br, www.trt18.jus.br): ponte pelo Brasil, navegador do titular ou espelho.",
+     "O afinador já achou 10 rota(s) que funcionaram: entram como rotas do motor.",
+     "1 fonte(s) abrem a página e não acham nada: verificar contra as publicações conhecidas; candidatas ao teste do copiloto de IA.",
+     "Os 1 alvos são vigiados só na janela prevista da próxima edição.",
+     "Corrigir o domínio dos alvos cadastrados com o site do TRT-18.",
+     "Nenhum resultado em 113 leituras: diagnosticar se é bloqueio ou fonte errada antes de reconstruir."
+    ],
+    "dominios": [
+     "corregedoria.tjgo.jus.br",
+     "pncp.gov.br",
+     "www.cnj.jus.br",
+     "www.tjgo.jus.br"
+    ],
+    "bloqueados": [
+     "pncp.gov.br",
+     "www.cnj.jus.br",
+     "www.tjgo.jus.br"
+    ],
+    "robots_proibe": [],
+    "licoes": [
+     "dominios: ['corregedoria.tjgo.jus.br', 'pncp.gov.br', 'www.cnj.jus.br', 'www.tjgo.jus.br']",
+     "bloqueios_registrados: {'pncp.gov.br': {'bloqueios': 162, 'erros': {'HTTPError': 74, 'TimeoutError': 73, 'URLError': 11, 'RemoteDisconnected': 4}, 'ultimo': '2026-10-10T01:03:12+00:00'}, 'www.cnj.jus.br': {'bloqueios': 55, 'erros': {'HTTPError': 52, 'TimeoutError': 3}, 'ul",
+     "robots_proibe: None",
+     "ponte_brasil_aprendida: None",
+     "alternativas_conhecidas: None",
+     "rotas_quebradas: []"
+    ],
+    "rotas_conhecidas": [
+     "https://www.tjgo.jus.br/index.php/agencia-de-noticias/noticias-ccs?format=feed&type=rss",
+     "https://www.tjgo.jus.br/files/",
+     "https://corregedoria.tjgo.jus.br/basesocial",
+     "https://www.cnj.jus.br/?s=presta%C3%A7%C3%A3o+pecuni%C3%A1ria+edital",
+     "https://pncp.gov.br/app/editais"
+    ]
+   },
+   "numero": 9,
+   "grupo": "Judiciário",
+   "reunido_em": "judiciario-tjgo",
+   "reunido_em_data": "24/12/2026"
+  },
+  {
+   "id": "dj-trf1-go",
+   "nome": "Justiça Federal em Goiás",
+   "categoria": "JUD",
+   "categoria_nome": "Judiciário e Ministérios Públicos",
+   "tipo_no_estudo": "mantido",
+   "tipo": "regular",
+   "finalidade": "encontrar oportunidade aberta para OSC em destinações de pena federais — raras em Goiás",
+   "agrega": [],
+   "alvos": [],
+   "motor_novo": "dj-trf1-go",
+   "situacao": "conforme",
+   "observacao": "criado pelo diagnóstico: notícias e editais da SJGO; experimento real: 2 editais de cadastramento de entidades para projetos sociais (Goiás e Jataí)",
+   "aprendizado_eldorado0": {
+    "leituras": 80,
+    "com_resultado": 0,
+    "melhorias": [
+     "Rota de acesso única para os domínios com bloqueio (www.cnj.jus.br): ponte pelo Brasil, navegador do titular ou espelho.",
+     "O afinador já achou 2 rota(s) que funcionaram: entram como rotas do motor.",
+     "1 fonte(s) abrem a página e não acham nada: verificar contra as publicações conhecidas; candidatas ao teste do copiloto de IA.",
+     "Nenhum resultado em 80 leituras: diagnosticar se é bloqueio ou fonte errada antes de reconstruir."
+    ],
+    "dominios": [
+     "www.cnj.jus.br",
+     "www.trf1.jus.br"
+    ],
+    "bloqueados": [
+     "www.cnj.jus.br"
+    ],
+    "robots_proibe": [],
+    "licoes": [
+     "dominios: ['www.cnj.jus.br', 'www.trf1.jus.br']",
+     "bloqueios_registrados: {'www.cnj.jus.br': {'bloqueios': 55, 'erros': {'HTTPError': 52, 'TimeoutError': 3}, 'ultimo': '2026-10-02T15:20:14+00:00'}}",
+     "robots_proibe: None",
+     "ponte_brasil_aprendida: None",
+     "alternativas_conhecidas: None",
+     "rotas_quebradas: []"
+    ],
+    "rotas_conhecidas": [
+     "https://www.trf1.jus.br/sjgo/imprensa/noticias",
+     "https://www.trf1.jus.br/sjgo/processual/editais-e-portarias",
+     "https://www.cnj.jus.br/?s=presta%C3%A7%C3%A3o+pecuni%C3%A1ria+Goi%C3%A1s"
+    ]
+   },
+   "numero": 10,
+   "grupo": "Judiciário",
+   "reunido_em": "judiciario-tjgo",
+   "reunido_em_data": "24/12/2026"
+  },
+  {
+   "id": "prefeituras-rm-goiania",
+   "nome": "Região Metropolitana de Goiânia",
+   "categoria": "EXE",
+   "categoria_nome": "Executivo — diários e portais do governo",
+   "tipo_no_estudo": "novo",
+   "tipo": "regular",
+   "finalidade": "encontrar chamamentos, editais e programas para OSC nas secretarias, conselhos, portais de transparência e subdomínios de Aparecida, Senador Canedo, Trindade e Inhumas",
+   "agrega": [],
+   "alvos": [
+    {
+     "id": "f260-espalhado-senadorcanedo-go-gov-br",
+     "nome": "PNCP — FUNDO MUNICIPAL DE EDUCACAO E CULTURA - FMEC — oportunidades (espalhado de edital validado)",
+     "dominios": [
+      "senadorcanedo.go.gov.br"
+     ],
+     "motivo": "ponto de captação: vira alvo vigiado do motor (município de Goiás: vira alvo das Prefeituras e continua coberto pelo PNCP)",
+     "enderecos": [
+      "https://senadorcanedo.go.gov.br/"
+     ],
+     "orgao": "PNCP — FUNDO MUNICIPAL DE EDUCACAO E CULTURA - FMEC",
+     "padrao": {
+      "natureza": "edital",
+      "canal": "site_oficial",
+      "confianca_rota": "primaria"
+     },
+     "forma_divulgacao": null
+    }
+   ],
+   "motor_novo": "prefeituras-rm-goiania",
+   "situacao": "criado em 09/11/2026",
+   "observacao": "organização dos 43 motores (titular, 09/11/2026)",
+   "aprendizado_eldorado0": {},
+   "numero": 18,
+   "grupo": "Executivo municipal",
+   "reunido_em": "prefeituras-50-go",
+   "reunido_em_data": "24/12/2026"
+  },
+  {
+   "id": "pncp-api",
+   "nome": "PNCP",
+   "categoria": "EXE",
+   "categoria_nome": "Plataformas federais",
+   "tipo_no_estudo": "mantido",
+   "tipo": "regular",
+   "finalidade": "credenciamentos, concursos e chamamentos com prazo oficial de encerramento",
+   "agrega": [],
+   "alvos": [],
+   "motor_novo": "pncp-api",
+   "situacao": "conforme",
+   "observacao": "faltam os 17 alvos",
+   "aprendizado_eldorado0": {
+    "leituras": 165,
+    "com_resultado": 23,
+    "melhorias": [
+     "Ler primeiro pela API do PNCP; as páginas ficam como reserva.",
+     "Rota de acesso única para os domínios com bloqueio (carazinho.atende.net, pncp.gov.br, sistema.mirassoldoeste.mt.gov.br, transparencia.agilicloud.com.br, www.bentogoncalves.rs.gov.br…): ponte pelo Brasil, navegador do titular ou espelho.",
+     "O afinador já achou 17 rota(s) que funcionaram: entram como rotas do motor.",
+     "3 fonte(s) abrem a página e não acham nada: verificar contra as publicações conhecidas; candidatas ao teste do copiloto de IA.",
+     "Os 17 alvos são vigiados só na janela prevista da próxima edição."
+    ],
+    "dominios": [
+     "pncp.gov.br"
+    ],
+    "bloqueados": [
+     "pncp.gov.br"
+    ],
+    "robots_proibe": [],
+    "licoes": [
+     "dominios: ['pncp.gov.br']",
+     "bloqueios_registrados: {'pncp.gov.br': {'bloqueios': 162, 'erros': {'HTTPError': 74, 'TimeoutError': 73, 'URLError': 11, 'RemoteDisconnected': 4}, 'ultimo': '2026-10-10T01:03:12+00:00'}}",
+     "robots_proibe: None",
+     "ponte_brasil_aprendida: None",
+     "alternativas_conhecidas: None",
+     "rotas_quebradas: []"
+    ],
+    "rotas_conhecidas": [
+     "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta",
+     "https://pncp.gov.br/api/search/",
+     "https://pncp.gov.br/pncp-api/v1/orgaos/"
+    ]
+   },
+   "numero": 23,
+   "grupo": "Executivo federal",
+   "reunido_em": "governo-federal",
+   "reunido_em_data": "24/12/2026"
+  },
+  {
+   "id": "sistema-s",
+   "nome": "Sistema S",
+   "categoria": "EXE",
+   "categoria_nome": "Executivo — diários e portais do governo",
+   "tipo_no_estudo": "novo",
+   "tipo": "regular",
+   "finalidade": "encontrar editais, chamadas públicas e credenciamentos de parceria para OSC do Sistema S em Goiás",
+   "agrega": [],
+   "alvos": [
+    {
+     "id": "f260-captacao-238",
+     "nome": "Sebrae Goiás - parcerias com OSC para empreendedorismo",
+     "dominios": [
+      "sebraego.com.br"
+     ],
+     "motivo": "ponto de captação: vira alvo vigiado do motor (banco público ou Sistema S)",
+     "enderecos": [
+      "https://sebraego.com.br/",
+      "https://diariooficial.abc.go.gov.br/"
+     ],
+     "orgao": "Sebrae Goiás",
+     "padrao": {
+      "natureza": "recurso",
+      "canal": "portais_estaduais + querido_diario",
+      "confianca_rota": "primaria"
+     },
+     "forma_divulgacao": "diario_oficial_estado"
+    }
+   ],
+   "motor_novo": "sistema-s",
+   "situacao": "criado em 09/11/2026",
+   "observacao": "organização dos 43 motores (titular, 09/11/2026)",
+   "aprendizado_eldorado0": {},
+   "numero": 24,
+   "grupo": "Sistema S e bancos públicos",
+   "reunido_em": "novo-bancos-publicos",
+   "reunido_em_data": "24/12/2026"
   }
  ]
 }

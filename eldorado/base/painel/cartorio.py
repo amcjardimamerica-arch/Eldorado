@@ -77,6 +77,15 @@ def _dias(fim: str | None, hoje: str) -> int | None:
         return None
 
 
+def _familias(bib: sqlite3.Connection) -> dict[str, str]:
+    """R69 (24/12/2026): o livro → a família dele (os livros do mesmo programa, em qualquer edição); só quando há mais de um."""
+    from ..analise import programas
+    try:
+        return {lv["id"]: min(x["id"] for x in g) for g in programas.agrupar(programas._livros(bib)) for lv in g}
+    except sqlite3.Error:
+        return {}
+
+
 def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, agora: str | None = None) -> tuple[dict[str, Any], dict[str, dict]]:
     agora = agora or datetime.now().astimezone().isoformat(timespec="seconds")
     hoje = agora[:10]
@@ -85,7 +94,7 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
     livros = bib.execute(
         "SELECT l.id, l.titulo, l.orgao, l.uf, l.estrela, l.selo_livro, l.link_oficial, l.link_divulgacao, l.criado_em, p.fase, d.inscricao_fim, "
         "d.situacao_prazo, d.escada, d.origem, d.validacao, "
-        + ("d.codigo" if "codigo" in {r[1] for r in bib.execute("PRAGMA table_info(livro_dados)")} else "NULL AS codigo")
+        + ", ".join(f"d.{x}" if x in {r[1] for r in bib.execute("PRAGMA table_info(livro_dados)")} else f"NULL AS {x}" for x in ("codigo", "indice"))
         + " FROM livro l JOIN passaporte p ON p.livro_id = l.id LEFT JOIN livro_dados d ON d.livro_id = l.id "
         "WHERE l.situacao NOT IN ('excluido', 'unido')"
     ).fetchall()
@@ -101,9 +110,11 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
     motor_do_livro = dict(bib.execute("SELECT livro_id, MIN(motor) FROM achado WHERE livro_id IS NOT NULL GROUP BY livro_id").fetchall())
     docs = {r["id"]: dict(r) for r in bib.execute("SELECT id, url, tipo, paginas, oficial FROM documento")}
     bib.row_factory = formato_anterior
+    from ..cartorio.localizador import lugar
     from ..missao import itens as I
 
     categoria = _categorias()
+    familias = _familias(bib)
     etapas = Counter(lv["fase"] for lv in livros)
     from ..cartorio.regua import regua as _regua_unica
     _farol_regua = _regua_unica(bib)["validadas"]
@@ -165,6 +176,9 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
                 "orgao": lv["orgao"],
                 "uf": lv["uf"],
                 "codigo": lv["codigo"],
+                "indice": lv["indice"],                      # R69: prazo · local · objeto · valor
+                "lugar": lugar(lv["indice"]),
+                "familia": familias.get(lv["id"]),           # R69: os livros do mesmo programa (as outras edições), agregados
                 "etapa": lv["fase"],
                 "estrela": lv["estrela"],
                 "selo": lv["selo_livro"],                    # o selo do livro (o histórico): o classificador do Cartório (26/10/2026)
@@ -348,6 +362,7 @@ def _ficha(lv, validas, itens, disp, faltam, passagens, tentativas, certs, docs,
         "id": lv["id"],
         "titulo": lv["titulo"],
         "codigo": lv["codigo"],
+        "indice": lv["indice"],
         "etapa": fase,
         "degrau": _degrau(lv["escada"]),
         "escada": lv["escada"],

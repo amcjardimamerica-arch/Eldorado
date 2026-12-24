@@ -23,7 +23,7 @@ from ..missao import regras_portao as R
 from ..missao.territorio import UF_DE, _municipios, _norm
 from ..nucleo.correcoes import identidade_da_certidao
 from ..nucleo.eventos import Diario, agora
-from . import origem
+from . import janela, origem
 from .certificacao import esfera_pelo_orgao
 
 MUNICIPAL = re.compile(r"(?i)prefeitura|munic[íi]pio|\bmunicipal\b|c[âa]mara (?:municipal|de vereadores)|secretaria municipal")
@@ -286,16 +286,20 @@ def ler_prazo(texto: str, historico: bool, referencia: date | None, hoje: date) 
     (a ficha do livro), o arquivamento e o Cartório: (situação, início, fim). O fim é a MAIOR data do texto (antes a
     validação usava a maior e o arquivamento a última: "25 de fevereiro a 25 de março de 2021" dava aberta numa e encerrada
     na outra, e o livro girava entre o arquivo e o Farol)."""
-    insc = N.datas(texto, referencia)
-    historico = historico or bool(ENCERRADO.search(texto))   # a norma diz que não reabre
-    continuo = bool(CONTINUO.search(texto))
+    historico = historico or bool(ENCERRADO.search(texto)) or bool(janela.SEM_CHAMADA.search(texto))   # a norma diz que não reabre
+    continuo = bool(CONTINUO.search(texto)) or bool(janela.CICLO.search(texto))
     if continuo and not historico and not N.datas(texto, so_com_ano=True):
         # 17/12/2026: o fluxo contínuo cujas datas não têm o ano são ciclos que se repetem ("1º de março, 1º de julho e
         # 1º de outubro de cada ano"): aberto, sem data (regua: SEM DATA = fluxo contínuo); antes o ciclo já passado
         # encerrava o programa permanente
         return "aberta", None, None
-    fim = max(insc) if insc else None
-    return _situacao(historico, continuo, fim, hoje), (min(insc) if len(insc) > 1 else None), fim
+    # 24/12/2026 (titular: «Aplicar assim», o parecer dos motores): a data da publicação e a do começo nunca são o fim; a duração
+    # escrita dá o fim; o contínuo sem fim é aberto; o resto sem fim é «sem prazo», e não «encerrada» (janela.py)
+    j = janela.ler(texto, referencia)
+    fim, inicio = j["fim"], j["inicio"]
+    if j["reabre"] and not historico and (fim is None or fim < hoje):   # o programa que fecha no fim do ano e reabre
+        return "aberta", j["reabre"], None
+    return _situacao(historico, continuo, fim, hoje), inicio, fim
 
 
 def prazo(certidoes: dict[str, dict], livro: dict[str, Any], hoje: date, referencia: date | None = None) -> str:
@@ -371,7 +375,8 @@ def fora_do_escopo(con: sqlite3.Connection) -> dict[str, str]:
 
 # 14/12/2026 (parecer P1): a leitura do prazo mudou (o ano pela data do documento; uma régua só); todo livro vivo validado
 # antes desta versão é validado de novo, uma vez, para a ficha deixar de trazer o ano inventado
-VERSAO_DO_PRAZO = "2026-12-14T00:00:00+00:00"
+# 24/12/2026 (parecer dos motores): de novo, uma vez, com o começo e a duração lidos (janela.py)
+VERSAO_DO_PRAZO = "2026-12-24T15:57:00+00:00"
 
 
 def pendentes(con: sqlite3.Connection) -> set[str]:
@@ -380,6 +385,32 @@ def pendentes(con: sqlite3.Connection) -> set[str]:
                                       "WHERE d.livro_id IS NULL OR l.atualizado_em > d.validado_em "
                                       "OR (l.situacao NOT IN ('excluido', 'unido') AND d.validado_em < ?)", (VERSAO_DO_PRAZO,))}
 
+
+
+VALORES_POR_PASSAGEM = 250
+
+
+def completar_valores(con: sqlite3.Connection, diario: Diario, limite: int = VALORES_POR_PASSAGEM) -> int:
+    """24/12/2026 (R69): o valor cortado na leitura antiga («R$ 30 milhões» guardado como «R$ 30 mil») dá lugar ao valor inteiro
+    do MESMO trecho, no mesmo documento: a certidão cortada é contestada (não se apaga) e a inteira é gravada. Os livros vivos
+    primeiro, um tanto por passagem; o livro corrigido não volta à lista. Nada mais do livro muda."""
+    feitos = 0
+    for cid, lid, valor, trecho, pagina, fase, justificativa, doc, sha in con.execute(
+            "SELECT c.id, c.livro_id, c.valor, c.trecho, c.pagina, c.fase, c.justificativa, c.documento_id, o.sha256 FROM certidao c "
+            "JOIN livro l ON l.id = c.livro_id LEFT JOIN passaporte p ON p.livro_id = l.id LEFT JOIN documento o ON o.id = c.documento_id "
+            "WHERE c.item = 'Valor' AND c.situacao = 'comprovado' AND length(c.valor) < 25 AND l.situacao NOT IN ('excluido', 'unido') "
+            "ORDER BY COALESCE(p.fase, '') = 'arquivo', c.id").fetchall():
+        if feitos >= limite:
+            break
+        inteiro = N.valor_inteiro(valor, trecho)
+        if inteiro == (valor or "").strip():
+            continue
+        diario.emitir("certidao.contestada", "auditoria", {"id": cid, "situacao": "contestado"})
+        diario.emitir("certidao.gravada", "auditoria", {
+            "livro_id": lid, "item": "Valor", "valor": inteiro, **({"documento_sha256": sha} if sha else {"documento_id": doc}), "pagina": pagina,
+            "trecho": trecho, "fase": fase, "situacao": "comprovado", "justificativa": justificativa, "em": agora()})
+        feitos += 1
+    return feitos
 
 
 def abrangencia_do_codigo(codigo: str | None) -> str | None:
@@ -446,6 +477,17 @@ def publicacoes(con: sqlite3.Connection) -> dict[str, str]:
         return {}
 
 
+def validos_pelo_chrome(con: sqlite3.Connection) -> set[str]:
+    """Os livros cujo ÚLTIMO veredito do Claude no Chrome os deu por válidos e que a titular não arquivou depois disso."""
+    try:
+        return {lid for lid, dec, em, tit in con.execute(
+            "SELECT v.livro_id, lower(trim(v.decisao)), v.em, (SELECT MAX(x.em) FROM passagem x WHERE x.livro_id = v.livro_id "
+            "AND x.para = 'arquivo' AND x.autorizado_por = 'titular') FROM veredito v WHERE v.id IN "
+            "(SELECT MAX(id) FROM veredito WHERE origem LIKE '%chrome%' GROUP BY livro_id)") if dec == "valido" and not (tit and tit > em)}
+    except sqlite3.Error:
+        return set()
+
+
 def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None) -> Iterator[Resultado]:
     con.row_factory = sqlite3.Row
     livros = [dict(r) for r in con.execute("SELECT * FROM livro ORDER BY id") if somente is None or r["id"] in somente]
@@ -457,6 +499,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
     tipos_doc = dict(con.execute("SELECT id, tipo FROM documento").fetchall())   # o tipo do documento de cada certidão (o edital)
     publicado = publicacoes(con)                     # 14/12/2026 (P1): a data do documento, para o ano da data sem ano
     provas = _provas_da_fila(con)
+    validos = validos_pelo_chrome(con)
     for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado') ORDER BY id"):
         todas.setdefault(c["livro_id"], []).append(dict(c))
     for lv in livros:
@@ -546,7 +589,9 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
             "WHERE x.livro_id = p.livro_id AND x.para = 'arquivo' AND (x.motivo LIKE '%análise externa%' OR x.motivo LIKE '%Chrome%' "
             "OR x.autorizado_por IN ('titular', 'analise-externa')) AND x.em = (SELECT MAX(y.em) FROM passagem y "
             "WHERE y.livro_id = p.livro_id AND y.para = 'arquivo'))", (lv["id"],)).fetchone()
-        if _dec:
+        # 24/12/2026 (parecer dos motores): o último veredito do Chrome que dá o livro por VÁLIDO não é decisão de encerrar — a
+        # SEDS 001/2026 e o COMPOR do MP-GO, contínuos, ficavam «encerrada» para sempre por terem passado pelo arquivo antes
+        if _dec and lv["id"] not in validos:
             dados["situacao_prazo"] = "encerrada"
             motivos.append("arquivado por decisão (o veredito externo ou a titular): o prazo fica encerrado")
         resolvidas = {k: v for k, v in validas.items() if I.resolvido(v)}
@@ -775,6 +820,36 @@ def devolver_abertas_do_arquivo(con: sqlite3.Connection, diario: Diario, frescos
                 passaporte.mover(lid, "preparacao", "a devolução do arquivo: o livro segue à preparação (o Comandante o processa)",
                                  {"gerou": "o livro devolvido do arquivo não ficou parado na recepção"})
         n += int(bool(ok))
+    return n + resgatar_validos_do_arquivo(con, passaporte, lidos_agora, hoje_iso)
+
+
+RESGATE = "o Claude no Chrome deu o edital por válido e a inscrição está aberta: volta ao Farol (o arquivo é só para encerradas)"
+
+
+SO_A_LEI = re.compile(r"(?i)permanente por lei|ciclo anual da loa")
+
+
+def resgatar_validos_do_arquivo(con: sqlite3.Connection, passaporte, lidos_agora: dict[str, tuple[str | None, str | None]],
+                                hoje_iso: str) -> int:
+    """24/12/2026 (titular: «Aplicar assim», o parecer dos motores): o livro que o Chrome deu por VÁLIDO, com a inscrição aberta
+    ou contínua, não fica no arquivo. Vai direto ao Farol, sem voltar à fila de conferência — a regra de 05/11/2026 («essas 46
+    não deveriam estar para confirmar») continua: o arquivado por «encerrada», «arquivar» ou pela titular não volta. O programa
+    que é só a lei (R60: «permanente por lei», o ciclo da LOA) fica onde está; o cadastro permanente com edital próprio volta."""
+    validos, n = validos_pelo_chrome(con), 0
+    if not validos:
+        return 0
+    for lid, sit, fim, valor in con.execute(
+            "SELECT p.livro_id, d.situacao_prazo, d.inscricao_fim, (SELECT c.valor FROM certidao c WHERE c.livro_id = p.livro_id "
+            "AND c.item = 'Prazo de inscrição' AND c.situacao = 'comprovado' ORDER BY c.id DESC LIMIT 1) FROM passaporte p "
+            "JOIN livro l ON l.id = p.livro_id JOIN livro_dados d ON d.livro_id = p.livro_id "
+            "WHERE p.fase = 'arquivo' AND l.situacao NOT IN ('excluido', 'unido')").fetchall():
+        sit, fim = lidos_agora.get(lid, (sit, fim))
+        if lid not in validos or sit != "aberta" or (fim and fim < hoje_iso) or SO_A_LEI.search(valor or ""):
+            continue
+        ok = all(passaporte.mover(lid, passo, RESGATE if passo == "farol" else f"{RESGATE} (caminho autorizado)",
+                                  {"gerou": "o edital aberto saiu do arquivo e seguiu ao Farol na mesma passagem"})[0]
+                 for passo in ("recepcao", "certificacao", "farol"))
+        n += int(ok)
     return n
 
 
@@ -825,8 +900,10 @@ def no_auditar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
         devolvidos = devolver_abertas_do_arquivo(con, contexto.diario, res)
         arquivados += farol_so_com_prazo_aberto(con, contexto.diario, res)
         liberados = liberar_recepcao_parada(con, contexto.diario)   # C-10 de 23/11 (25/11/2026)
+        inteiros = completar_valores(con, contexto.diario)          # R69 (24/12/2026)
     finally:
         con.close()
     aplicar(res, contexto.diario)
     return [{"auditados": len(res), "expurgados": sum(r.validacao == "expurgado" for r in res), "revisar": sum(r.validacao == "revisar" for r in res),
-             "arquivados": arquivados, "devolvidos_do_arquivo": devolvidos, "liberados_da_recepcao": len(liberados)}]
+             "arquivados": arquivados, "devolvidos_do_arquivo": devolvidos, "liberados_da_recepcao": len(liberados),
+             "valores_completados": inteiros}]

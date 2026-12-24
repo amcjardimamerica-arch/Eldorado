@@ -47,4 +47,4 @@ def test_o_site_de_divulgacao_exige_prazo_vigente():
     for p in Path("eldorado/motores/canal/config").glob("*.toml"):
         d = tomllib.loads(p.read_text(encoding="utf-8"))
         if d["motor"].get("grupo", "").startswith("Sites de divulgação"):
-            assert d["lexico"].get("exige_prazo") and d["lexico"].get("territorio") == "goias" and d["leitura"].get("paginas_dos_achados"), p.stem
+            assert d["lexico"].get("exige_prazo") and d["lexico"].get("territorio") in ("goias", "goias_nacional") and d["leitura"].get("paginas_dos_achados"), p.stem

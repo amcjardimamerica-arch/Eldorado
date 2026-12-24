@@ -214,6 +214,19 @@ def montar(bib: sqlite3.Connection, enquadramento: list[dict[str, Any]], linhas:
     return casos
 
 
+def unidos(bib: sqlite3.Connection, desde: str = "2026-12-23") -> dict[str, str]:
+    """R69 (24/12/2026): {o livro reunido: o livro que ficou}, desde que os casos existem (R68). O caso que a titular começou num
+    livro que depois se juntou a outro segue o livro que ficou (a página muda a chave; os dados continuam só no navegador)."""
+    todas = dict(bib.execute("SELECT livro_unido, livro_que_fica FROM uniao ORDER BY em").fetchall())
+    saida = {}
+    for (lid,) in bib.execute("SELECT u.livro_unido FROM uniao u JOIN livro l ON l.id = u.livro_unido WHERE u.em >= ? AND l.situacao = 'unido'", (desde,)):
+        fica, passos = lid, 0
+        while fica in todas and passos < 10:
+            fica, passos = todas[fica], passos + 1
+        saida[lid] = fica
+    return saida
+
+
 def historico_da_biblioteca(bib: sqlite3.Connection, hoje: str) -> dict[str, Any]:
     """O que a Biblioteca já ensinou: o que os editais mais cobram e o regime de prazo dos livros (a aba Biblioteca do Farol)."""
     prm = parametros()
