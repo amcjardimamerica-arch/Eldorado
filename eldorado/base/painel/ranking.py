@@ -19,6 +19,8 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Any
 
+from .porte_fiscal import aplicar as aplicar_porte
+
 LEIS = [
     {
         "chave": "rouanet",
@@ -195,6 +197,8 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
         for k in ("via_de_entrada", "programa"):
             if go.get(k):
                 e[k] = go[k]
+        if f.get("porte_fiscal"):                                  # 24/12/2026: a receita, os impostos e o que cabe em cada lei
+            e["porte_fiscal"] = f["porte_fiscal"]
         if e0:
             for k in ("potencial", "salic", "avaliacao", "faixa", "via_de_entrada", "condicao"):
                 if e0.get(k):
@@ -216,6 +220,7 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
                 if e0.get("nivel"):
                     e["nivel"], e["nivel_ordem"] = e0["nivel"], e0.get("nivel_ordem") or 5
             e["valor_rouanet"] = max(e["valor_rouanet"], float((e0.get("salic") or {}).get("total") or 0))
+    aplicar_porte(saida)                                           # 24/12/2026: o site e o porte valem para toda a empresa
     for e in saida:                                                # o arquivo enxuto: o que se repete fica de fora
         e.pop("incentivos", None)
         e["cadastro"].pop("cnaes_secundarios", None)

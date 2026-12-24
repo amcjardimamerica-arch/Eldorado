@@ -5816,6 +5816,7 @@ function _filtra(e){ const F=window.EMPV, c=e.cadastro||{}, pt=e.potencial||{};
   if(F.lei && !(e.programas||[]).some(p=>p.chave===F.lei && (p.verificado||p.historico))) return false;
   if(F.dest && !(((e.salic||{}).destino||{})[F.dest])) return false;
   if(F.so==="contato" && !(c.telefone||c.email||e.site)) return false;
+  if(F.so==="site" && !e.site) return false;   // 24/12/2026 (titular): a opção do site
   if(F.so==="valor" && !pt.apurou) return false;
   if(F.so==="goias" && (c.uf||"")!=="GO") return false;
   if(F.q){ const s=[e.nome,c.razao_social,c.nome_fantasia,c.cnae_principal,c.municipio,e.apoia,e.programa]
@@ -5873,6 +5874,7 @@ window.desenhaApoiadores=function(){
       <select id="ep-dest" class="ep-sel" onchange="EMPV.dest=this.value;EMPV.pagina=0;desenhaApoiadores()"><option value="">qualquer estado de destino</option>${(R.estados_de_destino||[]).map(u=>`<option ${F.dest===u?"selected":""} value="${esc(u)}">destino: ${esc(u)}</option>`).join("")}</select>
       <select id="ep-so" class="ep-sel"><option value="">todas</option>
         <option ${F.so==="contato"?"selected":""} value="contato">com contato</option>
+        <option ${F.so==="site"?"selected":""} value="site">com site</option>
         <option ${F.so==="valor"?"selected":""} value="valor">com valor estimado</option>
         <option ${F.so==="goias"?"selected":""} value="goias">só de Goiás</option></select>
       ${(F.q||F.uf||F.so||F.lei||F.dest||F.nivel)?`<button class="ep-limpa" onclick="empLimpa()">limpar filtros</button>`:""}
@@ -5934,6 +5936,37 @@ window.desenhaApoiadores=function(){
   const so=$("ep-so"); if(so)so.onchange=()=>empFiltro("so",so.value);
 };
 
+// 24/12/2026 (titular: «inclua no cadastro de contato de cada a opção do site»): o site em toda ficha, com o que falta dito
+const _siteUrl=window._siteUrl=e=>{const s=String(e.site||"").trim(); return /^https?:\/\//i.test(s)?s:/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s)?"https://"+s:"";};
+function _siteHtml(e){
+  const s=((e.porte_fiscal||{}).site)||{}, u=_siteUrl(e);
+  if(u) return `<div class="rel-linha"><b>Site:</b> <a href="${esc(u)}" target=_blank rel="noopener noreferrer">${esc(u)}</a>${s.abertura&&s.endereco===e.site?` <span class=meta>(${esc(s.abertura)})</span>`:""}</div>`;
+  const falta=s.endereco?`a confirmar se é da empresa: ${s.endereco}`:s.situacao==="procurado e não localizado"?"procurado em 24/12/2026 e não localizado":"a levantar";
+  return `<div class="rel-linha"><b>Site:</b> <span class=meta>${esc(falta)}</span></div>`;
+}
+// 24/12/2026 (titular): a receita e os impostos; o publicado e a estimativa nossa nunca se misturam
+function _porteHtml(p){
+  if(!p||!p.receita) return "";
+  const r=p.receita, i=p.impostos||{}, d=p.destinacao||{}, pub=r.tipo==="publicada";
+  const v=x=>x>0?_din(x):"R$ 0", fx=a=>!a?"":a[0]===a[1]?v(a[0])+(a[0]>0?" (do balanço)":""):`${v(a[0])} a ${v(a[1])}`;
+  const fonte=/^https?:\/\//i.test(r.fonte||"")?` · <a href="${esc(r.fonte)}" target=_blank rel="noopener noreferrer">fonte</a>`:"";
+  const L=(n,x)=>x?`<tr><td>${n}</td><td class=v>${x}</td></tr>`:"", l=(n,x)=>x?`<div class="rel-linha"><b>${n}:</b> ${esc(String(x))}</div>`:"";
+  return `<div class="ep-conta" style="margin-top:10px">
+    <span class="ep-rot">Receita por ano · ${pub?"publicada":"estimativa nossa"}</span>
+    <div class="ep-conta-v">${pub?_din(r.valor):`${_din(r.min)} a ${_din(r.max)}`}</div>
+    <div class=meta>${pub?`${esc(r.o_que_mede||"receita")} de ${esc(String(r.ano||""))}${r.confianca?" · "+esc(r.confianca):""}`:`valor central ${_din(r.valor)} · confiança ${esc(r.confianca||"baixa")} · ${esc(r.como||"")}`}${fonte}</div>
+    <span class="ep-rot" style="display:block;margin-top:10px">Impostos por ano · faixa estimada por nós</span>
+    <table class="ep-leis"><tbody>${L("ICMS pago a Goiás",fx(i.icms_goias))}${L("IRPJ e CSLL",fx(i.irpj_csll))}${L("PIS e Cofins",fx(i.pis_cofins))}${L("ISS",fx(i.iss))}${L("<b>Total</b>",fx(i.total))}</tbody></table>
+    ${l("O que o balanço publicou",i.publicado)}
+    <details class="ep-como"><summary>De onde veio cada imposto</summary><p>${esc(i.como||"")}. O imposto pago por empresa é sigiloso; a faixa serve só de ordem de grandeza.</p></details>
+    <span class="ep-rot" style="display:block;margin-top:10px">O que oferecer a ela</span>
+    ${l("Caminho",d.caminho)}${l("Doação direta, limite estimado em 2027",d.doacao_direta_2027?_din(d.doacao_direta_2027):"")}
+    ${l("Já deduziu para fins sociais em 2023",d.deduzido_2023_por_lei)}${l("Leis que não usou em 2023",d.leis_nao_usadas_2023)}${l("Anos em que destinou imposto",d.anos)}
+    ${l("Projetos apoiados no Goyazes",d.goyazes_projetos?`${d.goyazes_projetos}${d.goyazes_edicoes?", em "+d.goyazes_edicoes:""}`:"")}${l("Posição no ICMS de Goiás em 2025",d.icms_posicao_2025?d.icms_posicao_2025+"ª das 500 maiores":"")}
+    ${l("Incentivo de ICMS",d.incentivo_icms)}${l("FCO aprovado",d.fco?_din(d.fco):"")}
+  </div>`;
+}
+
 window.fichaEmpresa=async function(uid,opc){
   const R=window.EMP||{}, e=(R.empresas||[]).find(x=>x.uid===uid); if(!e)return;
   // 01/11/2026 (titular): a empresa no popup "Pergaminho"; sem 3D (ou no botão "Ficha completa"), a ficha de hoje
@@ -5963,14 +5996,15 @@ window.fichaEmpresa=async function(uid,opc){
         <table class="ep-leis"><tbody>${Object.values(ir.por_lei||{}).map(l=>
           `<tr><td>${esc(l.nome)}</td><td class=p>${l.limite_pct}%</td><td class=v>${_fx(l.min,l.max)}</td><td class=s>${esc(l.serve_para)}</td></tr>`).join("")}</tbody></table>
         <details class="ep-como"><summary>Como se chegou a esses valores</summary>
-          <ol><li>${esc(pt.base_do_calculo)}</li>
+          ${pt.passos?`<ol>${pt.passos.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:`<ol><li>${esc(pt.base_do_calculo)}</li>
             <li>faturamento estimado de ${_din(pt.faturamento.min)} a ${_din(pt.faturamento.max)} por ano</li>
             <li>margem de ${pt.margem_usada_pct}% → lucro de ${_din(pt.lucro_estimado.min)} a ${_din(pt.lucro_estimado.max)}</li>
             <li>IRPJ devido de ${_din(ir.devido_min)} a ${_din(ir.devido_max)}, somando 15% mais o adicional de 10% sobre o que passa de R$ 240 mil</li>
-            <li>até ${ir.teto_pct}% disso pode ir para as leis de incentivo</li></ol>
+            <li>até ${ir.teto_pct}% disso pode ir para as leis de incentivo</li></ol>`}
           <p>${esc(pt.aviso)}</p></details>
         <p class="ep-icms"><b>ICMS:</b> ${esc(pt.icms.porque)}</p>
       </div>`:`<div class="ep-conta sem"><b>Sem estimativa de valor.</b> ${esc(pt.motivo||"dados do cadastro insuficientes")}.</div>`}
+      ${_porteHtml(e.porte_fiscal)}
       ${(()=>{const A=e.avaliacao||{};if(!A.criterios)return "";
         // TRÊS ESTADOS, e a diferença entre os dois últimos decide o próximo passo:
         //   pontuou        há prova e ela vale ponto
@@ -6038,8 +6072,7 @@ window.fichaEmpresa=async function(uid,opc){
       ${li("Capital social",_capital(c.capital_social))}${li("Início de atividade",c.abertura)}
       ${li("Município",[c.municipio,c.uf].filter(Boolean).join("/"))}${li("Endereço",c.endereco)}
       <div class="fdoc-t" style="margin-top:14px">Como chegar até ela</div>
-      ${li("Telefone",c.telefone)}${li("E-mail",c.email)}
-      ${e.site?`<div class="rel-linha"><b>Site:</b> <a href="${esc(e.site)}" target=_blank rel="noopener noreferrer">${esc(e.site)}</a></div>`:""}
+      ${_siteHtml(e)}${li("Telefone",c.telefone)}${li("E-mail",c.email)}
       ${!(c.telefone||c.email||e.site)?`<div class="rel-linha meta">Nenhum contato no cadastro. O primeiro passo é levantar o canal de responsabilidade social no site da empresa.</div>`:""}
       ${(c.qsa||[]).length?`<div class="fdoc-t" style="margin-top:14px">Quem responde pela empresa</div>
         <ul class="rel-lista">${(c.qsa||[]).map(s=>`<li>${esc(s.nome)}${s.qualificacao?` — <span class=meta>${esc(s.qualificacao)}</span>`:""}</li>`).join("")}</ul>`:""}
@@ -7971,7 +8004,7 @@ function lista(){
     const grupos={}; Object.values(ir.por_lei||{}).forEach(l=>{const mx=Number(l.max||0); if(!mx)return; (grupos[mx]=grupos[mx]||[]).push(l.curto||l.nome||l.lei||"");});
     const ord=Object.keys(grupos).map(Number).sort((a,b)=>b-a), um=ord.filter(v=>grupos[v].length===1);
     const porLei=ord.length?[corta(ord.map(v=>grupos[v].length===1?`${String(grupos[v][0]).replace("Lei ","")} até ${din(v)}`:`${um.length?"outras leis":"cada lei"} até ${din(v)}${grupos[v].length>1?" cada":""}`).join("; ")+".",75)]:[];
-    const cont=[e.site&&("Site: "+e.site), c.email&&("E-mail: "+c.email), c.telefone&&("Telefone: "+c.telefone)];
+    const cont=["Site: "+(e.site||"a levantar"), c.email&&("E-mail: "+c.email), c.telefone&&("Telefone: "+c.telefone)];
     if(DZ&&DZ.contatos){ (DZ.contatos.telefones||[]).slice(0,2).forEach(x=>cont.push("Telefone: "+x)); if(DZ.contatos.email) cont.push("E-mail: "+DZ.contatos.email); }
     if(DZ&&DZ.socios) cont.push(corta("Sócios e administradores: "+String(DZ.socios).replace(/<[^>]+>/g,""),110));
     const contatos=[...new Set(cont.filter(Boolean).map(x=>corta(x,90)))].slice(0,6);
@@ -7987,7 +8020,7 @@ function lista(){
           destaque:{grande:faixa?din(ir.direcionavel_max):"—", legenda:faixa?"por ano · desde "+din(ir.direcionavel_min):corta(pt.motivo||"sem estimativa de valor",50)},
           texto:porLei.length?porLei:[faixa?"Estimativa pelo imposto devido e pelos tetos de cada lei.":"O valor aparece quando o cadastro da empresa tiver os dados necessários."]},
         {kicker:"Leis de incentivo", titulo:"Onde já destinou", itens:leisTxt.slice(0,7)},
-        {kicker:"Contato", titulo:"Como chegar à empresa", itens:contatos.length?contatos:["Nenhum contato público localizado ainda.","O dossiê do Interceptador completa os contatos."],
+        {kicker:"Contato", titulo:"Como chegar à empresa", itens:contatos.length>1||e.site?contatos:["Site: a levantar","Nenhum contato público localizado ainda.","O dossiê do Interceptador completa os contatos."],
           rodape:"Fonte: lista oficial, cadastro da Receita Federal e o dossiê do Interceptador."}]};
   }
   let carga=null, ultimo=null;
@@ -8003,7 +8036,11 @@ function lista(){
       const bar=document.querySelector(".pg-overlay .pg-bar");
       if(bar){ const b=document.createElement("button"); b.type="button"; b.className="pg-btn pg-ficha"; b.textContent="Ficha completa";
         b.onclick=()=>{ const u=ultimo; window.PergaminhoPopup.fechar(); setTimeout(()=>{ if(u&&window.fichaEmpresa) window.fichaEmpresa(u,{classico:true}); },520); };
-        bar.appendChild(b); }
+        bar.appendChild(b);
+        // 24/12/2026 (titular): a opção do site da empresa, ao lado da ficha completa
+        const s=document.createElement("button"); s.type="button"; s.className="pg-btn pg-site"; s.textContent="Abrir o site"; s.hidden=true;
+        s.onclick=()=>{ if(s.dataset.u) window.open(s.dataset.u,"_blank","noopener,noreferrer"); };
+        bar.appendChild(s); }
       return true;
     })().catch(e=>{carga=null;console.warn("pergaminho indisponível:",e&&e.message);return false;});
     return carga;
@@ -8011,6 +8048,8 @@ function lista(){
   window.abrirPergaminhoEmpresa=async function(e){
     try{ if(!(await carregar())||!window.PergaminhoPopup) return false;
       ultimo=e.uid; const DZ=await dossie(e.cadastro);
+      const s=document.querySelector(".pg-overlay .pg-site"), u=window._siteUrl?window._siteUrl(e):"";
+      if(s){ s.hidden=!u; s.dataset.u=u; }
       window.PergaminhoPopup.abrir(conteudo(e,DZ));
       // a proteção: se o rolo não começar a animar em 8 s (máquina sem aceleração 3D), fecha e abre a ficha de hoje
       setTimeout(()=>{ const S=window.PergaminhoPopup._state||{}; if(S.phase==="appear"&&!(S.a>0)){
