@@ -824,6 +824,7 @@ def test_a_passagem_nao_liga_o_rastreador_de_memoria(tmp_path, monkeypatch):
     from eldorado.base.nucleo.comandos import app
 
     monkeypatch.setattr(E, "_JA_EMITIDOS", {})                                    # o processo novo não lembra de nada
+    monkeypatch.setattr("eldorado.base.nucleo.comandos.Governador.pode_iniciar", lambda self, *a, **k: True)   # a carga da máquina não decide
     cfg = tmp_path / "config/eldorado.toml"
     cfg.parent.mkdir()
     cfg.write_text(Path("config/eldorado.toml").read_text(encoding="utf-8"), encoding="utf-8")
