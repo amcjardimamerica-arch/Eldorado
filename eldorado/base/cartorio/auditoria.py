@@ -381,6 +381,32 @@ def pendentes(con: sqlite3.Connection) -> set[str]:
 
 
 
+VALORES_POR_PASSAGEM = 250
+
+
+def completar_valores(con: sqlite3.Connection, diario: Diario, limite: int = VALORES_POR_PASSAGEM) -> int:
+    """24/12/2026 (R69): o valor cortado na leitura antiga («R$ 30 milhões» guardado como «R$ 30 mil») dá lugar ao valor inteiro
+    do MESMO trecho, no mesmo documento: a certidão cortada é contestada (não se apaga) e a inteira é gravada. Os livros vivos
+    primeiro, um tanto por passagem; o livro corrigido não volta à lista. Nada mais do livro muda."""
+    feitos = 0
+    for cid, lid, valor, trecho, pagina, fase, justificativa, doc, sha in con.execute(
+            "SELECT c.id, c.livro_id, c.valor, c.trecho, c.pagina, c.fase, c.justificativa, c.documento_id, o.sha256 FROM certidao c "
+            "JOIN livro l ON l.id = c.livro_id LEFT JOIN passaporte p ON p.livro_id = l.id LEFT JOIN documento o ON o.id = c.documento_id "
+            "WHERE c.item = 'Valor' AND c.situacao = 'comprovado' AND length(c.valor) < 25 AND l.situacao NOT IN ('excluido', 'unido') "
+            "ORDER BY COALESCE(p.fase, '') = 'arquivo', c.id").fetchall():
+        if feitos >= limite:
+            break
+        inteiro = N.valor_inteiro(valor, trecho)
+        if inteiro == (valor or "").strip():
+            continue
+        diario.emitir("certidao.contestada", "auditoria", {"id": cid, "situacao": "contestado"})
+        diario.emitir("certidao.gravada", "auditoria", {
+            "livro_id": lid, "item": "Valor", "valor": inteiro, **({"documento_sha256": sha} if sha else {"documento_id": doc}), "pagina": pagina,
+            "trecho": trecho, "fase": fase, "situacao": "comprovado", "justificativa": justificativa, "em": agora()})
+        feitos += 1
+    return feitos
+
+
 def abrangencia_do_codigo(codigo: str | None) -> str | None:
     """17/11/2026 (C-16): a abrangência pelo código de ouro (R58: ABRANGÊNCIA-OBJETO-AÇÃO-NNNN, verificada no edital) —
     XXX.GO ou VAR.GO municipal de Goiás; XXX.UF (capital) de outro estado; GO estadual; UF de outro estado; BR; INT."""
@@ -824,8 +850,10 @@ def no_auditar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
         devolvidos = devolver_abertas_do_arquivo(con, contexto.diario, res)
         arquivados += farol_so_com_prazo_aberto(con, contexto.diario, res)
         liberados = liberar_recepcao_parada(con, contexto.diario)   # C-10 de 23/11 (25/11/2026)
+        inteiros = completar_valores(con, contexto.diario)          # R69 (24/12/2026)
     finally:
         con.close()
     aplicar(res, contexto.diario)
     return [{"auditados": len(res), "expurgados": sum(r.validacao == "expurgado" for r in res), "revisar": sum(r.validacao == "revisar" for r in res),
-             "arquivados": arquivados, "devolvidos_do_arquivo": devolvidos, "liberados_da_recepcao": len(liberados)}]
+             "arquivados": arquivados, "devolvidos_do_arquivo": devolvidos, "liberados_da_recepcao": len(liberados),
+             "valores_completados": inteiros}]

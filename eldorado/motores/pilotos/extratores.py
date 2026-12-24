@@ -15,7 +15,7 @@ from typing import Any
 DATA = r"\d{1,2}\s*(?:/|\.|-|de\s+[a-zç]+\s+de)\s*(?:\d{1,2}\s*(?:/|\.|-)\s*)?\d{2,4}"
 INTERVALO = re.compile(rf"({DATA})\s*(?:a|até|ate|à|ao|e|-|–)\s*({DATA})", re.I)
 DATA_SOLTA = re.compile(rf"(?:até|ate)\s+(?:o\s+dia\s+)?({DATA})", re.I)
-REAIS = re.compile(r"R\$\s*\d{1,3}(?:\.\d{3})*(?:,\d{2})?(?:\s*(?:mil|milh[õo]es|milh[ãa]o))?", re.I)
+REAIS = re.compile(r"R\$\s*(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?(?:\s*(?:milh[õo]es|milh[ãa]o|bilh[õo]es|bilh[ãa]o|mil)\b)?", re.I)
 ANEXO = re.compile(r"\bANEXO\s+(?:[IVXL]{1,6}|\d{1,2})\b(?:\s*[-–—:]\s*[^\n]{3,80})?", re.I)
 OBJETO = re.compile(r"(?:do\s+objeto|objeto)\s*[:.\-–]?\s*(?:\d+(?:\.\d+)*\s*)?(?:o\s+presente\s+edital\s+tem\s+(?:como\s+objeto|por\s+objetivo)\s+)?"
                     r"([A-ZÀ-Úa-zà-ú][^\n]{40,320}?[.;])", re.I)

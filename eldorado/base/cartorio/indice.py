@@ -34,6 +34,8 @@ class Indice:
         self._uf: dict[str, str | None] = {}
         self._lsh = MinHashLSH(threshold=LIMIAR, num_perm=128)
         self._fora: dict[str, tuple[str, str]] = {}                      # a chave de um livro excluído ou unido: (livro, situação)
+        from .localizador import Fichario
+        self._fichario = Fichario(biblioteca)                             # R69 (24/12/2026): o índice prazo · local · objeto · valor
         self._uniao: dict[str, str] = {}                                  # o livro unido → o livro que ficou
         if biblioteca is not None:
             from .identidade import _link, titulo_normal
@@ -79,6 +81,8 @@ class Indice:
                 if self._uf.get(candidato) and self._uf.get(candidato) == d.get("uf"):
                     livro, como = candidato, "mesmo edital em outro canal (título semelhante, mesma UF)"
                     break
+        if livro is None and chave not in self._fora and achado.titulo and (existe := self._fichario.achar(achado)):   # R69
+            livro, como = existe
         if livro is None and chave in self._fora:                     # 10/11/2026 (passo 2): a chave já tem livro, fora da esteira
             fora, sit = self._fora[chave]
             destino, passos = fora, 0
@@ -96,6 +100,7 @@ class Indice:
                 "orgao": d.get("orgao"), "uf": d.get("uf"), "link_divulgacao": achado.link_divulgacao, "link_oficial": achado.link_oficial,
                 "estrela": "sem", "selo_livro": "sem", "informacoes_validadas": 0, "situacao": "em trabalho", "criado_em": agora(), "atualizado_em": agora()})
             self._lembrar(livro, chave, achado.titulo or "", d.get("uf"))
+            self._fichario.lembrar(livro, achado)
             from .identidade import _link, titulo_normal
             for u in (achado.link_oficial, achado.link_divulgacao):
                 if u:

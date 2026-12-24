@@ -55,7 +55,7 @@ def _livro_do_evento(ev: Evento) -> str | None:
 
 
 # os dados recalculados a cada passagem: sem a ficha do livro (a linha), o evento é dispensado, não recusado (27/10/2026)
-DISPENSAVEIS = {"livro.codigo", "livro.base", "livro.esfera", "livro.localizado", "alarme.fechado",
+DISPENSAVEIS = {"livro.codigo", "livro.indice", "livro.base", "livro.esfera", "livro.localizado", "alarme.fechado",
                 "comandante.avaliada",   # avaliar a decisão que saiu pela regra dos 30 dias não é erro (01/11/2026)
                 # 10/11/2026 (parecer da Sala, passo 3): o prazo é recalculado pela auditoria e vai junto no livro.decupado, que
                 # cria a ficha; o prazo que chega antes da ficha é dispensado (3 alarmes vermelhos de 09/11 ficavam acesos)

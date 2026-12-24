@@ -12,6 +12,8 @@ from datetime import date
 from price_parser import Price
 from validate_docbr import CNPJ
 
+from ...base.missao.valor import VALOR, valor_inteiro  # noqa: F401 (o valor inteiro é o mesmo em todo o sistema)
+
 MESES = {"janeiro": 1, "fevereiro": 2, "março": 3, "marco": 3, "abril": 4, "maio": 5, "junho": 6, "julho": 7, "agosto": 8,
          "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12}
 _MES = "|".join(MESES)
@@ -19,8 +21,6 @@ DATA = re.compile(rf"\b(?P<d1>\d{{1,2}})/(?P<m1>\d{{1,2}})(?:/(?P<a1>\d{{2,4}})|
                   rf"|\b(?P<dp>\d{{1,2}})\.(?P<mp>\d{{1,2}})\.(?P<ap>\d{{4}})\b"
                   rf"|\b(?P<ai>\d{{4}})-(?P<mi>\d{{2}})-(?P<di>\d{{2}})\b"
                   rf"|\b(?P<dx>\d{{1,2}})º?\s+de\s+(?P<mx>{_MES})(?:\s+de\s+(?P<ax>\d{{4}}))?\b", re.I)
-_ESCALA = r"(?:\s*(?:milh(?:ões|oes|ão|ao)|bilh(?:ões|oes|ão|ao)|mil)\b)?"
-VALOR = re.compile(r"R\$\s*\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?" + _ESCALA + r"|R\$\s*\d+(?:,\d{1,2})?" + _ESCALA, re.I)
 CNPJ_RX = re.compile(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b")
 
 UNIDADES = {"zero": 0, "um": 1, "uma": 1, "dois": 2, "duas": 2, "três": 3, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7, "oito": 8,

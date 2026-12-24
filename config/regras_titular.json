@@ -1063,6 +1063,28 @@
     "testes/test_farol_casos_2312.py::test_nada_da_associacao_vai_ao_site_nem_sai_do_navegador",
     "testes/test_farol_casos_2312.py::test_as_telas_do_farol_estao_ligadas_e_nao_esperam_credencial"
    ]
+  },
+  {
+   "id": "R69",
+   "data": "2026-12-24",
+   "tema": "o índice de localização de cada livro: prazo, local, objeto e valor",
+   "regra": "Cada livro tem um índice só dele, PRAZO · LOCAL · OBJETO · VALOR: o último dia da inscrição (ou fluxo contínuo), o lugar, a área com o benefício e as palavras próprias da oportunidade, e o maior valor em dinheiro. Dois livros nunca ficam com o mesmo índice, e a parte que falta fica marcada, nunca inventada. O índice INDICA o livro que já existe, na entrada do achado e a cada passagem: o mesmo prazo, com o local e o valor compatíveis e o objeto confirmado pelo nome, é a mesma oportunidade, e o livro novo se junta ao que existe, no Farol também. O valor, o prazo, o local, o número do edital ou o objeto diferentes separam; sem prazo, o índice não prova; na dúvida, não une. Nada se apaga: o livro reunido fica guardado, e os achados, as certidões e o caso começado no Farol (R68) passam ao que fica. O catálogo (R44) e os programas de lei (R60) não se unem por ele. O índice AGREGA os livros do mesmo programa (as outras edições), lado a lado, sem unir, e SIMPLIFICA a pesquisa: qualquer parte dele acha o livro, em qualquer ordem. O valor é lido inteiro («R$ 30 milhões» não vira «R$ 30 mil»), e os cortados pela leitura antiga são completados pelo mesmo trecho.",
+   "porque": "titular, 24/12/2026: «Veja como está funcionando o codigo ou indice de localização de cada livro e se existe alguma forma de pelo indice o sistema indicar existencia de um livro e não ter duplicidade. O indice deve ser de forma que identificar o prazo, local, objeto e valor para individualizar cada livro e agregar outros pelo indice e simplificando a pesquisa.» Medido no dia: o código (R25) não tinha prazo nem valor, e 2.030 dos 3.893 livros dividiam o código com outro; o índice novo achou 74 livros repetidos que as regras de então não reuniam ou ainda não tinham reunido, 11 deles no Farol.",
+   "revoga": {},
+   "onde": "eldorado/base/cartorio/localizador.py (o índice, o livro que já existe); indice.py (a entrada); identidade.py (grupos, a passagem); eldorado/base/comandante/organizar.py (grava o índice); auditoria.py (completar_valores); eldorado/banco/biblioteca/esquema.py (versão 19); eldorado/base/painel/cartorio.py e pagina/dashboard.html (IndiceLivro, a pesquisa)",
+   "travas": [
+    "testes/test_indice_localizacao_2412.py::test_as_quatro_partes_do_indice",
+    "testes/test_indice_localizacao_2412.py::test_dois_livros_nunca_ficam_com_o_mesmo_indice",
+    "testes/test_indice_localizacao_2412.py::test_o_indice_indica_o_livro_que_ja_existe",
+    "testes/test_indice_localizacao_2412.py::test_as_quatro_partes_iguais_bastam_mesmo_com_outro_nome",
+    "testes/test_indice_localizacao_2412.py::test_o_que_difere_no_indice_continua_separado",
+    "testes/test_indice_localizacao_2412.py::test_o_catalogo_e_o_mecanismo_nao_se_unem_pelo_indice",
+    "testes/test_indice_localizacao_2412.py::test_a_passagem_reune_pelo_indice_e_grava_um_indice_por_livro",
+    "testes/test_indice_localizacao_2412.py::test_o_achado_novo_encontra_o_livro_pelo_indice",
+    "testes/test_indice_localizacao_2412.py::test_o_valor_nao_e_cortado_e_o_cortado_se_completa",
+    "testes/test_indice_localizacao_2412.py::test_o_caso_do_farol_segue_o_livro_que_ficou",
+    "testes/test_indice_localizacao_2412.py::test_a_pagina_mostra_e_pesquisa_pelo_indice"
+   ]
   }
  ]
 }

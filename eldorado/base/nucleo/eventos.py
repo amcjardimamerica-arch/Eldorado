@@ -217,6 +217,7 @@ CATALOGO: dict[str, tuple[Alvo, ...]] = {
         Alvo(B, "livro_dados", "atualizar", ("livro_id",), _so("livro_id", "base_classe", "base_buscar", "base_tentativas", "base_ultima")),
     ),
     "livro.codigo": (Alvo(B, "livro_dados", "atualizar", ("livro_id",), _so("livro_id", "codigo")),),  # o código da oportunidade
+    "livro.indice": (Alvo(B, "livro_dados", "atualizar", ("livro_id",), _so("livro_id", "indice")),),  # R69: prazo · local · objeto · valor
     # 16/11/2026: o livro de ouro — o código novo, o número e o ano do edital, a classificação (o código antigo dá lugar ao novo)
     "livro.tipo": (Alvo(B, "livro_dados", "atualizar", ("livro_id",), _so("livro_id", "tipo_livro")),),   # R60: edital ou mecanismo
     "livro.ouro": (Alvo(B, "livro_dados", "atualizar", ("livro_id",),
