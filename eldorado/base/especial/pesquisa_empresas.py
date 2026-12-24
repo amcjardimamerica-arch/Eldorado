@@ -386,15 +386,133 @@ def classificar(con: sqlite3.Connection, diario, agora: str) -> int:
     return len(ordem)
 
 
+# 24/12/2026 (titular: «Faça em paralelo uma pesquisa dos sites das empresas e contatos com endereço e QSA com contato para
+# conferir com o Eldorado e aumentar sua base de dados, observando empresas apenas com matriz em goias»): o arquivo
+# cadastro-*.json traz o que a pesquisa de 18/11 não tinha — o endereço, os sócios (o QSA que a Receita publica), o site, o
+# telefone e o e-mail que a PRÓPRIA empresa publica, a situação de ESG e a porta de entrada. Só acrescenta: o que já constava
+# fica, e só o campo vazio (ou «não encontrado») recebe o dado novo. O repositório é público: telefone e e-mail que não estão no
+# site da empresa, e qualquer contato de pessoa, não vêm no arquivo.
+CADASTRO = ("cnpj", "razao_social", "nome_fantasia", "cnae_principal", "qsa", "natureza_juridica", "endereco", "telefone", "email",
+            "municipio", "uf", "situacao", "capital_social", "regime", "lido_em", "fonte")
+
+
+def _vazio(v: Any) -> bool:
+    return v in (None, "", [], {}) or (isinstance(v, str) and bool(NAO_ACHOU.match(v.strip())))
+
+
+def juntar_ficha(ficha: str | None, rec: dict) -> str:
+    """A ficha da empresa com o cadastro novo: o que já constava vence; o vazio recebe. A pesquisa fica na parte «pesquisa_go»."""
+    try:
+        f = json.loads(ficha) if ficha else {}
+    except ValueError:
+        f = {}
+    cad = dict(f.get("cadastro") or {})
+    for k in CADASTRO:
+        if _vazio(cad.get(k)) and not _vazio(rec.get(k)):
+            cad[k] = rec[k]
+    esg, porta = rec.get("esg") or {}, rec.get("porta") or {}
+    f["cadastro"] = cad
+    go = {"esg": esg.get("classe"), "classe": esg.get("classe_eldorado"), "tipo": esg.get("tipo"), "resumo": esg.get("resumo"),
+          "prova": esg.get("prova"), "trecho": esg.get("trecho"), "programa": esg.get("instituto"), "via_de_entrada": porta.get("entrada"),
+          "endereco_da_porta": porta.get("via"), "argumento": porta.get("argumento"), "site_conferido_por": rec.get("site_conferido_por"),
+          "em": rec.get("pesquisado_em")}
+    f["pesquisa_go"] = {k: v for k, v in go.items() if not _vazio(v)}
+    return json.dumps(f, ensure_ascii=False)
+
+
+def _campos_go(rec: dict) -> dict[str, Any]:
+    """Os campos do perfil (os 36 da pesquisa) que o cadastro de Goiás responde."""
+    esg, porta = rec.get("esg") or {}, rec.get("porta") or {}
+    apoios = str(esg.get("apoios") or "")
+    regime = rec.get("regime") or "regime não informado"
+    return {"situacao_cadastral": f"{rec.get('situacao') or 'ATIVA'}; matriz {rec['cnpj']} ({rec.get('municipio')}/GO); {regime}",
+            "site_oficial": rec.get("site"), "grupo_economico": rec.get("grupo"),
+            "pagina_esg": esg.get("prova") if esg.get("classe") == "ESG declarado" else None,
+            "instituto_ou_fundacao": esg.get("instituto"), "patrocinio_direto": apoios or None,
+            "projetos_em_goias": apoios if re.search(r"(?i)goyazes|goi[áa]s|goi[âa]nia|goian", apoios) else None,
+            "canal_para_projeto": esg.get("canal"), "melhor_caminho_de_entrada": porta.get("entrada"),
+            "parecer_resumido": ". ".join(x for x in (esg.get("classe"), esg.get("resumo"), porta.get("argumento")) if x) or None}
+
+
+def importar_cadastro(caminho: Path, con: sqlite3.Connection, diario, agora: str) -> dict[str, Any]:
+    """O cadastro das empresas com matriz em Goiás (24/12/2026). A empresa nova segue a R61 (6) e a R66: matriz ativa em Goiás e
+    lucro real; a que não prova o lucro real só completa o cadastro se já constava."""
+    from .ativas import ativas
+    pac = json.loads(Path(caminho).read_text(encoding="utf-8"))
+    cols = [r[1] for r in con.execute("PRAGMA table_info(empresa)")]
+    cad = {r[0]: dict(zip(cols, r, strict=True)) for r in con.execute(f"SELECT {', '.join(cols)} FROM empresa WHERE {ativas(con)}")}
+    por_raiz: dict[str, str] = {}
+    for c in sorted(cad, key=lambda x: (x[8:12] != "0001", x)):
+        if re.fullmatch(r"\d{8}(\d{6})?", c):
+            por_raiz.setdefault(c[:8], c)
+    pcols = [r[1] for r in con.execute("PRAGMA table_info(empresa_perfil)")]
+    perfis = {r[0]: dict(zip(pcols, r, strict=True)) for r in con.execute(f"SELECT {', '.join(pcols)} FROM empresa_perfil")}
+    novas = sum(1 for rec in pac["empresas"] if rec["cnpj"][:8] not in por_raiz)
+    conta = {"empresas": 0, "novas_no_cadastro": 0, "completadas": 0, "sites": 0, "com_socios": 0, "perfis_novos": 0, "perfis_completados": 0,
+             "fora_do_filtro_de_entrada": 0, "fora_de_goias": 0}
+    if len(cad) > 1000 and novas > LIMITE_NOVAS * max(1, len(pac["empresas"])):      # C-08: o importador não reconheceu o cadastro
+        return {"arquivo": Path(caminho).name, **conta, "parado": f"{novas} de {len(pac['empresas'])} seriam novas no cadastro "
+                f"({len(cad)} empresas): nada foi gravado", "em": agora}
+    for rec in pac["empresas"]:
+        if rec.get("uf") != "GO" or not str(rec.get("situacao") or "").upper().startswith("ATIVA"):
+            conta["fora_de_goias"] += 1                                   # só a matriz ativa em Goiás (titular, 24/12/2026)
+            continue
+        cnpj = por_raiz.get(rec["cnpj"][:8])
+        real = bool(re.search(r"(?i)lucro real", rec.get("regime") or "")) and not re.search(r"(?i)presumido", rec.get("regime") or "")
+        if not cnpj and not real:
+            conta["fora_do_filtro_de_entrada"] += 1
+            continue
+        a = cad.get(cnpj or "", {})
+        linha = {"cnpj": cnpj or rec["cnpj"], "razao_social": a.get("razao_social") or rec["razao_social"][:200],
+                 "nome_fantasia": a.get("nome_fantasia") or rec.get("nome_fantasia"),
+                 "atividade_principal": a.get("atividade_principal") or rec.get("cnae_principal"),
+                 "regime_tributario": a.get("regime_tributario") or (rec["regime"] if real else None), "site": a.get("site") or rec.get("site"),
+                 "uf": a.get("uf") if a.get("uf") in UFS else "GO", "ficha": juntar_ficha(a.get("ficha"), rec),
+                 "descoberta_por": a.get("descoberta_por") or "titular", "descoberta_em": a.get("descoberta_em") or agora, "atualizada_em": agora}
+        if not a:
+            linha["tipo"] = tipo_da(rec["razao_social"], {})
+        diario.emitir("empresa.registrada", "pesquisa-empresas", linha)
+        conta["completadas" if a else "novas_no_cadastro"] += 1
+        conta["sites"] += bool(rec.get("site") and not a.get("site"))
+        conta["com_socios"] += bool(rec.get("qsa"))
+        chave, campos = linha["cnpj"], _campos_go(rec)
+        p = perfis.get(chave)
+        if p is None:
+            decl = atuacao_declarada(campos, (rec.get("esg") or {}).get("prova"))
+            perfil = {"cnpj": chave, **{k: (str(campos[k])[:4000] if campos.get(k) else None) for k in CAMPOS if k in campos},
+                      "atuacao_goias": atuacao_goias(campos, decl), "sede_uf": "GO",
+                      "atuacao_declarada": json.dumps(decl, ensure_ascii=False) if decl else None,
+                      "fontes": json.dumps(rec.get("fontes") or [], ensure_ascii=False), "pesquisa": pac.get("pesquisa") or "", "pesquisado_em": agora}
+            conta["perfis_novos"] += 1
+        else:
+            perfil = {k: str(v)[:4000] for k, v in campos.items() if not _vazio(v) and _vazio(p.get(k))}   # só o que faltava
+            if "projetos_em_goias" in perfil and not str(p.get("atuacao_goias") or "").startswith("COMPROVADA"):
+                decl = atuacao_declarada(perfil, (rec.get("esg") or {}).get("prova"))
+                if any(x["uf"] == "GO" for x in decl):
+                    perfil |= {"atuacao_goias": atuacao_goias(perfil, decl), "atuacao_declarada": json.dumps(decl, ensure_ascii=False)}
+            if perfil:
+                perfil |= {"cnpj": chave, "pesquisado_em": p["pesquisado_em"]}
+                conta["perfis_completados"] += 1
+        if perfil:
+            diario.emitir("empresa.perfil", "pesquisa-empresas", perfil)
+        esg = rec.get("esg") or {}
+        diario.emitir("aprofundamento.registrado", "pesquisa-empresas", {
+            "cnpj": chave, "piloto": "pesquisa-go", "o_que": "cadastro, sócios, site, contatos e ESG da empresa com matriz em Goiás",
+            "achou": f"{esg.get('classe') or 'não verificado'}. {esg.get('resumo') or ''}"[:2000], "fonte": esg.get("prova") or rec.get("fonte"), "em": agora})
+        conta["empresas"] += 1
+    return {"arquivo": Path(caminho).name, **conta, "em": agora}
+
+
 def importar_pasta(con: sqlite3.Connection, diario, pasta: Path = PASTA) -> dict[str, Any]:
     agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
     feitos, saida, perfis = pasta / "importados", [], {}
     retiradas = retirar_pessoas_fisicas(con, diario, agora)
     if pasta.exists():
-        for arq in sorted(pasta.glob("pesquisa-*.json")):
+        for arq in [*sorted(pasta.glob("pesquisa-*.json")), *sorted(pasta.glob("cadastro-*.json"))]:
             if (feitos / (arq.stem + "-relatorio.json")).exists():       # importado uma vez (a lição da C-13)
                 continue
-            r = importar_arquivo(arq, con, diario, agora, perfis)
+            novo = arq.name.startswith("cadastro-")
+            r = importar_cadastro(arq, con, diario, agora) if novo else importar_arquivo(arq, con, diario, agora, perfis)
             saida.append(r)
             if r.get("parado"):                                          # C-08: a conferência parou — o arquivo fica para revisão
                 diario.emitir("alarme.aberto", "pesquisa-empresas", {"gravidade": "alta", "modulo": "pesquisa-empresas", "aberto_em": agora,
