@@ -115,10 +115,11 @@ def test_o_resultado_publicado_nunca_vira_aprovacao_sozinho():
 
 
 def test_os_papeis_marcam_o_que_falta_e_a_assinatura_e_do_representante():
-    s = _roda(["rec", "papel", {"tipo": "recurso", "est": {}, "x": {"e": EDITAL, "c": {}}}], ["rel", "papel", {"tipo": "relatorio", "est": {"perfil": {**PERFIL, "experiencias": [EVENTO]}}, "x": {"ano": "2025"}}])
+    s = _roda(["rec", "papel", {"tipo": "recurso", "est": {}, "x": {"e": EDITAL, "c": {}}}], ["rel", "papel", {"tipo": "relatorio", "est": {"perfil": {**PERFIL, "experiencias": [{**EVENTO, "titulo": "Festival da Praça (completar: fotos)"}]}}, "x": {"ano": "2025"}}])
     assert s["rec"]["nome"].startswith("RASCUNHO") and len(s["rec"]["pendencias"]) >= 4
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(s["rel"]["docx"]))) as z:
         doc = z.read("word/document.xml").decode()
+    assert "completar" not in doc and "fotos" in s["rel"]["pendencias"]                        # o recado para a associação não vai no papel: vira pendência
     assert "Festival da Praça" in doc and "____" in doc and "nenhuma" in doc                    # sem prova, o relatório diz
 
 
