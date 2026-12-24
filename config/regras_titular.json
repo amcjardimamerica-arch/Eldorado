@@ -1085,6 +1085,38 @@
     "testes/test_indice_localizacao_2412.py::test_o_caso_do_farol_segue_o_livro_que_ficou",
     "testes/test_indice_localizacao_2412.py::test_a_pagina_mostra_e_pesquisa_pelo_indice"
    ]
+  },
+  {
+   "id": "R70",
+   "data": "2026-12-24",
+   "tema": "o parecer dos motores: o papel de cada um, as 5 junções e o prazo lido direito",
+   "regra": "Nenhum dos motores sai. Cada um tem um papel: BUSCA (cria livro, como sempre); ACOMPANHA (os projetos de lei da Câmara, da Alego e do Congresso e as empresas com incentivo: o achado fica na Biblioteca e na página do Legislativo, sem criar livro, menos nas fontes que abrem edital ou chamamento); VIGIA (TCM-GO, TCE-GO, TCU e 4 sites: lidos todo dia, sem criar livro); CLAUDE (8 sites que o robô não lê: a página vai no lote da verificação externa, e o edital que o Claude acha passa pelo mesmo portão de todos; os que dependem de cadastro ou assinatura da titular esperam); PAUSA (o endereço que saiu do ar). Cinco motores se juntam a outros, com todas as fontes, os filtros e a memória: CNJ e Justiça Federal no TJ-GO; Região Metropolitana nas 50 prefeituras; PNCP no Governo Federal; Sistema S nos bancos públicos. Os números dos outros não mudam. O prazo: a data da publicação e a do começo nunca são o fim; a duração escrita dá o fim; o contínuo sem fim é aberto; o que não diz o fim fica sem prazo, nunca encerrado; e o livro que o Claude deu por válido, com a inscrição aberta, não fica no arquivo. O edital de governo de outro estado, ou de capital de fora, continua guardado (R52), sem ocupar o lote do Claude.",
+   "porque": "titular, 24/12/2026, ao parecer que mantém os 16 motores fracos com a verificação externa do Claude: «Aplicar assim». Medido em 30 dias: 16 motores quase sem livro válido; 1.158 das 1.641 fontes sem nenhum achado; 22 livros válidos e abertos no arquivo porque a única data do texto virava o fim do prazo; 728 livros de governo de outros estados e 280 leituras do Chrome para 7 válidos.",
+   "revoga": {
+    "R50": "a contagem de 43 motores e as listas dos grupos de onde saíram os 5 reunidos (a ordem, os grupos e os números dos demais ficam)",
+    "R51": "a leitura diária do motor em pausa e a contagem de motores; o Sebrae passa com o Sistema S para os bancos públicos",
+    "R14": "o Legislativo continua monitorando todo ato; o projeto de lei não vira livro do Cartório, só acompanhamento",
+    "R52": "os livros de governo de outros estados e capitais ficam guardados, fora do lote do Claude",
+    "R15": "«o DDGS por seis motores»: Bing, Google e Mojeek não respondem por essa via; ficam Yahoo, Brave, DuckDuckGo e a busca em todos de uma vez"
+   },
+   "onde": "eldorado/motores/canal/config/*.toml (motor.papel, papel_motivo, [claude]); eldorado/motores/canal/motor.py e periodo.py; eldorado/base/cerebro/pertinencia.py e sinais_motores.py; eldorado/base/cartorio/janela.py, auditoria.py e analise_externa.py (paginas_do_claude, receber_paginas, guardados_de_fora); eldorado/base/missao/fora_de_goias.py; eldorado/motores/descoberta/metabusca.py e estrutura_site.py; config/motores_previstos.json (reunidos_24_12)",
+   "travas": [
+    "testes/test_parecer_motores_2412.py::test_a_data_do_comeco_e_a_da_publicacao_nunca_sao_o_fim",
+    "testes/test_parecer_motores_2412.py::test_o_valido_aberto_sai_do_arquivo_e_o_encerrado_fica",
+    "testes/test_parecer_motores_2412.py::test_a_busca_diz_quem_nao_respondeu_e_nao_pede_buscador_desativado",
+    "testes/test_parecer_motores_2412.py::test_o_cartao_traz_o_prazo_e_o_bloco_sem_link_vira_pista",
+    "testes/test_parecer_motores_2412.py::test_a_inscricao_vencida_e_lida_antes_de_criar_o_livro",
+    "testes/test_parecer_motores_2412.py::test_o_texto_que_nao_abre_chamamento_nao_vira_achado",
+    "testes/test_parecer_motores_2412.py::test_o_edital_de_governo_de_fora_fica_guardado_sem_ocupar_a_leitura",
+    "testes/test_parecer_motores_2412.py::test_nenhum_dos_16_saiu_e_cada_um_tem_o_seu_papel",
+    "testes/test_parecer_motores_2412.py::test_o_motor_em_pausa_nao_le_e_nao_acende",
+    "testes/test_parecer_motores_2412.py::test_o_que_so_acompanha_ou_vigia_nao_cria_livro_e_a_fonte_que_abre_edital_cria",
+    "testes/test_parecer_motores_2412.py::test_as_paginas_do_claude_vao_no_lote_e_o_que_ele_acha_passa_pelo_portao",
+    "testes/test_parecer_motores_2412.py::test_o_lote_guarda_os_de_fora_e_diz_quantos",
+    "testes/test_parecer_motores_2412.py::test_as_fontes_que_faltavam_estao_ligadas",
+    "testes/test_parecer_motores_2412.py::test_o_motor_que_reune_herda_a_memoria_dos_reunidos",
+    "testes/test_organizacao_43.py::test_a_fonte_reunida_leva_o_filtro_do_motor_de_origem"
+   ]
   }
  ]
 }

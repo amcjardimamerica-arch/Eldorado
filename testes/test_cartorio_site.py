@@ -119,7 +119,7 @@ def test_o_quadro_motores_de_busca_tem_os_motores_do_sistema():
     for campo in ('"dias": dias', '"ultima_leitura":', '"situacao": situacao', '"rendimento":', '"descricao":', '"rank": i'):
         assert campo in s, campo
     previstos = json.loads(Path("config/motores_previstos.json").read_text(encoding="utf-8"))["motores"]
-    assert len(previstos) == 61  # todos os motores entram na lista (R50 e R51: os 18 sites de divulgação, titular, 09/11/2026)
+    assert len(previstos) == 56  # todos os motores entram na lista (R70, titular, 24/12/2026: 5 dos 61 se juntaram a outros)
 
 
 def test_a_pagina_inicial_calendario_por_tema_e_os_quadros_em_sequencia():

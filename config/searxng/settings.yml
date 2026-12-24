@@ -9,3 +9,20 @@ search:
   formats:
     - html
     - json
+# 24/12/2026 (parecer dos motores): na configuração de fábrica quase toda a busca geral vem desligada (sobrava o DuckDuckGo), e 80%
+# das 16.508 buscas de dezembro voltaram vazias. Ligados aqui os buscadores que respondem sem conta. Ficam fora o Google (desligado
+# pelo próprio SearXNG) e o Mojeek e o Startpage, que pedem prova de que há uma pessoa. O que não responder aparece no relato de
+# cada busca do Espião («sem resposta de…»), e o próprio SearXNG o suspende.
+engines:
+  - name: bing
+    disabled: false
+  - name: yahoo
+    disabled: false
+  - name: qwant
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: yep
+    disabled: false
+  - name: mwmbl
+    disabled: false

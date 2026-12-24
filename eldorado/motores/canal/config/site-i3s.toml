@@ -10,6 +10,8 @@ finalidade = "os editais divulgados pelo Instituto Terceiro Setor (i3s)"
 canal = "portal"
 uf = "BR"
 destino = "biblioteca"
+papel = "claude"   # 24/12/2026 (titular, R70)
+papel_motivo = "o site pede confirmação de que há uma pessoa"
 nomes_anteriores = []
 
 [[fonte]]
@@ -38,4 +40,16 @@ idade_maxima_dias = 120
 
 [aprendizado]
 rotas_que_falharam = ["https://i3s.org.br/edital/ — retirada em 24/12/2026 (404 em 168 de 176 leituras; o site novo mostra «Editais e oportunidades» na página inicial, que segue sendo lida)"]
-licoes = ["09/11/2026: criado pela decisão da titular (R51) — motor 50, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial"]
+licoes = ["24/12/2026 (titular, «Aplicar assim», R70): lido pelo Claude na verificação externa: o site pede confirmação de que há uma pessoa; espera a confirmação de que há uma pessoa, que é da titular, no navegador dela", "09/11/2026: criado pela decisão da titular (R51) — motor 50, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial"]
+
+[metrica]
+esporadica = true
+
+# 24/12/2026 (R70): as páginas que o Claude lê na verificação externa; com «depende», esperam a titular
+[claude]
+criterio = "Os editais com inscrição aberta para entidades."
+depende = "a confirmação de que há uma pessoa, que é da titular, no navegador dela"
+
+[[claude.pagina]]
+nome = "Instituto Terceiro Setor"
+url = "https://i3s.org.br/"

@@ -9,7 +9,13 @@ CFG = Path("eldorado/motores/canal/config")
 
 
 def _barra(motor, titulo, link):
-    lx = tomllib.loads((CFG / f"{motor}.toml").read_text(encoding="utf-8")).get("lexico", {})
+    p = CFG / f"{motor}.toml"
+    if p.exists():
+        lx = tomllib.loads(p.read_text(encoding="utf-8")).get("lexico", {})
+    else:   # 24/12/2026 (R70): o motor reunido (o Sistema S, nos bancos públicos): o filtro vai em cada fonte que veio dele
+        from recorte_motor import dono
+        bloco = dono(motor).read_text(encoding="utf-8").split(f"reunida com o motor {motor} (R70)", 1)[1]
+        lx = tomllib.loads("lexico = " + next(x for x in bloco.split("\n") if x.startswith("lexico = "))[9:])["lexico"]
     t = _sem_acento(titulo)
     salvo = MotorCanal._casa(t, lx.get("salvos", []))          # a exceção («doação») vale para os dois vetos, como no motor
     if lx.get("vetos") and MotorCanal._casa(t, lx["vetos"]) and not salvo:
@@ -199,7 +205,7 @@ def test_os_vetos_novos_barram_o_ruido_confirmado():
 
 
 def test_as_fontes_de_compras_sairam_e_a_ferramenta_esta_no_modelo():
-    ss = tomllib.loads((CFG / "sistema-s.toml").read_text(encoding="utf-8"))
+    ss = tomllib.loads((CFG / "novo-bancos-publicos.toml").read_text(encoding="utf-8"))
     assert not any("www3.sescgo.com.br/licitac" in f["url"] or "PortalCf/Licitacoes" in f["url"] for f in ss["fonte"])
     tg = tomllib.loads((CFG / "site-transferegov.toml").read_text(encoding="utf-8"))
     assert not any("www.gov.br/sitemap.xml.gz" in f["url"] for f in tg["fonte"])
