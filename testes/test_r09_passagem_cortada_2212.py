@@ -6,7 +6,6 @@ ainda em andamento fica na caixa do repositório até ela terminar; (2) cancelad
 import os
 import shutil
 import subprocess
-import time
 from pathlib import Path
 
 import pytest
@@ -48,7 +47,8 @@ def test_o_veredito_da_passagem_em_andamento_fica_na_caixa_ate_ela_terminar(tmp_
     (ciclo / "scripts").mkdir(exist_ok=True)
     shutil.copy(RAIZ / "scripts" / "gravar.sh", ciclo / "scripts" / "gravar.sh")
     # a passagem começou há um minuto (o id da execução: nanossegundos desde 1970) e importou o veredito
-    inicio_ns = int((time.time() - 60) * 1e9)
+    # (pelo relógio que o script lê, o do computador: no ensaio da semana o calendário do Python anda à frente)
+    inicio_ns = int(subprocess.check_output(["date", "+%s%N"])) - 60 * 10**9
     evs = ciclo / "eventos" / "2026" / "12" / "22" / f"{inicio_ns:020d}-000004-abcd1234.jsonl"
     evs.parent.mkdir(parents=True)
     evs.write_text('{"id":"1","tipo":"execucao.iniciada","modulo":"x","em":"2026-12-22T00:00:00+00:00","dados":{}}\n')

@@ -1,6 +1,8 @@
 import os
 
 os.environ.setdefault("ELDORADO_ARQUIVAR", "nao")   # os testes nunca arquivam no Wayback (chamada externa)
+if int(os.environ.get("ELDORADO_DIAS_A_FRENTE") or 0):   # 24/12/2026: o ensaio da semana, com o calendário 45 dias à frente
+    import relogio_adiantado  # noqa: F401
 import sys
 from pathlib import Path
 

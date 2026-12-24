@@ -14,7 +14,8 @@
     nunca vai caber é encerrado, com um aviso só.
 11. Os 246 municípios de Goiás numa busca só, com a mesma resposta.
 12. O ciclo que cai volta em seguida: o vigia chamado na hora, o limite de cada bloco, a guarda de reserva e as bibliotecas que
-    instalam juntas."""
+    instalam juntas.
+13. O teste com data fixa que vai vencer quebra 45 dias antes, no ensaio de toda semana, e não no portão da produção."""
 
 import gzip
 import json
@@ -685,3 +686,24 @@ def test_a_ponte_br_diz_quando_o_site_recusou(monkeypatch):
         monkeypatch.setattr(ponte_br, "buscar", lambda url, s=status: Resposta(url, s, b"x", "text/html"))
         r = ponte_br.diagnostico("https://cese.org.br/")
         assert r["ok"] is abriu and r["status"] == status and ("recusou" in r.get("erro", "")) is not abriu
+
+
+# --------------------------------------------------------------------------------- 13. a bateria com o calendário à frente
+def test_a_bateria_de_toda_semana_roda_com_o_calendario_45_dias_a_frente(tmp_path):
+    """Um edital de ensaio com o prazo fixo em 30/11/2026 quebrou uma trava em 01/12; com o calendário de 23/01, doze falhavam. Com o
+    calendário à frente, o teste que vai vencer falha antes, e a mudança entra com calma."""
+    import os
+    import subprocess
+    import sys
+
+    y = _fluxo("qualidade")
+    trabalho = y["jobs"]["testes"]
+    assert y[True]["schedule"] and "schedule' && '45' || '0'" in trabalho["env"]["ELDORADO_DIAS_A_FRENTE"]
+    assert any("time-machine==" in p.get("run", "") for p in trabalho["steps"])
+    assert "schedule" in y["concurrency"]["group"]                            # a fila das gravações da main não descarta o ensaio
+    (tmp_path / "time_machine.py").write_text("import time\n\ndef travel(destino, tick):\n    print(round((destino - time.time()) / 86400), tick)\n"
+                                              "    return type('V', (), {'start': lambda self: print('partiu')})()\n", encoding="utf-8")
+    for dias, saida in (("45", ["45 True", "partiu"]), ("0", [])):
+        r = subprocess.run([sys.executable, "-c", "import conftest"], capture_output=True, text=True, timeout=120, env=os.environ | {
+            "ELDORADO_DIAS_A_FRENTE": dias, "PYTHONPATH": os.pathsep.join([str(tmp_path), str(Path("testes").resolve()), str(Path().resolve())])})
+        assert r.returncode == 0 and r.stdout.splitlines() == saida, r.stdout + r.stderr
