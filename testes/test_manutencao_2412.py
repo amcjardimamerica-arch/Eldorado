@@ -5,7 +5,8 @@
 3. A virada do ano: o edital de dezembro com a inscrição aberta em janeiro não é página do ano passado; o endereço que leva o ano
    acompanha o calendário.
 4. A certidão contestada pela prova: numa remontagem, 3.934 contestações caíam na certidão de outro livro.
-5. O que a Biblioteca guarda de um livro se acha pelo livro: sem o índice, cada geração do site lia 351 mil linhas por livro."""
+5. O que a Biblioteca guarda de um livro se acha pelo livro: sem o índice, cada geração do site lia 351 mil linhas por livro.
+6. A medição da Sala lê os dois bancos inteiros uma vez por hora (não a cada mapa) e só refaz o mapa quando um arquivo muda."""
 
 import gzip
 import json
@@ -20,6 +21,7 @@ import eldorado.banco.biblioteca.esquema as bib
 import eldorado.banco.cerebro_db.esquema as cer
 from eldorado.base.aprendizado.memoria import no_memorizar
 from eldorado.base.cartorio import auditoria, historia
+from eldorado.base.cerebro import mapa_arquivos
 from eldorado.base.nucleo import correcoes
 from eldorado.base.nucleo import eventos as E
 from eldorado.base.nucleo.eventos import Evento, OrigemPorArquivo, criar, ler
@@ -273,3 +275,48 @@ def test_tudo_o_que_e_do_livro_se_acha_pelo_livro(tmp_path):
     inteiras = [tabela for tabela, _, _ in historia.TABELAS.values()
                 if any(str(r[3]).startswith("SCAN") for r in con.execute(f"EXPLAIN QUERY PLAN SELECT * FROM {tabela} WHERE livro_id IN ('a', 'b')"))]
     assert not inteiras, f"lidas inteiras a cada livro: {inteiras}"
+
+
+# ------------------------------------------------------------------------- 6. a medição da Sala sem reler tudo
+def test_o_banco_inteiro_e_lido_uma_vez_por_hora_e_a_sala_diz_quando(tmp_path, monkeypatch):
+    """A conferência da integridade lê os 2,9 GB dos dois bancos: era metade do tempo de cada medição do mapa (e do nó da passagem).
+    A leitura íntegra vale por uma hora, com a hora à vista (R20); o banco corrompido fica vermelho e é lido de novo toda vez."""
+    monkeypatch.setattr(mapa_arquivos, "_INTEGRIDADE", {})
+    arquivo, lidas = tmp_path / "b.db", []
+    con = bib.abrir(arquivo)
+    con.executemany("INSERT INTO evento_aplicado(id, tipo, aplicado_em) VALUES (?, 'x', '2026-12-24')", [(f"{n:06d}" + "x" * 90,) for n in range(3000)])
+    con.commit()
+    con.set_trace_callback(lambda sql: lidas.append(sql) if "quick_check" in sql else None)
+    hora = mapa_arquivos._integridade(arquivo, con)
+    assert hora and mapa_arquivos._integridade(arquivo, con) == hora and len(lidas) == 1
+    quando, _ = mapa_arquivos._INTEGRIDADE[str(arquivo.resolve())]
+    mapa_arquivos._INTEGRIDADE[str(arquivo.resolve())] = (quando - mapa_arquivos.INTEGRIDADE_A_CADA_S, hora)
+    assert mapa_arquivos._integridade(arquivo, con) and len(lidas) == 2      # passou uma hora: lê de novo
+    con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    con.close()
+    pagina = 4096
+    with arquivo.open("r+b") as f:                                          # o disco estraga páginas do meio do arquivo
+        for n in range(arquivo.stat().st_size // pagina // 2, arquivo.stat().st_size // pagina):
+            f.seek(n * pagina)
+            f.write(b"\xff" * pagina)
+    mapa_arquivos._INTEGRIDADE.clear()
+    import sqlite3
+    ruim = sqlite3.connect(arquivo)
+    assert mapa_arquivos._integridade(arquivo, ruim) is None and mapa_arquivos._integridade(arquivo, ruim) is None
+    assert not mapa_arquivos._INTEGRIDADE                                    # a leitura ruim não fica guardada
+
+
+def test_o_mapa_so_e_refeito_quando_um_arquivo_do_sistema_muda(monkeypatch):
+    """A Sala remontava o mapa (a árvore de 700 arquivos) duas vezes a cada medição. E quem recebe o mapa anota nele a medição:
+    a anotação de um não aparece no mapa do outro."""
+    lidos = {Path(p).relative_to(mapa_arquivos.RAIZ).as_posix() for p in mapa_arquivos._de_onde_sai()}
+    assert not {n["id"] for n in mapa_arquivos.montar()["nos"] if n["existe"] and not n["id"].startswith("dados/")} - lidos
+    datas, vezes = {"a.py": 1}, []
+    monkeypatch.setattr(mapa_arquivos, "_MAPA", {})
+    monkeypatch.setattr(mapa_arquivos, "_de_onde_sai", lambda: dict(datas))
+    monkeypatch.setattr(mapa_arquivos, "_montar", lambda: vezes.append(1) or {"nos": [{"id": "a.py"}], "arestas": []})
+    mapa_arquivos.montar()["nos"][0]["m"] = "medido"
+    assert mapa_arquivos.montar()["nos"] == [{"id": "a.py"}] and len(vezes) == 1
+    datas["a.py"] = 2
+    mapa_arquivos.montar()
+    assert len(vezes) == 2

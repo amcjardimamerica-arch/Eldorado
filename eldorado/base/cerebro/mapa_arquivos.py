@@ -14,7 +14,10 @@ A validação de cada arquivo: se é ALCANÇADO a partir do que a produção exe
 from __future__ import annotations
 
 import ast
+import copy
 import re
+import sqlite3
+import time
 import tomllib
 from collections import defaultdict, deque
 from pathlib import Path
@@ -22,6 +25,9 @@ from typing import Any
 
 RAIZ = Path(__file__).resolve().parents[3]
 BANCOS = {"biblioteca": "dados/biblioteca.db", "cerebro": "dados/cerebro.db"}
+INTEGRIDADE_A_CADA_S = 3600                       # a conferência lê os dois bancos inteiros (2,9 GB): uma por hora, com a hora à vista
+_INTEGRIDADE: dict[str, tuple[float, str]] = {}   # o banco → quando foi lido e a hora da leitura (só a leitura íntegra fica guardada)
+_MAPA: dict[str, Any] = {}                        # o último mapa e os arquivos (com a data) de que ele saiu
 
 
 def _parte(p: str) -> tuple[str, str]:
@@ -89,7 +95,22 @@ def _importacoes(arq: Path) -> set[str]:
     return saida
 
 
+def _de_onde_sai() -> dict[str, int]:
+    """Os arquivos que o mapa lê, cada um com a data da última mudança."""
+    pastas = ("eldorado", "config", "workflows", "skills", "ponte", "scripts", "estudos", "testes", ".github/workflows")
+    return {str(p): p.stat().st_mtime_ns for d in pastas for p in (RAIZ / d).rglob("*") if p.suffix != ".pyc" and p.is_file()}
+
+
 def montar() -> dict[str, Any]:
+    """O mapa dos arquivos. 24/12/2026: refeito só quando um arquivo do sistema muda (a Sala o remontava duas vezes a cada medição,
+    com o código igual durante o ciclo inteiro)."""
+    origem = _de_onde_sai()
+    if _MAPA.get("origem") != origem:
+        _MAPA.update(origem=origem, mapa=_montar())
+    return copy.deepcopy(_MAPA["mapa"])           # quem recebe anota a medição nos nós: cada um com a sua cópia
+
+
+def _montar() -> dict[str, Any]:
     from ..nucleo.eventos import CATALOGO
     nos: dict[str, dict[str, Any]] = {}
     arestas: set[tuple[str, str, str, str]] = set()
@@ -251,11 +272,28 @@ def montar() -> dict[str, Any]:
 PIOR = {"r": 3, "a": 2, "c": 1, "v": 0}
 
 
+def _integridade(arquivo: Path, con: sqlite3.Connection) -> str | None:
+    """A hora da última leitura íntegra do banco inteiro (no máximo uma hora atrás); None com o banco corrompido. A corrompida
+    nunca fica guardada: é lida de novo a cada medição, até o banco voltar."""
+    from ..nucleo.eventos import agora
+    k = str(arquivo.resolve())
+    if k not in _INTEGRIDADE or time.monotonic() - _INTEGRIDADE[k][0] >= INTEGRIDADE_A_CADA_S:
+        _INTEGRIDADE.pop(k, None)
+        try:
+            integro = con.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+        except sqlite3.OperationalError:
+            raise
+        except sqlite3.DatabaseError:             # corrompido a ponto de o próprio SQLite não conseguir ler: vermelho na Sala, não uma medição que cai
+            integro = False
+        if integro:
+            _INTEGRIDADE[k] = (time.monotonic(), agora())
+    return _INTEGRIDADE[k][1] if k in _INTEGRIDADE else None
+
+
 def medir(dados: Path = Path("dados"), mapa: dict[str, Any] | None = None) -> dict[str, Any]:
     """O ponto (rodou sem erro quando chamado), o círculo (a finalidade) e as ligações de cada arquivo, nas últimas 24 h,
     pelo que o sistema registrou (os passos dos workflows, as execuções dos motores, os achados aceitos, os bancos)."""
     import json
-    import sqlite3
     from datetime import datetime, timedelta, timezone
     mapa = mapa or montar()
     agora = datetime.now(timezone.utc)
@@ -358,11 +396,12 @@ def medir(dados: Path = Path("dados"), mapa: dict[str, Any] | None = None) -> di
                 motivo[p] += "; ⚠ " + "; ".join(sg["sinais"])[:300]
     # os bancos: a integridade e a gravação recente
     for f, con in (("dados/biblioteca.db", bib), ("dados/cerebro.db", cer)):
-        integro = con.execute("PRAGMA quick_check").fetchone()[0] == "ok"
-        ultimo = con.execute("SELECT MAX(aplicado_em) FROM evento_aplicado").fetchone()[0] or ""
+        integro = _integridade(dados / Path(f).name, con)
+        ultimo = (con.execute("SELECT aplicado_em FROM evento_aplicado ORDER BY rowid DESC LIMIT 1").fetchone() or [""])[0]
         ponto[f] = "v" if integro else "r"
         circ[f] = "v" if integro and ultimo >= h24 else "a" if integro else "r"
-        motivo[f] = f"integridade {'ok' if integro else 'com problema'}; última gravação {ultimo[:16] or 'nenhuma'}"
+        motivo[f] = (f"integridade ok (o banco inteiro lido em {integro[:16]})" if integro else "integridade com problema") + (
+            f"; última gravação {ultimo[:16] or 'nenhuma'}")
     # as skills (o formato do Hermes, 25/10/2026): a finalidade é estar registrada pelo curador e ser usada; o ponto e o
     # círculo vêm do Arquivo do Cérebro (o estado e o uso contados pela evidência), não do alcance por um fluxo
     try:
@@ -571,7 +610,6 @@ def _fluxos_github(nos: dict) -> dict[str, tuple[str, str]]:
 def no_medir_arquivos(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto) -> list[dict[str, Any]]:
     """Nó da passagem: a medição de cada arquivo (no máximo a cada 10 minutos), gravada no aprendizado do Cérebro."""
     import json
-    import sqlite3
     from datetime import datetime, timedelta, timezone
     dados = Path(parametros.get("dados", "dados"))
     if not ((dados / "cerebro.db").exists() and (dados / "biblioteca.db").exists()):
