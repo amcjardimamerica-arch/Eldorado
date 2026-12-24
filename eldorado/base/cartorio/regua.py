@@ -11,7 +11,10 @@ ARQUIVO       = os livros vivos no arquivo
 from __future__ import annotations
 
 import sqlite3
+from collections import defaultdict
 from typing import Any
+
+from ..missao import itens as I
 
 ESTEIRA = ("recepcao", "certificacao", "preparacao", "validacao", "analise externa")
 _VIVO = "l.situacao NOT IN ('excluido', 'unido')"
@@ -43,6 +46,20 @@ def clausula_aberta(bib: sqlite3.Connection, p: str = "p") -> str:
     coisa. `p` é o apelido da tabela passaporte na consulta de quem chama (livro é «l», livro_dados é «d»)."""
     base = _ABERTA_BASE if p == "p" else _ABERTA_BASE.replace("p.fase", f"{p}.fase")
     return base + (" AND COALESCE(d.tipo_livro, '') <> 'mecanismo'" if tem_tipo(bib) else "")
+
+
+def orgaos_lidos(bib: sqlite3.Connection) -> dict[str, str]:
+    """24/12/2026 (R31, R40): {livro: o órgão que quem leu o edital certificou}, para toda tela que mostra o órgão. O nome gravado no
+    livro é o da página em que o motor o achou: não existia em 53 dos livros lidos do Farol e era outro em 39 («Conanda» no Fundo
+    Municipal do Idoso de Goiânia)."""
+    item, por = "Órgão / financiador", defaultdict(list)
+    for lid, valor, fase, trecho, pagina, just, cid in bib.execute(
+            "SELECT livro_id, valor, fase, trecho, pagina, justificativa, id FROM certidao WHERE item = ? AND situacao = 'comprovado' "
+            f"AND fase IN ({','.join('?' * len(I.LEU_O_EDITAL))})", (item, *I.LEU_O_EDITAL)):
+        por[lid].append({"item": item, "valor": valor, "fase": fase, "trecho": trecho, "pagina": pagina, "justificativa": just, "id": cid,
+                         "situacao": "comprovado"})
+    vale = {lid: I.melhor(cs)[item] for lid, cs in por.items()}
+    return {lid: str(c["valor"]).strip() for lid, c in vale.items() if I.resolvido(c)}
 
 
 def regua(bib: sqlite3.Connection, fila_interceptador: int | None = None) -> dict[str, Any]:

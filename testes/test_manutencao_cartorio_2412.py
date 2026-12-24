@@ -14,10 +14,14 @@
 9. Quem leu o edital responde com palavras (R10, R11): «Dedução de até 6% do IR» é o valor que o edital dá. A régua de formato jogava fora a
    resposta do Claude no Chrome, e 65 livros do Farol estavam em prata com o checklist completo.
 10. O endereço oficial que o Claude no Chrome achou não se perde (R02, R10): a certidão guarda onde o item foi lido, a divulgação não fica
-   como link oficial quando o edital está nos itens, e o livro encerrado guarda o site do financiador (163 o perdiam)."""
+   como link oficial quando o edital está nos itens, e o livro encerrado guarda o site do financiador (163 o perdiam).
+11. A leitura do edital pelo Claude vale mais que a certidão antiga (R31): sem o número do documento, ela perdia para a do sistema anterior.
+   O credenciamento da SEMAD-GO, aberto por tempo indeterminado, estava no arquivo; e a tela mostra o órgão que o edital diz (R40)."""
 
 import json
-from datetime import date, timedelta
+import sqlite3
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 
 import msgspec
@@ -664,3 +668,92 @@ def test_o_livro_encerrado_guarda_o_endereco_que_o_claude_achou(gravador, bancos
     assert {_origem(b, x) for x in ("SEGMENTO", "REPETE", "SO DIVULGA", "DESCARTADO")} == {(None, DIVULGA, "ausente")}
     assert {x["id"] for x in livros_com_origem(b)} == {"ENCERRADO", "DE FORA", "CONFIRMADO", "SO A INICIAL"} and identidade.grupos(b) == []
     assert HOSPEDEIROS.search(dominio("https://res.cloudinary.com/fundacao-x/edital.pdf")) and not HOSPEDEIROS.search(dominio(EDITAL))   # o depósito
+
+
+# --------------------------------------------------------------------------------- 11. a leitura do edital vale mais que a certidão antiga
+def _lida(valor: str | None, n: int, fase: str = "verificacao externa", **mais) -> dict:
+    return {"item": "Prazo de inscrição", "valor": valor, "fase": fase, "id": n, "situacao": "comprovado", "trecho": valor, "pagina": None} | mais
+
+
+def test_a_leitura_do_edital_vale_mais_que_a_certidao_antiga():
+    antiga, do_motor = _lida("até 1 de junho de 2026", 1, "eldorado0", pagina=2, _edital=True), _lida("até 18.08.2026", 9, "certificacao", pagina=1, _edital=True)
+
+    def vale(*cs):
+        ida, volta = itens.melhor(list(cs)), itens.melhor(list(reversed(cs)))
+        assert ida == volta                                                                     # a ordem da consulta não decide
+        return ida["Prazo de inscrição"]["id"]
+    for fase in itens.LEU_O_EDITAL:
+        assert vale(_lida("aberto por tempo indeterminado", 5, fase), antiga, do_motor) == 5
+    assert vale(antiga, do_motor) == vale(antiga, _lida("até 02/03/2026", 7, "eldorado0", pagina=1)) == 1       # sem essa leitura, a régua de sempre
+    dispensa = _lida(None, 8, situacao="dispensado", justificativa="não se aplica a este edital: é cadastro permanente")
+    assert vale(dispensa, antiga) == vale(dispensa, {**antiga, "_edital": False}) == 1                          # a dispensa não apaga a prova que há
+    do_unido = _lida("até 30/11/2026", 9, pagina=3, justificativa="lido em https://x.org.br/a.pdf#page=3 (da união com o livro X)")
+    assert vale(_lida("até 15/01/2027", 6), do_unido) == 6 and vale(do_unido, antiga, do_motor) == 9            # a do próprio livro; depois, a do unido
+    assert vale(_lida("até 15/01/2027", 6, pagina=3), _lida("até 10/01/2027", 7)) == 6                          # a que tem a página
+    assert vale(_lida("até 15/01/2027", 6), _lida("até 20/01/2027", 7)) == 7                                    # a mais recente
+    assert [auditoria.ler_prazo(v, False, HOJE, HOJE)[0] for v in ("Aberto por prazo indeterminado desde 06/08/2026", "inscrições abertas por tempo indeterminado",
+                                                                   "Suspensão por tempo indeterminado")] == ["aberta", "aberta", "sem prazo"]
+
+
+def test_o_edital_aberto_que_a_certidao_antiga_escondia_volta_ao_farol(gravador, bancos, diario, tmp_path):
+    """E a contradição entre as certidões herdadas só pede a conferência da titular quando ninguém leu o edital."""
+    b, sha = bancos["biblioteca"], {"documento_sha256": "pdf-antigo"}
+    evs = [criar("documento.registrado", "t", {"url": "https://x/antigo.pdf", "sha256": "pdf-antigo", "tipo": "pdf", "obtido_em": AGORA, "oficial": 1}, AGORA)]
+    prazos = {"CERRADO": ("até 1 de junho de 2026", "aberto por tempo indeterminado"), "PERIFERIAS": ("até 18.08.2026", "18/08/2026 a 04/12/2099")}
+    for lid, (velho, lido) in prazos.items():
+        evs += [*_sem(livro(lid, "arquivo"), "Prazo de inscrição"),
+                criar("certidao.gravada", "t", _certidao(lid, "Prazo de inscrição", velho, fase="eldorado0").dados | sha, AGORA),
+                criar("certidao.gravada", "t", _certidao(lid, "Prazo de inscrição", lido, fase="verificacao externa").dados | {"pagina": None}, AGORA),
+                criar("veredito.gravado", "chrome", {"livro_id": lid, "origem": "chrome", "decisao": "valido", "em": AGORA}, AGORA)]
+    for lid in ("SO AS ANTIGAS", "JA LIDO"):
+        evs += [*_sem(livro(lid, "analise externa"), "Esfera"), _certidao(lid, "Esfera", "federal", fase="eldorado0"),
+                _certidao(lid, "Esfera", "municipal", fase="eldorado0")]
+    evs.append(_certidao("JA LIDO", "Esfera", "estadual", fase="verificacao externa"))
+    assert gravador.aplicar(evs).ok
+    res = {r.livro: r for r in auditoria.auditar(b, HOJE)}
+    assert [(res[i].dados["situacao_prazo"], res[i].dados["inscricao_fim"]) for i in prazos] == [("aberta", None), ("aberta", "2099-12-04")]
+    assert res["JA LIDO"].validacao == "aprovado" and res["JA LIDO"].dados["esfera"] == "estadual"
+    assert res["SO AS ANTIGAS"].validacao == "revisar" and any("Esfera" in m for m in res["SO AS ANTIGAS"].motivos)
+    auditoria.aplicar(list(res.values()), diario)
+    assert auditoria.devolver_abertas_do_arquivo(b, diario, list(res.values())) == 2
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    assert dict(b.execute("SELECT livro_id, fase FROM passaporte WHERE livro_id IN ('CERRADO', 'PERIFERIAS')")) == {"CERRADO": "farol", "PERIFERIAS": "farol"}
+
+
+def test_a_tela_mostra_o_orgao_que_o_edital_diz(gravador, bancos, tmp_path):
+    """O nome guardado no livro é o da página em que o motor o achou; o que as certidões antigas e as automáticas dizem erra em quatro de cada
+    dez, e não troca o nome."""
+    from eldorado.base.cartorio.regua import orgaos_lidos
+    from eldorado.base.comandante.apresentar import reunir
+    from eldorado.base.painel import cartorio as tela_do_cartorio
+    from eldorado.base.painel.dados import Sistema
+    from eldorado.base.painel.enquadramento import montar as enquadrar
+    b, item, certo, evs = bancos["biblioteca"], "Órgão / financiador", "Conselho Municipal da Pessoa Idosa", []
+    logo = (date.today() + timedelta(3)).isoformat()
+    for lid, fase in (("LIDO", "analise externa"), ("PROGRAMA", "analise externa"), ("ENCERRADO", "arquivo"), ("SO O MOTOR", "analise externa"),
+                      ("SEM NOME", "analise externa")):
+        evs += [*_sem(livro(lid, fase), item), _certidao(lid, item, "Ministério Público Federal", fase="eldorado0"),
+                criar("livro.decupado", "t", {"livro_id": lid, "validacao": "aprovado", "validado_em": AGORA, "inscricao_fim": logo,
+                                              "situacao_prazo": "encerrada" if fase == "arquivo" else "aberta"}, AGORA)]
+        if lid not in ("SO O MOTOR", "SEM NOME"):
+            evs.append(_certidao(lid, item, certo, fase="verificacao externa"))
+    evs += [criar("livro.tipo", "t", {"livro_id": "PROGRAMA", "tipo_livro": "mecanismo"}, AGORA),
+            criar("livro.links", "t", {"id": "LIDO", "link_oficial": "https://www.goiania.go.gov.br/idoso/edital.pdf", "atualizado_em": AGORA}, AGORA),
+            criar("certidao.gravada", "t", {**_certidao("LIDO", item, "Conanda", fase="verificacao externa").dados, "justificativa": " (da união com o livro X)"}, AGORA),
+            _certidao("SEM NOME", item, "Não informado", fase="verificacao externa"),
+            _certidao("SO O MOTOR", item, "Conanda", "contestado", fase="verificacao externa")]
+    assert gravador.aplicar(evs).ok and orgaos_lidos(b) == dict.fromkeys(("LIDO", "PROGRAMA", "ENCERRADO"), certo)
+    raiz = tmp_path / "raiz"
+    raiz.mkdir()
+    for nome, alvo in (("dados", tmp_path), ("config", "config"), ("eldorado", "eldorado")):
+        (raiz / nome).symlink_to(Path(alvo).resolve())
+    sis = Sistema(raiz)
+    abertos, programas = sis.livros_abertos(), sis.mecanismos()
+    assert sis.certidoes({"LIDO"})["LIDO"][item] == sis.checklist(["LIDO"])["LIDO"][item]["v"] == certo
+    assert {x["id"]: x["orgao"] for x in abertos} == {"LIDO": certo, "SO O MOTOR": "Secult", "SEM NOME": "Secult"}
+    assert {x["id"]: x["orgao"] for x in (*programas, *sis.livros_arquivados())} == {"PROGRAMA": certo, "ENCERRADO": certo}
+    fichas = enquadrar(sis.bib, abertos, programas, sis.certidoes({x["id"] for x in (*abertos, *programas)}), HOJE.isoformat())["enquadramento"][0]["editais"]
+    assert {x["id"]: x["orgao"] for x in fichas if x["id"] in ("LIDO", "PROGRAMA")} == {"LIDO": certo, "PROGRAMA": certo}
+    assert {x["livro"]: x["orgao"] for x in reunir(tmp_path, datetime.now(timezone.utc))["fecham_em_7_dias"]}["LIDO"] == certo
+    b.row_factory = sqlite3.Row
+    assert {x["id"]: x["orgao"] for x in tela_do_cartorio.montar(b, None)[0]["certidoes"]}["LIDO"] == certo

@@ -25,7 +25,7 @@ def _selo(estrela: str | None, selo: str | None) -> str:
 
 
 def reunir(dados: Path, agora: datetime) -> dict[str, Any]:
-    from ..cartorio.regua import clausula_aberta
+    from ..cartorio.regua import clausula_aberta, orgaos_lidos
     bib = sqlite3.connect(f"file:{dados / 'biblioteca.db'}?mode=ro", uri=True)
     cer = sqlite3.connect(f"file:{dados / 'cerebro.db'}?mode=ro", uri=True)
     hoje, h24 = agora.date(), (agora - timedelta(hours=24)).isoformat()
@@ -37,7 +37,7 @@ def reunir(dados: Path, agora: datetime) -> dict[str, Any]:
             # N-06 (25/11/2026): a MESMA condição da régua (clausula_aberta, sem o mecanismo — R60): 424 aqui, 396 na Sala
             f"WHERE {clausula_aberta(bib)} ORDER BY d.inscricao_fim"
         ).fetchall()
-        fecham = []
+        fecham, orgaos = [], orgaos_lidos(bib)
         for lid, tit, org, uf, link, est, selo, fim, fase in abertas:
             try:
                 dias = (datetime.fromisoformat(str(fim)[:10]).date() - hoje).days
@@ -48,7 +48,7 @@ def reunir(dados: Path, agora: datetime) -> dict[str, Any]:
                     {
                         "livro": lid,
                         "titulo": tit,
-                        "orgao": org,
+                        "orgao": orgaos.get(lid) or org,
                         "uf": uf,
                         "link": link,
                         "selo": _selo(est, selo),

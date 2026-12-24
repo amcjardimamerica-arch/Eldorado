@@ -39,7 +39,8 @@ SEM_VALOR = re.compile(r"(?i)n[ãa]o h[áa] valor|sem valor|vari[áa]vel|conform
 # ficava sem prazo, saía do Farol e voltava ao Chrome (15 dos 185 livros do lote de 16/12 já tinham veredito).
 CONTINUO = re.compile(r"(?i)fluxo cont[íi]nuo|\bcont[íi]nu[oa]s?\b|perman(?:ente|entemente)|sem prazo de encerramento|em aberto|"
                       r"o ano (?:todo|inteiro)|ao longo de todo|a qualquer (?:tempo|momento)|aberto o ano|any ?time|at any time|"
-                      r"rolling(?: basis)?|year[- ]round|on an ongoing basis")
+                      r"rolling(?: basis)?|year[- ]round|on an ongoing basis|"
+                      r"\babert[oa]s? (?:[^.;,]{0,30} )?por (?:prazo|tempo) indeterminado")    # 24/12/2026: a suspensão «por tempo indeterminado», não
 ENCERRADO = re.compile(r"(?i)sem reabertura de prazo|n[ãa]o implica reabertura|inscri[çc][õo]es encerradas|prazo encerrado|recursos? esgotad|limites? esgotad")
 RELATIVO = re.compile(r"(?i)\d+\s*(?:\([a-zç ]+\))?\s*dias")
 ESFERAS = [(re.compile(r"(?i)internac"), "internacional"), (re.compile(r"(?i)feder|uni[ãa]o|nacional"), "federal"),
@@ -243,7 +244,7 @@ REGUA_ERRADA = date(2026, 10, 22)     # a referência de antes: diz quais datas 
 # 24/12/2026 (R10, R11): quem leu o edital responde com palavras quando o edital não traz o número: «Dedução de até 6% do IR», «Sem repasse
 # financeiro: cessão de recicláveis», «Resultado publicado no site do MMA». A régua de formato, feita para o que os motores recortam, jogava
 # fora essas respostas: 63 livros do Farol caíram de ouro para prata. O prazo de inscrição continua a exigir a data (é ele que abre e fecha)
-LEU_O_EDITAL = (*I.FASES_CHROME, "titular")
+LEU_O_EDITAL = I.LEU_O_EDITAL
 RESPONDE_COM_PALAVRAS = ("Valor", "Resultado", "Prazo de recurso")
 
 
@@ -396,7 +397,8 @@ def fora_do_escopo(con: sqlite3.Connection) -> dict[str, str]:
 # 14/12/2026 (parecer P1): a leitura do prazo mudou (o ano pela data do documento; uma régua só); todo livro vivo validado
 # antes desta versão é validado de novo, uma vez, para a ficha deixar de trazer o ano inventado
 # 24/12/2026 (parecer dos motores): de novo, uma vez, com o começo e a duração lidos (janela.py)
-VERSAO_DO_PRAZO = "2026-12-24T15:57:00+00:00"
+# 24/12/2026 (manutenção): e mais uma, com a leitura do edital à frente da certidão antiga (itens.melhor)
+VERSAO_DO_PRAZO = "2026-12-24T20:43:00+00:00"
 
 
 def pendentes(con: sqlite3.Connection) -> set[str]:
@@ -623,8 +625,11 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
             boas.append(c)
         I.do_edital(boas, tipos_doc)
         validas = I.melhor(boas)
+        # 24/12/2026 (R31): o que o Claude ou a titular leu no edital resolve a contradição das herdadas; 45 livros do Farol pediam a
+        # validação manual da titular com a resposta já lida
         conflitos = sorted({c["item"] for c in boas if c["item"] in I.CRITICOS and c.get("fase") in I.FASES_VALIDADAS
-                            and _norm(str(c.get("valor"))) != _norm(str((validas.get(c["item"]) or {}).get("valor")))})
+                            and validas[c["item"]].get("fase") not in LEU_O_EDITAL
+                            and _norm(str(c.get("valor"))) != _norm(str(validas[c["item"]].get("valor")))})
         abr, municipio = territorio(lv, validas)
         cod_ouro, tipo_livro = ouro.get(lv["id"], (None, None))
         provado = None                           # 24/12/2026 (R52): a cidade do interior de outro estado provada no próprio edital

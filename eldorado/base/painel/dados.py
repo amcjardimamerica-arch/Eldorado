@@ -28,7 +28,7 @@ from typing import Any
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from ..cartorio.regua import clausula_aberta
+from ..cartorio.regua import clausula_aberta, orgaos_lidos
 from ..cartorio.regua import regua as _regua
 
 AQUI = Path(__file__).parent
@@ -178,6 +178,7 @@ class Sistema:
         self.agenda = {a["id"]: a for a in ag}
         self.hoje = _agora().astimezone(BR).date().isoformat()
         cols = {r[1] for r in self.bib.execute("PRAGMA table_info(livro_dados)")}
+        self._orgaos: dict[str, str] | None = None
         self._escada = "d.escada" if "escada" in cols else "NULL AS escada"   # um banco ainda não migrado (a produção migra antes)
         self._codigo = "d.codigo" if "codigo" in cols else "NULL AS codigo"
         esp = d / "biblioteca.db"                                   # as empresas, na Biblioteca
@@ -201,8 +202,14 @@ class Sistema:
         except sqlite3.Error:
             return []
 
-    def livros_abertos(self) -> list[sqlite3.Row]:
-        return list(
+    def _com_o_orgao(self, linhas) -> list[dict[str, Any]]:
+        """As linhas dos livros com o órgão que o edital diz (regua.orgaos_lidos); sem essa leitura, o nome que o motor trouxe."""
+        if self._orgaos is None:
+            self._orgaos = orgaos_lidos(self.bib)
+        return [{**dict(r), "orgao": self._orgaos.get(r["id"]) or r["orgao"], "orgao_lido": r["id"] in self._orgaos} for r in linhas]
+
+    def livros_abertos(self) -> list[dict[str, Any]]:
+        return self._com_o_orgao(
             self.bib.execute(
                 "SELECT l.*, d.abrangencia, d.esfera, d.inscricao_inicio, d.inscricao_fim, d.resultado_em, d.area AS area_d, d.validacao, "
                 f"d.situacao_prazo, d.municipio, d.origem, {self._escada}, {self._codigo}, p.fase "
@@ -211,20 +218,20 @@ class Sistema:
             )
         )
 
-    def mecanismos(self) -> list[sqlite3.Row]:
+    def mecanismos(self) -> list[dict[str, Any]]:
         """R60: as fontes permanentes por lei (fora da conta de abertas), para a aba Enquadramento."""
         try:
-            return list(self.bib.execute(
+            return self._com_o_orgao(self.bib.execute(
                 "SELECT l.*, d.abrangencia, d.municipio, d.inscricao_fim, d.tipo_livro, p.fase FROM livro l "
                 "JOIN livro_dados d ON d.livro_id = l.id JOIN passaporte p ON p.livro_id = l.id "
                 "WHERE d.tipo_livro = 'mecanismo' AND l.situacao NOT IN ('excluido', 'unido') AND p.fase <> 'arquivo'"))
         except sqlite3.Error:                                 # o banco anterior ao tipo do livro (os ensaios)
             return []
 
-    def livros_arquivados(self) -> list[sqlite3.Row]:
+    def livros_arquivados(self) -> list[dict[str, Any]]:
         """31/10/2026 (titular: "Arquivados / encerrados deveria mostrar todas as oportunidades arquivadas e encerradas"):
         os livros com o prazo encerrado ou no arquivo (a tela lia a lista do sistema anterior, vazia)."""
-        return list(
+        return self._com_o_orgao(
             self.bib.execute(
                 "SELECT l.id, l.titulo, l.orgao, l.uf, l.link_oficial, l.link_divulgacao, l.estrela, d.inscricao_inicio, d.inscricao_fim, "
                 "d.area AS area_d, l.tema, d.situacao_prazo, p.fase FROM livro l JOIN livro_dados d ON d.livro_id = l.id "
@@ -237,7 +244,7 @@ class Sistema:
         from ..missao import itens as I
 
         por = defaultdict(list)
-        for r in self.bib.execute("SELECT livro_id, item, valor, fase, trecho, pagina, id FROM certidao WHERE situacao = 'comprovado'"):
+        for r in self.bib.execute("SELECT livro_id, item, valor, fase, trecho, pagina, justificativa, id FROM certidao WHERE situacao = 'comprovado'"):
             if r["livro_id"] in ids:
                 por[r["livro_id"]].append(dict(r))
         return {lid: {k: v.get("valor") for k, v in I.melhor(cs).items()} for lid, cs in por.items()}

@@ -117,8 +117,10 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
     categoria = _categorias()
     familias = _familias(bib)
     etapas = Counter(lv["fase"] for lv in livros)
+    from ..cartorio.regua import orgaos_lidos
     from ..cartorio.regua import regua as _regua_unica
     _farol_regua = _regua_unica(bib)["validadas"]
+    orgaos = orgaos_lidos(bib)
     escada = Counter(_degrau(lv["escada"]) or "sem registro" for lv in livros)
     por_item = {k: {"faltavam": 0, "obtidos": 0, "dispensados": 0} for k in DOZE}
     abord: dict[str, dict] = {}
@@ -174,7 +176,7 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
             {
                 "id": lv["id"],
                 "titulo": lv["titulo"],
-                "orgao": lv["orgao"],
+                "orgao": orgaos.get(lv["id"]) or lv["orgao"],
                 "uf": lv["uf"],
                 "codigo": lv["codigo"],
                 "indice": lv["indice"],                      # R69: prazo · local · objeto · valor

@@ -31,6 +31,7 @@ def dispensa_valida(item: str, justificativa: str | None) -> bool:
 
 
 FASES_CHROME = ("verificacao externa", "analise externa")   # a análise externa: o Claude no Chrome
+LEU_O_EDITAL = (*FASES_CHROME, "titular")                   # quem leu o próprio edital
 
 
 def resolvido(certidao: dict | None) -> bool:
@@ -77,12 +78,25 @@ def do_edital(certidoes: list[dict], tipos: dict) -> None:
         c["_edital"] = tipos.get(c.get("documento_id")) in TIPOS_EDITAL
 
 
+DA_UNIAO = "(da união com o livro"      # a certidão que veio de um livro unido a este
+
+
+def _leu_o_edital(c: dict) -> int:
+    """24/12/2026 (R31): 2 = o que o Claude ou a titular leu no edital deste livro; 1 = o que leu no de um livro unido a ele; 0 = as
+    outras. Essa certidão não traz o número do documento, e perdia para a herdada do sistema antigo: o credenciamento da SEMAD-GO, lido
+    como aberto «por tempo indeterminado», saiu do Farol pela data de uma notícia ao lado."""
+    if c.get("fase") not in LEU_O_EDITAL or c.get("situacao") == "dispensado":
+        return 0
+    return 1 if DA_UNIAO in str(c.get("justificativa") or "") else 2
+
+
 def melhor(certidoes: list[dict]) -> dict[str, dict]:
-    """A certidão que vale para cada item: a validada antes da automática; entre as do mesmo tipo, a que tem prova
-    literal (o trecho e a página da fonte); depois, a mais recente. Uma automática nunca supera uma validada (22/10/2026)."""
+    """A certidão que vale para cada item: a de quem leu o edital; depois, a validada antes da automática; entre as do mesmo
+    tipo, a que tem prova literal (o trecho e a página da fonte); depois, a mais recente. Uma automática nunca supera uma
+    validada (22/10/2026)."""
     out: dict[str, dict] = {}
     # 27/10/2026 (titular): cada oportunidade é certificada NO EDITAL; o anúncio ou o site só valem sem edital
-    for c in sorted(certidoes, key=lambda c: (bool(c.get("_edital")), c.get("fase") in FASES_VALIDADAS,
+    for c in sorted(certidoes, key=lambda c: (_leu_o_edital(c), bool(c.get("_edital")), c.get("fase") in FASES_VALIDADAS,
                                                bool(c.get("trecho")) and c.get("pagina") is not None, c.get("id") or 0)):
         out[c["item"]] = c
     return out
