@@ -3651,7 +3651,8 @@
    "usado_por": [
     "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/cartorio/janela.py",
-    "eldorado/motores/canal/periodo.py"
+    "eldorado/motores/canal/periodo.py",
+    "eldorado/motores/pilotos/pagina_passada.py"
    ],
    "testes": [
     "test_indice_localizacao_2412.py"
@@ -5217,7 +5218,8 @@
    "acionado_por": [],
    "usado_por": [
     "eldorado/base/cartorio/auditoria.py",
-    "eldorado/base/cartorio/cartorio.py"
+    "eldorado/base/cartorio/cartorio.py",
+    "eldorado/motores/pilotos/pagina_passada.py"
    ],
    "testes": [
     "test_cartorio.py",
@@ -5648,10 +5650,12 @@
   },
   {
    "arquivo": "eldorado/motores/pilotos/pagina_passada.py",
-   "linhas": 64,
+   "linhas": 137,
    "finalidade": "O Espião não traz página velha nem notícia do que já aconteceu (22/12/2026, auditoria).",
    "depende_de": [
-    "eldorado/motores/leitura/enriquecer.py"
+    "eldorado/base/cartorio/certificacao.py",
+    "eldorado/motores/leitura/enriquecer.py",
+    "eldorado/motores/leitura/normalizar.py"
    ],
    "eventos": [],
    "acionado_por": [],
@@ -5666,7 +5670,9 @@
    "parte": "MOTORES",
    "componente": "Pilotos: o Espião e o Interceptador (comandados pelo Comandante)",
    "ligacoes": [
-    "eldorado/motores/leitura/enriquecer.py"
+    "eldorado/base/cartorio/certificacao.py",
+    "eldorado/motores/leitura/enriquecer.py",
+    "eldorado/motores/leitura/normalizar.py"
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
