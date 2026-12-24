@@ -123,7 +123,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 79 | `config/ponte_dominios.txt` | Os domínios lidos pela ponte da HostGator (o IP brasileiro): a mesma lista que o ponte.php aceita (do Eldorado | em funcionamento |  | ponte_br | 2 |
 | 80 | `config/searxng/settings.yml` | O SearXNG do próprio fluxo (plano C: a metabusca própria, sem custo): só local, sem limitador, com a saída em  | em funcionamento |  | mapa_arquivos, instalar | 0 |
 | 81 | `eldorado/base/motor_modelo/__init__.py` |  | pacote |  |  | 0 |
-| 82 | `eldorado/motores/__init__.py` |  | pacote |  |  | 75 |
+| 82 | `eldorado/motores/__init__.py` |  | pacote |  |  | 76 |
 | 83 | `eldorado/motores/acesso/__init__.py` |  | pacote |  |  | 19 |
 | 84 | `eldorado/motores/canal/__init__.py` |  | pacote |  |  | 29 |
 | 85 | `eldorado/motores/canal/estado.py` | O aprendizado de cada motor, entregue ao Cérebro (titular, 24/10/2026): NENHUM motor tem banco de dados. O mot | em funcionamento | esquema, eventos, gravador | consolidar, dados, motor | 4 |
@@ -203,12 +203,12 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 147 | `eldorado/motores/pilotos/__init__.py` |  | pacote |  |  | 31 |
+| 147 | `eldorado/motores/pilotos/__init__.py` |  | pacote |  |  | 32 |
 | 148 | `eldorado/motores/pilotos/extratores.py` | Os extratores determinísticos do Interceptador (titular, 01/11/2026: a melhoria 1 do diagnóstico). | em funcionamento | auditoria, valor | interceptador | 3 |
 | 149 | `eldorado/motores/pilotos/otimizacao.py` | A otimização das instruções dos pilotos (plano C: DSPy): a partir das certidões já validadas no banco (o item, | em funcionamento | ia | comandos, ia | 0 |
 | 150 | `eldorado/motores/pilotos/pagina_passada.py` | O Espião não traz página velha nem notícia do que já aconteceu (22/12/2026, auditoria). | em funcionamento | certificacao, enriquecer, normalizar | espiao | 1 |
 | 151 | `eldorado/motores/pilotos/espiao.py` | O PILOTO ESPIÃO (do Eldorado0, titular, 09 e 16/10/2026): caça só o que nenhum motor alcança. | em funcionamento | esquema, ciclo_pilotos, cartorio, descartes, contratos, metabusca, pagina_passada | consolidar, pilotos | 6 |
-| 152 | `eldorado/motores/pilotos/interceptador.py` | O PILOTO INTERCEPTADOR (do Eldorado0, titular, 26/09/2026): "o Espião descobre; o Interceptador comprova". | em funcionamento | migrados, origem, pilotos_permanentes, cartorio, ativas, itens, regras_portao, contratos, eventos, ia, arquivo_web, escada, estrutura_site, fonte_oficial, leitores, pdf, extratores | encaminhamento, pilotos_permanentes, rede, cartorio, solucao | 12 |
+| 152 | `eldorado/motores/pilotos/interceptador.py` | O PILOTO INTERCEPTADOR (do Eldorado0, titular, 26/09/2026): "o Espião descobre; o Interceptador comprova". | em funcionamento | migrados, origem, pilotos_permanentes, cartorio, ativas, itens, regras_portao, contratos, eventos, ia, arquivo_web, escada, estrutura_site, fonte_oficial, leitores, pdf, extratores | encaminhamento, pilotos_permanentes, rede, cartorio, solucao, sala | 13 |
 
 ## 11 Verificação externa (o Claude no Chrome)
 
@@ -275,7 +275,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 196 | `eldorado/base/painel/impacto_social.py` | A nota de impacto social da empresa (R74, titular, 24/12/2026: «Revise os critérios de nota para ser 100 apena | em funcionamento |  | ranking | 0 |
 | 197 | `eldorado/base/painel/pilotos.py` | Os pilotos no site, ligados aos dados (titular, 25/10/2026: sem leitura na página inicial e na sala de control | em funcionamento | itens | dados, vivo | 2 |
 | 198 | `eldorado/base/painel/porte_fiscal.py` | 24/12/2026 (titular: «envie para o Eldorado na parte de empresas e inclua no cadastro de contato de cada a opç | em funcionamento |  | ranking | 1 |
-| 199 | `eldorado/base/painel/sala.py` | A sala de controle (o plano: base/painel/sala.py): cada mostrador ligado ao dado MEDIDO pelo sistema (titular, | em funcionamento | avaliar, analise_externa, expurgo_claude, regua, ciclo_pilotos, mapa_arquivos, pontuacao_motores, sinais_motores | passagem, nó 3 «medir_sala» | 7 |
+| 199 | `eldorado/base/painel/sala.py` | A sala de controle (o plano: base/painel/sala.py): cada mostrador ligado ao dado MEDIDO pelo sistema (titular, | em funcionamento | avaliar, analise_externa, expurgo_claude, regua, ciclo_pilotos, mapa_arquivos, pontuacao_motores, sinais_motores, interceptador | passagem, nó 3 «medir_sala» | 7 |
 | 200 | `eldorado/base/analise/previsao.py` | A análise (fase F9 do plano): a previsão da próxima abertura, o calendário e a história de cada livro. | em funcionamento | programas | passagem, nó 23 «analise» | 1 |
 | 201 | `eldorado/base/painel/cartorio.py` | O Cartório no site, ligado aos dados (titular, 25/10/2026: a página estava estática). | em funcionamento | programas, localizador, regua, itens | dados | 4 |
 | 202 | `eldorado/base/painel/ranking.py` | O ranking de empresas (titular, 25/10/2026: a aba "Ranking de empresas" estava zerada: o arquivo ranking_apoia | em funcionamento | ativas, impacto_social, porte_fiscal | dados | 6 |

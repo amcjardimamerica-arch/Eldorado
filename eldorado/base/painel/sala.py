@@ -472,13 +472,26 @@ def montar(
     except Exception:  # noqa: BLE001
         pass
     # ---- 04 Investigação
-    fila_i = q(bib, f"SELECT COUNT(*) {AB} AND l.estrela <> 'ouro' AND l.id IN (SELECT livro_id FROM passaporte WHERE fase = 'preparacao')")
+    # 24/12/2026 (R20, R43): a fila é a do Comandante, a mesma que o Interceptador voa. Contar só as abertas deixava fora o livro sem prazo
+    # confirmado, o que ele mais busca (de 0 a 5, em verde, com centenas na fila)
+    _formato = bib.row_factory
+    try:
+        from ...motores.pilotos.interceptador import fila as _fila_do_comandante
+        _fila = _fila_do_comandante(bib, hoje)
+    except Exception:  # noqa: BLE001 — sem a fila, o mostrador fica sem leitura (R45) e a Sala segue
+        _fila = None
+    finally:
+        bib.row_factory = _formato                              # a função troca o formato das linhas da conexão
+    fila_i = len(_fila) if _fila is not None else None
+    a_voar = sum(1 for x in _fila or [] if not x.recente)        # R26: o que voou há menos de 30 minutos espera
+    abertas_i = q(bib, f"SELECT COUNT(*) {AB} AND COALESCE(l.estrela, '') <> 'ouro' AND p_ab.fase = 'preparacao'")
     I(
         "pi_interceptador",
-        "Na fila do Interceptador (abertas sem ouro na preparação)",
+        "Na fila do Interceptador (com link e item faltando, até 2 voos)",
         fila_i,
         _faixa(fila_i, 50, 200, False),
-        "o que falta nas abertas, para o Interceptador buscar",
+        "a fila do Comandante não pôde ser lida" if fila_i is None else
+        f"{fila_i} livro(s) na fila do Comandante, de {fases.get('preparacao', 0)} na preparação; {abertas_i} aberta(s) sem ouro na preparação",
         iso,
         faixa={"normal": [None, 50], "alarme": [None, 200]},
     )
@@ -644,10 +657,10 @@ def montar(
         "pi_vagas",
         "Interceptadores agora (em voo / vagas liberadas)",
         vq[0] if vq else None,
-        "cinza" if not vq else ("amarelo" if (vq[0] or 0) == 0 and fila_i else "verde"),
+        "cinza" if not vq else ("amarelo" if (vq[0] or 0) == 0 and a_voar else "verde"),
         "ainda sem o quadro das vagas" if not vq else str(vq[1]),
         vq[2] if vq else iso,
-      faixa={"regra": "atenção quando há fila para o Interceptador e nenhum em voo; cinza sem medida"},
+      faixa={"regra": "atenção quando há livro pronto para voar e nenhum em voo; cinza sem medida"},
 
     )
     # ---- 29/10/2026: os ALARMES DE TENDÊNCIA (a degradação lenta aparece antes de virar problema)
@@ -1102,7 +1115,7 @@ def montar(
         "estantes": {k: estrelas.get(k, 0) for k in ("ouro", "prata", "bronze", "sem")},
         "por_etapa": dict(fases),
         "por_origem": dict(bib.execute(f"SELECT COALESCE(d.origem, 'sem'), COUNT(*) {AB} GROUP BY 1").fetchall()),
-        "interceptador_fila": {"abertos com itens em falta": fila_i},
+        "interceptador_fila": {"na fila (com link e item faltando)": fila_i, "abertas sem ouro na preparação": abertas_i},
         "cartorio_itens": _eficiencia_itens(bib, AB),
         "proximo_passo": _proximo_passo(bib, AB),
         "rede_entregou": _rede_entregou(bib, cer, AB),

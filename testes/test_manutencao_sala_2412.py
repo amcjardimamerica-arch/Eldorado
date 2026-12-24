@@ -3,7 +3,8 @@
 1. A espera pelo Claude no Chrome é operação, nunca falha (R59): o último veredito, os lotes sem retorno e a fila dele tiravam a etapa do
    verde e entravam na conta dos «livros parados». O livro guardado de outro estado (R70) não vai ao lote e não deixa o lote sem retorno.
 2. A tela mostra o que o sistema publica: a etapa era pintada pela cor crua do instrumento, e a operação aparecia como alarme.
-3. O motor que roda e não lê nenhuma fonte não conta como leitura (R45), e nem por isso a Regência o aciona em toda passagem."""
+3. O motor que roda e não lê nenhuma fonte não conta como leitura (R45), e nem por isso a Regência o aciona em toda passagem.
+4. «Na fila do Interceptador» é a fila do Comandante, a que ele voa (R43): a conta antiga só via as abertas."""
 
 import json
 import re
@@ -206,3 +207,57 @@ def test_o_motor_que_roda_sem_ler_nenhuma_fonte_nao_conta_como_leitura(bancos, t
     assert (i["mo_retentativa"]["valor"], i["mo_retentativa"]["motivo"]) == (2, "com erro ou sem ler nada na última leitura: so-roda, quebrou")
     assert {m["motor"]: m["cobertura"] for m in d["detalhes"]["maestro"]}["so-roda"] == "pendente"
     assert d["detalhes"]["fora_da_cadencia"] == ["parou"]      # a Regência aciona esta lista em toda passagem: só quem não rodou no dia
+
+
+# --------------------------------------------------------------------------------- 4. a fila do Interceptador é a do Comandante (R43, R20)
+def _voou(b, i: str, *ha_h: float):
+    for n, h in enumerate(ha_h, 1):
+        b.execute("INSERT INTO tentativa (livro_id, fase, ferramenta, numero, em, resultado) VALUES (?, 'preparacao', 'abordagem 3', ?, ?, 'sem material')", (i, n, _ha(h)))
+
+
+def _vagas(c, em_voo: int):
+    c.execute("INSERT INTO medicao (marcador, nivel, em, ponto, circulo, linhas, valor, motivo) VALUES ('pilotos:vagas', 'componente', ?, 'v', 'v', 'v', ?, ?)",
+              (_ha(0.1), em_voo, f"{em_voo} Interceptador(es) em voo"))
+
+
+def test_a_fila_do_interceptador_na_sala_e_a_que_o_comandante_voa(bancos, tmp_path):
+    """Em 06/12 a Sala mostrava 4, em verde, com 466 livros na preparação: o sem prazo confirmado, que é o que o Interceptador mais busca,
+    ficava fora da conta. O livro que já teve os 2 voos (R26) vai ao Chrome: não está na fila."""
+    from eldorado.motores.pilotos.interceptador import fila
+
+    b, c = bancos["biblioteca"], bancos["cerebro"]
+    _livro(b, "L-aberta", "preparacao", situacao_prazo="aberta", inscricao_fim=(T + timedelta(days=20)).date().isoformat())
+    for n in range(60):
+        _livro(b, f"L-sem-prazo-{n}", "preparacao")
+    _livro(b, "L-no-teto", "preparacao")
+    _voou(b, "L-no-teto", 5, 3)
+    _vagas(c, 0)
+    b.row_factory = None
+    d = sala.montar(b, c, tmp_path, [], agora=T)
+    i = {x["id"]: x for x in d["instrumentos"]}
+    assert b.row_factory is None                               # a função da fila troca o formato das linhas: a Sala devolve o que recebeu
+    assert (i["pi_interceptador"]["valor"], i["pi_interceptador"]["estado"]) == (61, "amarelo")
+    assert "de 62 na preparação" in i["pi_interceptador"]["motivo"] and "1 aberta(s)" in i["pi_interceptador"]["motivo"]
+    assert next(m["valor"] for m in d["mimico"] if m["etapa"].startswith("Fila do Interceptador")) == 61
+    assert 61 in d["detalhes"]["interceptador_fila"].values() and "abertos com itens em falta" not in d["detalhes"]["interceptador_fila"]
+    assert i["pi_vagas"]["estado"] == "amarelo"                                      # há livro para voar e nenhum em voo
+    assert len(fila(b, T.date().isoformat())) == 61
+
+
+def test_a_espera_de_30_minutos_entre_os_voos_nao_acende_as_vagas(bancos, tmp_path):
+    """R26: o livro que acabou de voar espera 30 minutos. Só com ele na fila, nenhum em voo é o esperado, não uma parada."""
+    b, c = bancos["biblioteca"], bancos["cerebro"]
+    _livro(b, "L-recente", "preparacao")
+    _voou(b, "L-recente", 0.1)
+    _vagas(c, 0)
+    i, _ = _medir(bancos, tmp_path)
+    assert (i["pi_interceptador"]["valor"], i["pi_vagas"]["estado"]) == (1, "verde")
+
+
+def test_sem_a_fila_do_comandante_o_mostrador_fica_sem_leitura(bancos, tmp_path, monkeypatch):
+    """R20: «nunca um zero por falta de ligação». Se a fila não puder ser lida, o mostrador diz isso em cinza e a Sala segue medindo."""
+    from eldorado.motores.pilotos import interceptador
+
+    monkeypatch.setattr(interceptador, "fila", lambda *_: 1 / 0)
+    i, _ = _medir(bancos, tmp_path)
+    assert (i["pi_interceptador"]["valor"], i["pi_interceptador"]["estado"]) == (None, "cinza") and "não pôde ser lida" in i["pi_interceptador"]["motivo"]
