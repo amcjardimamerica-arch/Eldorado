@@ -115,9 +115,12 @@ def _o_dia_das_paginas_gravadas(monkeypatch, request):
     as travas da Funarte e do Congresso falhariam sem defeito no código. (A virada do ano tem as travas dela.)"""
     import paginas_servidor
 
-    if getattr(request.module, "motor", None) is paginas_servidor.motor:
+    gravadas = getattr(request.module, "GRAVADAS_EM", None)
+    if gravadas is None and getattr(request.module, "motor", None) is paginas_servidor.motor:
+        gravadas = paginas_servidor.GRAVADAS_EM
+    if gravadas is not None:
         import eldorado.motores.canal.motor as mm
-        monkeypatch.setattr(mm, "hoje_local", lambda: paginas_servidor.GRAVADAS_EM)
+        monkeypatch.setattr(mm, "hoje_local", lambda: gravadas)
 
 
 # 29/10/2026: a QUARENTENA da Qualidade. Estas 6 travas buscam os sites reais na nuvem (a barreira de rede não alcança

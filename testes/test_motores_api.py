@@ -15,19 +15,20 @@ from eldorado.motores.canal.motor import MotorCanal
 CONFIG = Path("eldorado/motores/canal/config")
 HOJE = date.today()
 FUTURO = (HOJE + timedelta(days=30)).isoformat()
+PUBLICADO = HOJE - timedelta(days=4)      # 24/12/2026: era 20 e 22/10/2026 fixo: 180 dias depois, a publicação do cenário seria «antiga» e barrada
 
 
 def dou_html():
     materias = [
-        {"artType": "Aviso", "title": "EDITAL DE CHAMAMENTO PÚBLICO Nº 3/2026", "urlTitle": "edital-de-chamamento-3-2026", "pubDate": "22/10/2026",
+        {"artType": "Aviso", "title": "EDITAL DE CHAMAMENTO PÚBLICO Nº 3/2026", "urlTitle": "edital-de-chamamento-3-2026", "pubDate": f"{PUBLICADO:%d/%m/%Y}",
          "content": "seleção de organizações da sociedade civil para termo de fomento", "hierarchyStr": "Ministério da Cultura/Secretaria", "pubName": "DO3"},
-        {"artType": "Extrato de Contrato", "title": "EXTRATO DE CONTRATO Nº 10/2026", "urlTitle": "extrato-10", "pubDate": "22/10/2026",
+        {"artType": "Extrato de Contrato", "title": "EXTRATO DE CONTRATO Nº 10/2026", "urlTitle": "extrato-10", "pubDate": f"{PUBLICADO:%d/%m/%Y}",
          "content": "contratação de serviços para organizações da sociedade civil", "hierarchyStr": "Ministério X", "pubName": "DO3"},
-        {"artType": "Aviso de Licitação", "title": "PREGÃO ELETRÔNICO Nº 5/2026", "urlTitle": "pregao-5", "pubDate": "22/10/2026",
+        {"artType": "Aviso de Licitação", "title": "PREGÃO ELETRÔNICO Nº 5/2026", "urlTitle": "pregao-5", "pubDate": f"{PUBLICADO:%d/%m/%Y}",
          "content": "aquisição de materiais", "hierarchyStr": "Ministério Y", "pubName": "DO3"},
-        {"artType": "Edital", "title": "EDITAL Nº 4/2026 — PRÊMIO CULTURA VIVA", "urlTitle": "premio-cultura-viva", "pubDate": "22/10/2026",
+        {"artType": "Edital", "title": "EDITAL Nº 4/2026 — PRÊMIO CULTURA VIVA", "urlTitle": "premio-cultura-viva", "pubDate": f"{PUBLICADO:%d/%m/%Y}",
          "content": "premiação de pontos de cultura; o prêmio não se submete à lei de licitação", "hierarchyStr": "Ministério da Cultura", "pubName": "DO3"},
-        {"artType": "Portaria", "title": "PORTARIA Nº 1", "urlTitle": "portaria-1", "pubDate": "22/10/2026", "content": "nomeia servidor", "hierarchyStr": "Ministério Z",
+        {"artType": "Portaria", "title": "PORTARIA Nº 1", "urlTitle": "portaria-1", "pubDate": f"{PUBLICADO:%d/%m/%Y}", "content": "nomeia servidor", "hierarchyStr": "Ministério Z",
          "pubName": "DO1"}]
     return (f'<html><body><script id="_br_com_seatecnologia_in_buscadou_BuscaDouPortlet_params" type="application/json">{{"jsonArray":[]}}</script>'
             f'<script id="params" type="application/json">{json.dumps({"jsonArray": materias}, ensure_ascii=False)}</script></body></html>').encode()
@@ -67,7 +68,7 @@ ROTAS = {
                                                 "registrationFrom": {"date": "2026-10-01 00:00:00.000000"}, "registrationTo": {"date": f"{FUTURO} 23:59:00.000000"}}]).encode(),
                               "application/json"),
     "/cultura/wp-json/wp/v2/posts": (200, json.dumps([{"title": {"rendered": "Secult abre edital de chamamento para festivais &#8211; 2026"}, "link": "{base}/cultura/edital-festivais",
-                                                       "date": "2026-10-20T10:00:00", "excerpt": {"rendered": "<p>inscrições abertas</p>"}},
+                                                       "date": f"{PUBLICADO}T10:00:00", "excerpt": {"rendered": "<p>inscrições abertas</p>"}},
                                                       {"title": {"rendered": "EDITAL PREGÃO ELETRÔNICO Nº 05/2026"}, "link": "{base}/cultura/pregao", "date": "2026-10-19T10:00:00"},
                                                       {"title": {"rendered": "Resultado final do edital de 2025"}, "link": "{base}/cultura/resultado", "date": "2026-10-19T10:00:00"}]).encode(),
                                      "application/json"),

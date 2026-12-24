@@ -1,6 +1,7 @@
 """O motor das prefeituras nas respostas reais gravadas das 25 cidades (sondagem de 23/10/2026)."""
 import json
 import threading
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -10,6 +11,7 @@ from recorte_motor import recorte  # 09/11/2026 (R50): o motor como era, dentro 
 
 from eldorado.motores.canal.motor import MotorCanal
 
+GRAVADAS_EM = date(2026, 10, 23)     # 24/12/2026: o motor roda no dia da gravação (conftest); 180 dias depois ela seria «antiga»
 PASTA = Path("testes/paginas/prefeituras-50-go")
 INDICE = json.loads((PASTA / "indice.json").read_text(encoding="utf-8"))
 GRAVADAS = {(urlsplit(u).hostname, "wp" if "wp-json" in u else urlsplit(u).path): PASTA / x["arquivo"] for u, x in INDICE.items() if x.get("arquivo")}
