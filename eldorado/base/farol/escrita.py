@@ -27,7 +27,7 @@ from typing import Any
 from ..missao.territorio import _norm
 from . import gestao
 from .casos import para_a_pagina
-from .preparo import PASTA
+from .preparo import PLANOS
 
 VERSAO, IDEIAS = 1, 3
 # o que cada associação do bairro responde com o cadastro dela, não com texto pronto
@@ -206,7 +206,7 @@ def principal(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="O texto do plano para cada edital, pela IA local")
     p.add_argument("acao", choices=["fila", "escrever"])
     p.add_argument("--site", default="")
-    p.add_argument("--pasta", default=str(PASTA))
+    p.add_argument("--pasta", default=str(PLANOS))
     p.add_argument("--saida", default="fila.json")
     p.add_argument("--fila", default="fila.json")
     p.add_argument("--parte", type=int, default=0)
@@ -219,7 +219,8 @@ def principal(argv: list[str] | None = None) -> int:
         from .preparo import abertos
         from .resultados import abrir_rede
         _, _, corpo, *_r = abrir_rede(f"{a.site.rstrip('/')}/dados/farol.json", 120, 200_000_000)
-        f = montar_fila(json.loads(corpo), abertos(a.site), Path(a.pasta), datetime.now(timezone.utc))
+        lista = abertos(a.site)
+        f = montar_fila(json.loads(corpo), lista, Path(a.pasta), datetime.now(timezone.utc))
         Path(a.saida).write_text(json.dumps(f, ensure_ascii=False), encoding="utf-8")
         print(len(f))
         return 0

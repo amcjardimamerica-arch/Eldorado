@@ -1,3 +1,4 @@
-mkdir -p estudos/explora/saida
-python estudos/explora/utp.py estudos/explora/saida || true
-timeout 1100 python estudos/explora/precos.py estudos/explora/saida > estudos/explora/saida/log.txt 2>&1 || true
+O=estudos/explora/saida; mkdir -p $O; rm -f $O/*
+python estudos/explora/dic.py $O || true
+timeout 1500 python -m eldorado.base.farol.precos --raiz . --amostra $O/amostra.json > $O/log.txt 2>&1 || true
+cp verificacao/farol_precos.json $O/ || true

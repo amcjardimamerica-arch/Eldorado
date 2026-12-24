@@ -38,5 +38,15 @@ def juntar(origem: Path, destino: Path) -> dict[str, int]:
     return conta
 
 
+def limpar_planos(planos: Path, preparo: Path) -> int:
+    """O texto escrito para o edital que já saiu também sai (R35)."""
+    velhos = [f for f in planos.glob("L-*.json") if not (preparo / f.name).exists()] if any(preparo.glob("L-*.json")) else []
+    for f in velhos:
+        f.unlink()
+    return len(velhos)
+
+
 if __name__ == "__main__":
     print(juntar(Path(sys.argv[1]), Path(sys.argv[2])))
+    if len(sys.argv) > 3:
+        print("planos que saíram:", limpar_planos(Path(sys.argv[3]), Path(sys.argv[2])))

@@ -83,9 +83,9 @@ def resultados(raiz: Path | str = ".") -> dict[str, Any]:
 def preparo(casos: dict[str, dict[str, Any]], raiz: Path | str = ".") -> dict[str, Any]:
     """O preparo público de cada caso (R77): os modelos do órgão, o texto escrito para o edital, o que a leitura dele diz sobre valor, prazo e
     critérios (para a conferência final), os números dos bairros e os preços de compras públicas. Nada da associação passa por aqui."""
-    from .preparo import PASTA, publicar
+    from .preparo import PASTA, PLANOS, publicar
     lidas = _ler(raiz, "leituras")["leituras"]
-    prontos = publicar(Path(raiz) / PASTA, list(casos))
+    prontos = publicar(Path(raiz) / PASTA, list(casos), Path(raiz) / PLANOS)
     for i, f in casos.items():
         lt, ls = lidas.get(i) or {}, f.get("criterios_lidos") or {}
         cr = lt.get("criterios") or ls.get("criterios") or []

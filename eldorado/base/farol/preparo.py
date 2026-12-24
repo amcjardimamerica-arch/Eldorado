@@ -23,7 +23,7 @@ from urllib.parse import unquote, urldefrag, urljoin
 from ..missao.territorio import _norm
 from . import modelos as M
 
-PASTA = Path("verificacao/farol_preparo")
+PASTA, PLANOS = Path("verificacao/farol_preparo"), Path("verificacao/farol_planos")   # quem lê os anexos e quem escreve os planos nunca mexem no mesmo arquivo
 VERSAO = 2
 RELER, TENTAR_DE_NOVO = 7, 2                                       # dias: o que foi lido pode ganhar retificação; o que não abriu, outra tentativa
 DOCUMENTOS = 14                                                    # quantos arquivos um edital pode ter
@@ -281,15 +281,21 @@ def limpar(pasta: Path, vivos: set[str]) -> int:
     return n
 
 
-def publicar(pasta: Path, ids: list[str]) -> dict[str, Any]:
-    """O que o painel publica: só os editais que ele mostra."""
+def publicar(pasta: Path, ids: list[str], planos: Path | None = None) -> dict[str, Any]:
+    """O que o painel publica: só os editais que ele mostra, com os modelos lidos e os textos escritos."""
     casos = {}
     for i in ids:
         try:
             x = json.loads((pasta / f"{i}.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            continue
-        casos[i] = {k: x[k] for k in ("em", "situacao", "motivo", "documentos", "modelos", "planos") if x.get(k)}
+            x = {}
+        try:
+            escritos = json.loads((planos / f"{i}.json").read_text(encoding="utf-8")).get("planos") if planos else None
+        except (OSError, ValueError):
+            escritos = None
+        c = {**{k: x[k] for k in ("em", "situacao", "motivo", "documentos", "modelos") if x.get(k)}, **({"planos": escritos} if escritos else {})}
+        if c:
+            casos[i] = c
     return casos
 
 
@@ -323,8 +329,6 @@ def principal(argv: list[str] | None = None) -> int:
             velho = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             velho = {}
-        if velho.get("planos"):
-            x["planos"] = velho["planos"]
         if x["situacao"] == "nao_abriu" and velho.get("modelos"):         # hoje não abriu, mas já foi lido: vale a leitura guardada
             x = {**velho, "em": x["em"]}
         f.write_text(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
