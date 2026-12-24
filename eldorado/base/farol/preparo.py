@@ -24,7 +24,7 @@ from ..missao.territorio import _norm
 from . import modelos as M
 
 PASTA, PLANOS = Path("verificacao/farol_preparo"), Path("verificacao/farol_planos")   # quem lê os anexos e quem escreve os planos nunca mexem no mesmo arquivo
-VERSAO = 2
+VERSAO = 3
 RELER, TENTAR_DE_NOVO = 7, 2                                       # dias: o que foi lido pode ganhar retificação; o que não abriu, outra tentativa
 DOCUMENTOS = 14                                                    # quantos arquivos um edital pode ter
 _ANEXO = re.compile(r"\banexos?\b|\bmodelos?\b|formulario|plano de trabalho|plano de acao|declarac|ficha|planilha|roteiro|minuta de projeto|check.?list")
