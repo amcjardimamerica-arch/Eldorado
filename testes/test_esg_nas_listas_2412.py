@@ -1,4 +1,4 @@
-"""R70 (titular, 24/12/2026): a opção ESG nas empresas de patrocínio e de destinação tributária, igual nas duas listas."""
+"""R71 (titular, 24/12/2026): a opção ESG nas empresas de patrocínio e de destinação tributária, igual nas duas listas."""
 from __future__ import annotations
 
 import json

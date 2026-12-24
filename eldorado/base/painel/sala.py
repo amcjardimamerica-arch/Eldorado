@@ -500,9 +500,13 @@ def montar(
       faixa={"regra": "verde quando há valor; atenção quando zero"},
 
     )
-    ext = fases.get("analise externa", 0)
-    _mais_antigo = q(bib, "SELECT MIN(p.entrou_em) FROM passaporte p JOIN livro l ON l.id = p.livro_id "
-                          "WHERE p.fase = 'analise externa' AND l.situacao NOT IN ('excluido', 'unido')")
+    # 24/12/2026 (R70): os de governo de outro estado ficam guardados, fora do lote: não esperam o Claude
+    from ..cartorio.analise_externa import guardados_de_fora
+    _guardados = guardados_de_fora(bib)
+    ext = max(0, fases.get("analise externa", 0) - len(_guardados))
+    _mais_antigo = min((r[0] for r in bib.execute("SELECT p.entrou_em, p.livro_id FROM passaporte p JOIN livro l ON l.id = p.livro_id "
+                                                  "WHERE p.fase = 'analise externa' AND l.situacao NOT IN ('excluido', 'unido')")
+                        if r[0] and r[1] not in _guardados), default=None)
     _idade_ext = _idade_h(_mais_antigo, agora) if _mais_antigo else None
     I("de_decisoes", "Livros aguardando o Claude no Chrome", ext, _alerta_claude(ext, _idade_ext),
       f"{ext} livros na análise externa" + (f"; o mais antigo há {round(_idade_ext)} h" if _idade_ext is not None else "")
@@ -519,7 +523,7 @@ def montar(
         "Livros na fila do Chrome (e as partes do lote do dia)",
         ext,
         _alerta_claude(ext, _idade_ext),   # 04/11/2026: a regra da titular (50 itens ou 168 h), como «aguardando o Chrome»
-        f"{ext} livros na fila do Claude no Chrome · lote do dia: "
+        f"{ext} livros na fila do Claude no Chrome" + (f" (mais {len(_guardados)} de outros estados, guardados)" if _guardados else "") + " · lote do dia: "
         + (f"{partes_dia} parte(s) de até 50" if partes_dia else ("1 arquivo" if tem_dia else "ainda não gerado")),
         iso,
       faixa={"normal": [None, 50], "alarme": [None, 500], "regra": "atenção acima de 50 itens ou com o mais antigo há mais de 168 h"},

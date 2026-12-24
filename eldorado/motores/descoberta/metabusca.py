@@ -1,5 +1,10 @@
-"""Forma 1: a metabusca, o canivete de busca: SearXNG (serviço próprio), o DDGS por seis motores (Bing, Brave, Mojeek,
-Yahoo, Google, DuckDuckGo), o Marginalia, o Querido Diário e o PNCP; os resultados se somam.
+"""Forma 1: a metabusca, o canivete de busca: SearXNG (serviço próprio), o DDGS (Yahoo, Brave, DuckDuckGo e, por último, todos
+os buscadores dele de uma vez), o Marginalia, o Querido Diário e o PNCP; os resultados se somam.
+
+24/12/2026 (parecer dos motores, 16.508 buscas de dezembro): na versão usada do ddgs o Bing está desativado, e pedir o Bing era
+pedir todos de uma vez com o nome errado; o Google e o Mojeek não trouxeram uma pista. A busca que volta vazia («No results
+found») conta como vazia, sem descanso; o descanso é só da rota que falhou. O SearXNG diz, a cada busca, quais buscadores não
+responderam.
 
 Rota que falha ou bate no limite DESCANSA (o "descanso dos buscadores" do Espião do Eldorado0) e a próxima assume.
 O SearXNG e o Marginalia passam pela escada de acesso; o ddgs é uma biblioteca de metabusca com o seu próprio cliente
@@ -33,6 +38,7 @@ class Metabusca:
     descanso_s: int = 3600
     _descansando: dict[str, float] = field(default_factory=dict)
     _falhas: dict[str, int] = field(default_factory=dict)
+    _sem_resposta: str = ""                        # os buscadores que o SearXNG disse não terem respondido na última busca
     relogio: callable = time.monotonic
 
     def _livre(self, rota: str) -> bool:
@@ -48,7 +54,7 @@ class Metabusca:
 
     # o canivete de busca (titular, 25/10/2026: o Espião e o Interceptador dependiam do DuckDuckGo): rotas independentes,
     # cada uma descansa sozinha quando falha; os resultados de várias rotas se SOMAM (sem repetir links) até o limite
-    MOTORES_DDGS = ("bing", "brave", "mojeek", "yahoo", "google", "duckduckgo")
+    MOTORES_DDGS = ("yahoo", "brave", "duckduckgo", "auto")
 
     def rotas(self, termos: str) -> list[tuple[str, Any]]:
         r = [("searxng", self._searxng)]
@@ -89,13 +95,15 @@ class Metabusca:
                 if k not in vistas:
                     vistas[k] = p
                     novas += 1
-            relato.append(f"{rota}: {len(pistas)} pista(s), {novas} nova(s)")
+            mudos = self._sem_resposta if rota == "searxng" else ""
+            relato.append(f"{rota}: {len(pistas)} pista(s), {novas} nova(s)" + (f"; sem resposta de {mudos}" if mudos else ""))
         return list(vistas.values())[:limite], relato
 
     def _searxng(self, termos: str, limite: int) -> list[Pista]:
         if not self.searxng:
             raise _Desligada("serviço próprio não configurado")
         d = json.loads(self.buscar(f"{self.searxng.rstrip('/')}/search?q={quote(termos)}&format=json&language=pt-BR").conteudo)
+        self._sem_resposta = ", ".join(" ".join(str(x) for x in (m if isinstance(m, list) else [m]))[:60] for m in d.get("unresponsive_engines") or [])
         return [Pista(titulo=r.get("title", ""), link=r["url"], origem="metabusca (SearXNG)", resumo=r.get("content"), data=r.get("publishedDate"))
                 for r in d.get("results", []) if r.get("url")]
 
@@ -106,8 +114,14 @@ class Metabusca:
             from ddgs import DDGS
         except ImportError as e:
             raise _Desligada("não instalado (extra 'metabusca')") from e
+        try:
+            achados = DDGS().text(termos, region="br-pt", max_results=limite, backend=motor)
+        except Exception as e:  # noqa: BLE001 — o ddgs avisa a busca vazia com a mesma exceção das falhas: só ela vira zero pistas
+            if "no results" in str(e).lower():
+                return []
+            raise
         return [Pista(titulo=r.get("title", ""), link=r["href"], origem=f"metabusca ({motor})", resumo=r.get("body"))
-                for r in DDGS().text(termos, region="br-pt", max_results=limite, backend=motor) if r.get("href")]
+                for r in achados or [] if r.get("href")]
 
     def _querido_diario(self, termos: str, limite: int) -> list[Pista]:
         """O texto integral dos diários oficiais municipais (a API do Querido Diário)."""

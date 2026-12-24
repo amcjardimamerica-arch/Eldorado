@@ -27,19 +27,28 @@ EXTINTOS = {"cnpq-extensao": "governo-federal", "site-funarte": "governo-federal
             "outros-agregadores": "editais-do-brasil"}
 
 
+# R70 (titular, 24/12/2026, «Aplicar assim»): 5 motores se juntam a outros; o número de cada um dos demais não muda (como 42 e 43)
+REUNIDOS_R70 = {"judiciario-cnj": "judiciario-tjgo", "dj-trf1-go": "judiciario-tjgo", "prefeituras-rm-goiania": "prefeituras-50-go",
+                "pncp-api": "governo-federal", "sistema-s": "novo-bancos-publicos"}
+TODOS = ORDEM + NOVOS_R51
+
+
 def _cfg(mid: str) -> dict:
     return tomllib.loads((PASTA / f"{mid}.toml").read_text(encoding="utf-8"))
 
 
 def test_os_43_motores_na_ordem_da_titular():
     m = ESTUDO["motores"]
-    assert [x["id"] for x in m] == ORDEM + NOVOS_R51 and [x["numero"] for x in m] == list(range(1, 62))   # R51: 44 a 61
-    assert {p.stem for p in PASTA.glob("*.toml")} == set(ORDEM[:41]) | set(NOVOS_R51)       # 59 regulares, um arquivo cada
-    for i, mid in enumerate(ORDEM[:41], 1):
+    ficam = [x for x in TODOS if x not in REUNIDOS_R70]
+    assert [x["id"] for x in m] == ficam and [x["numero"] for x in m] == [TODOS.index(x) + 1 for x in ficam]   # R51 e R70
+    regulares = [x for x in ficam if not x.startswith("piloto-")]
+    assert {p.stem for p in PASTA.glob("*.toml")} == set(regulares) and len(regulares) == 54       # um arquivo cada
+    grupo = {x["id"]: x["grupo"] for x in m}
+    for mid in regulares:
         c = _cfg(mid)["motor"]
-        assert c["id"] == mid and c["numero"] == i and c["grupo"] == m[i - 1]["grupo"], mid
+        assert c["id"] == mid and c["numero"] == TODOS.index(mid) + 1 and c["grupo"] == grupo[mid], mid
     modulos = Path("config/modulos.toml").read_text(encoding="utf-8")
-    assert all(f"config/{mid}.toml" in modulos for mid in ORDEM[:41])
+    assert all(f"config/{mid}.toml" in modulos for mid in regulares)
 
 
 def test_cada_extinto_reunido_em_um_so_motor():
@@ -47,12 +56,12 @@ def test_cada_extinto_reunido_em_um_so_motor():
     for p in PASTA.glob("*.toml"):
         for a in tomllib.loads(p.read_text(encoding="utf-8"))["motor"].get("nomes_anteriores", []):
             donos.setdefault(a, []).append(p.stem)
-    for x, para in EXTINTOS.items():
+    for x, para in (EXTINTOS | REUNIDOS_R70).items():
         assert not (PASTA / f"{x}.toml").exists(), x
         assert donos.get(x) == [para], f"{x} deve estar só em {para}: {donos.get(x)}"
     for arq in ("config/modulos.toml", "config/agenda.toml"):
         t = Path(arq).read_text(encoding="utf-8")
-        assert not [x for x in EXTINTOS if f'"{x}"' in t or f"/{x}.toml" in t], arq
+        assert not [x for x in EXTINTOS | REUNIDOS_R70 if f'"{x}"' in t or f"/{x}.toml" in t], arq
 
 
 def test_os_grupos_e_os_tres_tribunais_de_contas():
@@ -73,6 +82,15 @@ def test_o_prosas_so_com_o_site_do_prosas():
     c = _cfg("site-prosas")
     hosts = {urlsplit(u).hostname for u in [f["url"] for f in c["fonte"] if f["url"]] + [e for a in c.get("alvo", []) for e in a["enderecos"]]}
     assert hosts and all(h and h.endswith("prosas.com.br") for h in hosts), hosts
+
+
+def test_a_fonte_reunida_leva_o_filtro_do_motor_de_origem():
+    """R70: as fontes do CNJ, da Justiça Federal, do PNCP e do Sistema S entram no motor que as reúne com o léxico que tinham."""
+    for x, para, dom in (("judiciario-cnj", "judiciario-tjgo", "cnj.jus.br"), ("dj-trf1-go", "judiciario-tjgo", "trf1.jus.br"),
+                         ("pncp-api", "governo-federal", "pncp.gov.br"), ("sistema-s", "novo-bancos-publicos", "sescgo.com.br")):
+        fontes = [f for f in _cfg(para)["fonte"] if dom in f["url"]]
+        assert fontes and all(f.get("lexico", {}).get("termos") for f in fontes), x
+    assert sum("aparecida.go.gov.br" in f["url"] for f in _cfg("prefeituras-50-go")["fonte"]) >= 5
 
 
 def test_a_fonte_com_destino_especial_vai_a_base_especial(tmp_path):

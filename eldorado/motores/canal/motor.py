@@ -40,6 +40,8 @@ TITULO_GENERICO = re.compile(r"(?i)^\s*(clique|clicando|leia|saiba|veja|confira|
                              r"mais informa|ver mais|ler mais|aqui\b|link\b|anexo\s*[ivx\d]*\s*$|"
                              r"[\w ._-]{1,160}\.(pdf|docx?|odt|xlsx?)\s*$)")
 NOME_DE_ARQUIVO = re.compile(r"(?i)^\s*[\w ._-]{1,160}\.(pdf|docx?|odt|xlsx?)\s*$")   # o título é o nome do arquivo: o link se lê
+PAGINA_VAZIA = re.compile(r"(?i)(nenhum|n[ãa]o (h[áa]|existem?|foram encontrad[oa]s?)|sem)\s+(\w+\s+){0,3}(edital|editais|chamamentos?|registros?|"
+                          r"resultados?|publica[çc][õo]es|itens|documentos?|arquivos?|dados|oportunidades)|\b0 (editais|resultados|registros)")
 LINHA_DE_TITULO = re.compile(r"(?i)\b(edital|chamamento|chamada p[úu]blica|sele[çc][ãa]o|aviso|pr[êe]mio|doa[çc][ãa]o|credenciamento|"
                              r"cadastr|destina[çc][ãa]o)\b")
 
@@ -66,6 +68,11 @@ class CfgMotor(_Base):
     # e o grupo (Diários oficiais, Legislativo, Judiciário, Ministério Público, Tribunais de Contas, Executivo municipal...)
     numero: int | None = Field(None, ge=1, le=99)
     grupo: str | None = None
+    # 24/12/2026 (titular: «Aplicar assim», R70): o papel do motor. busca = o achado pode virar livro; acompanha (o Legislativo e
+    # as leis de incentivo) e vigia (a fonte que não publica edital) = lido todo dia, e o achado é registrado sem criar livro;
+    # claude = a lista só abre no navegador, e o Claude a lê na verificação externa ([claude]); pausa = o endereço saiu do ar
+    papel: Literal["busca", "acompanha", "vigia", "claude", "pausa"] = "busca"
+    papel_motivo: str | None = None
 
 
 class CfgPaginacao(_Base):
@@ -119,6 +126,11 @@ class CfgFonte(_Base):
     # um motor da Biblioteca (o motor-gife reunido nos institutos empresariais)
     destino: Literal["biblioteca", "especial"] | None = None
     lexico: CfgLexico | None = None
+    # 24/12/2026 (R70): num motor que só acompanha ou vigia, a fonte que ainda abre livro (o aviso do prazo das emendas)
+    cria_livro: bool = False
+    # 24/12/2026 (Mapa das OSC): o edital publicado num bloco que abre na própria página, sem link (o da LBV foi lido 44 vezes
+    # sem o motor perceber); cada bloco com título de edital e inscrição no texto vira uma pista da própria página
+    blocos_sem_link: bool = False
 
 
 class CfgAcesso(_Base):
@@ -156,7 +168,8 @@ class CfgLexico(_Base):
     idade_maxima_dias: int | None = Field(None, ge=1, le=3650)
     # territorio: "goias" aplica na entrada a mesma regra territorial do portão (R27: a municipal PÚBLICA de cidade de outro
     # estado que não é capital não entra); "livre" não filtra (as privadas e as nacionais ficam sempre).
-    territorio: Literal["livre", "goias"] = "livre"
+    # "goias_nacional" (24/12/2026, R70): além disso, não entra o edital de governo de outro estado nem de capital de fora
+    territorio: Literal["livre", "goias", "goias_nacional"] = "livre"
     # 10/11/2026 (titular): exige_prazo — o site de divulgação lido pelo mapa do site só vira livro quando a página lida traz um
     # PRAZO DE INSCRIÇÃO VIGENTE (uma data perto de «inscrição/prazo/até/encerra», de hoje a ~1 ano); sem ele, a página não
     # entra (o mapa do site trazia centenas de editais antigos, sem título nem prazo, e cada um virava livro)
@@ -167,6 +180,12 @@ class CfgLexico(_Base):
     # 10/12/2026 (verificação externa da fila inteira no Chrome): vetos_pagina — o veto aplicado ao TEXTO da página lida (a ficha
     # do agregador que diz «Status: Edital encerrado» ou «[Encerrado]», a ficha de outro território), quando o título não mostra
     vetos_pagina: list[str] = Field(default_factory=list)
+    # 24/12/2026 (parecer dos motores, R70): exige_na_pagina — o ato ou a página lida só vira livro com uma destas expressões no
+    # texto (nos diários, o chamamento ou a inscrição; o termo já firmado e a compra citavam o assunto e entravam)
+    exige_na_pagina: list[str] = Field(default_factory=list)
+    # 24/12/2026 (R70): barra_encerrada — o período de inscrição é lido ANTES de criar o livro; a página que só fala de inscrição
+    # já vencida não entra (metade do que o Governo de Goiás trazia). Sem período legível, com reabertura ou contínuo, entra
+    barra_encerrada: bool = False
 
 
 CfgFonte.model_rebuild()        # 09/11/2026: o léxico por fonte (CfgLexico é declarado depois de CfgFonte)
@@ -238,6 +257,19 @@ class CfgMetrica(_Base):
     esporadica: bool = False
 
 
+class CfgPaginaDoClaude(_Base):
+    nome: str
+    url: str
+
+
+class CfgClaude(_Base):
+    """24/12/2026 (R70): as listas que só abrem no navegador, lidas pelo Claude na verificação externa. `depende`: o que falta
+    da titular para a leitura começar (o cadastro, a assinatura, a confirmação humana); vazio, a página já vai no lote."""
+    pagina: list[CfgPaginaDoClaude] = Field(default_factory=list)
+    criterio: str = ""
+    depende: str | None = None
+
+
 class CfgPrograma(_Base):
     """A oportunidade é o próprio programa (incentivo fiscal, fundo, mecanismo permanente): o livro é relido sempre que
     a página oficial (a legislação, a norma vigente) muda, e o Cartório recertifica os itens a partir do texto oficial."""
@@ -271,6 +303,7 @@ class Configuracao(_Base):
     canivete: CfgCanivete = CfgCanivete()
     aprendizado: CfgAprendizado = CfgAprendizado()
     metrica: CfgMetrica = CfgMetrica()
+    claude: CfgClaude | None = None
     alvos: dict[str, Any] = Field(default_factory=dict)
     metas: dict[str, Any] = Field(default_factory=dict)
     agenda: dict[str, Any] = Field(default_factory=dict)
@@ -282,6 +315,10 @@ class Configuracao(_Base):
             raise ValueError("motor sem finalidade")
         if not (self.fonte or self.alvo or self.programa):
             raise ValueError("motor sem nenhuma rota (fonte, alvo ou programa)")
+        if self.motor.papel == "claude" and not (self.claude and self.claude.pagina):
+            raise ValueError("motor lido pelo Claude sem nenhuma página ([claude])")
+        if self.motor.papel != "busca" and not self.motor.papel_motivo:
+            raise ValueError("motor com papel próprio sem o motivo (papel_motivo)")
         return self
 
 
@@ -490,7 +527,8 @@ class MotorCanal(Motor):
                  lightpanda: str | None = None, mirror_wayback: str | None = None):
         self.caminho = Path(configuracao)
         self.cfg = Configuracao(**tomllib.loads(self.caminho.read_text(encoding="utf-8")))
-        self.estado = EstadoMotor(dados, self.cfg.motor.id, especial=self.cfg.motor.destino == "especial")   # o aprendizado, no Cérebro
+        self.estado = EstadoMotor(dados, self.cfg.motor.id, especial=self.cfg.motor.destino == "especial",   # o aprendizado, no Cérebro
+                                  anteriores=self.cfg.motor.nomes_anteriores)
         self.relatorio: list[str] = []
         self.escada = Escada(self._degraus(ponte, lightpanda, mirror_wayback), intervalo_padrao=self.cfg.acesso.intervalo_s,
                              tentativas=self.cfg.acesso.tentativas)
@@ -541,6 +579,10 @@ class MotorCanal(Motor):
     # ------------------------------------------------------------------ busca
     def buscar(self, plano: Plano) -> Iterable[Achado]:
         self.relatorio = []
+        if self.cfg.motor.papel == "pausa":                      # R70: volta quando o endereço voltar; a configuração fica guardada
+            self.relatorio.append(f"em pausa: {self.cfg.motor.papel_motivo}")
+            self.incompleto, self._barradas_na_entrada = False, {}
+            return
         if self.cfg.programa:
             achado = self._programa()
             if achado:
@@ -623,13 +665,26 @@ class MotorCanal(Motor):
                 return                                              # a fonte pela metade não é dada como lida: volta primeiro
             if antes:
                 self.estado.guardar_rodada(fonte.nome, set(), _agora())   # a rodada terminou: a próxima lê tudo de novo
-            self.estado.leitura(fonte.nome, _agora(), achados=entregues)
-            self.relatorio.append(f"{fonte.nome}: {len(pistas)} pista(s), {entregues} achado(s)")
+            muda = None if entregues else self._por_que_muda(fonte, pistas)
+            self.estado.leitura(fonte.nome, _agora(), achados=entregues, detalhe=muda)
+            self.relatorio.append(f"{fonte.nome}: {len(pistas)} pista(s), {entregues} achado(s)" + (f" · {muda}" if muda else ""))
         self._lexico_fonte = None                                # os alvos e as subpáginas: o léxico do motor
         yield from self._alvos()
         yield from self._subpaginas()
         if self._barradas_na_entrada:
             self.relatorio.append("barradas na entrada: " + "; ".join(f"{k} ({v})" for k, v in sorted(self._barradas_na_entrada.items(), key=lambda x: -x[1])))
+
+    def _por_que_muda(self, fonte: CfgFonte, pistas: list[Pista]) -> str:
+        """24/12/2026 (R70): por que a fonte não trouxe nada nesta leitura. 1.158 das 1.641 fontes nunca tinham trazido um achado, e
+        a página vazia parecia igual à página que não carregou. O motivo vai à situação da fonte, no Cérebro."""
+        if pistas:
+            return "lida, sem item novo do tema"
+        texto = self.__dict__.pop("_texto_da_ultima_pagina", None) if fonte.tipo == "pagina" else None
+        if texto is not None and PAGINA_VAZIA.search(texto):
+            return "vazia, dito pela própria página"
+        if texto is not None and len(texto) < 400:
+            return "suspeita: a página veio quase sem texto"
+        return "suspeita: nenhum item na resposta"
 
     def _registro_especial(self, fonte: CfgFonte, pista: Pista) -> Achado | None:
         """Destino especial: a empresa e o incentivo, pelo mapa [especial] (modelos com os campos do item)."""
@@ -661,7 +716,7 @@ class MotorCanal(Motor):
         for alvo in self.cfg.alvo:
             # 08/11/2026: com o território de Goiás (R27), o alvo que é município de outro estado (não capital) não é lido —
             # os alvos "espalhados" do PNCP vigiavam prefeituras do RS, MT, CE, SE... (16 erros "fora da abrangência")
-            if self.cfg.lexico.territorio == "goias":
+            if self.cfg.lexico.territorio != "livre":
                 from ...base.missao.regras_portao import municipal_fora_de_goias
                 if municipal_fora_de_goias({"titulo": alvo.nome, "orgao": alvo.orgao or "", "url": alvo.enderecos[0], "uf": None}) \
                         or _prefeitura_de_outro_estado(alvo.enderecos[0]):
@@ -777,6 +832,10 @@ class MotorCanal(Motor):
             if not vigilancia.mudou(self.estado.assinatura(f.nome), ass):
                 return None
             pistas = estrutura_site.links(lambda _u, r=r: r, f.url, seletor=f.seletor)
+            if f.blocos_sem_link:
+                pistas = estrutura_site.blocos_sem_link(r.conteudo, f.url) + pistas
+            if not pistas:
+                self._texto_da_ultima_pagina = estrutura_site.texto_visivel(r.conteudo)
             self.estado.gravar_assinatura(f.nome, ass, _agora())
             return pistas
         if f.tipo == "feed":
@@ -989,6 +1048,7 @@ class MotorCanal(Motor):
             self.cfg = original
         if a is None or not a.documento:
             return None
+        a.dados.pop("sem_livro", None)                              # a informação de um livro que já existe chega a ele (R70)
         return msgspec.structs.replace(a, id=f"{self.cfg.motor.id}-pesquisa-{livro['id']}-{_agora()[:10]}",
                                        dados={**(a.dados or {}), "livro_id": livro["id"], "origem": "pesquisa focada pedida pela rede neural"})
 
@@ -1049,7 +1109,7 @@ class MotorCanal(Motor):
         for a in self.cfg.alvo:
             if not a.enderecos:
                 continue
-            if self.cfg.lexico.territorio == "goias":              # o alvo fora do território (R27) não tem a segunda etapa
+            if self.cfg.lexico.territorio != "livre":              # o alvo fora do território (R27) não tem a segunda etapa
                 from ...base.missao.regras_portao import municipal_fora_de_goias
                 if municipal_fora_de_goias({"titulo": a.nome, "orgao": a.orgao or "", "url": a.enderecos[0], "uf": None}) \
                         or _prefeitura_de_outro_estado(a.enderecos[0]):
@@ -1162,13 +1222,17 @@ class MotorCanal(Motor):
             fim = _prazo_no_titulo(pista.titulo or "")             # 08/11/2026: "… até 22 de out. de 2026" (os agregadores)
             if fim is not None and fim < hoje_local():
                 return "prazo de inscrição vencido (no título)"
-        if lx.territorio == "goias":
+        if lx.territorio != "livre":
             from ...base.missao.regras_portao import municipal_fora_de_goias
             orgao = str((pista.extra or {}).get("orgao") or "")
             uf = str((pista.extra or {}).get("uf") or "").upper() or None     # 08/11: a UF do item, quando a fonte traz
             r = {"titulo": f"{pista.titulo} {(pista.resumo or '')[:300]}", "orgao": orgao, "url": pista.link, "uf": uf}
             if municipal_fora_de_goias(r):
                 return "município de outro estado (não capital)"
+            if lx.territorio == "goias_nacional":
+                from ...base.missao.fora_de_goias import publica_de_outro_estado
+                if publica_de_outro_estado(r):
+                    return "governo de outro estado (o motor lê só Goiás e nacional)"
         return None
 
     def _passa_lexico(self, titulo: str, resumo: str = "", link: str = "") -> bool:
@@ -1232,6 +1296,10 @@ class MotorCanal(Motor):
                 self._barradas_na_entrada = {}
             self._barradas_na_entrada[motivo] = self._barradas_na_entrada.get(motivo, 0) + 1
             return None
+        motivo = self._motivo_da_leitura(pista, documento)
+        if motivo:
+            self._barrar(motivo)
+            return None
         canivete = self._canivete(documento, texto_do_ato, html_bruto, pista.link)
         escada = {"motor": self.cfg.motor.id, "fonte": fonte.nome, "degrau": (r.degrau if ler and r is not None else None) or degrau_lista}
         m = self.cfg.motor
@@ -1244,10 +1312,39 @@ class MotorCanal(Motor):
                       titulo=titulo[:300], publicado_em=_data_iso(pista.data),
                       dados={"uf": m.uf, "orgao": org, **{k: v for k, v in pista.extra.items() if k != "documento_texto"}, "fonte": fonte.nome,
                              "origem": pista.origem,
+                             **({"sem_livro": self._sem_livro()} if self._sem_livro() and not fonte.cria_livro else {}),
                              **(self._extrair(documento["paginas"]) if documento and self.cfg.extracao.itens else {}),
                              **({"leis": self.cfg.legislacao.leis} if self.cfg.legislacao.leis else {}),
                              **({"resumo": pista.resumo} if pista.resumo else {}),
                              **({"canivete": canivete} if canivete else {}), "escada": escada}, documento=documento)
+
+    def _sem_livro(self) -> str | None:
+        """R70: o motivo pelo qual o achado deste motor não vira livro; None no motor que busca."""
+        m = self.cfg.motor
+        nome = {"acompanha": "só acompanhamento", "vigia": "só vigilância"}.get(m.papel)
+        return f"{nome}, sem criar livro: {m.papel_motivo}" if nome else None
+
+    def _barrar(self, motivo: str) -> None:
+        barradas = self.__dict__.setdefault("_barradas_na_entrada", {})
+        barradas[motivo] = barradas.get(motivo, 0) + 1
+
+    def _motivo_da_leitura(self, pista: Pista, documento: dict | None) -> str | None:
+        """24/12/2026 (R70): os dois filtros pelo texto lido, antes de criar o livro. Sem texto lido, nada é barrado aqui (o livro
+        segue e o Cartório confere); o alvo vigiado também não (a página dele muda, e o que vale é a mudança)."""
+        lx = self._lx()
+        if not documento or str(pista.origem or "").startswith(("alvo ", "pesquisa focada")):
+            return None
+        paginas = [str(x) for x in (documento.get("paginas") or [])]
+        if not "".join(paginas).strip():
+            return None
+        if lx.exige_na_pagina and not self._casa(_sem_acento(" ".join([pista.titulo or "", *paginas])[:200000]), lx.exige_na_pagina):
+            return "o texto lido não abre chamamento nem inscrição (exige_na_pagina)"
+        if lx.barra_encerrada or self.cfg.lexico.barra_encerrada:   # vale também para a fonte reunida, com léxico próprio
+            from .periodo import inscricao_vencida
+            fim = inscricao_vencida("\n".join([pista.titulo or "", pista.resumo or "", *paginas]), _para_data(pista.data), hoje_local())
+            if fim and not _prazo_estruturado_vigente(pista):
+                return "inscrição encerrada, lida antes de criar o livro (barra_encerrada)"
+        return None
 
     def _canivete(self, documento: dict | None, texto_do_ato: str | None, html: str | None, url: str) -> dict | None:
         """O enriquecimento do achado (o motor padrão): idioma, publicação, datas, valores, metadados e o texto principal;

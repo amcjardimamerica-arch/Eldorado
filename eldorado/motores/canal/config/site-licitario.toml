@@ -10,6 +10,8 @@ finalidade = "os editais de fomento para ONG reunidos pelo Licitário"
 canal = "portal"
 uf = "BR"
 destino = "biblioteca"
+papel = "claude"   # 24/12/2026 (titular, R70)
+papel_motivo = "a página por estado só mostra os editais no navegador"
 nomes_anteriores = []
 
 [[fonte]]
@@ -42,4 +44,19 @@ vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscrico
 idade_maxima_dias = 120
 
 [aprendizado]
-licoes = ["09/11/2026: criado pela decisão da titular (R51) — motor 46, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 6 livros: 0 válidos, 2 encerradas, 4 descartes — sem mudança no léxico: os vetos propostos não barravam nenhum descarte deste lote (só risco)"]
+licoes = ["24/12/2026 (titular, «Aplicar assim», R70): lido pelo Claude na verificação externa: a página por estado só mostra os editais no navegador", "09/11/2026: criado pela decisão da titular (R51) — motor 46, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 6 livros: 0 válidos, 2 encerradas, 4 descartes — sem mudança no léxico: os vetos propostos não barravam nenhum descarte deste lote (só risco)"]
+
+[metrica]
+esporadica = true
+
+# 24/12/2026 (R70): as páginas que o Claude lê na verificação externa; com «depende», esperam a titular
+[claude]
+criterio = "Os editais de fomento abertos a entidades sem fins lucrativos; deixe de fora os de pesquisa e os de empresa."
+
+[[claude.pagina]]
+nome = "Licitário — fomento em Goiás"
+url = "https://licitario.com.br/fomento/uf/go"
+
+[[claude.pagina]]
+nome = "Licitário — editais para ONG"
+url = "https://licitario.com.br/fomento/para/ong"

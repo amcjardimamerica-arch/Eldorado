@@ -34,6 +34,20 @@ MULTIPLICADORES = {"mil": 1_000, "milhão": 1_000_000, "milhao": 1_000_000, "mil
 EXTENSO = re.compile(r"\b(?:(?:" + "|".join(sorted(UNIDADES, key=len, reverse=True)) + "|" + "|".join(MULTIPLICADORES) + r")(?:\s+e\s+|\s+|$))+", re.I)
 
 
+# 24/12/2026 (parecer dos motores): a data sem o ano só passa para o ano seguinte quando fica perto da data do documento («até 15
+# de janeiro» na notícia de dezembro). Longe disso, o ano seria inventado («18 de abril» lido em dezembro virava 2027 e o livro
+# aparecia aberto): a data fica de fora, e o prazo vai ao Claude no Chrome
+VIRADA_DE_ANO_DIAS = 100
+
+
+def _virada_inventada(referencia: date, mes: int, dia: int) -> bool:
+    try:
+        ano = _ano(None, referencia, mes, dia)
+        return ano > referencia.year and (date(ano, mes, dia) - referencia).days > VIRADA_DE_ANO_DIAS
+    except ValueError:
+        return False
+
+
 def _ano(a: str | None, referencia: date, mes: int, dia: int) -> int:
     if a:
         n = int(a)
@@ -48,7 +62,12 @@ def _ano(a: str | None, referencia: date, mes: int, dia: int) -> int:
 
 
 def datas(texto: str, referencia: date | None = None, so_com_ano: bool = False) -> list[date]:
-    """Todas as datas do texto, na ordem em que aparecem (datas impossíveis são ignoradas).
+    """As datas do texto, sem a posição (`datas_com_posicao`)."""
+    return [d for _, d in datas_com_posicao(texto, referencia, so_com_ano)]
+
+
+def datas_com_posicao(texto: str, referencia: date | None = None, so_com_ano: bool = False) -> list[tuple[int, date]]:
+    """(a posição, a data). Todas as datas do texto, na ordem em que aparecem (datas impossíveis são ignoradas).
 
     14/12/2026 (parecer de certificação, P1 — o ano inventado): a data sem o ano ("até 27 de fevereiro") recebe o ano pela
     data MAIS PRÓXIMA com o ano no próprio texto ("25 de fevereiro a 25 de março de 2021" → 2021; antes virava 2027 e o livro
@@ -79,6 +98,8 @@ def datas(texto: str, referencia: date | None = None, so_com_ano: bool = False) 
             except ValueError:
                 continue
     saida = []
+    # num período sem o ano («23/03 a 08/04»), a virada inventada de uma ponta derruba a da outra
+    virou = referencia is not None and not ancoras and any(_virada_inventada(referencia, mes, d) for _, d, mes, _a in lidas)
     for pos, d, mes, ano in lidas:
         try:
             if ano is None:
@@ -92,9 +113,11 @@ def datas(texto: str, referencia: date | None = None, so_com_ano: bool = False) 
                         ano = _ano(None, ancora, mes, d)
                 elif referencia is not None:
                     ano = _ano(None, referencia, mes, d)
+                    if virou and ano > referencia.year:
+                        continue
                 else:
                     continue                      # sem âncora e sem a data do documento: não se inventa o ano
-            saida.append(date(ano, mes, d))
+            saida.append((pos, date(ano, mes, d)))
         except ValueError:
             continue
     return saida

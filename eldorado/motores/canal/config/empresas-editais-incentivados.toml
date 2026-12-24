@@ -13,6 +13,8 @@ tipo_finalidade = "descoberta"
 canal = "portal"
 uf = "BR"
 destino = "biblioteca"
+papel = "acompanha"   # 24/12/2026 (titular, R70)
+papel_motivo = "alimenta a base de empresas e os livros de mecanismo; o edital de empresa é do motor dos institutos"
 nomes_anteriores = ["empresas-incentivadas", "plat-empresas-editais-incentivados"]
 
 # ---- rotas confirmadas (23/10/2026, testes/paginas/empresas-editais-incentivados/): o canal são os MECANISMOS de
@@ -22,6 +24,7 @@ nomes_anteriores = ["empresas-incentivadas", "plat-empresas-editais-incentivados
 [[fonte]]
 nome = "Pronas/PCD e Pronon — chamamentos públicos (Ministério da Saúde)"
 url = "https://www.gov.br/saude/pt-br/se/pronon-e-pronas-pcd/chamamentos-publicos"
+cria_livro = true   # 24/12/2026 (R70): aqui abre inscrição ou prazo de verdade; continua abrindo livro
 tipo = "pagina"
 seletor = "#content"
 papel = "principal"
@@ -63,6 +66,7 @@ lexico = { termos = ["re:inscric|instrucao normativa|cartas? de intencao|reabert
 [[fonte]]
 nome = "Programa Goyazes — inscrições (a página das inscrições do ano)"
 url = "https://goias.gov.br/cultura/programa-goyazes/inscricoes-2/"
+cria_livro = true   # 24/12/2026 (R70): aqui abre inscrição ou prazo de verdade; continua abrindo livro
 tipo = "pagina"
 papel = "alternativa"
 lexico = { termos = ["re:inscric|instrucao normativa|cartas? de intencao|reabert|prorroga|edital|chamamento|chamada publica|abre (selecao|inscric|chamada)|inscricoes abertas|premio|premiacao|selecao de (projetos|propostas|organizac)|seleciona (projetos|propostas)|fomento|credenciamento de (osc|organizac|entidades)"], termos_em = "titulo", vetos = ["re:resultado|homologa|pregao|licitac|tomada de precos|concorrencia|contemplad|selecionad|aprovad|habilitad|edital pe\\b|\\bvagas?\\b|cadastro de reserva|pareceristas?|oficinas?|eleic|plano de acao final|lista final|^\\s*anexo|\\banexo [ivx\\d]+\\b|errata|retifica[çc][ãa]o|lista (de|preliminar|final|dos)|formul[áa]rio|modelo d[eo]|declara[çc][ãa]o|planilha|cronograma|manual|perguntas frequentes|\\bfaq\\b|tutorial|termo de compromisso|extrato de publica"], idade_maxima_dias = 180 }   # 09/11/2026: o léxico do motor estaduais-go-gov (cada fonte reunida mantém o próprio filtro)
@@ -127,6 +131,7 @@ papel = "alternativa"
 [[fonte]]
 nome = "Pró-Goiás Esporte — lei estadual de incentivo ao esporte"
 url = "https://goias.gov.br/esporte/pro-esporte/"
+cria_livro = true   # 24/12/2026 (R70): aqui abre inscrição ou prazo de verdade; continua abrindo livro
 tipo = "pagina"
 papel = "alternativa"
 
@@ -230,11 +235,12 @@ idade_maxima_dias = 180
 vetos_endereco = ["re:/noticias?/", "re:/agora/", "re:/eventos?/", "re:/cursos?/"]
 
 [aprendizado]
-licoes = ["09/11/2026: organização dos 43 motores (titular) — motor 26, grupo «Leis de incentivo fiscal»", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): alvos mortos na passada: CONANDA e CNDI no MDH (redirecionam para login), participamaisbrasil/conanda (404), CMDCA Goiânia (404), CEDCA GO (404) — a rota viva é a página de editais do MDH por tema (/navegue-por-temas/*/editais), que mostrou a retificação do Edital CONANDA/SNDCA 01/2026 em 21/10. Decisão da titular para trocar/retirar (R19).", "08/11/2026 (parecer): 'Inscrições encerradas' e 'Projetos aptos à captação' (prazo de 2024) viraram livro; o alvo do Conanda no Participa+ dava captcha (26 de 106 leituras) e o do Pronas lia a página inicial do Ministério da Saúde. Vetos de encerrado/FAQ/manual, idade de 365 dias e os alvos nas páginas dos mecanismos.", "Rota de acesso única para os domínios com bloqueio (captadores.org.br, go.equatorialenergia.com.br, goias.gov.br, paraquemdoar.org, www.gov.br…): ponte pelo Brasil, navegador do titular ou espelho.", "O afinador já achou 30 rota(s) que funcionaram: entram como rotas do motor.", "Os 5 alvos são vigiados só na janela prevista da próxima edição.", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 6 livros: 0 válidos, 2 encerradas, 4 descartes — vetos +2; vetos_endereco +4; idade_maxima_dias=180"]
+licoes = ["24/12/2026 (titular, «Aplicar assim», R70): só acompanha, sem criar livro: alimenta a base de empresas e os livros de mecanismo; o edital de empresa é do motor dos institutos", "09/11/2026: organização dos 43 motores (titular) — motor 26, grupo «Leis de incentivo fiscal»", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): alvos mortos na passada: CONANDA e CNDI no MDH (redirecionam para login), participamaisbrasil/conanda (404), CMDCA Goiânia (404), CEDCA GO (404) — a rota viva é a página de editais do MDH por tema (/navegue-por-temas/*/editais), que mostrou a retificação do Edital CONANDA/SNDCA 01/2026 em 21/10. Decisão da titular para trocar/retirar (R19).", "08/11/2026 (parecer): 'Inscrições encerradas' e 'Projetos aptos à captação' (prazo de 2024) viraram livro; o alvo do Conanda no Participa+ dava captcha (26 de 106 leituras) e o do Pronas lia a página inicial do Ministério da Saúde. Vetos de encerrado/FAQ/manual, idade de 365 dias e os alvos nas páginas dos mecanismos.", "Rota de acesso única para os domínios com bloqueio (captadores.org.br, go.equatorialenergia.com.br, goias.gov.br, paraquemdoar.org, www.gov.br…): ponte pelo Brasil, navegador do titular ou espelho.", "O afinador já achou 30 rota(s) que funcionaram: entram como rotas do motor.", "Os 5 alvos são vigiados só na janela prevista da próxima edição.", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 6 livros: 0 válidos, 2 encerradas, 4 descartes — vetos +2; vetos_endereco +4; idade_maxima_dias=180"]
 bloqueios_conhecidos = ["go.equatorialenergia.com.br", "paraquemdoar.org", "www.saneago.com.br", "captadores.org.br"]
 alternativas_para_bloqueio = []
 rotas_que_falharam = ["https://www.gov.br/esporte/... (401 da nuvem, 23/10/2026: exige o Brasil)", "https://www.gov.br/mdh/pt-br/acesso-a-informacao/participacao-social/conselho-nacional-dos-direitos-da-pessoa-idosa-cndpi (404)", "https://www.gov.br/esporte/pt-br/acoes-e-programas/lei-de-incentivo-ao-esporte/projetos-aptos-a-captacao (404)", "os sites institucionais das maiores contribuintes do ICMS (Equatorial, Saneago, JBS): nenhum edital reconhecido no Eldorado0"]
 
 [metrica]
+esporadica = true
 cadencia_h = 24
 periodo_dias = 14

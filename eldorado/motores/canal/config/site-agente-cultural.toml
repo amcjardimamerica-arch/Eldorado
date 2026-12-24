@@ -10,6 +10,8 @@ finalidade = "os editais municipais de cultura reunidos pelo Agente Cultural"
 canal = "portal"
 uf = "BR"
 destino = "biblioteca"
+papel = "claude"   # 24/12/2026 (titular, R70)
+papel_motivo = "a lista abre no navegador e o robô não a alcança; quase toda de cidades de Goiás"
 nomes_anteriores = []
 
 [[fonte]]
@@ -48,8 +50,17 @@ termos_em = "titulo"
 territorio = "goias"
 
 [metrica]
+esporadica = true
 cadencia_h = 24
 periodo_dias = 14
 
 [aprendizado]
-licoes = ["09/11/2026: criado pela decisão da titular (R51) — motor 57, grupo «Sites de divulgação — cultura»; site de divulgação (replicador): o motor segue até o edital oficial"]
+licoes = ["24/12/2026 (titular, «Aplicar assim», R70): lido pelo Claude na verificação externa: a lista abre no navegador e o robô não a alcança; quase toda de cidades de Goiás", "09/11/2026: criado pela decisão da titular (R51) — motor 57, grupo «Sites de divulgação — cultura»; site de divulgação (replicador): o motor segue até o edital oficial"]
+
+# 24/12/2026 (R70): as páginas que o Claude lê na verificação externa; com «depende», esperam a titular
+[claude]
+criterio = "Os editais de Goiás e os nacionais com inscrição aberta. Quase todos são de prefeituras goianas: confira a data no próprio edital."
+
+[[claude.pagina]]
+nome = "Agente Cultural — oportunidades"
+url = "https://agentecultural.com.br/oportunidades/"

@@ -15,6 +15,7 @@ nomes_anteriores = []
 [[fonte]]
 nome = "Mapa das OSC — página de editais"
 url = "https://mapaosc.ipea.gov.br/editais"
+blocos_sem_link = true   # 24/12/2026 (R70): o edital abre num bloco da própria página, sem link (o da LBV)
 tipo = "pagina"
 papel = "principal"
 
@@ -25,7 +26,7 @@ tipo = "pagina"
 papel = "alternativa"
 
 [acesso]
-degraus = ["api", "leve", "lightpanda", "patchright", "camoufox", "arquivo", "local"]   # a escada completa (o motor padrão)
+degraus = ["patchright", "camoufox", "lightpanda", "leve", "api", "arquivo", "local"]   # 24/12/2026 (R70): a página é montada por script: o navegador primeiro
 
 [leitura]
 paginas_dos_achados = true
@@ -42,7 +43,7 @@ vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscrico
 idade_maxima_dias = 120
 
 [aprendizado]
-licoes = ["09/11/2026: criado pela decisão da titular (R51) — motor 56, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial", "15/11/2026 (titular, D3 do parecer da Sala): vigilância de fonte esporádica (R48) — rende pouco por natureza; lê todo dia, sem alerta por falta de novidade"]
+licoes = ["24/12/2026 (titular, «Aplicar assim», R70): o edital publicado num bloco da própria página, sem link, passa a ser lido; a lista do Prosas que a página incorpora é do motor do Prosas", "09/11/2026: criado pela decisão da titular (R51) — motor 56, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial", "15/11/2026 (titular, D3 do parecer da Sala): vigilância de fonte esporádica (R48) — rende pouco por natureza; lê todo dia, sem alerta por falta de novidade"]
 
 [metrica]
 esporadica = true
