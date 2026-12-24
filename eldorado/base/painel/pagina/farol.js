@@ -80,6 +80,7 @@ function portao(e,caso,est,c,hoje){
     itens.push(m===true?{id,nome,situacao:"atende",porque:"você conferiu e marcou que atende",manual:true}:m===false?{id,nome,situacao:"nao",porque:"você conferiu e marcou que não atende",manual:true}:{id,nome,situacao,porque});};
   if(ehData(e.fim))por("prazo","Prazo",e.fim.slice(0,10)<hoje?"nao":"atende",e.fim.slice(0,10)<hoje?`encerrou em ${br(e.fim)}`:`${plural(entre(hoje,e.fim),"dia","dias")} até ${br(e.fim)}`);
   else por("prazo","Prazo",e.classe==="mecanismo"?"atende":"conferir",e.classe==="mecanismo"?"fonte permanente, sem data de encerramento":"o edital lido não traz a data de encerramento");
+  if(!caso.lido&&e.classe!=="mecanismo")por("leitura","Leitura do edital","conferir","ainda não foi lido inteiro na página oficial; leia antes de decidir");
   por("territorio","Território",caso.territorio?"atende":"conferir",caso.territorio?`vale para ${caso.territorio}`:"o edital lido não diz onde vale");
   por("natureza","Quem pode participar",caso.aceita?"atende":"conferir",caso.aceita||"o edital lido não diz se aceita associação");
   const minhas=p.areas||[],dele=caso.areas||[],comum=minhas.filter(a=>dele.includes(a));
@@ -142,7 +143,7 @@ function conselho(e,caso,av,est,hoje){
   if(!L[0].length)L[0].push("Nenhuma falha que elimine à vista. Isso não garante a habilitação, que é do órgão.");
   if(falta.length)L[1].push(`Pendentes: ${nomes(falta,4)}.`);
   if(perfilVazio(est.perfil))L[1].push("O perfil da associação está em branco. Os documentos sairão incompletos.");
-  if(!caso.lido)L[1].push("O edital ainda não foi lido inteiro na página oficial. Pode haver exigência que não aparece aqui.");
+  if(!caso.lido&&pt.conferir.some(x=>x.id==="leitura"))L[1].push("O edital ainda não foi lido inteiro na página oficial. Pode haver exigência que não aparece aqui.");
   if(!L[1].length)L[1].push("Documentos reunidos. Resta a divergência de forma na conferência do órgão.");
   if(pt.conferir.length)L[2].push(`Dependem de conferência: ${pt.conferir.slice(0,3).map(x=>x.porque).join("; ")}.`);
   if(dias!=null&&dias>7&&dias<=20)L[2].push(`${dias} dias é uma janela apertada para certidões e revisão do projeto.`);
@@ -377,7 +378,7 @@ function desenhaCaso(){
   box.innerHTML=`<div class="cartao faixa-total fx-caso">
     <button type="button" class="fdoc-bt" data-fx="fechar">‹ Todas as oportunidades</button>
     <h3 tabindex="-1">${esc(e.titulo)}</h3>
-    <div class=meta>${esc(e.orgao||"")}${e.fim?` · até ${br(e.fim)}`:" · sem data de encerramento"}${e.valor?` · ${esc(String(e.valor).slice(0,90))}`:""}</div>
+    <div class=meta>${[e.orgao,e.fim?`até ${br(e.fim)}`:"sem data de encerramento",e.valor&&String(e.valor).slice(0,90)].filter(Boolean).map(esc).join(" · ")}</div>
     <div class="fx-topo">
       <div class="fx-quadro" style="--c:${COR[av.cor]}"><b>${semPerfil()?"—":av.nota}</b><span>nota comprovada<br><small>${semPerfil()?"preencha o perfil":`possível: ${av.possivel}`}</small></span></div>
       <div class="fx-quadro" style="--c:${DC[cs.decisao]}"><b class="fx-dec">${esc(cs.decisao)}</b><span><small>${esc(cs.porque)}</small></span></div>
@@ -473,14 +474,15 @@ function documentos(){
 
 /* ---- Biblioteca ---- */
 const SITLEI={monitorar:"em vigor, acompanhada",vigente:"em vigor",localizar_fonte_oficial_consolidada:"falta o endereço oficial",revisar_em_conjunto_com_normas_supervenientes:"ler com as normas mais novas",revisao_humana_prioritaria:"conferir a redação atual"};
+const TEMAS={parcerias_e_fomento:"Parcerias e fomento",gestao_e_controle:"Gestão e controle",crianca_adolescente:"Criança e adolescente",pessoa_idosa:"Pessoa idosa",assistencia_social:"Assistência social",cultura:"Cultura",esporte:"Esporte",constituicao_e_direitos:"Constituição e direitos"};
 const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 function biblioteca(aba){
   const B=P.D.biblioteca||{},pt=((B.detalhe||{}).leis||{}).por_tema||{},H=F0.historico||{},usos={};Object.values(F0.casos).forEach(c=>(c.leis||[]).forEach(l=>usos[l]=(usos[l]||0)+1));
   if(aba==="leis"){const T=F0.parametros.temas_lei||{};
-    return `<p class=meta>Cada lei com endereço oficial é relida a cada sete dias. A mudança de redação aparece aqui com a data.</p>`+Object.keys(pt).filter(t=>pt[t].length).sort().map(t=>`<div class="fx-tema"><h4>${esc(t.replace(/_/g," "))} <span class=meta>${esc(T[t]||"")}</span></h4>${pt[t].map(n=>{const r=(F0.normas||{})[n.id]||{},rev=/^revogada/.test(n.situacao||"");
-      return `<div class="fx-item"><i style="color:${rev?"var(--urgente)":r.mudou_em?"var(--alerta)":n.link?"var(--ok)":"#9AA3AF"}">${rev?"✗":r.mudou_em?"!":n.link?"✓":"?"}</i><div><b>${n.link?`<a href="${esc(n.link)}" target=_blank rel="noopener noreferrer">${esc(n.titulo)}</a>`:esc(n.titulo)}</b><div class=meta>${rev?"revogada: só para contas antigas":esc(SITLEI[n.situacao]||n.situacao||"")}${n.conferida_em?` · conferida em ${br(n.conferida_em)}`:""}${r.mudou_em?` · <b>a redação mudou em ${br(r.mudou_em)}: releia os casos ligados</b>`:""}${usos[n.id]?` · vale para ${plural(usos[n.id],"oportunidade aberta","oportunidades abertas")}`:""}</div></div></div>`;}).join("")}</div>`).join("");}
+    return `<p class=meta>Cada lei com endereço oficial é relida a cada sete dias. A mudança de redação aparece aqui com a data.</p>`+Object.keys(pt).filter(t=>pt[t].length).sort().map(t=>`<div class="fx-tema"><h4>${esc(TEMAS[t]||t.replace(/_/g," "))} <span class=meta>${esc(T[t]||"")}</span></h4>${pt[t].map(n=>{const r=(F0.normas||{})[n.id]||{},rev=/^revogada/.test(n.situacao||"");
+      return `<div class="fx-item"><i style="color:${rev?"var(--urgente)":r.mudou_em?"var(--alerta)":n.link?"var(--ok)":"#9AA3AF"}">${rev?"✗":r.mudou_em?"!":n.link?"✓":"?"}</i><div><b>${n.link?`<a href="${esc(n.link)}" target=_blank rel="noopener noreferrer">${esc(n.titulo)}</a>`:esc(n.titulo)}</b><div class=meta>${rev?"revogada: só para contas antigas":esc(SITLEI[n.situacao]||n.situacao||"")}${n.link&&n.conferida_em?` · conferida em ${br(n.conferida_em)}`:""}${r.mudou_em?` · <b>a redação mudou em ${br(r.mudou_em)}: releia os casos ligados</b>`:""}${usos[n.id]?` · vale para ${plural(usos[n.id],"oportunidade aberta","oportunidades abertas")}`:""}</div></div></div>`;}).join("")}</div>`).join("");}
   if(aba==="oportunidades"){const X=H.exigencias_mais_cobradas||[],R=(P.D.proximas_aberturas||[]).filter(x=>x.base>1),m=Math.max(1,...X.map(x=>x.ocorrencias));
-    return `<p class=meta>O que ${H.editais_lidos||0} editais lidos pediram, e quando os mesmos editais costumam abrir.</p><div class="fx-duas"><div>${tit("Documentos mais pedidos")}${X.map(x=>`<div class="fx-barra"><span>${esc(x.exigencia)}</span><span class="barra"><i style="width:${Math.round(x.ocorrencias/m*100)}%"></i></span><b>${x.ocorrencias}</b></div>`).join("")||"<p class=meta>Sem histórico.</p>"}</div>
+    return `<p class=meta>O que ${(H.editais_lidos||0).toLocaleString("pt-BR")} editais lidos pediram, e quando os mesmos editais costumam abrir.</p><div class="fx-duas"><div>${tit("Documentos mais pedidos")}${X.map(x=>`<div class="fx-barra"><span>${esc(x.exigencia)}</span><span class="barra"><i style="width:${Math.round(x.ocorrencias/m*100)}%"></i></span><b>${x.ocorrencias}</b></div>`).join("")||"<p class=meta>Sem histórico.</p>"}</div>
       <div>${tit("Épocas que se repetem")}${R.map(x=>`<div class="fx-item"><i style="color:#0B4EA2">◷</i><div><b>${esc(MESES[+x.data.slice(5,7)-1])} de ${x.data.slice(0,4)}</b><div>${esc(x.titulo)}</div><div class=meta>${x.base} edições anteriores</div></div></div>`).join("")||"<p class=meta>Ainda não há edital com duas edições na mesma época.</p>"}</div></div>`;}
   if(aba==="associacoes"){const a=assoc(),C=Object.entries(EST.casos).filter(([,c])=>c.estado);
     return `<h4>${esc(a.nome)}</h4><p class=meta>${semPerfil()?"O perfil ainda está em branco neste navegador.":`${(EST.perfil.areas||[]).length} áreas, ${plural((EST.perfil.experiencias||[]).length,"experiência","experiências")} e ${plural(EST.projetos.length,"projeto","projetos")} neste navegador.`}</p>

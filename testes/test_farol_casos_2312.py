@@ -57,6 +57,9 @@ def test_os_documentos_dizem_de_onde_vem_a_exigencia():
     assert lidos["estatuto"]["origem"] == "edital" and "estatuto registrado" in lidos["estatuto"]["base"] and lidos["certidao_federal"]["origem"] == "edital"
     publica = {d["id"]: d for d in F.exigidos("", "", True)}
     assert publica["ata_eleicao"] == {"id": "ata_eleicao", "origem": "lei", "base": "Lei 13.019/2014, artigo 34, inciso V"} and "decl_impedimentos" in publica
+    assert next(d for d in F.exigidos("coletivos sem CNPJ, com estatuto", "", False) if d["id"] == "cnpj")["origem"] == "costume"      # «sem CNPJ» não é exigir
+    longa = "Podem concorrer empreendedores individuais, empresas, organizações da sociedade civil, coletivos e grupos informais que tenham CNPJ"
+    assert F.exigidos(longa, "", False)[2]["base"].split()[0] in longa.split()                    # o trecho começa em palavra inteira
     assert {d["origem"] for d in F.exigidos("proposta em inglês", "", False)} == {"costume"}      # nada citado: o conjunto usual, dito como tal
 
 
@@ -65,6 +68,8 @@ def test_a_exigencia_que_elimina_prevalece_e_o_que_falta_conferir_nao_vira_sim()
     assert r["av"]["portao"]["eliminado"] and r["av"]["cor"] == "vermelho" and r["cs"]["decisao"] == "descartar"
     r = _roda(_caso(territorio="", condicoes=[{"id": "cmdca", "nome": "registro no Conselho da Criança (CMDCA)"}]), _pronto(), {"projeto": "p1"})
     assert len(r["av"]["portao"]["conferir"]) == 2 and r["cs"]["decisao"] == "regularizar antes"
+    r = _roda(_caso(lido=False), _pronto(), {"projeto": "p1"})                                     # sem a leitura na página oficial, não se decide
+    assert [x["id"] for x in r["av"]["portao"]["conferir"]] == ["leitura"] and r["cs"]["decisao"] == "regularizar antes"
     marca = {"projeto": "p1", "conferidos": {"territorio": True, "cond_cmdca_0": True}}            # só a marca dela resolve
     assert _roda(_caso(territorio="", condicoes=[{"id": "cmdca", "nome": "x"}]), _pronto(), marca)["cs"]["decisao"] == "concorrer"
 

@@ -48,7 +48,9 @@ def _trecho(texto: str, rx: str) -> str:
         return ""
     if len(n) != len(texto):
         return texto[:160].strip()
-    a = max(texto.rfind(";", 0, m.start()), texto.rfind(". ", 0, m.start()), m.start() - 90)
+    a = max(texto.rfind(";", 0, m.start()), texto.rfind(". ", 0, m.start()))
+    if m.start() - a > 90:                                       # a frase longa: do começo de uma palavra, nunca do meio
+        a = texto.find(" ", m.start() - 90, m.start())
     fins = [i for i in (texto.find(";", m.end()), texto.find(". ", m.end())) if i >= 0]
     return texto[a + 1 if a >= 0 else 0:min([*fins, m.end() + 90])].strip(" .;,")
 
