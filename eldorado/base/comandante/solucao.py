@@ -71,11 +71,11 @@ def _certidoes(con: sqlite3.Connection, lids: set[str]) -> tuple[dict[str, list[
         if c["livro_id"] not in lids:
             continue
         if c["situacao"] == "contestado":
-            if c.get("fase") not in I.FASES_VALIDADAS or conferir_certidao(c["item"], c.get("valor")):
+            if c.get("fase") not in I.FASES_VALIDADAS or conferir_certidao(c["item"], c.get("valor"), c.get("fase")):
                 continue
             c["situacao"] = "comprovado"
             reabilitar.append(c["id"])
-        elif c["situacao"] == "comprovado" and conferir_certidao(c["item"], c.get("valor")):
+        elif c["situacao"] == "comprovado" and conferir_certidao(c["item"], c.get("valor"), c.get("fase")):
             continue
         todas.setdefault(c["livro_id"], []).append(c)
     return todas, reabilitar

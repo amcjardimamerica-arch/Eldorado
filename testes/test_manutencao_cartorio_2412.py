@@ -10,7 +10,9 @@
    livro de outra cidade, e ninguém os via. A página que o Claude descartou não renasce com outro órgão ou estado.
 7. A edição do Diário não é o documento do edital (R25): o livro da UPA Guanabara tinha engolido a Central de Libras e as vagas para idosos.
 8. A certidão sem o dado («Resultado» = «Resultado», «Não informado», «R$ 1» de «cada R$ 1 investido») não entra como prova (R31): uma em cada
-   cinco das que vinham dos motores e da IA era gravada, contestada e gravada de novo."""
+   cinco das que vinham dos motores e da IA era gravada, contestada e gravada de novo.
+9. Quem leu o edital responde com palavras (R10, R11): «Dedução de até 6% do IR» é o valor que o edital dá. A régua de formato jogava fora a
+   resposta do Claude no Chrome, e 65 livros do Farol estavam em prata com o checklist completo."""
 
 from datetime import date, timedelta
 from types import SimpleNamespace
@@ -519,3 +521,51 @@ def test_a_certidao_em_pe_que_a_regua_recusa_volta_a_validacao(gravador, bancos,
     assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
     contestadas = [tuple(r) for r in b.execute("SELECT livro_id, item, valor FROM certidao WHERE situacao = 'contestado'")]
     assert contestadas == [("SEM DADO", "Resultado", "Resultado")] and auditoria.a_recusar(b) == set()
+
+
+# --------------------------------------------------------------------------------- 9. quem leu o edital responde com palavras
+RESPOSTAS = {"Valor": ("Dedução de até 6% do IR (PF) e 1% (PJ lucro real)", "Sem repasse financeiro: valor total estimado no PNCP R$ 0",
+                       "R$ 2,50 por refeição (Auxílio Nutricional)"),
+             "Resultado": ("publicado no site do MMA à medida que as entidades forem credenciadas", "janeiro de 2027"),
+             "Prazo de recurso": ("não há recurso", "informado na notificação do lote")}
+
+
+def test_quem_leu_o_edital_responde_com_palavras():
+    for item, valores in RESPOSTAS.items():
+        for v in valores:
+            assert [auditoria.conferir_certidao(item, v, f) for f in ("verificacao externa", "analise externa", "titular")] == [None] * 3, v
+            assert all(auditoria.conferir_certidao(item, v, f) for f in ("certificacao", "eldorado0", None)), v     # o recorte do motor, não
+    for item, v in (("Valor", ""), ("Valor", "Não informado"), ("Resultado", "Resultado"), ("Prazo de recurso", "—"),
+                    ("Prazo de inscrição", "Varia por país e por chamada"),                                  # é a data que abre e fecha o livro
+                    ("Valor", "Os editais abertos estão na lista pública")):
+        assert auditoria.conferir_certidao(item, v, "verificacao externa"), (item, v)
+
+
+def test_a_resposta_que_a_regua_jogou_fora_volta_e_o_livro_e_ouro(gravador, bancos, diario, tmp_path):
+    """Volta a leitura mais recente de cada item, uma vez; a substituída, a do motor, a copiada de outro livro, a sem o dado e a que caiu por
+    outra razão ficam contestadas."""
+    from eldorado.base.comandante import solucao
+    b, evs, chrome = bancos["biblioteca"], [], {"fase": "verificacao externa", "situacao": "contestado"}
+    valor, antigo = RESPOSTAS["Valor"][0], "PF até 6% (leitura anterior)"
+    for lid in ("OURO", "SUBSTITUIDA", "DO MOTOR", "COPIADA", "SEM O DADO", "OUTRA RAZAO", "FORA", "EM PE"):
+        evs += [*_sem(livro(lid, "analise externa"), "Valor"),
+                criar("livro.decupado", "t", {"livro_id": lid, "validacao": "aprovado", "origem": "confirmado", "validado_em": "2099-01-01T00:00:00+00:00"}, AGORA)]
+    evs += [_certidao("OURO", "Valor", antigo, **chrome), _certidao("OURO", "Valor", valor, **chrome),
+            _certidao("SUBSTITUIDA", "Valor", valor, **chrome), _certidao("SUBSTITUIDA", "Valor", "R$ 10.000,00", fase="verificacao externa"),
+            _certidao("DO MOTOR", "Valor", valor, "contestado"), _certidao("FORA", "Valor", valor, **chrome),
+            _certidao("SEM O DADO", "Valor", "Não informado", **chrome), _certidao("OUTRA RAZAO", "Valor", "R$ 500.000,00", **chrome),
+            _certidao("EM PE", "Valor", valor, fase="verificacao externa"),
+            criar("certidao.gravada", "t", {**_certidao("COPIADA", "Valor", valor, **chrome).dados, "justificativa": " (da união com o livro X)"}, AGORA),
+            criar("livro.excluido_logicamente", "t", {"id": "FORA", "justificativa_exclusao": "descartado", "atualizado_em": AGORA}, AGORA)]
+    assert gravador.aplicar(evs).ok
+    assert {k: len(v) for k, v in auditoria.a_reabrir(b).items()} == {"OURO": 1} and auditoria.pendentes(b) == {"OURO"}
+    fila = {x["id"]: (x["estrela"], x["solucao"]) for x in solucao.avaliar(b, HOJE)}                         # o Comandante lê pela mesma régua
+    assert fila["OURO"] == fila["SUBSTITUIDA"] == fila["EM PE"] == ("ouro", "ouro") and fila["DO MOTOR"][0] == "prata"
+    res = list(auditoria.auditar(b, HOJE, {"OURO", "DO MOTOR"}))
+    assert {r.livro: r.estrela_depois for r in res} == {"OURO": "ouro", "DO MOTOR": "prata"}
+    auditoria.aplicar(res, diario)
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    valem = {tuple(r) for r in b.execute("SELECT livro_id, valor FROM certidao WHERE item = 'Valor' AND situacao = 'comprovado'")}
+    assert valem == {("OURO", valor), ("SUBSTITUIDA", "R$ 10.000,00"), ("EM PE", valor)}
+    assert b.execute("SELECT estrela FROM livro WHERE id = 'OURO'").fetchone()[0] == "ouro"
+    assert auditoria.a_reabrir(b) == {} and [r.contestadas for r in auditoria.auditar(b, HOJE, {"OURO", "EM PE"})] == [[], []]    # não caem mais

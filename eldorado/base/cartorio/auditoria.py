@@ -240,8 +240,15 @@ RESULTADO_DE_OUTRO_ATO = "anterior ao fim da inscrição (é de outro ato ou de 
 REGUA_ERRADA = date(2026, 10, 22)     # a referência de antes: diz quais datas a conferência recusou sem razão (`a_reabrir`)
 
 
-def conferir_certidao(item: str, valor: str | None) -> str | None:
-    """O motivo de contestar a certidão pelo formato do seu item; None se ela serve."""
+# 24/12/2026 (R10, R11): quem leu o edital responde com palavras quando o edital não traz o número: «Dedução de até 6% do IR», «Sem repasse
+# financeiro: cessão de recicláveis», «Resultado publicado no site do MMA». A régua de formato, feita para o que os motores recortam, jogava
+# fora essas respostas: 63 livros do Farol caíram de ouro para prata. O prazo de inscrição continua a exigir a data (é ele que abre e fecha)
+LEU_O_EDITAL = (*I.FASES_CHROME, "titular")
+RESPONDE_COM_PALAVRAS = ("Valor", "Resultado", "Prazo de recurso")
+
+
+def conferir_certidao(item: str, valor: str | None, fase: str | None = None) -> str | None:
+    """O motivo de contestar a certidão pelo formato do seu item; None se ela serve. A `fase` diz quem respondeu."""
     v = (valor or "").strip()
     if len(v) < 3:
         return "valor vazio"
@@ -249,6 +256,8 @@ def conferir_certidao(item: str, valor: str | None) -> str | None:
         return "sem o dado"
     if AVISO_DE_AGREGADOR.search(v):
         return "texto de propaganda do agregador, não do edital"
+    if fase in LEU_O_EDITAL and item in RESPONDE_COM_PALAVRAS:
+        return None
     if item == "Prazo de inscrição" and not N.datas(v, MEIO_DO_ANO) and not CONTINUO.search(v) and not ENCERRADO.search(v):
         return "não tem data"
     if item == "Resultado" and not N.datas(v, MEIO_DO_ANO) and not RELATIVO.search(v):
@@ -430,11 +439,34 @@ def prazos_a_reabrir(con: sqlite3.Connection) -> dict[str, int]:
             if sit == "contestado" and CONTINUO.search(valor) and conferir_certidao("Prazo de inscrição", valor) is None}
 
 
+def respostas_a_reabrir(con: sqlite3.Connection) -> dict[str, set[int]]:
+    """24/12/2026 (R10): {livro: as respostas do Claude, ou da titular, que a régua de formato contestou}. Só a leitura mais recente do
+    item e só enquanto não houver outra em pé; a cópia trazida numa união não conta (a do próprio livro é que responde por ele)."""
+    fases, itens = ",".join("?" * len(LEU_O_EDITAL)), ",".join("?" * len(RESPONDE_COM_PALAVRAS))
+    ultima: dict[tuple[str, str], tuple[int, str, str, str]] = {}
+    for cid, lid, item, sit, valor, fase in con.execute(
+            f"SELECT c.id, c.livro_id, c.item, c.situacao, c.valor, c.fase FROM certidao c JOIN livro l ON l.id = c.livro_id "
+            f"WHERE c.fase IN ({fases}) AND c.item IN ({itens}) AND l.situacao NOT IN ('excluido', 'unido') "
+            f"AND COALESCE(c.justificativa, '') NOT LIKE '%(da união com o livro%' ORDER BY c.id", (*LEU_O_EDITAL, *RESPONDE_COM_PALAVRAS)):
+        if (lid, item) not in ultima or ultima[lid, item][1] not in ("comprovado", "dispensado"):
+            ultima[lid, item] = (cid, sit, valor or "", fase)
+    saida: dict[str, set[int]] = {}
+    for (lid, item), (cid, sit, valor, fase) in ultima.items():
+        if sit == "contestado" and conferir_certidao(item, valor) and conferir_certidao(item, valor, fase) is None:
+            saida.setdefault(lid, set()).add(cid)
+    return saida
+
+
 def a_reabrir(con: sqlite3.Connection) -> dict[str, set[int]]:
     """{livro: as certidões que uma régua errada contestou e que voltam a valer}: o prazo contínuo que o Claude leu (`prazos_a_reabrir`) e,
-    desde 24/12/2026, a data sem ano que a conferência deixou de ver como data («27 de fevereiro»). Só a do livro vivo e só a que a
-    régua de hoje aceita, inclusive diante da certidão validada; reaberta, não volta à lista."""
+    desde 24/12/2026, a data sem ano que a conferência deixou de ver como data («27 de fevereiro») e a resposta por extenso de quem leu o
+    edital (`respostas_a_reabrir`). Só a do livro vivo e só a que a régua de hoje aceita; reaberta, não volta à lista."""
     todas: dict[str, set[int]] = {lid: {cid} for lid, cid in prazos_a_reabrir(con).items()}
+    try:
+        for lid, cids in respostas_a_reabrir(con).items():
+            todas.setdefault(lid, set()).update(cids)
+    except sqlite3.Error:
+        pass
     try:
         linhas = con.execute("SELECT c.id, c.livro_id, c.item, c.valor FROM certidao c JOIN livro l ON l.id = c.livro_id WHERE c.situacao = 'contestado' "
                              "AND c.item IN ('Prazo de inscrição', 'Resultado') AND l.situacao NOT IN ('excluido', 'unido')").fetchall()
@@ -565,7 +597,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
     validos = validos_pelo_chrome(con)
     reabrir = a_reabrir(con)
     for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado') OR (situacao = 'contestado' "
-                         "AND item IN ('Prazo de inscrição', 'Resultado')) ORDER BY id"):
+                         "AND item IN ('Prazo de inscrição', 'Resultado', 'Valor', 'Prazo de recurso')) ORDER BY id"):
         c = dict(c)
         if c["situacao"] == "contestado":
             if c["id"] not in reabrir.get(c["livro_id"], ()):
@@ -580,7 +612,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         boas = []
         for c in todas.get(lv["id"], []):
             if c["situacao"] == "comprovado":
-                m = conferir_certidao(c["item"], c["valor"])
+                m = conferir_certidao(c["item"], c["valor"], c.get("fase"))
                 v = validadas.get(c["item"])
                 if not m and v is not None and c.get("fase") not in I.FASES_VALIDADAS and _norm(str(v.get("valor"))) != _norm(str(c.get("valor"))):
                     m = "conflita com a certidão validada"                 # a automática nunca supera a validada
