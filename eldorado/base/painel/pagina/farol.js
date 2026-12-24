@@ -254,7 +254,7 @@ function pecas(e,caso,av,cs,est,c,prm,hoje){
   const quem=()=>`${pf("razao_social")}, inscrita no CNPJ sob o número ${pf("cnpj")}, com sede em ${pf("endereco")}, ${pf("municipio")}/${pf("uf")}`;
   const assina=()=>[["assina",`${pf("municipio")}, ____ de ______________ de ________.`],["assina",""],["centro","________________________________________"],["centro",pf("representante")],["centro",pf("cargo")]];
   const papel={topo:cheio(p.razao_social)?String(p.razao_social).trim():"",pe:[p.endereco,[p.municipio,p.uf].filter(cheio).join("/"),p.telefone,p.email].filter(cheio).join(" · ")};
-  const fecha=(pasta,nome,titulo,blocos)=>{(JSON.stringify(blocos).match(/\[completar: [^\]"]{3,160}/g)||[]).forEach(x=>falta.add(x.slice(12)));const s=[...falta];falta.clear();return {papel,pasta,nome:(s.length?"RASCUNHO - ":"")+nome,titulo,pendencias:s,blocos:s.length?[...blocos,["quebra"],["h2","Pendências deste documento"],...s.map(x=>["li",`falta ${x}`]),["p","Retire esta página antes de enviar."]]:blocos};};
+  const fecha=(pasta,nome,titulo,blocos)=>{(JSON.stringify(blocos).match(/[\[(]completar: [^\])"]{3,160}/g)||[]).forEach(x=>falta.add(x.slice(12)));const s=[...falta];falta.clear();return {papel,pasta,nome:(s.length?"RASCUNHO - ":"")+nome,titulo,pendencias:s,blocos:s.length?[...blocos,["quebra"],["h2","Pendências deste documento"],...s.map(x=>["li",`falta ${x}`]),["p","Retire esta página antes de enviar."]]:blocos};};
   const edital=()=>[["tabela",[["Edital",e.titulo||""],["Quem publica",e.orgao||""],["Inscrições até",ehData(e.fim)?br(e.fim):"sem data de encerramento no edital lido"],["Valor",e.valor?String(e.valor):"não informado"],["Página",e.url||""]],[2600,6900]]];
   const L=[];
   // 01
