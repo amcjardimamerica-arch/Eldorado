@@ -61,7 +61,7 @@ id = "endereco"
 nome = "Comprovante de funcionamento no endereço"
 norma = "Lei 13.019/2014, artigo 34, inciso VII"
 publica = true
-padrao = "comprovante de (?:endereco|residencia)|funciona no endereco"
+padrao = "comprovante (?:\\w+ )?de (?:endereco|residencia)|funciona no endereco"
 obter = "Conta de água, luz, telefone ou contrato em nome da associação."
 [[documento]]
 id = "certidao_federal"
@@ -79,7 +79,7 @@ nome = "Certidão estadual (Secretaria da Economia de Goiás)"
 norma = "Lei 13.019/2014, artigo 34, inciso II"
 publica = true
 certidao = true
-padrao = "certid\\w+[^.;]{0,60}(?:estadua|tributari)|regularidade[^.;]{0,30}(?:fiscal|tributari)|certidoes (?:negativas|tributarias)|\\bcnds?\\b"
+padrao = "certid\\w+[^.;]{0,60}(?:estadua|tributari|fazenda do estado)|regularidade[^.;]{0,30}(?:fiscal|tributari)|certidoes (?:negativas|tributarias)|\\bcnds?\\b"
 obter = "Emissão pela internet na página do Governo de Goiás."
 emitir = "https://www.go.gov.br/servicos-digitais/economia/emitir-certidao-negativa-de-debitos/emitir-certidao-negativa"
 [[documento]]
@@ -88,7 +88,7 @@ nome = "Certidão municipal (Prefeitura de Goiânia)"
 norma = "Lei 13.019/2014, artigo 34, inciso II"
 publica = true
 certidao = true
-padrao = "certid\\w+[^.;]{0,60}(?:municipa|tributari)|regularidade[^.;]{0,30}(?:fiscal|tributari)|certidoes (?:negativas|tributarias)|\\bcnds?\\b"
+padrao = "certid\\w+[^.;]{0,60}(?:municipa|tributari|fazenda do municipio)|regularidade[^.;]{0,30}(?:fiscal|tributari)|certidoes (?:negativas|tributarias)|\\bcnds?\\b"
 obter = "Emissão pela internet na página da Prefeitura de Goiânia."
 emitir = "https://www.goiania.go.gov.br/sistemas/sccer/asp/sccer00300f0.asp"
 [[documento]]
@@ -98,7 +98,7 @@ norma = "Decreto 8.726/2016, artigo 26"
 publica = true
 certidao = true
 validade = 30
-padrao = "\\bfgts\\b|\\bcrf\\b"
+padrao = "\\bfgts\\b|\\bcrf\\b|fundo de garantia"
 obter = "Emissão pela internet na página da Caixa. Vale poucos dias: deixe para a semana do envio."
 emitir = "https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf"
 [[documento]]

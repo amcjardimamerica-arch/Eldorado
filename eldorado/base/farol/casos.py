@@ -76,6 +76,10 @@ def exigidos(requisitos: str, anexos: str, publica: bool, prm: dict[str, Any] | 
         saida += [{"id": d["id"], "origem": "costume", "base": "o edital lido não lista os documentos; este é o conjunto usual"}
                   for d in p["documento"] if d.get("privada") and d["id"] not in ja]
     tem = {x["id"] for x in saida}
+    if not publica:                                               # o projeto e o orçamento são pedidos sempre, mesmo fora da lista de documentos
+        saida += [{"id": d["id"], "origem": "costume", "base": "todo edital de projeto pede"} for d in p["documento"]
+                  if d.get("privada") and d.get("gera") == "plano" and d["id"] not in tem]
+        tem = {x["id"] for x in saida}
     if judicial:
         saida += [{"id": d["id"], "origem": "costume", "base": "cadastro do Judiciário e do Ministério Público costuma pedir; confira no edital"}
                   for d in p["documento"] if d.get("judicial") and d["id"] not in tem]

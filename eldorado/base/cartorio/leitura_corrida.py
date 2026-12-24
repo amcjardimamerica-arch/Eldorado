@@ -9,7 +9,8 @@ falta dela.
 
 As condições que eliminam (o registro no conselho, os anos de existência, a sede, o teto de orçamento, o projeto já aprovado em
 lei) ficam espalhadas no edital, longe da frase «poderão participar», que era a única guardada: o Farol dizia que a associação
-podia onde ela seria eliminada. Aqui elas entram nos Requisitos, com as palavras do edital.
+podia onde ela seria eliminada. Aqui elas entram nos Requisitos, com as palavras do edital. O mesmo com os documentos pedidos, que
+ficavam de fora dos Anexos: só o primeiro «Anexo I» era guardado.
 """
 from __future__ import annotations
 
@@ -79,9 +80,11 @@ def prazo(paginas: Iterable[tuple[int, str]]) -> tuple[str, str, int] | None:
 
 
 _CONDICOES = (                                                    # (o que elimina, o que a frase não pode dizer)
-    (re.compile(r"(?:inscrit|registrad|cadastrad|registro|inscri[çc][ãa]o|certifica)\w*(?:\s+[^\s.;]+){0,9}?\s+\W?(?:CMDCA|CMAS|CNEAS|CMDPI|"
+    (re.compile(r"(?:inscrit|registrad|cadastrad|registro|inscri[çc][ãa]o|certifica)\w*(?:\s+[^\s.;]+){0,9}?\s+\W?(?:CMDCA|CMAS|CMDPI|"
                 r"Conselho\s+Municipal\s+d\w+\s+(?:Direitos|Assist[êe]ncia|Pessoa|Idoso)[^.;,]{0,60})", re.I),
      re.compile(r"comiss[ãa]o|se\s+houver|caso\s+(?:a|possua)|dep[óo]sit|fundo\s+municipal|resolu[çc]|\?|reconhecimento", re.I)),
+    (re.compile(r"(?:inscrit|registrad|cadastrad|cadastro|inscri[çc][ãa]o)\w*[^.;]{0,30}?(?:Cadastro\s+Nacional\s+de\s+Entidades?\s+de\s+Assist[êe]ncia\s+Social|CNEAS\b)", re.I),
+     re.compile(r"se\s+houver|caso\s+(?:a|possua)|\?|dispensad", re.I)),
     (re.compile(r"(?:no\s+m[íi]nimo|m[íi]nim[oa]\s+de|h[áa]\s+(?:pelo\s+menos|mais\s+de)|pelo\s+menos|mais\s+de)\s*,?\s*\d{1,2}\s*(?:\([^)]{1,20}\)\s*)?"
                 r"anos?\s*,?\s*(?:completos\s+)?(?:de\s+)?(?:exist|funda|atua[çc]|cadastro|constitu|CNPJ|funcionamento|inscri)\w*|"
                 r"constitu[íi]d\w+\s+h[áa]\s*,?\s*(?:no\s+m[íi]nimo|pelo\s+menos|mais\s+de)?\s*,?\s*\d{1,2}\s*(?:\([^)]{1,20}\)\s*)?anos?", re.I),
@@ -107,3 +110,28 @@ def condicoes(paginas: Iterable[tuple[int, str]], ja: str = "") -> list[str]:
                 saida.append(m.group(0).strip(" ,.;:–-")[:180])
                 break
     return saida
+
+
+_PEDIDOS = tuple(re.compile(x, re.I) for x in (                      # os documentos que o edital pede, um padrão por documento
+    r"(?:contrato\s+social\s+ou\s+estatuto|estatuto\s+ou\s+contrato\s+social)(?:\s+social)?|estatuto\s+d[ao]\s+(?:organiza[çc][ãa]o|entidade|associa[çc][ãa]o|OSC)|estatuto(?:\s+social)?(?:\s+\S+){0,3}?\s+(?:registrad|atualizad|em\s+vigor|vigente|e\s+altera|devidamente)\w*|c[óo]pia\s+(?:simples\s+)?(?:do|dos)\s+(?:ato\s+constitutivo|estatuto)[^.;•(]{0,40}\b",
+    r"atas?\s+de\s+elei[çc][ãa]o(?:\s+[^\s.;•]+){0,6}",
+    r"(?:comprovante|cart[ãa]o|inscri[çc][ãa]o)[^.;•]{0,40}?(?:CNPJ|Cadastro\s+Nacional\s+d[ea]\s+Pessoas?\s+Jur[íi]dicas?)",
+    r"rela[çc][ãa]o\s+nominal[^.;•]{0,40}?dirigentes",
+    r"comprovante(?:\s+\S+){0,2}?\s+(?:de\s+)?(?:endere[çc]o|resid[êe]ncia|que\s+(?:a\s+\S+\s+)?funciona\s+no\s+endere[çc]o)(?:\s+d\w+\s+\w+)?",
+    r"certid[^.;•]{0,90}?(?:tribut[áa]rios\s+federais|d[íi]vida\s+ativa\s+da\s+uni[ãa]o|fazenda\s+federal|receita\s+federal|d[ée]bitos\s+federa(?:l|is))",
+    r"certid(?!\w+\s+(?:de\s+reconhecimento|negativa\s+criminal))[^.;•]{0,70}?(?:estadua(?:l|is)|fazenda\s+do\s+estado)",
+    r"certid(?!\w+\s+(?:de\s+reconhecimento|negativa\s+criminal))[^.;•]{0,70}?(?:municipa(?:l|is)|fazenda\s+do\s+munic[íi]pio)",
+    r"(?:certid|certificado|regularidade)[^.;•]{0,80}?(?:FGTS|Fundo\s+de\s+Garantia\s+do\s+Tempo\s+de\s+Servi[çc]o)",
+    r"certid[^.;•]{0,60}?trabalhistas?",
+    r"(?:comprovante\s+(?:de\s+)?conta\s+banc[áa]ria|extrato\s+banc[áa]rio|comprovante\s+banc[áa]rio)",
+    r"declara[çc][ãa]o\s+de\s+n[ãa]o\s+parentesco",
+    r"balan[çc]o\s+patrimonial|demonstra[çc][õo]es\s+cont[áa]beis",
+    r"portf[óo]lio|relat[óo]rio\s+de\s+atividades",
+))
+
+
+def documentos(paginas: Iterable[tuple[int, str]], ja: str = "") -> list[str]:
+    """Os documentos que o edital pede, com as palavras dele: o primeiro trecho de cada um, fora os que `ja` traz."""
+    texto = " ".join(re.sub(r"\s+", " ", t.replace("\u200b", " ")) for _, t in paginas)
+    achados = [m.group(0).strip(" ,.;:–-")[:110] for m in (rx.search(texto) for rx in _PEDIDOS if not rx.search(ja)) if m]
+    return list(dict.fromkeys(achados))

@@ -90,8 +90,9 @@ def localizar(item: str, paginas: list[Pagina]) -> dict | None:
         if a:
             de = next(p for p in paginas if p.numero == a[2])
             return {"valor": a[0], "trecho": a[1], "pagina": a[2], **ref_documento(de.documento_id)}
-    if item == "Requisitos":                              # 24/12/2026: o que elimina fica longe da frase «poderão participar»
-        mais = leitura_corrida.condicoes([(p.numero, para_busca(p.texto)) for p in paginas], r["valor"] if r else "")
+    if item in ("Requisitos", "Anexos"):                  # 24/12/2026: o que elimina e os documentos pedidos ficam longe da primeira frase
+        ler = leitura_corrida.condicoes if item == "Requisitos" else leitura_corrida.documentos
+        mais = ler([(p.numero, para_busca(p.texto)) for p in paginas], r["valor"] if r else "")
         if r and mais:
             r["valor"] = "; ".join([r["valor"], *mais])
         elif mais:

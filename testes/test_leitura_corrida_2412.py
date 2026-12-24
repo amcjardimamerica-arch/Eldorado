@@ -4,6 +4,7 @@ import pytest
 
 from eldorado.base.cartorio import leitura_corrida as L
 from eldorado.base.cartorio.certificacao import Pagina, localizar
+from eldorado.base.farol import casos as F
 
 
 def _item(item, texto):
@@ -49,3 +50,18 @@ def test_o_nao_do_edital_e_o_nome_do_orgao_nao_se_perdem():
     assert _item("Requisitos", "que NÃO possuam projetos anteriormente aprovados em fase de captação de recursos.").startswith("NÃO possuam")
     assert _item("Órgão / financiador", "ofício do Ministério do\n2026. A Secretaria de Estado da\nCultura torna público") == "Secretaria de Estado da Cultura"
     assert _item("Território", "de todo território nacional") == "todo território nacional"
+
+
+def test_os_documentos_pedidos_entram_nos_anexos_e_chegam_ao_farol():
+    texto = ("Conforme o Anexo I deste edital.\nEstatuto Social devidamente registrado em cartório;\nAta de eleição da atual diretoria, registrada;\nComprovante de endereço da sede da OSC;\n"
+             "Certidão de regularidade com a Fazenda do\nEstado (CND Estadual);\nCertificado atualizado de Regularidade Fiscal do FGTS (CRF);\nCertidão Negativa de Débitos Trabalhistas (CNDT);")
+    v = _item("Anexos", texto)
+    assert v.startswith("Anexo I")
+    lidos = {d["id"]: d["origem"] for d in F.exigidos("", v, False)}
+    assert {k for k, o in lidos.items() if o == "edital"} >= {"estatuto", "ata_eleicao", "endereco", "certidao_estadual", "crf_fgts", "cndt"}
+    assert not L.documentos([(1, "certidão de reconhecimento de utilidade pública estadual e certidão negativa criminal estadual")])
+
+
+def test_a_inscricao_no_cneas_e_condicao():
+    v = _item("Requisitos", "Requisitos para participar: estar cadastrada no Cadastro Nacional de Entidades de Assistência Social, CNEAS.")
+    assert "Cadastro Nacional de Entidades" in v
