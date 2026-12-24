@@ -10,6 +10,8 @@ finalidade = "oportunidades e fontes de financiamento divulgadas pela Capta"
 canal = "api"
 uf = "BR"
 destino = "biblioteca"
+papel = "claude"   # 24/12/2026 (titular, R76)
+papel_motivo = "o site recusa o robô e só abre no navegador; a lista traz a região e o fim da inscrição"
 nomes_anteriores = []
 
 [[fonte]]
@@ -48,4 +50,15 @@ vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscrico
 idade_maxima_dias = 120
 
 [aprendizado]
-licoes = ["09/11/2026: criado pela decisão da titular (R51) — motor 44, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial"]
+licoes = ["24/12/2026 (titular, «Passar os dois», R76): lido pelo Claude na verificação externa: o site recusa o robô e só abre no navegador; a lista traz a região e o fim da inscrição", "09/11/2026: criado pela decisão da titular (R51) — motor 44, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial"]
+
+[metrica]
+esporadica = true
+
+# 24/12/2026 (R76): a página que o Claude lê na verificação externa
+[claude]
+criterio = "Os editais nacionais e os de Goiás com inscrição aberta ou contínua. A lista traz «Região» e «Inscrições até» em cada um: deixe de fora os de outro estado e os vencidos, e confira no site de quem lança os de fluxo contínuo mais antigos."
+
+[[claude.pagina]]
+nome = "Capta — oportunidades e editais abertos"
+url = "https://capta.org.br/fontes-de-financiamento/oportunidades/"

@@ -17,7 +17,7 @@ HOJE = date(2026, 12, 24)
 VIGIAM = {"tcm-go", "tce-go", "tcu", "site-idis", "site-editais-culturais", "site-editalong", "site-rit"}
 ACOMPANHAM = {"camara-goiania-pl", "alego-pl", "congresso-nacional", "empresas-editais-incentivados"}
 DO_CLAUDE = {"site-agente-cultural", "site-fundingcalls", "site-licitario", "site-editaisculturais-com", "site-radar-editais", "site-utarget",
-             "site-exitos", "site-i3s"}
+             "site-exitos", "site-i3s", "site-capta", "site-conjunta"}   # os dois últimos: R76 (titular, 24/12/2026, «Passar os dois»)
 
 
 def _cfg(mid):
@@ -171,7 +171,8 @@ def test_o_que_so_acompanha_ou_vigia_nao_cria_livro_e_a_fonte_que_abre_edital_cr
 def test_as_paginas_do_claude_vao_no_lote_e_o_que_ele_acha_passa_pelo_portao(gravador, bancos, diario, tmp_path):
     b = bancos["biblioteca"]
     paginas = X.paginas_do_claude()
-    assert {p["motor"] for p in paginas} == {"site-agente-cultural", "site-fundingcalls", "site-licitario", "site-editaisculturais-com"}
+    assert {p["motor"] for p in paginas} == {"site-agente-cultural", "site-fundingcalls", "site-licitario", "site-editaisculturais-com",
+                                             "site-capta", "site-conjunta"}   # R76: os dois últimos
     assert {p["motor"] for p in X.paginas_do_claude(prontas=False)} == DO_CLAUDE - {p["motor"] for p in paginas}
     assert all(p["depende"] for p in X.paginas_do_claude(prontas=False))
     # a fila vazia: o lote do dia sai só com as páginas; sem páginas, não há lote
@@ -186,6 +187,18 @@ def test_as_paginas_do_claude_vao_no_lote_e_o_que_ele_acha_passa_pelo_portao(gra
     assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
     assert [tuple(r) for r in b.execute("SELECT motor, decisao, titulo FROM achado")] == [("site-licitario", "pendente", "Chamamento público 9/2026 de Goiás")]
     assert X.receber_paginas([lida], b, diario) == 0                                                         # o que já entrou não se repete
+
+
+def test_o_capta_e_a_conjunta_sao_lidos_pelo_claude(tmp_path):
+    """R76 (titular, 24/12/2026, «Passar os dois»): a lista de cada um vai no lote, e as fontes seguem ligadas para a coleta local."""
+    prontas = {p["motor"]: p for p in X.paginas_do_claude()}
+    assert prontas["site-capta"]["url"] == "https://capta.org.br/fontes-de-financiamento/oportunidades/"
+    assert prontas["site-conjunta"]["url"] == "https://conjunta.org/recurso-financeiro/"
+    for m in ("site-capta", "site-conjunta"):
+        c = _cfg(m)
+        assert prontas[m]["criterio"] and "Goiás" in prontas[m]["criterio"]
+        assert len(c["fonte"]) == 3 and "local" in c["acesso"]["degraus"]
+        assert _motor(m, tmp_path)._sem_livro() is None                                                      # o que a coleta local acha cria livro
 
 
 def test_o_lote_guarda_os_de_fora_e_diz_quantos(gravador, bancos):
