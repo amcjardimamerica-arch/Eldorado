@@ -2084,8 +2084,33 @@ de margem a margem, com a dica do cursor, a gaveta da esteira e a trajetória do
     <div id="s3-aviso-ab"></div><div class="cab"><span>Abordagem</span><span>Tentativas e material</span><span style="text-align:right">Material</span><span style="text-align:right">Itens</span></div><div class="linhas" id="s3-ab"></div></div>
   <div class="pn ba"><h3>Os balcões: de onde vêm os livros</h3><p class="ps">Cada fonte de origem, da maior para a menor: quantos livros ela traz, a parte dos 12 itens já certificada (verde) e a parte com o site oficial (azul).</p>
     <div id="s3-aviso-ba"></div><div class="cab"><span>Balcão e livros</span><span>Itens certificados · site oficial</span></div><div class="linhas" id="s3-ba"></div></div></div>
+  <!-- 24/12/2026 (titular: «Ligar em observação»): a leitura dupla dos editais que aguardam o Claude; só mostra, nada é decidido aqui -->
+  <div class="pn" id="s3-dupla"><h3>Leitura dupla, em observação</h3><p class="ps">Cada edital que aguarda o Claude é lido também pelo código do sistema e pela inteligência própria do Eldorado. Aqui estão os que os dois entenderam de forma diferente. Nada é liberado nem descartado por esta leitura: o Claude continua lendo todos.</p>
+    <div id="s3-dupla-corpo" class="ps">carregando…</div></div>
   <div class="s3-tip" id="s3-tip"></div>
 </section>
+<script>
+(function(){
+  const a=document.getElementById("s3-dupla-corpo"),E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const D=p=>!p?"não achou o prazo":p==="continuo"?"sem data final":"até "+p.split("-").reverse().join("/");
+  const L=(n,r,ok)=>`<div style="flex:1 1 260px;min-width:0"><b>${n}</b>${ok==null?"":ok?' <span style="color:#1E7E4B">acertou</span>':' <span style="color:#B3261E">errou</span>'}<br>${r.decisao==="fora"?"não é para a associação"+(r.motivo?": "+E(r.motivo):""):"pode participar"} · ${D(r.prazo)}${r.anos?` · ${E(r.anos)} ano${r.anos>1?"s":""} de existência`:""}</div>`;
+  const X=x=>{const c=x.claude,url=/^https?:/.test(x.documento||"")?x.documento:"";
+    const pr=Object.values(x.provas||{}).filter(p=>p&&p.trecho);
+    return `<div style="border:1px solid #E3E7ED;border-radius:12px;padding:12px 14px;margin:0 0 8px;font-size:13px;line-height:1.5;color:#23272E">
+      <div style="font-weight:650">${E(x.titulo)}</div><div style="color:#5E6672;margin-bottom:6px">${x.orgao?E(x.orgao)+" · ":""}${(x.divergencias||[]).length?"discordam em: "+x.divergencias.map(E).join(", "):x.resultado==="sem prazo"?"nenhum dos dois achou o prazo":"concordam"}${url?` · <a href="${E(url)}" target="_blank" rel="noopener noreferrer">abrir o edital ↗</a>`:""}</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">${L("Código do sistema",x.sistema,c&&c.sistema_acertou)}${L("Inteligência própria",x.ia,c&&c.ia_acertou)}</div>
+      ${c?`<div style="margin-top:6px"><b>Claude:</b> ${c.decisao==="fora"?"não é para a associação":"pode participar"} · ${D(c.prazo)}</div>`:""}
+      ${pr.length?`<details style="margin-top:6px"><summary style="cursor:pointer;color:#1F5B99">As frases do edital que a inteligência própria citou</summary>${pr.map(p=>`<p style="margin:6px 0 0">“${E(p.trecho)}”${p.existe?"":' <b style="color:#B3261E">esta frase não foi encontrada no edital</b>'}</p>`).join("")}</details>`:""}</div>`;};
+  fetch("dados/leitura_dupla.json?v="+Date.now()).then(r=>r.ok?r.json():null).then(d=>{
+    if(!d||d.erro){a.textContent="A leitura dupla não foi montada nesta publicação"+(d&&d.erro?": "+d.erro:"")+".";return;}
+    const t=d.totais,q=d.conferidos_pelo_claude||{},I=d.itens||[],dis=I.filter(x=>x.resultado==="discordam"),sem=I.filter(x=>x.resultado==="sem prazo"),sim=I.filter(x=>x.resultado==="concordam");
+    const g=(n,xs,ab)=>xs.length?`<details ${ab?"open":""} style="margin-top:10px"><summary style="cursor:pointer;font-weight:650;color:#23272E">${n} (${xs.length})</summary><div style="margin-top:8px">${xs.map(X).join("")}</div></details>`:"";
+    a.innerHTML=`<div class="s3-kpis"><div class="kpi al"><b>${t.discordam}</b><span>os dois discordam</span></div><div class="kpi ok"><b>${t.concordam}</b><span>os dois concordam</span></div><div class="kpi"><b>${t.sem_prazo}</b><span>nenhum dos dois achou o prazo</span></div><div class="kpi"><b>${t.nao_abriram}</b><span>o documento não abriu</span></div><div class="kpi"><b>${t.aguardam_a_leitura_dupla}</b><span>ainda sem a leitura dupla</span></div></div>
+      <p style="margin:10px 0 0">${q.conferidos?`O Claude já confirmou ${q.conferidos} destes editais: o código acertou ${q.sistema} e a inteligência própria, ${q.ia}. Quando os dois concordavam, acertaram ${q.acordos_certos} de ${q.acordos}.`:"O acerto de cada um aparece aqui quando o Claude ler os mesmos editais."}</p>
+      ${g("Discordam",dis,true)}${g("Nenhum achou o prazo",sem,false)}${g("Concordam",sim,false)}`;
+  }).catch(()=>{a.textContent="A leitura dupla não carregou agora.";});
+})();
+</script>
 <script>
 (function(){
   const $=i=>document.getElementById(i),N=n=>Number(n||0).toLocaleString("pt-BR"),E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
