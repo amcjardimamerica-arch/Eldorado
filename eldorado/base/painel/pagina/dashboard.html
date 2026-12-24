@@ -5836,8 +5836,9 @@ window.carregaEmpresas=async function(){ if(window.EMP)return window.EMP;
   // 11/10 (titular): dados ATUAIS — lê direto do repositório (refeito todos os dias), com a cópia do site como reserva
   try{ for(const u of ["dados/ranking_apoiadores.json?t="+Date.now(),"dados/ranking_apoiadores.json?v="+Date.now()]){
          try{ const r=await fetch(u,{cache:"no-store"}); if(r.ok){ window.EMP=await r.json(); break; } }catch(e){} } }
-  catch(e){ window.EMP={empresas:[],erro:true}; }
-  return window.EMP||{empresas:[]}; };
+  catch(e){}
+  // 24/12/2026: sem o arquivo, a lista diz que não veio; antes, a tela se redesenhava sem parar e travava o painel
+  return window.EMP=window.EMP||{empresas:[],erro:true}; };
 
 window.empLista=function(k){ window.EMPV.lista=k; window.EMPV.pagina=0; window.desenhaApoiadores(); };
 window.empPagina=function(n){ window.EMPV.pagina=n; window.desenhaApoiadores();

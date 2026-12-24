@@ -424,7 +424,9 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   }
   /* quem vem do Farol pede a página pelo endereço (dashboard.html#bussola): o painel chama isto quando termina de abrir */
   window.amcPeloEndereco=function(){ var v=(location.hash||'').slice(1), k=Object.keys(MAPA).concat(['#']).filter(function(x){return MAPA[x]&&MAPA[x][1]===v})[0], m=k?MAPA[k]:{'f-editais':['farol','f-editais'],'f-documentos':['farol','f-documentos']}[v];
-    if(!m||!window.modulo) return; window.modulo(m[0]); setTimeout(function(){ if(window.mostra) window.mostra(m[1],true); titulo(); },40); };
+    if(!m||!window.modulo) return; window.modulo(m[0]); setTimeout(function(){ var b=document.querySelector('.subnav button[data-v="'+m[1]+'"]'); if(b) b.click(); setTimeout(titulo,300); },40); };
   window.addEventListener('hashchange',function(){ if(!NO_FAROL()) window.amcPeloEndereco(); });
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',montar); else montar();
+  /* o painel abre antes de este arquivo carregar: o pedido do endereço é atendido também aqui */
+  var abre=function(){ montar(); if(!NO_FAROL()) window.amcPeloEndereco(); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',abre); else abre();
 })();
