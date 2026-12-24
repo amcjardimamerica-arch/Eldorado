@@ -14,6 +14,7 @@ REVOGADA = re.compile(r"(?i)\b(revogad[ao]|revoga[çc][ãa]o total)\b")
 
 
 ORCAMENTO_S, LIMITE_LEI_S = 120.0, 30.0   # 23/11/2026 (C-06): o acompanhamento das leis com prazo (sem ele, 2 h 55 presas no nó)
+_tentadas: dict[str, str] = {}             # a lei → o dia da última tentativa neste processo (24/12/2026)
 
 
 def _ler_com_limite(ler: Callable[[str], str | None], url: str, limite_s: float) -> str | None:
@@ -40,15 +41,17 @@ def acompanhar(con: sqlite3.Connection, diario, ler: Callable[[str], str | None]
                orcamento_s: float = ORCAMENTO_S, limite_lei_s: float = LIMITE_LEI_S,
                so_na_hora: bool = False, normas: str | None = None) -> dict[str, Any]:
     """`so_na_hora` (22/12/2026): cada lei só é tentada na sua hora do dia. Duas leis cujo site não responde eram tentadas
-    em TODA passagem e gastavam 60 s cada vez (57 passagens por dia); agora são 2 ou 3 tentativas por dia. `normas`
-    (23/12/2026, R68): a pasta em que fica a impressão digital do texto (farol/normas.py); a redação que mudou é avisada."""
+    em TODA passagem e gastavam 60 s cada vez (57 passagens por dia). 24/12/2026: e uma só vez nessa hora (as passagens da
+    mesma hora tentavam de novo, até 7 vezes, 30 s cada). `normas` (23/12/2026, R68): a pasta em que fica a impressão digital
+    do texto (farol/normas.py); a redação que mudou é avisada."""
     agora = agora or datetime.now(timezone.utc)
     corte = (agora - timedelta(days=DIAS)).isoformat()
     try:
         leis = con.execute("SELECT id, esfera, numero, ementa, situacao, link_oficial FROM lei WHERE link_oficial IS NOT NULL AND link_oficial <> '' "
                            "AND COALESCE(atualizada_em, '') < ? ORDER BY atualizada_em", (corte,)).fetchall()
         if so_na_hora:
-            leis = [x for x in leis if zlib.crc32(str(x[0]).encode()) % 24 == agora.hour]
+            hoje = agora.date().isoformat()
+            leis = [x for x in leis if zlib.crc32(str(x[0]).encode()) % 24 == agora.hour and _tentadas.get(x[0]) != hoje]
         leis = leis[:LIMITE]
         sem_link = con.execute("SELECT COUNT(*) FROM lei WHERE link_oficial IS NULL OR link_oficial = ''").fetchone()[0]
     except sqlite3.Error:
@@ -61,6 +64,7 @@ def acompanhar(con: sqlite3.Connection, diario, ler: Callable[[str], str | None]
         if restante <= 1:                           # C-06: o orçamento acabou — as demais ficam para a próxima passagem
             adiadas += 1
             continue
+        _tentadas[lid] = agora.date().isoformat()
         try:
             texto = _ler_com_limite(ler, link, min(limite_lei_s, restante)) or ""
         except Exception:  # noqa: BLE001 — a lei que não abriu (ou não respondeu a tempo) fica para a próxima passagem
