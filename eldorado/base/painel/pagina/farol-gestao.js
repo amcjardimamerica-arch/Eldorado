@@ -114,9 +114,9 @@ function cabecalho(){
 /* a gaveta começa logo abaixo do console, para as ferramentas continuarem à mão */
 function mede(){const c=$("fg-console").getBoundingClientRect();document.documentElement.style.setProperty("--topo",Math.max(0,Math.round(c.bottom))+"px");
   /* com espaço, a mesa encolhe e continua inteira ao lado da gaveta */
-  const g=$("fg-gaveta"),lado=!g.hidden&&!g.classList.contains("larga")&&innerWidth>=1200;const B=$("fg-mesa"),w=B.clientWidth;B.style.width=lado?Math.max(300,innerWidth-Math.min(880,innerWidth*.64)-c.left-26)+"px":"";
+  const g=$("fg-gaveta"),lado=!g.hidden&&!g.classList.contains("larga")&&innerWidth>=1200;const B=$("fg-mesa"),w=mede.w;B.style.width=lado?Math.max(300,innerWidth-Math.min(880,innerWidth*.64)-c.left-26)+"px":"";
   /* mudou a largura: cada linha do tempo volta a mostrar o hoje */
-  if(Math.abs(B.clientWidth-w)>40)B.querySelectorAll("[data-tp]").forEach(poeHoje);}
+  mede.w=B.clientWidth;if(w&&Math.abs(mede.w-w)>40)B.querySelectorAll("[data-tp]").forEach(poeHoje);}
 /* o projeto aberto na gaveta fica à vista na mesa, marcado */
 function mostraAberto(){const o=document.querySelector("#fg-mesa .pj.on");if(o&&innerWidth>=1200&&o.scrollIntoView)o.scrollIntoView({block:"nearest"});}
 function vai(h){if(location.hash==="#"+h)navega();else location.hash=h;}
