@@ -26,7 +26,7 @@ const PROJETO=[["diagnostico","O problema e os números do território","Inciso 
   ["cronograma","Atividades e cronograma","uma por linha: atividade | quando | responsável"],["equipe","Equipe do projeto","uma pessoa ou função por linha"],
   ["orcamento","Orçamento","um item por linha: item | quantidade | valor unitário"],["monitoramento","Acompanhamento, avaliação e prestação de contas",""],["sustentabilidade","Como continua depois do recurso",""]];
 const REGISTROS=[["cmdca","Conselho da Criança e do Adolescente"],["cmas","Conselho de Assistência Social"],["cmdpi","Conselho da Pessoa Idosa"],["cneas","Cadastro Nacional de Entidades de Assistência Social (CNEAS)"],["lei_incentivo","Projeto aprovado em lei de incentivo"],
-  ["utilidade_municipal","Utilidade pública municipal"],["utilidade_estadual","Utilidade pública estadual"],["cebas","CEBAS"]];
+  ["utilidade_municipal","Utilidade pública municipal"],["utilidade_estadual","Utilidade pública estadual"],["cebas","CEBAS"],["mpf_goias","Cadastro no MPF em Goiás"],["mpgo_compor","Cadastro no Ministério Público de Goiás"]];
 
 /* o registro tem três respostas: tem, não tem (ou foi negado) e não informado. A marca antiga, de sim ou não, continua valendo */
 const registro=(p,id)=>{const v=((p||{}).registros||{})[id];return v===true||v==="tem"?"tem":v==="nao"?"nao":"";};
@@ -56,6 +56,22 @@ function validade(doc,def,dia){
   if(ehData(vence))return vence>=dia?{ok:true,vence,porque:`vale até ${br(vence)}`}:{ok:false,vence,porque:`vence em ${br(vence)}, antes do prazo: emitir de novo`};
   if(def&&def.certidao)return {ok:false,porque:"falta a data de validade impressa na certidão"};
   return {ok:true,porque:"marcado como pronto"};
+}
+
+/* o cadastro permanente (Ministério Público): o que a associação já tem para ele hoje. O que o sistema não sabe fica «conferir», nunca «pronto» */
+function cadastroPermanente(k,prm,est,dia){
+  const pf=est.perfil||{},itens=(k.requisitos||[]).map(r=>{
+    const def=(prm.documentos||{})[r.doc];
+    if(!def)return {...r,situacao:"conferir",porque:"confira à parte: o Farol não guarda este item"};
+    if(def.gera)return {...r,situacao:"conferir",porque:def.gera==="plano"?"sai do projeto escolhido":"é assinada para cada órgão"};        // a declaração de um órgão não serve para outro
+    if(/, se houver$/.test(r.texto)&&!((est.docs||{})[r.doc]||{}).tem)return {...r,situacao:"conferir",porque:"só se a associação tiver"};
+    const v=validade((est.docs||{})[r.doc],def,dia),fim=r.doc==="ata_eleicao"&&ehData(pf.mandato_fim)&&pf.mandato_fim<dia;
+    return {...r,situacao:v.ok&&!fim?"pronto":"falta",porque:fim?`o mandato da diretoria terminou em ${br(pf.mandato_fim)}`:v.porque,emitir:def.emitir||""};
+  });
+  if(k.anos){const lim=ehData(pf.fundada_em)?String(+pf.fundada_em.slice(0,4)+k.anos)+pf.fundada_em.slice(4,10):"";
+    itens.unshift({texto:`${plural(k.anos,"ano","anos")} de existência`,situacao:!lim?"conferir":lim<=dia?"pronto":"falta",porque:!lim?"informe a data de fundação no perfil":lim<=dia?"a associação tem":"a associação ainda não tem"});}
+  const n=s=>itens.filter(x=>x.situacao===s).length;
+  return {itens,prontos:n("pronto"),faltam:n("falta"),conferir:n("conferir"),registro:registro(pf,k.id)};
 }
 
 /* os documentos do caso: o que está pronto, o que vence antes do prazo e o que falta */
@@ -336,7 +352,7 @@ const nomeDeArquivo=t=>String(t).replace(/[\\/:*?"<>|\u0000-\u001f]+/g," ").repl
 
 /* R69: o livro que se juntou a outro leva o caso junto; se o livro que ficou já tem um caso começado, os dois ficam guardados */
 function seguirUniao(casos,unidos){let n=0;for(const id of Object.keys(casos||{})){const f=(unidos||{})[id];if(!f||f===id||(casos[f]&&casos[f].estado))continue;casos[f]=casos[id];delete casos[id];n++;}return n;}
-const LOGICA={seguirUniao,vazio,trazer,perfilVazio,registro,validade,documentosDoCaso,portao,avaliar,conselho,cronograma,orcamento,criterios,contas,etapas,pecas,docx,zip,nomeDeArquivo,sorteio,mais,entre,br,ESTADOS,PERFIL,PROJETO,REGISTROS,reais,numero};
+const LOGICA={seguirUniao,vazio,trazer,perfilVazio,registro,validade,documentosDoCaso,cadastroPermanente,portao,avaliar,conselho,cronograma,orcamento,criterios,contas,etapas,pecas,docx,zip,nomeDeArquivo,sorteio,mais,entre,br,ESTADOS,PERFIL,PROJETO,REGISTROS,reais,numero};
 if(typeof module!=="undefined"&&module.exports){module.exports=LOGICA;return;}
 /* ================= TELA ================= */
 let P=null,F0={casos:{},parametros:{documentos:{},areas:{},pesos:{},cores:{verde:70,amarelo:45},marcos:[]},historico:{},normas:{}},EST=vazio(),CHAVE="amc_farol_v1",aberto=null,parte="decisao",projetoAberto=null,salvarEm=null,guardou=true;
@@ -479,6 +495,18 @@ function pAndamento(e,f,c,av,cs,et){
    ${campo("anotacao","Anotações",c.anotacao,"area","","caso")}`;
 }
 
+/* um cadastro permanente: o que falta, como se envia e a regra oficial de cada exigência */
+function umCadastro(k,r){
+  const S={pronto:["✓","var(--ok)"],falta:["✗","var(--urgente)"],conferir:["?","#9AA3AF"]};
+  return `<div class="fx-tema"><h4>${esc(k.nome)} <span class=meta>${r.registro==="tem"?"já cadastrada":r.registro==="nao"?"marcado que não tem":""}</span></h4><p>${esc(k.para_que)} ${esc(k.quem_pode)}</p>
+    <p><b>${plural(r.prontos,"pronto","prontos")}</b>, ${plural(r.faltam,"falta","faltam")}, ${plural(r.conferir,"a conferir","a conferir")}. ${k.conferencia==="confirmado"?"Regra lida no edital oficial":"Regra lida só em parte"} em ${br(((k.fontes||[])[0]||{}).conferido_em||"")}.</p>
+    <div class="fx-lista">${r.itens.map(x=>`<div class="fx-item"><i style="color:${S[x.situacao][1]}">${S[x.situacao][0]}</i><div>${esc(x.texto)}<div class=meta>${esc(x.porque)}${x.base?` · ${esc(x.base)}`:""}</div></div><span class="fx-bts">${x.situacao==="falta"?elo(x.emitir,"emitir"):""}</span></div>`).join("")}</div>
+    ${tit("Como se faz")}<ol class="fx-ol">${k.passos.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
+    <p><b>Envio:</b> ${esc(k.envio)}<br><b>Resposta:</b> ${esc(k.prazo_orgao)}<br><b>Validade:</b> ${esc(k.validade)}</p>
+    ${(k.nao_confirmado||[]).length?`<div class="fx-aviso"><b>O que falta confirmar.</b> ${k.nao_confirmado.map(esc).join(" ")}</div>`:""}
+    <div class="fx-linha">${elo(k.portal.url,k.portal.nome)}${k.fontes.filter(x=>x.url!==k.portal.url).map(x=>elo(x.url,x.titulo)).join("")}</div></div>`;
+}
+
 /* ---- Documentos: o perfil, os documentos, os projetos e a cópia ---- */
 function documentos(){
   const box=$("fdoc-lista");if(!box)return;const p=EST.perfil,DC=F0.parametros.documentos||{},h=hoje(),pj=EST.projetos.find(x=>x.id===projetoAberto);
@@ -497,6 +525,7 @@ function documentos(){
       <div class="fx-form dois">${campo("equipe","Equipe",p.equipe,"area","quem faz o quê","perfil")}${campo("estrutura","Estrutura",p.estrutura,"area","sede, equipamentos, espaços cedidos","perfil")}</div>`,semPerfil())}
    ${cx("experiencias","Experiências",plural((p.experiencias||[]).length,"registrada","registradas"),`${(p.experiencias||[]).map((x,i)=>`<div class="fx-exp">${["ano","texto","financiador"].map(k=>campo(k,{ano:"Ano",texto:"O que foi feito e quantas pessoas atendeu",financiador:"Quem apoiou"}[k],x[k],"text","","exp").replace("<input ",`<input data-i="${i}" `)).join("")}<label class="fx-campo"><span>Área</span><select data-exp="area" data-i="${i}"><option value="">escolher</option>${Object.entries(F0.parametros.areas||{}).filter(([k])=>k!=="qualquer").map(([k,r])=>`<option value="${esc(k)}" ${x.area===k?"selected":""}>${esc(r)}</option>`).join("")}</select></label><button type="button" class="fdoc-bt" data-fx="tira-exp" data-k="${i}">retirar</button></div>`).join("")}<button type="button" class="fdoc-bt principal" data-fx="nova-exp">Incluir uma experiência</button>`,semPerfil())}
    ${cx("docs","Documentos e certidões",`${prontos} de ${L.length} prontos hoje`,`<div class="fx-lista">${L.map(linhaDoc).join("")}</div>`,true)}
+   ${(F0.parametros.cadastros||[]).length?cx("cadastros","Cadastros no Ministério Público","abertos o ano todo",`<p class=meta>Valem para qualquer associação. Estar no cadastro não garante receber: quem escolhe é o promotor ou o procurador de cada caso.</p>${F0.parametros.cadastros.map(k=>umCadastro(k,cadastroPermanente(k,F0.parametros,EST,h))).join("")}`,false):""}
    ${cx("projetos","Projetos",plural(EST.projetos.length,"projeto","projetos"),`<div class="fx-linha">${EST.projetos.map(x=>`<button type="button" class="fdoc-bt ${x.id===projetoAberto?"principal":""}" data-fx="ver-projeto" data-k="${esc(x.id)}">${esc(x.nome||"sem nome")}</button>`).join("")}<button type="button" class="fdoc-bt" data-fx="novo-projeto">Criar um projeto</button></div>${pj?formProjeto(pj):""}`,true)}`;
 }
 

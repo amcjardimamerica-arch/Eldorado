@@ -1049,7 +1049,7 @@
    "revoga": {
     "premissas do Eldorado0": "o conselho e o parecer escritos por IA na nuvem (FAROL_AI_API_KEY e um modelo por tarefa): a decisão é determinística, pela R24; os documentos da associação guardados no repositório: ficam no navegador dela, porque o repositório é público"
    },
-   "onde": "config/farol.toml (os pesos, os documentos, os prazos e as contas); eldorado/base/farol/casos.py (os fatos de cada caso, em dados/farol.json); eldorado/base/farol/normas.py e cartorio/leis.py (a revisão das leis); eldorado/base/painel/pagina/farol.js e farol.css (a decisão, os documentos em Word e as telas); eldorado/base/painel/pagina/dashboard.html (ligaFarol)",
+   "onde": "config/farol.toml (os pesos, os documentos, os prazos e as contas); config/farol_cadastros_mp.json (os cadastros permanentes do Ministério Público, titular, 24/12/2026: «Inclua nos cadastros das associações do farol»); eldorado/base/farol/casos.py (os fatos de cada caso, em dados/farol.json); eldorado/base/farol/normas.py e cartorio/leis.py (a revisão das leis); eldorado/base/painel/pagina/farol.js e farol.css (a decisão, os documentos em Word e as telas); eldorado/base/painel/pagina/dashboard.html (ligaFarol)",
    "travas": [
     "testes/test_farol_casos_2312.py::test_os_documentos_dizem_de_onde_vem_a_exigencia",
     "testes/test_farol_casos_2312.py::test_a_exigencia_que_elimina_prevalece_e_o_que_falta_conferir_nao_vira_sim",
@@ -1061,7 +1061,11 @@
     "testes/test_farol_casos_2312.py::test_o_caso_nasce_dos_livros_abertos_e_emenda_so_informa",
     "testes/test_farol_casos_2312.py::test_a_lei_que_muda_de_redacao_avisa_e_o_texto_nao_e_guardado",
     "testes/test_farol_casos_2312.py::test_nada_da_associacao_vai_ao_site_nem_sai_do_navegador",
-    "testes/test_farol_casos_2312.py::test_as_telas_do_farol_estao_ligadas_e_nao_esperam_credencial"
+    "testes/test_farol_casos_2312.py::test_as_telas_do_farol_estao_ligadas_e_nao_esperam_credencial",
+    "testes/test_farol_cadastros_mp_2412.py::test_os_cadastros_do_mp_estao_no_farol_de_toda_associacao",
+    "testes/test_farol_cadastros_mp_2412.py::test_cada_exigencia_do_cadastro_diz_de_onde_vem_e_o_endereco_e_oficial",
+    "testes/test_farol_cadastros_mp_2412.py::test_o_cadastro_mostra_o_que_falta_sem_supor_o_que_nao_sabe",
+    "testes/test_farol_cadastros_mp_2412.py::test_nenhum_dado_de_associacao_ou_de_pessoa_no_arquivo_dos_cadastros"
    ]
   },
   {

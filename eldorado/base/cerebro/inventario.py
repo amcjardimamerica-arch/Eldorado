@@ -33,7 +33,7 @@ ETAPAS = [   # a organização da titular (25/10/2026): o Comandante executa e c
     ("08 Cartório · recepção e certificação", [r"cartorio/(indice|passaporte|origem|certificacao|selos|cartorio|identidade|releitura|__init__)\.py$"]),
     ("10 Pilotos: o Espião e o Interceptador (comandados pelo Comandante)", [r"motores/pilotos/"]),
     ("11 Verificação externa (o Claude no Chrome)", [r"cartorio/analise_externa\.py$", r"base/verificacao/"]),
-    ("12 Farol e transferência", [r"base/transferencia/", r"base/farol/", r"^config/farol\.toml$"]),
+    ("12 Farol e transferência", [r"base/transferencia/", r"base/farol/", r"^config/farol(\.toml|_cadastros_mp\.json)$"]),
     ("13 Aprendizado: pertinência, auditoria, completude, avaliação, curador, memória e skills",
      [r"base/aprendizado/", r"^skills/", r"cartorio/auditoria\.py$", r"^config/regras(_titular)?\.(toml|json)$",
       r"cerebro/(pertinencia|aprendizado|completude|medicao|rede|regras|inventario|lote|revisao_alarmes|mapa_arquivos)\.py$"]),

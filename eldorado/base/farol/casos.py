@@ -10,6 +10,7 @@ publica documento, CNPJ ou situação da associação. Só leitura do banco, só
 """
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 import tomllib
@@ -39,6 +40,13 @@ _REGISTROS = (("cmdca", "Conselho da Criança"), ("cmas", "Conselho de Assistên
 def parametros(caminho: str | None = None) -> dict[str, Any]:
     p = Path(caminho) if caminho else Path(__file__).resolve().parents[3] / "config/farol.toml"
     return tomllib.loads(p.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=2)
+def cadastros_permanentes() -> list[dict[str, Any]]:
+    """Os cadastros do Ministério Público que ficam abertos o ano todo, para qualquer associação (titular, 24/12/2026): só a regra pública."""
+    p = Path(__file__).resolve().parents[3] / "config/farol_cadastros_mp.json"
+    return json.loads(p.read_text(encoding="utf-8"))["cadastros"]
 
 
 def _trecho(texto: str, rx: str) -> str:
@@ -253,4 +261,5 @@ def para_a_pagina() -> dict[str, Any]:
     p = parametros()
     return {"pesos": p["pesos"], "cores": p["cores"], "marcos": p["prazos"]["marcos"], "aviso_emenda": p["emendas"]["aviso"],
             "documentos": {d["id"]: {k: d[k] for k in ("nome", "norma", "obter", "emitir", "validade", "certidao", "gera") if k in d} for d in p["documento"]},
-            "areas": {a["id"]: a["nome"] for a in p["area"]}, "temas_lei": p["temas_lei"]}
+            "areas": {a["id"]: a["nome"] for a in p["area"]}, "temas_lei": p["temas_lei"],
+            "cadastros": cadastros_permanentes()}
