@@ -134,7 +134,7 @@ def _titulo(ls: list[Linha], i: int, resto: str) -> tuple[str, int]:
     return re.sub(r"^\(?(?:MODELO)\)?\s*[-–—:]\s*", "", t)[:180] or "", j
 
 
-def separar(paginas: list[tuple[int, str]]) -> list[dict[str, Any]]:
+def separar(paginas: list[tuple[int, str]], com_tabela: set[int] | None = None) -> list[dict[str, Any]]:
     """Cada anexo do documento: o rótulo, o título, as páginas e as linhas do corpo."""
     ls = _linhas(paginas)
     abre = [(i, r) for i in range(len(ls)) if (r := _comeco(ls, i))]
@@ -143,7 +143,7 @@ def separar(paginas: list[tuple[int, str]]) -> list[dict[str, Any]]:
         fim = abre[k + 1][0] if k + 1 < len(abre) else len(ls)
         titulo, j = _titulo(ls, i, resto)
         corpo = ls[min(j, fim):fim]
-        if sum(len(x) for _, x in corpo) < 90:                         # a lista de anexos: uma linha atrás da outra
+        if sum(len(x) for _, x in corpo) < 90 and not (com_tabela and {n for n, _ in corpo} & com_tabela):                         # a lista de anexos: uma linha atrás da outra
             continue
         saida.append({"rotulo": rotulo, "titulo": titulo, "paginas": [ls[i][0], corpo[-1][0]], "linhas": corpo})
     por: dict[str, dict[str, Any]] = {}
@@ -158,6 +158,7 @@ def separar(paginas: list[tuple[int, str]]) -> list[dict[str, Any]]:
 _NUMERO = r"(?:\d{1,2}(?:\.\d{1,2}){0,3}\s*[-–.)]*|[IVX]{1,5}\s*[-–.)]|[a-zA-Z]\s*\))\s+"
 _INSTRUI = re.compile(r"^\W*(?:\(|\[|obs|nota|orienta|instru|descrev|inform|indi[cq]|apresent|detalh|inser|relacion|especifi|explic|preench|liste|list[ae]r|demonstr|contextuali|"
                       r"cite|defin|aqui|escrev|mencion|neste (?:campo|item)|deve|quais|qual|como |exemplo|ex\.|at[ée] \d|m[áa]ximo|justifi(?:car|que))", re.I)
+_ASSINA = re.compile(r"^\W*(?:nome|assinatura|cargo)\b.{0,90}(?:representante|dirigente|presidente|respons[áa]vel)", re.I)
 _LIMITE = re.compile(r"(?:m[áa]ximo|at[ée]|limite)\s*(?:de\s*)?(\d[\d.]*)\s*(?:\([^)]{3,40}\)\s*)?(caracteres|palavras|linhas|p[áa]ginas|laudas|toques)", re.I)
 
 
@@ -202,7 +203,7 @@ def blocos(linhas: list[Linha], tabelas: dict[int, list[list[list[str]]]] | None
                     saida.append(["p", quebra])
                     t = "" if quebra in t else t
             if len(t) > 2:
-                saida.append(["i" if _INSTRUI.match(t) and len(t) < 900 and not re.search(r"\bdeclar[oa]", t, re.I) else "p", t])
+                saida.append(["i" if _INSTRUI.match(t) and not _ASSINA.match(t) and len(t) < 900 and not re.search(r"\bdeclar[oa]", t, re.I) else "p", t])
     anterior = ""
     for pos, (n, x) in enumerate(linhas):
         segue = next((y for _, y in linhas[pos + 1:pos + 3] if y), "")
@@ -319,7 +320,7 @@ def montar(rotulo: str, titulo: str, linhas: list[Linha], url: str, paginas: lis
 
 def do_documento(paginas: list[tuple[int, str]], url: str, tabelas: dict[int, list[list[list[str]]]] | None = None, avulso: str = "") -> list[dict[str, Any]]:
     """Os modelos de um documento lido. «avulso» é o nome do arquivo quando ele já é o próprio anexo."""
-    achados = separar(paginas)
+    achados = separar(paginas, set(tabelas or {}))
     saida = [m for a in achados if (m := montar(a["rotulo"], a["titulo"], a["linhas"], url, a["paginas"],
                                                 {n: t for n, t in (tabelas or {}).items() if a["paginas"][0] <= n <= a["paginas"][1]}))]
     if not saida and avulso and paginas and len(paginas) <= 25:

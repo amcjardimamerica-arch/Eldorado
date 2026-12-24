@@ -166,7 +166,7 @@ function preencher(modelo,X){
     if(t==="h"||(t==="campo"&&(rotulo(x,"longo")||[])[0]==="longo"&&!(rotulo(x)||[])[0].startsWith("c"))){
       const r=plano||modelo.tipo==="curriculo"?rotulo(x,"longo"):null,k=r&&r[0]==="longo"?r[1]:"";grupo=x;
       let j=i+1,l=b[2]||null;while(j<B.length&&instrucao(B[j])){l=l||B[j][2]||null;j++;}
-      const prox=B[j],kp=prox&&(prox[0]==="h"||prox[0]==="campo")&&(rotulo(prox[1],"longo")||[])[1],desce=prox&&(prox[0]==="tab"||(kp&&(familia[k]||[]).includes(kp))||prox[0]==="op"||(prox[0]==="campo"&&t==="h"&&(rotulo(prox[1])||[])[0]&&!kp));
+      const prox=B[j],kp=prox&&(prox[0]==="h"||prox[0]==="campo")&&(rotulo(prox[1],"longo")||[])[1],desce=prox&&(prox[0]==="tab"||(kp&&(familia[k]||[]).includes(kp))||(prox[0]==="campo"&&t==="h"&&(rotulo(prox[1])||[])[0]&&!kp));
       despeja();S.push([t==="h"?"h2":"h3",x]);
       if(k&&!desce){if(postos.has(k))S.push(["p",`Descrito em «${postos.get(k)}», neste documento.`]);else{postos.set(k,x);S.push(...conteudo(k));}mede(k,l,x);i=j-1;}
       else if(k&&desce&&prox[0]==="tab"){i=j-1;}

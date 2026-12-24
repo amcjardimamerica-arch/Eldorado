@@ -1215,6 +1215,30 @@
     "testes/test_farol_gestao_2412.py::test_a_gestao_tem_pagina_propria_e_esta_no_menu",
     "testes/test_farol_gestao_2412.py::test_as_telas_do_farol_seguem_o_botao_central_e_tem_voltar"
    ]
+  },
+  {
+   "id": "R77",
+   "data": "2026-12-24",
+   "tema": "o Farol com mais autonomia: o modelo do órgão, o plano por edital, o bairro, os preços e a conferência final",
+   "regra": "O Farol prepara cada edital aberto sem esperar pedido: (1) lê os anexos que o órgão manda preencher e devolve, na pasta do caso, o plano, a ficha e as declarações na ordem e com os títulos do órgão, preenchidos no navegador com o cadastro da associação; a minuta do termo, o recurso e o anexo só de leitura ficam de fora; (2) escreve o plano para os critérios daquele edital: a IA local faz o rascunho da justificativa, da metodologia e da resposta a cada critério, só com dado público, e a trava tira a frase com número, nome ou experiência que não esteja no edital nem na ideia; sem texto que se sustente, vale o da regra; (3) usa os números do Censo do IBGE para o bairro da associação, sempre com a fonte e o ano; (4) monta o orçamento com o preço de compras públicas, com a amostra e a faixa, sem passar do teto do edital; (5) confere a pasta contra o edital e só diz que está pronta quando nada impede: exigência, documento, valor, duração, limite de texto, trecho por completar, projeto de simulação; (6) abre a página montada por programa e o anexo digitalizado; o site que recusa a leitura fica recusado. CPF, identidade, conta bancária, assinatura e a escolha entre opções que dependem da situação da associação nunca são preenchidos: ficam marcados para a pessoa. O arquivo do órgão não é guardado (R35): fica o texto do modelo, com o endereço e a página, e ele sai quando o edital fecha. A IA não decide nada e não libera edital (R24); a experiência só vem do cadastro (R73).",
+   "porque": "titular, 24/12/2026: «O que ainda precisa fazer para o farol ter mais autonomia e especializar na criação de documentos e organização do plano de trabalho?» e «Construir nessa ordem». Até aqui o plano era o mesmo para todo edital, o órgão com modelo próprio recusaria a pasta e o orçamento era só uma divisão do teto.",
+   "onde": "eldorado/base/farol/modelos.py (o leitor dos anexos), preparo.py e preparo_junta.py (os editais abertos), escrita.py (o texto por edital), bairros.py e precos.py (os números), gestao.py (preparo); eldorado/base/painel/pagina/farol-documentos.js (o preenchimento e a conferência) e farol-plano.js (o plano); .github/workflows/farol-preparo.yml, farol-planos.yml e farol-numeros.yml",
+   "travas": [
+    "testes/test_farol_autonomia_2412.py::test_o_leitor_acha_os_anexos_e_deixa_de_fora_a_minuta_e_a_lista",
+    "testes/test_farol_autonomia_2412.py::test_o_word_do_orgao_e_lido_com_as_tabelas_na_ordem",
+    "testes/test_farol_autonomia_2412.py::test_a_pasta_traz_o_modelo_do_orgao_preenchido_e_nunca_o_dado_pessoal",
+    "testes/test_farol_autonomia_2412.py::test_sem_o_cadastro_o_modelo_sai_marcado_e_nada_e_inventado",
+    "testes/test_farol_autonomia_2412.py::test_o_arquivo_do_orgao_nunca_e_guardado_e_o_edital_fechado_sai",
+    "testes/test_farol_autonomia_2412.py::test_as_maquinas_do_preparo_juntam_sem_apagar_o_mais_novo",
+    "testes/test_farol_autonomia_2412.py::test_a_trava_da_escrita_tira_numero_nome_e_experiencia_que_nao_estao_no_edital",
+    "testes/test_farol_autonomia_2412.py::test_o_texto_escrito_entra_no_plano_com_o_bairro_da_associacao_e_a_resposta_a_cada_criterio",
+    "testes/test_farol_autonomia_2412.py::test_o_pedido_a_ia_so_leva_dado_publico",
+    "testes/test_farol_autonomia_2412.py::test_os_numeros_do_bairro_entram_com_a_fonte_e_so_do_municipio_certo",
+    "testes/test_farol_autonomia_2412.py::test_o_orcamento_usa_o_preco_publico_e_nao_passa_do_teto",
+    "testes/test_farol_autonomia_2412.py::test_a_conferencia_barra_o_que_contraria_o_edital",
+    "testes/test_farol_autonomia_2412.py::test_a_conferencia_libera_a_pasta_sem_pendencia_e_a_assinatura_segue_com_a_pessoa",
+    "testes/test_farol_autonomia_2412.py::test_nada_da_associacao_sai_do_navegador"
+   ]
   }
  ]
 }

@@ -443,6 +443,13 @@ async function abrirZip(buf){
     if(!nome.endsWith("/"))s[nome]=m===0?d.slice():m===8?new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()):null;o+=46+a+b+c;}
   return s;
 }
-const M={emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,chance,teto,planos,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,destinacao,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
+/* R77: o próprio arquivo do órgão, baixado pela pessoa em Word, volta com os rótulos no lugar e os valores ao lado. Nada sai do navegador */
+const DOC=typeof module!=="undefined"&&module.exports?require("./farol-documentos.js"):raiz.FarolDocumentos;
+async function preencherDoOrgao(dados,e,caso,est,c){
+  const z=await abrirZip(dados);if(!z["word/document.xml"])throw new Error("não é um arquivo do Word (.docx)");
+  const r=DOC.preencherArquivo(new TextDecoder().decode(z["word/document.xml"]),DOC.contexto(e,caso,est,c));z["word/document.xml"]=new TextEncoder().encode(r.xml);
+  return {arquivo:L.zip(Object.entries(z)),postos:r.postos,faltas:r.faltas};
+}
+const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,chance,teto,planos,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,destinacao,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
 if(typeof module!=="undefined"&&module.exports)module.exports=M;else raiz.FarolMotor=M;
 })(typeof window!=="undefined"?window:globalThis);
