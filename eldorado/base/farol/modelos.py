@@ -306,6 +306,8 @@ def montar(rotulo: str, titulo: str, linhas: list[Linha], url: str, paginas: lis
     bl = blocos(linhas, tabelas)
     if not bl or not preenche(bl) and tipo != "plano":
         return None
+    if sum(b[0] == "campo" and bool(re.search(r"avaliador|pontuacao|parecerista|nota final", _norm(b[1]))) for b in bl) >= 2:
+        return None                                                  # a ficha é da comissão, não da associação
     n = Counter(b[0] for b in bl)
     lacunas = n["campo"] + n["op"] + n["tab"]
     if tipo == "outro" and (lacunas < 3 or lacunas < len(bl) * .25) or n["p"] > (90 if tipo == "plano" else 45) and lacunas < n["p"]:
