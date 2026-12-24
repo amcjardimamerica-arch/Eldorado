@@ -1,4 +1,4 @@
-"""Os números oficiais dos bairros de Goiânia para a justificativa dos planos (titular, 24/12/2026: «Construir nessa ordem»; R77).
+"""Os números oficiais dos bairros de Goiânia para a justificativa dos planos (titular, 24/12/2026: «Construir nessa ordem»; R78).
 
 A fonte é o Censo 2022 do IBGE. Em Goiânia o IBGE não separa os resultados por bairro, e sim por Unidade Territorial de Planejamento (U.T.P.),
 que leva o nome do bairro principal; é isso que o texto do plano diz. Só entram totais publicados, nunca conta de outra fonte. O resultado vai

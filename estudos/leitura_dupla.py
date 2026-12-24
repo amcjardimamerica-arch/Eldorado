@@ -273,7 +273,7 @@ def abrir_documento(livro: dict[str, Any]) -> tuple[str, list[str], str] | None:
     from eldorado.base.farol.preparo import abridor
     from eldorado.motores.descoberta import fonte_oficial
     from eldorado.motores.leitura import leitores
-    buscar, leitura = abridor(), leitores.padrao()         # 24/12/2026 (R77): a página montada por programa abre no navegador; o PDF digitalizado, pelo OCR
+    buscar, leitura = abridor(), leitores.padrao()         # 24/12/2026 (R78): a página montada por programa abre no navegador; o PDF digitalizado, pelo OCR
     achados, fila, vistos = [], list(livro["enderecos"]), set()
     while fila and len(vistos) < 9:
         u = fila.pop(0)

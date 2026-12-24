@@ -1,4 +1,4 @@
-"""O modelo do órgão (titular, 24/12/2026: «Construir nessa ordem»; R77): os anexos que o edital manda preencher, lidos do documento
+"""O modelo do órgão (titular, 24/12/2026: «Construir nessa ordem»; R78): os anexos que o edital manda preencher, lidos do documento
 oficial e virados em partes que o Farol preenche no navegador (farol-pecas.js): o título, os campos, as opções, as tabelas e o texto da
 declaração, na ordem do órgão.
 

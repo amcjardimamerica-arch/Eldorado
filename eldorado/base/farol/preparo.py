@@ -1,4 +1,4 @@
-"""O preparo de cada edital aberto (titular, 24/12/2026: «Construir nessa ordem»; R77): abre o documento oficial e os anexos que a página
+"""O preparo de cada edital aberto (titular, 24/12/2026: «Construir nessa ordem»; R78): abre o documento oficial e os anexos que a página
 dele aponta, tira o modelo que o órgão manda preencher (modelos.py) e guarda em verificacao/farol_preparo/<livro>.json. O Farol
 preenche no navegador, com os dados da associação, que nunca passam por aqui.
 

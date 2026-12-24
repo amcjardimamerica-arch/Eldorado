@@ -1,4 +1,4 @@
-"""O texto do plano para cada edital, escrito pela inteligência do próprio sistema (titular, 24/12/2026: «Construir nessa ordem»; R77).
+"""O texto do plano para cada edital, escrito pela inteligência do próprio sistema (titular, 24/12/2026: «Construir nessa ordem»; R78).
 
 Para as ideias que mais combinam com o edital, a IA local escreve três partes: por que o projeto serve àquele edital, como ele é feito e a
 resposta a cada critério de julgamento. Só entra dado público (o edital e o modelo da ideia); o bairro e a associação ficam como lacuna

@@ -22,7 +22,8 @@ ARQUIVOS = {"questionario": "config/farol_gestao/questionario.json",
             "incentivos": "config/farol_gestao/incentivos.json",
             "ferramentas": "config/farol_gestao/ferramentas.json",
             "feriados": "config/farol_gestao/feriados.json",
-            "leituras": "config/farol_gestao/leituras.json"}
+            "leituras": "config/farol_gestao/leituras.json",
+            "continuos": "config/farol_gestao/continuos.json"}
 _EMPRESA = ("nome_fantasia", "municipio", "endereco", "telefone", "email", "regime", "site", "grupo")
 
 
@@ -81,7 +82,7 @@ def resultados(raiz: Path | str = ".") -> dict[str, Any]:
 
 
 def preparo(casos: dict[str, dict[str, Any]], raiz: Path | str = ".") -> dict[str, Any]:
-    """O preparo público de cada caso (R77): os modelos do órgão, o texto escrito para o edital, o que a leitura dele diz sobre valor, prazo e
+    """O preparo público de cada caso (R78): os modelos do órgão, o texto escrito para o edital, o que a leitura dele diz sobre valor, prazo e
     critérios (para a conferência final), os números dos bairros e os preços de compras públicas. Nada da associação passa por aqui."""
     from .preparo import PASTA, PLANOS, publicar
     lidas = _ler(raiz, "leituras")["leituras"]

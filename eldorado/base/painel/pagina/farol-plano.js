@@ -1,4 +1,4 @@
-/* FAROL DE ALEXANDRIA · O PLANO ESCRITO PARA CADA EDITAL (titular, 24/12/2026: «Construir nessa ordem», R77): a resposta a cada critério, os
+/* FAROL DE ALEXANDRIA · O PLANO ESCRITO PARA CADA EDITAL (titular, 24/12/2026: «Construir nessa ordem», R78): a resposta a cada critério, os
    números do bairro com fonte e os preços de compras públicas. Só lógica, sem tela. O texto por edital e os números vêm prontos e públicos
    (dados/farol_preparo.json); a experiência, a equipe e o território, do cadastro deste navegador.
    Regra de ouro (R73): nenhum plano afirma experiência, evento ou número que a associação não tenha cadastrado ou que não traga a fonte. */

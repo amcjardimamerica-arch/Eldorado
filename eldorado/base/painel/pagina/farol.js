@@ -19,7 +19,7 @@ const norm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLo
 
 const ESTADOS=[["em_preparacao","Em preparo"],["submetida","Inscrição enviada"],["em_recurso","Em recurso"],["selecionada","Selecionada"],["nao_selecionada","Não selecionada"],
   ["em_execucao","Em execução"],["prestacao_de_contas","Prestação de contas"],["encerrada","Encerrada"],["dispensada","Dispensada"]];
-/* os documentos no modelo do órgão e a conferência final (R77); sem o arquivo, o Farol segue com os documentos gerais */
+/* os documentos no modelo do órgão e a conferência final (R78); sem o arquivo, o Farol segue com os documentos gerais */
 const DOC=typeof module!=="undefined"&&module.exports?require("./farol-documentos.js"):raiz.FarolDocumentos,PLA=typeof module!=="undefined"&&module.exports?require("./farol-plano.js"):raiz.FarolPlano;
 const PERFIL=[["razao_social","Nome completo da associação"],["cnpj","CNPJ"],["fundada_em","Data de fundação","date"],["endereco","Endereço da sede"],["municipio","Município"],["uf","Estado"],
   ["representante","Representante legal"],["cargo","Cargo"],["mandato_fim","Fim do mandato da diretoria","date"],["email","E-mail"],["telefone","Telefone"]];
@@ -282,7 +282,7 @@ function pecas(e,caso,av,cs,est,c,prm,hoje){
     ["h2","9. Acompanhamento, avaliação e prestação de contas"],["p",pv("monitoramento")],["h2","10. Continuidade"],["p",pv("sustentabilidade")],
     ["h2","11. Experiência da organização"],...((p.experiencias||[]).length?p.experiencias.map(x=>["li",[x.ano,x.texto,x.financiador&&`apoio: ${x.financiador}`].filter(Boolean).join(" · ")]):[["p",v("","experiências da associação")]]),...assina()]));
   if(cheio(pj&&pj.respostas))L.push(fecha("03 Projeto","Resposta a cada critério do edital","Como o projeto responde a cada critério de julgamento",[["p",`Projeto: ${v(pj.nome,"nome do projeto")}. Edital: ${nomeEdital()}.`],...linhasDe(pj.respostas).flatMap(x=>{const i=x.indexOf(": ");return i>2&&i<140?[["h3",x.slice(0,i)],["p",x.slice(i+2)]]:[["p",x]];})]));
-  // os anexos do próprio edital, preenchidos (R77)
+  // os anexos do próprio edital, preenchidos (R78)
   doOrgao.forEach(x=>{x.faltas.forEach(y=>falta.add(y));L.push({...fecha(x.pasta,x.nome,x.titulo,x.blocos),origem:x.origem,url:x.url,limites:x.limites,faltas:x.faltas});});
   // 04
   if((caso.publica||(caso.documentos||[]).some(d=>d.id==="decl_impedimentos"&&!caso.judicial))&&!cobre(/art(?:igo|\.) ?39|impediment/))

@@ -1,4 +1,4 @@
-"""R77 (titular, 24/12/2026: «Construir nessa ordem»): o Farol preenche o modelo do próprio órgão, escreve o plano para os critérios de cada
+"""R78 (titular, 24/12/2026: «Construir nessa ordem»): o Farol preenche o modelo do próprio órgão, escreve o plano para os critérios de cada
 edital, usa os números do bairro e os preços públicos com a fonte e confere a pasta antes do envio. O que aqui se prende: nada da associação
 sai do navegador, nada se inventa, o dado pessoal nunca é escrito e o arquivo do órgão nunca é guardado."""
 import io
@@ -270,3 +270,83 @@ def test_nada_da_associacao_sai_do_navegador():
     for y, onde in (("farol-preparo.yml", "farol_preparo"), ("farol-planos.yml", "farol_planos")):
         t = Path(".github/workflows", y).read_text(encoding="utf-8")
         assert f"verificacao/{onde}" in t and "secrets." not in t
+
+
+def _preencher(blocos: list, tipo: str = "inscricao", titulo: str = "FICHA DE INSCRIÇÃO") -> dict:
+    est = {"perfil": {"razao_social": "Associação Exemplo", "representante": "Pessoa Exemplo", "cargo": "Presidente", "email": "a@exemplo.org", "telefone": "(62) 0000-0000",
+                      "municipio": "Goiânia", "uf": "GO"}, "respostas": {}, "docs": {}, "casos": {},
+           "projetos": [{"id": "p", "nome": "Projeto Exemplo", "objetivo": "Reunir o bairro", "diagnostico": "Faltam encontros", "publico": "120 pessoas do Jardim Exemplo",
+                         "metas": "Fazer 4 rodas | lista de presença | junho de 2027", "cronograma": "Preparo | março de 2027 | coordenação\nRodas | abril a junho de 2027 | equipe",
+                         "orcamento": "Hora de oficina (hora) | 10 | 50,00\nLanche (pessoa) | 40 | 10,00"}]}
+    return _node('const X=D.contexto({titulo:"T",orgao:"O"},{},d.est,{projeto:"p"});process.stdout.write(JSON.stringify(D.preencher(d.m,X)));',
+                 {"est": est, "m": {"rotulo": "", "titulo": titulo, "tipo": tipo, "blocos": blocos}})
+
+
+def test_a_testemunha_e_a_assinatura_nao_recebem_o_nome_do_presidente():
+    r = _preencher([["tab", [["Nome do representante legal", ""], ["Telefone", ""], ["Nome da testemunha", ""], ["Telefone", ""], ["Assinatura", ""]]]])
+    t = r["blocos"][0][1]
+    assert t[0][1] == "Pessoa Exemplo" and t[1][1] == "(62) 0000-0000"
+    assert "0000" not in t[3][1] and "Exemplo" not in t[4][1]
+    assert any("testemunha" in f for f in r["faltas"])
+
+
+def test_o_formulario_de_uma_coluna_so_recebe_a_resposta_no_lugar():
+    r = _preencher([["tab", [["Título do Projeto"], ["Clique ou toque aqui para inserir o texto."], ["Público-Alvo – Quem o projeto atende? (até 1500 caracteres)"], ["Clique ou toque aqui para inserir o texto."],
+                             ["Orçamento anual da organização (ano anterior)"], ["Até 70 mil reais"]]]])
+    t = json.dumps(r["blocos"], ensure_ascii=False)
+    assert "Projeto Exemplo" in t and "120 pessoas do Jardim Exemplo" in t and "Hora de oficina" not in t
+    assert r["limites"] and r["limites"][0]["n"] == 1500
+
+
+def test_a_despesa_vai_para_a_tabela_da_sua_natureza():
+    cab = [["Descrição", "Quantidade", "Valor Unitário", "Valor Unitário 2 (opcional)", "Valor Total"], ["", "", "", "", ""]]
+    r = _preencher([["h", "9.1. SERVIÇOS DE TERCEIROS - PESSOA JURÍDICA"], ["tab", cab], ["h", "9.2. MATERIAL DE CONSUMO"], ["tab", cab], ["h", "9.3. DIÁRIAS"], ["tab", cab]], "plano", "PLANO DE TRABALHO")
+    a, b, c = (x[1] for x in r["blocos"] if x[0] == "tabela")
+    assert a[1][0].startswith("Hora de oficina") and a[-1][-1] == "R$ 500,00" and a[1][3] == ""
+    assert b[1][0].startswith("Lanche") and b[-1][-1] == "R$ 400,00"
+    assert not any("".join(x) for x in c[1:])
+
+
+def test_os_numeros_do_ibge_viram_o_bairro_com_a_unidade_dita():
+    from eldorado.base.farol import bairros as B
+    demo = {f"v{n:05d}": "10" for n in range(1006, 1042)} | {"v01040": "300", "v01041": "X"}
+    alfa = {f"v{n:05d}": "100" for n in range(644, 657)} | {f"v{n:05d}": "97" for n in range(748, 761)}
+    tab = {"basico": {"1": {"nm_subdist": "U.T.P. Nova Suiça", "v0001": "7672", "v0007": "3071"}, "2": {"nm_subdist": "U.T.P. Zona Rural", "v0001": "900", "v0007": "9"}},
+           "demografia": {"1": demo}, "cor_ou_raca": {}, "alfabetizacao": {"1": alfa}}
+    x = B.montar(tab, datetime(2026, 12, 24, tzinfo=timezone.utc))
+    n = x["lista"]["nova suica"]
+    assert list(x["lista"]) == ["nova suica"] and n["nome"] == "Nova Suíça" and n["pop"] == 7672 and n["nao_alfab"] == 39
+    assert "i60" not in n and "negros" not in n                      # o IBGE escondeu uma parcela, ou não respondeu: sem número, e não zero
+    assert "Censo 2022" in x["fonte"] and x["unidade"] == "unidade de planejamento"
+
+
+def test_o_preco_publico_so_vale_com_a_mesma_coisa_e_compras_bastantes():
+    from eldorado.base.farol import precos as V
+    ref = {"procura": "kits? lanches?", "fora": "almoco", "faixa": [5, 45]}
+    bom = [{"idCompra": str(i), "precoUnitario": 10 + i, "descricaoDetalhadaItem": "Buffet Kit lanche com suco", "descricaoItem": "Buffet", "dataCompra": f"2026-0{i % 9 + 1}-10"} for i in range(12)]
+    ruim = [{"idCompra": "a", "precoUnitario": 3000, "descricaoDetalhadaItem": "kit lanche para 250 pessoas"}, {"idCompra": "b", "precoUnitario": 20, "descricaoDetalhadaItem": "almoço"}, bom[0]]
+    u = V.escolher(bom + ruim, ref)
+    assert len(u) == 12
+    r = V.resumir(u, 12)
+    assert r and r["q1"] < r["mediana"] < r["q3"] and r["de"] == "01/2026" and r["ate"] == "09/2026"
+    assert V.resumir(u[:5], 12) is None and V.resumir([{"precoUnitario": x} for x in (1, 1, 1, 90, 90, 90)], 3) is None
+    c = V.compor({"lanche": r}, {"lanche": "lanche individual"}, {"Lanche": [["lanche", 12]], "Van": [["van", 1]]})
+    assert list(c) == ["lanche"] and c["lanche"]["mediana"] == round(r["mediana"] * 12, 2) and "12 × lanche individual" in c["lanche"]["descricao"]
+    cfg = json.loads(Path("config/farol_gestao/precos.json").read_text(encoding="utf-8"))
+    assert all(a in cfg["referencias"] for v in cfg["composicao"].values() for a, _ in v)
+    itens = {i[0] for x in json.loads(Path("config/farol_gestao/planos.json").read_text(encoding="utf-8"))["formatos"].values() for i in x["itens"]}
+    assert set(cfg["composicao"]) <= itens | {i[0] for m in json.loads(Path("config/farol_gestao/planos.json").read_text(encoding="utf-8"))["modelos"] for i in m.get("itens") or []}
+
+
+def test_o_texto_escrito_fica_em_arquivo_proprio_e_sai_com_o_edital(tmp_path):
+    from eldorado.base.farol import escrita as W
+    from eldorado.base.farol import preparo as P
+    from eldorado.base.farol import preparo_junta as J
+    pr, pl = tmp_path / "preparo", tmp_path / "planos"
+    pr.mkdir()
+    (pr / "L-1.json").write_text(json.dumps({"livro": "L-1", "situacao": "so_pagina", "em": "x"}), encoding="utf-8")
+    for i in ("L-1", "L-2"):
+        W.gravar(pl, i, "ideia", {"justificativa": "texto"}, datetime(2026, 12, 24, tzinfo=timezone.utc))
+    x = P.publicar(pr, ["L-1", "L-2", "L-3"], pl)
+    assert x["L-1"]["situacao"] == "so_pagina" and x["L-1"]["planos"]["ideia"]["justificativa"] == "texto" and "L-3" not in x
+    assert J.limpar_planos(pl, pr) == 1 and [f.stem for f in pl.glob("*.json")] == ["L-1"]

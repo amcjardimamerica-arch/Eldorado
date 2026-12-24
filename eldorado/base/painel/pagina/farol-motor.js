@@ -200,7 +200,7 @@ function montar(x,e,caso,est,c,G,hoje,T){
   const res=ehData(lt.resultado_em)?lt.resultado_em:"",base=res||(ehData(e.fim)?e.fim:hoje),b0=base<hoje?hoje:base,ini=(maisMeses(b0,res?2:4)).slice(0,8)+"01",fimP=maisMeses(ini,meses),em=q=>maisMeses(ini,Math.min(meses-1,Math.floor(q*meses+1e-9)));
   const ateMes=q=>mesAno(mais(maisMeses(ini,Math.max(1,Math.ceil(q*meses))),-1)),bairro=cheio(R.territorio_txt)?linhas(R.territorio_txt)[0].replace(/[.\s]+$/,""):cheio(p.endereco)?`${p.municipio||""}`:"";
   const quem=cheio(p.razao_social)?p.razao_social:"A associação",sub=s=>s.replace("{g}",g.toLocaleString("pt-BR")),itens=m.itens||f.itens,qt=q=>q==="g"?g:q==="m"?meses:q;
-  // R77: o preço de compra pública, os números do bairro e o texto escrito para este edital, quando existem
+  // R78: o preço de compra pública, os números do bairro e o texto escrito para este edital, quando existem
   const pre=(caso||{}).preparo||{},comum=pre.comum||{},ia=(pre.planos||{})[m.id]||null,num=PL.numerosDoBairro(est,comum.bairros,m),orc=PL.orcar(itens,qt,V,T.moeda==="BRL"?comum.precos:null);
   const hist=meus.length?`${x.parecido?"A associação já fez trabalho parecido":"A associação já atua na área"}: ${meus.map(y=>`${(y.titulo||y.texto).replace(/\s*\(completar[^)]*\)/gi,"").replace(/[.\s]+$/,"")}${y.ano||y.data?` (${y.data?y.data.slice(0,4):y.ano})`:""}`).join("; ")}.`
     :`É a primeira edição deste projeto pela associação. Por isso ele começa em escala possível de cumprir, com parceiro técnico [completar: nome do parceiro que já faz este trabalho] e reunião de acompanhamento a cada mês.`;
@@ -443,7 +443,7 @@ async function abrirZip(buf){
     if(!nome.endsWith("/"))s[nome]=m===0?d.slice():m===8?new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()):null;o+=46+a+b+c;}
   return s;
 }
-/* R77: o próprio arquivo do órgão, baixado pela pessoa em Word, volta com os rótulos no lugar e os valores ao lado. Nada sai do navegador */
+/* R78: o próprio arquivo do órgão, baixado pela pessoa em Word, volta com os rótulos no lugar e os valores ao lado. Nada sai do navegador */
 const DOC=typeof module!=="undefined"&&module.exports?require("./farol-documentos.js"):raiz.FarolDocumentos;
 async function preencherDoOrgao(dados,e,caso,est,c){
   const z=await abrirZip(dados);if(!z["word/document.xml"])throw new Error("não é um arquivo do Word (.docx)");

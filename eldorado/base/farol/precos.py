@@ -1,4 +1,4 @@
-"""Os preços de compras públicas para o orçamento dos planos (titular, 24/12/2026: «Construir nessa ordem»; R77).
+"""Os preços de compras públicas para o orçamento dos planos (titular, 24/12/2026: «Construir nessa ordem»; R78).
 
 A fonte é a pesquisa de preços do Compras.gov.br, dados abertos do governo federal. O que buscar e de que se compõe cada item dos planos está
 em config/farol_gestao/precos.json. De cada referência fica a mediana e a faixa central (do primeiro ao terceiro quarto) das compras dos últimos

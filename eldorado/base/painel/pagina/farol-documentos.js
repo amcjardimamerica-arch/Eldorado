@@ -1,4 +1,4 @@
-/* FAROL DE ALEXANDRIA · OS DOCUMENTOS NO MODELO DO ÓRGÃO E A CONFERÊNCIA FINAL (titular, 24/12/2026: «Construir nessa ordem», R77).
+/* FAROL DE ALEXANDRIA · OS DOCUMENTOS NO MODELO DO ÓRGÃO E A CONFERÊNCIA FINAL (titular, 24/12/2026: «Construir nessa ordem», R78).
    Só lógica, sem tela. O modelo (os anexos que o edital manda preencher) vem do site, em dados/farol_preparo.json; os dados da associação e
    do projeto, deste navegador: o preenchimento acontece aqui, e nada sai daqui.
    Regra de ouro: o que a associação não cadastrou sai marcado com [preencher: …]; CPF, identidade, conta bancária e assinatura nunca são
