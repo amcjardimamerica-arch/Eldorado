@@ -1085,6 +1085,35 @@
     "testes/test_indice_localizacao_2412.py::test_o_caso_do_farol_segue_o_livro_que_ficou",
     "testes/test_indice_localizacao_2412.py::test_a_pagina_mostra_e_pesquisa_pelo_indice"
    ]
+  },
+  {
+   "id": "R70",
+   "data": "2026-12-24",
+   "tema": "a opção ESG nas empresas de patrocínio e de destinação tributária",
+   "regra": "As duas listas de empresas (Destinação tributária e Doação e patrocínio) têm a mesma opção ESG, no filtro, na linha e na ficha: «ESG declarado» (a empresa publica página de ESG, relatório ou instituto, com a prova), «cabe criar ESG» (o site foi lido e não há programa) e «ESG não verificado» (o site não foi lido: nunca se diz que cabe criar). A empresa que ninguém pesquisou fica sem etiqueta.",
+   "porque": "titular, 24/12/2026: «envie este resultado para o eldorado incluir na lista de empresas e inclua a opção ESG nas empresas de patrocínio e de destinação tributária, mas duas opções»",
+   "revoga": {},
+   "onde": "eldorado/base/painel/ranking.py (esg_da_empresa); eldorado/base/painel/pagina/dashboard.html (o filtro ep-esg, a etiqueta _tagEsg, a ficha e o pergaminho); eldorado/base/especial/pesquisa_empresas.py (a parte «pesquisa_go» da ficha)",
+   "travas": [
+    "testes/test_esg_nas_listas_2412.py::test_as_duas_listas_tem_a_mesma_opcao_esg",
+    "testes/test_esg_nas_listas_2412.py::test_sem_leitura_do_site_nunca_se_diz_que_cabe_criar",
+    "testes/test_esg_nas_listas_2412.py::test_a_pagina_filtra_e_mostra_a_opcao_esg"
+   ]
+  },
+  {
+   "id": "R71",
+   "data": "2026-12-24",
+   "tema": "o site, a receita e os impostos no cadastro das empresas",
+   "regra": "Toda empresa tem a opção do site no contato (na lista, na ficha e no pergaminho): o endereço com link, ou o que falta dito («a confirmar se é da empresa», «não localizado», «a levantar»). O site de dono não confirmado nunca vira o site da empresa. A receita publicada, com o ano e a fonte, e a estimativa nossa, com a faixa e o método, nunca se misturam; os impostos por empresa são faixas estimadas, porque o valor pago é sigiloso, e o que o balanço publicou aparece à parte. O dado novo só acrescenta; o CNPJ de oito dígitos leva o site e a receita a todas as linhas da mesma empresa.",
+   "porque": "titular, 24/12/2026: «envie para o Eldorado na parte de empresas e inclua no cadastro de contato de cada a opção do site»",
+   "revoga": {},
+   "onde": "eldorado/base/especial/pesquisa_empresas.py (importar_porte, os arquivos porte-*.json); eldorado/base/painel/porte_fiscal.py; eldorado/base/painel/ranking.py; eldorado/base/painel/pagina/dashboard.html (_siteHtml, _porteHtml, o filtro «com site» e o botão do pergaminho)",
+   "travas": [
+    "testes/test_porte_go_2412.py::test_o_porte_so_acrescenta_e_a_empresa_que_nao_consta_nao_entra",
+    "testes/test_porte_go_2412.py::test_o_site_de_dono_nao_confirmado_nao_vira_o_site_da_empresa",
+    "testes/test_porte_go_2412.py::test_o_arquivo_publico_separa_o_publicado_do_estimado_e_nao_traz_contato_de_pessoa",
+    "testes/test_porte_go_2412.py::test_a_ficha_tem_sempre_a_opcao_do_site_e_diz_o_que_e_estimativa"
+   ]
   }
  ]
 }

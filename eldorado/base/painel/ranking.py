@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sqlite3
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -96,11 +97,40 @@ LEIS = [
     },
 ]
 ORIGEM_TRIB, ORIGEM_DOA = "destinação tributária", "doação e patrocínio"
+# 24/12/2026 (titular: "inclua a opção ESG nas empresas de patrocínio e de destinação tributária"): a opção ESG de cada empresa,
+# igual nas duas listas. A empresa que ninguém pesquisou fica sem opção; a pesquisada cujo site não foi lido fica «não verificado»
+# (R45: sem leitura, nenhuma conclusão, nem a de que cabe criar).
+ESG_OPCOES = ("ESG declarado", "cabe criar ESG", "ESG não verificado")
+_ESG_DA_PESQUISA = {"ESG declarado": ESG_OPCOES[0], "ações sociais sem programa": ESG_OPCOES[1], "nada encontrado": ESG_OPCOES[1],
+                    "não verificado": ESG_OPCOES[2]}
+_ESG_NEGA = re.compile(r"(?i)\bn[ãa]o\b|nenhum|\bsem\b|prov[áa]vel|a confirmar|pr[óo]pria entidade|^\W*$")
+_ESG_PAGINA = re.compile(r"(?i)sustent|sustain|\besg\b|\basg\b|social|impact|respons|\bcsr\b|commitment|governan")
+_ESG_INSTITUTO = re.compile(r"(?i)institut|funda[çc]|foundation|fondation")
 NIVEIS = {"Destinadora ativa": 1, "Grande contribuinte do ICMS": 2, "Parceira social": 3, "A qualificar": 5}
 
 
 def _din(v: float) -> str:
     return f"R$ {v / 1e6:.1f} mi".replace(".", ",") if v >= 1e6 else f"R$ {round(v / 1e3)} mil" if v >= 1e3 else f"R$ {v:.0f}"
+
+
+def esg_da_empresa(pesquisa: dict | None, perfil: tuple | None) -> dict[str, Any] | None:
+    """A opção ESG da empresa, com a prova: a da pesquisa das empresas de Goiás; na falta dela, a do perfil (a página de ESG, o
+    relatório ou o instituto encontrados). None = ninguém pesquisou."""
+    g = pesquisa or {}
+    opcao = _ESG_DA_PESQUISA.get(g.get("esg") or "")
+    if opcao == ESG_OPCOES[1] and not g.get("site_conferido_por"):   # há notícia de ação social, mas ninguém leu o site da empresa
+        opcao = ESG_OPCOES[2]
+    if opcao:
+        e = {"opcao": opcao, "achado": g["esg"], **{k: g.get(k) for k in ("tipo", "resumo", "prova", "programa", "argumento", "em")}}
+        return {k: v for k, v in e.items() if v}
+    if not perfil:
+        return None
+    pagina, relatorio, instituto, em = perfil
+    for txt, vale, tipo in ((pagina, _ESG_PAGINA, "página"), (relatorio, _ESG_PAGINA, "relatório"), (instituto, _ESG_INSTITUTO, "instituto")):
+        if txt and vale.search(txt) and not _ESG_NEGA.search(txt):
+            return {"opcao": ESG_OPCOES[0], "achado": ESG_OPCOES[0], "tipo": tipo, "prova": str(txt)[:300], "em": str(em or "")[:10]}
+    return {"opcao": ESG_OPCOES[2], "achado": "não verificado", "resumo": "A pesquisa não achou página de ESG; falta ler o site da empresa.",
+            "em": str(em or "")[:10]}
 
 
 def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
@@ -118,6 +148,11 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
             inc[cnpj].append({"lei": lei, "ano": ano, "valor": valor, "comprovado": bool(comprovado), "fonte": fonte})
     except sqlite3.Error:
         empresas, inc = [], {}
+    try:
+        perfis = {c: tuple(resto) for c, *resto in bib.execute(
+            "SELECT cnpj, pagina_esg, relatorio_sustentabilidade, instituto_ou_fundacao, pesquisado_em FROM empresa_perfil")}
+    except sqlite3.Error:                                         # o banco antigo, sem os perfis
+        perfis = {}
     finally:
         bib.row_factory = fmt
     saida = []
@@ -194,11 +229,14 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
         # 24/12/2026: o cadastro da ficha (endereço, telefone, sócios) aparece em toda empresa que o tem, não só na do Eldorado0
         e["cadastro"] = {**(f.get("cadastro") or {}), **{k: v for k, v in e["cadastro"].items() if v}}
         go = f.get("pesquisa_go") or {}
-        for k in ("via_de_entrada", "programa"):
+        for k in ("programa", "endereco_da_porta"):
             if go.get(k):
                 e[k] = go[k]
         if f.get("porte_fiscal"):                                  # 24/12/2026: a receita, os impostos e o que cabe em cada lei
             e["porte_fiscal"] = f["porte_fiscal"]
+        esg = esg_da_empresa(go, perfis.get(cnpj))
+        if esg:
+            e["esg"] = esg
         if e0:
             for k in ("potencial", "salic", "avaliacao", "faixa", "via_de_entrada", "condicao"):
                 if e0.get(k):
@@ -220,6 +258,8 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
                 if e0.get("nivel"):
                     e["nivel"], e["nivel_ordem"] = e0["nivel"], e0.get("nivel_ordem") or 5
             e["valor_rouanet"] = max(e["valor_rouanet"], float((e0.get("salic") or {}).get("total") or 0))
+        if go.get("via_de_entrada"):                               # a porta de entrada pesquisada vale mais que a genérica do Eldorado0
+            e["via_de_entrada"] = go["via_de_entrada"]
     aplicar_porte(saida)                                           # 24/12/2026: o site e o porte valem para toda a empresa
     for e in saida:                                                # o arquivo enxuto: o que se repete fica de fora
         e.pop("incentivos", None)
@@ -260,6 +300,7 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
             "criterios": ["Rouanet (Salic)", "ICMS-GO", "cadastro", "Goiás"],
             "teto": 100,
             "confianca_media": round(sum(e["pontuacao"]["base"] for e in lst) / len(lst), 1) if lst else 0,
+            "esg": {o: sum(1 for e in lst if (e.get("esg") or {}).get("opcao") == o) for o in ESG_OPCOES},
             "criterios_sem_dado": ["o valor direcionável do IRPJ (o lucro real não é público)"],
         }
     return r

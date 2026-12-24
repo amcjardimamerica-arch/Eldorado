@@ -1,4 +1,4 @@
-"""24/12/2026 (titular: «envie para o Eldorado na parte de empresas e inclua no cadastro de contato de cada a opção do site»): a
+"""R71 (titular, 24/12/2026: «envie para o Eldorado na parte de empresas e inclua no cadastro de contato de cada a opção do site»): a
 receita, os impostos e o site entram só acrescentando; o publicado e a estimativa nossa ficam separados; a ficha sempre diz o
 que há do site."""
 from __future__ import annotations
