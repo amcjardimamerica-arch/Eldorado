@@ -2486,6 +2486,7 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
   display:flex;gap:8px;align-items:center;min-height:40px;transition:transform .2s,background .2s}
 #v-neural .jan .luz{width:10px;height:10px}
 #v-neural .jan.amarelo{background:rgba(255,179,71,.16);color:#FFE2B5}
+#v-neural .jan.operacao{background:rgba(125,180,255,.14);color:#D6E6FF}
 #v-neural .jan.vermelho{background:rgba(255,61,79,.20);color:#FFD6DA;box-shadow:inset 0 0 0 1px rgba(255,61,79,.45),0 0 22px -6px rgba(255,61,79,.6)}
 #v-neural .jan:hover{transform:translateY(-2px);background:rgba(155,140,255,.18)}
 @keyframes pulsa{50%{transform:scale(1.7);opacity:.6}}
@@ -2494,6 +2495,7 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
   background:radial-gradient(circle at 50% 50%,#fff 0 22%,var(--lc) 46%,var(--lc) 62%,transparent 74%);box-shadow:0 0 6px 1px var(--lc),0 0 16px 3px var(--lh)}
 #v-neural .luz.verde,#nv-portal .luz.verde{--lc:#5EE6C8;--lh:rgba(94,230,200,.38)}
 #v-neural .luz.amarelo,#nv-portal .luz.amarelo{--lc:#FFC266;--lh:rgba(255,194,102,.38)}
+#v-neural .luz.operacao,#nv-portal .luz.operacao{--lc:#7DB4FF;--lh:rgba(125,180,255,.38)}
 #v-neural .luz.cinza,#nv-portal .luz.cinza{--lc:#DDE4FF;--lh:rgba(221,228,255,.30)}
 #v-neural .luz.vermelho,#nv-portal .luz.vermelho{--lc:#FF3D4F;--lh:rgba(255,61,79,.55);animation:cintila 2.3s infinite}
 #v-neural .luz.vermelho::after,#nv-portal .luz.vermelho::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;
@@ -2727,9 +2729,9 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
     {id:"biblioteca",nome:"Biblioteca",faz:"Cada oportunidade tem o seu livro, com histórico e motor que vigia a próxima edição.",ids:["hi_uso","es_orfaos"]},
     {id:"aprendizado",nome:"Comandante e Aprendizado",faz:"O Comandante decide (em paralelo com a ordem fixa, por enquanto) e o Aprendizado mede: a rede, as decisões avaliadas e o rendimento contra a ordem fixa.",ids:["rn_auc","rn_precisao","rn_revocacao","rn_brier","rn_treino","cm_comparacao","cm_decisoes","rn_acerto_50","rn_rotulos"]},
     {id:"farol",nome:"Farol de Alexandria",faz:"O que está completo — 12 de 12, com livro e prazo vigente — chega ao Farol.",ids:["fa_fecham_7d"]}];
-  const CURTO={rg_regencia:"compartimentos cumpridos",fl_fila:"livros prontos na fila",mo_retentativa:"aguardando nova tentativa",mo_fora_da_fila:"fora da fila",es_curadoria:"links aprovados",es_parcial:"em leitura parcial",es_expurgo:"indicados para o expurgo",es_banco_unico:"bancos fora dos livros",ma_cobertura:"cobertura do dia",ma_esgotados:"sem leitura completa",mo_saude:"funcionando",mo_cadencia:"fora da cadência",es_coleta:"coletados",rn_auc:"discernimento",
+  const CURTO={rg_regencia:"compartimentos cumpridos",fl_fila:"livros prontos na fila",mo_retentativa:"aguardando nova tentativa",mo_fora_da_fila:"fora da fila",es_curadoria:"links aprovados",es_parcial:"documentos sem texto",es_expurgo:"indicados para o expurgo",es_banco_unico:"bancos fora dos livros",ma_cobertura:"cobertura do dia",ma_esgotados:"sem leitura completa",mo_saude:"funcionando",mo_cadencia:"fora da cadência",es_coleta:"coletados",rn_auc:"discernimento",
     rn_precisao:"precisão",rn_revocacao:"revocação",rn_brier:"erro de calibração",cm_comparacao:"Comandante × ordem fixa",cm_decisoes:"decisões do Comandante",rn_treino:"idade do modelo",es_abertas:"abertas",es_livros:"com livro",es_vigilancia:"livros vigiados",
-    ca_12:"itens certificados",pi_interceptador:"na fila do Interceptador",pi_espiao:"empresas do Espião",pi_piloto:"voos do Piloto",em_rankings:"empresas nos rankings",es_validadas:"validadas",es_fichas:"fichas",de_decisoes:"livros aguardando o Claude",al_externa:"alimentação externa",dg_finalidade:"finalidade do sistema",hi_uso:"arquivos sem uso",hi_frio:"pacotes no arquivo frio"};
+    ca_12:"itens certificados",pi_interceptador:"na fila do Interceptador",pi_espiao:"achados do Espião aceitos",pi_piloto:"tentativas do Interceptador",em_rankings:"empresas nos rankings",es_validadas:"validadas",es_fichas:"fichas",de_decisoes:"livros aguardando o Claude",al_externa:"alimentação externa",dg_finalidade:"finalidade do sistema",hi_uso:"arquivos sem uso",hi_frio:"pacotes no arquivo frio"};
   /* 18/10 (titular): na Coleta, cada MOTOR é uma estrela — amarela/vermelha quando há atenção/erro */
   const estrelasMotores=et=>{ if(et.id!=="coleta"||!SC) return ""; const c=(SC.compartimentos||[]).find(x=>x.id==="coleta"); const M=(c&&c.estrelas)||[];
     if(!M.length) return ""; const ord={vermelho:0,amarelo:1,cinza:2,verde:3}; const L=[...M].sort((a,b)=>(ord[a.estado]??2)-(ord[b.estado]??2));
@@ -2763,7 +2765,9 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
      falha vermelho, sucesso verde, cancelada (pela implantação) cinza */
   const luzFluxo=f=>{const c=f.situacao==="completed"?f.conclusao:(f.ultima_conclusao||null);
     return c==="failure"?"vermelho":(f.situacao!=="completed"||c==="success")?"verde":"cinza";};
-  const pior=L=>["vermelho","amarelo","verde","cinza"].find(k=>L.some(x=>x&&x.estado===k))||"cinza";
+  // 24/12/2026 (R59): a cor que conta para a etapa, igual à de sala.py (efetivo e ORDEM): a operação não a tira do verde
+  const efetivo=x=>{const c=corDe(x); return c==="operacao"?"verde":c;};
+  const pior=L=>["vermelho","amarelo","cinza","verde"].find(k=>L.some(x=>x&&efetivo(x)===k))||"cinza";
   function fontes(){ if($("fonte-nv3"))return; const l=document.createElement("link"); l.id="fonte-nv3"; l.rel="stylesheet";
     l.href="https://fonts.googleapis.com/css2?family=Michroma&family=Saira+Semi+Condensed:wght@400;500;600&display=swap"; document.head.appendChild(l); }
   /* mostrador: arco de 270°, faixas normal/atenção/alarme no anel externo, valor em arco luminoso e ponto-ponteiro */
@@ -2892,10 +2896,10 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
       const prox=el.nextElementSibling; if(prox&&prox.classList.contains("det-caixa")){ prox.remove(); return; }
       H.querySelectorAll(".det-caixa").forEach(c=>c.remove()); const [tipo,...r]=el.dataset.det.split("|"); const c=document.createElement("div"); c.className="det-caixa"; c.innerHTML=detalheItem(tipo,r.join("|"));
       el.insertAdjacentElement("afterend",c); }; }
-  window.nvVisao=function(origem){ const H=$("nv-holo"),V=$("nv-veu"); foco=null; document.querySelectorAll("#nv-rede g.cons.acesa").forEach(g=>g.classList.remove("acesa")); const ord=["vermelho","amarelo","cinza","verde"];
+  window.nvVisao=function(origem){ const H=$("nv-holo"),V=$("nv-veu"); foco=null; document.querySelectorAll("#nv-rede g.cons.acesa").forEach(g=>g.classList.remove("acesa")); const ord=["vermelho","amarelo","operacao","cinza","verde"];
     H.innerHTML=`<div class="conteudo"><button class="fechar" onclick="nvFecha()">Fechar</button><div class="faint" style="font-size:13px">observatório</div><h3>Índice de saúde do sistema: ${n(SC.indice_saude)}</h3>
-      <p style="color:#C9CFEA;margin:0;max-width:80ch">Cada instrumento conta 100 quando normal, 60 em atenção e 15 em alarme; o índice é a média. Clique num instrumento para abrir a etapa dele.</p>
-      ${ord.map(k=>{const L=(SC.instrumentos||[]).filter(x=>x.estado===k); return L.length?`<div class="bloco"><h4><span class="luz ${k}"></span>&nbsp; ${EST[k]} · ${L.length}</h4><div class="lista">${L.map(x=>`<div onclick="nvHolo('${(ETAPAS.find(t=>t.ids.includes(x.id))||{id:"farol"}).id}',this,'${x.id}')" style="cursor:pointer"><span>${e(x.nome)}</span><b>${n(x.valor)} ${e(x.unidade||"")}</b></div>`).join("")}</div></div>`:"";}).join("")}</div>`;
+      <p style="color:#C9CFEA;margin:0;max-width:80ch">Cada instrumento conta 100 quando normal, 50 em atenção e 0 em alarme; o de operação conta como normal e o sem leitura fica fora. O índice é a média. Clique num instrumento para abrir a etapa dele.</p>
+      ${ord.map(k=>{const L=(SC.instrumentos||[]).filter(x=>corDe(x)===k); return L.length?`<div class="bloco"><h4><span class="luz ${k}"></span>&nbsp; ${EST[k]} · ${L.length}</h4><div class="lista">${L.map(x=>`<div onclick="nvHolo('${(ETAPAS.find(t=>t.ids.includes(x.id))||{id:"farol"}).id}',this,'${x.id}')" style="cursor:pointer"><span>${e(x.nome)}</span><b>${n(x.valor)} ${e(x.unidade||"")}</b></div>`).join("")}</div></div>`:"";}).join("")}</div>`;
     abrirJanela(H,V,origem,null); };
   window.nvHolo=function(etId,origem,instId){
     const et=ETAPAS.find(x=>x.id===etId); if(!et) return; const H=$("nv-holo"), V=$("nv-veu"); foco=etId; document.querySelectorAll("#nv-rede g.cons.acesa").forEach(g=>g.classList.remove("acesa")); acenderConstelacao(etId,true);
@@ -2959,7 +2963,7 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
     motores.forEach(m=>{const g=semente(m.id); ESTRELAS.push({x:W*.04+g()*W*.92,y:cobre[0]+g()*(cobre[1]-cobre[0]),r:2.1,a:.95,tw:g()*6.28,dado:m});});
     // estrelas de ERRO: cada instrumento em alarme (vermelha cintilante) ou em atenção (âmbar) atrás da faixa da sua etapa
     ETAPAS.forEach(et=>{ const no=NOS.find(x=>x.id===et.id); if(!no) return; const erros=[];
-      et.ids.map(I).filter(x=>x&&(x.estado==="vermelho"||x.estado==="amarelo")).forEach(x=>erros.push({nome:x.nome,motivo:x.motivo,nivel:x.estado}));
+      et.ids.map(I).filter(x=>x&&["vermelho","amarelo"].includes(efetivo(x))).forEach(x=>erros.push({nome:x.nome,motivo:x.motivo,nivel:x.estado}));
       if(et.id==="farol") (SC.fluxos||[]).filter(f=>f.conclusao==="failure").forEach(f=>erros.push({nome:"Fluxo com falha: "+f.nome,motivo:"última execução falhou",nivel:"vermelho"}));
       (SC.anunciadores||[]).filter(a=>a.id==="es_vigilancia_resumo"&&et.id==="biblioteca").forEach(a=>erros.push({nome:a.nome,motivo:a.motivo,nivel:a.nivel}));
       erros.forEach((er,k)=>{ const g=semente(et.id+":"+k+":"+er.nome); ESTRELAS.push({x:W*.05+g()*W*.9,y:no.y0+14+g()*(no.y1-no.y0-28),r:2.4,a:1,tw:g()*6.28,erro:er}); }); });
@@ -3037,11 +3041,11 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
     $("nv-indice").innerHTML=mostrador({nome:"Índice de saúde",valor:d.indice_saude,escala:[0,100],faixa:{normal:[80,null],alarme:[50,null]},estado:d.indice_saude>=80?"verde":d.indice_saude>=50?"amarelo":"vermelho"},150);
     $("nv-contagens").innerHTML=`<div class="faint" style="font-size:13px">índice de saúde do sistema</div>`+["verde","amarelo","vermelho","cinza"].map(k=>`<span style="color:${COR[k]}"><span class="luz ${k}"></span><b style="color:#EAF2FF">${c[k]||0}</b>&nbsp;${EST[k]}</span>`).join("");
     const etDe=id=>(ETAPAS.find(t=>t.ids.includes(id))||{}).id||"farol";
-    const jan=(d.instrumentos||[]).map(x=>({id:x.id,nome:x.nome,nivel:x.estado,motivo:x.motivo,et:etDe(x.id)})).concat((d.anunciadores||[]).filter(a=>!(d.instrumentos||[]).some(x=>x.id===a.id)).map(a=>({id:a.id,nome:a.nome,nivel:a.nivel,motivo:a.motivo,anun:true,et:a.sub==="Fluxos"?"farol":a.sub==="Esteira"?"biblioteca":"farol"})));
-    const ord={vermelho:0,amarelo:1,cinza:2,verde:3}; jan.sort((a,b)=>ord[a.nivel]-ord[b.nivel]);
+    const jan=(d.instrumentos||[]).map(x=>({id:x.id,nome:x.nome,nivel:corDe(x),motivo:x.motivo,et:etDe(x.id)})).concat((d.anunciadores||[]).filter(a=>!(d.instrumentos||[]).some(x=>x.id===a.id)).map(a=>({id:a.id,nome:a.nome,nivel:a.nivel,motivo:a.motivo,anun:true,et:a.sub==="Fluxos"?"farol":a.sub==="Esteira"?"biblioteca":"farol"})));
+    const ord={vermelho:0,amarelo:1,operacao:2,cinza:3,verde:4}; jan.sort((a,b)=>ord[a.nivel]-ord[b.nivel]);
     /* 06/11/2026 (parecer): o mesmo universo da legenda do índice — os instrumentos; os anunciadores, à parte */
-    { const ji=jan.filter(j=>!j.anun), ja=jan.filter(j=>j.anun);
-      $("nv-alarmes-tit").textContent=`Painel de alarmes · ${ji.filter(j=>j.nivel!=="verde").length} de ${ji.length} instrumentos fora do verde`+(ja.length?` · ${ja.length} anunciador(es) aceso(s)`:""); }
+    { const ji=jan.filter(j=>!j.anun), ja=jan.filter(j=>j.anun), op=ji.filter(j=>j.nivel==="operacao").length;
+      $("nv-alarmes-tit").textContent=`Painel de alarmes · ${ji.filter(j=>j.nivel!=="verde").length-op} de ${ji.length} instrumentos fora do verde`+(op?` · ${op} de operação`:"")+(ja.length?` · ${ja.length} anunciador(es) aceso(s)`:""); }
     $("nv-janelas").innerHTML=jan.map(j=>`<button class="jan ${j.nivel}" title="${e(j.motivo)}" onclick="${j.anun?`nvAlerta('${e(j.id)}',this)`:`nvHolo('${j.et}',this,'${e(j.id)}')`}"><span class="luz ${j.nivel==="verde"?"verde":j.nivel}"></span>${e(j.nome)}</button>`).join("");
     const TUBO={"Coleta":"coleta","Distintas":"repositorio","Abertas":"repositorio","Com livro":"biblioteca","Cartório":"certificacao","Interceptador":"investigacao","Verificação externa":"externa","Prontas para o Farol":"farol"};
     $("nv-tubo").innerHTML=M.map(m=>`<button onclick="nvHolo('${TUBO[m.etapa]||"farol"}',this)" title="abrir a etapa"><b>${n(m.valor)}</b><small>${e(m.etapa)}</small></button>`).join("");

@@ -1,14 +1,23 @@
 """A manutenção de 24/12/2026 na Sala de controle: o mostrador acende pela falha que mede, e só por ela.
 
 1. A espera pelo Claude no Chrome é operação, nunca falha (R59): o último veredito, os lotes sem retorno e a fila dele tiravam a etapa do
-   verde e entravam na conta dos «livros parados». O livro guardado de outro estado (R70) não vai ao lote e não deixa o lote sem retorno."""
+   verde e entravam na conta dos «livros parados». O livro guardado de outro estado (R70) não vai ao lote e não deixa o lote sem retorno.
+2. A tela mostra o que o sistema publica: a etapa era pintada pela cor crua do instrumento, e a operação aparecia como alarme."""
 
 import json
+import re
+import shutil
+import subprocess
 from datetime import datetime, timedelta, timezone
+from itertools import product
+from pathlib import Path
+
+import pytest
 
 from eldorado.base.painel import sala
 
 T = datetime.now(timezone.utc).replace(microsecond=0)
+PAGINA = Path("eldorado/base/painel/pagina/dashboard.html")
 
 
 def _ha(horas: float) -> str:
@@ -84,3 +93,63 @@ def test_o_livro_guardado_de_outro_estado_nao_deixa_o_lote_sem_retorno(bancos, t
     _lote(tmp_path, "lote-2026-12-24", "L-goias")
     i, _ = _medir(bancos, tmp_path)
     assert (i["ve_bloqueadas"]["valor"], i["ve_bloqueadas"]["motivo"]) == (1, "sem retorno: lote-2026-12-24")
+
+
+# --------------------------------------------------------------------------------- 2. a tela mostra o que o sistema publica (R59, R20)
+# o script da Sala inteiro, fora do navegador: os elementos da página são caixas que guardam o que o script escreve nelas
+NAVEGADOR = r"""
+const {pagina, medida} = JSON.parse(require("fs").readFileSync(0, "utf8")), nada = () => {}, caixa = {};
+const codigo = [...pagina.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(c => c.includes("window.desenhaNeural="));
+const el = i => caixa[i] ||= new Proxy({innerHTML: "", textContent: "", style: {setProperty: nada}, classList: {add: nada, remove: nada}}, {get: (o, k) => k in o ? o[k] : nada});
+const tela = {window: {}, localStorage: {getItem: nada}, matchMedia: () => ({}), addEventListener: nada, requestAnimationFrame: nada, setInterval: nada, innerWidth: 0,
+  IntersectionObserver: class { observe() {} }, ResizeObserver: class { observe() {} }, fetch: async () => ({ok: true, json: async () => medida}),
+  document: {getElementById: el, createElement: () => el("_"), querySelector: nada, querySelectorAll: () => [], addEventListener: nada, head: el("_"), body: el("_"), documentElement: el("_")}};
+new Function(...Object.keys(tela), codigo)(...Object.values(tela));
+tela.window.desenhaNeural().then(() => { try { tela.window.nvVisao(null); } catch (e) { /* a animação da janela pede o navegador; o texto já está escrito */ }
+  console.log(JSON.stringify(Object.fromEntries(Object.entries(caixa).map(([k, v]) => [k, v.innerHTML || v.textContent])))); });
+"""
+
+
+def _node(js: str, entrada: str = "") -> str:
+    if not shutil.which("node"):
+        pytest.skip("sem o node nesta máquina")
+    r = subprocess.run(["node", "-e", js], input=entrada, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr[-900:]
+    return r.stdout
+
+
+def test_a_cor_da_etapa_na_tela_e_a_que_o_sistema_calcula():
+    """Todas as duplas de instrumentos (classe e estado): a etapa da tela e a do sistema nunca divergem. Em 24/12 divergiam em todas as
+    medições do dia: o Repositório aparecia em alarme com a etapa publicada em atenção."""
+    um = [{"classe": c, "estado": e} for c, e in product(("operacao", "falha"), sala.ORDEM)]
+    casos = [list(x) for x in product(um, um)] + [[]]
+    pagina = PAGINA.read_text(encoding="utf-8")
+    funcoes = "\n".join(re.findall(r"^  const (?:corDe|efetivo|pior)=.*$", pagina, re.M))
+    tela = json.loads(_node(f"{funcoes}\nconsole.log(JSON.stringify({json.dumps(casos)}.map(pior)))"))
+    sistema = [min(map(sala.efetivo, c), key=sala.ORDEM.get, default="cinza") for c in casos]
+    assert [(c, t, s) for c, t, s in zip(casos, tela, sistema, strict=True) if t != s] == []
+    filtro = re.search(r"\.filter\((x=>[^;]+?)\)\.forEach\(x=>erros\.push", pagina).group(1)          # as estrelas de erro: a operação não vira erro
+    estrelas = json.loads(_node(f"{funcoes}\nconsole.log(JSON.stringify({json.dumps(um)}.filter({filtro})))"))
+    assert estrelas == [x for x in um if sala.efetivo(x) in ("amarelo", "vermelho")]
+
+
+def test_a_operacao_tem_cor_propria_e_nao_e_contada_como_alarme(bancos, tmp_path):
+    """A página inteira com uma medição da produção: as 9 etapas como publicadas, a operação na cor dela, e o título com a mesma conta da
+    legenda (em 24/12, «11 de 43 fora do verde» no título e 6 na legenda)."""
+    b = bancos["biblioteca"]
+    _livro(b, "L-farol", "farol", 5, situacao_prazo="aberta", inscricao_fim=(T + timedelta(days=30)).date().isoformat(), origem="candidato")
+    d = sala.montar(bancos["biblioteca"], bancos["cerebro"], tmp_path, [], agora=T)
+    tela = json.loads(_node(NAVEGADOR, json.dumps({"pagina": PAGINA.read_text(encoding="utf-8"), "medida": d}, default=str)))
+
+    nome = {"verde": "normal", "amarelo": "atenção", "vermelho": "alarme", "cinza": "sem leitura"}
+    etapas = dict(re.findall(r'data-et="(\w+)".*?<span class="est"[^>]*>([^<]+)</span>', tela["nv-faixas"], re.S))
+    assert etapas == {c["id"]: nome[c["estado"]] for c in d["compartimentos"]}
+
+    operacao = {x["nome"] for x in d["instrumentos"] if x["classe"] == "operacao" and x["estado"] in ("amarelo", "vermelho")}
+    janelas = re.findall(r'<button class="jan (\w+)".*?</span>([^<]+)</button>', tela["nv-janelas"], re.S)
+    assert "Abertas com o link oficial confirmado (%)" in operacao and {n for c, n in janelas if c == "operacao"} == operacao
+    fora = sum(d["contagem"][k] for k in ("vermelho", "amarelo", "cinza"))
+    assert f"{fora} de {len(d['instrumentos'])} instrumentos fora do verde · {len(operacao)} de operação" in tela["nv-alarmes-tit"]
+    assert "100 quando normal, 50 em atenção e 0 em alarme" in tela["nv-holo"] and f"operação · pede o ciente · {len(operacao)}</h4>" in tela["nv-holo"]
+    for rotulo in ("achados do Espião aceitos", "tentativas do Interceptador", "documentos sem texto"):   # o rótulo curto diz o que o número mede
+        assert f"<small>{rotulo}</small>" in tela["nv-faixas"]
