@@ -13,8 +13,15 @@ DOZE = ("Objeto", "Prazo de inscrição", "Resultado", "Prazo de recurso", "Valo
 BRONZE = ("Objeto", "Prazo de inscrição", "Território")
 PRATA = BRONZE + ("Valor", "Requisitos")
 NUCLEO = BRONZE                       # 11/10: o núcleo nunca é dispensado
-FALTA = re.compile(r"^\s*(n[ãa]o (informad|localizad|encontrad|consta)|sem informa|pendente|—|-|\?)", re.I)
+# 24/12/2026: o traço ou a interrogação só dizem que falta quando estão sozinhos («— Podem participar as associações…» é o requisito)
+FALTA = re.compile(r"^\s*(n[ãa]o (informad|localizad|encontrad|consta)|sem informa|pendente|[—–\-?.]+\s*$)", re.I)
 JUSTIFICA = re.compile(r"n[ãa]o consta nos documentos oficiais lidos|dispensad[oa] pel[oa]|n[ãa]o se aplica|n[ãa]o aplic[aá]vel|inaplic[aá]vel|n[ãa]o h[aá] (prazo de )?recurso|sem sele[çc][ãa]o competitiva|fluxo cont[ií]nuo|cadastro permanente|regime", re.I)
+
+
+def sem_o_dado(item: str, valor: str | None) -> bool:
+    """O valor que só diz que o item falta («Não informado») ou que só repete o nome dele («Resultado» = «Resultado»)."""
+    v = str(valor or "")
+    return bool(FALTA.search(v)) or re.sub(r"\W+", " ", v).strip().lower() == re.sub(r"\W+", " ", item).strip().lower()
 
 
 def dispensa_valida(item: str, justificativa: str | None) -> bool:
@@ -33,7 +40,7 @@ def resolvido(certidao: dict | None) -> bool:
     if certidao.get("situacao") == "dispensado":               # a dispensa só vale pelo Claude no Chrome (titular, 24/10/2026)
         return certidao.get("fase") in FASES_CHROME and dispensa_valida(certidao.get("item", ""), certidao.get("justificativa"))
     v = str(certidao.get("valor") or "").strip()
-    return certidao.get("situacao") == "comprovado" and len(v) >= 3 and not FALTA.search(v)
+    return certidao.get("situacao") == "comprovado" and len(v) >= 3 and not sem_o_dado(certidao.get("item", ""), v)
 
 
 

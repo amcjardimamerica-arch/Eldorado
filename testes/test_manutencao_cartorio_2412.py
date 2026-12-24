@@ -8,17 +8,21 @@
 5. O resultado não sai antes de a inscrição acabar (R31): a data era do ato vizinho do Diário, ou de outra edição.
 6. O título genérico só se liga pelo link (R22): o «Edital de Chamamento Público nº 001/2026» de Alto Horizonte e o de Cristalina entravam no
    livro de outra cidade, e ninguém os via. A página que o Claude descartou não renasce com outro órgão ou estado.
-7. A edição do Diário não é o documento do edital (R25): o livro da UPA Guanabara tinha engolido a Central de Libras e as vagas para idosos."""
+7. A edição do Diário não é o documento do edital (R25): o livro da UPA Guanabara tinha engolido a Central de Libras e as vagas para idosos.
+8. A certidão sem o dado («Resultado» = «Resultado», «Não informado», «R$ 1» de «cada R$ 1 investido») não entra como prova (R31): uma em cada
+   cinco das que vinham dos motores e da IA era gravada, contestada e gravada de novo."""
 
 from datetime import date, timedelta
 from types import SimpleNamespace
 
+import msgspec
 from test_linha_cartorio import AGORA, livro
 
 from eldorado.base.cartorio import auditoria, identidade
 from eldorado.base.cartorio.indice import FORA, Indice
 from eldorado.base.cerebro.pertinencia import no_decidir
 from eldorado.base.cerebro.regencia import achado_para_evento
+from eldorado.base.missao import itens
 from eldorado.base.missao.chave import chave
 from eldorado.base.missao.oportunidades import MissaoOportunidades
 from eldorado.base.nucleo.contratos import Achado
@@ -433,3 +437,85 @@ def test_o_edital_engolido_pela_edicao_do_diario_volta_a_ser_livro(gravador, ban
     assert set(familia(b, "UPA")) == {"UPA", *casos} - {"IDOSOS"}                                            # a história da UPA deixa de contar a dos idosos
     assert gravador.aplicar(_uniao("UPA", "IDOSOS")).ok                                                     # unido de novo, por outra prova: fica
     assert passagem(2) == 0
+
+
+# --------------------------------------------------------------------------------- 8. a certidão sem o dado
+def test_o_que_a_regua_chama_de_item_sem_o_dado():
+    sem_dado = {"Resultado": "Resultado.", "Prazo de recurso": "Não informado", "Território": "território", "Requisitos": "—", "Anexos": "...",
+                "Objeto": "Não informado Valor e origem - Faixa identificada", "Prazo de inscrição": "Prazo de  inscrição:"}
+    for item, valor in sem_dado.items():
+        assert auditoria.conferir_certidao(item, valor) in ("sem o dado", "valor vazio"), (item, valor)
+        assert not itens.resolvido({"item": item, "valor": valor, "situacao": "comprovado"}), (item, valor)
+    com_dado = {"Requisitos": "— Podem participar associações sem fins lucrativos", "Prazo de recurso": "cinco dias úteis",
+                "Resultado": "resultado final em 15/03/2027", "Objeto": "- apoiar projetos de cultura"}
+    for item, valor in com_dado.items():
+        assert auditoria.conferir_certidao(item, valor) is None, (item, valor)
+        assert itens.resolvido({"item": item, "valor": valor, "situacao": "comprovado"}), (item, valor)
+    assert auditoria.conferir_certidao("Prazo de recurso", "não cabe recurso") == "não tem prazo"            # dispensar é do Claude no Chrome (R11)
+
+
+def test_o_motor_e_a_ia_nao_gravam_o_item_sem_o_dado(gravador, bancos, diario, tmp_path, monkeypatch):
+    from eldorado.base.cartorio.cartorio import Cartorio
+    from eldorado.base.nucleo import ia
+    lidos = {"Resultado": "Resultado Final", "Prazo de recurso": "Não informado", "Valor": "R$ 1", "Esfera": "Conservação ambiental",
+             "Requisitos": "ter três anos de existência", "Prazo de inscrição": "de 02/01/2099 a 15/03/2099"}
+    a = Achado(id="m1", motor="interceptador", encontrado_em="2026-12-24", link_divulgacao="https://goias.gov.br/edital", titulo="Edital de fomento à cultura",
+               dados={"uf": "GO", "orgao": "Secult", "itens": {k: {"valor": v, "trecho": v, "pagina": 1} for k, v in lidos.items()}})
+    assert gravador.aplicar([criar("achado.entregue", "t", achado_para_evento(a), AGORA)]).ok
+    Cartorio(bancos["biblioteca"], MissaoOportunidades(), diario).processar([msgspec.to_builtins(a)])
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    gravadas = {tuple(r) for r in bancos["biblioteca"].execute("SELECT item, situacao FROM certidao")}
+    assert gravadas == {("Requisitos", "comprovado"), ("Prazo de inscrição", "comprovado")}
+
+    propostas = [{"item": k, "valor": v, "trecho": v, "pagina": 1} for k, v in lidos.items()]
+    monkeypatch.setattr(ia, "_validado", lambda *_: (propostas, ia.Uso("comprovar")))
+    monkeypatch.setitem(ia.DISJUNTOR, "desligado_ate", 0.0)
+    fixa = SimpleNamespace(disponivel=lambda: True, url="http://teste")
+    aceitos, uso = ia.comprovar(fixa, list(lidos), ["Edital. " + ". ".join(lidos.values())], "Edital", itens.DOZE)
+    assert set(aceitos) == {"Requisitos", "Prazo de inscrição"} and uso.aceitas == 2
+    assert {r.split(":")[0] for r in uso.recusas} == {"Resultado", "Prazo de recurso", "Valor", "Esfera"}
+
+
+def test_o_que_a_regua_recusa_cede_a_vez_ao_seguinte():
+    """A leitura para no primeiro trecho que é mesmo o dado: no documento do Cartório e na página do Interceptador."""
+    from eldorado.base.cartorio.certificacao import Pagina, localizar
+    from eldorado.motores.pilotos.extratores import extrair
+    texto = ("Nos termos das leis 14.514/2016 e 16.597/2017, as inscrições vão de 09/07/2099 a 10/08/2099.\n"
+             "Para cada R$ 1 investido, R$ 4,08 voltam em valor social. O valor total do edital é de R$ 500.000,00.\n"
+             "Resultado da edição anterior: 01/2026.\nResultado final: 15/09/2099.")
+    paginas = [Pagina("sha", 1, texto)]
+    assert {i: localizar(i, paginas)["valor"] for i in ("Valor", "Resultado")} == {"Valor": "R$ 500.000,00", "Resultado": "15/09/2099"}
+    assert localizar("Resultado", [Pagina("sha", 1, "Resultado da edição anterior: 01/2026.")]) is None
+    lido = extrair([texto], ["Valor", "Prazo de inscrição"])
+    assert {k: v["valor"] for k, v in lido.items()} == {"Valor": "R$ 500.000,00", "Prazo de inscrição": "09/07/2099 a 10/08/2099"}
+    assert "Valor" not in extrair(["O valor é de R$ 1 por cota."], ["Valor"])                              # vai para a IA, em vez de «R$ 1»
+
+
+def test_a_escala_abreviada_faz_parte_do_valor():
+    from eldorado.base.cartorio import localizador
+    from eldorado.base.cartorio.certificacao import PADROES
+    from eldorado.motores.leitura import normalizar as N
+    from eldorado.motores.pilotos.extratores import REAIS
+    for escrito, vale in (("R$ 2,5 mi", 2.5e6), ("R$ 1,4 bi", 1.4e9), ("R$ 800k", 8e5), ("R$ 30 milhões", 3e7), ("R$ 90 mil", 9e4), ("R$ 1.500,00", 1500)):
+        frase = f"o edital destina {escrito} a projetos"
+        assert PADROES["Valor"][0].search(frase).group(1) == REAIS.search(frase).group(0) == escrito
+        assert N.valores(frase) == [vale] and localizador.valores(frase) == {("", int(vale))}
+    assert N.valor_inteiro("R$ 2", "capte até R$ 2 mi em software livre") == "R$ 2 mi"                     # a cortada se completa (R69)
+    assert N.valores("R$ 500 minutos") == [500.0]
+
+
+def test_a_certidao_em_pe_que_a_regua_recusa_volta_a_validacao(gravador, bancos, diario, tmp_path):
+    """O Interceptador grava a certidão sem mexer na data do livro: a validação volta a ele uma vez, e só pela certidão automática."""
+    b, evs = bancos["biblioteca"], []
+    for lid in ("SEM DADO", "CHROME", "BOM", "FORA"):
+        evs += [*_sem(livro(lid, "analise externa"), "Resultado"),
+                criar("livro.decupado", "t", {"livro_id": lid, "validacao": "aprovado", "validado_em": "2099-01-01T00:00:00+00:00"}, AGORA)]
+    evs += [_certidao("SEM DADO", "Resultado", "Resultado"), _certidao("CHROME", "Resultado", "janeiro de 2027", fase="verificacao externa"),
+            _certidao("BOM", "Resultado", "15/12/2099"), _certidao("FORA", "Resultado", "Não informado"),
+            criar("livro.excluido_logicamente", "t", {"id": "FORA", "justificativa_exclusao": "descartado", "atualizado_em": AGORA}, AGORA)]
+    assert gravador.aplicar(evs).ok
+    assert auditoria.a_recusar(b) == auditoria.pendentes(b) == {"SEM DADO"}
+    auditoria.aplicar(list(auditoria.auditar(b, HOJE, auditoria.pendentes(b))), diario)
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    contestadas = [tuple(r) for r in b.execute("SELECT livro_id, item, valor FROM certidao WHERE situacao = 'contestado'")]
+    assert contestadas == [("SEM DADO", "Resultado", "Resultado")] and auditoria.a_recusar(b) == set()

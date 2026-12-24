@@ -45,7 +45,9 @@ class Cartorio:
         """Os itens que o motor extraiu com as suas próprias regras (com o valor, o trecho e a página)."""
         novas: dict[str, dict] = {}
         for item, x in ((a.dados or {}).get("itens") or {}).items():
-            if item in resolvidos or item not in I.DOZE or not x.get("valor"):
+            # 24/12/2026: a mesma régua da auditoria, na entrada: a certidão sem o dado («Resultado» = «Resultado», «Não informado»)
+            # era gravada como prova e contestada depois (20% das que vieram por aqui desde novembro)
+            if item in resolvidos or item not in I.DOZE or auditoria.conferir_certidao(item, str(x.get("valor") or "")):
                 continue
             c = {"livro_id": livro, "item": item, "valor": str(x["valor"])[:300], "trecho": str(x.get("trecho") or "")[:500], "pagina": x.get("pagina"),
                  "fase": "certificacao", "situacao": "comprovado", "em": agora()}

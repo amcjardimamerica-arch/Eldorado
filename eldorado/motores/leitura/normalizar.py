@@ -141,15 +141,17 @@ def extenso(texto: str) -> int | None:
     return total + grupo if achou else None
 
 
+_PALAVRA_NO_FIM = re.compile(r"[^\W\d_]+$")
+
+
 def valores(texto: str) -> list[float]:
-    """Os valores em reais do texto, inclusive 'R$ 1,5 milhão' e 'R$ 100 mil'."""
+    """Os valores em reais do texto, inclusive 'R$ 1,5 milhão', 'R$ 100 mil' e 'R$ 2,5 mi'."""
     saida = []
     for m in VALOR.finditer(texto):
         bruto = m.group(0)
-        mult = (1_000_000_000 if re.search(r"bilh", bruto, re.I) else 1_000_000 if re.search(r"milh", bruto, re.I)
-                else 1_000 if re.search(r"\bmil\b", bruto, re.I) else 1)
-        numero = re.sub(r"(?i)\s*(mil|milh(?:ão|ões|ao|oes)|bilh(?:ão|ões))", "", bruto)
-        p = Price.fromstring(numero, decimal_separator=",")
+        escala = (_PALAVRA_NO_FIM.findall(bruto) or [""])[0].lower()
+        mult = (1_000 if escala in ("mil", "k") else 1_000_000_000 if escala.startswith("bi") else 1_000_000 if escala.startswith("mi") else 1)
+        p = Price.fromstring(_PALAVRA_NO_FIM.sub("", bruto), decimal_separator=",")
         if p.amount is not None:
             saida.append(float(p.amount) * mult)
     ocupados = [m.span() for m in VALOR.finditer(texto)]

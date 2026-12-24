@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import re
 
-_ESCALA = r"(?:\s*(?:milh(?:ões|oes|ão|ao)|bilh(?:ões|oes|ão|ao)|mil)\b)?"
+# 24/12/2026: a escala abreviada da notícia também conta: «R$ 2,5 mi» era lido «R$ 2,5», e «R$ 1,4 bi», «R$ 1»
+ESCALA = r"(?:milh(?:ões|oes|ão|ao)|bilh(?:ões|oes|ão|ao)|mil|mi|bi|k)\b"
+_ESCALA = rf"(?:\s*{ESCALA})?"
 VALOR = re.compile(r"R\$\s*\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?" + _ESCALA + r"|R\$\s*\d+(?:,\d{1,2})?" + _ESCALA, re.I)
 
 

@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass
 
 from ..missao import itens as I
+from ..missao.valor import ESCALA
 from ..nucleo.eventos import Diario, agora
 from . import janela, leitura_corrida
 
@@ -35,7 +36,7 @@ PADROES: dict[str, list[re.Pattern]] = {
     "Prazo de recurso": [re.compile(r"recursos?[^\n]{0,100}?(\d{1,2} ?(?:\([a-zç ]+\))? ?dias? (?:[úu]teis|corridos)?)", F),
                          re.compile(r"(?:interposi[çc][ãa]o|apresenta[çc][ãa]o)(?: d[eo]s?)? recursos?[^\n]{0,80}?(?:até\s*)?" + DATA, F)],
     # 24/12/2026 (R69): «R$ 30 milhões» virava «R$ 30 mil» (o «mil» vinha antes do «milhões») e «R$ 3,2 milhões», «R$ 3»: 881 certidões
-    "Valor": [re.compile(r"(R\$ ?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?(?: ?(?:milh(?:ão|ões|ao|oes)|bilh(?:ão|ões|ao|oes)|mil)\b)?)", re.I)],
+    "Valor": [re.compile(rf"(R\$ ?(?:\d{{1,3}}(?:\.\d{{3}})+|\d+)(?:,\d{{1,2}})?(?: ?{ESCALA})?)", re.I)],
     "Órgão / financiador": [re.compile(r"((?:Secretaria|Prefeitura|Funda[çc][ãa]o|Minist[ée]rio|Instituto|Fundo|Governo|Ag[êe]ncia|Banco)"
                                        r"(?: (?:de|do|da|dos|das|Municipal|Estadual|Nacional|[A-ZÀ-Ú][\wÀ-ú-]+)){1,8})")],
     "Território": [re.compile(r"((?:Estado|Munic[íi]pio) d[eoa] [A-ZÀ-Ú][\wÀ-ú]+(?: [A-ZÀ-Ú][\wÀ-ú]+){0,3}|todo (?:o )?territ[óo]rio (?:nacional|brasileiro)|"
@@ -129,30 +130,33 @@ def _so_o_comeco(m: re.Match, busca: str) -> bool:
 
 
 def _localizar(item: str, paginas: list[Pagina]) -> dict | None:
+    from .auditoria import conferir_certidao  # a auditoria usa este módulo: a régua é a mesma, na leitura e na conferência
     comeco: dict | None = None                             # só a data do começo: guardada com as palavras, se nada melhor aparecer
     for p in paginas:
         busca = para_busca(p.texto)
         if item == "Órgão / financiador":                  # 24/12/2026: o nome quebrado na linha saía «Ministério do», «Fundo Municipal do»
             busca = re.sub(r"(\b[Dd][aeo]s?|[Mm]unicipal|[Ee]stadual|[Nn]acional) ?\n\s*(?=[A-ZÀ-Úd])", r"\1 ", busca)
         for rx in PADROES[item]:
-            m = rx.search(busca)
-            while m and item == "Órgão / financiador" and _SO_O_TIPO.fullmatch(re.sub(r"\s+", " ", m.group(1)).strip()):
-                m = rx.search(busca, m.end())              # «Ministério do», «Fundo Municipal do»: falta o nome
-            while m and item == "Prazo de inscrição" and _so_o_comeco(m, busca):
-                if comeco is None:
-                    continuo = "fluxo contínuo " if _CONTINUO_PERTO.search(busca[max(0, m.start() - 120):m.end() + 120]) else ""
-                    comeco = {"valor": f"{continuo}a partir de {re.sub(r'\s+', ' ', m.group(1)).strip()}", "pagina": p.numero,
-                              "trecho": re.sub(r"\s+", " ", busca[max(0, m.start() - 60):m.end() + 60]).strip()[:500],
-                              **ref_documento(p.documento_id)}
-                m = rx.search(busca, m.end())
-            if m:
+            for m in rx.finditer(busca):
+                if item == "Órgão / financiador" and _SO_O_TIPO.fullmatch(re.sub(r"\s+", " ", m.group(1)).strip()):
+                    continue                               # «Ministério do», «Fundo Municipal do»: falta o nome
+                if item == "Prazo de inscrição" and _so_o_comeco(m, busca):
+                    if comeco is None:
+                        continuo = "fluxo contínuo " if _CONTINUO_PERTO.search(busca[max(0, m.start() - 120):m.end() + 120]) else ""
+                        comeco = {"valor": f"{continuo}a partir de {re.sub(r'\s+', ' ', m.group(1)).strip()}", "pagina": p.numero,
+                                  "trecho": re.sub(r"\s+", " ", busca[max(0, m.start() - 60):m.end() + 60]).strip()[:500],
+                                  **ref_documento(p.documento_id)}
+                    continue
                 valor = re.sub(r"\s+", " ", m.group(m.lastindex or 0)).strip(" .;:–-")
                 if item == "Órgão / financiador":
                     valor = re.sub(r"(?: (?:de|do|da|dos|das))+$", "", valor)
+                # 24/12/2026: o que a régua da certidão recusa («01/20», cortado de «01/2026»; «R$ 1», de «cada R$ 1 investido»; a
+                # propaganda do agregador) não fica com o lugar do item: vale a ocorrência seguinte
+                if conferir_certidao(item, valor):
+                    continue
                 ini, fim = max(0, m.start() - 60), min(len(busca), m.end() + 60)
                 trecho = re.sub(r"\s+", " ", busca[ini:fim]).strip()
-                if len(valor) >= 3:
-                    return {"valor": valor[:300], "trecho": trecho[:500], "pagina": p.numero, **ref_documento(p.documento_id)}
+                return {"valor": valor[:300], "trecho": trecho[:500], "pagina": p.numero, **ref_documento(p.documento_id)}
     return comeco
 
 

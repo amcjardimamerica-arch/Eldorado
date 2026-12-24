@@ -235,6 +235,7 @@ AVISO_DE_AGREGADOR = re.compile(r"(?i)editais abertos est[ãa]o na lista p[úu]b
 # ano (`normalizar.VIRADA_DE_ANO_DIAS`) apagava as datas sem ano de 31/01 a 21/04, e 63 prazos certos de 2027 foram contestados numa só
 # passagem. O meio de um ano bissexto não deixa nenhum dia do ano a mais de 100 dias da virada
 MEIO_DO_ANO = date(2028, 7, 1)
+DIAS_POR_EXTENSO = re.compile(r"(?i)\b(?:uma?|dois|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|quinze|vinte|trinta)\b[^.;\n]{0,25}\b(?:dias?|horas?)\b")
 RESULTADO_DE_OUTRO_ATO = "anterior ao fim da inscrição (é de outro ato ou de outra edição)"
 REGUA_ERRADA = date(2026, 10, 22)     # a referência de antes: diz quais datas a conferência recusou sem razão (`a_reabrir`)
 
@@ -244,6 +245,8 @@ def conferir_certidao(item: str, valor: str | None) -> str | None:
     v = (valor or "").strip()
     if len(v) < 3:
         return "valor vazio"
+    if I.sem_o_dado(item, v):
+        return "sem o dado"
     if AVISO_DE_AGREGADOR.search(v):
         return "texto de propaganda do agregador, não do edital"
     if item == "Prazo de inscrição" and not N.datas(v, MEIO_DO_ANO) and not CONTINUO.search(v) and not ENCERRADO.search(v):
@@ -256,7 +259,7 @@ def conferir_certidao(item: str, valor: str | None) -> str | None:
             return "não tem valor em reais"
         if nums and max(nums) < 100:
             return f"valor implausível ({max(nums):.0f} reais)"
-    if item == "Prazo de recurso" and not re.search(r"\d", v):
+    if item == "Prazo de recurso" and not re.search(r"\d", v) and not DIAS_POR_EXTENSO.search(v):
         return "não tem prazo"
     if item == "Esfera" and esfera(v) is None:
         return "esfera não reconhecida"
@@ -388,10 +391,25 @@ VERSAO_DO_PRAZO = "2026-12-24T15:57:00+00:00"
 
 
 def pendentes(con: sqlite3.Connection) -> set[str]:
-    """Os livros sem a validação, ou alterados depois dela, ou vivos e validados antes da versão atual do prazo."""
+    """Os livros sem a validação, ou alterados depois dela, ou vivos e validados antes da versão atual do prazo; e os que têm uma
+    certidão a reabrir ou a recusar pela régua de hoje."""
     return {r[0] for r in con.execute("SELECT l.id FROM livro l LEFT JOIN livro_dados d ON d.livro_id = l.id "
                                       "WHERE d.livro_id IS NULL OR l.atualizado_em > d.validado_em "
-                                      "OR (l.situacao NOT IN ('excluido', 'unido') AND d.validado_em < ?)", (VERSAO_DO_PRAZO,))} | set(a_reabrir(con))
+                                      "OR (l.situacao NOT IN ('excluido', 'unido') AND d.validado_em < ?)", (VERSAO_DO_PRAZO,))} \
+        | set(a_reabrir(con)) | a_recusar(con)
+
+
+def a_recusar(con: sqlite3.Connection) -> set[str]:
+    """24/12/2026: os livros vivos com uma certidão automática em pé que a régua recusa. O Interceptador grava a certidão sem mexer
+    na data do livro, e a validação não voltava a ele: «Resultado» = «Resultado» ficava como prova em 32 livros do Farol e em 149 da
+    fila do Chrome. Contestada, a certidão deixa a lista."""
+    try:
+        return {lid for lid, item, valor in con.execute(
+            "SELECT c.livro_id, c.item, c.valor FROM certidao c JOIN livro l ON l.id = c.livro_id JOIN livro_dados d ON d.livro_id = l.id "
+            "WHERE c.situacao = 'comprovado' AND c.fase = 'certificacao' AND l.situacao NOT IN ('excluido', 'unido')")
+            if conferir_certidao(item, valor)}
+    except sqlite3.Error:
+        return set()
 
 
 def prazos_a_reabrir(con: sqlite3.Connection) -> dict[str, int]:

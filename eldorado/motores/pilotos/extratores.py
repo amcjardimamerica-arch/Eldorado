@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Any
+from typing import Any, Callable
+
+from ...base.cartorio.auditoria import conferir_certidao
+from ...base.missao.valor import VALOR as REAIS
 
 DATA = r"\d{1,2}\s*(?:/|\.|-|de\s+[a-zç]+\s+de)\s*(?:\d{1,2}\s*(?:/|\.|-)\s*)?\d{2,4}"
 INTERVALO = re.compile(rf"({DATA})\s*(?:a|até|ate|à|ao|e|-|–)\s*({DATA})", re.I)
 DATA_SOLTA = re.compile(rf"(?:até|ate)\s+(?:o\s+dia\s+)?({DATA})", re.I)
-REAIS = re.compile(r"R\$\s*(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?(?:\s*(?:milh[õo]es|milh[ãa]o|bilh[õo]es|bilh[ãa]o|mil)\b)?", re.I)
 ANEXO = re.compile(r"\bANEXO\s+(?:[IVXL]{1,6}|\d{1,2})\b(?:\s*[-–—:]\s*[^\n]{3,80})?", re.I)
 OBJETO = re.compile(r"(?:do\s+objeto|objeto)\s*[:.\-–]?\s*(?:\d+(?:\.\d+)*\s*)?(?:o\s+presente\s+edital\s+tem\s+(?:como\s+objeto|por\s+objetivo)\s+)?"
                     r"([A-ZÀ-Úa-zà-ú][^\n]{40,320}?[.;])", re.I)
@@ -52,12 +54,18 @@ def _frase(texto: str, ini: int, fim: int, margem: int = 140) -> str:
     return texto[a:b].strip()[:500]
 
 
-def _primeiro(paginas: list[str], rx: re.Pattern, perto: re.Pattern | None = None, janela: int = 160):
+def _primeiro(paginas: list[str], rx: re.Pattern, perto: re.Pattern | None = None, janela: int = 160,
+              serve: Callable[[re.Match], bool] | None = None):
+    """A primeira ocorrência, perto da palavra pedida, que serve; a que a régua da certidão recusa cede a vez à seguinte."""
     for n, texto in enumerate(paginas, 1):
         for m in rx.finditer(texto):
-            if perto is None or perto.search(texto[max(0, m.start() - janela): m.end() + janela]):
+            if (perto is None or perto.search(texto[max(0, m.start() - janela): m.end() + janela])) and (serve is None or serve(m)):
                 return n, texto, m
     return None
+
+
+def _periodo(m: re.Match) -> str:
+    return f"{m.group(1)} a {m.group(2)}" if m.re is INTERVALO else f"até {m.group(1)}"
 
 
 def extrair(paginas: list[str], faltam: list[str], orgao: str | None = None, municipio: str | None = None,
@@ -75,13 +83,16 @@ def extrair(paginas: list[str], faltam: list[str], orgao: str | None = None, mun
 
     if "Prazo de inscrição" in faltam:
         inscr = re.compile(r"inscri[çc]", re.I)
-        r = _primeiro(paginas, INTERVALO, inscr) or _primeiro(paginas, DATA_SOLTA, inscr)
+        # 24/12/2026: a régua da certidão vale já na procura: a data que não existe («14/2016 a 16.597», o número de duas leis) e o
+        # valor que não é o do edital («para cada R$ 1 solicitado») ficavam com o lugar do prazo e do valor que vinham logo depois
+        com_data = lambda m: conferir_certidao("Prazo de inscrição", _periodo(m)) is None  # noqa: E731
+        r = _primeiro(paginas, INTERVALO, inscr, serve=com_data) or _primeiro(paginas, DATA_SOLTA, inscr, serve=com_data)
         if r:
             n, t, m = r
-            valor = f"{m.group(1)} a {m.group(2)}" if m.re is INTERVALO else f"até {m.group(1)}"
-            poe("Prazo de inscrição", valor, n, _frase(t, m.start(), m.end()))
+            poe("Prazo de inscrição", _periodo(m), n, _frase(t, m.start(), m.end()))
     if "Valor" in faltam:
-        r = _primeiro(paginas, REAIS, re.compile(r"valor|total|recurso|pr[êe]mio|apoio|montante|or[çc]amento|financ", re.I), 120)
+        r = _primeiro(paginas, REAIS, re.compile(r"valor|total|recurso|pr[êe]mio|apoio|montante|or[çc]amento|financ", re.I), 120,
+                      lambda m: conferir_certidao("Valor", m.group(0)) is None)
         if r:
             n, t, m = r
             poe("Valor", m.group(0), n, _frase(t, m.start(), m.end()))

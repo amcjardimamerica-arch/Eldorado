@@ -265,6 +265,7 @@ def comprovar(ia: IA, itens: list[str], paginas: list[str], titulo: str, validos
         propostas = (resposta or {}).get("itens", []) if isinstance(resposta, dict) else []
         if "motivo" in locals():
             uso.recusas.append(f"saída validada indisponível ({motivo}); JSON de reserva")
+    from ..cartorio.auditoria import conferir_certidao
     aceitos: dict[str, dict] = {}
     for p in propostas:
         uso.propostas += 1
@@ -278,6 +279,10 @@ def comprovar(ia: IA, itens: list[str], paginas: list[str], titulo: str, validos
             continue
         if item == "Anexos" and not ANEXO_NOMEADO.search(trecho):     # C-31: frase genérica não certifica os anexos
             uso.recusas.append("Anexos: o trecho não nomeia nenhum anexo (frase genérica não certifica)")
+            continue
+        falta = conferir_certidao(item, str(p.get("valor") or trecho))   # 24/12/2026: «Não informado», «Resultado final»: o item sem o dado
+        if falta:
+            uso.recusas.append(f"{item}: {falta}")
             continue
         aceitos[item] = {"valor": str(p.get("valor") or trecho)[:300], "trecho": trecho[:500], "pagina": pag if isinstance(pag, int) else None}
         uso.aceitas += 1
