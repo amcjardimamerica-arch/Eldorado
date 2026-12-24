@@ -106,7 +106,8 @@ def resposta_da_ia(p: dict[str, Any], a: dict[str, Any], municipio: str = "goian
     motivo = ""
     if a.get("associacao_pode") == "não":
         motivo = "não aceita associação"
-    elif al in ("estados", "municípios") and not re.search(rf"\b{municipio}\b" if al == "municípios" else rf"\b{estado}\b|\b{municipio}\b", onde):
+    elif al in ("estados", "municípios") and not re.search(r"\b(?:brasil|brazil|nacional)\b|todo o pais", onde) and not re.search(
+            rf"\b{municipio}\b" if al == "municípios" else rf"\b{estado}\b|\b{municipio}\b", onde):
         motivo = "outro lugar" + (f": {', '.join(lugares)[:120]}" if lugares else "")
     anos = a.get("anos_minimos")
     return {"decisao": "fora" if motivo else "pode", "motivo": motivo, "prazo": dia(p.get("ultimo_dia")), "anos": anos if isinstance(anos, int) else 0,
