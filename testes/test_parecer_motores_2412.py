@@ -54,6 +54,26 @@ def test_o_valido_aberto_sai_do_arquivo_e_o_encerrado_fica(gravador, bancos, dia
     assert dict(b.execute("SELECT livro_id, fase FROM passaporte").fetchall()) == {"A1": "farol", "A2": "arquivo", "A3": "arquivo"}
 
 
+def test_o_prazo_continuo_que_a_regua_antiga_contestou_volta_a_valer(gravador, bancos, diario, tmp_path):
+    """O COMPOR do MP-GO: o Claude leu «Contínuo: a qualquer tempo», a régua antiga contestou («não tem data») e o livro ficou sem prazo."""
+    b = bancos["biblioteca"]
+    evs = []
+    for i, dec in (("C1", "valido"), ("C2", "descartar")):
+        evs += [e for e in livro(i, "arquivo") if "Prazo de inscrição" not in str(e.dados.get("item"))]
+        evs.append(criar("certidao.gravada", "chrome", {"livro_id": i, "item": "Prazo de inscrição", "valor": "Contínuo: a qualquer tempo, até novo ato",
+                                                        "trecho": "a qualquer tempo", "pagina": 1, "fase": "verificacao externa",
+                                                        "situacao": "contestado", "em": AGORA}, AGORA))
+        evs.append(criar("veredito.gravado", "chrome", {"livro_id": i, "origem": "chrome", "decisao": dec, "em": AGORA}, AGORA))
+    assert gravador.aplicar(evs).ok
+    assert set(auditoria.prazos_a_reabrir(b)) == {"C1"} and "C1" in auditoria.pendentes(b)
+    res = {r.livro: r for r in auditoria.auditar(b, HOJE, {"C1", "C2"})}
+    assert res["C1"].dados["situacao_prazo"] == "aberta" and res["C2"].dados["situacao_prazo"] != "aberta"
+    auditoria.aplicar(list(res.values()), diario)
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    assert dict(b.execute("SELECT livro_id, situacao FROM certidao WHERE item = 'Prazo de inscrição'").fetchall()) == {"C1": "comprovado", "C2": "contestado"}
+    assert auditoria.prazos_a_reabrir(b) == {}                                                            # uma vez só
+
+
 # ---------------------------------------------------------------- 2: a busca aberta
 def test_a_busca_diz_quem_nao_respondeu_e_nao_pede_buscador_desativado():
     from eldorado.motores.descoberta.metabusca import Metabusca
