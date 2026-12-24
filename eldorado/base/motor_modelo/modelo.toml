@@ -24,6 +24,8 @@ orgao = ""                                  # o órgão da fonte, quando o motor
 nomes_anteriores = «nomes_anteriores»       # os motores antigos reunidos neste (o histórico deles passa a ser deste)
 # numero = 1                               # 09/11/2026 (R50): a posição do motor na organização da titular (1 a 43)
 # grupo = "Diários oficiais"                # 09/11/2026 (R50): o grupo do motor (a ordem de config/motores_previstos.json)
+# papel = "busca"                            # 24/12/2026 (R70): busca | acompanha | vigia | claude | pausa; os quatro últimos pedem papel_motivo
+# papel_motivo = ""                          # acompanha e vigia não criam livro, menos na fonte com cria_livro = true; claude: as listas de [claude]
 
 # 09/11/2026 (R50, os motores reunidos): o DESTINO e o LÉXICO POR FONTE valem sobre os do motor — o motor que reúne outros
 # mantém o filtro de cada fonte e a base de empresas (destino especial) num motor da Biblioteca:
@@ -33,6 +35,8 @@ nomes_anteriores = «nomes_anteriores»       # os motores antigos reunidos nest
 # tipo = "cadeia"
 # destino = "especial"                      # biblioteca | especial (a empresa e o incentivo, pelo mapa [fonte.especial])
 # lexico = { termos = ["re:edital|chamada"], vetos = ["re:resultado"], termos_em = "titulo" }   # o léxico desta fonte
+# blocos_sem_link = true                    # 24/12/2026 (R70): o edital descrito num bloco da página, sem link próprio, vira achado
+# cria_livro = true                         # 24/12/2026 (R70): no motor que só acompanha ou só vigia, a fonte que abre edital
 
 # ---------------------------------------------------------------------------------------------------------------------
 # AS ROTAS: [[fonte]]. Só entra rota que respondeu na sondagem (eldorado gravar / o fluxo Gravar páginas). Ao menos duas
@@ -140,10 +144,12 @@ vetos = ["re:resultado|homologa|licita|preg[ãa]o|concurso p[úu]blico"]
 salvos = []                                 # termos que salvam um título que cairia num veto
 termos_em = "titulo"                        # titulo | tudo (título e começo do ato/resumo)
 idade_maxima_dias = 365                     # (08/11/2026) a pista com data conhecida mais velha que isto não entra (mapa do site, WordPress, feed, API); sem data, entra
-territorio = "livre"                        # (08/11/2026) livre | goias: a regra territorial do portão (R27) já na entrada — só para fontes PÚBLICAS
+territorio = "livre"                        # (08/11/2026) livre | goias | goias_nacional (24/12/2026, R70: barra só o governo de outro estado): a regra territorial do portão (R27) já na entrada — só para fontes PÚBLICAS
 exige_prazo = false                         # (10/11/2026) true nos sites de divulgação: só vira livro a página lida com o prazo de inscrição vigente
 vetos_endereco = []                          # (14/11/2026) o veto pelo endereço do achado: "re:/blog/", "/estagio/", "/noticias/"
 vetos_pagina = []                            # (10/12/2026) o veto pelo texto da página lida: "re:status:? edital encerrado", "re:\\[encerrad"
+# exige_na_pagina = []                       # (24/12/2026, R70) o texto lido precisa dizer um destes: "re:chamamento|edital de sele"; sem texto lido, segue
+# barra_encerrada = false                    # (24/12/2026, R70) true: a inscrição vencida, escrita na página, é barrada antes de criar o livro
 # Sempre ligado (08/11/2026): o texto de link genérico ("Clique aqui", "Saiba mais", "arquivo.pdf") não é título — na página
 # a pista sai na entrada; no documento, o título vem da primeira linha que diz o que ele é. Sem termos, o alvo entrega só a página.
 
@@ -201,6 +207,13 @@ licoes = «licoes»
 bloqueios_conhecidos = «bloqueios»
 alternativas_para_bloqueio = []
 rotas_que_falharam = []
+
+# AS LISTAS QUE O CLAUDE LÊ (R70, só com papel = "claude"): vão no lote da verificação externa. `depende` guarda a página até a titular
+# criar o cadastro ou a assinatura.
+# [claude]
+# criterio = "editais abertos a uma associação de Goiás"
+# depende = "o cadastro gratuito no site"
+# pagina = [{ nome = "Editais abertos", url = "https://…" }]
 
 # A MÉTRICA DA FINALIDADE: atinge se leu dentro da cadência e entregou ao menos um achado aceito no período.
 [metrica]

@@ -83,6 +83,8 @@ def recorte(antigo: str, pasta: Path = PASTA) -> str:
                 veio, novo = _marca(antes, ls)
                 if not (veio == antigo or (arq == p and proprio and veio is None and not novo)):
                     continue
+                if arq == p and proprio and any("reunida com o motor" in x for x in antes):
+                    continue                                   # 24/12/2026 (R70): voltou a este arquivo com o motor reunido, com o filtro dele
                 d = tomllib.loads("\n".join(ls))
                 lx = (d.get(nome) or [{}])[0].get("lexico") if nome == "fonte" else None
                 if lx is not None and lexico is None:

@@ -9,7 +9,13 @@ CFG = Path("eldorado/motores/canal/config")
 
 
 def _barra(motor, titulo, link):
-    lx = tomllib.loads((CFG / f"{motor}.toml").read_text(encoding="utf-8")).get("lexico", {})
+    p = CFG / f"{motor}.toml"
+    if p.exists():
+        lx = tomllib.loads(p.read_text(encoding="utf-8")).get("lexico", {})
+    else:   # 24/12/2026 (R70): o motor reunido (o Sistema S, nos bancos públicos): o filtro vai em cada fonte que veio dele
+        from recorte_motor import dono
+        bloco = dono(motor).read_text(encoding="utf-8").split(f"reunida com o motor {motor} (R70)", 1)[1]
+        lx = tomllib.loads("lexico = " + next(x for x in bloco.split("\n") if x.startswith("lexico = "))[9:])["lexico"]
     t = _sem_acento(titulo)
     salvo = MotorCanal._casa(t, lx.get("salvos", []))          # a exceção («doação») vale para os dois vetos, como no motor
     if lx.get("vetos") and MotorCanal._casa(t, lx["vetos"]) and not salvo:
