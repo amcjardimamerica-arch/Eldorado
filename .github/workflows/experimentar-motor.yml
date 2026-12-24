@@ -37,10 +37,12 @@ jobs:
             echo "::endgroup::"
           done
       - name: Guardar no repositório
+        env:
+          MOTORES: ${{ inputs.motor }}
         run: |
           git config user.name "Eldorado"; git config user.email "eldorado@users.noreply.github.com"
           git add testes/paginas/
           git diff --cached --quiet && exit 0
-          git commit -q -m "Experimento dos motores: ${{ inputs.motor }}"
+          git commit -q -m "Experimento dos motores: $MOTORES"
           for i in 1 2 3; do git pull -q --rebase -X theirs origin main && git push -q origin main && exit 0; sleep $((i * 10)); done
           exit 1
