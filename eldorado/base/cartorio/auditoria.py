@@ -231,6 +231,13 @@ AVISO_DE_AGREGADOR = re.compile(r"(?i)editais abertos est[ãa]o na lista p[úu]b
                                 r"te avisa antes do prazo|ver editais (?:abertos|ativos)")
 
 
+# 24/12/2026: aqui só se pergunta se HÁ data; o ano quem decide é a leitura do prazo. Com a referência em outubro, a regra da virada do
+# ano (`normalizar.VIRADA_DE_ANO_DIAS`) apagava as datas sem ano de 31/01 a 21/04, e 63 prazos certos de 2027 foram contestados numa só
+# passagem. O meio de um ano bissexto não deixa nenhum dia do ano a mais de 100 dias da virada
+MEIO_DO_ANO = date(2028, 7, 1)
+REGUA_ERRADA = date(2026, 10, 22)     # a referência de antes: diz quais datas a conferência recusou sem razão (`a_reabrir`)
+
+
 def conferir_certidao(item: str, valor: str | None) -> str | None:
     """O motivo de contestar a certidão pelo formato do seu item; None se ela serve."""
     v = (valor or "").strip()
@@ -238,9 +245,9 @@ def conferir_certidao(item: str, valor: str | None) -> str | None:
         return "valor vazio"
     if AVISO_DE_AGREGADOR.search(v):
         return "texto de propaganda do agregador, não do edital"
-    if item == "Prazo de inscrição" and not N.datas(v, date(2026, 10, 22)) and not CONTINUO.search(v) and not ENCERRADO.search(v):
+    if item == "Prazo de inscrição" and not N.datas(v, MEIO_DO_ANO) and not CONTINUO.search(v) and not ENCERRADO.search(v):
         return "não tem data"
-    if item == "Resultado" and not N.datas(v, date(2026, 10, 22)) and not RELATIVO.search(v):
+    if item == "Resultado" and not N.datas(v, MEIO_DO_ANO) and not RELATIVO.search(v):
         return "não tem data nem prazo"
     if item == "Valor":
         nums = N.valores(v)
@@ -383,7 +390,7 @@ def pendentes(con: sqlite3.Connection) -> set[str]:
     """Os livros sem a validação, ou alterados depois dela, ou vivos e validados antes da versão atual do prazo."""
     return {r[0] for r in con.execute("SELECT l.id FROM livro l LEFT JOIN livro_dados d ON d.livro_id = l.id "
                                       "WHERE d.livro_id IS NULL OR l.atualizado_em > d.validado_em "
-                                      "OR (l.situacao NOT IN ('excluido', 'unido') AND d.validado_em < ?)", (VERSAO_DO_PRAZO,))} | set(prazos_a_reabrir(con))
+                                      "OR (l.situacao NOT IN ('excluido', 'unido') AND d.validado_em < ?)", (VERSAO_DO_PRAZO,))} | set(a_reabrir(con))
 
 
 def prazos_a_reabrir(con: sqlite3.Connection) -> dict[str, int]:
@@ -403,6 +410,25 @@ def prazos_a_reabrir(con: sqlite3.Connection) -> dict[str, int]:
     return {lid: cid for lid, (cid, sit, valor) in ultima.items()
             if sit == "contestado" and CONTINUO.search(valor) and conferir_certidao("Prazo de inscrição", valor) is None}
 
+
+def a_reabrir(con: sqlite3.Connection) -> dict[str, set[int]]:
+    """{livro: as certidões que uma régua errada contestou e que voltam a valer}: o prazo contínuo que o Claude leu (`prazos_a_reabrir`) e,
+    desde 24/12/2026, a data sem ano que a conferência deixou de ver como data («27 de fevereiro»). Só a do livro vivo e só a que a
+    régua de hoje aceita, inclusive diante da certidão validada; reaberta, não volta à lista."""
+    todas: dict[str, set[int]] = {lid: {cid} for lid, cid in prazos_a_reabrir(con).items()}
+    try:
+        linhas = con.execute("SELECT c.id, c.livro_id, c.item, c.valor FROM certidao c JOIN livro l ON l.id = c.livro_id WHERE c.situacao = 'contestado' "
+                             "AND c.item IN ('Prazo de inscrição', 'Resultado') AND l.situacao NOT IN ('excluido', 'unido')").fetchall()
+        for cid, lid, item, valor in linhas:
+            if N.datas(valor or "", REGUA_ERRADA) or not N.datas(valor or "", MEIO_DO_ANO) or conferir_certidao(item, valor):
+                continue
+            validada = [r for r in con.execute("SELECT valor, fase FROM certidao WHERE livro_id = ? AND item = ? AND situacao IN ('comprovado', "
+                                               "'dispensado')", (lid, item)) if r[1] in I.FASES_VALIDADAS]
+            if all(_norm(str(v[0])) == _norm(str(valor)) for v in validada):
+                todas.setdefault(lid, set()).add(cid)
+    except sqlite3.Error:
+        pass
+    return todas
 
 
 VALORES_POR_PASSAGEM = 250
@@ -518,12 +544,12 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
     publicado = publicacoes(con)                     # 14/12/2026 (P1): a data do documento, para o ano da data sem ano
     provas = _provas_da_fila(con)
     validos = validos_pelo_chrome(con)
-    reabrir = prazos_a_reabrir(con)
-    for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado') OR (situacao = 'contestado' AND item = 'Prazo de inscrição') "
-                         "ORDER BY id"):
+    reabrir = a_reabrir(con)
+    for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado') OR (situacao = 'contestado' "
+                         "AND item IN ('Prazo de inscrição', 'Resultado')) ORDER BY id"):
         c = dict(c)
         if c["situacao"] == "contestado":
-            if reabrir.get(c["livro_id"]) != c["id"]:
+            if c["id"] not in reabrir.get(c["livro_id"], ()):
                 continue
             c["situacao"] = "comprovado"
         todas.setdefault(c["livro_id"], []).append(c)
@@ -623,7 +649,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         estrela_regua = I.nivel(resolvidas, cls_origem == origem.CONFIRMADO) if dados["situacao_prazo"] != "encerrada" else "sem"
         r = Resultado(lv["id"], lv["titulo"], validacao, abr, motivos, contestadas, lv["estrela"], estrela_regua, dados)
         r.dados["_contestar"] = [identidade_da_certidao(con, c["id"]) for c in todas.get(lv["id"], []) if c.get("_contestar")]
-        r.dados["_reabrir"] = identidade_da_certidao(con, reabrir[lv["id"]]) if lv["id"] in reabrir else None
+        r.dados["_reabrir"] = [identidade_da_certidao(con, cid) for cid in sorted(reabrir.get(lv["id"], ()))]
         r.dados["_ja_excluido"] = lv["situacao"] == "excluido"
         yield r
 
@@ -633,9 +659,8 @@ def aplicar(resultados: list[Resultado], diario: Diario) -> None:
         contestar = r.dados.pop("_contestar")
         ja_excluido = r.dados.pop("_ja_excluido")
         # 24/12/2026 (R62): a contestação e a reabertura vão com o livro e a prova, não só com o número da linha
-        reaberta = r.dados.pop("_reabrir", None)                    # R70: o prazo contínuo que a régua antiga contestou
-        if reaberta:
-            diario.emitir("certidao.contestada", "auditoria", reaberta | {"situacao": "comprovado"})
+        for certidao in r.dados.pop("_reabrir", ()):                # a que a régua errada contestou (`a_reabrir`)
+            diario.emitir("certidao.contestada", "auditoria", certidao | {"situacao": "comprovado"})
         for certidao in contestar:
             diario.emitir("certidao.contestada", "auditoria", certidao | {"situacao": "contestado"})
         # a mesma hora na validação e nas mudanças que ela causa: senão o livro parece alterado depois de validado e é
