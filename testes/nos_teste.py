@@ -49,3 +49,10 @@ def nao_deveria_rodar(itens, parametros, contexto):
 def agente_pula_a(itens, parametros, contexto):
     """O nó de agente do Comandante (a fase 3): escolhe pular a etapa «a»."""
     return [{"__pular__": ["a"]}]
+
+
+def rastreado(itens, parametros, contexto):
+    """Anota se o rastreador de memória do Python está ligado enquanto a etapa roda."""
+    import tracemalloc
+    Path(parametros["arquivo"]).write_text("com" if tracemalloc.is_tracing() else "sem", encoding="utf-8")
+    return [{"ok": True}]

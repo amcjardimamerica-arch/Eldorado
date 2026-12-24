@@ -112,7 +112,9 @@ def _rodar(workflow: Path, config: Path, entrada: Optional[str], execucao: Optio
         typer.echo(f"adiado: {g.motivo()}")
         raise typer.Exit(ADIADO)
     d = definicao.carregar(workflow)
-    r = Executor(d, eventos, cerebro=dados / "cerebro.db").executar(json.loads(entrada) if entrada else None, execucao)
+    # 24/12/2026: sem o rastreador de memória do Python, que anotava cada alocação do processo inteiro (a passagem, os pilotos, a Sala e a
+    # gravação) e fazia cada etapa gastar 2,7 vezes o processador; o número dele ninguém lia (a Sala mede a memória por etapa por fora)
+    r = Executor(d, eventos, medir_memoria=False, cerebro=dados / "cerebro.db").executar(json.loads(entrada) if entrada else None, execucao)
     typer.echo(json.dumps({"execucao": r.execucao, "estado": r.estado, "erro": r.erro, "reagendar_em_s": r.reagendar_em_s}, ensure_ascii=False))
     if r.estado == "reagendada":
         typer.echo(f"retomar depois de {int(r.reagendar_em_s or 0)} s: eldorado retomar {workflow} {r.execucao}")

@@ -17,7 +17,8 @@
     instalam juntas.
 13. O teste com data fixa que vai vencer quebra 45 dias antes, no ensaio de toda semana, e não no portão da produção.
 14. O histórico só cresce com o que é novo: o endereço novo de cada site, e a regra, o módulo e o fluxo que mudaram.
-15. Os botões da titular: o texto de fora nunca vira comando, e a gravação que não chegou aparece como falha."""
+15. Os botões da titular: o texto de fora nunca vira comando, e a gravação que não chegou aparece como falha.
+16. A passagem sem o rastreador de memória, que gastava 2,7 vezes o processador de cada etapa."""
 
 import gzip
 import json
@@ -812,3 +813,23 @@ def test_o_botao_que_nao_gravou_aparece_como_falha(fluxo, tmp_path):
         assert r.returncode == codigo, r.stdout + r.stderr
         assert ("::error::" in r.stdout) is bool(codigo)
     assert 'edital "novo" $(date)' in (tmp_path / "chamadas").read_text(encoding="utf-8")
+
+
+# --------------------------------------------------------------------------------- 16. a passagem sem o rastreador de memória
+def test_a_passagem_nao_liga_o_rastreador_de_memoria(tmp_path, monkeypatch):
+    """O rastreador do Python anota cada alocação do processo inteiro: sete etapas gastavam 66 s de processador em vez de 24. O número
+    dele ninguém lia; a memória por etapa da Sala é medida por fora, e continua."""
+    from typer.testing import CliRunner
+
+    from eldorado.base.nucleo.comandos import app
+
+    monkeypatch.setattr(E, "_JA_EMITIDOS", {})                                    # o processo novo não lembra de nada
+    cfg = tmp_path / "config/eldorado.toml"
+    cfg.parent.mkdir()
+    cfg.write_text(Path("config/eldorado.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "w.toml").write_text(f'[workflow]\nid = "w"\n[[no]]\nid = "a"\ntipo = "nos_teste:rastreado"\nparametros = {{ arquivo = "{tmp_path}/visto" }}\n',
+                                     encoding="utf-8")
+    r = CliRunner().invoke(app, ["executar", str(tmp_path / "w.toml"), "--config", str(cfg)])
+    assert r.exit_code == 0, r.output
+    assert (tmp_path / "visto").read_text(encoding="utf-8") == "sem"
+    assert [e.dados["marcador"] for e in ler(tmp_path / "eventos") if e.tipo == "medicao.registrada"] == ["memoria:a"]
