@@ -10,7 +10,8 @@
 7. A implantação espera o que está em andamento, não o que nem começou: pedida, a coleta não começa motor novo.
 8. A criação recusada porque a chave já é de outro livro fica um ciclo à vista e é encerrada: não é relida em toda partida.
 9. A avaliação da decisão do Comandante vai à mesma decisão em qualquer banco (R62), com uma leitura só dos achados e das missões.
-10. O fechamento apaga o mesmo alarme em qualquer banco (R62), e a remontagem não acende alarmes antigos na Sala.
+10. O fechamento apaga o mesmo alarme em qualquer banco (R62), e a remontagem não acende alarmes antigos na Sala: o registro que
+    nunca vai caber é encerrado, com um aviso só.
 11. Os 246 municípios de Goiás numa busca só, com a mesma resposta.
 12. O ciclo que cai volta em seguida: o vigia chamado na hora, o limite de cada bloco, a guarda de reserva e as bibliotecas que
     instalam juntas."""
@@ -271,6 +272,9 @@ def test_a_contestacao_antiga_recebe_a_prova_na_producao_e_nunca_a_de_outro_livr
     antiga = Evento(id="c1", em="2026-11-24T10:00:00+00:00", tipo="certidao.contestada", modulo="auditoria", dados={"id": 2, "situacao": "contestado"})
     assert not Gravador(b).aplicar([eventos[0], eventos[1], eventos[3], eventos[4], antiga]).recusados
     assert _situacoes(b) == {("L1", "maio de 1990"): "contestado", ("L2", "hortas"): "comprovado"}
+    sem_prova = Evento(id="c2", em="2026-11-24T10:00:00+00:00", tipo="certidao.contestada", modulo="auditoria", dados={"id": 2, "situacao": "contestado"})
+    assert not Gravador(b).aplicar([sem_prova]).recusados                     # a produção não soube dizer de quem é: aqui ninguém paga por ela
+    assert _situacoes(b)[("L2", "hortas")] == "comprovado"
     depois = correcoes.gerar_contestacoes(tmp_path / "producao" / "biblioteca.db", tmp_path / "eventos", caminho=tabela, agora=ontem + timedelta(days=2))
     assert depois["novos"] == 0 and depois["concluida_em"]                    # conclui sozinha: daí em diante não lê mais nada
 
@@ -513,6 +517,57 @@ def test_a_remontagem_nao_acende_alarmes_antigos_na_sala(tmp_path, monkeypatch):
     outro.emitir("alarme.aberto", "t", {"gravidade": "alta", "modulo": "t", "mensagem": "novo", "aberto_em": "2026-12-21T00:00:00+00:00"})
     outro.emitir("alarme.fechado", "t", {"id": 78, "fechado_em": "2026-12-22T00:00:00+00:00"})
     assert aplicar() == (0, ["vivo", "novo"])                                                       # não é remontagem: nada se apaga
+
+
+def test_a_remontagem_encerra_o_que_nunca_vai_caber_e_avisa_uma_vez_so(tmp_path, monkeypatch):
+    """24/12 (R62): refeitos os bancos, 5.701 eventos antigos não cabiam neles (a certidão contestada só pelo número da linha, o
+    achado que não está no histórico): 2.564 alarmes na Sala, e os arquivos deles relidos em toda partida. O que só esperava um
+    arquivo lido depois é aplicado no fim; o antigo que não cabe é encerrado, com um aviso só. O recente, que ainda pode caber, e o
+    que o programa não sabe gravar seguem recusados, cada um com o seu alarme."""
+    import typer
+
+    from eldorado.base.cerebro.revisao_alarmes import revisar
+    from eldorado.base.nucleo import comandos
+    pasta, dados = tmp_path / "eventos", tmp_path / "dados"
+    dados.mkdir()
+    monkeypatch.setattr(comandos, "_cfg", lambda _c: (None, dados, pasta))
+    velho, agora = "2026-11-24T10:00:00+00:00", datetime.now(timezone.utc).isoformat()
+
+    def gravar(arquivo: str, em: str, *eventos: tuple[str, dict]) -> None:
+        linhas = [E._enc.encode(Evento(id=f"{arquivo[-7:-6]}{n}", em=em, tipo=tipo, modulo="t", dados=d)) for n, (tipo, d) in enumerate(eventos)]
+        (pasta / arquivo).parent.mkdir(parents=True, exist_ok=True)
+        (pasta / arquivo).write_bytes(b"\n".join(linhas) + b"\n")
+    sha = "a" * 64
+    gravar("2026/11/24/a.jsonl", velho, ("livro.criado", _livro("L1").dados), ("certidao.gravada", _certidao("L1", "Objeto", "hortas", documento_sha256=sha).dados),
+           *[("certidao.contestada", {"id": n, "situacao": "contestado"}) for n in (901, 902)], ("livro.vinculado", {"achado_id": "nunca-gravado", "livro_id": "L1"}))
+    gravar("2026/11/24/b.jsonl", velho, ("documento.registrado", {"sha256": sha, "url": "https://orgao.go.gov.br/edital.pdf", "obtido_em": velho}),
+           ("documento.registrado", {"sha256": "b" * 64, "obtido_em": velho, "coluna_que_nao_existe": 1}))
+    gravar("2026/12/24/c.jsonl", agora, ("livro.vinculado", {"achado_id": "ainda-nao-chegou", "livro_id": "L1"}))
+
+    def aplicar() -> tuple[int, list[tuple[str, str]], set[str]]:
+        with pytest.raises(typer.Exit) as fim:
+            comandos.aplicar(None)
+        con = cer.abrir(dados / "cerebro.db")
+        try:
+            marcados = {Path(a).name for a in json.loads((dados / "aplicados.json").read_text(encoding="utf-8"))["arquivos"]}
+            return fim.value.exit_code, [tuple(r) for r in con.execute("SELECT modulo, mensagem FROM alarme WHERE fechado_em IS NULL ORDER BY modulo")], marcados
+        finally:
+            con.close()
+    codigo, acesos, marcados = aplicar()
+    assert codigo == 1 and [m for m, _ in acesos] == ["gravador", "gravador", "remontagem"]
+    assert any("ainda-nao-chegou" in x for _, x in acesos) and any("coluna_que_nao_existe" in x for _, x in acesos)
+    assert "3 registro(s) antigo(s)" in acesos[2][1] and "2 certidao.contestada, 1 livro.vinculado" in acesos[2][1]
+    livros = bib.abrir(dados / "biblioteca.db")
+    assert livros.execute("SELECT COUNT(*) FROM certidao c JOIN documento d ON d.id = c.documento_id WHERE d.sha256 = ?", (sha,)).fetchone()[0] == 1
+    livros.close()
+    assert marcados == {"a.jsonl"}                                            # só os arquivos dos recusados são relidos na próxima partida
+    assert aplicar()[:2] == (codigo, acesos)                                  # e a partida seguinte não acende mais nada
+
+    con = cer.abrir(dados / "cerebro.db")
+    assert revisar(con) == []                                                 # o aviso fica um dia à vista e se fecha sozinho
+    con.execute("UPDATE alarme SET aberto_em = ? WHERE modulo = 'remontagem'", ((datetime.now(timezone.utc) - timedelta(hours=25)).isoformat(timespec="seconds"),))
+    assert [m for _, m in revisar(con)] == ["o aviso da remontagem dos bancos já ficou um dia à vista"]
+    con.close()
 
 
 # --------------------------------------------------------------------------------- 11. os 246 municípios numa busca só

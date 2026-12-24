@@ -34,7 +34,7 @@ CONCLUIR_DEPOIS_H = 24               # 24 h sem certidão nova com o número: a 
 _cache: dict[str, tuple[float, dict[str, Any]]] = {}
 
 
-def mapa(caminho: Path | None = None) -> dict[str, Any]:
+def mapa(caminho: Path | None = None, parte: str = "eventos") -> dict[str, Any]:
     """A tabela evento → tradução (lida uma vez; relida se o arquivo mudar)."""
     p = Path(caminho or ARQUIVO)
     try:
@@ -43,11 +43,11 @@ def mapa(caminho: Path | None = None) -> dict[str, Any]:
         return {}
     if _cache.get(str(p), (None,))[0] != mt:
         try:
-            eventos = dict(json.loads(p.read_text(encoding="utf-8")).get("eventos") or {})
+            tabela = dict(json.loads(p.read_text(encoding="utf-8")))
         except (OSError, ValueError):
-            eventos = {}
-        _cache[str(p)] = (mt, eventos)
-    return _cache[str(p)][1]
+            tabela = {}
+        _cache[str(p)] = (mt, tabela)
+    return _cache[str(p)][1].get(parte) or {}
 
 
 # ------------------------------------------------- a certidão pela prova (24/12/2026)
@@ -102,7 +102,10 @@ def alarmes_da_prova(con: sqlite3.Connection, d: dict[str, Any]) -> list[int]:
 def corrigir(tipo: str, evento_id: str, dados: dict[str, Any], caminho: Path | None = None) -> dict[str, Any]:
     """O evento pela assinatura do documento (certidao.gravada) ou pela prova (certidao.contestada), quando há a tradução dele."""
     if tipo == "certidao.contestada" and "prova" not in dados:
-        traduzida = mapa(caminho or CONTESTACOES).get(evento_id)
+        tabela = caminho or CONTESTACOES
+        traduzida = mapa(tabela).get(evento_id)
+        if traduzida is None and evento_id in mapa(tabela, "sem_prova"):
+            traduzida = ("", "")                         # a certidão já saiu da produção: aqui o número é de outra, e nenhuma é tocada
         return dados | {"livro_id": traduzida[0], "prova": traduzida[1]} if traduzida else dados
     if tipo != "certidao.gravada" or dados.get("documento_sha256") or not isinstance(dados.get("documento_id"), int):
         return dados

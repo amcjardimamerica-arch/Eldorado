@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Iterable
@@ -73,6 +74,9 @@ C04_EM_PRODUCAO = "2026-11-25T23:46:00+00:00"
 
 
 RECUSA_DEFINITIVA_H = 6   # um ciclo: o tempo em que o alarme da criação recusada por chave repetida fica à vista
+# o motivo de quem nunca vai caber num banco refeito: aponta para uma linha que não existe, ou repete uma que já está lá. Qualquer
+# outro (coluna, formato, faixa) é defeito do programa e segue recusado, com o seu alarme
+SEM_LUGAR = re.compile(r"LinhaAusente|documento não registrado|FOREIGN KEY constraint|UNIQUE constraint")
 
 
 class LinhaAusente(ValueError):
@@ -80,7 +84,7 @@ class LinhaAusente(ValueError):
 
 
 class Gravador:
-    def __init__(self, bancos: dict[str, sqlite3.Connection], diario: Diario | None = None):
+    def __init__(self, bancos: dict[str, sqlite3.Connection], diario: Diario | None = None, remontagem: bool = False):
         faltando = {"biblioteca", "especial", "cerebro"} - set(bancos)
         if faltando:
             raise ValueError(f"bancos ausentes: {', '.join(sorted(faltando))}")
@@ -90,6 +94,7 @@ class Gravador:
         self._zstd = zstandard.ZstdCompressor(level=3)
         self._memoria: dict[tuple[Any, Any], list[int]] | None = None   # (tabela, ref) → as linhas da memória
         self._fechado_pelo_numero = ""                         # a hora do último alarme fechado só com o número da linha
+        self._guardadas: list[tuple[Evento, str]] | None = [] if remontagem else None   # as recusas de uma remontagem, para o fim dela
 
     # ------------------------------------------------------------ aplicação
 
@@ -112,6 +117,35 @@ class Gravador:
                   else Evento(id=f"alarme-{aid}!remontagem", tipo="alarme.fechado", modulo="remontagem", em=agora(), dados=dados))
             self._aplicar_evento(ev, r)
         return r.aplicados
+
+    def concluir_remontagem(self, r: Relatorio) -> dict[str, int]:
+        """24/12/2026 (R62): o evento que não coube na remontagem é tentado de novo com tudo já aplicado (o que ele esperava podia
+        estar num arquivo lido depois). O antigo que ainda assim não cabe não caberá nunca — a certidão contestada só pelo número
+        da linha, o achado que não chegou ao histórico —: é encerrado, e a Sala recebe um aviso só, com as contagens. Eram 5.701
+        recusas: 2.564 alarmes na Sala e os arquivos delas relidos em toda partida. O recente, e o que o programa não sabe gravar,
+        seguem recusados, com o seu alarme."""
+        voltar, self._guardadas = self._guardadas or [], []
+        for ev, _motivo in voltar:
+            self._aplicar_evento(ev, r)
+        ficaram, self._guardadas = self._guardadas, None
+        encerrados: Counter[str] = Counter()
+        for ev, motivo in ficaram:
+            if not SEM_LUGAR.search(motivo) or self._idade_h(ev) <= RECUSA_DEFINITIVA_H:
+                self._recusar(ev, r, motivo)
+                continue
+            for i, alvo in enumerate(CATALOGO[ev.tipo]):
+                self.bancos[alvo.banco].execute("INSERT OR IGNORE INTO evento_aplicado(id, tipo, aplicado_em) VALUES (?,?,?)",
+                                                (f"{ev.id}#{i}", ev.tipo, agora()))
+                self.bancos[alvo.banco].commit()
+            encerrados[ev.tipo] += 1
+        r.dispensados += encerrados.total()
+        self.fechar_da_remontagem()
+        if encerrados:
+            quais = ", ".join(f"{n} {tipo}" for tipo, n in encerrados.most_common())
+            self._abrir_alarme("remontagem", f"os bancos foram refeitos a partir do histórico; {encerrados.total()} registro(s) antigo(s) "
+                               f"apontam para algo que o histórico não guardou e foram encerrados ({quais}). Nada a fazer: o aviso se "
+                               "fecha em um dia", "baixa", f"remontagem-{agora()}")
+        return dict(encerrados)
 
     def _fechar_recusas_resolvidas(self, r: Relatorio) -> None:
         """27/10/2026: ao fim de cada aplicação (inclusive a da partida do ciclo, que não depende da passagem), fecha os
@@ -386,6 +420,9 @@ class Gravador:
     # ------------------------------------------------------------ recusas e alarmes
 
     def _recusar(self, ev: Evento, r: Relatorio, motivo: str) -> None:
+        if self._guardadas is not None:             # numa remontagem, a recusa só é decidida no fim (`concluir_remontagem`)
+            self._guardadas.append((ev, motivo))
+            return
         r.recusados.append((ev.id, ev.tipo, motivo))
         if ev.tipo == "alarme.aberto":
             return                                  # nunca entra em laço de alarmes
@@ -404,10 +441,12 @@ class Gravador:
                 return
         except sqlite3.Error:
             pass
-        dados = {"gravidade": "alta", "modulo": "gravador", "mensagem": f"evento recusado ({ev.tipo}, {ev.id}): {motivo}"[:2000],
-                 "aberto_em": agora()}
-        alarme = (self.diario.emitir("alarme.aberto", "gravador", dados) if self.diario
-                  else Evento(id=f"{ev.id}!alarme", tipo="alarme.aberto", modulo="gravador", em=agora(), dados=dados))
+        self._abrir_alarme("gravador", f"evento recusado ({ev.tipo}, {ev.id}): {motivo}", "alta", ev.id)
+
+    def _abrir_alarme(self, modulo: str, mensagem: str, gravidade: str, origem: str) -> None:
+        dados = {"gravidade": gravidade, "modulo": modulo, "mensagem": mensagem[:2000], "aberto_em": agora()}
+        alarme = (self.diario.emitir("alarme.aberto", modulo, dados) if self.diario
+                  else Evento(id=f"{origem}!alarme", tipo="alarme.aberto", modulo=modulo, em=agora(), dados=dados))
         self._aplicar_evento(alarme, Relatorio())
 
     def _cols(self, banco: str, tabela: str) -> set[str]:

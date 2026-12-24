@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -62,6 +63,8 @@ def revisar(cer: sqlite3.Connection, expurgo: Path | None = None) -> list[tuple[
             # 03/12/2026 (al-8154): a marca do ato legislativo (já registrado na tabela de leis) não chega mais à Pertinência
             # como achado (pertinencia.no_decidir); o aviso antigo dela não tem mais causa. Outro item inválido segue aceso.
             fechar.append((aid, "a marca do ato legislativo não é mais decidida pela Pertinência (a lei já estava registrada)"))
+        elif modulo == "remontagem" and datetime.fromisoformat(aberto) < datetime.now(timezone.utc) - timedelta(days=1):
+            fechar.append((aid, "o aviso da remontagem dos bancos já ficou um dia à vista"))      # 24/12/2026: é informação, não falha
         elif modulo == "analise-externa" and "triagem-aprendida" in msg:
             # 10/11/2026 (parecer, passo 1; R53): a triagem do próprio sistema não passa mais pela conferência do Chrome (R41)
             fechar.append((aid, "a triagem aprendida é do sistema: a entrega completa do Chrome (R41) não se aplica a ela"))
