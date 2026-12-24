@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Instalar a leitura das notícias (titular, 24/12/2026: «Instalar»)
+      - name: Instalar a leitura das notícias (titular, 24/12/2026)
         run: pip install -q "newspaper4k==0.9.6.1"
       - name: Radar de patrocínio (só lê e anota)
         run: python estudos/interceptador_esg_radar.py --minutos-leitura 20  # teste 2
