@@ -12,15 +12,19 @@
 8. A certidão sem o dado («Resultado» = «Resultado», «Não informado», «R$ 1» de «cada R$ 1 investido») não entra como prova (R31): uma em cada
    cinco das que vinham dos motores e da IA era gravada, contestada e gravada de novo.
 9. Quem leu o edital responde com palavras (R10, R11): «Dedução de até 6% do IR» é o valor que o edital dá. A régua de formato jogava fora a
-   resposta do Claude no Chrome, e 65 livros do Farol estavam em prata com o checklist completo."""
+   resposta do Claude no Chrome, e 65 livros do Farol estavam em prata com o checklist completo.
+10. O endereço oficial que o Claude no Chrome achou não se perde (R02, R10): a certidão guarda onde o item foi lido, a divulgação não fica
+   como link oficial quando o edital está nos itens, e o livro encerrado guarda o site do financiador (163 o perdiam)."""
 
+import json
 from datetime import date, timedelta
 from types import SimpleNamespace
 
 import msgspec
-from test_linha_cartorio import AGORA, livro
+from test_linha_cartorio import AGORA, importar, livro
 
 from eldorado.base.cartorio import auditoria, identidade
+from eldorado.base.cartorio.analise_externa import Veredito, endereco_oficial
 from eldorado.base.cartorio.indice import FORA, Indice
 from eldorado.base.cerebro.pertinencia import no_decidir
 from eldorado.base.cerebro.regencia import achado_para_evento
@@ -569,3 +573,94 @@ def test_a_resposta_que_a_regua_jogou_fora_volta_e_o_livro_e_ouro(gravador, banc
     assert valem == {("OURO", valor), ("SUBSTITUIDA", "R$ 10.000,00"), ("EM PE", valor)}
     assert b.execute("SELECT estrela FROM livro WHERE id = 'OURO'").fetchone()[0] == "ouro"
     assert auditoria.a_reabrir(b) == {} and [r.contestadas for r in auditoria.auditar(b, HOJE, {"OURO", "EM PE"})] == [[], []]    # não caem mais
+
+
+# --------------------------------------------------------------------------------- 10. o endereço oficial que o Claude no Chrome achou
+SITE, JORNAL = "https://fundacaox.org.br/", "https://jornaldacidade.com.br/economia/edital-aberto-2026"
+EDITAL, DUVIDAS = f"{SITE}arquivos/edital-2026.pdf", f"{SITE}ajuda/duvidas-frequentes"
+DIVULGA, OUTRA_DIVULGA = "https://alteditais.com.br/oportunidades/premio-fundacao-x--0a1b2c3d", "https://captadores.org.br/editais/premio-fundacao-x/"
+LEI = "https://www.planalto.gov.br/ccivil_03/leis/l8313cons.htm"
+
+
+def _veredito(lid: str, decisao: str, link: str | None = None, *provas: str):
+    itens = [{"item": i, "valor": "o do edital", "trecho": "o do edital", "pagina": 3, "url": u}
+             for i, u in zip(("Objeto", "Requisitos", "Anexos", "Território"), provas, strict=False)]
+    return {"livro_id": lid, "decisao": decisao, "motivo": "conferido", "link_original": link, "itens": itens}
+
+
+def _origem(b, lid: str):
+    return tuple(b.execute("SELECT l.link_oficial, l.link_divulgacao, d.origem FROM livro l JOIN livro_dados d ON d.livro_id = l.id WHERE l.id = ?",
+                           (lid,)).fetchone())
+
+
+def test_vale_o_documento_que_prova_os_itens_e_nao_a_divulgacao():
+    def oficial(link, *provas):
+        return endereco_oficial(msgspec.convert(_veredito("L", "valido", link, *provas), Veredito))
+    assert oficial(DIVULGA, DUVIDAS, EDITAL, EDITAL) == oficial(None, DIVULGA, DIVULGA, EDITAL) == EDITAL       # o que prova mais itens
+    assert oficial(SITE, JORNAL, JORNAL, EDITAL) == EDITAL and oficial(SITE, JORNAL) == SITE            # no lugar da inicial, só o do mesmo site
+    assert oficial(DIVULGA, SITE, DIVULGA) == DIVULGA and oficial(EDITAL, DUVIDAS, DUVIDAS) == EDITAL   # sem prova melhor, o que o Claude informou
+    assert oficial(DIVULGA, LEI, LEI, EDITAL) == EDITAL and oficial(LEI, EDITAL) == LEI                 # a lei só quando o Claude a deu por original
+    assert oficial(f"{EDITAL} (arquivo Edital 01.pdf)") == oficial(f"{SITE} (CP-030/2026) – PDF: {EDITAL}") == EDITAL           # a nota não é endereço
+    assert oficial(f"{SITE}Portaria N 164.pdf") == f"{SITE}Portaria%20N%20164.pdf" and oficial("no site da fundação") is None
+    assert oficial(f"{SITE}arquivos/Edital (2).pdf") == f"{SITE}arquivos/Edital%20(2).pdf"               # o número da cópia é do nome do arquivo
+
+
+def test_a_certidao_do_chrome_guarda_onde_o_item_foi_lido(gravador, bancos, diario, tmp_path):
+    b = bancos["biblioteca"]
+    assert gravador.aplicar(_sem(livro("V", "analise externa"), "Objeto", "Requisitos", "Anexos", "Território")).ok
+    importar(json.dumps({"vereditos": [_veredito("V", "valido", DIVULGA, f"{EDITAL}?v=2", f"{EDITAL}?v=2#page=7", DUVIDAS, "p. 3 do edital")]}), b, diario)
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    lido = dict(b.execute("SELECT item, justificativa FROM certidao WHERE livro_id = 'V' AND fase = 'verificacao externa'").fetchall())
+    assert lido == {"Objeto": f"lido em {EDITAL}?v=2#page=3", "Requisitos": f"lido em {EDITAL}?v=2#page=7", "Anexos": f"lido em {DUVIDAS}",
+                    "Território": None}
+
+
+def test_a_origem_confirmada_nunca_da_lugar_a_divulgacao(gravador, bancos, diario, tmp_path):
+    """O link que já é o do edital fica (R02), e a lei de um programa também; o que é a divulgação dá lugar ao edital que prova os itens; e o da
+    divulgação só entra na falta."""
+    b, evs = bancos["biblioteca"], []
+    for lid, link in (("CONFIRMADO", EDITAL), ("DIVULGA", DIVULGA), ("SEM", None), ("PROGRAMA", LEI), ("VIRA A LEI", EDITAL)):
+        evs += [*livro(lid, "analise externa"), criar("livro.links", "t", {"id": lid, "link_divulgacao": DIVULGA, "link_oficial": link,
+                                                                          "atualizado_em": AGORA}, AGORA)]
+    assert gravador.aplicar(evs).ok
+    importar(json.dumps({"vereditos": [_veredito("CONFIRMADO", "valido", DIVULGA, DIVULGA), _veredito("DIVULGA", "valido", DIVULGA, EDITAL),
+                                       _veredito("SEM", "valido", DIVULGA), _veredito("PROGRAMA", "valido", DIVULGA),
+                                       _veredito("VIRA A LEI", "valido", LEI)]}), b, diario)
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    assert _origem(b, "CONFIRMADO") == _origem(b, "DIVULGA") == (EDITAL, DIVULGA, "confirmado")
+    assert _origem(b, "SEM") == (DIVULGA, DIVULGA, "confirmado")
+    assert _origem(b, "PROGRAMA") == _origem(b, "VIRA A LEI") == (LEI, DIVULGA, "confirmado")
+
+
+def test_o_livro_encerrado_guarda_o_endereco_que_o_claude_achou(gravador, bancos, diario, tmp_path):
+    """E o sistema passa a vigiar o site do financiador, à espera da próxima edição. O confirmado não se troca, a divulgação não serve, o
+    endereço que já é de outro livro não se repete (os segmentos de um mesmo edital virariam um livro só), e o do mesmo site que o livro já
+    trazia não prova nada: o Claude devolve o que recebeu quando não acha o oficial."""
+    from eldorado.base.cerebro.originais import HOSPEDEIROS, dominio, livros_com_origem
+    b, evs, outro, regulamento, setimo = bancos["biblioteca"], [], f"{SITE}arquivos/edital-2025.pdf", f"{SITE}chamadas/regulamento-do-premio", f"{SITE}edital-7"
+    for lid, link, cls in (("ENCERRADO", None, "ausente"), ("DE FORA", JORNAL, "candidato"), ("CONFIRMADO", outro, "confirmado"),
+                           ("SEGMENTO", None, "ausente"), ("SO DIVULGA", None, "ausente"), ("DESCARTADO", None, "ausente"),
+                           ("JA TINHA", setimo, "candidato"), ("EXCLUIDO", regulamento, "confirmado"), ("SO A INICIAL", SITE, "ausente"),
+                           ("DO MESMO SITE", None, "ausente"), ("DA LEI", None, "ausente"), ("REPETE", None, "ausente")):
+        divulga = f"{SITE}noticias/edital-8" if lid == "DO MESMO SITE" else DIVULGA
+        evs += [*livro(lid, "analise externa"), criar("livro.links", "t", {"id": lid, "link_divulgacao": divulga, "link_oficial": link,
+                                                                          "atualizado_em": AGORA}, AGORA),
+                criar("livro.origem", "t", {"livro_id": lid, "origem": cls, "origem_motivo": "t"}, AGORA)]
+    evs.append(criar("livro.excluido_logicamente", "t", {"id": "EXCLUIDO", "justificativa_exclusao": "repetido", "atualizado_em": AGORA}, AGORA))
+    assert gravador.aplicar(evs).ok
+    assert {x["id"] for x in livros_com_origem(b)} == {"CONFIRMADO"}
+    importar(json.dumps({"vereditos": [
+        _veredito("ENCERRADO", "encerrada", EDITAL), _veredito("DE FORA", "arquivar", DIVULGA, regulamento),
+        _veredito("CONFIRMADO", "encerrada", "https://parceira.org.br/edital-2025.pdf"), _veredito("DA LEI", "encerrada", LEI),
+        _veredito("SEGMENTO", "encerrada", EDITAL), _veredito("SO DIVULGA", "encerrada", OUTRA_DIVULGA), _veredito("DESCARTADO", "descartar", DUVIDAS),
+        _veredito("JA TINHA", "encerrada", f"{SITE}edital-7/regulamento"), _veredito("SO A INICIAL", "encerrada", f"{SITE}edital-9"),
+        _veredito("DO MESMO SITE", "encerrada", f"{SITE}edital-8"), _veredito("REPETE", "encerrada", outro)]}), b, diario)
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    assert _origem(b, "ENCERRADO") == (EDITAL, DIVULGA, "confirmado")
+    assert _origem(b, "DE FORA") == (regulamento, DIVULGA, "confirmado") and _origem(b, "JA TINHA") == (setimo, DIVULGA, "candidato")
+    assert _origem(b, "SO A INICIAL") == (f"{SITE}edital-9", DIVULGA, "confirmado")
+    assert _origem(b, "DO MESMO SITE") == (None, f"{SITE}noticias/edital-8", "ausente") and _origem(b, "DA LEI") == (None, DIVULGA, "ausente")
+    assert _origem(b, "CONFIRMADO") == (outro, DIVULGA, "confirmado")
+    assert {_origem(b, x) for x in ("SEGMENTO", "REPETE", "SO DIVULGA", "DESCARTADO")} == {(None, DIVULGA, "ausente")}
+    assert {x["id"] for x in livros_com_origem(b)} == {"ENCERRADO", "DE FORA", "CONFIRMADO", "SO A INICIAL"} and identidade.grupos(b) == []
+    assert HOSPEDEIROS.search(dominio("https://res.cloudinary.com/fundacao-x/edital.pdf")) and not HOSPEDEIROS.search(dominio(EDITAL))   # o depósito

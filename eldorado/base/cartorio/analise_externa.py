@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ import msgspec
 
 from ..missao import itens as I
 from ..nucleo.eventos import Diario, agora
+from . import origem
 
 # R41 (titular, 03/11/2026): nada parcial — a verificação é completa e total, ou não é entregue
 ENTREGA_COMPLETA = ("ENTREGA COMPLETA E TOTAL (R41): conte os livros deste lote antes de começar (o total está em 'total_livros'). "
@@ -686,6 +688,74 @@ def receber_paginas(paginas: list[PaginaLida], con: sqlite3.Connection, diario: 
     return n
 
 
+def endereco(url: str | None) -> str | None:
+    """O endereço que o Claude escreveu, sem a nota que às vezes vem junto («…/editais/15181 (arquivo Edital_003.pdf)»). O número da
+    cópia faz parte do nome do arquivo («…/Edital (2).pdf»)."""
+    u = str(url or "").strip()
+    if not u.startswith("http"):
+        return None
+    sem_nota = re.split(r"\s+(?:\((?!\d+\)\.\w)|[–—-]\s|e\s+http)", u, maxsplit=1)[0].replace(" ", "%20")
+    return next((x for x in (sem_nota, *re.findall(r"https?://[^\s)]+", u)[1:]) if not origem.link_generico(x)), sem_nota)
+
+
+def lido_em(url: str | None, pagina: int | None) -> dict[str, str]:
+    """24/12/2026: a certidão do Chrome guarda o endereço em que o item foi lido (vinha em 7.537 de 7.559 itens e se perdia)."""
+    u = endereco(url)
+    if u and pagina and re.search(r"(?i)\.pdf(\?[^#]*)?$", u):
+        u += f"#page={pagina}"
+    return {"justificativa": f"lido em {u}"[:500]} if u else {}
+
+
+def _serve(url: str | None) -> bool:
+    """O endereço que pode ficar como o oficial do livro: nem a inicial do site, nem o site que republica (a lei de um programa serve)."""
+    return bool(url) and not origem.link_generico(url) and not origem.eh_republicador(url)
+
+
+def _da_oportunidade(url: str | None) -> bool:
+    """O endereço de UMA oportunidade: o que serve e não é página de lei. É por ele que dois livros se reconhecem."""
+    return _serve(url) and origem.link_especifico(url)
+
+
+def endereco_oficial(v: Veredito) -> str | None:
+    """24/12/2026 (R02, R10): o endereço da oportunidade original que o veredito traz. O 'link_original' às vezes volta com a página de
+    divulgação ou com a inicial do site, e o edital está nos itens: vale o documento que prova mais itens (no lugar da inicial, só o do
+    mesmo site). Sem prova melhor, fica o que o Claude informou."""
+    dado = endereco(v.link_original)
+    if _serve(dado):
+        return dado
+    provas = Counter((endereco(i.url) or "").split("#")[0] for i in v.itens)
+    do_site = f".{origem.dominio(dado)}" if dado and not origem.eh_republicador(dado) else ""
+    return next((u for u, _ in provas.most_common() if _da_oportunidade(u) and f".{origem.dominio(u)}".endswith(do_site)), dado)
+
+
+def gravar_origem(livro: str, link: str | None, con: sqlite3.Connection, diario: Diario, de_outros: set[str] | None = None) -> bool:
+    """A origem que a análise externa confirmou; a divulgação fica como estava, e o endereço confirmado nunca dá lugar a um pior (R02).
+    24/12/2026 — `de_outros`, para o livro encerrado, que perdia o endereço achado: é por ele que o sistema volta ao site do financiador à
+    espera da próxima edição (originais.py) e reconhece o mesmo edital trazido por outra divulgação. Ele só preenche o que falta: o
+    endereço de outro livro não se repete (os segmentos de um mesmo edital virariam um livro só, C-14), e o do mesmo site que o livro já
+    trazia não prova nada (em 226 de 473 o Claude devolveu o endereço que recebeu, e vários eram de divulgação)."""
+    from .identidade import _link_normal
+    divulgacao, atual, cls = con.execute("SELECT l.link_divulgacao, l.link_oficial, d.origem FROM livro l LEFT JOIN livro_dados d "
+                                         "ON d.livro_id = l.id WHERE l.id = ?", (livro,)).fetchone()
+    if not link or (cls == origem.CONFIRMADO and _serve(atual) and (de_outros is not None or not _serve(link))):
+        return False
+    if de_outros is not None:
+        ja_tinha = {origem.dominio(x) for x in (divulgacao, atual) if x and not origem.link_generico(x)}
+        if not _da_oportunidade(link) or origem.dominio(link) in ja_tinha or _link_normal(link) in de_outros:
+            return False
+        de_outros.add(_link_normal(link))
+    diario.emitir("livro.links", "chrome", {"id": livro, "link_divulgacao": divulgacao, "link_oficial": link, "atualizado_em": agora()})
+    diario.emitir("livro.origem", "chrome", {"livro_id": livro, "origem": origem.CONFIRMADO,
+                                             "origem_motivo": "confirmado pela análise externa (Chrome)"})
+    return True
+
+
+def enderecos_dos_livros(con: sqlite3.Connection) -> set[str]:
+    """Os endereços oficiais que os livros vivos já têm."""
+    from .identidade import _link_normal
+    return {_link_normal(u) for u, in con.execute("SELECT link_oficial FROM livro WHERE link_oficial <> '' AND situacao NOT IN ('excluido', 'unido')")}
+
+
 def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exigir_completo: bool = True) -> list[dict[str, Any]]:
     """Valida e armazena o veredito do Chrome; o livro segue na linha. Item fora dos 12, sem trecho ou de livro fora da
     etapa 5 é recusado com o motivo (nada entra sem prova)."""
@@ -705,7 +775,7 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
     cartorio = Cartorio(con, None, diario)
     for v in r.vereditos:   # 05/11/2026: a análise preditiva pelas edições anteriores que o Chrome achou nos documentos oficiais
         _prever_pelas_edicoes(v, diario)
-    saida = []
+    saida, de_outros = [], enderecos_dos_livros(con)
     for v in r.vereditos:
         fase = Passaporte(con, diario).fase(v.livro_id)
         # 29/10/2026 (titular: todo dado de livro é gravado no livro): o veredito vale também para o livro que voltou à
@@ -734,6 +804,7 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
         if v.decisao in ("encerrada", "arquivar"):
             # 06/11/2026 (rastreio): o veredito fecha o prazo junto (antes só mudava a etapa e o livro seguia «aberto»)
             diario.emitir("livro.prazo", "analise-externa", {"livro_id": v.livro_id, "situacao_prazo": "encerrada"})
+            gravar_origem(v.livro_id, endereco_oficial(v), con, diario, de_outros)
             if fase != "arquivo":
                 levar(cartorio, v.livro_id, "arquivo", f"a análise externa confirmou: oportunidade encerrada ({(v.motivo or '')[:200]})",
                       "oportunidade encerrada (Chrome)")
@@ -744,19 +815,14 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
                                                                    "justificativa_exclusao": f"descartado na análise externa: {v.motivo or 'sem motivo'}"})
             saida.append({"livro": v.livro_id, "descartado": True})
             continue
-        if v.link_original and v.link_original.startswith("http"):    # a origem confirmada pela análise externa
-            diario.emitir("livro.links", "chrome", {"id": v.livro_id, "link_divulgacao": con.execute("SELECT link_divulgacao FROM livro WHERE id = ?",
-                                                                                                      (v.livro_id,)).fetchone()[0],
-                                                    "link_oficial": v.link_original, "atualizado_em": agora()})
-            diario.emitir("livro.origem", "chrome", {"livro_id": v.livro_id, "origem": "confirmado",
-                                                     "origem_motivo": "confirmado pela análise externa (Chrome)"})
+        gravar_origem(v.livro_id, endereco_oficial(v), con, diario)
         extras, recusas = {}, []
         for it in v.itens:
             if it.item not in I.DOZE or not it.trecho.strip():
                 recusas.append(f"{it.item}: fora dos 12 itens ou sem trecho")
                 continue
             c = {"livro_id": v.livro_id, "item": it.item, "valor": it.valor[:300], "trecho": it.trecho[:500], "pagina": it.pagina,
-                 "fase": "verificacao externa", "situacao": "comprovado", "em": agora()}
+                 "fase": "verificacao externa", "situacao": "comprovado", "em": agora(), **lido_em(it.url, it.pagina)}
             diario.emitir("certidao.gravada", "chrome", c)
             extras[it.item] = c
         for d in v.dispensas:

@@ -2583,7 +2583,7 @@
   },
   {
    "arquivo": "eldorado/base/cerebro/originais.py",
-   "linhas": 118,
+   "linhas": 120,
    "finalidade": "A rede neural vigia os sites ORIGINAIS dos livros (titular, 23/10/2026): com o histórico do livro, ele tem um site de",
    "depende_de": [
     "eldorado/base/cerebro/livros_motores.py"
@@ -2595,6 +2595,7 @@
    ],
    "testes": [
     "test_encaminhamento_isolado.py",
+    "test_manutencao_cartorio_2412.py",
     "test_mapa_original.py"
    ],
    "situacao": "em funcionamento",
@@ -5252,6 +5253,7 @@
    "eventos": [],
    "acionado_por": [],
    "usado_por": [
+    "eldorado/base/cartorio/analise_externa.py",
     "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/cartorio/cartorio.py",
     "eldorado/base/cartorio/identidade.py",
@@ -5406,6 +5408,7 @@
    ],
    "usado_por": [
     "eldorado/base/analise/programas.py",
+    "eldorado/base/cartorio/analise_externa.py",
     "eldorado/base/cartorio/importar_ouro.py",
     "eldorado/base/cartorio/indice.py",
     "eldorado/base/cartorio/localizador.py",
@@ -5799,13 +5802,15 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/analise_externa.py",
-   "linhas": 926,
+   "linhas": 992,
    "finalidade": "A etapa 5 do Cartório: a ANÁLISE EXTERNA pelo Claude no Chrome (titular, 22/10/2026).",
    "depende_de": [
     "eldorado/base/analise/previsao.py",
     "eldorado/base/cartorio/cartorio.py",
+    "eldorado/base/cartorio/identidade.py",
     "eldorado/base/cartorio/importar_ouro.py",
     "eldorado/base/cartorio/mecanismo.py",
+    "eldorado/base/cartorio/origem.py",
     "eldorado/base/cartorio/passaporte.py",
     "eldorado/base/cartorio/vinculo_empresa.py",
     "eldorado/base/comandante/cartorio.py",
@@ -5840,6 +5845,7 @@
     "test_comandante_biblioteca.py",
     "test_linha_cartorio.py",
     "test_lote.py",
+    "test_manutencao_cartorio_2412.py",
     "test_veredito_nome_repetido_1212.py"
    ],
    "situacao": "em funcionamento",
@@ -5849,8 +5855,10 @@
    "ligacoes": [
     "eldorado/base/analise/previsao.py",
     "eldorado/base/cartorio/cartorio.py",
+    "eldorado/base/cartorio/identidade.py",
     "eldorado/base/cartorio/importar_ouro.py",
     "eldorado/base/cartorio/mecanismo.py",
+    "eldorado/base/cartorio/origem.py",
     "eldorado/base/cartorio/passaporte.py",
     "eldorado/base/cartorio/vinculo_empresa.py",
     "eldorado/base/comandante/cartorio.py",
@@ -6153,7 +6161,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1248,
+   "linhas": 1252,
    "situacao": "em funcionamento",
    "ordem": 165
   },

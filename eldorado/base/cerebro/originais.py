@@ -32,8 +32,10 @@ INTERVALO_DIAS = 7          # cada domínio, uma vez por semana (vinte vezes por
 LIMITE_DOMINIO_S = 60.0     # um site lento não come a passagem inteira: o que faltou fica para a semana seguinte
 RESERVA = ("fundacoes-nacionais", "novo-internacional")   # quem lê o site do livro que só os pilotos trouxeram: o do Brasil, o de fora
 
-# o endereço hospedado em serviço de terceiros não tem mapa do financiador (o drive.google.com era visitado toda semana)
-HOSPEDEIROS = re.compile(r"(?:^|\.)(?:google|forms|goo|gle|bit|instagram|facebook|youtube|linkedin|whatsapp|dropbox|sharepoint|typeform|jotform)\.\w+$")
+# o endereço hospedado em serviço de terceiros não tem mapa do financiador (o drive.google.com era visitado toda semana);
+# 24/12/2026: nem o depósito de arquivos, onde o Claude acha o PDF do edital
+HOSPEDEIROS = re.compile(r"(?:^|\.)(?:google|forms|goo|gle|bit|instagram|facebook|youtube|linkedin|whatsapp|dropbox|sharepoint|typeform|jotform|"
+                         r"amazonaws|cloudfront|cloudinary|oraclecloud)\.\w+$")
 
 
 def dominio(link: str) -> str:
