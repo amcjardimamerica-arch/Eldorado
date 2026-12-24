@@ -7,7 +7,8 @@
 4. A certidão contestada pela prova: numa remontagem, 3.934 contestações caíam na certidão de outro livro.
 5. O que a Biblioteca guarda de um livro se acha pelo livro: sem o índice, cada geração do site lia 351 mil linhas por livro.
 6. A medição da Sala lê os dois bancos inteiros uma vez por hora (não a cada mapa) e só refaz o mapa quando um arquivo muda.
-7. A implantação espera o que está em andamento, não o que nem começou: pedida, a coleta não começa motor novo."""
+7. A implantação espera o que está em andamento, não o que nem começou: pedida, a coleta não começa motor novo.
+8. A criação recusada porque a chave já é de outro livro fica um ciclo à vista e é encerrada: não é relida em toda partida."""
 
 import gzip
 import json
@@ -18,6 +19,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from conftest import livro
 
 import eldorado.banco.biblioteca.esquema as bib
 import eldorado.banco.cerebro_db.esquema as cer
@@ -361,3 +363,30 @@ def test_com_a_implantacao_pedida_nenhum_motor_novo_comeca(bancos, diario, tmp_p
     assert emitidos.count("achado.entregue") == 1 and emitidos.count("motor.execucao") == 1 and "alarme.aberto" not in emitidos
     ciclo = Path("eldorado/base/nucleo/comandos.py").read_text(encoding="utf-8")
     assert "import IMPLANTACAO_PEDIDA as implantar" in ciclo and Governador  # o ciclo e a coleta veem o mesmo pedido
+
+
+# --------------------------------------------------------------------------------- 8. a recusa que nunca muda
+def test_a_chave_que_ja_e_de_outro_livro_fica_um_ciclo_a_vista_e_e_encerrada(tmp_path, monkeypatch):
+    """A criação de 09/11 («Prêmio Nacional de Inovação», chave de um livro excluído em 22/10) era relida e recusada em toda
+    partida até 24/12, e o alarme reabria a cada vez: um livro por oportunidade (R22), a recusa não tem o que esperar."""
+    from eldorado.base.nucleo import gravador as G
+    from eldorado.base.nucleo.eventos import Diario, MarcaAplicados
+
+    b, pasta = bib.abrir(tmp_path / "biblioteca.db"), tmp_path / "eventos"
+    bancos = {"biblioteca": b, "especial": b, "cerebro": cer.abrir(tmp_path / "cerebro.db")}
+    d = Diario(pasta, "um")
+    for lid in ("L-dono", "L-repetido"):
+        d.emitir("livro.criado", "t", livro(id=lid, chave="k").dados)
+
+    def partida():
+        m = MarcaAplicados(tmp_path, bancos)
+        r = Gravador(bancos).aplicar(ler(pasta, pular=m.ja, origem=m.origem, lidos=m.lidos))
+        m.gravar(r.recusados)
+        abertos = bancos["cerebro"].execute("SELECT COUNT(*) FROM alarme WHERE fechado_em IS NULL").fetchone()[0]
+        return len(r.recusados), r.dispensados, abertos, len(m.lidos)
+    assert partida() == (1, 0, 1, 1) and partida() == (1, 0, 1, 1)                 # no mesmo ciclo: recusada, com um alarme só
+    monkeypatch.setattr(G, "datetime", SimpleNamespace(fromisoformat=datetime.fromisoformat,
+                                                       now=lambda tz: datetime.now(tz) + timedelta(hours=G.RECUSA_DEFINITIVA_H, minutes=1)))
+    assert partida() == (0, 1, 0, 1)                                               # o ciclo seguinte: encerrada, e o alarme apaga
+    assert partida() == (0, 0, 0, 0)                                               # e o arquivo dela não é mais relido
+    assert [x[0] for x in b.execute("SELECT id FROM livro")] == ["L-dono"]

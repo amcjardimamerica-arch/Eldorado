@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 import sqlite3
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Any, Iterable
 
 import msgspec
@@ -69,6 +70,9 @@ DISPENSAVEIS = {"livro.codigo", "livro.indice", "livro.base", "livro.esfera", "l
 # as tentativas fora da faixa nos eventos são «ia pendente»): o evento nunca volta a ser aplicado (o arquivo já foi marcado
 # como aplicado), então o alarme fecha por esta data. Depois dela, qualquer tentativa fora de 1 a 3 segue recusada com alarme.
 C04_EM_PRODUCAO = "2026-11-25T23:46:00+00:00"
+
+
+RECUSA_DEFINITIVA_H = 6   # um ciclo: o tempo em que o alarme da criação recusada por chave repetida fica à vista
 
 
 class LinhaAusente(ValueError):
@@ -180,6 +184,14 @@ class Gravador:
                     continue
                 if ev.tipo == "livro.criado" and isinstance(e, sqlite3.IntegrityError) and "UNIQUE" in str(e) and ev.dados.get("id"):
                     LIVROS_RECUSADOS.add(str(ev.dados["id"]))      # 10/11/2026 (parecer, passo 4): a criação recusada por chave repetida
+                    if "livro.chave" in str(e) and self._idade_h(ev) > RECUSA_DEFINITIVA_H:
+                        # 24/12/2026: a chave é de outro livro e não muda de dono (um livro por oportunidade, R22): a recusa é
+                        # definitiva. Passado um ciclo com o alarme à vista, o evento é encerrado. Antes, o arquivo dele (que só é
+                        # dado por aplicado sem nenhuma recusa) era relido em toda partida, e o alarme reabria: de 09/11 a 24/12
+                        con.execute("INSERT OR IGNORE INTO evento_aplicado(id, tipo, aplicado_em) VALUES (?,?,?)", (chave, ev.tipo, agora()))
+                        con.commit()
+                        r.dispensados += 1
+                        continue
                 lid = _livro_do_evento(ev)
                 if lid in LIVROS_RECUSADOS and ev.tipo != "livro.criado" and isinstance(e, (LinhaAusente, sqlite3.IntegrityError)) \
                         and ("FOREIGN KEY" in str(e) or isinstance(e, LinhaAusente)):
@@ -191,6 +203,11 @@ class Gravador:
                     DEPENDENTES_DISPENSADOS.add(ev.id)
                     continue
                 self._recusar(ev, r, f"{alvo.banco}.{alvo.tabela}: {type(e).__name__}: {e}")
+
+    @staticmethod
+    def _idade_h(ev: Evento) -> float:
+        em = datetime.fromisoformat(ev.em)
+        return (datetime.now(timezone.utc) - (em if em.tzinfo else em.replace(tzinfo=timezone.utc))).total_seconds() / 3600
 
     @staticmethod
     def _mesmo_livro_ja_criado(con: sqlite3.Connection, ev: Evento, e: Exception) -> bool:
