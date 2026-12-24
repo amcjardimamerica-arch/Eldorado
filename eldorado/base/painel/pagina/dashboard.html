@@ -3244,10 +3244,8 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
 </div>
 </section>
 <section id="v-f-editais" class="oculto" style="margin-top:14px">
-<!-- R73: a gestão da captação tem página própria -->
-<a href="farol.html" class="cartao faixa-total" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:#071440;color:#fff;text-decoration:none;border-top-color:transparent">
-  <span style="flex:1 1 300px"><b style="font-size:16px">Gestão da captação</b><br><span style="color:#C9DCF5;font-size:13.5px">questionário, chance em cada edital, 10 ideias de plano, linha do tempo, inscrições permanentes, processos, agenda e visitas a empresas</span></span>
-  <span style="background:#F7E400;color:#071440;font-weight:700;border-radius:10px;padding:10px 16px">Abrir</span></a>
+<!-- R73: as telas do Farol (associação, editais, processos, agenda, inscrições, captação) ficam em farol.html, com o mesmo botão no topo -->
+<div style="text-align:center;margin-bottom:14px"><button type="button" class="amc-opt b3d" style="--c:#001D7E;--fg:#fff" onclick="location.href='farol.html'">Abrir o Farol de Alexandria</button></div>
 <!-- O CASO ABERTO (R68): desenhado por farol.js -->
 <div id="farol-caso"></div>
 <!-- HOME · perfil de cada associação cadastrada -->
@@ -7800,6 +7798,7 @@ function iniciar(){
   if(window.desenhaApoiadores)window.desenhaApoiadores();setTimeout(()=>window.atualizarAviao&&atualizarAviao(),700);desenhaPostoPiloto("pil-posto");desenhaPostoPiloto("pil-posto-bussola");desenhaEnquadramento();desenhaAssociacoes();desenhaDocumentos();desenhaPerfis();
   document.body.classList.add("inicial");trocaVista("inicio");
   $("bt-eldorado").classList.remove("on");$("bt-farol").classList.remove("on");
+  if(window.amcPeloEndereco)window.amcPeloEndereco();   // R73: quem volta do Farol cai na página que escolheu
 }
 portao();
 })();

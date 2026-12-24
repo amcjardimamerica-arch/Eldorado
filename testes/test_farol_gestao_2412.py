@@ -115,10 +115,11 @@ def test_o_resultado_publicado_nunca_vira_aprovacao_sozinho():
 
 
 def test_os_papeis_marcam_o_que_falta_e_a_assinatura_e_do_representante():
-    s = _roda(["rec", "papel", {"tipo": "recurso", "est": {}, "x": {"e": EDITAL, "c": {}}}], ["rel", "papel", {"tipo": "relatorio", "est": {"perfil": {**PERFIL, "experiencias": [EVENTO]}}, "x": {"ano": "2025"}}])
+    s = _roda(["rec", "papel", {"tipo": "recurso", "est": {}, "x": {"e": EDITAL, "c": {}}}], ["rel", "papel", {"tipo": "relatorio", "est": {"perfil": {**PERFIL, "experiencias": [{**EVENTO, "titulo": "Festival da Praça (completar: fotos)"}]}}, "x": {"ano": "2025"}}])
     assert s["rec"]["nome"].startswith("RASCUNHO") and len(s["rec"]["pendencias"]) >= 4
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(s["rel"]["docx"]))) as z:
         doc = z.read("word/document.xml").decode()
+    assert "completar" not in doc and "fotos" in s["rel"]["pendencias"]                        # o recado para a associação não vai no papel: vira pendência
     assert "Festival da Praça" in doc and "____" in doc and "nenhuma" in doc                    # sem prova, o relatório diz
 
 
@@ -163,12 +164,27 @@ def test_nada_da_gestao_sai_do_navegador():
 
 def test_a_gestao_tem_pagina_propria_e_esta_no_menu():
     p, menu, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html"))
-    assert p.count("farol.html") >= 4 and '"opcoes": ["Gestão da captação", "Enquadramento", "Documentos", "Biblioteca"]' in menu and "location.href='farol.html'" in menu
-    assert all(f'<script src="{n}"></script>' in html for n in ("farol.js", "farol-motor.js", "farol-gestao.js")) and 'href="farol-gestao.css"' in html
+    # R75 (titular, 24/12/2026, 14h34): os sub-botões do Farol são as telas da gestão, os mesmos no painel e na página do Farol
+    assert p.count("farol.html") >= 4 and '"opcoes": ["Associação", "Editais", "Processos", "Agenda", "Inscrições", "Captação", "Biblioteca"]' in menu and "location.href='farol.html'" in menu
+    assert all(f'<script src="{n}"></script>' in html for n in ("amc-menu.js", "farol.js", "farol-motor.js", "farol-gestao.js")) and 'href="farol-gestao.css"' in html
     js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-gestao.css"))
-    assert all(f"function {t}(" in js for t in ("tHoje", "tAgenda", "tEditais", "tEdital", "tProcessos", "tAssociacao", "tInscricoes", "tCaptacao", "tFerramentas", "horizonte"))
+    assert all(f"function {t}(" in js for t in ("tHoje", "tAgenda", "tEditais", "tEdital", "tProcessos", "tAssociacao", "tInscricoes", "tCaptacao", "tConta", "horizonte"))
     painel = re.search(r"/Android\|[^/]+/i\.test", p).group(0)
     assert painel in js and "O Farol abre só no computador, como o painel." in js                # a decisão de 24/09 vale para a página nova
     assert ".hz-facho" in css and "@media(max-width:760px)" in css                               # a agenda tem desenho próprio e serve em janela estreita
     from eldorado.base.painel import dados
     assert {"farol-motor.js", "farol-gestao.css", "farol-gestao.js"} <= set(dados.VERSIONADOS)
+
+
+def test_as_telas_do_farol_seguem_o_botao_central_e_tem_voltar():
+    p, menu, html, js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html", "farol-gestao.js", "farol-gestao.css"))
+    assert all(f'id="{i}"' in html and f'id="{i}"' in p for i in ("amc-topo", "amc-stage", "pv-titulo")) and "arte/cabecalho-sem-logo.png" in css    # o topo é o mesmo do painel
+    partes = re.search(r'const AREAS=\[(.+?)\];', js).group(1)
+    nomes = re.findall(r'\["(\w+)","([^"]+)"\]', partes)
+    assert [n for _, n in nomes] == ["Associação", "Editais", "Processos", "Agenda", "Inscrições", "Captação"]
+    assert all(f'"{n}":"{k}"' in menu for k, n in nomes)                                       # o sub-botão leva à tela de mesmo nome
+    assert 'class="cubo-m"' in js and "Próximo passo" in js and 'class="fg-volta"' in js and "Voltar<em> para" in js and 'class="fg-trilha"' in js
+    assert "fg-nav" not in html + js + css and "tela.todas=true" in js and 'class="fg-mais"' in js
+    assert "amcPeloEndereco" in p and "amcPeloEndereco" in menu                                 # quem volta ao painel cai na página que escolheu
+    for fonte in re.findall(r"url\((arte/[^)]+)\)", css):
+        assert (PAGINA / fonte).exists(), fonte
