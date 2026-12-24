@@ -370,16 +370,17 @@ const AREA_EMENDA=[["pessoa_idosa",/idos|terceira idade|longevid/],["crianca_ado
 const areasDaEmenda=e=>{const n=norm(`${e.finalidade||""} ${e.entidade||""} ${e.area||""}`),l=AREA_EMENDA.filter(([,r])=>r.test(n)).map(x=>x[0]);return l.length?l:["qualquer"];};
 const nomeParl=n=>String(n||"").replace(/^(?:DEP(?:UTAD[OA])?\.?|VER(?:EADOR[A]?)?\.?|SEN(?:ADOR[A]?)?\.?)\s+/i,"").trim();
 const idParl=(esfera,n)=>"p-"+esfera.slice(0,3)+"-"+norm(nomeParl(n)).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50);
+/* grupo "sede": federal gasta fora da cidade por quem só tem sede aqui; não é dinheiro de Goiânia e fica de fora */
 /* a emenda é da associação pelo CNPJ; sem CNPJ no cadastro, pelo nome, e a tela pede para conferir */
 function emendas(D,est){
   if(!D||!Array.isArray(D.emendas))return null;const p=est.perfil||{},doc=String(p.cnpj||"").replace(/\D/g,""),PARA=new Set(["associacao","dos","das","de","do","da","e","os","as","a","o","em"]),chaves=x=>[...new Set(norm(x).replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(w=>w.length>1&&!PARA.has(w)))],minhas=chaves(p.razao_social),N=D.entidades||{};
   const parece=e=>{if(minhas.length<2)return false;const c=chaves(`${e.entidade||""} ${(N[e.cnpj]||{}).razao_social||""}`);return minhas.filter(w=>c.includes(w)).length/minhas.length>=.85;};
-  const T=D.emendas.filter(e=>e.parlamentar&&!/^(?:bancada|comiss|relator)/i.test(e.parlamentar)).map(e=>{const nat=(N[e.cnpj]||{}).natureza||"";return {...e,parl:idParl(e.esfera,e.parlamentar),areas:areasDaEmenda(e),osc:/associacao privada|fundacao privada|organizacao social/i.test(nat.normalize("NFD").replace(/[\u0300-\u036f]/g,"")),nossa:doc.length===14&&e.cnpj?e.cnpj===doc?"cnpj":"":parece(e)?"nome":""};});
+  const T=D.emendas.filter(e=>e.grupo!=="sede"&&e.parlamentar&&!/^(?:bancada|com\.|comiss|relator)/i.test(e.parlamentar)).map(e=>{const nat=(N[e.cnpj]||{}).natureza||"";return {...e,parl:idParl(e.esfera,e.parlamentar),areas:areasDaEmenda(e),osc:/associacao privada|fundacao privada|organizacao social/i.test(nat.normalize("NFD").replace(/[\u0300-\u036f]/g,"")),nossa:doc.length===14&&e.cnpj?e.cnpj===doc?"cnpj":"":parece(e)?"nome":""};});
   const m={},ar=p.areas||[];for(const e of T){if(!e.osc||e.ano&&e.ano<+D.exercicio-1)continue;const x=m[e.parl]=m[e.parl]||{id:e.parl,nome:nomeParl(e.parlamentar),esfera:e.esfera,n:0,valor:0,pago:0,afins:0,moradores:0,menor:null,l:[]};x.n++;x.valor+=e.valor||0;x.pago+=e.pago||0;if(e.areas.some(a=>ar.includes(a)))x.afins++;if(/morador|bairro|comunitari/.test(norm(`${e.entidade} ${e.finalidade||""}`)))x.moradores++;if(e.valor&&(x.menor==null||e.valor<x.menor))x.menor=e.valor;x.l.push(e);}
   const parl=Object.values(m).map(x=>({...x,peso:x.afins*2+x.moradores*4+Math.min(x.n,20)*.5+(x.l.some(e=>e.nossa)?100:0)+(x.esfera==="municipal"?6:x.esfera==="estadual"?2:0)})).sort((a,b)=>b.peso-a.peso||b.valor-a.valor);
   return {todas:T,nossas:T.filter(e=>e.nossa),parl};
 }
-const passoEmenda=e=>/nao acatada/.test(norm(e.situacao))?0:(e.pago||0)>0||/pagamento efetuado/.test(norm(e.situacao))?4:(e.liquidado||0)>0||/a pagar|em pagamento/.test(norm(e.situacao))?3:(e.empenhado||0)>0?2:1;
+const passoEmenda=e=>/nao acatada/.test(norm(e.situacao))?0:(e.pago||0)>0||(e.recebido||0)>0||/pagamento efetuado/.test(norm(e.situacao))?4:(e.liquidado||0)>0||/a pagar|em pagamento/.test(norm(e.situacao))?3:(e.empenhado||0)>0?2:1;
 
 /* ---------- a captação em empresas ---------- */
 const ESTAGIO=[["","A avaliar"],["alvo","Escolhida"],["contato","Contato feito"],["visita","Visita marcada"],["proposta","Proposta entregue"],["apoia","Apoia a associação"],["nao","Não agora"]];
