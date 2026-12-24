@@ -38,10 +38,12 @@ def test_a_uf_do_replicador_nao_vale_contra_o_municipio_nomeado():
 
 def test_o_site_de_divulgacao_exige_prazo_vigente():
     import tomllib
+    from datetime import date, timedelta
     from pathlib import Path
 
     from eldorado.motores.canal.motor import _prazo_vigente_no_texto as prazo
-    assert prazo("Inscrições até 30/11/2099") is None and prazo("o termo vigora até 14/02/2028") is None
+    vigencia = date.today() + timedelta(days=430)      # 24/12/2026: era 14/02/2028 fixo, que a partir de 10/01/2027 cabe nos 400 dias do prazo
+    assert prazo("Inscrições até 30/11/2099") is None and prazo(f"o termo vigora até {vigencia:%d/%m/%Y}") is None
     for p in Path("eldorado/motores/canal/config").glob("*.toml"):
         d = tomllib.loads(p.read_text(encoding="utf-8"))
         if d["motor"].get("grupo", "").startswith("Sites de divulgação"):

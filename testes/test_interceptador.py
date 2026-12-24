@@ -1,4 +1,6 @@
 """As 5 fases: o Cartório organiza; a rede encaminha; o Interceptador traz a informação; o Cartório valida (fase 4)."""
+from datetime import date, timedelta
+
 import msgspec
 import pymupdf
 import pytest
@@ -14,8 +16,13 @@ from eldorado.motores.acesso.api import DegrauAPI
 from eldorado.motores.acesso.escada import Escada
 from eldorado.motores.pilotos.interceptador import Interceptador, fila
 
-EDITAL = ("EDITAL DE CHAMAMENTO PÚBLICO Nº 3/2026. O presente edital tem por objeto a seleção de projetos culturais de organizações da sociedade civil. "
-          "As inscrições estarão abertas de 01/10/2026 a 30/11/2026. Serão destinados R$ 500.000,00 no Estado de Goiás.")
+# 24/12/2026: o prazo do cenário era fixo (01/10 a 30/11/2026). Em 01/12 ele venceu: o Cartório passou a arquivar o edital (certo) e
+# a trava da fase 4 (R15) falhou no portão da produção por 24 dias, pelo calendário e não pelo código — escondida pela quarentena da
+# rede na Qualidade e pelo limite de 8 min no portão. Agora a inscrição está sempre aberta; o que a trava exige não mudou.
+HOJE = date.today()
+ABRE, FECHA = HOJE - timedelta(days=30), HOJE + timedelta(days=60)
+EDITAL = (f"EDITAL DE CHAMAMENTO PÚBLICO Nº 3/{HOJE.year}. O presente edital tem por objeto a seleção de projetos culturais de organizações da sociedade civil. "
+          f"As inscrições estarão abertas de {ABRE:%d/%m/%Y} a {FECHA:%d/%m/%Y}. Serão destinados R$ 500.000,00 no Estado de Goiás.")
 
 
 def pdf(texto):
@@ -24,22 +31,23 @@ def pdf(texto):
     return d.tobytes()
 
 
-PAGINA = ("<html><body><main><h1>Edital nº 3/2026</h1><p>" + "Secretaria de Cultura publica o edital de fomento. " * 5
-          + '</p><a href="/arquivos/edital-3-2026.pdf">Edital nº 3/2026 (regulamento)</a></main></body></html>').encode()
+PAGINA = (f"<html><body><main><h1>Edital nº 3/{HOJE.year}</h1><p>" + "Secretaria de Cultura publica o edital de fomento. " * 5
+          + f'</p><a href="/arquivos/edital-3-{HOJE.year}.pdf">Edital nº 3/{HOJE.year} (regulamento)</a></main></body></html>').encode()
+EDITAL_NA_LISTA = f"editais/edital-3-{HOJE.year}"
 
 
 @pytest.fixture(scope="module")
 def orgao():
-    srv, est = criar_servidor({"/editais/edital-3-2026": (200, PAGINA, "text/html; charset=utf-8"),
-                               "/arquivos/edital-3-2026.pdf": (200, pdf(EDITAL), "application/pdf")})
+    srv, est = criar_servidor({f"/{EDITAL_NA_LISTA}": (200, PAGINA, "text/html; charset=utf-8"),
+                               f"/arquivos/edital-3-{HOJE.year}.pdf": (200, pdf(EDITAL), "application/pdf")})
     yield f"http://127.0.0.1:{est.porta}"
     srv.shutdown()
 
 
 def livro_na_fase_3(i, link):
-    return [ev("livro.criado", id=i, missao="oportunidades", chave=f"k{i}", titulo="Edital de Chamamento Público nº 3/2026 — fomento cultural", orgao="Secult",
+    return [ev("livro.criado", id=i, missao="oportunidades", chave=f"k{i}", titulo=f"Edital de Chamamento Público nº 3/{HOJE.year} — fomento cultural", orgao="Secult",
                uf="GO", link_oficial=link, estrela="sem", selo_livro="sem", informacoes_validadas=0, situacao="em trabalho", criado_em=AGORA, atualizado_em=AGORA),
-            ev("livro.decupado", livro_id=i, abrangencia="estadual_go", situacao_prazo="aberta", inscricao_fim="2026-11-30", validacao="aprovado", validado_em=AGORA),
+            ev("livro.decupado", livro_id=i, abrangencia="estadual_go", situacao_prazo="aberta", inscricao_fim=FECHA.isoformat(), validacao="aprovado", validado_em=AGORA),
             ev("livro.passagem", livro_id=i, de="certificacao", para="preparacao", em=AGORA, autorizado_por="regencia")]
 
 
@@ -48,7 +56,7 @@ def escada():
 
 
 def test_interceptador_entrega_informacao_ao_livro_sem_certificar(orgao, gravador, bancos, diario, tmp_path):
-    assert gravador.aplicar(livro_na_fase_3("L", f"{orgao}/editais/edital-3-2026")).ok
+    assert gravador.aplicar(livro_na_fase_3("L", f"{orgao}/{EDITAL_NA_LISTA}")).ok
     b = bancos["biblioteca"]
     lv = fila(b, "2026-10-22")[0]
     r = Interceptador(b, diario, escada()).investigar(lv)
@@ -58,7 +66,7 @@ def test_interceptador_entrega_informacao_ao_livro_sem_certificar(orgao, gravado
 
 
 def test_rede_interceptador_e_cartorio_fase_4(orgao, gravador, bancos, diario, tmp_path):
-    assert gravador.aplicar(livro_na_fase_3("L", f"{orgao}/editais/edital-3-2026")).ok
+    assert gravador.aplicar(livro_na_fase_3("L", f"{orgao}/{EDITAL_NA_LISTA}")).ok
     b = bancos["biblioteca"]
     rede = Encaminhamento(b, diario, Registro(), Interceptador(b, diario, escada()))
     quem, achados = rede.encaminhar(fila(b, "2026-10-22")[0])

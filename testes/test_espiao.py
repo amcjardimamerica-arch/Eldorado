@@ -1,5 +1,6 @@
 """O Espião e o Cérebro dos pilotos: busca só fora dos motores, aprende as famílias, respeita bloqueio e ociosidade."""
 import random
+from datetime import date
 
 import msgspec
 from conftest import ev
@@ -12,11 +13,14 @@ from eldorado.base.nucleo.eventos import ler
 from eldorado.motores.descoberta.pistas import Pista
 from eldorado.motores.pilotos.espiao import Espiao
 
-PAGINAS = {"https://institutoexemplo.org.br/edital-2026": ("Edital Instituto Exemplo 2026", "Edital de seleção de projetos sociais: inscrições abertas para "
-                                                           "organizações da sociedade civil sem fins lucrativos de Goiás."),
+# 24/12/2026: o ano do cenário acompanha o calendário (era 2026 fixo: a página «de um ano anterior» é barrada pelo Espião, e a
+# trava falharia pela virada do ano, sem defeito no código). O que ela exige não mudou.
+EDITAL = f"https://institutoexemplo.org.br/edital-{date.today().year}"
+PAGINAS = {EDITAL: (f"Edital Instituto Exemplo {date.today().year}", "Edital de seleção de projetos sociais: inscrições abertas para "
+                    "organizações da sociedade civil sem fins lucrativos de Goiás."),
            "https://lojaqualquer.com.br/ofertas": ("Ofertas", "Compre agora com desconto."),
            "https://fundacaobeta.org/grants": ("Grants", "Call for proposals: grants for NGOs in Brazil, nonprofit organizations eligible.")}
-PISTAS = [Pista(titulo="Edital Instituto Exemplo", link="https://institutoexemplo.org.br/edital-2026", origem="busca"),
+PISTAS = [Pista(titulo="Edital Instituto Exemplo", link=EDITAL, origem="busca"),
           Pista(titulo="Secretaria", link="https://www.goias.gov.br/edital", origem="busca"),
           Pista(titulo="Facebook", link="https://facebook.com/x", origem="busca"),
           Pista(titulo="Loja", link="https://lojaqualquer.com.br/ofertas", origem="busca"),
@@ -33,7 +37,7 @@ def espiao(tmp_path, consultar=None, seed=1):
 def test_missao_so_fora_dos_motores_e_com_sinal_de_osc(tmp_path):
     e = espiao(tmp_path)
     m = e.missao()
-    assert {a.link_divulgacao for a in m["achados"]} == {"https://institutoexemplo.org.br/edital-2026", "https://fundacaobeta.org/grants"}
+    assert {a.link_divulgacao for a in m["achados"]} == {EDITAL, "https://fundacaobeta.org/grants"}
     assert m["motivos"] == {"domínio de governo (território dos motores)": 1, "buscador, agregador ou rede social": 1,
                             "sem sinal de oportunidade para OSC": 1, "já vigiado por um motor": 1, "já está na Biblioteca": 1}
     a, usos = e.con.execute("SELECT a, usos FROM espiao_familia WHERE nome = ?", (m["familia"],)).fetchone()

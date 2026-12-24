@@ -3,9 +3,12 @@ do servidor dentro das páginas (a extração só aceita links do mesmo domínio
 import json
 import re
 import threading
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+
+GRAVADAS_EM = date(2026, 10, 23)    # o dia em que as páginas foram gravadas: é o "hoje" destes ensaios (conftest)
 
 
 def servir(motor: str, dominios: list[str]):

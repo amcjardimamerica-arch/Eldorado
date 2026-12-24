@@ -108,6 +108,18 @@ def _memoria_de_emissao_limpa():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _o_dia_das_paginas_gravadas(monkeypatch, request):
+    """24/12/2026: os motores conferidos nas páginas gravadas (testes/paginas, paginas_servidor) rodam no dia da gravação. No
+    calendário de hoje, o endereço com o ano (…/editais/2027) não está gravado e as datas das páginas vencem: em 1º de janeiro
+    as travas da Funarte e do Congresso falhariam sem defeito no código. (A virada do ano tem as travas dela.)"""
+    import paginas_servidor
+
+    if getattr(request.module, "motor", None) is paginas_servidor.motor:
+        import eldorado.motores.canal.motor as mm
+        monkeypatch.setattr(mm, "hoje_local", lambda: paginas_servidor.GRAVADAS_EM)
+
+
 # 29/10/2026: a QUARENTENA da Qualidade. Estas 6 travas buscam os sites reais na nuvem (a barreira de rede não alcança
 # curl_cffi e primp; a tentativa de barrá-los prendeu a bateria) e falham lá, deixando a Qualidade SEMPRE vermelha: uma
 # falha nova passava despercebida no meio delas. Só na Qualidade (ELDORADO_QUARENTENA_REDE=1) elas são puladas, com o
