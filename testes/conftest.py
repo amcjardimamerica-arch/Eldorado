@@ -90,6 +90,13 @@ def _conectar_ex(self, endereco):
 _socket.socket.connect = _conectar
 _socket.socket.connect_ex = _conectar_ex
 
+# 24/12/2026: a barreira também para o curl_cffi e o primp, que não passam pelo socket do Python (iam aos sites de verdade:
+# api.queridodiario.org.br, no portão da produção). Todos obedecem ao proxy do ambiente: ele aponta para uma porta morta deste
+# computador — a tentativa é recusada na hora, sem espera — e os endereços locais (os servidores de ensaio) ficam de fora.
+for _v in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
+    os.environ[_v] = "http://127.0.0.1:9"
+os.environ["NO_PROXY"] = os.environ["no_proxy"] = "localhost,127.0.0.1,0.0.0.0,::1"
+
 
 
 @pytest.fixture(autouse=True)
