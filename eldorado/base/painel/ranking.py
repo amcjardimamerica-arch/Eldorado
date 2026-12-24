@@ -264,6 +264,10 @@ def montar(bib: sqlite3.Connection, molde) -> dict[str, Any]:
     for e in saida:                                                # o arquivo enxuto: o que se repete fica de fora
         e.pop("incentivos", None)
         e["cadastro"].pop("cnaes_secundarios", None)
+        c = e["cadastro"]
+        if c.get("a_completar"):                                   # 24/12/2026: o que já chegou sai da lista do que falta
+            tem = {"site": e["site"], "cnae": c.get("cnae_principal"), "qsa": c.get("qsa"), "contato": c.get("telefone") or c.get("email")}
+            c["a_completar"] = [x for x in c["a_completar"] if not tem.get(x)]
     for origem in (ORIGEM_TRIB, ORIGEM_DOA):
         lista = sorted(
             [e for e in saida if e["origem"] == origem], key=lambda e: (-e["pontos_lista"], -e["valor_rouanet"], e["nome"] or "")

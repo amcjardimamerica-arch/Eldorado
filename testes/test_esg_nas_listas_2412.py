@@ -50,3 +50,11 @@ def test_a_pagina_filtra_e_mostra_a_opcao_esg():
     assert 'id="ep-esg"' in PAGINA and "(e.esg||{}).opcao!==F.esg" in PAGINA and 'window.EMPV.esg=""' in PAGINA
     assert all(f'"{o}"' in PAGINA for o in ESG_OPCOES)           # os nomes da página são os dos dados
     assert PAGINA.count("${_tagEsg(e)}") >= 3                    # na linha, no alto da ficha e na seção ESG
+
+
+def test_o_que_ja_chegou_sai_da_lista_do_que_falta():
+    con = _banco()
+    ficha = json.dumps({"cadastro": {"qsa": [{"nome": "Fulana"}], "telefone": None, "a_completar": ["site", "cnae", "qsa", "contato"]}})
+    con.execute("INSERT INTO empresa (cnpj, razao_social, uf, site, ficha) VALUES ('99888777000100', 'Empresa X', 'GO', 'https://x.com.br', ?)", (ficha,))
+    e = next(e for e in montar(con, _molde)["empresas"] if e["nome"] == "Empresa X")
+    assert e["cadastro"]["a_completar"] == ["cnae", "contato"]
