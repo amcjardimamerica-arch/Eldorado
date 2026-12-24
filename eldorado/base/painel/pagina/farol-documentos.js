@@ -172,6 +172,8 @@ function preencher(modelo,X){
     if(outra&&(!r||["representante","cargo","email","telefone","endereco","cep","bairro","municipio","uf","municipio_uf","mandato_fim"].includes(r[1])||/^nome/.test(n0))&&!(r&&(r[0]==="pessoal"||r[0]==="longo"))&&!/^(?:local|data)/.test(n0)){puxa(`dados de outra pessoa: ${outra}`);return `[preencher: ${nome||outra}]`;}
     if(/^(?:local\W+(?:e )?)?data(?: d[ao] (?:assinatura|preenchimento))?$/.test(n0))return /local/.test(n0)?`${X.V.municipio_uf||"____________"}, ____ de ______________ de ________`:"____/____/________";
     if(/^complemento$/.test(n0))return "";
+    if(/^assinatura|^rubrica\b/.test(n0))return "________________________________";   // quem assina é a pessoa; o Farol não escreve nome em lugar de assinatura
+    if(/^quant/.test(n0)&&r&&r[1]!=="quantos")r=null;
     if(/^documentos?\b/.test(n0)&&!/cpf|cnpj|identidade/.test(n0)){puxa("anexar: "+nome);return "[anexar]";}
     if(/checkbox|sim ?\/ ?nao|\?$/.test(n0)&&!/^(?:qual|quais|quem|quant|como|onde|por que|nome)/.test(n0)){puxa("responder: "+nome);return `[preencher: ${nome}]`;}
     if(/^0{2}\.?0{3}/.test(n0))r=["curto","cnpj"];
@@ -212,7 +214,7 @@ function preencher(modelo,X){
       despeja();fechaOp();S.push(["h2",B[i][1]],["p","Não se aplica: a associação é pessoa jurídica."]);let j=i+1;while(j<B.length&&B[j][0]!=="h")j++;i=j-1;continue;}
     const b=B[i],[t,x]=b;if(t!=="op")fechaOp();if(t!=="campo")despeja();
     if(t==="h"||(t==="campo"&&(rotulo(x,"longo")||[])[0]==="longo"&&!(rotulo(x)||[])[0].startsWith("c"))){
-      quem(x);const r=(plano||modelo.tipo==="curriculo")&&(x.length<150||/^[a-z][)-]/.test(x))&&!/voce tambem|encoraja|observacoes e comentarios|este documento/.test(norm(x))?rotulo(x.length<150?x:x.slice(0,90),"longo"):null;let k=r&&r[0]==="longo"?r[1]:"";grupo=x;if(modelo.tipo==="orcamento"&&k!=="orcamento")k="";
+      quem(x);const r=(plano||modelo.tipo==="curriculo")&&(x.length<150||/^[a-z][)-]/.test(x))&&!/voce tambem|encoraja|observacoes e comentarios|este documento/.test(norm(x))?rotulo(x.length<150?x:x.slice(0,90),"longo"):null;let k=r&&r[0]==="longo"?r[1]:"";grupo=x;if(k==="metodologia"&&/acessib/.test(norm(modelo.titulo)))k="acessibilidade";if(modelo.tipo==="orcamento"&&k!=="orcamento")k="";
       let j=i+1,l=b[2]||null;while(j<B.length&&instrucao(B[j])){l=l||B[j][2]||null;j++;}
       const prox=B[j],kp=prox&&(prox[0]==="h"||prox[0]==="campo")&&(rotulo(prox[1],"longo")||[])[1],desce=prox&&(prox[0]==="tab"||(kp&&(familia[k]||[]).includes(kp))||(prox[0]==="campo"&&t==="h"&&(rotulo(prox[1])||[])[0]&&!kp));
       despeja();S.push([t==="h"?"h2":"h3",x]);
