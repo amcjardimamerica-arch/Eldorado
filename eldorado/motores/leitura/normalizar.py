@@ -118,6 +118,15 @@ def extenso(texto: str) -> int | None:
     return total + grupo if achou else None
 
 
+def valor_inteiro(valor: str | None, trecho: str | None) -> str:
+    """O valor como está escrito no trecho, inteiro (24/12/2026, R69): a leitura antiga cortava «R$ 30 milhões» em «R$ 30 mil»
+    e «R$ 3,2 milhões» em «R$ 3». Devolve o próprio valor quando o trecho não diz mais nada."""
+    v = (valor or "").strip()
+    pos = (trecho or "").find(v) if re.fullmatch(r"R\$.{1,30}", v, re.I) else -1
+    m = VALOR.match(trecho, pos) if pos >= 0 else None
+    return m.group(0).strip() if m and len(m.group(0).strip()) > len(v) else v
+
+
 def valores(texto: str) -> list[float]:
     """Os valores em reais do texto, inclusive 'R$ 1,5 milhão' e 'R$ 100 mil'."""
     saida = []

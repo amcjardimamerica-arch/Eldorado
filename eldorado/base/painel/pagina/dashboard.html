@@ -1752,7 +1752,7 @@ html,body{overflow-x:clip}
     <div class="c2-kpis" id="c2-kpis"></div>
   </div>
   <div class="c2-ctl">
-    <form class="c2-busca" onsubmit="return false"><input id="c2-q" list="c2-lista" placeholder="Buscar um livro pelo título, código ou identificador" autocomplete="off"><datalist id="c2-lista"></datalist>
+    <form class="c2-busca" onsubmit="return false"><input id="c2-q" list="c2-lista" placeholder="Buscar por prazo, local, objeto, valor ou título" autocomplete="off"><datalist id="c2-lista"></datalist>
       <button type="button" class="c2-btn" id="c2-todos">Toda a esteira</button></form>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="c2-seg" id="c2-per"><button data-p="um_dia">Últimas 24 h</button><button data-p="sete_dias" class="on">Últimos 7 dias</button></div>
       <span class="c2-dica"><kbd>/</kbd> buscar · <kbd>Esc</kbd> fechar · <kbd>←</kbd><kbd>→</kbd> etapas</span></div>
@@ -1766,6 +1766,37 @@ html,body{overflow-x:clip}
   <div class="gh"><h3 id="c2-gt"></h3><p id="c2-gs"></p><div class="gf"><input id="c2-gq" placeholder="Filtrar nesta lista"><select id="c2-go"><option value="tempo">Mais tempo parado</option><option value="abertas">Abertas primeiro</option><option value="prazo">Prazo mais próximo</option><option value="titulo">Título</option></select></div></div>
   <div class="gl" id="c2-gl"></div></aside>
 <div style="display:none"><div id="car-m-etapas"></div><div id="car-m-escada"></div></div>
+<script>
+/* O ÍNDICE DE LOCALIZAÇÃO (R69, titular, 24/12/2026): prazo · local · objeto · valor, escrito para gente ler, e a pesquisa por
+   qualquer parte dele, em qualquer ordem, com ou sem acento ("goiania teatro janeiro", "criança 25 mil", "15/02/2027"). */
+window.IndiceLivro=(()=>{
+  const MES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  const AREA={SAU:"saúde",ASS:"assistência social",CUL:"cultura",ESP:"esporte",EDU:"educação",AMB:"meio ambiente",DHU:"direitos humanos",CRI:"criança e adolescente",IDO:"pessoa idosa",
+    PCD:"pessoa com deficiência",CTI:"ciência e tecnologia",ECO:"trabalho e renda",GER:"várias áreas"};
+  const BEN={PRJ:"projeto",INS:"fortalecimento institucional",GES:"gestão de serviço",EQP:"bens e equipamentos",OBR:"obra",EVE:"evento",CAP:"formação",PES:"pesquisa",ESP:"uso de espaço",
+    SER:"prestação de serviços",ATE:"apoio técnico",LIV:"prêmio de uso livre"};
+  const UF={AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",
+    MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",
+    SP:"São Paulo",SE:"Sergipe",TO:"Tocantins",BR:"Brasil",INT:"internacional"};
+  const sem=s=>String(s==null?"":s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const nome=s=>s.toLowerCase().split("-").map(w=>["de","do","da","dos","das"].includes(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(" ");
+  function partes(i){const p=String(i||"").replace(/ \/\d+$/,"").split(" · ");return p.length===4?{prazo:p[0],local:p[1],objeto:p[2],valor:p[3]}:null}
+  function numero(v){const m=/^(US|EU|GB)?(\d+)$/.exec(v||"");return m?{moeda:m[1]||"",n:+m[2]}:null}
+  function dinheiro(v){if(v==="0")return "sem dinheiro";const x=numero(v);if(!x)return "valor não informado";const s={"":"R$",US:"US$",EU:"€",GB:"£"}[x.moeda],f=n=>n.toLocaleString("pt-BR",{maximumFractionDigits:2});
+    return s+" "+(x.n>=1e9?f(x.n/1e9)+(x.n>=2e9?" bilhões":" bilhão"):x.n>=1e6?f(x.n/1e6)+(x.n>=2e6?" milhões":" milhão"):x.n>=1e4&&x.n%1000===0?f(x.n/1e3)+" mil":f(x.n))}
+  function prazo(p){if(p==="CONTINUO")return "fluxo contínuo";const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(p||"");return m?`até ${m[3]}/${m[2]}/${m[1]}`:"prazo não informado"}
+  function local(l){if(!l||l==="?")return "local não informado";if(l.startsWith("GO-"))return nome(l.slice(3))+", GO";if(l.endsWith("-CAP"))return "capital, "+(UF[l.slice(0,2)]||l.slice(0,2));return UF[l]||nome(l)}
+  function objeto(o){const p=String(o||"").split("-");let i=1,b="";if(BEN[p[1]]&&p.length>1){b=BEN[p[1]];i=2}const r=p.slice(i).join(" ").toLowerCase();return [AREA[p[0]]||p[0],b].filter(Boolean).join(", ")+(r?": "+r:"")}
+  function legivel(i){const p=partes(i);return p?[prazo(p.prazo),local(p.local),objeto(p.objeto),dinheiro(p.valor)].join(" · "):""}
+  function texto(c){if(c.__ix)return c.__ix;const p=partes(c.indice),m=p&&/^(\d{4})-(\d\d)/.exec(p.prazo),x=p&&numero(p.valor);
+    const t=sem([c.titulo,c.orgao,c.uf,UF[c.uf],c.codigo,c.indice,legivel(c.indice),m?MES[+m[2]-1]+" "+m[1]:"",x?x.n.toLocaleString("pt-BR"):""].join(" "));
+    try{Object.defineProperty(c,"__ix",{value:t,enumerable:false})}catch(e){}return t}
+  function acha(c,q){const t=texto(c);return sem(q).split(/\s+/).filter(w=>w&&!["de","do","da","dos","das","em","no","na","ate","e","r$"].includes(w)).every(w=>t.includes(w))}
+  function faixa(c){const p=partes(c.indice);if(!p||p.valor==="?")return "nao";if(p.valor==="0")return "sem";const x=numero(p.valor);if(!x)return "nao";if(x.moeda)return "fora";
+    return x.n<=5e4?"a":x.n<=2e5?"b":x.n<=1e6?"c":"d"}
+  const mes=c=>{const p=partes(c.indice);return !p?"":p.prazo==="CONTINUO"?"continuo":/^\d/.test(p.prazo)?p.prazo.slice(0,7):""};
+  return {partes,legivel,texto,acha,faixa,mes,MES}})();
+</script>
 <script>
 (function(){
   const $=i=>document.getElementById(i), N=n=>Number(n||0).toLocaleString("pt-BR"), E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -1917,10 +1948,10 @@ html,body{overflow-x:clip}
   let G=[],mostrar=150;
   function gaveta(titulo,onde,xs,ordem){semdica();G=xs;$("c2-go").value=ordem||"tempo";mostrar=150;$("c2-gt").textContent=titulo;$("c2-gs").textContent=`${N(xs.length)} livros ${onde} · clique num livro para ver a trajetória dele`;$("c2-gq").value="";listar();$("c2-gaveta").classList.add("on");$("c2-gq").focus()}
   function listar(){const q=$("c2-gq").value.trim().toLowerCase(),o=$("c2-go").value;
-    let xs=G.filter(x=>!q||(x.titulo||"").toLowerCase().includes(q)||(x.codigo||"").toLowerCase().includes(q));
+    let xs=G.filter(x=>!q||IndiceLivro.acha(x,q));
     xs.sort(o==="abertas"?(a,b)=>(b.aberta-a.aberta)||(a.prazo||"9999").localeCompare(b.prazo||"9999"):o==="tempo"?(a,b)=>(DIAS(b.desde)||0)-(DIAS(a.desde)||0):o==="prazo"?(a,b)=>(a.prazo||"9999").localeCompare(b.prazo||"9999"):(a,b)=>(a.titulo||"").localeCompare(b.titulo||""));
     $("c2-gl").innerHTML=xs.slice(0,mostrar).map(x=>`<div class="li" data-id="${E(x.id)}"><b>${E(x.titulo)}</b><span class="d">${dd(DIAS(x.desde))} aqui</span>
-      <div class="cs">${x.codigo?`<em>${E(x.codigo)}</em>`:""}${x.prazo?`<em>prazo ${E(String(x.prazo).slice(0,10))}</em>`:""}${x.aberta?"<em>aberta</em>":""}${x.estrela&&x.estrela!=="sem"?`<em>estrela ${E(x.estrela)}</em>`:""}${x.selo&&x.selo!=="sem"?`<em>selo ${E(x.selo)}</em>`:""}</div></div>`).join("")
+      <div class="cs">${x.indice?`<em title="${E(x.indice)}">${E(IndiceLivro.legivel(x.indice))}</em>`:x.codigo?`<em>${E(x.codigo)}</em>`:""}${x.prazo&&!x.indice?`<em>prazo ${E(String(x.prazo).slice(0,10))}</em>`:""}${x.aberta?"<em>aberta</em>":""}${x.estrela&&x.estrela!=="sem"?`<em>estrela ${E(x.estrela)}</em>`:""}${x.selo&&x.selo!=="sem"?`<em>selo ${E(x.selo)}</em>`:""}</div></div>`).join("")
       +(xs.length>mostrar?`<button class="mais" id="c2-mais">Mostrar mais ${N(Math.min(150,xs.length-mostrar))} de ${N(xs.length-mostrar)}</button>`:"")||'<p style="padding:14px;color:#5E6672">Nenhum livro com esse filtro.</p>';
     $("c2-gl").querySelectorAll(".li").forEach(r=>r.addEventListener("click",()=>{selecionar(r.dataset.id);fechar()}));
     const m=$("c2-mais");if(m)m.addEventListener("click",()=>{mostrar+=150;listar()})}
@@ -1933,7 +1964,7 @@ html,body{overflow-x:clip}
     const nomeE=k=>k==="arquivo"?"Fica no Eldorado":k==="farol"?"Vai ao Farol":(ETA.find(e=>e[0]===k)||[,k])[1];
     const deg=(DEG.find(d=>d[0]===x.degrau)||[,"sem registro"])[1];
     const tr=(traj||[]).map((p,i,a)=>`<span class="${i===a.length-1?"ag":""}">${E(nomeE(p.para))} · ${E(String(p.em||"").slice(8,10)+"/"+String(p.em||"").slice(5,7))}</span>`).join("");
-    b.innerHTML=`<div><h3>${E(x.titulo)}</h3><div class="m">${x.codigo?`<code>${E(x.codigo)}</code> · `:""}na escada: ${E(deg)} · agora: ${E(nomeE(x.etapa))}, há ${dd(DIAS(x.desde))}${x.aberta?" · inscrição aberta":""}${x.estrela&&x.estrela!=="sem"?" · estrela "+E(x.estrela):""}${x.selo&&x.selo!=="sem"?" · selo "+E(x.selo):""}</div>
+    b.innerHTML=`<div><h3>${E(x.titulo)}</h3><div class="m">${x.indice?`<code>${E(IndiceLivro.legivel(x.indice))}</code> · `:x.codigo?`<code>${E(x.codigo)}</code> · `:""}na escada: ${E(deg)} · agora: ${E(nomeE(x.etapa))}, há ${dd(DIAS(x.desde))}${x.aberta?" · inscrição aberta":""}${x.estrela&&x.estrela!=="sem"?" · estrela "+E(x.estrela):""}${x.selo&&x.selo!=="sem"?" · selo "+E(x.selo):""}</div>
       ${traj?`<div class="c2-traj">${tr||"<span>sem passagens registradas</span>"}</div>`:'<div class="m">carregando a trajetória…</div>'}</div><button class="c2-btn" type="button" id="c2-sair">Toda a esteira</button>`;
     b.classList.add("on");$("c2-sair").addEventListener("click",()=>{sel=null;traj=null;$("c2-q").value="";desenhar()})}
   function duas(t,larg){const c=Math.max(8,Math.floor(larg/7.2));if(t.length<=c)return [t];const p=t.split(" ");let a="";while(p.length&&(a+" "+p[0]).trim().length<=c)a=(a+" "+p.shift()).trim();return [a,p.join(" ")]}
@@ -1941,7 +1972,8 @@ html,body{overflow-x:clip}
   // ---------- os controles e o teclado
   const q=$("c2-q");
   const buscar=v=>{v=(v||"").trim().toLowerCase();if(!v){sel=null;traj=null;desenhar();return}
-    const x=L.find(y=>y.id.toLowerCase()===v||(y.codigo||"").toLowerCase()===v)||L.find(y=>(y.titulo||"").toLowerCase()===v)||L.find(y=>(y.titulo||"").toLowerCase().includes(v));if(x)selecionar(x.id)};
+    const x=L.find(y=>y.id.toLowerCase()===v||(y.codigo||"").toLowerCase()===v||(y.indice||"").toLowerCase()===v)||L.find(y=>(y.titulo||"").toLowerCase()===v);
+    if(x)return selecionar(x.id);const xs=L.filter(y=>IndiceLivro.acha(y,v));if(xs.length===1)selecionar(xs[0].id);else if(xs.length)gaveta("Livros encontrados","com «"+v+"»",xs,"abertas")};   // R69: mais de um, a lista
   q.addEventListener("change",()=>buscar(q.value));q.addEventListener("keydown",e=>{if(e.key==="Enter")buscar(q.value)});
   $("c2-todos").addEventListener("click",()=>{q.value="";sel=null;traj=null;desenhar()});
   $("c2-per").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{per=b.dataset.p;$("c2-per").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));fluxo()}));
@@ -1953,7 +1985,7 @@ html,body{overflow-x:clip}
   let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if($("cl2").offsetParent!==null)desenhar()},180)});
   new MutationObserver(()=>{if($("cl2").offsetParent!==null&&L.length&&!$("c2-fluxo").innerHTML)desenhar()}).observe(document.body,{attributes:true,subtree:true,attributeFilter:["class"]});
   fetch("dados/cartorio.json?v="+AGORA).then(r=>r.ok?r.json():null).then(D=>{
-    L=((D&&D.certidoes)||[]).map(x=>({id:x.id,titulo:x.titulo||x.id,codigo:x.codigo,etapa:x.etapa,degrau:x.degrau,selo:x.selo,estrela:x.estrela,aberta:x.aberta,prazo:x.prazo,desde:x.desde,
+    L=((D&&D.certidoes)||[]).map(x=>({id:x.id,titulo:x.titulo||x.id,codigo:x.codigo,indice:x.indice,orgao:x.orgao,uf:x.uf,etapa:x.etapa,degrau:x.degrau,selo:x.selo,estrela:x.estrela,aberta:x.aberta,prazo:x.prazo,desde:x.desde,
       itens:x.itens||{},dispensas:x.dispensas||{},balcao:x.balcao}));
     window.c2={livros:L,dados:D,gaveta:(t,o,xs,ordem)=>gaveta(t,o,xs,ordem),selecionar:id=>selecionar(id)};   // o painel "O que o Cartório já sabe" usa a gaveta e a trajetória
     document.dispatchEvent(new Event("c2-pronto"));
@@ -2194,6 +2226,7 @@ colunas, com o navegador das áreas, os filtros de antes, os 12 quadradinhos de 
 #cl4 .det .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #cl4 .det .acoes button,#cl4 .det .acoes a{font:inherit;font-size:13px;padding:8px 12px;border-radius:10px;border:1px solid #CFD6DF;background:#fff;color:var(--t);cursor:pointer;text-decoration:none}
 #cl4 .det .acoes .pri{background:var(--az);color:#fff;border-color:var(--az)}
+#cl4 .fam{font:inherit;font-size:11.5px;border:1px solid #CFD6DF;background:#fff;color:var(--az);border-radius:999px;padding:2px 9px;cursor:pointer}
 #cl4 .mais{display:block;margin:12px auto 0;font:inherit;font-size:13px;border:1px solid #CFD6DF;background:#fff;border-radius:10px;padding:9px 16px;cursor:pointer}
 #cl4 .a4-tip{position:fixed;z-index:9600;pointer-events:none;background:#1F2630;color:#F3F5F8;border-radius:9px;padding:7px 10px;font-size:12px;opacity:0;transition:opacity .1s;max-width:280px}
 #cl4 .a4-tip.on{opacity:1}
@@ -2205,7 +2238,7 @@ colunas, com o navegador das áreas, os filtros de antes, os 12 quadradinhos de 
   <div class="a4-kpis" id="a4-kpis"></div></div>
   <div class="a4-nav" id="a4-nav"></div>
   <div class="a4-ctl a4-acervo" id="a4-acervo"></div>
-  <div class="a4-ctl"><input type="search" id="a4-q" placeholder="Buscar por título, órgão, UF ou código">
+  <div class="a4-ctl"><input type="search" id="a4-q" placeholder="Buscar por prazo, local, objeto ou valor (ex.: goiânia teatro janeiro)">
     <select id="a4-tipo"><option value="">estrelas e livros</option><option value="estrela">só estrelas</option><option value="livro">só livros</option></select>
     <select id="a4-balcao"><option value="">todos os balcões</option></select>
     <select id="a4-sit"><option value="">todas as situações</option><option value="completa">completas</option><option value="interceptador">ao Interceptador</option><option value="chrome">ao Chrome</option></select>
@@ -2216,6 +2249,8 @@ colunas, com o navegador das áreas, os filtros de antes, os 12 quadradinhos de 
     <select id="a4-fonte"><option value="">pública e privada</option><option value="PUB">fonte pública</option><option value="PRI">fonte privada</option></select>
     <select id="a4-mod"><option value="">todas as modalidades</option></select>
     <select id="a4-per"><option value="">qualquer período</option><option value="aberta">inscrição aberta agora</option><option value="encerrada">encerrada</option><option value="sem">sem prazo registrado</option></select>
+    <select id="a4-mes" aria-label="o prazo pelo índice"><option value="">qualquer prazo</option></select>
+    <select id="a4-valor" aria-label="o valor pelo índice"><option value="">qualquer valor</option><option value="a">até R$ 50 mil</option><option value="b">de R$ 50 mil a R$ 200 mil</option><option value="c">de R$ 200 mil a R$ 1 milhão</option><option value="d">mais de R$ 1 milhão</option><option value="fora">em outra moeda</option><option value="sem">sem dinheiro</option><option value="nao">valor não informado</option></select>
     <select id="a4-selo"><option value="">todos os selos</option><option value="ouro">ouro</option><option value="prata">prata</option><option value="bronze">bronze</option><option value="sem">sem selo</option></select>
     <button type="button" class="a4-limpar" id="a4-limpar">⨯ Limpar</button></div>
   <div id="a4-grupos"></div>
@@ -2237,7 +2272,7 @@ colunas, com o navegador das áreas, os filtros de antes, os 12 quadradinhos de 
     <text x="${cx}" y="${cx+2}" text-anchor="middle" font-family="Georgia,serif" font-size="15" font-weight="700" fill="#23272E">${n}</text><text x="${cx}" y="${cx+14}" text-anchor="middle" font-size="8.5" fill="#5E6672">de 12</text></svg>`};
   const DIAS=iso=>iso?Math.max(0,(Date.now()-Date.parse(iso))/864e5):0;
   // o acervo (titular, 26/10/2026): em uso (a linha do Cartório), arquivados (à espera da nova abertura) e no Farol
-  const ACERVO=[["","Todos"],["uso","Em uso"],["arquivo","Arquivados"],["farol","No Farol"]];let acervo="";
+  const ACERVO=[["","Todos"],["uso","Em uso"],["arquivo","Arquivados"],["farol","No Farol"]];let acervo="",familia="";const nFam={};   // R69: os livros do mesmo programa, agregados
   const noAcervo=c=>!acervo||(acervo==="uso"?!["arquivo","farol"].includes(c.etapa):c.etapa===acervo);
   const parte=(c,i)=>String(c.codigo||"").split("·")[i]||"";
   const esfera=c=>{const l=parte(c,0);return l==="INT"?"I":l==="BR"?"B":/-CAP$/.test(l)||/^GO-/.test(l)?"M":l?"E":""};
@@ -2246,11 +2281,11 @@ colunas, com o navegador das áreas, os filtros de antes, os 12 quadradinhos de 
     const uf=$("a4-uf").value,es=$("a4-esfera").value,fo=$("a4-fonte").value,mo=$("a4-mod").value,pe=$("a4-per").value,se=$("a4-selo").value;
     return C.filter(c=>(semAcervo||noAcervo(c))&&(!t||c.tipo===t)&&(!b||c.balcao===b)&&(!ab||c.aberta)&&(!s||(s==="completa"?(nota(c)===12&&c.link_oficial):String(c.encaminhado||"").toLowerCase().startsWith(s)))&&
       (!uf||(uf==="BR"?(!c.uf||c.uf==="BR"):c.uf===uf))&&(!es||esfera(c)===es)&&(!fo||parte(c,2)===fo)&&(!mo||parte(c,3)===mo)&&(!pe||periodo(c)===pe)&&(!se||(c.selo||"sem")===se)&&
-      (!q||[c.titulo,c.orgao,c.uf,c.codigo].join(" ").toLowerCase().includes(q)))}
+      (!familia||c.familia===familia)&&(!$("a4-mes").value||IndiceLivro.mes(c)===$("a4-mes").value)&&(!$("a4-valor").value||IndiceLivro.faixa(c)===$("a4-valor").value)&&(!q||IndiceLivro.acha(c,q)))}
   function ordenar(xs){const o=$("a4-ord").value;return xs.sort(o==="prazo"?(a,b)=>(b.aberta-a.aberta)||(a.prazo||"9999").localeCompare(b.prazo||"9999"):o==="tempo"?(a,b)=>DIAS(b.desde)-DIAS(a.desde):(a,b)=>nota(b)-nota(a)||(b.aberta-a.aberta))}
   function cartao(c){const es=c.estrela&&c.estrela!=="sem"?`<em class="es">estrela ${E(c.estrela)}</em>`:c.selo&&c.selo!=="sem"?`<em class="es">selo ${E(c.selo)}</em>`:"";
     return `<div class="lv" tabindex="0" data-id="${E(c.id)}"><h4>${E(c.titulo)}</h4>${anel(nota(c))}
-      <div class="ch">${es}${c.aberta?'<em class="ab">inscrição aberta</em>':""}<em>${E(ETAPA[c.etapa]||c.etapa||"")}</em>${c.prazo?`<em>prazo ${E(String(c.prazo).slice(0,10))}</em>`:""}${c.codigo?`<code>${E(c.codigo)}</code>`:""}</div>
+      <div class="ch">${es}${c.aberta?'<em class="ab">inscrição aberta</em>':""}<em>${E(ETAPA[c.etapa]||c.etapa||"")}</em>${c.indice?`<code title="o índice: ${E(c.indice)}">${E(IndiceLivro.legivel(c.indice))}</code>`:c.codigo?`<code>${E(c.codigo)}</code>`:""}${c.familia&&nFam[c.familia]>1?`<button type="button" class="fam" data-fam="${E(c.familia)}">${familia?"ver todos os livros":N(nFam[c.familia])+" livros deste programa"}</button>`:""}</div>
       <div class="dz">${DOZE.map(k=>`<i class="${sit(c,k)}" data-k="${E(k)}"></i>`).join("")}</div><div class="det"></div></div>`}
   function desenhar(){
     const base=filtrar(true),cont=k=>base.filter(c=>!k||(k==="uso"?!["arquivo","farol"].includes(c.etapa):c.etapa===k)).length;
@@ -2275,7 +2310,7 @@ colunas, com o navegador das áreas, os filtros de antes, os 12 quadradinhos de 
       :'<p style="color:#5E6672">Nenhum livro com esses filtros.</p>';
     $("a4-grupos").querySelectorAll(".mais").forEach(b=>b.addEventListener("click",()=>{const a=b.dataset.a;mostra[a]=(mostra[a]||(sel?40:6))+(sel?40:12);desenhar()}));
     $("a4-grupos").querySelectorAll(".lv").forEach(el=>{
-      el.addEventListener("click",ev=>{if(ev.target.closest(".det"))return;abrir(el)});el.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.target.closest(".det"))abrir(el)});
+      el.addEventListener("click",ev=>{const fb=ev.target.closest(".fam");if(fb){familia=familia?"":fb.dataset.fam;acervo="";sel="";mostra={};desenhar();return}if(ev.target.closest(".det"))return;abrir(el)});el.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.target.closest(".det"))abrir(el)});
       el.querySelectorAll(".dz i").forEach(i=>{i.addEventListener("mousemove",ev=>{const st={o:"certificado no documento",d:"dispensado",f:"falta (pedido ao Interceptador)",j:"constava antes, sem certidão"}[i.className];
         tip.textContent=`${i.dataset.k}: ${st}`;tip.classList.add("on");tip.style.left=(ev.clientX+12)+"px";tip.style.top=(ev.clientY+14)+"px"});i.addEventListener("mouseleave",()=>tip.classList.remove("on"))})});
     if(aberto){const el=$("a4-grupos").querySelector(`.lv[data-id="${CSS.escape(aberto)}"]`);if(el)abrir(el,true)}}
@@ -2300,9 +2335,11 @@ colunas, com o navegador das áreas, os filtros de antes, os 12 quadradinhos de 
     d.querySelector("[data-traj]").addEventListener("click",()=>window.c2&&window.c2.selecionar(id));
     d.querySelector("[data-fechar]").addEventListener("click",()=>{el.classList.remove("aberto");aberto=null;el.scrollIntoView({block:"nearest"})});
     if(!manter)el.scrollIntoView({behavior:"smooth",block:"nearest"})}
-  ["a4-q","a4-tipo","a4-balcao","a4-sit","a4-ord","a4-ab","a4-uf","a4-esfera","a4-fonte","a4-mod","a4-per","a4-selo"].forEach(i=>$(i).addEventListener("input",()=>{mostra={};desenhar()}));
-  $("a4-limpar").addEventListener("click",()=>{["a4-q","a4-tipo","a4-balcao","a4-sit","a4-uf","a4-esfera","a4-fonte","a4-mod","a4-per","a4-selo"].forEach(i=>$(i).value="");$("a4-ab").checked=false;acervo="";sel="";mostra={};desenhar()});
-  function iniciar(){C=(window.c2.dados.certidoes||[]);const bs=[...new Set(C.map(c=>c.balcao).filter(Boolean))].sort();
+  ["a4-q","a4-tipo","a4-balcao","a4-sit","a4-ord","a4-ab","a4-uf","a4-esfera","a4-fonte","a4-mod","a4-per","a4-selo","a4-mes","a4-valor"].forEach(i=>$(i).addEventListener("input",()=>{mostra={};desenhar()}));
+  $("a4-limpar").addEventListener("click",()=>{["a4-q","a4-tipo","a4-balcao","a4-sit","a4-uf","a4-esfera","a4-fonte","a4-mod","a4-per","a4-selo","a4-mes","a4-valor"].forEach(i=>$(i).value="");$("a4-ab").checked=false;acervo="";familia="";sel="";mostra={};desenhar()});
+  function iniciar(){C=(window.c2.dados.certidoes||[]);C.forEach(c=>{if(c.familia)nFam[c.familia]=(nFam[c.familia]||0)+1});
+    const hoje7=new Date().toISOString().slice(0,7),ms={};C.forEach(c=>{const m=IndiceLivro.mes(c);if(m&&(m==="continuo"||m>=hoje7))ms[m]=(ms[m]||0)+1});
+    $("a4-mes").innerHTML='<option value="">qualquer prazo</option>'+Object.keys(ms).sort().map(m=>`<option value="${m}">${m==="continuo"?"fluxo contínuo":"vence em "+IndiceLivro.MES[+m.slice(5)-1]+" de "+m.slice(0,4)} (${N(ms[m])})</option>`).join("");const bs=[...new Set(C.map(c=>c.balcao).filter(Boolean))].sort();
     $("a4-balcao").innerHTML='<option value="">todos os balcões</option>'+bs.map(b=>`<option value="${E(b)}">${E(b)}</option>`).join("");
     const cnt=f=>{const n={};C.forEach(c=>{const v=f(c);if(v)n[v]=(n[v]||0)+1});return Object.entries(n).sort((a,b)=>b[1]-a[1])};
     $("a4-uf").innerHTML='<option value="">todos os estados</option>'+cnt(c=>(!c.uf||c.uf==="BR")?"BR":c.uf).map(([k,n])=>`<option value="${E(k)}">${k==="BR"?"Nacional":E(k)} (${N(n)})</option>`).join("");
@@ -2316,7 +2353,7 @@ colunas, com o navegador das áreas, os filtros de antes, os 12 quadradinhos de 
 <!-- a lista antiga das certidões: fora da tela (substituída por "Os livros por área"); o código que a preenche continua -->
 <div hidden style="display:none"><h2>Certidões <span class="meta">(clique para ver os 12 itens)</span></h2>
 <div class="filtros">
-  <input id="car-busca" type="search" placeholder="Buscar por título, órgão ou UF">
+  <input id="car-busca" type="search" placeholder="Buscar por prazo, local, objeto, valor ou título">
   <select id="car-ftipo"><option value="">estrelas e livros</option><option value="estrela">só estrelas</option><option value="livro">só livros</option></select>
   <select id="car-fbalcao"><option value="">todos os balcões</option></select>
   <select id="car-fsit"><option value="">todas</option><option value="completa">completas</option><option value="interceptador">encaminhadas ao Interceptador</option><option value="chrome">encaminhadas ao Chrome</option></select>
@@ -7815,7 +7852,7 @@ function lista(){
   const q=document.getElementById("car-busca").value.toLowerCase(),t=document.getElementById("car-ftipo").value,b=document.getElementById("car-fbalcao").value,s=document.getElementById("car-fsit").value;
   const L=(DADOS.certidoes||[]).filter(c=>(!t||c.tipo===t)&&(!b||c.balcao===b)&&
     (!s||(s==="completa"?(cob(c).f===0&&c.link_oficial):String(c.encaminhado||"").toLowerCase().startsWith(s)))&&
-    (!q||[c.titulo,c.orgao,c.uf].join(" ").toLowerCase().includes(q)));
+    (!q||IndiceLivro.acha(c,q)));
   L.sort((a,b)=>cob(b).cert-cob(a).cert||cob(b).cobre-cob(a).cobre);
   const el=document.getElementById("car-lista");
   if(!L.length){el.innerHTML='<div class="vazio">Nenhuma certidão com esses filtros.</div>';return}

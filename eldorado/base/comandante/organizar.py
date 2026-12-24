@@ -444,10 +444,20 @@ def no_organizar_livros(itens: list[dict[str, Any]], parametros: dict[str, Any],
             if x["id"] in atuais and atuais[x["id"]] != cod:   # só com a ficha do livro já criada (26/10/2026: as recusas)
                 contexto.diario.emitir("livro.codigo", "comandante", {"livro_id": x["id"], "codigo": cod})
                 gravados += 1
+        # 24/12/2026 (R69): o índice de localização de cada livro (prazo · local · objeto · valor), sem dois livros com o mesmo
+        from ..cartorio import localizador
+        indexados = 0
+        do_indice = [lv for lv in localizador.carregar_se_der(con, livros) if lv["id"] not in {u for _f, u, _m in dec["unir"]}]
+        gravado = localizador.gravados(con)
+        for lid, ix in localizador.indices(do_indice).items():
+            if lid in atuais and gravado.get(lid) != ix:
+                contexto.diario.emitir("livro.indice", "comandante", {"livro_id": lid, "indice": ix})
+                indexados += 1
         fechados = 0   # 27/10/2026: quem fecha os alarmes de recusa é o gravador (pelo número da linha, no mesmo banco)
     finally:
         con.close()
     return [{"alertas_fechados": fechados, "livros": len(livros), "unidos": len(dec["unir"]), "eliminados": len(dec["eliminar"]), "codigos_gravados": gravados,
+             "indices_gravados": indexados,
              "depois": len(dec["restantes"])}]
 
 def parecer(livros: list[dict[str, Any]], dec: dict[str, Any]) -> dict[str, Any]:
