@@ -22,6 +22,8 @@ def normalizar(texto: str) -> str:
     return " ".join(p for p in t.split() if p not in VAZIAS and not p.isdigit())
 
 
-def chave(titulo: str, orgao: str | None = None, uf: str | None = None) -> str:
-    base = f"{normalizar(titulo)}|{normalizar(orgao or '')}|{(uf or '').upper()}"
+def chave(titulo: str, orgao: str | None = None, uf: str | None = None, ato: str | None = None) -> str:
+    """`ato`: o que distingue o título genérico (R22: só pelo link). «EDITAL DE CHAMAMENTO PÚBLICO Nº 001/2026» não tem palavra própria: sem ele,
+    a base ficava vazia, e os chamamentos de Alto Horizonte, Cristalina e Formosa caíam todos no livro de outra cidade (24/12/2026)."""
+    base = f"{normalizar(titulo)}|{normalizar(orgao or '')}|{(uf or '').upper()}" + (f"|{ato}" if ato else "")
     return hashlib.sha256(base.encode()).hexdigest()[:20]

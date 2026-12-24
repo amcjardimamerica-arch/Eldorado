@@ -5,17 +5,26 @@ diferentes nunca são unidos por engano. Unir dois livros existentes registra a 
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 from typing import Any
 
 from datasketch import MinHash, MinHashLSH
 
+from ..missao.chave import chave as chave_sem_link
 from ..missao.chave import normalizar
 from ..nucleo.contratos import Achado, Missao
 from ..nucleo.eventos import Diario, agora
+from .identidade import _link, generico, quem_ficou, titulo_normal
 
 LIMIAR = 0.8
 FORA = "fora da esteira: "   # o prefixo do «como» para a chave de um livro excluído (o Cartório não cria livro)
+LIDO_E_DESCARTADO = re.compile(r"(?i)an[áa]lise externa|pelo Claude|pelo Chrome|titular")   # quem excluiu leu a página (a exclusão da migração não leu)
+
+
+def _mesma_uf(a: str | None, b: str | None) -> bool:
+    """UFs diferentes nunca se unem; a que falta não separa."""
+    return not (a and b and a != b)
 
 
 def _minhash(texto: str) -> MinHash:
@@ -34,11 +43,11 @@ class Indice:
         self._uf: dict[str, str | None] = {}
         self._lsh = MinHashLSH(threshold=LIMIAR, num_perm=128)
         self._fora: dict[str, tuple[str, str]] = {}                      # a chave de um livro excluído ou unido: (livro, situação)
+        self._fora_link: dict[tuple[str, str], tuple[str, str]] = {}     # e o título com o link dele (24/12/2026)
         from .localizador import Fichario
         self._fichario = Fichario(biblioteca)                             # R69 (24/12/2026): o índice prazo · local · objeto · valor
         self._uniao: dict[str, str] = {}                                  # o livro unido → o livro que ficou
         if biblioteca is not None:
-            from .identidade import _link, titulo_normal
             for lid, t, lo, ld, uf in biblioteca.execute("SELECT id, titulo, link_oficial, link_divulgacao, uf FROM livro WHERE missao=? "
                                                          "AND situacao NOT IN ('excluido', 'unido')", (missao_id,)):
                 for u in (lo, ld):
@@ -49,9 +58,16 @@ class Indice:
             # 10/11/2026 (parecer da Sala, passo 2): as chaves dos livros EXCLUÍDOS e UNIDOS também são lembradas. O banco
             # exige a chave única entre TODOS os livros (UNIQUE (missao, chave)); o índice só olhava os vivos e criava de
             # novo o livro com a chave de um excluído: o livro.criado era recusado e os 11 eventos seguintes caíam em cascata
-            for lid, ch, sit in biblioteca.execute("SELECT id, chave, situacao FROM livro WHERE missao=? AND situacao IN ('excluido', 'unido')",
-                                                   (missao_id,)):
+            # 24/12/2026 (R11, R22): a página que o Claude leu e descartou voltava como livro novo quando outra fonte a trazia com outro estado ou
+            # órgão (a chave muda), e ocupava de novo a fila do Chrome; a do livro unido virava outro livro da mesma oportunidade
+            for lid, ch, sit, t, lo, ld, porque in biblioteca.execute(
+                    "SELECT id, chave, situacao, titulo, link_oficial, link_divulgacao, justificativa_exclusao FROM livro WHERE missao=? "
+                    "AND situacao IN ('excluido', 'unido')", (missao_id,)):
                 self._fora[ch] = (lid, sit)
+                if sit == "unido" or generico(titulo_normal(t)) or LIDO_E_DESCARTADO.search(porque or ""):
+                    for u in (lo, ld):
+                        if u:
+                            self._fora_link.setdefault((titulo_normal(t), _link(u)), (lid, sit))
             try:
                 self._uniao = dict(biblioteca.execute("SELECT livro_unido, livro_que_fica FROM uniao").fetchall())
             except sqlite3.Error:
@@ -63,34 +79,41 @@ class Indice:
         if titulo and livro not in self._lsh:
             self._lsh.insert(livro, _minhash(titulo))
 
+    def _saiu_pelo_link(self, titulo: str, links: list[str], uf: str | None) -> tuple[str, str] | None:
+        for u in links:
+            livro, situacao = self._fora_link.get((titulo, u), (None, ""))
+            if livro and (situacao == "excluido" or _mesma_uf(self._uf.get(quem_ficou(livro, self._uniao, self._uf)), uf)):
+                return livro, situacao
+        return None
+
     def resolver(self, achado: Achado) -> tuple[str, bool, str]:
         """Devolve (livro, novo?, como). Grava a criação e o vínculo como eventos."""
         d = achado.dados or {}
         chave = self.missao.chave(achado)
+        t = titulo_normal(achado.titulo)
+        links = [_link(u) for u in (achado.link_oficial, achado.link_divulgacao) if u] if achado.titulo else []
         livro, como = self._por_chave.get(chave), "mesma chave"
-        if livro is None and achado.titulo:                           # a oportunidade que já tem livro agrega a ele (24/10/2026)
-            from .identidade import _link, titulo_normal
-            t = titulo_normal(achado.titulo)
-            for u in (achado.link_oficial, achado.link_divulgacao):
-                achou = self._por_titulo_link.get((t, _link(u))) if u else None
-                if achou and not (achou[1] and d.get("uf") and achou[1] != d.get("uf")):     # UFs diferentes nunca se unem
+        if livro is None:                                             # a oportunidade que já tem livro agrega a ele (24/10/2026)
+            for u in links:
+                achou = self._por_titulo_link.get((t, u))
+                # a UF do livro que a auditoria corrigiu difere da que a fonte repete: até 24/12/2026 a chave (sem o link) os ligava
+                if achou and (_mesma_uf(achou[1], d.get("uf")) or achou[0] == self._por_chave.get(chave_sem_link(achado.titulo, d.get("orgao"), d.get("uf")))):
                     livro, como = achou[0], "a mesma oportunidade (o mesmo título e o mesmo link)"
                     break
-        if livro is None and achado.titulo:
+        if livro is None and achado.titulo and not generico(t):       # R22: o título genérico não se parece com nada; só o link o liga
             for candidato in self._lsh.query(_minhash(achado.titulo)):
                 if self._uf.get(candidato) and self._uf.get(candidato) == d.get("uf"):
                     livro, como = candidato, "mesmo edital em outro canal (título semelhante, mesma UF)"
                     break
-        if livro is None and chave not in self._fora and achado.titulo and (existe := self._fichario.achar(achado)):   # R69
+        fora = self._fora.get(chave) or self._saiu_pelo_link(t, links, d.get("uf"))
+        if livro is None and fora is None and achado.titulo and (existe := self._fichario.achar(achado)):   # R69
             livro, como = existe
-        if livro is None and chave in self._fora:                     # 10/11/2026 (passo 2): a chave já tem livro, fora da esteira
-            fora, sit = self._fora[chave]
-            from .identidade import quem_ficou
-            destino = quem_ficou(fora, self._uniao, self._uf)          # o unido: segue a união até o livro que ficou
-            if sit == "unido" and destino in self._uf:                 # o livro que ficou está vivo: a informação vai a ele
-                livro, como = destino, f"mesma chave do livro unido {fora} (vai ao livro que ficou)"
+        if livro is None and fora:                                    # 10/11/2026 (passo 2): a chave já tem livro, fora da esteira
+            destino = quem_ficou(fora[0], self._uniao, self._uf)       # o unido: segue a união até o livro que ficou
+            if fora[1] == "unido" and destino in self._uf:             # o livro que ficou está vivo: a informação vai a ele
+                livro, como = destino, f"mesma chave do livro unido {fora[0]} (vai ao livro que ficou)"
             else:                                                       # o excluído não renasce: quem decide é o Cartório
-                return fora, False, f"{FORA}{sit}"
+                return fora[0], False, f"{FORA}{fora[1]}"
         novo = livro is None
         if novo:
             livro, como = f"L-{chave[:16]}", "livro novo"
@@ -100,10 +123,8 @@ class Indice:
                 "estrela": "sem", "selo_livro": "sem", "informacoes_validadas": 0, "situacao": "em trabalho", "criado_em": agora(), "atualizado_em": agora()})
             self._lembrar(livro, chave, achado.titulo or "", d.get("uf"))
             self._fichario.lembrar(livro, achado)
-            from .identidade import _link, titulo_normal
-            for u in (achado.link_oficial, achado.link_divulgacao):
-                if u:
-                    self._por_titulo_link.setdefault((titulo_normal(achado.titulo), _link(u)), (livro, d.get("uf")))
+            for u in links:
+                self._por_titulo_link.setdefault((t, u), (livro, d.get("uf")))
         self.diario.emitir("livro.vinculado", "indice", {"achado_id": achado.id, "livro_id": livro})
         return livro, novo, como
 

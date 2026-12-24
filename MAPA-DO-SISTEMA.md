@@ -88,7 +88,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 49 | `config/cargos.toml` | Os cargos da IA (titular, 25/10/2026): uma única Qwen3-8B para o Comandante e os dois pilotos, cada um na SUA  | em funcionamento |  | ia | 2 |
 | 50 | `config/ia_local.toml` | A IA local dos pilotos (do Eldorado0, titular, 26/09/2026): um único modelo no sistema, o Qwen3-8B, servido pe | em funcionamento |  | eldorado, leitura-dupla | 0 |
 | 51 | `config/modulos.toml` | Os módulos ligados. Cada motor é um arquivo de configuração do motor genérico (eldorado/motores/canal/config/) | em funcionamento | registro, alego-pl, bussola-social, camara-goiania-pl, congresso-nacional, do-goiania, do-goias, dou, editais-do-brasil, empresas-editais-incentivados, estaduais-go-gov, fundacoes-nacionais | encaminhamento, inventario, mapa_arquivos, pilotos_permanentes, regencia, dados, sala | 6 |
-| 52 | `eldorado/base/cerebro/__init__.py` |  | pacote |  |  | 58 |
+| 52 | `eldorado/base/cerebro/__init__.py` |  | pacote |  |  | 59 |
 | 53 | `eldorado/base/cerebro/decisao.py` | A decisão do Cérebro: a cada batimento, quais motores acionar, conforme a necessidade (titular, 22/10/2026). | em funcionamento |  | fila, regencia | 1 |
 | 54 | `eldorado/base/cerebro/governador.py` | O governador de carga: mantém a máquina abaixo do limite (85%). | em funcionamento | eventos | pilotos_permanentes, regencia, pilotos, fila, nos, comandos | 11 |
 | 55 | `eldorado/base/cerebro/livros_motores.py` | Os motores de cada livro e as pesquisas já feitas (comum ao encaminhamento e à vigilância dos sites originais; | em funcionamento | pontuacao_motores | encaminhamento, originais | 0 |
@@ -101,7 +101,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 62 | `eldorado/base/comandante/solucao.py` | A SOLUÇÃO DE CADA LIVRO DA FILA (titular, 20/12/2026 — R65). | em funcionamento | auditoria, origem, passaporte, itens, correcoes, eventos, interceptador | cartorio, comandos | 0 |
 | 63 | `eldorado/base/nucleo/ia.py` | O serviço único de IA dos pilotos (do Eldorado0, titular, 26/09 e 02/10/2026). | em funcionamento | memoria, otimizacao | encaminhamento, pilotos_permanentes, apresentar, comandos, interceptador, otimizacao | 6 |
 | 64 | `eldorado/base/cerebro/originais.py` | A rede neural vigia os sites ORIGINAIS dos livros (titular, 23/10/2026): com o histórico do livro, ele tem um  | em funcionamento | livros_motores | encaminhamento | 2 |
-| 65 | `eldorado/base/cerebro/regencia.py` | A Regência: planeja a passagem, aciona os motores e autoriza cada passagem de livro. | em funcionamento | decisao, governador, rede, registro, agenda, alarmes, contratos, eventos, recibo, registro, sala, escada, motor | passagem, nó 4 «planejar»; passagem, nó 5 «acionar» | 14 |
+| 65 | `eldorado/base/cerebro/regencia.py` | A Regência: planeja a passagem, aciona os motores e autoriza cada passagem de livro. | em funcionamento | decisao, governador, rede, registro, agenda, alarmes, contratos, eventos, recibo, registro, sala, escada, motor | passagem, nó 4 «planejar»; passagem, nó 5 «acionar» | 15 |
 | 66 | `eldorado/base/comandante/apresentar.py` | O Comandante apresenta à titular (a etapa C10; a fase 6 do desenho, titular, 25/10/2026): o que foi encontrado | em funcionamento | regua, ia | passagem, nó 39 «apresentar» | 2 |
 | 67 | `eldorado/base/comandante/biblioteca.py` | O Comandante atualiza a Biblioteca e valida as oportunidades antigas (titular, 25/10/2026). | em funcionamento | identidade, passaporte, organizar, eventos, fonte_oficial | passagem, nó 32 «atualizar_biblioteca» | 4 |
 | 68 | `eldorado/base/comandante/cartorio.py` | O COMANDANTE DO CARTÓRIO (titular, 02/11/2026 — R37 e R38). | em funcionamento | cartorio, solucao, itens, registro, interceptador | passagem, nó 20 «comandante_cartorio» | 1 |
@@ -127,7 +127,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 83 | `eldorado/motores/acesso/__init__.py` |  | pacote |  |  | 19 |
 | 84 | `eldorado/motores/canal/__init__.py` |  | pacote |  |  | 29 |
 | 85 | `eldorado/motores/canal/estado.py` | O aprendizado de cada motor, entregue ao Cérebro (titular, 24/10/2026): NENHUM motor tem banco de dados. O mot | em funcionamento | esquema, eventos, gravador | consolidar, dados, motor | 4 |
-| 86 | `eldorado/motores/descoberta/__init__.py` |  | pacote |  |  | 18 |
+| 86 | `eldorado/motores/descoberta/__init__.py` |  | pacote |  |  | 19 |
 | 87 | `eldorado/motores/descoberta/pistas.py` | O formato comum das cinco formas de descoberta: a pista (título, link, data, de onde veio). | em funcionamento |  | motor, arquivos_web, dados_abertos, estrutura_site, mapa_original, metabusca, subpaginas | 9 |
 | 88 | `eldorado/motores/descoberta/vigilancia.py` | Forma 5: a vigilância: só segue quando a página mudou. | em funcionamento |  | motor | 0 |
 | 89 | `eldorado/motores/leitura/__init__.py` |  | pacote |  |  | 8 |
@@ -140,7 +140,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 96 | `eldorado/motores/canal/periodo.py` | O período de inscrição lido na página, antes de criar o livro (R70, titular, 24/12/2026). | em funcionamento | janela, normalizar | motor | 1 |
 | 97 | `eldorado/motores/descoberta/arquivos_web.py` | Forma 4: os arquivos da web: o índice da Wayback Machine lista as URLs já vistas de um domínio (inclusive edit | em funcionamento | pistas | motor | 0 |
 | 98 | `eldorado/motores/descoberta/dados_abertos.py` | Forma 2: os dados abertos: as APIs oficiais (pela configuração de cada motor) e os portais CKAN (dados.gov.br  | em funcionamento | pistas | motor | 1 |
-| 99 | `eldorado/motores/descoberta/estrutura_site.py` | Forma 3: a estrutura do site: o mapa do site, os feeds (RSS e Atom), a API do WordPress e os links da página. | em funcionamento | pistas | motor, cadeia, mapa_original, interceptador | 6 |
+| 99 | `eldorado/motores/descoberta/estrutura_site.py` | Forma 3: a estrutura do site: o mapa do site, os feeds (RSS e Atom), a API do WordPress e os links da página. | em funcionamento | pistas | motor, cadeia, mapa_original, interceptador | 7 |
 | 100 | `eldorado/motores/descoberta/metabusca.py` | Forma 1: a metabusca, o canivete de busca: SearXNG (serviço próprio), o DDGS (Yahoo, Brave, DuckDuckGo e, por  | em funcionamento | pistas | encaminhamento, pilotos, pilotos_permanentes, pilotos, motor, espiao | 7 |
 | 101 | `eldorado/motores/descoberta/subpaginas.py` | As subpáginas novas do domínio (titular, 08/11/2026 — R49: a segunda etapa de cada local de busca). | em funcionamento | pistas | motor | 0 |
 | 102 | `eldorado/motores/descoberta/mapa_original.py` | O mapa do site ORIGINAL (titular, 23/10/2026): com o histórico do livro, ele tem um site de divulgação e um si | em funcionamento | estrutura_site, pistas | motor | 0 |
@@ -175,15 +175,15 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 126 | `config/missao/republicadores.json` | Sites que REPUBLICAM oportunidades para divulgação: são INDÍCIO e insumo de busca do Piloto - Interceptador, n | em funcionamento |  | origem, organizar, dados | 3 |
 | 127 | `config/missao/territorio_goias.json` | O território de Goiás: os 246 municípios (IBGE, código UF 52), para a regra de abrangência. | em funcionamento |  | identidade, localizador, mapa_arquivos, regras_portao, territorio | 1 |
 | 128 | `eldorado/base/missao/__init__.py` |  | pacote |  |  | 32 |
-| 129 | `eldorado/base/missao/chave.py` | A chave do livro nesta missão: o livro é o PROGRAMA, não a edição. | em funcionamento |  | indice, oportunidades | 0 |
+| 129 | `eldorado/base/missao/chave.py` | A chave do livro nesta missão: o livro é o PROGRAMA, não a edição. | em funcionamento |  | indice, oportunidades | 1 |
 | 130 | `eldorado/base/missao/itens.py` | Os 12 itens do livro e o critério único da estrela (titular, 04/10/2026), aproveitado do Eldorado0. | em funcionamento |  | analise_externa, auditoria, cartorio, certificacao, selos, cartorio, organizar, solucao, oportunidades, cartorio, dados, | 1 |
 | 131 | `eldorado/base/missao/regras_portao.py` | As regras do portão da missão das oportunidades — aproveitadas do Eldorado0, com fidelidade. | em funcionamento |  | auditoria, fora_de_goias, portao, motor, interceptador | 6 |
 | 132 | `eldorado/base/missao/territorio.py` | O território, sem biblioteca extra: os estados, os municípios e o texto sem acento. O painel é gerado só com a | em funcionamento |  | auditoria, casos, criterios, resultados, aptidao, enquadramento | 0 |
 | 133 | `eldorado/base/missao/valor.py` | O valor em reais como está escrito no texto, sem nenhuma biblioteca de leitura: a tela e o cartório também o u | em funcionamento |  | localizador, normalizar | 0 |
 | 134 | `eldorado/base/missao/aptidao.py` | A aptidão: este edital pode ser disputado pela associação? (22/12/2026, auditoria: o sistema achava, certifica | em funcionamento | territorio | enquadramento | 0 |
-| 135 | `eldorado/base/missao/portao.py` | O portão da missão das oportunidades (titular, 16/10/2026), com as regras aproveitadas do Eldorado0. | em funcionamento | organizar, regras_portao | auditoria, fora_de_goias, oportunidades | 1 |
+| 135 | `eldorado/base/missao/portao.py` | O portão da missão das oportunidades (titular, 16/10/2026), com as regras aproveitadas do Eldorado0. | em funcionamento | organizar, regras_portao | auditoria, pertinencia, fora_de_goias, oportunidades | 1 |
 | 136 | `eldorado/base/missao/fora_de_goias.py` | O edital de GOVERNO de outro estado (ou da capital dele): guardado, sem ocupar a leitura do Claude (R70, titul | em funcionamento | auditoria, portao, regras_portao | analise_externa, motor | 1 |
-| 137 | `eldorado/base/missao/oportunidades.py` | A missão das oportunidades, no contrato da plataforma: itens, chave e portão. | em funcionamento | chave, itens, portao, contratos | passagem, nó «cartorio» (parâmetro); passagem, nó «comandante_cartorio» (parâmetro); passagem, nó «decidir_rede» (parâme | 17 |
+| 137 | `eldorado/base/missao/oportunidades.py` | A missão das oportunidades, no contrato da plataforma: itens, chave e portão. | em funcionamento | identidade, chave, itens, portao, contratos | passagem, nó «cartorio» (parâmetro); passagem, nó «comandante_cartorio» (parâmetro); passagem, nó «decidir_rede» (parâme | 17 |
 
 ## 08 Cartório · recepção e certificação
 
@@ -246,7 +246,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 172 | `eldorado/base/cerebro/lote.py` | Os modelos em lote do Cérebro (plano C: scikit-learn): para cada pergunta da rede, um modelo treinado com o hi | em funcionamento |  | rede | 0 |
 | 173 | `eldorado/base/cerebro/mapa_arquivos.py` | O mapa REAL dos arquivos do sistema (titular, 24/10/2026: nada decorativo nem exemplificativo). | em funcionamento | sinais_motores, eventos | passagem, nó 30 «medir_arquivos» | 2 |
 | 174 | `eldorado/base/cerebro/medicao.py` | O motor de indicadores: ponto, círculo e linhas de cada arquivo, e a agregação por componente, parte e sistema | em funcionamento | eventos, sala | passagem, nó 27 «medir» | 3 |
-| 175 | `eldorado/base/cerebro/pertinencia.py` | A Pertinência: decide se cada achado é oportunidade (pelo portão da missão) e mede a saída de cada etapa. | em funcionamento | contratos, eventos, registro | passagem, nó 15 «decidir_rede»; passagem, nó 6 «decidir» | 6 |
+| 175 | `eldorado/base/cerebro/pertinencia.py` | A Pertinência: decide se cada achado é oportunidade (pelo portão da missão) e mede a saída de cada etapa. | em funcionamento | identidade, portao, contratos, eventos, registro | passagem, nó 15 «decidir_rede»; passagem, nó 6 «decidir» | 7 |
 | 176 | `eldorado/base/cerebro/regras.py` | A tabela única de regras e decisões da titular (reativada em 25/10/2026: estava inativa, sem nó que a chamasse | em funcionamento | eventos | passagem, nó 1 «regras» | 3 |
 | 177 | `eldorado/base/cerebro/revisao_alarmes.py` | O ciclo de vida dos alarmes (titular, 25/10/2026: a sala mostrava alarmes antigos, de causas já corrigidas, po | em funcionamento | alarmes | passagem, nó 2 «revisar_alarmes» | 4 |
 | 178 | `skills/aprendizado-avaliar-decisoes/SKILL.md` | A skill aprendizado-avaliar-decisoes: Avalia cada decisão do Comandante quando o resultado aparece (o motor tr | em funcionamento |  | curador | 0 |

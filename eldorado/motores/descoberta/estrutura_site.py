@@ -231,7 +231,7 @@ def links(buscar: Buscar, url: str, mesmo_dominio: bool = True, seletor: str | N
 
 # 08/11/2026 (passada completa no Chrome, Claude × motores): o que uma pessoa lê no item da lista e o motor não lia.
 TEXTO_GENERICO = re.compile(r"(?i)^\s*(abrir|abrir/salvar|baixar|download|saiba mais|leia mais|acesse|acessar|clique aqui|"
-                            r"veja mais|ver mais|mais informa[cç][oõ]es|confira|inscreva-se|visualizar|ver edital)\W*$")
+                            r"veja mais|ver mais|mais informa[cç][oõ]es|confira|inscreva-se|visualizar|ver edital|p[aá]gina do edital)\W*$")
 _ABERTA = re.compile(r"(?i)inscri[cç][oõ]es abertas|inscri[cç][oõ]es prorrogadas|recebendo propostas|\bem aberto\b|\baberto\b|em andamento")
 _ENCERRADA = re.compile(r"(?i)\bencerrad[oa]s?\b|inscri[cç][oõ]es encerradas|resultado final|homologa[cç][aã]o|"
                         r"habilita[cç][aã]o para pagamento|avalia[cç][aã]o de m[eé]rito|\bconclu[ií]d[oa]\b")

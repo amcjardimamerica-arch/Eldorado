@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13181,
+   "linhas": 13187,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -2151,6 +2151,7 @@
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
     "test_manutencao_2412.py",
+    "test_manutencao_cartorio_2412.py",
     "test_mapa_arquivos.py",
     "test_mapa_completo.py",
     "test_mapa_oportunidades.py",
@@ -2649,6 +2650,7 @@
     "test_interceptador.py",
     "test_linha_cartorio.py",
     "test_manutencao_2312.py",
+    "test_manutencao_cartorio_2412.py",
     "test_mapa_oportunidades.py",
     "test_motor_canal.py",
     "test_motor_gife.py",
@@ -3461,6 +3463,7 @@
     "test_interceptador_funciona.py",
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
+    "test_manutencao_cartorio_2412.py",
     "test_mapa_original.py",
     "test_motores_bussola_1411.py",
     "test_parecer_motores_2412.py",
@@ -3798,6 +3801,7 @@
     "test_canivete_descoberta.py",
     "test_descoberta.py",
     "test_manutencao_1611.py",
+    "test_manutencao_cartorio_2412.py",
     "test_reanalise_sala_1111.py",
     "test_sala_da_producao_1011.py",
     "test_subpaginas_diaria.py"
@@ -4839,7 +4843,7 @@
   },
   {
    "arquivo": "eldorado/base/missao/chave.py",
-   "linhas": 27,
+   "linhas": 29,
    "finalidade": "A chave do livro nesta missão: o livro é o PROGRAMA, não a edição.",
    "depende_de": [],
    "eventos": [],
@@ -4848,7 +4852,9 @@
     "eldorado/base/cartorio/indice.py",
     "eldorado/base/missao/oportunidades.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_manutencao_cartorio_2412.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "07 Missão: o perfil do que se procura",
    "parte": "BASE",
@@ -5005,6 +5011,7 @@
    "acionado_por": [],
    "usado_por": [
     "eldorado/base/cartorio/auditoria.py",
+    "eldorado/base/cerebro/pertinencia.py",
     "eldorado/base/missao/fora_de_goias.py",
     "eldorado/base/missao/oportunidades.py"
    ],
@@ -5056,9 +5063,10 @@
   },
   {
    "arquivo": "eldorado/base/missao/oportunidades.py",
-   "linhas": 48,
+   "linhas": 50,
    "finalidade": "A missão das oportunidades, no contrato da plataforma: itens, chave e portão.",
    "depende_de": [
+    "eldorado/base/cartorio/identidade.py",
     "eldorado/base/missao/chave.py",
     "eldorado/base/missao/itens.py",
     "eldorado/base/missao/portao.py",
@@ -5097,6 +5105,7 @@
    "parte": "BASE",
    "componente": "Missão (finalidade trocável)",
    "ligacoes": [
+    "eldorado/base/cartorio/identidade.py",
     "eldorado/base/missao/chave.py",
     "eldorado/base/missao/itens.py",
     "eldorado/base/missao/portao.py",
@@ -5355,7 +5364,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/identidade.py",
-   "linhas": 629,
+   "linhas": 645,
    "finalidade": "A identidade das oportunidades (titular, 24/10/2026): a mesma oportunidade não pode ter mais de um livro. O que já tem",
    "depende_de": [
     "eldorado/base/cartorio/localizacao.py",
@@ -5382,9 +5391,11 @@
     "eldorado/base/cartorio/indice.py",
     "eldorado/base/cartorio/localizador.py",
     "eldorado/base/cartorio/manutencao_expurgo.py",
+    "eldorado/base/cerebro/pertinencia.py",
     "eldorado/base/comandante/biblioteca.py",
     "eldorado/base/comandante/organizar.py",
-    "eldorado/base/farol/casos.py"
+    "eldorado/base/farol/casos.py",
+    "eldorado/base/missao/oportunidades.py"
    ],
    "testes": [
     "test_identidade_caracteristicas.py",
@@ -5408,7 +5419,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/indice.py",
-   "linhas": 116,
+   "linhas": 137,
    "finalidade": "O índice: cria o livro ou vincula ao existente pela chave da missão; reconhece o mesmo edital em canais diferentes.",
    "depende_de": [
     "eldorado/base/cartorio/identidade.py",
@@ -6109,7 +6120,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1219,
+   "linhas": 1227,
    "situacao": "em funcionamento",
    "ordem": 165
   },
@@ -6399,9 +6410,11 @@
   },
   {
    "arquivo": "eldorado/base/cerebro/pertinencia.py",
-   "linhas": 123,
+   "linhas": 164,
    "finalidade": "A Pertinência: decide se cada achado é oportunidade (pelo portão da missão) e mede a saída de cada etapa.",
    "depende_de": [
+    "eldorado/base/cartorio/identidade.py",
+    "eldorado/base/missao/portao.py",
     "eldorado/base/nucleo/contratos.py",
     "eldorado/base/nucleo/eventos.py",
     "eldorado/base/nucleo/registro.py"
@@ -6419,6 +6432,7 @@
    "testes": [
     "test_cerebro.py",
     "test_correcoes_2311.py",
+    "test_manutencao_cartorio_2412.py",
     "test_parecer_motores_2412.py",
     "test_parecer_sala_2910.py",
     "test_passagem.py",
@@ -6429,6 +6443,8 @@
    "parte": "BASE",
    "componente": "Cérebro: Regência e Pertinência e aprendizado",
    "ligacoes": [
+    "eldorado/base/cartorio/identidade.py",
+    "eldorado/base/missao/portao.py",
     "eldorado/base/nucleo/contratos.py",
     "eldorado/base/nucleo/eventos.py",
     "eldorado/base/nucleo/registro.py"

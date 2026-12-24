@@ -5,7 +5,9 @@
 2. O livro que o Claude no Chrome descartou não volta à vida quando o prazo passa (R11, R39).
 3. Unir nunca apaga a oportunidade (R22): dois passos da mesma passagem uniam o par nos dois sentidos, e nenhum dos livros ficava vivo.
 4. A preposição «para» não é o estado do Pará: o chamamento de Goiânia saía do lote do Chrome como de outro estado.
-5. O resultado não sai antes de a inscrição acabar (R31): a data era do ato vizinho do Diário, ou de outra edição."""
+5. O resultado não sai antes de a inscrição acabar (R31): a data era do ato vizinho do Diário, ou de outra edição.
+6. O título genérico só se liga pelo link (R22): o «Edital de Chamamento Público nº 001/2026» de Alto Horizonte e o de Cristalina entravam no
+   livro de outra cidade, e ninguém os via. A página que o Claude descartou não renasce com outro órgão ou estado."""
 
 from datetime import date, timedelta
 from types import SimpleNamespace
@@ -13,6 +15,12 @@ from types import SimpleNamespace
 from test_linha_cartorio import AGORA, livro
 
 from eldorado.base.cartorio import auditoria, identidade
+from eldorado.base.cartorio.indice import FORA, Indice
+from eldorado.base.cerebro.pertinencia import no_decidir
+from eldorado.base.cerebro.regencia import achado_para_evento
+from eldorado.base.missao.chave import chave
+from eldorado.base.missao.oportunidades import MissaoOportunidades
+from eldorado.base.nucleo.contratos import Achado
 from eldorado.base.nucleo.eventos import Diario, criar, ler
 
 HOJE = date(2026, 12, 24)
@@ -227,3 +235,124 @@ def test_o_item_do_resultado_de_outro_ato_volta_a_faltar(gravador, bancos):
     assert gravador.aplicar(evs).ok
     r = next(iter(auditoria.auditar(b, HOJE)))
     assert r.dados["resultado_em"] is None and len(r.dados["_contestar"]) == 1 and "de outro ato" in r.contestadas[0]
+
+
+# --------------------------------------------------------------------------------- 6. o título genérico, só pelo link
+EDICAO = "https://www-storage.voxtecnologia.com.br/?m=sigpub.publicacao&f=3392&i=publicado_{}_v1p1.pdf#ato-{}"
+CHAMAMENTO = "EDITAL DE CHAMAMENTO PÚBLICO Nº 001/2026"
+
+
+def _achado(n, link: str, titulo: str = CHAMAMENTO, em: str = "2026-12-23", **dados) -> Achado:
+    return Achado(id=f"a{n}", motor="novo-diarios-municipais-go", encontrado_em=em, link_divulgacao=link, titulo=titulo, dados={"uf": "GO", **dados})
+
+
+def _livro(lid: str, titulo: str, link: str, uf: str | None = "GO", orgao: str | None = None, uf_da_fonte: str | None = None):
+    """O livro como era criado até 24/12/2026: a chave sem o link."""
+    return criar("livro.criado", "t", {"id": lid, "missao": "oportunidades", "chave": chave(titulo, orgao, uf_da_fonte or uf), "titulo": titulo, "uf": uf,
+                                       "orgao": orgao, "link_divulgacao": link, "situacao": "em trabalho", "criado_em": AGORA, "atualizado_em": AGORA}, AGORA)
+
+
+def test_o_chamamento_de_cada_cidade_tem_o_seu_livro(gravador, bancos, diario):
+    """Os vários atos do mesmo edital na edição (o envelope A, o envelope B, o aviso) são um livro só; a outra cidade, na mesma edição, é outro."""
+    outra = "AVISO DE CHAMAMENTO PÚBLICO Nº 1/2026"
+    assert gravador.aplicar([_livro("VELHO", outra, EDICAO.format("114600_2026-08-10", 7))]).ok
+    idx = Indice(bancos["biblioteca"], MissaoOportunidades(), diario)
+    dez = "114696_2026-12-22"
+    lidos = {n: idx.resolver(a)[0] for n, a in {
+        "alto horizonte A": _achado(1, EDICAO.format(dez, 390), localidade="Alto Horizonte"),
+        "alto horizonte B": _achado(2, EDICAO.format(dez, 391), localidade="Alto Horizonte"),
+        "cristalina": _achado(3, EDICAO.format(dez, 89), localidade="Cristalina"),
+        "formosa": _achado(4, EDICAO.format("114697_2026-12-23", 41), titulo="EDITAL DE CREDENCIAMENTO", localidade="Formosa"),
+        "formosa, outro ato sem número": _achado(5, EDICAO.format("114697_2026-12-23", 42), titulo="EDITAL DE CREDENCIAMENTO", localidade="Formosa"),
+        "goiânia, idosos": _achado(6, "https://www.goiania.go.gov.br/diario/do_20261209.pdf#ato-74", orgao="Prefeitura de Goiânia"),
+        "goiânia, libras": _achado(7, "https://www.goiania.go.gov.br/diario/do_20261209.pdf#ato-76", orgao="Prefeitura de Goiânia",
+                                   titulo="EDITAL DE CHAMAMENTO PÚBLICO Nº 002/2026")}.items()}
+    assert lidos["alto horizonte A"] == lidos["alto horizonte B"]
+    assert len(set(lidos.values())) == 6 and "VELHO" not in lidos.values()
+
+
+def test_o_mesmo_titulo_e_o_mesmo_link_sao_o_mesmo_livro(gravador, bancos, diario):
+    """Também o livro criado com a chave antiga, cuja UF a auditoria corrigiu depois (a fonte continua a dizer BR)."""
+    pagina = "https://www.saoluis.ma.gov.br/portal/editais/0/5/4239/"
+    assert gravador.aplicar([_livro("MA", "MA - EDITAL DE CHAMAMENTO PÚBLICO Nº 14/2026", pagina, uf="MA", uf_da_fonte="BR")]).ok
+    idx = Indice(bancos["biblioteca"], MissaoOportunidades(), diario)
+    assert idx.resolver(_achado(1, pagina, titulo="MA - EDITAL DE CHAMAMENTO PÚBLICO Nº 14/2026", uf="BR"))[0] == "MA"
+    novo, criado, _ = idx.resolver(_achado(2, "https://prefeitura.go.gov.br/edital-1/"))
+    assert criado and idx.resolver(_achado(3, "http://www.prefeitura.go.gov.br/edital-1", orgao="Prefeitura", uf=None))[0] == novo   # outra fonte
+    assert idx.resolver(_achado(4, "https://prefeitura.go.gov.br/edital-2/"))[0] != novo
+
+
+def test_a_pagina_descartada_nao_renasce_com_outro_orgao(gravador, bancos, diario):
+    """O que o Claude leu e descartou não volta à fila dele; o que a migração tirou por falta de dados pode voltar; o unido vai ao que ficou."""
+    sicoob, direto, nexus = "https://sicoob.com.br/projetos-sociais", "https://embassy.gov.au/dap.html", "https://nexus.org/central"
+    evs = [_livro("DESCARTADO", "Edital Projetos Sociais | Comunidade Sicoob", sicoob, uf="ES", orgao="Sicoob"),
+           _livro("SEMDADOS", "Direct Aid Program Embassy", direto, uf="BR", orgao="Embaixada"),
+           _livro("GENERICO", CHAMAMENTO, "https://cidade.go.gov.br/edital"), _livro("FICA", "Central de Editais para OSCs", "https://nexus.org/editais"),
+           _livro("UNIDO", "Central de Editais para OSCs Nexus Social", nexus, orgao="Nexus")]
+    evs += [criar("livro.excluido_logicamente", "t", {"id": i, "justificativa_exclusao": m, "atualizado_em": AGORA}, AGORA) for i, m in (
+        ("DESCARTADO", "descartado na análise externa: não é oportunidade"), ("GENERICO", "sem dados para o selo"),
+        ("SEMDADOS", "sem dados para o selo (nenhuma edição conhecida), sem estrela e sem prazo aberto"))]
+    evs += [criar("livro.unido", "t", {"livro_que_fica": "FICA", "livro_unido": "UNIDO", "em": AGORA, "motivo": "a mesma"}, AGORA),
+            criar("livro.situacao", "t", {"id": "UNIDO", "situacao": "unido", "atualizado_em": AGORA}, AGORA)]
+    assert gravador.aplicar(evs).ok
+    idx = Indice(bancos["biblioteca"], MissaoOportunidades(), diario)
+
+    def vai(n, titulo, link, **d):
+        lid, novo, como = idx.resolver(_achado(n, link, titulo=titulo, **d))
+        return "fora" if como.startswith(FORA) else ("novo" if novo else lid)
+    assert vai(1, "Edital Projetos Sociais | Comunidade Sicoob", sicoob) == "fora"
+    assert vai(2, "Direct Aid Program Embassy", direto) == "novo"
+    assert vai(3, CHAMAMENTO, "https://cidade.go.gov.br/edital/", orgao="Prefeitura") == "fora"          # o genérico excluído segura o seu próprio link
+    assert vai(4, CHAMAMENTO, "https://outra.go.gov.br/edital") == "novo"                                 # e só ele
+    assert vai(5, "Central de Editais para OSCs Nexus Social", nexus) == "FICA"
+    assert vai(6, "Central de Editais para OSCs Nexus Social", nexus, uf="SP") == "novo"                  # UFs diferentes nunca se unem
+
+
+def test_o_ato_preso_no_livro_de_outro_volta_uma_vez_a_decisao(gravador, bancos, diario, tmp_path):
+    """O que já tinha entrado no livro errado ganha o livro dele, e só uma vez: quem abriu o livro, quem é do livro e quem venceu ficam onde estão;
+    o que o Claude já tinha descartado continua descartado, e não volta a cada passagem."""
+    b, dia = bancos["biblioteca"], "114600_2026-08-10"
+    aceitos = [_achado("fundador", EDICAO.format(dia, 7)),
+               _achado("preso", EDICAO.format("114696_2026-12-22", 89), localidade="Cristalina"),
+               _achado("compra", EDICAO.format("114696_2026-12-22", 90), titulo="EXTRATO DE CONTRATO Nº 141/2026", localidade="Cristalina"),
+               _achado("pedido", EDICAO.format("114696_2026-12-22", 91), livro_id="VELHO"),
+               _achado("antigo", EDICAO.format("114650_2026-11-04", 5), em="2026-11-05"),
+               _achado("antigo aberto", EDICAO.format("114650_2026-11-04", 6), em="2026-11-05", localidade="Itajá", fim="2099-01-20"),
+               _achado("com nome", EDICAO.format("114696_2026-12-22", 92), titulo="Prêmio Goiás de Cultura Popular e Tradicional"),
+               _achado("descartado", "https://cidade.go.gov.br/edital"),
+               _achado("ultimo", EDICAO.format(dia, 8)),
+               *(_achado(f"irmão {n}", EDICAO.format("114696_2026-12-22", n), localidade="Alto Horizonte") for n in (390, 391, 395))]
+    evs = [_livro("VELHO", "AVISO DE CHAMAMENTO PÚBLICO Nº 1/2026", EDICAO.format(dia, 7)), _livro("FORA", CHAMAMENTO, "https://cidade.go.gov.br/edital", uf="BR"),
+           criar("livro.excluido_logicamente", "t", {"id": "FORA", "justificativa_exclusao": "descartado na análise externa: compra", "atualizado_em": AGORA}, AGORA)]
+    irmaos = _livro("IRMAOS", CHAMAMENTO, aceitos[-1].link_divulgacao)                                       # o livro já criado com a chave nova
+    evs += [criar("livro.criado", "t", {**irmaos.dados, "chave": MissaoOportunidades().chave(aceitos[-1])}, AGORA)]
+    for a in aceitos:
+        evs += [criar("achado.entregue", "t", achado_para_evento(a), AGORA),
+                criar("pertinencia.decidida", "t", {"etapa": "coleta", "referencia": a.id, "decisao": "aceito", "motivo": "oportunidade", "em": AGORA}, AGORA),
+                criar("livro.vinculado", "t", {"achado_id": a.id, "livro_id": "IRMAOS" if "irmão" in a.id else "VELHO"}, AGORA)]
+    evs += [criar("livro.links", "t", {"id": "VELHO", "link_divulgacao": EDICAO.format(dia, 8), "link_oficial": None, "atualizado_em": AGORA}, AGORA)]
+    assert gravador.aplicar(evs).ok
+
+    def passagem():
+        n = len(list(ler(tmp_path / "eventos")))
+        par = {"missao": "eldorado.base.missao.oportunidades:MissaoOportunidades", "recuperar_pendentes": 150, "dados": str(tmp_path)}
+        seguem = no_decidir([], par, SimpleNamespace(diario=diario))
+        idx = Indice(b, MissaoOportunidades(), diario)
+        for x in seguem:
+            idx.resolver(Achado(**{k: v for k, v in x.items() if not k.startswith("_")}))
+        assert gravador.aplicar(list(ler(tmp_path / "eventos"))[n:]).ok
+        return {x["id"] for x in seguem}
+    assert passagem() == {"apreso", "aantigo aberto", "adescartado"}
+    onde = dict(b.execute("SELECT id, livro_id FROM achado").fetchall())
+    assert onde["apreso"] != onde["aantigo aberto"] and "VELHO" not in (onde["apreso"], onde["aantigo aberto"])
+    assert {k for k, v in onde.items() if v == "VELHO"} == {"afundador", "acompra", "apedido", "aantigo", "acom nome", "aultimo", "adescartado"}
+    assert b.execute("SELECT decisao FROM achado WHERE id = 'acompra'").fetchone()[0] == "barrado"
+    assert passagem() == set()                                                                             # uma vez só
+
+
+def test_o_texto_do_botao_nao_e_o_titulo_do_edital():
+    from eldorado.motores.descoberta.estrutura_site import links
+
+    html = b"""<main><div class="card"><h3>Pr\xc3\xaamio de Cultura Popular de Porangatu</h3><a href="/e/1">p\xc3\xa1gina do edital \xe2\x86\x92</a></div></main>"""
+    achou = links(lambda _u: SimpleNamespace(conteudo=html), "https://farolcultural.art/editais")
+    assert [p.titulo for p in achou] == ["Prêmio de Cultura Popular de Porangatu"]

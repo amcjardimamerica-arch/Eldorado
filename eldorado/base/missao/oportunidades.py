@@ -33,8 +33,10 @@ class MissaoOportunidades(Missao):
         return _itens.itens()
 
     def chave(self, achado: Achado) -> str:
+        from ..cartorio.identidade import ato_do_generico
         d = achado.dados or {}
-        return _chave.chave(achado.titulo or "", d.get("orgao"), d.get("uf"))
+        return _chave.chave(achado.titulo or "", d.get("orgao"), d.get("uf"),
+                            ato_do_generico(achado.titulo, achado.link_divulgacao or achado.link_oficial, d.get("localidade")))
 
     def portao(self, achado: Achado) -> tuple[bool, str]:
         item = {**(achado.dados or {}), **msgspec.to_builtins(achado)}

@@ -5,7 +5,9 @@ como retorno (para ele aprender).
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import json
+import sqlite3
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -15,13 +17,15 @@ from ..nucleo.contratos import Achado, Missao, Retorno
 from ..nucleo.eventos import Diario, agora
 from ..nucleo.registro import instanciar
 
+VOLTOU = " (voltou à decisão: estava no livro de outro ato, R22)"
+
 
 class Pertinencia:
     def __init__(self, missao: Missao, diario: Diario):
         self.missao = missao
         self.diario = diario
 
-    def decidir(self, achado: Achado) -> Retorno:
+    def decidir(self, achado: Achado, volta: str = "") -> Retorno:
         injecao = (achado.documento or {}).get("injecao")
         try:
             if injecao:                                              # reprovação automática, antes do portão
@@ -33,7 +37,7 @@ class Pertinencia:
         except Exception as e:  # noqa: BLE001 — o portão com erro não aceita nem descarta: barra com o motivo e alarma
             aceito, motivo = False, f"erro no portão: {type(e).__name__}: {e}"
             self.diario.emitir("alarme.aberto", "pertinencia", {"gravidade": "alta", "modulo": "pertinencia", "mensagem": motivo, "aberto_em": agora()})
-        decisao = "aceito" if aceito else "barrado"
+        decisao, motivo = "aceito" if aceito else "barrado", f"{motivo}{volta}"
         self.diario.emitir("pertinencia.decidida", "pertinencia", {"etapa": "coleta", "referencia": achado.id, "decisao": decisao,
                                                                    "motivo": motivo, "regra": None, "em": agora()})
         return Retorno(achado=achado.id, decisao=decisao, motivo=motivo)
@@ -55,8 +59,8 @@ def no_decidir(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
     retornos: dict[str, list[Retorno]] = {}
     if parametros.get("recuperar_pendentes"):                  # 29/10/2026: os achados órfãos voltam à decisão
         ja = {i.get("id") for i in itens}
-        itens = list(itens) + [x for x in pendentes_sem_decisao(Path(parametros.get("dados", "dados")), int(parametros.get("recuperar_pendentes")))
-                               if x["id"] not in ja]
+        dados, limite = Path(parametros.get("dados", "dados")), int(parametros["recuperar_pendentes"])
+        itens = list(itens) + [x for x in [*pendentes_sem_decisao(dados, limite), *presos_no_livro_de_outro(dados, p.missao, limite)] if x["id"] not in ja]
     # 03/12/2026 (al-8154, 7 repetições): o ato legislativo que não abre oportunidade já foi à tabela de leis (lei.registrada,
     # em Encaminhamento._entregar), que devolve só a marca {"lei", "motor"}; ela não é achado e não se decide (antes, cada
     # uma virava «item inválido separado» com alarme). Qualquer outro item sem id continua separado com alarme (C-09).
@@ -72,7 +76,7 @@ def no_decidir(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
                 "mensagem": f"item inválido separado na Pertinência ({type(e).__name__}: {str(e)[:120]}); origem: "
                             f"{(item or {}).get('motor') if isinstance(item, dict) else type(item).__name__}; conteúdo: {str(item)[:300]}"})
             continue
-        r = p.decidir(achado)
+        r = p.decidir(achado, item.get("_volta", ""))
         r.fonte = (achado.dados or {}).get("fonte")
         retornos.setdefault(achado.motor, []).append(r)
         if r.decisao == "aceito":
@@ -96,28 +100,65 @@ def pendentes_sem_decisao(dados: Path, limite: int = 150) -> list[dict[str, Any]
     terminar (uma implantação, o apagão da gravação), a regra R09 descarta a passagem inteira — a decisão junto — e o
     achado, já fora da fila de entregas, ficava órfão para sempre ("pendente": 334, desde 24/10), com a informação fora do
     livro. A cada passagem, até `limite` deles voltam à Pertinência (os mais antigos primeiro)."""
-    import json
-    import sqlite3
-
     arq = Path(dados) / "biblioteca.db"
     if not arq.exists():
         return []
     con = sqlite3.connect(f"file:{arq}?mode=ro", uri=True)
     try:
-        linhas = con.execute(
-            "SELECT id, motor, encontrado_em, link_divulgacao, link_oficial, titulo, publicado_em, dados, veio_de_copia_arquivada, pista "
-            "FROM achado WHERE decisao = 'pendente' ORDER BY encontrado_em, rowid LIMIT ?", (limite,)).fetchall()
+        return [_item(r) for r in con.execute(f"SELECT {COLUNAS} FROM achado a WHERE decisao = 'pendente' ORDER BY encontrado_em, rowid LIMIT ?",
+                                              (limite,))]
     except sqlite3.Error:
         return []
     finally:
         con.close()
-    out = []
-    for i, m, enc, div, ofi, tit, pub, dad, copia, pista in linhas:
-        try:
-            d = json.loads(dad or "{}")
-        except ValueError:
-            d = {}
-        out.append({"id": i, "motor": m, "encontrado_em": enc or "", "link_divulgacao": div or ofi or "", "link_oficial": ofi, "titulo": tit,
-                    "publicado_em": pub, "dados": d if isinstance(d, dict) else {}, "veio_de_copia_arquivada": bool(copia), "pista": bool(pista)})
+
+
+COLUNAS = ("a.id, a.motor, a.encontrado_em, a.link_divulgacao, a.link_oficial, a.titulo, a.publicado_em, a.dados, a.veio_de_copia_arquivada, a.pista")
+
+
+def _item(linha: tuple) -> dict[str, Any]:
+    """A linha do achado gravado, na forma em que a passagem o recebe."""
+    i, m, enc, div, ofi, tit, pub, dad, copia, pista = linha[:10]
+    try:
+        d = json.loads(dad or "{}")
+    except ValueError:
+        d = {}
+    return {"id": i, "motor": m, "encontrado_em": enc or "", "link_divulgacao": div or ofi or "", "link_oficial": ofi, "titulo": tit,
+            "publicado_em": pub, "dados": d if isinstance(d, dict) else {}, "veio_de_copia_arquivada": bool(copia), "pista": bool(pista)}
+
+
+def presos_no_livro_de_outro(dados: Path, missao: Missao, limite: int = 150, hoje: date | None = None) -> list[dict[str, Any]]:
+    """24/12/2026 (R22: «os títulos genéricos só pelo link»): até aqui a chave do «Edital de Chamamento Público nº 001/2026» não tinha nada de seu, e
+    o ato de uma cidade entrava no livro de outra, sem ninguém o ver (o chamamento de Alto Horizonte para o centro de acolhimento animal, o de
+    Cristalina para os catadores). Cada um volta UMA vez à decisão (o motivo guarda a volta) e ganha o livro dele: o que foi achado nos últimos 30
+    dias, que a Lei 13.019 manda ficar aberto pelo menos esse tempo, e o de até 60 dias que mostra prazo por vencer."""
+    from ..cartorio.identidade import _link, generico, titulo_normal
+    from ..missao.portao import aberta
+    arq = Path(dados) / "biblioteca.db"
+    if not arq.exists():
+        return []
+    hoje = hoje or date.today()
+    con = sqlite3.connect(f"file:{arq}?mode=ro", uri=True)
+    out: list[dict[str, Any]] = []
+    try:
+        for r in con.execute(f"SELECT {COLUNAS}, l.chave, l.link_divulgacao, l.link_oficial, a.rowid, a.livro_id "
+                             "FROM achado a JOIN livro l ON l.id = a.livro_id WHERE a.encontrado_em >= ? AND a.decisao = 'aceito' "
+                             "AND a.motivo = 'oportunidade' AND a.link_divulgacao NOT IN (ifnull(l.link_divulgacao, ''), ifnull(l.link_oficial, '')) "
+                             "ORDER BY a.rowid", ((hoje - timedelta(days=60)).isoformat(),)):
+            if not generico(titulo_normal(r[5])) or {_link(u) for u in r[3:5] if u} & {_link(u) for u in r[11:13] if u}:
+                continue
+            x = _item(r)
+            if x["dados"].get("livro_id") or missao.chave(msgspec.convert(x, Achado)) == r[10]:   # a informação pedida para o livro; o ato irmão
+                continue
+            if con.execute("SELECT MIN(rowid) FROM achado WHERE livro_id = ?", (r[14],)).fetchone()[0] == r[13]:   # foi ele que abriu o livro
+                continue
+            if x["encontrado_em"][:10] >= (hoje - timedelta(days=30)).isoformat() or aberta({**x["dados"], **x}, hoje.isoformat()):
+                out.append({**x, "_volta": VOLTOU})
+                if len(out) >= limite:
+                    break
+    except sqlite3.Error:
+        return []
+    finally:
+        con.close()
     return out
 

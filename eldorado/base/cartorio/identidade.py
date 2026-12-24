@@ -76,6 +76,22 @@ def _link(u: str | None) -> str:
     return re.sub(r"^https?://(www\.)?", "", (u or "").strip().lower()).rstrip("/")
 
 
+NUMERO_DO_ATO = re.compile(r"\b\d{1,4}\s*/\s*20\d\d\b")
+
+
+def ato_do_generico(titulo: str | None, link: str | None, lugar: str | None = None) -> str | None:
+    """O que identifica o título genérico: o próprio título com o número, o lugar e o link (R22). Os vários atos do MESMO edital na mesma edição do
+    Diário (o aviso, o edital, os envelopes: `…pdf#ato-390`, `#ato-391`) têm o mesmo número e o mesmo lugar, e ficam num livro só; sem número, vale
+    o ato. None para o título que identifica sozinho."""
+    t = titulo_normal(titulo)
+    if not link or not generico(t):
+        return None
+    u = _link(link)
+    if NUMERO_DO_ATO.search(titulo or ""):
+        u = re.sub(r"#ato-\d+$", "", u)
+    return f"{t}|{titulo_normal(lugar)}|{u}"
+
+
 def indice(lv: dict[str, Any]) -> str | None:
     """A chave do índice (titular, 25/10/2026): NÍVEL · ÁREA · SITE; o prazo e o objeto confirmam depois, e o nome é a
     última parte. Sem nível ou sem site, o livro não tem índice (vale o nome e o link)."""

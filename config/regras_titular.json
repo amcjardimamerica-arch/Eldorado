@@ -141,7 +141,9 @@
    "regra": "A dispensa é só pelo Claude no Chrome; as automáticas e as migradas não contam.",
    "onde": "eldorado/base/missao/itens.py (resolvido), eldorado/base/cartorio/certificacao.py",
    "travas": [
-    "testes/test_missao.py::test_criterio_da_estrela"
+    "testes/test_missao.py::test_criterio_da_estrela",
+    "testes/test_manutencao_cartorio_2412.py::test_a_pagina_descartada_nao_renasce_com_outro_orgao",
+    "testes/test_manutencao_cartorio_2412.py::test_o_descartado_nao_volta_quando_o_prazo_passa"
    ],
    "tema": "dispensa"
   },
@@ -291,7 +293,11 @@
     "testes/test_identidade_parecer_1412.py::test_o_codigo_do_agregador_sai_do_titulo",
     "testes/test_identidade_parecer_1412.py::test_a_mesma_oportunidade_de_fontes_diferentes_vira_um_livro",
     "testes/test_identidade_parecer_1412.py::test_o_que_so_se_parece_continua_separado",
-    "testes/test_identidade_parecer_1412.py::test_o_livro_vivo_nunca_e_engolido_pelo_arquivado"
+    "testes/test_identidade_parecer_1412.py::test_o_livro_vivo_nunca_e_engolido_pelo_arquivado",
+    "testes/test_manutencao_cartorio_2412.py::test_o_chamamento_de_cada_cidade_tem_o_seu_livro",
+    "testes/test_manutencao_cartorio_2412.py::test_o_mesmo_titulo_e_o_mesmo_link_sao_o_mesmo_livro",
+    "testes/test_manutencao_cartorio_2412.py::test_o_ato_preso_no_livro_de_outro_volta_uma_vez_a_decisao",
+    "testes/test_manutencao_cartorio_2412.py::test_dois_passos_da_passagem_nao_unem_o_par_nos_dois_sentidos"
    ],
    "tema": "identidade das oportunidades"
   },
@@ -397,7 +403,8 @@
    "regra": "Cada oportunidade é certificada no edital (o documento ou o ato publicado no diário): a certidão do edital vence a do anúncio ou do site, que só valem quando não há edital. O território se define pelas regras e requisitos de participação do edital (o município, o estado ou o nacional, quando o edital diz); com edital e sem indicação territorial na participação, o território fica em branco — nunca 'nacional' por suposição. Só sem edital valem o título, o órgão e o site.",
    "onde": "eldorado/base/missao/itens.py (melhor, do_edital), eldorado/base/cartorio/auditoria.py (participacao, territorio), eldorado/base/comandante/organizar.py",
    "travas": [
-    "testes/test_comandante_expurgo.py::test_a_certidao_do_edital_vence_e_o_territorio_em_branco_sem_indicacao"
+    "testes/test_comandante_expurgo.py::test_a_certidao_do_edital_vence_e_o_territorio_em_branco_sem_indicacao",
+    "testes/test_manutencao_cartorio_2412.py::test_o_resultado_anterior_ao_fim_da_inscricao_nao_e_do_edital"
    ]
   },
   {
@@ -658,7 +665,8 @@
     "testes/test_manutencao_1611.py::test_os_que_fecham_em_7_dias_sao_contados_antes_do_corte",
     "testes/test_parecer_certificacao_1412.py::test_a_leitura_do_prazo_e_uma_so",
     "testes/test_parecer_certificacao_1412.py::test_o_livro_nao_e_arquivado_e_devolvido_pela_mesma_informacao",
-    "testes/test_parecer_certificacao_1412.py::test_a_data_sem_ano_nunca_ganha_o_ano_de_hoje"
+    "testes/test_parecer_certificacao_1412.py::test_a_data_sem_ano_nunca_ganha_o_ano_de_hoje",
+    "testes/test_manutencao_cartorio_2412.py::test_a_data_sem_ano_e_data_em_qualquer_dia_do_ano"
    ]
   },
   {
