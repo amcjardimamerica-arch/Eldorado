@@ -86,7 +86,7 @@ for i in 1 2 3 4; do
   pulados=0; n=0
   while read -r f; do
     [ -f "$f" ] || continue
-    fonte="$f"
+    fonte="$f"; copia=""
     # 03/12/2026 (manutenção da Sala, R35): o diário de NOME FIXO (o Espião, o Interceptador, a máquina…) recebe acréscimos
     # de mais de um ciclo no mesmo dia: o bloco novo começa antes de o anterior terminar de gravar, e cada um subia a SUA
     # cópia do arquivo — a última gravação apagava as linhas da outra (5 quedas por dia em cada piloto, 46 mil eventos de
@@ -95,31 +95,36 @@ for i in 1 2 3 4; do
     # depois as daqui. Nada se perde, e reler nunca duplica (o gravador ignora o evento já aplicado).
     case "$f" in
       eventos/*.jsonl|operacao/*.jsonl)
-        if remoto=$(git rev-parse -q --verify "$base:$f" 2>/dev/null) && [ "$remoto" != "$(git hash-object "$f")" ]; then
+        # 24/12/2026: os pilotos escrevem enquanto a gravação lê. A última linha pela metade subia para o repositório e, na gravação
+        # seguinte, a união a guardava no meio do arquivo: uma linha corrompida, e o ciclo não aplica mais nenhum evento. Agora sobe
+        # uma cópia só com as linhas inteiras (a outra vai na próxima), e a metade que já estiver no repositório não volta
+        copia=$(mktemp); cp "$f" "$copia"; fonte="$copia"
+        [ -z "$(tail -c 1 "$copia")" ] || sed -i '$ d' "$copia"
+        if remoto=$(git rev-parse -q --verify "$base:$f" 2>/dev/null) && [ "$remoto" != "$(git hash-object "$copia")" ]; then
           faltam=$(mktemp)
-          git cat-file blob "$remoto" | awk 'NR==FNR { if (length($0)) tem[$0] = 1; next } length($0) && !($0 in tem) && !($0 in visto) { visto[$0] = 1; print }' "$f" - > "$faltam"
+          git cat-file blob "$remoto" | awk 'NR==FNR { if (length($0)) tem[$0] = 1; next } /[}]$/ && !($0 in tem) && !($0 in visto) { visto[$0] = 1; print }' "$copia" - > "$faltam"
           if [ -s "$faltam" ]; then        # a união, na ordem dos eventos (toda linha começa pelo id, que segue o tempo)
             fonte=$(mktemp)
-            cat "$faltam" "$f" | LC_ALL=C sort > "$fonte"
+            cat "$faltam" "$copia" | LC_ALL=C sort > "$fonte"
             echo "união com o repositório: $f ($(wc -l < "$faltam") linha(s) de outro ciclo preservada(s))"
           fi
           rm -f "$faltam"
         fi;;
     esac
     tam=$(stat -c %s "$fonte")
-    if [ "$tam" -gt "$LIMITE" ] && [ "$fonte" != "$f" ]; then   # a união passaria do limite: sobe a daqui, como antes
+    if [ "$tam" -gt "$LIMITE" ] && [ -n "$copia" ] && [ "$fonte" != "$copia" ]; then   # a união passaria do limite: sobe a daqui, como antes
       avisar "a união com o repositório passaria de 95 MB; gravado só o arquivo deste ciclo: $f"
-      rm -f "$fonte"; fonte="$f"; tam=$(stat -c %s "$f")
+      rm -f "$fonte"; fonte="$copia"; tam=$(stat -c %s "$copia")
     fi
     if [ "$tam" -gt "$LIMITE" ]; then
       pulados=$((pulados + 1))
       case "$f" in dados/*.db) echo "banco acima de 95 MB não vai ao repositório (o ciclo o reconstrói dos eventos): $f ($((tam / 1048576)) MB)";;
                    *) avisar "arquivo acima de 95 MB não gravado (o GitHub recusaria a gravação inteira): $f ($((tam / 1048576)) MB)";; esac
-      [ "$fonte" = "$f" ] || rm -f "$fonte"
+      [ "$fonte" = "$f" ] || rm -f "$fonte" "$copia"
       continue
     fi
     blob=$(git hash-object -w "$fonte") && git update-index --add --cacheinfo "100644,$blob,$f" && n=$((n + 1))
-    [ "$fonte" = "$f" ] || rm -f "$fonte"
+    [ "$fonte" = "$f" ] || rm -f "$fonte" "$copia"
   done < "$LISTA"
   # a consolidação dos bancos (R08): os bancos paralelos que não existem mais saem do repositório
   git ls-files dados/motores dados/especial.db 2>/dev/null | while read -r f; do [ -e "$RAIZ/$f" ] || git update-index --force-remove "$f"; done

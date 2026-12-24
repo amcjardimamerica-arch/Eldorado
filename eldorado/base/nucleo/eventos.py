@@ -342,8 +342,7 @@ class Diario:
         if op.exists():   # 02/11/2026: também as partes e os dias anteriores já compactados (.jsonl.gz) pela retenção
             partes += sorted(a for a in op.rglob(f"{self.execucao}*.jsonl*")
                              if re.fullmatch(re.escape(self.execucao) + r"(-\d+)?\.jsonl(\.gz)?", a.name))
-        ler_ = lambda a: gzip.decompress(a.read_bytes()) if a.name.endswith(".gz") else a.read_bytes()  # noqa: E731
-        evs = [_dec.decode(linha) for a in partes for linha in ler_(a).splitlines() if linha.strip()]
+        evs = [_dec.decode(linha) for a in partes for linha in _linhas(a) if linha.strip()]
         return sorted(evs, key=lambda e: e.id)
 
     def gravar(self, evento: Evento) -> Evento:
@@ -489,6 +488,20 @@ class MarcaAplicados:
             pass
 
 
+def _linhas(a: Path) -> list[bytes]:
+    """As linhas de um arquivo de eventos. 24/12/2026: a última, sem a quebra no fim e ilegível, ainda está sendo escrita (ou foi cortada
+    junto do processo que a escrevia): não é um evento ainda, e o arquivo é relido quando crescer. A linha que terminou e está
+    corrompida continua a ser erro."""
+    bruto = gzip.decompress(a.read_bytes()) if a.name.endswith(".gz") else a.read_bytes()
+    linhas = bruto.splitlines()
+    if linhas and not bruto.endswith(b"\n"):
+        try:
+            _dec.decode(linhas[-1])
+        except msgspec.DecodeError:
+            linhas.pop()
+    return linhas
+
+
 def ler(pasta: str | Path, desde: float | None = None, pular: dict[str, int] | None = None, origem: Any = None,
         lidos: dict[str, int] | None = None) -> Iterator[Evento]:
     """Lê os eventos da pasta, na ordem de criação. Linha corrompida levanta EventoInvalido (nunca é ignorada).
@@ -514,8 +527,7 @@ def ler(pasta: str | Path, desde: float | None = None, pular: dict[str, int] | N
                 continue
             if lidos is not None:
                 lidos[str(a)] = tam
-        bruto = gzip.decompress(a.read_bytes()) if a.name.endswith(".gz") else a.read_bytes()
-        for n, linha in enumerate(bruto.splitlines(), 1):
+        for n, linha in enumerate(_linhas(a), 1):
             if not linha.strip():
                 continue
             try:
@@ -556,6 +568,8 @@ def _primeiro_id(a: Path) -> str:
                 try:
                     return _dec.decode(linha).id
                 except msgspec.DecodeError as e:
+                    if not linha.endswith(b"\n"):               # só a linha que ainda está sendo escrita
+                        return ""
                     raise EventoInvalido(f"{a.name}, linha 1: {e}") from e
     return ""
 
@@ -578,8 +592,7 @@ def ler_para_aplicar(pasta: str | Path, pular: dict[str, int] | None = None, ori
             if lidos is not None:
                 lidos[caminho] = tam
             a, evs = Path(caminho), []
-            bruto = gzip.decompress(a.read_bytes()) if a.name.endswith(".gz") else a.read_bytes()
-            for i, linha in enumerate(bruto.splitlines(), 1):
+            for i, linha in enumerate(_linhas(a), 1):
                 if not linha.strip():
                     continue
                 try:
