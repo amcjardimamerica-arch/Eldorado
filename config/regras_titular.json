@@ -1255,7 +1255,7 @@
    "tema": "o Farol com mais autonomia: o modelo do órgão, o plano por edital, o bairro, os preços e a conferência final",
    "regra": "O Farol prepara cada edital aberto sem esperar pedido: (1) lê os anexos que o órgão manda preencher e devolve, na pasta do caso, o plano, a ficha e as declarações na ordem e com os títulos do órgão, preenchidos no navegador com o cadastro da associação; a minuta do termo, o recurso e o anexo só de leitura ficam de fora; (2) escreve o plano para os critérios daquele edital: a IA local faz o rascunho da justificativa, da metodologia e da resposta a cada critério, só com dado público, e a trava tira a frase com número, nome ou experiência que não esteja no edital nem na ideia; sem texto que se sustente, vale o da regra; (3) usa os números do Censo do IBGE para o bairro da associação, sempre com a fonte e o ano; (4) monta o orçamento com o preço de compras públicas, com a amostra e a faixa, sem passar do teto do edital; (5) confere a pasta contra o edital e só diz que está pronta quando nada impede: exigência, documento, valor, duração, limite de texto, trecho por completar, projeto de simulação; (6) abre a página montada por programa e o anexo digitalizado; o site que recusa a leitura fica recusado. CPF, identidade, conta bancária, assinatura e a escolha entre opções que dependem da situação da associação nunca são preenchidos: ficam marcados para a pessoa. O arquivo do órgão não é guardado (R35): fica o texto do modelo, com o endereço e a página, e ele sai quando o edital fecha. A IA não decide nada e não libera edital (R24); a experiência só vem do cadastro (R73).",
    "porque": "titular, 24/12/2026: «O que ainda precisa fazer para o farol ter mais autonomia e especializar na criação de documentos e organização do plano de trabalho?» e «Construir nessa ordem». Até aqui o plano era o mesmo para todo edital, o órgão com modelo próprio recusaria a pasta e o orçamento era só uma divisão do teto.",
-   "onde": "eldorado/base/farol/modelos.py (o leitor dos anexos), preparo.py e preparo_junta.py (os editais abertos), escrita.py (o texto por edital), bairros.py e precos.py (os números), gestao.py (preparo); eldorado/base/painel/pagina/farol-documentos.js (o preenchimento e a conferência) e farol-plano.js (o plano); .github/workflows/farol-preparo.yml, farol-planos.yml e farol-numeros.yml",
+   "onde": "eldorado/base/farol/modelos.py (o leitor dos anexos), preparo.py e preparo_junta.py (os editais abertos), escrita.py (o texto por edital), bairros.py e precos.py (os números), gestao.py (preparo); eldorado/base/painel/pagina/farol-documentos.js (o preenchimento e a conferência) e farol-plano.js (o plano); .github/workflows/farol-preparo.yml, farol-planos.yml e farol-numeros.yml; scripts/gravar_pasta.sh (a gravação que não traz o repositório inteiro)",
    "travas": [
     "testes/test_farol_autonomia_2412.py::test_o_leitor_acha_os_anexos_e_deixa_de_fora_a_minuta_e_a_lista",
     "testes/test_farol_autonomia_2412.py::test_o_word_do_orgao_e_lido_com_as_tabelas_na_ordem",
@@ -1277,7 +1277,8 @@
     "testes/test_farol_autonomia_2412.py::test_a_despesa_vai_para_a_tabela_da_sua_natureza",
     "testes/test_farol_autonomia_2412.py::test_os_numeros_do_ibge_viram_o_bairro_com_a_unidade_dita",
     "testes/test_farol_autonomia_2412.py::test_o_preco_publico_so_vale_com_a_mesma_coisa_e_compras_bastantes",
-    "testes/test_farol_autonomia_2412.py::test_o_texto_escrito_fica_em_arquivo_proprio_e_sai_com_o_edital"
+    "testes/test_farol_autonomia_2412.py::test_o_texto_escrito_fica_em_arquivo_proprio_e_sai_com_o_edital",
+    "testes/test_farol_autonomia_2412.py::test_a_estrutura_de_cada_evento_tem_o_seu_preco_e_a_ideia_cara_diminui_em_vez_de_passar_do_teto"
    ]
   }
  ]

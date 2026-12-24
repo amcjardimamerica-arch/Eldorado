@@ -32,8 +32,8 @@ ESPALHADO = 6.0                                                      # terceiro 
 
 
 def chave(item: str) -> str:
-    """A mesma conta de farol-plano.js: sem acento, sem o que está entre parênteses no fim, só letras e números."""
-    return re.sub(r"[^a-z0-9]+", " ", re.sub(r"\([^()]*\)\s*$", "", _norm(item))).strip()
+    """A mesma conta de farol-plano.js: sem acento, só letras e números."""
+    return re.sub(r"[^a-z0-9]+", " ", _norm(item)).strip()
 
 
 def _texto(x: dict[str, Any]) -> str:

@@ -169,6 +169,9 @@ function reforco(x){const t=norm(x.m.publico+" "+x.m.resumo+" "+x.m.problema),R=
   if(["mapa","acervo"].includes(x.m.formato)||/tecnolog|robotic|audiovisual|dados/.test(x.m.palavras))R.inovacao=.2;if(["mutirao","feira"].includes(x.m.formato)||x.m.parceiros.split(/,| e /).length>=4)R.parcerias=.15;
   if(/rua|praca|bairro|calcada|terreno|quadra/.test(t))R.territorio=.15;if(["oficinas","formacao","esporte","grupo"].includes(x.m.formato))R.metas=.1;if(x.pal)R.adequacao=Math.min(.15,x.pal*.05);if(x.pub)R.relevancia=(R.relevancia||0)+.1;return R;}
 function pessoas(modelo,f,v){const b=modelo.gente||f.gente,n=b*Math.pow(lim((v||PADRAO)/PADRAO,.4,5),.6);return n<100?Math.max(15,Math.round(n/5)*5):Math.round(n/50)*50;}
+function medidas(m,f,T,lt){const meses=Math.min(f.meses,lt.duracao_max_meses||f.meses),valor=T.valor?Math.min(T.valor,T.moeda==="BRL"&&T.valor>300000?300000:T.valor):null,V=valor||PADRAO;return {meses,valor,V,g:pessoas(m,f,V)};}
+/* com o preço de compra pública, a ideia cabe no valor do edital? (R78) */
+function naoCabe(m,f,T,lt,caso){const pr=((((caso||{}).preparo||{}).comum)||{}).precos;if(!pr||T.moeda!=="BRL"||!T.valor)return false;const z=medidas(m,f,T,lt);return PL.orcar(m.itens||f.itens,q=>q==="g"?z.g:q==="m"?z.meses:q,z.V,pr).passa;}
 function planos(e,caso,av,est,c,G,hoje,n){
   const B=G.planos||{},lt=((G.leituras||{}).leituras||{})[e.id]||{},p=est.perfil||{},R=est.respostas||{},quantos=n||10;
   const doEdital=((caso||{}).areas||[]).filter(a=>a!=="qualquer"),minhas=p.areas||[],areas=doEdital.length?doEdital:minhas.length?minhas:["desenvolvimento_local","cultura","educacao"];
@@ -187,6 +190,7 @@ function planos(e,caso,av,est,c,G,hoje,n){
     if(prox.length){s+=14;pq.push("a associação já fez algo parecido");}else if(ex.length){s+=6;}
     if(!meus.length)s-=nivel==="exige"?30:nivel==="ajuda"?8:0;
     if(lt.duracao_max_meses&&f.meses>lt.duracao_max_meses)s-=4;
+    if(naoCabe(m,f,T,lt,caso)){s-=22;pq.push("cuidado: pelos preços de compras públicas, custa mais do que o edital paga por projeto");}
     return {m,f,s,pq,meus,parecido:prox.length>0,nivel,na,pal:pal.length,pub:pb.length};}).filter(x=>x.na.length||x.s>=14).sort((a,b)=>b.s-a.s||a.m.id.localeCompare(b.m.id));
   const saida=[],cont={};let resto=notas.slice();
   while(saida.length<quantos&&resto.length){resto.sort((a,b)=>(b.s-(cont[b.m.formato]||0)*9)-(a.s-(cont[a.m.formato]||0)*9)||a.m.id.localeCompare(b.m.id));const x=resto.shift();cont[x.m.formato]=(cont[x.m.formato]||0)+1;saida.push(x);}
@@ -196,7 +200,7 @@ function planos(e,caso,av,est,c,G,hoje,n){
 /* o projeto pronto para editar: só afirma o que está cadastrado; o que depende de levantamento sai marcado com [completar: ...] */
 function montar(x,e,caso,est,c,G,hoje,T){
   const {m,f,meus}=x,p=est.perfil||{},R=est.respostas||{},lt=((G.leituras||{}).leituras||{})[e.id]||{};
-  const meses=Math.min(f.meses,lt.duracao_max_meses||f.meses),valor=T.valor?Math.min(T.valor,T.moeda==="BRL"&&T.valor>300000?300000:T.valor):null,V=valor||PADRAO,g=pessoas(m,f,V);
+  const {meses,valor,V,g}=medidas(m,f,T,lt);
   const res=ehData(lt.resultado_em)?lt.resultado_em:"",base=res||(ehData(e.fim)?e.fim:hoje),b0=base<hoje?hoje:base,ini=(maisMeses(b0,res?2:4)).slice(0,8)+"01",fimP=maisMeses(ini,meses),em=q=>maisMeses(ini,Math.min(meses-1,Math.floor(q*meses+1e-9)));
   const ateMes=q=>mesAno(mais(maisMeses(ini,Math.max(1,Math.ceil(q*meses))),-1)),bairro=cheio(R.territorio_txt)?linhas(R.territorio_txt)[0].replace(/[.\s]+$/,""):cheio(p.endereco)?`${p.municipio||""}`:"";
   const quem=cheio(p.razao_social)?p.razao_social:"A associação",sub=s=>s.replace("{g}",g.toLocaleString("pt-BR")),itens=m.itens||f.itens,qt=q=>q==="g"?g:q==="m"?meses:q;
@@ -206,11 +210,12 @@ function montar(x,e,caso,est,c,G,hoje,T){
     :`É a primeira edição deste projeto pela associação. Por isso ele começa em escala possível de cumprir, com parceiro técnico [completar: nome do parceiro que já faz este trabalho] e reunião de acompanhamento a cada mês.`;
   const X={m,f,est,meus,numeros:num,ia,quem,bairro:num?num.bairros.join(", "):bairro,pessoas:g.toLocaleString("pt-BR"),meses,orc},diz=t=>PL.trocar(t,X);
   const local=cheio(R.territorio_txt)||!num?bairro:`${num.bairros.join(num.bairros.length===2?" e ":", ")}${cheio(p.municipio)?`, em ${p.municipio}`:""}`;
+  const nv=(orc.linhas.find(l=>/^(?:edi|mutir)/.test(l.un))||{}).n,vezes=t=>nv?t.replace(/^\d+ (edições|mutirões)/,(_,w)=>`${nv} ${nv===1?{"edições":"edição","mutirões":"mutirão"}[w]:w}`):t;   // a meta segue o que o orçamento paga
   const pj={nome:m.nome,area:(x.na&&x.na[0])||m.areas[0],modelo:m.id,
     diagnostico:`${m.problema} ${local?`O projeto atende ${local}.`:"[completar: bairros ou cidade que o projeto atende]"}\n${num?num.texto:`[completar: ${m.levantar}, com a fonte e o ano]`}${ia&&ia.justificativa?`\n${diz(ia.justificativa)}`:""}\n${hist}`,
     publico:`${m.publico[0].toUpperCase()+m.publico.slice(1)}. Meta de ${g.toLocaleString("pt-BR")} ${m.formato==="verde"||m.formato==="mapa"?"participações":"pessoas"} no período. ${f.inclusao}`,
     objetivo:`${m.objetivo}${bairro?`, em ${p.municipio||bairro}`:""}, em ${meses} meses.`,especificos:m.especificos.join("\n"),
-    metas:m.metas.map(([a,i,q])=>`${sub(a)} | ${i} | até ${ateMes(q)}`).join("\n"),
+    metas:m.metas.map(([a,i,q])=>`${vezes(sub(a))} | ${i} | até ${ateMes(q)}`).join("\n"),
     cronograma:f.etapas.map(([a,i0,i1,r])=>{const a1=mesAno(em(i0)),b1=ateMes(i1);return `${a} | ${a1===b1?a1:`${a1} a ${b1}`} | ${r}`;}).join("\n"),
     equipe:f.equipe.map((q,i)=>i===0&&cheio(p.representante)?`${q} [completar: nome e formação]`:q).join("\n"),orcamento:orc.texto,
     monitoramento:`${f.acompanhamento} A cada três meses, um relatório compara o previsto e o alcançado. As despesas são pagas por transferência, da conta só do projeto, e entram na prestação de contas com nota fiscal. Risco principal e resposta: ${f.risco[0].toLowerCase()+f.risco.slice(1)}`,

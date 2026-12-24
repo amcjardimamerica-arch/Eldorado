@@ -32,14 +32,16 @@ function numerosDoBairro(est,B,m){
 }
 
 /* ---------- o orçamento com preço de compra pública ---------- */
-const chave=t=>norm(t).replace(/\([^()]*\)\s*$/,"").replace(/[^a-z0-9]+/g," ").trim();
-function preco(P,item){return P&&P.itens?P.itens[chave(item)]||null:null;}
-const ELASTICA=/^(?:hora|encontro|oficina|apresenta|sa[ií]da|di[aá]ria)/;
+const chave=t=>norm(t).replace(/[^a-z0-9]+/g," ").trim();
+function preco(P,item){return P&&P.itens?P.itens[chave(item)]||P.itens[chave(String(item||"").replace(/\([^()]*\)\s*$/,""))]||null:null;}   // com ou sem a unidade entre parênteses no fim
+const ELASTICA=/^(?:hora|encontro|oficina|apresenta|sa[ií]da|di[aá]ria|edi[cç][aã]o|mutir)/;
 function orcar(itens,qt,V,P){
   const L=itens.map(([item,un,q,p])=>{const n=qt(q),x=preco(P,item),alvo=V*p/100;if(!x)return {item,un,n,u:Math.floor(alvo/n*100)/100,livre:true};
     const m=ELASTICA.test(un)?Math.max(Math.ceil(n*.5),Math.min(Math.round(n*1.5),Math.round(alvo/x.mediana)))||1:n;return {item,un,n:m,base:n,u:x.mediana,x};});
   const soma=f=>L.filter(f).reduce((s,l)=>s+Math.round(l.n*l.u*100)/100,0);
   for(const l of L)if(l.x&&ELASTICA.test(l.un))while(soma(()=>true)>V&&l.n>Math.max(1,Math.ceil(l.base*.4)))l.n--;
+  if(soma(()=>true)>V){L.filter(l=>l.x&&l.x.q1).forEach(l=>{l.u=l.x.q1;});                  // não coube pelo preço do meio: vale o começo da faixa das compras públicas
+    for(const l of L)if(l.x&&ELASTICA.test(l.un))while(l.n<l.base&&soma(()=>true)+l.u<=V)l.n++;}
   const fixos=soma(l=>!l.livre),livres=soma(l=>l.livre);if(fixos+livres>V&&livres){const k=Math.max(.45,(V-fixos)/livres);L.filter(l=>l.livre).forEach(l=>{l.u=Math.floor(l.u*k*100)/100;});}
   return {linhas:L,texto:L.map(l=>`${l.item} (${l.un}) | ${l.n} | ${l.u.toFixed(2).replace(".",",")}`).join("\n"),total:soma(()=>true),comPreco:L.filter(l=>l.x).length,passa:soma(()=>true)>V+.5};
 }

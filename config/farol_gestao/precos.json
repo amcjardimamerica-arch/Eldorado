@@ -5,7 +5,7 @@
  "referencias": {
   "hora_instrutor": {"nome": "hora de instrutor ou oficineiro", "servicos": [15113, 17361, 21172, 17507, 15431, 18635, 12939, 23124], "procura": "instrutor|instutor|oficineir|oficinas?\\b|professor", "fora": "direcao|veicul|servidor|nr ?-?\\d|excel|licitac|inscric|on-?line|ead\\b", "faixa": [15, 220]},
   "hora_educador_fisico": {"nome": "hora de profissional de educação física", "servicos": [18449, 17507, 18023, 15113, 21172], "procura": "educacao fisica|professor de (?:futebol|futsal|volei|karate|judo|capoeira|ginastica|danca)|instrutor de (?:futebol|futsal|volei|karate|judo|capoeira|ginastica|danca|esporte)|treinador", "fora": "arbitr|locac|brinquedo", "faixa": [15, 220]},
-  "lanche": {"nome": "lanche individual", "servicos": [3697, 12807, 15210], "procura": "kits? lanches?|lanches? individua|coffee|lanches?\\b.*(?:pessoa|unidade|composto|contendo)", "fora": "almoco|jantar|marmit|quentinha|coquetel", "faixa": [5, 45]},
+  "lanche": {"nome": "lanche individual", "servicos": [3697, 12807, 15210], "procura": "kits? (?:de )?lanches?|lanches? individua|lanches?\\b.{0,40}(?:composto|contendo)", "fora": "almoco|jantar|marmit|quentinha|coquetel|coffee", "faixa": [5, 45]},
   "refeicao": {"nome": "refeição pronta", "servicos": [3697, 15210, 12807], "procura": "marmit|quentinha|almoco|refeicao (?:pronta|individual|tipo)", "fora": "coffee|coquetel", "faixa": [10, 60]},
   "camiseta": {"nome": "camiseta com impressão", "servicos": [10030, 15725], "procura": "camisetas?\\b", "fora": "social|polo|manga longa|jaqueta|calca|agasalho", "faixa": [10, 90]},
   "som_pequeno": {"nome": "som de pequeno porte, por dia", "servicos": [12556, 21490, 14591], "procura": "(?:sonoriza|\\bsom\\b|sistema de som).{0,120}(?:pequeno|ate \\d{2,3} pessoas|p\\/ ?\\d{2,3} pessoas)|pequeno porte.{0,80}(?:som|sonoriza)", "fora": "ambulante|carro de som|video|led", "faixa": [300, 5000]},
@@ -19,7 +19,6 @@
   "apresentacao": {"nome": "apresentação de artista ou grupo local", "servicos": [15830, 12610], "procura": "artistas? loca|grupo (?:de|folclor|cultural)|banda|musico|musical|voz e viol|dupla|apresentacao", "fora": "nacional|renomad|carnaval|gospel nacional", "faixa": [500, 12000]},
   "libras": {"nome": "hora de intérprete de Libras", "servicos": [12637, 3891], "procura": "libras|lingua brasileira de sinais", "fora": "video|legenda", "faixa": [50, 500]},
   "psicologo_hora": {"nome": "atendimento de psicologia, por hora ou sessão", "servicos": [12564, 12572, 14583], "procura": "psicolog|psicoterap|sessao", "fora": "avaliacao psicologica para|porte de arma|detran|aba\\b", "faixa": [50, 400]},
-  "contador_mes": {"nome": "contador, por mês", "servicos": [760, 18651, 680], "procura": "mensal|por mes|\\bmes\\b|meses", "fora": "prefeitura|orgao publico|municipio de|auditoria", "faixa": [300, 6000]},
   "banner": {"nome": "banner em lona", "servicos": [18724, 17353, 22497, 22039, 18422], "procura": "banner", "fora": "wind|flag|haste|metro|m²|m2", "faixa": [30, 300]},
   "folder": {"nome": "folheto colorido", "servicos": [18724, 17353, 18422], "procura": "folder|folheto|panfleto|flyer", "fora": "milheiro|envelope", "faixa": [0.05, 5]},
   "cartaz": {"nome": "cartaz A3 colorido", "servicos": [18724, 17353, 18422], "procura": "cartaz", "fora": "milheiro", "faixa": [0.5, 25]},

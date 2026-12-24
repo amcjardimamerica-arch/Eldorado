@@ -350,3 +350,13 @@ def test_o_texto_escrito_fica_em_arquivo_proprio_e_sai_com_o_edital(tmp_path):
     x = P.publicar(pr, ["L-1", "L-2", "L-3"], pl)
     assert x["L-1"]["situacao"] == "so_pagina" and x["L-1"]["planos"]["ideia"]["justificativa"] == "texto" and "L-3" not in x
     assert J.limpar_planos(pl, pr) == 1 and [f.stem for f in pl.glob("*.json")] == ["L-1"]
+
+
+def test_a_estrutura_de_cada_evento_tem_o_seu_preco_e_a_ideia_cara_diminui_em_vez_de_passar_do_teto():
+    P2 = {"fonte": "Compras.gov.br", "itens": {"estrutura palco som": {"mediana": 3000, "q1": 2000, "q3": 4000, "n": 20, "de": "", "ate": ""},
+                                               "estrutura tendas mesas": {"mediana": 700, "q1": 500, "q3": 900, "n": 20, "de": "", "ate": ""}}}
+    r = _node('const it=[["Estrutura (palco, som)","edição",6,50],["Estrutura (tendas, mesas)","serviço",1,10],["Contador","serviço",1,10]];'
+              'process.stdout.write(JSON.stringify([N.orcar(it,q=>q,12000,d),N.preco(d,"Estrutura (palco, som) (edição)")]));', P2)
+    a, b, c = r[0]["linhas"]
+    assert a["u"] == 3000 and b["u"] == 700 and a["n"] < 6 and r[0]["total"] <= 12000 and not r[0]["passa"] and c["livre"]
+    assert r[1]["mediana"] == 3000
