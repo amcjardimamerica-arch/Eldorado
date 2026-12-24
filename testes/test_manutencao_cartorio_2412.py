@@ -3,7 +3,8 @@
 1. A data sem ano é data em qualquer dia do ano (R46): «27 de fevereiro» era contestado como «não tem data», e a oportunidade aberta de
    2027 perdia o prazo e a estrela. As que foram contestadas por isso voltam a valer, uma vez.
 2. O livro que o Claude no Chrome descartou não volta à vida quando o prazo passa (R11, R39).
-3. Unir nunca apaga a oportunidade (R22): dois passos da mesma passagem uniam o par nos dois sentidos, e nenhum dos livros ficava vivo."""
+3. Unir nunca apaga a oportunidade (R22): dois passos da mesma passagem uniam o par nos dois sentidos, e nenhum dos livros ficava vivo.
+4. A preposição «para» não é o estado do Pará: o chamamento de Goiânia saía do lote do Chrome como de outro estado."""
 
 from datetime import date, timedelta
 from types import SimpleNamespace
@@ -162,3 +163,35 @@ def test_a_oportunidade_que_ficou_sem_livro_volta_com_o_melhor(gravador, bancos,
     a = Achado(id="x", motor="m", encontrado_em="2026-12-24", titulo="outro título", link_divulgacao="https://ex.org/1", dados={})
     m = SimpleNamespace(chave=lambda _a: b.execute("SELECT chave FROM livro WHERE id = 'A'").fetchone()[0], portao=MissaoOportunidades().portao)
     assert Indice(b, m, d).resolver(a)[:2] == ("B", False)                                                  # o achado do unido vai ao vivo
+
+
+# --------------------------------------------------------------------------------- 4. «para» não é o Pará
+def test_a_preposicao_para_nao_e_o_estado_do_para():
+    from eldorado.base.cartorio.localizacao import _uf_de, provas
+    for t in ("Goiânia ou até 80 km da sede; vagas exclusivas para idosos", "Fundo Baobá para Equidade Racial", "estado de conservação próprio para uso"):
+        assert _uf_de(t) is None, t
+    for t in ("Pará", "PARÁ", "Estado do Pará", "ESTADO DO PARA", "município de Belém do Pará", "Belém/PA", "PA", "Barcarena (PA)"):
+        assert _uf_de(t) == "PA", t
+    assert _uf_de("Goiás") == "GO" and _uf_de("projetos para o estado de Goiás") == "GO"
+    assert provas({"territorio": "vagas exclusivas para idosos", "oficial": "https://www.goiania.go.gov.br/x.pdf"})["uf"] == "GO"
+    assert provas({"orgao": "Secretaria de Estado de Políticas para as Mulheres"}).get("uf") is None
+    for ter in ("municípios do Pará", "Belém, Pará", "Belém — Pará"):                                      # com o acento, o nome vale em qualquer lugar
+        assert provas({"territorio": ter})["uf"] == "PA", ter
+    assert provas({"orgao": "Secretaria de Estado de Cultura — Pará"})["uf"] == "PA"
+
+
+def test_o_livro_que_virou_para_pela_preposicao_e_corrigido(gravador, bancos):
+    """O chamamento de Goiânia volta a GO e o programa de fora do país deixa de ser PA; o que é mesmo do Pará fica."""
+    from eldorado.base.cartorio.localizacao import correcoes
+    b, evs = bancos["biblioteca"], []
+    casos = {"GOIANIA": ("Prefeitura de Goiânia", "vagas exclusivas para idosos", "https://www.goiania.go.gov.br/do.pdf"),
+             "MUNDO": ("Rainforest Trust", "Brasil e outros países, para proteção de áreas", "https://www.rainforesttrust.org/apply"),
+             "BELEM": ("Instituto da Amazônia", "todo o Brasil, com sede em Belém do Pará", "https://instituto.org.br/e.pdf")}
+    for lid, (orgao, territorio, link) in casos.items():
+        evs += [e for e in livro(lid, "analise externa") if e.tipo != "livro.criado" and e.dados.get("item") != "Território"]
+        evs.insert(0, criar("livro.criado", "t", {"id": lid, "missao": "oportunidades", "chave": f"k{lid}", "titulo": f"Edital {lid}", "orgao": orgao, "uf": "PA",
+                                                  "link_oficial": link, "estrela": "sem", "selo_livro": "sem", "informacoes_validadas": 0,
+                                                  "situacao": "em trabalho", "criado_em": AGORA, "atualizado_em": AGORA}, AGORA))
+        evs.append(_certidao(lid, "Território", territorio))
+    assert gravador.aplicar(evs).ok
+    assert {c["livro_id"]: c["uf"] for c in correcoes(b) if "uf" in c} == {"GOIANIA": "GO", "MUNDO": "BR"}

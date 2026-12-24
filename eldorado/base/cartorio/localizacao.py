@@ -30,6 +30,11 @@ def _n(t: str | None) -> str:
     return "".join(c for c in t if not unicodedata.combining(c)).strip()
 
 
+# 24/12/2026: sem o acento, a preposição «para» é o nome do estado: «Fundo Baobá para Equidade Racial» e «vagas exclusivas para idosos» viravam
+# PA, e o livro de Goiânia saía do lote do Claude no Chrome como de outro estado (R70). O estado se escreve «Pará» ou «do Para»
+PARA_ESTADO = re.compile(r"(?i)\bpará\b|\bdo para\b|^\s*para\s*$")
+
+
 def _uf_de(texto: str | None) -> str | None:
     t = _n(texto)
     m = re.search(r"(?:/|\s-\s|,\s*|\()\s*([a-z]{2})\s*\)?\s*$", t)
@@ -38,9 +43,15 @@ def _uf_de(texto: str | None) -> str | None:
     if t in UFS:
         return t.upper()
     for nome, sigla in sorted(NOME_UF.items(), key=lambda kv: -len(kv[0])):
-        if re.search(rf"\b{nome}\b", t):
+        if re.search(rf"\b{nome}\b", t) and (nome != "para" or PARA_ESTADO.search(unicodedata.normalize("NFC", texto or ""))):
             return sigla.upper()
     return None
+
+
+def _fala_do_para(lv: dict[str, Any]) -> bool:
+    """O livro diz mesmo que é do Pará: no título, no órgão, no território ou no endereço."""
+    return any(_uf_de(lv.get(k)) == "PA" for k in ("titulo", "orgao", "territorio")) or any(
+        re.search(r"(?i)[./-]pa\.(?:gov|leg|jus|mp|def)\.br|\bpar[aá]\.gov\.br", str(lv.get(k) or "")) for k in ("oficial", "divulgacao"))
 
 
 def _host(u: str | None) -> str:
@@ -60,8 +71,8 @@ def provas(lv: dict[str, Any]) -> dict[str, Any]:
             if m and m.group(2) in UFS and m.group(1).strip() not in NOME_UF:
                 out.update(uf=m.group(2).upper(), municipio=(lv.get("territorio") or "").split("/")[0].split(" - ")[0].split(",")[0].strip(),
                            esfera_mun=True, motivo=f"a certidão de Território ({lv.get('territorio')})")
-            elif _uf_de(ter):
-                out.update(uf=_uf_de(ter), motivo=f"a certidão de Território ({lv.get('territorio')})")
+            elif uf := _uf_de(lv.get("territorio")):
+                out.update(uf=uf, motivo=f"a certidão de Território ({lv.get('territorio')})")
     for u in (lv.get("oficial"), lv.get("divulgacao")):
         h = _host(u)
         m = re.match(r"^(?:diariooficial\.)?([a-z0-9-]+)\.([a-z]{2})\.gov\.br$", h)
@@ -79,8 +90,8 @@ def provas(lv: dict[str, Any]) -> dict[str, Any]:
         out.setdefault("motivo", f"o órgão ({lv.get('orgao')})")
     elif re.search(r"\b(governo (do estado )?de|secretaria de estado|estado de)\b", org):
         out["esfera_est"] = True
-        if "uf" not in out and _uf_de(org):
-            out.update(uf=_uf_de(org), motivo=f"o órgão ({lv.get('orgao')})")
+        if "uf" not in out and (uf := _uf_de(lv.get("orgao"))):
+            out.update(uf=uf, motivo=f"o órgão ({lv.get('orgao')})")
     if out.get("esfera_mun"):
         out["esfera"] = "municipal"
     elif out.get("esfera_est"):
@@ -105,7 +116,7 @@ def correcoes(con: sqlite3.Connection) -> list[dict[str, Any]]:
         c: dict[str, Any] = {}
         uf_atual = (lv["uf_l"] or lv["uf_d"] or "").upper()
         if p.get("uf") and p["uf"] != uf_atual and not (p["uf"] == "BR" and p.get("esfera") == "municipal"):
-            if p["uf"] != "BR" or uf_atual in ("", "NONE"):
+            if p["uf"] != "BR" or uf_atual in ("", "NONE") or (uf_atual == "PA" and not _fala_do_para(lv)):   # o PA que veio da preposição
                 c["uf"] = p["uf"]
         if p.get("municipio") and not (lv["municipio"] or "").strip():
             c["municipio"] = p["municipio"]
