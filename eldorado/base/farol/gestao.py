@@ -21,7 +21,8 @@ _EMPRESA = ("nome_fantasia", "municipio", "endereco", "telefone", "email", "regi
 
 
 def _ler(raiz: Path | str, nome: str) -> Any:
-    return json.loads((Path(raiz) / PASTA / f"{nome}.json").read_text(encoding="utf-8"))
+    d = json.loads((Path(raiz) / PASTA / f"{nome}.json").read_text(encoding="utf-8"))
+    return d["itens"] if "itens" in d else {k: v for k, v in d.items() if k != "o_que_e"}
 
 
 def para_a_pagina(raiz: Path | str = ".") -> dict[str, Any]:

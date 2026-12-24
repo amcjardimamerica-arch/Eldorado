@@ -1,0 +1,172 @@
+"""R70 (titular, 24/12/2026: «O Farol deverá ser um direcionador de planos de trabalho para vencer editais […] Crie uma Linha do
+tempo para cada associação […] Crie um calendário diferente e otimizado para servir de agenda»): a gestão da captação. O que
+aqui se prende: nenhuma experiência inventada, nenhuma porcentagem sem base, nada da associação fora do navegador dela."""
+import base64
+import io
+import json
+import re
+import shutil
+import subprocess
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from eldorado.base.farol import casos as F
+from eldorado.base.farol import gestao
+
+PAGINA = Path("eldorado/base/painel/pagina")
+HOJE = "2026-12-24"
+EDITAL = {"id": "X1", "titulo": "Edital de apoio a projetos culturais", "orgao": "Instituto Exemplo", "fim": "2027-03-01", "valor": "até R$ 40 mil por projeto", "objeto": "oficinas", "url": "https://exemplo.org.br",
+          "classe": "apta"}
+EVENTO = {"id": "e1", "titulo": "Festival da Praça", "texto": "Festival de música na praça", "area": "cultura", "ano": "2025", "data": "2025-09-10", "publico": "300"}
+PERFIL = {"razao_social": "Associação de Teste", "cnpj": "00.000.000/0000-00", "fundada_em": "2015-01-10", "municipio": "Goiânia", "uf": "GO", "representante": "Fulano", "cargo": "Presidente",
+          "endereco": "Rua A", "areas": ["cultura"], "experiencias": [], "registros": {}}
+
+
+def _fatos(**muda):
+    return {"emenda": False, "esfera": "privada", "publica": False, "areas": ["cultura"], "territorio": "todo o Brasil", "aceita": "aceita associações", "lido": True, "condicoes": [], "anos": 1,
+            "documentos": [], "leis": [], "contas": None, "historico": {"livros": 3, "edicoes": []}, **muda}
+
+
+def _roda(*faz):
+    if not shutil.which("node"):
+        pytest.skip("sem o Node nesta máquina: o motor é conferido onde ele existe")
+    r = subprocess.run(["node", "testes/farol_gestao.cjs"], input=json.dumps({"G": gestao.para_a_pagina(), "prm": F.para_a_pagina(), "hoje": HOJE, "faz": faz}), capture_output=True, text=True, timeout=90)
+    assert r.returncode == 0, r.stderr[:900]
+    return json.loads(r.stdout)
+
+
+def test_dez_ideias_de_plano_para_cada_area_e_para_cada_edital_lido():
+    areas = [a for a in gestao.para_a_pagina()["areas"] if a != "qualquer"]
+    lidos = list(gestao.para_a_pagina()["leituras"]["leituras"])
+    s = _roda(*[[f"a:{a}", "planos", {"e": EDITAL, "f": _fatos(areas=[a]), "est": {"perfil": PERFIL}}] for a in areas],
+              *[[f"l:{i}", "planos", {"e": {**EDITAL, "id": i}, "f": _fatos(areas=[areas[k % len(areas)]]), "est": {}}] for k, i in enumerate(lidos)])
+    for nome, l in s.items():
+        assert len(l) == 10 and len({p["id"] for p in l}) == 10, nome
+        assert all(p["porque"] or p["encaixe"] < 50 for p in l), nome
+
+
+def test_o_plano_nunca_inventa_experiencia():
+    s = _roda(["sem", "planos", {"e": EDITAL, "f": _fatos(), "est": {"perfil": PERFIL}}], ["com", "planos", {"e": EDITAL, "f": _fatos(), "est": {"perfil": {**PERFIL, "experiencias": [EVENTO]}}}])
+    for p in s["sem"]:
+        texto = json.dumps(p["projeto"], ensure_ascii=False)
+        assert p["modo"] == "estreia" and p["usa"] == [] and "É a primeira edição deste projeto pela associação" in texto
+        assert "já fez" not in texto and "já atua" not in texto and "[completar:" in texto        # o que depende de levantamento sai marcado
+    usa = [p for p in s["com"] if p["modo"] == "com experiência"]
+    assert usa and all(p["usa"] == ["Festival da Praça"] for p in usa)                           # só o que foi cadastrado
+    assert all(p["valor"] == 40000 for p in s["com"])                                            # o teto lido no edital, nunca um número da casa
+
+
+def test_a_porcentagem_so_aparece_com_os_pesos_e_o_numero_de_inscritos():
+    e, est = EDITAL, {"perfil": {**PERFIL, "experiencias": [EVENTO]}}
+    s = _roda(["nada", "chance", {"e": e, "f": _fatos(), "est": est}], ["pesos", "chance", {"e": e, "f": _fatos(), "est": est, "c": {"criterios": "Experiência | 40\nOrçamento | 60"}}],
+              ["tudo", "chance", {"e": e, "f": _fatos(), "est": est, "c": {"criterios": "Experiência | 40\nOrçamento | 60", "vagas": "10", "inscritos": "100"}}],
+              ["sistema", "chance", {"e": e, "f": _fatos(criterios_lidos={"criterios": [{"nome": "Experiência", "peso": 100, "trecho": "Experiência: 100 pontos", "pagina": 3}]}), "est": est}],
+              ["fora", "chance", {"e": {**e, "fim": "2026-12-01"}, "f": _fatos(), "est": est, "c": {"criterios": "Experiência | 100"}}])
+    assert s["nada"]["nivel"] == "sem_base" and s["nada"]["estimativa"] is None and "não leu os critérios" in s["nada"]["porque"]
+    assert s["pesos"]["estimativa"] is None and s["pesos"]["maximo"] == 100 and "número de inscritos não é conhecido" in s["pesos"]["porque"]
+    assert 0 < s["tudo"]["estimativa"]["min"] <= s["tudo"]["estimativa"]["max"] <= 90
+    assert s["sistema"]["origem"] == "sistema" and "confira" in s["sistema"]["rotulo"] and s["sistema"]["criterios"][0]["trecho"]
+    assert s["fora"]["nivel"] == "fora" and s["fora"]["estimativa"] is None                     # o que elimina vem antes da nota
+
+
+def test_a_linha_do_tempo_vale_pela_prova():
+    s = _roda(["nada", "forca", {"x": EVENTO}], ["foto", "forca", {"x": {**EVENTO, "provas": [{"tipo": "fotos"}]}}], ["tres", "forca", {"x": {**EVENTO, "provas": [{"tipo": "fotos"}, {"tipo": "presenca"}, {"tipo": "relatorio"}]}}],
+              ["q", "questionario", {"est": {"perfil": PERFIL}}])
+    assert s["nada"]["pontos"] == 0 < s["foto"]["pontos"] < s["tres"]["pontos"] and s["tres"]["nivel"] == "prova forte"
+    assert s["q"]["total"] == 49 and 0 < s["q"]["respondidas"] < 49 and s["q"]["proximas"][0]["peso"] >= s["q"]["proximas"][-1]["peso"]
+
+
+def test_os_prazos_contam_dias_uteis_e_seguem_a_lei_da_fase():
+    c = {"estado": "submetida", "datas": {"resultado": "2026-12-23"}, "regime": "parceria_federal"}
+    ex = {"estado": "em_execucao", "regime": "parceria_federal", "execucao": {"inicio": "2027-01-10", "fim": "2028-07-10"}}
+    s = _roda(["natal", "uteis", {"de": "2026-12-23", "n": 5}], ["carnaval", "uteis", {"de": "2027-03-25", "n": 1}], ["rec", "obrigacoes", {"e": EDITAL, "f": _fatos(), "c": c}], ["edital", "obrigacoes", {"e": EDITAL, "f": _fatos(recurso="recurso em até 3 dias úteis"), "c": c}],
+              ["contas", "obrigacoes", {"e": EDITAL, "f": _fatos(), "c": ex}])
+    assert s["natal"] == "2026-12-31"                                                             # pula o Natal e o fim de semana
+    assert s["carnaval"] == "2027-03-29"                                                          # 26/03/2027 é a Sexta-feira da Paixão
+    r = next(o for o in s["rec"] if o["id"] == "recurso")
+    assert r["fatal"] and r["estimado"] and "regra geral" in r["base"] and r["em"] > "2026-12-23"
+    assert next(o for o in s["edital"] if o["id"] == "recurso")["em"] == "2026-12-29"             # o prazo do edital vale mais que o geral
+    datas = {o["em"] for o in s["contas"]}
+    assert "2028-08-09" in datas and all(o["base"] for o in s["contas"])                          # relatório final: 30 dias depois do fim (Decreto 8.726, artigo 65)
+
+
+def test_a_agenda_junta_tudo_e_vai_para_o_celular():
+    foto = {"e": EDITAL, "f": _fatos()}
+    est = {"perfil": {**PERFIL, "mandato_fim": "2027-06-30"}, "docs": {"certidao_federal": {"tem": True, "vence_em": "2027-01-20"}}, "casos": {"X1": {"estado": "em_preparacao", "foto": foto}},
+           "agenda": [{"id": "a1", "tipo": "visita", "data": "2027-01-12", "hora": "14:30", "titulo": "Visita: Empresa, com o diretor"}], "inscricoes": {"cmas": {"estado": "ativa"}}}
+    s = _roda(["ag", "agenda", {"est": est}], ["ics", "ics", {"est": est}])
+    tipos = {e["tipo"] for e in s["ag"]}
+    assert {"prazo", "preparo", "certidao", "visita", "inscricao"} <= tipos and [e["data"] for e in s["ag"]] == sorted(e["data"] for e in s["ag"])
+    assert any(e["fatal"] for e in s["ag"] if e["tipo"] == "prazo") and any(e["data"].endswith("-04-30") for e in s["ag"])
+    assert s["ics"].startswith("BEGIN:VCALENDAR\r\n") and "DTSTART:20270112T143000" in s["ics"] and "Empresa\\, com o diretor" in s["ics"]
+    assert "TRIGGER:-P7D" in s["ics"] and all(len(x.encode()) <= 75 for x in s["ics"].split("\r\n"))
+
+
+def test_o_resultado_publicado_nunca_vira_aprovacao_sozinho():
+    res = {"resultados": {"X1": {"titulo": "t", "achados": [{"url": "https://a", "titulo": "Resultado", "visto_em": "2026-12-24", "linhas": ["12 Associação de Teste do Bairro: inabilitada"]}]},
+                          "X2": {"titulo": "t", "achados": [{"url": "https://b", "titulo": "Lista", "visto_em": "2026-12-24", "linhas": ["Instituto Outro: aprovado"]}]}}}
+    s = _roda(["a", "avisos", {"casos": {"X1": {"estado": "submetida"}, "X2": {"estado": "submetida"}, "X3": {"estado": "em_preparacao"}}, "res": res, "perfil": {"razao_social": "Associação de Teste do Bairro"}}])
+    por = {x["id"]: x for x in s["a"]}
+    assert por["X1"]["nome"]["situacao"] == "nao" and por["X2"]["nome"] is None and "X3" not in por
+    js = (PAGINA / "farol-gestao.js").read_text(encoding="utf-8")
+    assert "Confira no documento oficial" in js and "Isso não quer dizer que ela ficou de fora" in js
+
+
+def test_os_papeis_marcam_o_que_falta_e_a_assinatura_e_do_representante():
+    s = _roda(["rec", "papel", {"tipo": "recurso", "est": {}, "x": {"e": EDITAL, "c": {}}}], ["rel", "papel", {"tipo": "relatorio", "est": {"perfil": {**PERFIL, "experiencias": [EVENTO]}}, "x": {"ano": "2025"}}])
+    assert s["rec"]["nome"].startswith("RASCUNHO") and len(s["rec"]["pendencias"]) >= 4
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(s["rel"]["docx"]))) as z:
+        doc = z.read("word/document.xml").decode()
+    assert "Festival da Praça" in doc and "____" in doc and "nenhuma" in doc                    # sem prova, o relatório diz
+
+
+def test_a_copia_de_seguranca_vai_e_volta():
+    est = {"respostas": {"mede": "sim"}, "inscricoes": {"cmas": {"estado": "ativa"}}, "empresas": {"1": {"estagio": "visita"}}, "cotacoes": {"c1": {"item": "Som"}}, "agenda": [{"id": "a1", "data": HOJE}]}
+    s = _roda(["zip", "zip", {"arquivos": [["farol.json", "{\"é\":1}"], ["arquivos/f1__foto.png", "conteúdo"]]}], ["volta", "trazer", {"est": est}])
+    assert s["zip"] == {"farol.json": "{\"é\":1}", "arquivos/f1__foto.png": "conteúdo"}
+    assert all(s["volta"][k] == v for k, v in est.items())
+
+
+def test_cada_regra_publica_tem_fonte_e_o_que_nao_foi_confirmado_aparece():
+    g, prm = gestao.para_a_pagina(), F.para_a_pagina()
+    assert len(g["inscricoes"]) >= 40 and {"utilidade_municipal", "utilidade_estadual", "cebas", "cmas", "cnas", "transferegov", "baru", "sei_goias", "salic_rouanet", "goyazes", "receita_cnpj"} <= {f["id"] for f in g["inscricoes"]}
+    for f in g["inscricoes"]:
+        assert f["conferencia"] in ("confirmado", "parcial", "nao_confirmado") and f["fontes"] and all(x["conferido_em"] and x["url"].startswith("http") for x in f["fontes"]), f["id"]
+        assert f["conferencia"] == "confirmado" or f["nao_confirmado"], f["id"]
+    for r in g["fases"]["regimes"]:
+        assert list(r["fases"]) == ["inscricao", "resultado", "recurso", "celebracao", "execucao", "contas", "encerramento"], r["id"]
+        assert all(i["base"] and i["conferencia"] for v in r["fases"].values() for i in v), r["id"]
+    acervo = set(prm["documentos"]) | {a["id"] for a in g["questionario"]["acervo"]}
+    for q in g["questionario"]["perguntas"]:
+        assert re.fullmatch(r"linha|(?:perfil|registros|docs|resp)\.\w+", q["onde"]) and q["porque"] and set(q.get("docs", [])) <= acervo, q["id"]
+    for i, l in g["leituras"]["leituras"].items():
+        assert all(c.get("trecho") and c.get("url", "").startswith("http") for c in l["criterios"]), i   # critério sem o trecho do edital não entra
+    js = (PAGINA / "farol-gestao.js").read_text(encoding="utf-8")
+    assert "Não foi possível confirmar:" in js and "não confirmado" in js
+
+
+def test_nada_da_gestao_sai_do_navegador():
+    js, motor, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-motor.js", "farol.html"))
+    assert js.count("fetch(") == 1 and "fetch(`dados/${f}.json?t=${Date.now()}`" in js and re.findall(r'pegar\("(\w+)"\)', js) == ["farol", "farol_gestao", "farol_empresas", "farol_resultados"]
+    assert "fetch(" not in motor
+    for proibido in ("XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "importScripts", ".action="):
+        assert proibido not in js + motor + html, proibido
+    assert not re.search(r'(?:src|href)="https?:', html)                                          # nenhum programa nem estilo de fora
+    assert "Não escreva CPF, identidade, conta bancária nem senha" in js and "fica só neste navegador" in js and "Cópia de segurança" in js
+    # a busca pública acompanha todas as oportunidades: não conhece os processos da associação
+    robo = Path("eldorado/base/farol/resultados.py").read_text(encoding="utf-8")
+    assert "amc_farol" not in robo and "submetida" not in robo
+    assert "todos" in js and "ninguém descobre, pelo site, em que edital a associação se inscreveu" in js
+
+
+def test_a_gestao_tem_pagina_propria_e_esta_no_menu():
+    p, menu, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html"))
+    assert p.count("farol.html") >= 4 and '"opcoes": ["Gestão da captação", "Enquadramento", "Documentos", "Biblioteca"]' in menu and "location.href='farol.html'" in menu
+    assert all(f'<script src="{n}"></script>' in html for n in ("farol.js", "farol-motor.js", "farol-gestao.js")) and 'href="farol-gestao.css"' in html
+    js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-gestao.css"))
+    assert all(f"function {t}(" in js for t in ("tHoje", "tAgenda", "tEditais", "tEdital", "tProcessos", "tAssociacao", "tInscricoes", "tCaptacao", "tFerramentas", "horizonte"))
+    assert ".hz-facho" in css and "@media(max-width:760px)" in css                               # a agenda tem desenho próprio e serve no celular
+    from eldorado.base.painel import dados
+    assert {"farol-motor.js", "farol-gestao.css", "farol-gestao.js"} <= set(dados.VERSIONADOS)

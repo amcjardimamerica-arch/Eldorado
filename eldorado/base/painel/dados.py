@@ -1024,7 +1024,8 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     # 24/12/2026 (R70): a gestão da captação — as regras públicas, as empresas a visitar e os resultados achados
     try:
         from ..farol import gestao as _gestao
-        arquivos["farol_gestao.json"] = {"gerado_em": agora, **_gestao.para_a_pagina(raiz)}
+        arquivos["farol_gestao.json"] = {"gerado_em": agora, **_gestao.para_a_pagina(raiz),
+                                        "leis": [{"id": x["id"], "titulo": x["titulo"], "link": x.get("link") or ""} for x in _L]}
         arquivos["farol_empresas.json"] = {"gerado_em": agora, "empresas": _gestao.empresas(raiz)}
         arquivos["farol_resultados.json"] = _gestao.resultados(raiz)
         for _id, _cr in _gestao.criterios(sis.bib, list(farol["casos"]), raiz).items():

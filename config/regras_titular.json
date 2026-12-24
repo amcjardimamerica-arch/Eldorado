@@ -1084,6 +1084,38 @@
     "testes/test_indice_localizacao_2412.py::test_o_caso_do_farol_segue_o_livro_que_ficou",
     "testes/test_indice_localizacao_2412.py::test_a_pagina_mostra_e_pesquisa_pelo_indice"
    ]
+  },
+  {
+   "id": "R70",
+   "data": "2026-12-24",
+   "tema": "a gestão da captação no Farol: questionário, chance, planos, linha do tempo, inscrições, processos, agenda e empresas",
+   "regra": "O Farol dirige a captação de cada associação, numa página própria (farol.html), com desenho diferente do Eldorado: (1) um questionário qualifica a associação, diz que documentos a provam e calcula o preparo dela; (2) a chance em cada edital mostra os critérios e os pesos lidos, com o trecho e a página, o que a associação comprova hoje e o que pode alcançar; a porcentagem só aparece quando o edital publica os pesos e o número de vagas e de inscritos é conhecido, e sem critério lido a tela diz que não há base; (3) cada edital aberto recebe 10 ideias de plano de trabalho, que servem a quem nunca fez ou aproveitam os eventos cadastrados, e nenhum plano afirma experiência, evento ou número que a associação não tenha cadastrado; (4) a linha do tempo de cada associação guarda os eventos e as provas, e a prova é o que faz o evento valer; (5) as inscrições permanentes (títulos, conselhos, portais, leis de incentivo) têm ficha com o que juntar, a base legal, a validade, a fonte e o que não foi confirmado; (6) cada processo segue da inscrição ao encerramento, com a lei da fase, os prazos em dias úteis, o dinheiro e o recurso; (7) os resultados são procurados três vezes por dia para todas as oportunidades que servem a associações, e o navegador compara com a lista dela: o site nunca revela em que edital ela se inscreveu, e a publicação achada nunca vira aprovação sozinha; (8) a agenda mostra datas certas, não períodos, e vai para o celular; (9) as visitas a empresas usam só dado público delas. As respostas, as provas, os processos e as visitas ficam só no navegador, com cópia de segurança. O sistema prepara e avisa: inscrição, assinatura, declaração e protocolo são do representante.",
+   "porque": "titular, 24/12/2026: «Crie um mecanismo no Farol de Anexandria que peça um questionario para responder sobre as entidades para qualificação delas nos editais e calculo de chance de ganhar […] O Farol deverá ser um direcionador de planos de trabalho para vencer editais, calculando pontuações e cruzando com o histórico da Associação. […] Crie um calendário diferente e otimizado para servir de agenda, sendo criativo. Faça tudo que for necessário e crie novas ferramentas uteis que não pensei». O repositório e o site são públicos: por isso a busca de resultados acompanha todas as oportunidades e a comparação é feita no navegador.",
+   "onde": "config/farol_gestao/ (as regras públicas, um arquivo por assunto); eldorado/base/farol/gestao.py, criterios.py e resultados.py; .github/workflows/farol-resultados.yml; eldorado/base/painel/dados.py (dados/farol_gestao.json, farol_empresas.json e farol_resultados.json); eldorado/base/painel/pagina/farol.html, farol-motor.js (as contas), farol-gestao.js e farol-gestao.css (as telas)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_dez_ideias_de_plano_para_cada_area_e_para_cada_edital_lido",
+    "testes/test_farol_gestao_2412.py::test_o_plano_nunca_inventa_experiencia",
+    "testes/test_farol_gestao_2412.py::test_a_porcentagem_so_aparece_com_os_pesos_e_o_numero_de_inscritos",
+    "testes/test_farol_gestao_2412.py::test_a_linha_do_tempo_vale_pela_prova",
+    "testes/test_farol_gestao_2412.py::test_os_prazos_contam_dias_uteis_e_seguem_a_lei_da_fase",
+    "testes/test_farol_gestao_2412.py::test_a_agenda_junta_tudo_e_vai_para_o_celular",
+    "testes/test_farol_gestao_2412.py::test_o_resultado_publicado_nunca_vira_aprovacao_sozinho",
+    "testes/test_farol_gestao_2412.py::test_os_papeis_marcam_o_que_falta_e_a_assinatura_e_do_representante",
+    "testes/test_farol_gestao_2412.py::test_a_copia_de_seguranca_vai_e_volta",
+    "testes/test_farol_gestao_2412.py::test_cada_regra_publica_tem_fonte_e_o_que_nao_foi_confirmado_aparece",
+    "testes/test_farol_gestao_2412.py::test_nada_da_gestao_sai_do_navegador",
+    "testes/test_farol_gestao_2412.py::test_a_gestao_tem_pagina_propria_e_esta_no_menu",
+    "testes/test_farol_resultados_2412.py::test_a_ligacao_nova_vale_e_a_da_linha_de_base_nao_se_repete",
+    "testes/test_farol_resultados_2412.py::test_na_primeira_leitura_so_vale_quem_cita_o_edital_na_pagina_propria_dele",
+    "testes/test_farol_resultados_2412.py::test_a_ligacao_generica_nao_vale",
+    "testes/test_farol_resultados_2412.py::test_a_edicao_anterior_e_o_edital_vizinho_nao_valem",
+    "testes/test_farol_resultados_2412.py::test_na_lista_de_editais_so_vale_a_ligacao_que_nomeia_o_edital",
+    "testes/test_farol_resultados_2412.py::test_o_tipo_do_que_a_ligacao_anuncia",
+    "testes/test_farol_criterios_2412.py::test_a_tabela_que_fecha_com_o_total_escrito",
+    "testes/test_farol_criterios_2412.py::test_a_tabela_sem_rotulo_e_a_que_nao_fecha",
+    "testes/test_farol_criterios_2412.py::test_o_peso_que_multiplica_a_nota",
+    "testes/test_farol_criterios_2412.py::test_os_blocos_que_so_juntos_fecham_em_cem"
+   ]
   }
  ]
 }

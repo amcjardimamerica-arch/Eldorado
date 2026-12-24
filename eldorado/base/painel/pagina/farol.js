@@ -418,7 +418,7 @@ function desenhaCaso(){
     <h3 tabindex="-1">${esc(e.titulo)}</h3>
     <div class=meta>${[e.orgao,e.fim?`até ${br(e.fim)}`:"sem data de encerramento",e.valor&&String(e.valor).slice(0,90)].filter(Boolean).map(esc).join(" · ")}</div>
     <div class="fx-topo">
-      <div class="fx-quadro" style="--c:${COR[av.cor]}"><b>${semPerfil()?"—":av.nota}</b><span>nota comprovada<br><small>${semPerfil()?"preencha o perfil":`possível: ${av.possivel}`}</small></span></div>
+      <div class="fx-quadro" style="--c:${COR[av.cor]}"><b>${semPerfil()?"—":av.nota}</b><span>${P.rotuloNota||"nota comprovada"}<br><small>${semPerfil()?"preencha o perfil":`possível: ${av.possivel}`}</small></span></div>
       <div class="fx-quadro" style="--c:${DC[cs.decisao]}"><b class="fx-dec">${esc(cs.decisao)}</b><span><small>${esc(cs.porque)}</small></span></div>
       <div class="fx-quadro" style="--c:#0B4EA2"><b>${et.prontas}/${et.total}</b><span>etapas<br><small>${esc((et.lista.find(x=>!x.feita)||{nome:"tudo feito"}).nome.toLowerCase())}</small></span></div>
       ${elo(e.url,"Página do edital")}
@@ -572,8 +572,8 @@ function escreve(el){
 }
 function ligar(){
   document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-fx]");if(b){ev.preventDefault();ev.stopPropagation();acao(b);}});
-  document.addEventListener("input",ev=>{const t=ev.target;if(t.closest&&t.closest("#farol-caso,#fdoc-lista")&&t.type!=="checkbox"&&t.type!=="date"&&t.tagName!=="SELECT"&&escreve(t))depois();});
-  document.addEventListener("change",ev=>{const t=ev.target;if(!t.closest||!t.closest("#farol-caso,#fdoc-lista"))return;
+  document.addEventListener("input",ev=>{const t=ev.target;if(t.closest&&t.closest("#farol-caso,#fdoc-lista,[data-farol-form]")&&t.type!=="checkbox"&&t.type!=="date"&&t.tagName!=="SELECT"&&escreve(t))depois();});
+  document.addEventListener("change",ev=>{const t=ev.target;if(!t.closest||!t.closest("#farol-caso,#fdoc-lista,[data-farol-form]"))return;
     if(t.dataset.fxMuda==="trazer"){const f=t.files&&t.files[0];if(!f)return;f.text().then(x=>{const n=trazer(x);if(!semPerfil()&&!confirm("Trocar tudo o que está neste navegador pela cópia escolhida?"))return;EST=n;agoraMesmo();delete $("fdoc-lista").dataset.feito;t.blur();documentos();desenhaCaso();P.aoMudar("perfil");})
       .catch(()=>P.abreModal("<h3 style='margin:0'>A cópia não foi trazida</h3>","<p>O arquivo não é uma cópia do Farol. O que estava aqui continua igual.</p>"));return;}
     if(t.dataset.fxMuda==="projeto-caso"){EST.casos[aberto].projeto=t.value;agoraMesmo();desenhaCaso();P.aoMudar("caso");return;}

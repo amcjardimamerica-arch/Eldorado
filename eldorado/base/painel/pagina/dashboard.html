@@ -1123,6 +1123,7 @@ footer{color:var(--suave);font-size:12px;text-align:center;padding-top:26px}
 <div class="hotzona" id="hot-farol">
   <button class="hot" onclick="modulo('farol')" aria-label="Abrir Farol de Alexandria"></button>
   <nav class="submenu" aria-label="Seções do Farol">
+    <button onclick="location.href='farol.html'">Gestão da captação</button>
     <button onclick="modulo('farol');mostra('f-editais')">Enquadramento</button>
     <button onclick="modulo('farol');mostra('f-documentos')">Documentos</button>
     <button onclick="modulo('farol');mostra('f-biblioteca')">Biblioteca</button>
@@ -1322,7 +1323,7 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
     <div class="grupo"><button type="button" aria-haspopup="true">Eldorado</button>
       <div class="menu" role="menu"><button type="button" role="menuitem" data-ir="eldorado:calendario">Calendário</button><button type="button" role="menuitem" data-ir="eldorado:editais">Oportunidades Abertas</button><button type="button" role="menuitem" data-ir="eldorado:bussola">Bússola</button><button type="button" role="menuitem" data-ir="eldorado:cartorio">Cartório</button><button type="button" role="menuitem" data-ir="eldorado:neural">Sala de controle</button></div></div>
     <div class="grupo"><button type="button" aria-haspopup="true">Farol de Alexandria</button>
-      <div class="menu" role="menu"><button type="button" role="menuitem" data-ir="farol:f-editais">Enquadramento</button><button type="button" role="menuitem" data-ir="farol:f-documentos">Documentos</button><button type="button" role="menuitem" data-ir="farol:f-biblioteca">Biblioteca</button></div></div>
+      <div class="menu" role="menu"><button type="button" role="menuitem" onclick="location.href='farol.html'">Gestão da captação</button><button type="button" role="menuitem" data-ir="farol:f-editais">Enquadramento</button><button type="button" role="menuitem" data-ir="farol:f-documentos">Documentos</button><button type="button" role="menuitem" data-ir="farol:f-biblioteca">Biblioteca</button></div></div>
   </nav>
   <div class="duas">
     <div class="palco">
@@ -3093,6 +3094,7 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
     <div class="hotzona-bz">
       <button class="quieto" onclick="modulo('farol')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#0B4EA2" stroke-width="1.8"><path d="M9.5 21h5l-.9-11h-3.2L9.5 21z"/><path d="M10.4 6.5h3.2l.4 3.5h-4l.4-3.5z"/><path d="M8 21h8"/></svg>FAROL DE ALEXANDRIA</button>
       <nav class="submenu" aria-label="Seções do Farol">
+        <button onclick="location.href='farol.html'">Gestão da captação</button>
         <button onclick="modulo('farol');mostra('f-documentos')">Documentos</button>
         <button onclick="modulo('farol');mostra('f-editais')">Enquadramento</button>
         <button onclick="modulo('farol');mostra('f-biblioteca')">Biblioteca</button>
@@ -3211,6 +3213,10 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
 </div>
 </section>
 <section id="v-f-editais" class="oculto" style="margin-top:14px">
+<!-- R70: a gestão da captação tem página própria -->
+<a href="farol.html" class="cartao faixa-total" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:#071440;color:#fff;text-decoration:none;border-top-color:transparent">
+  <span style="flex:1 1 300px"><b style="font-size:16px">Gestão da captação</b><br><span style="color:#C9DCF5;font-size:13.5px">questionário, chance em cada edital, 10 ideias de plano, linha do tempo, inscrições permanentes, processos, agenda e visitas a empresas</span></span>
+  <span style="background:#F7E400;color:#071440;font-weight:700;border-radius:10px;padding:10px 16px">Abrir</span></a>
 <!-- O CASO ABERTO (R68): desenhado por farol.js -->
 <div id="farol-caso"></div>
 <!-- HOME · perfil de cada associação cadastrada -->
