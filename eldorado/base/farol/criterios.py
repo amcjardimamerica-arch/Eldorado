@@ -301,7 +301,7 @@ def _limpo(f: Fila, primeira: bool, embutida: bool) -> list[Peca]:
             if _cabecalho(ts[i].texto) or re.search(rf"(?:{_JULGA}|seguintes?|abaixo|seguir)\b.*:$", _norm(ts[i].texto)):
                 ts = ts[i + 1:]
                 break
-    elif any(_cabecalho(a.texto) and _cabecalho(b.texto) for a, b in zip(ts, ts[1:])):   # o cabeçalho repetido na página nova
+    elif any(_cabecalho(a.texto) and _cabecalho(b.texto) for a, b in zip(ts, ts[1:], strict=False)):   # o cabeçalho repetido na página nova
         ts = ts[max(i for i in range(1, len(ts)) if _cabecalho(ts[i].texto) and _cabecalho(ts[i - 1].texto)) + 1:] or ts
     elif ts and ts[0].texto.startswith("(") and not any(e.match(ts[0].texto) for e in (_COMPOSTO, *_ROTULOS.values())):
         fecha = next((i for i, p in enumerate(ts[:4]) if ")" in p.texto), -1)
@@ -484,7 +484,7 @@ def _tabela(ls: list[Linha], a: int, continua: bool = False) -> dict[str, Any] |
         if continua and c.nota < 5:
             return None
         itens, primeira = [], a
-        for i, (f, v) in enumerate(zip(c.filas, c.pesos)):
+        for i, (f, v) in enumerate(zip(c.filas, c.pesos, strict=False)):
             ts = _limpo(f, i == 0 and not c.rotulada, c.embutida)
             nome, _ = _nome(ts)
             if i and c.rotulada and nome[:1].islower():           # o rótulo no meio da célula: o começo do nome ficou depois do número anterior
@@ -790,7 +790,7 @@ def _escolhe(ts: list[dict[str, Any]], ls: list[Linha]) -> dict[str, Any] | None
     ts = [t for t in ts if not _de_bonus(ls, t["primeira"]) and not _BONUS.search(_norm(t["itens"][0]["nome"][:60]))]
     for i, t in enumerate(ts):
         junta, soma = list(t["itens"]), t["total"]
-        for ant, o in zip(ts[i:], ts[i + 1:]):
+        for ant, o in zip(ts[i:], ts[i + 1:], strict=False):
             if t["nota"] < 5 or o["nota"] < 5 or o["inicio"] - ant["fim"] > 60:
                 break
             junta, soma = junta + o["itens"], soma + o["total"]
@@ -798,7 +798,7 @@ def _escolhe(ts: list[dict[str, Any]], ls: list[Linha]) -> dict[str, Any] | None
             if soma <= 100.01 and (pedacos and _igual(soma, 100) or any(_igual(soma, x) for x in o["prosa"])):
                 return {**t, "itens": junta, "total": round(soma, 2)}
     # sem fechar juntos, os blocos vizinhos de totais diferentes também são pedaços (as categorias de um edital têm o mesmo total)
-    for a, b in zip(ts, ts[1:]):
+    for a, b in zip(ts, ts[1:], strict=False):
         if a["nota"] == b["nota"] == 5 and b["inicio"] - a["fim"] <= 60 and not _igual(a["total"], b["total"]):
             a["bloco"] = b["bloco"] = True
     inteiras = [t for t in ts if not t["bloco"]]
