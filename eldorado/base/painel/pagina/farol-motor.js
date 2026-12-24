@@ -287,7 +287,7 @@ function inscricao(f,est,hoje){
     else pq=r.doc?"falta em Documentos":"confira e marque";
     return {...r,i,ok,porque:pq,doc_id:k};});
   const pr=it.filter(x=>x.ok).length,vence=ehData(s.vence)?s.vence:ehData(s.deferida)&&f.validade_meses?maisMeses(s.deferida,f.validade_meses):"";
-  return {ficha:f,estado:s.estado||"",itens:it,prontos:pr,total:it.length,vence,registro:s};
+  return {ficha:f,estado:s.estado||(L.registro(p,f.id)==="tem"?"ativa":""),itens:it,prontos:pr,total:it.length,vence,registro:s};
 }
 const EST_INSC=[["","Não comecei"],["preparo","Juntando os papéis"],["protocolada","Pedido enviado"],["exigencia","Órgão pediu correção"],["ativa","Tenho, está valendo"],["negada","Foi negada"],["nao_quero","Não serve para nós"]];
 

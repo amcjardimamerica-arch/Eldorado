@@ -131,7 +131,7 @@ def test_a_copia_de_seguranca_vai_e_volta():
 
 def test_cada_regra_publica_tem_fonte_e_o_que_nao_foi_confirmado_aparece():
     g, prm = gestao.para_a_pagina(), F.para_a_pagina()
-    assert len(g["inscricoes"]) >= 40 and {"utilidade_municipal", "utilidade_estadual", "cebas", "cmas", "cnas", "transferegov", "baru", "sei_goias", "salic_rouanet", "goyazes", "receita_cnpj"} <= {f["id"] for f in g["inscricoes"]}
+    assert len({f["id"] for f in g["inscricoes"]}) == len(g["inscricoes"]) >= 40 and {"utilidade_municipal", "utilidade_estadual", "cebas", "cmas", "cnas", "transferegov", "baru", "sei_goias", "salic_rouanet", "goyazes", "receita_cnpj", "mpf_goias", "mpgo_compor"} <= {f["id"] for f in g["inscricoes"]}
     for f in g["inscricoes"]:
         assert f["conferencia"] in ("confirmado", "parcial", "nao_confirmado") and f["fontes"] and all(x["conferido_em"] and x["url"].startswith("http") for x in f["fontes"]), f["id"]
         assert f["conferencia"] == "confirmado" or f["nao_confirmado"], f["id"]

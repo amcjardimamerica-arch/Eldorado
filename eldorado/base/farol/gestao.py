@@ -13,7 +13,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from .casos import parametros
+from .casos import cadastros_permanentes, parametros
 
 ARQUIVOS = {"questionario": "config/farol_gestao/questionario.json",
             "planos": "config/farol_gestao/planos.json",
@@ -34,6 +34,7 @@ def _ler(raiz: Path | str, nome: str) -> Any:
 def para_a_pagina(raiz: Path | str = ".") -> dict[str, Any]:
     """Tudo o que a gestão usa e que é público, num arquivo só."""
     saida: dict[str, Any] = {n: _ler(raiz, n) for n in ARQUIVOS}
+    saida["inscricoes"] = [*saida["inscricoes"], *cadastros_permanentes()]     # os do Ministério Público têm registro próprio
     prm = parametros()
     saida["areas"] = {a["id"]: a["nome"] for a in prm["area"]}
     saida["areas_padrao"] = {a["id"]: a["padrao"] for a in prm["area"] if a["id"] != "qualquer"}

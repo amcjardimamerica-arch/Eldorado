@@ -40,6 +40,8 @@ def test_a_resposta_da_ia_vira_decisao():
     y = _ia(alcance="municípios", lugares=["Catalão"])["participacao"]
     assert L.resposta_da_ia(x["prazo"], y) | {"registros": []} == {"decisao": "fora", "motivo": "outro lugar: Catalão", "prazo": "2027-01-29", "anos": 2, "registros": []}
     assert L.resposta_da_ia({"ultimo_dia": "fluxo contínuo"}, _ia(associacao_pode="não")["participacao"])["motivo"] == "não aceita associação"
+    mundo = _ia(alcance="estados", lugares=["Brasil", "Bolívia"])["participacao"]
+    assert L.resposta_da_ia(x["prazo"], mundo)["decisao"] == "pode"                                 # a lista de países com o Brasil não é «outro lugar»
     assert L.dia("31/02/2027") == "" and L.dia("não informa") == "" and L.dia("fluxo contínuo") == "continuo"
 
 
@@ -96,9 +98,10 @@ def test_o_painel_mostra_a_divergencia_e_quem_acertou_sem_mudar_a_biblioteca(tmp
     antes = list(b.iterdump())
     d = leitura_dupla(b, tmp_path, {}, "agora")
     assert list(b.iterdump()) == antes
-    assert d["totais"] == {"lidos": 2, "concordam": 1, "discordam": 1, "sem_prazo": 0, "nao_abriram": 1, "aguardam_a_leitura_dupla": 1}
+    assert d["totais"] == {"lidos": 2, "concordam": 1, "discordam": 1, "sem_prazo": 0, "nao_abriram": 1, "aguardam_a_leitura_dupla": 1, "na_divulgacao": 0}
     assert d["itens"][0]["id"] == "L-2" and d["itens"][0]["claude"]["sistema_acertou"] and not d["itens"][0]["claude"]["ia_acertou"]
     assert d["conferidos_pelo_claude"] == {"conferidos": 1, "sistema": 1, "ia": 0, "acordos": 0, "acordos_certos": 0} and d["itens"][1]["claude"] is None
+    assert leitura_dupla(b, tmp_path, {}, "agora", lambda u: True)["totais"]["na_divulgacao"] == 2
     assert leitura_dupla(b, tmp_path / "nada", {}, "agora")["totais"]["lidos"] == 0
 
 
