@@ -20,8 +20,8 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 1 | `.github/workflows/implantar.yml` | name: Implantar (parar, implantar e religar) A regra R09 da titular (25/10/2026, a segunda forma): nunca o mei | em funcionamento | passagem |  | 2 |
 | 2 | `config/arquivos.json` | O catálogo dos arquivos do sistema (o inventário). | em funcionamento |  | inventario, mapa_arquivos, medicao, comandos | 2 |
 | 3 | `config/eldorado.toml` | Configuração do Eldorado. Validada na carga: chave desconhecida ou valor fora do limite impede a passagem. | em funcionamento |  | comandos, config | 4 |
-| 4 | `eldorado/__init__.py` |  | pacote |  |  | 200 |
-| 5 | `eldorado/base/__init__.py` |  | pacote |  |  | 159 |
+| 4 | `eldorado/__init__.py` |  | pacote |  |  | 201 |
+| 5 | `eldorado/base/__init__.py` |  | pacote |  |  | 160 |
 | 6 | `eldorado/base/nucleo/comandos.py` | Os comandos da plataforma: os mesmos no GitHub, no computador da titular e (depois) no painel. | em funcionamento | consolidar, copia_livros, drive, manutencao, memoria, analise_externa, releitura, fila, governador, inventario, pilotos, pilotos_permanentes, regencia, relatorio_turno, retencao, pilotos, solucao, agenda, definicao, executor, fila, nos, config, correcoes, eventos, gravador, ia, portao_regras, dados, vivo, api, escada, leve, navegador, ponte_br, fabrica, motor, otimizacao | .github/workflows/eldorado.yml (eldorado permanente) | 4 |
 | 7 | `scripts/gerar_ponte.py` | 14/11/2026 (R56, S6): gera a lista DOMINIOS do ponte/ponte.php a partir de config/ponte_dominios.txt (os sites | em funcionamento |  | qualidade | 1 |
 | 8 | `scripts/gravar.sh` | !/usr/bin/env bash Grava o trabalho no repositório: os eventos sempre (texto, pequeno); o banco uma vez por di | em funcionamento |  | eldorado | 14 |
@@ -36,9 +36,9 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 15 | `eldorado/base/nucleo/__init__.py` |  | pacote |  |  | 74 |
+| 15 | `eldorado/base/nucleo/__init__.py` |  | pacote |  |  | 75 |
 | 16 | `eldorado/base/nucleo/config.py` | A configuração da plataforma, validada na carga. | em funcionamento |  | comandos | 1 |
-| 17 | `eldorado/base/nucleo/contratos.py` | Os contratos do Eldorado. | em funcionamento |  | cartorio, indice, pertinencia, regencia, oportunidades, eventos, gravador, registro, motor, espiao, interceptador | 22 |
+| 17 | `eldorado/base/nucleo/contratos.py` | Os contratos do Eldorado. | em funcionamento |  | cartorio, indice, pertinencia, regencia, oportunidades, eventos, gravador, registro, motor, espiao, interceptador | 23 |
 | 18 | `eldorado/base/nucleo/correcoes.py` | N-02 (manutenção de 25/11/2026; titular autorizou a regravação única em 25/11/2026): a certidão apontava para  | em funcionamento |  | auditoria, solucao, alarmes, comandos, gravador | 0 |
 | 19 | `eldorado/base/nucleo/seguranca.py` | A segurança dos textos lidos: os padrões de injeção de instruções (prompt injection). | em funcionamento |  | motor, leitores | 1 |
 | 20 | `eldorado/base/nucleo/alarmes.py` | Nenhum erro é engolido: todo erro vira um evento de alarme, e o erro continua subindo. | em funcionamento | correcoes, eventos | regencia, revisao_alarmes, organizar, executor, portao_regras | 1 |
@@ -174,7 +174,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 125 | `config/missao/municipios_brasil.json` | Os 5.291 municípios do Brasil (IBGE), para localizar o órgão de cada oportunidade. | em funcionamento |  | mapa_arquivos, biblioteca, regras_portao, territorio, interceptador | 0 |
 | 126 | `config/missao/republicadores.json` | Sites que REPUBLICAM oportunidades para divulgação: são INDÍCIO e insumo de busca do Piloto - Interceptador, n | em funcionamento |  | origem, organizar, dados | 3 |
 | 127 | `config/missao/territorio_goias.json` | O território de Goiás: os 246 municípios (IBGE, código UF 52), para a regra de abrangência. | em funcionamento |  | identidade, localizador, mapa_arquivos, regras_portao, territorio | 1 |
-| 128 | `eldorado/base/missao/__init__.py` |  | pacote |  |  | 31 |
+| 128 | `eldorado/base/missao/__init__.py` |  | pacote |  |  | 32 |
 | 129 | `eldorado/base/missao/chave.py` | A chave do livro nesta missão: o livro é o PROGRAMA, não a edição. | em funcionamento |  | indice, oportunidades | 0 |
 | 130 | `eldorado/base/missao/itens.py` | Os 12 itens do livro e o critério único da estrela (titular, 04/10/2026), aproveitado do Eldorado0. | em funcionamento |  | analise_externa, auditoria, cartorio, certificacao, selos, cartorio, organizar, solucao, oportunidades, cartorio, dados, | 1 |
 | 131 | `eldorado/base/missao/regras_portao.py` | As regras do portão da missão das oportunidades — aproveitadas do Eldorado0, com fidelidade. | em funcionamento |  | auditoria, fora_de_goias, portao, motor, interceptador | 6 |
@@ -183,7 +183,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 134 | `eldorado/base/missao/aptidao.py` | A aptidão: este edital pode ser disputado pela associação? (22/12/2026, auditoria: o sistema achava, certifica | em funcionamento | territorio | enquadramento | 0 |
 | 135 | `eldorado/base/missao/portao.py` | O portão da missão das oportunidades (titular, 16/10/2026), com as regras aproveitadas do Eldorado0. | em funcionamento | organizar, regras_portao | auditoria, fora_de_goias, oportunidades | 1 |
 | 136 | `eldorado/base/missao/fora_de_goias.py` | O edital de GOVERNO de outro estado (ou da capital dele): guardado, sem ocupar a leitura do Claude (R70, titul | em funcionamento | auditoria, portao, regras_portao | analise_externa, motor | 1 |
-| 137 | `eldorado/base/missao/oportunidades.py` | A missão das oportunidades, no contrato da plataforma: itens, chave e portão. | em funcionamento | chave, itens, portao, contratos | passagem, nó «cartorio» (parâmetro); passagem, nó «comandante_cartorio» (parâmetro); passagem, nó «decidir_rede» (parâme | 16 |
+| 137 | `eldorado/base/missao/oportunidades.py` | A missão das oportunidades, no contrato da plataforma: itens, chave e portão. | em funcionamento | chave, itens, portao, contratos | passagem, nó «cartorio» (parâmetro); passagem, nó «comandante_cartorio» (parâmetro); passagem, nó «decidir_rede» (parâme | 17 |
 
 ## 08 Cartório · recepção e certificação
 

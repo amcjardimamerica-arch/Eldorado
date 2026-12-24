@@ -226,7 +226,7 @@ def _municipio_goiano(texto: str) -> bool:
 # BNDES; dezenas eram chamadas para pesquisador): barrados na entrada, salvo quando o título traz o edital
 INSTITUCIONAL_GOV = re.compile(r"(?i)https?://[^/]*(?:\.gov\.br|bndes\.gov\.br|pncp\.gov\.br)/(?:[^?#]*/)?(?:navegue-por-temas|assuntos|"
                                r"acoes-e-programas|composicao|acesso-a-informacao|noticias?|orgaos(?:-do-governo)?|comunicacao|servicos|"
-                               r"temas|canais_atendimento|por-dentro-do-govbr|transparencia|pncp/pt-br|app)(?:/|$|\?)")
+                               r"temas|canais_atendimento|por-dentro-do-govbr|transparencia|pncp/pt-br|app(?!/editais/\d))(?:/|$|\?)")   # 24/12: /app/editais/… é o edital
 TITULO_DE_EDITAL = re.compile(r"(?i)\bedital\b|chamamento|chamada p[úu]blica|sele[çc][ãa]o p[úu]blica|\bpr[êe]mio\b|\.pdf\b")
 PESQUISADOR = re.compile(r"(?i)\bbolsas? (?:de|para)\b|\bbolsistas?\b|\bpesquisador(?:a|es)?\b|\bdoutorad|p[óo]s-?doutorad|\bICTs?\b|"
                          r"inicia[çc][ãa]o cient[íi]fica|\bmestrad")
@@ -234,7 +234,7 @@ PESQUISADOR = re.compile(r"(?i)\bbolsas? (?:de|para)\b|\bbolsistas?\b|\bpesquisa
 
 def nao_e_oportunidade(r: dict) -> str | None:
     t = f"{r.get('titulo') or ''} {r.get('objeto') or ''} {re.sub(r'[-_/.]', ' ', str(r.get('url') or ''))}"
-    _u = str(r.get("url") or "")
+    _u = str(r.get("url") or r.get("endereco") or "")     # `endereco`: o do achado (24/12/2026), fora do texto `t`, que é do edital
     # o serviço ao cidadão («Requerer…», «Solicitar…») tem o seu próprio motivo, no portão: as duas regras cedem a ele
     _servico = re.match(r"(?i)^\s*(?:obter|solicitar|emitir|consultar|agendar|renovar|requerer|acessar|pagar|cadastrar|atualizar|imprimir|"
                         r"verificar|declarar)\b", str(r.get("titulo") or ""))
@@ -242,13 +242,14 @@ def nao_e_oportunidade(r: dict) -> str | None:
         pass
     elif INSTITUCIONAL_GOV.search(_u) and not TITULO_DE_EDITAL.search(f"{r.get('titulo') or ''} {_u}"):
         return "página institucional do governo (menu, tema, notícia ou transparência) — não é edital"
-    if not _servico and PESQUISADOR.search(t) and not re.search(r"(?i)sociedade civil|\boscs?\b|associa[çc][õo]es|entidades? sem fins|terceiro setor", t):
+    if not _servico and PESQUISADOR.search(t) and not re.search(r"(?i)sociedade civil|\boscs?\b|\bongs?\b|associa[çc][õo]es|entidades? sem fins|terceiro setor|"
+                                                                r"coletivos|movimentos sociais|iniciativas (?:do sul global|comunit|sociais|locais|culturais)", t):
         return "chamada para pesquisador, bolsista ou ICT — não é para associação"
     if LEGISLATIVO_ABERTAS.search(t) and not re.search(r"(?i)emenda parlamentar.{0,60}capta[çc][ãa]o", t):   # 16/10: emenda em captação é oportunidade
         return "ato legislativo — vai ao acompanhamento legislativo (Oportunidades Abertas › Legislativo)"
     tit = str(r.get("titulo") or "")
-    _ag = AGREGADOR_HOST.match(str(r.get("url") or ""))
-    if PAGINA_DE_AGREGADOR.search(str(r.get("url") or "")) or (_ag and not re.search(r"(?i)capta|edita|oportunidad|chamad|premi|fomento|noticia|/20\d\d/", _ag.group(1) or "")):
+    _ag = AGREGADOR_HOST.match(_u)
+    if PAGINA_DE_AGREGADOR.search(_u) or (_ag and not re.search(r"(?i)capta|edita|oportunidad|chamad|premi|fomento|noticia|/20\d\d/", _ag.group(1) or "")):
         return "página institucional ou comercial do agregador — não é oportunidade"   # 15/10 (ciclo 7): só captação/edital vale
     # 17/10/2026 (titular, portão com casos reais): ruído que a migração mostrou passando pelo portão
     if not re.search(r"(?i)sociedade civil|\bosc\b|organiza[çc][õo]es? da sociedade|associa[çc][õo]es|cooperativas? de catadores|entidades? sem fins", t):
@@ -266,7 +267,7 @@ def nao_e_oportunidade(r: dict) -> str | None:
         return "prestação de contas — não é oportunidade"
     # 17/10/2026 (amostra dos 744 achados fora dos livros): EXTRATO de parceria já firmada e ato de execução não são
     # oportunidade — o DOU publicava centenas como "achado"
-    if re.search(r"(?i)\bextrato (?:de |do |da )?(?:termo|contrato|conv[eê]nio|compromisso|doa[çc][ãa]o|distrato|prorroga|"
+    if re.search(r"(?i)\bextrato (?:de |do |da )?(?:\d+\s*[ºo°ª]\s*)?(?:termo|contrato|conv[eê]nio|compromisso|doa[çc][ãa]o|distrato|prorroga|"
                  r"apostilamento|rescis|aditiv|acordo|parceria|autoriza)|\bextrato_aditivo|\bdistrato\b|prorroga[çc][ãa]o de of[íi]cio|"
                  r"^\W*termo aditivo\b|apostilamento", tit):
         return "extrato/ato de execução de parceria já firmada — não é oportunidade"

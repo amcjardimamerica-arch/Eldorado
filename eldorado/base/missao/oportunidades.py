@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import tomllib
+from datetime import date
 from pathlib import Path
 
 import msgspec
@@ -37,5 +38,11 @@ class MissaoOportunidades(Missao):
 
     def portao(self, achado: Achado) -> tuple[bool, str]:
         item = {**(achado.dados or {}), **msgspec.to_builtins(achado)}
-        m = _portao.motivo(item, self.hoje)
+        hoje = self.hoje or date.today().isoformat()
+        # 24/12/2026: as regras de endereço (menu, notícia, listagem) só liam `url`, que nenhum achado traz: nunca valeram na entrada. Valem para
+        # o link DESCOBERTO; o alvo vigiado e o programa em lei (R60) foram escolhidos, e a página com a inscrição ainda aberta passa
+        if not item.get("url") and not item.get("livro_id") and not str(item.get("origem") or "").startswith(("alvo ", "programa ", "pesquisa ")) \
+                and not _portao.aberta(item, hoje):
+            item["endereco"] = achado.link_divulgacao
+        m = _portao.motivo(item, hoje) or _portao.motivo_na_entrada(item, hoje)
         return (m is None, m or "oportunidade")
