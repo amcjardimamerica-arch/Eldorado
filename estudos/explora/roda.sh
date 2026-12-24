@@ -1,4 +1,3 @@
 mkdir -p estudos/explora/saida
-python estudos/explora/api.py estudos/explora/saida/api.json &
-python estudos/explora/ibge.py estudos/explora/saida/ibge_ls.json estudos/explora/saida/ibge_go.json || true
-wait
+python estudos/explora/utp.py estudos/explora/saida || true
+timeout 1100 python estudos/explora/precos.py estudos/explora/saida > estudos/explora/saida/log.txt 2>&1 || true
