@@ -57,7 +57,8 @@ nonprofit fund foundation programme program organizations projects support with 
 fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro primeira segunda terceira semestre anual ano anos dia dias mes brazil
 categoria categorias pessoa pessoas fisica fisicas juridica juridicas geral
 html index php www http https gov org com esta estao nossa causa estados banco grupo nao
-politica aldir blanc pnab paulo gustavo ciclo convocacao""".split())
+politica aldir blanc pnab paulo gustavo ciclo convocacao descritas diversas formas incentivar manifestacoes
+receberem celebracao linguagens voltados voltadas""".split())
 
 
 def normal(t: str | None) -> str:
@@ -241,6 +242,7 @@ def completar(lv: dict[str, Any]) -> dict[str, Any]:
     lv["partes"] = partes(lv)
     lv["valores"] = valores(lv.get("valor_texto"), lv.get("titulo"))
     lv["nome"] = set(palavras(_titulo(lv.get("titulo"))))
+    lv["objeto_palavras"] = set(palavras(lv.get("objeto_texto")))
     return lv
 
 
@@ -262,6 +264,7 @@ def indices(livros: list[dict[str, Any]]) -> dict[str, str]:
 NOME, NOME_CONTINUO, NOME_SEM_VALOR, NOME_SITES = 0.45, 0.70, 0.80, 0.60      # quanto do nome precisa ser comum
 PESO, PESO_SEM_VALOR = 9.0, 8.0                                              # e quão raras são as palavras em comum
 RARA_ATE, NOME_RARO, VALOR_DE_PESO = 12, 0.25, 10_000                        # a palavra em até 12 livros; o valor que identifica
+OBJETO = 0.40                                                                # com as quatro partes iguais, quanto do objeto é comum
 # a parte que distingue os editais irmãos (a mesma data e o mesmo órgão, cada um com a sua linguagem ou o seu espaço)
 IRMAOS = frozenset("""teatro teatros circo danca musica audiovisual cinema literatura livro fotografia artesanato capoeira museus museu biblioteca
 bibliotecas pontos pontoes telefilme longa curta documentario games opera carnaval natal esporte saude educacao idoso crianca""".split())
@@ -317,19 +320,24 @@ def mesmo_livro(a: dict[str, Any], b: dict[str, Any], peso: dict[str, float]) ->
     raro = math.log(max(2, len(peso)))                               # a palavra nova (o achado que ainda não tem livro)
     soma = lambda ws: sum(peso.get(w, raro) for w in ws)             # noqa: E731
     p = soma(comum)
-    if not comum - toponimos():
-        return None                                                  # o lugar sozinho não diz qual é a oportunidade
-    s = 2 * p / (soma(a["nome"]) + soma(b["nome"]))
+    s = 2 * p / ((soma(a["nome"]) + soma(b["nome"])) or 1.0)
     valor = a["valores"] & b["valores"]
     continuo = pa["prazo"] == CONTINUO
     livros = math.exp(max(peso.values(), default=0.0))               # quantos livros há (o peso da palavra de um livro só)
     rara = any(livros / math.exp(peso.get(w, raro)) <= RARA_ATE for w in comum - toponimos())
     certo = rara and s >= NOME_RARO and any(v >= VALOR_DE_PESO for _m, v in valor)
     if valor:
-        nome = p >= PESO and s >= (NOME_CONTINUO if continuo else NOME)
-        if not (nome or certo) or (s < NOME_SITES and not continuo and _dois_documentos(a, b)):
+        nome = p >= PESO and s >= (NOME_CONTINUO if continuo else NOME) and bool(comum - toponimos())
+        # as quatro partes iguais: o mesmo prazo, a mesma cidade ou estado, o mesmo valor de peso e o objeto certificado em comum
+        oa, ob = (x["nome"] | x["objeto_palavras"] for x in (a, b))
+        oa, ob = oa - toponimos(), ob - toponimos()
+        quatro = (not continuo and pa["local"] == pb["local"] and pa["local"] not in (SEM, "BR", "INT") and len(oa & ob) >= 2
+                  and len(oa & ob) >= OBJETO * min(len(oa), len(ob)) and any(v >= VALOR_DE_PESO for _m, v in valor))
+        if quatro and not (nome or certo):
+            comum, s = oa & ob, max(s, OBJETO)
+        if not (nome or certo or quatro) or (s < NOME_SITES and not continuo and _dois_documentos(a, b)):
             return None
-    elif continuo or p < PESO_SEM_VALOR or s < NOME_SEM_VALOR or _dois_documentos(a, b):
+    elif continuo or p < PESO_SEM_VALOR or s < NOME_SEM_VALOR or not comum - toponimos() or _dois_documentos(a, b):
         return None
     if separa(a, b, abertura=not (valor and s >= NOME_SITES)):
         return None
@@ -361,7 +369,7 @@ def repetidos(livros: list[dict[str, Any]]) -> list[tuple[str, str, float, str]]
     for lista in por_prazo.values():
         for k, a in enumerate(lista):
             for b in lista[k + 1:]:
-                if a["nome"] & b["nome"] and (m := mesmo_livro(a, b, peso)):
+                if (a["nome"] & b["nome"] or a["valores"] & b["valores"]) and (m := mesmo_livro(a, b, peso)):
                     saida.append((a["id"], b["id"], *m))
     return sorted(saida, key=lambda x: (-x[2], x[0], x[1]))
 

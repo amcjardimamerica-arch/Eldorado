@@ -49,6 +49,15 @@ def test_o_indice_indica_o_livro_que_ja_existe():
                    _lv("b", "Edital Impactarte", fim=None, prazo_texto="fluxo contínuo", valor="R$ 150.000,00")) == {frozenset("ab")}
 
 
+def test_as_quatro_partes_iguais_bastam_mesmo_com_outro_nome():
+    a = _lv("a", "Senador Canedo — SEMASC abre seleção", local="GO-?", uf="GO", valor="4 projetos, até R$ 480 mil",
+            objeto_texto="proteção e defesa dos direitos de crianças e adolescentes")
+    b = _lv("b", "Fundo Municipal — edital para OSCs inscritas no conselho", local="GO-?", uf="GO", municipio="Senador Canedo",
+            valor="R$ 480.000,00", objeto_texto="projetos de defesa dos direitos de crianças e adolescentes")
+    assert _juntos(a, b) == {frozenset("ab")}
+    assert not _juntos(a, {**b, "partes": {**b["partes"], "local": "GO-GOIANIA"}})
+
+
 def test_o_que_difere_no_indice_continua_separado():
     n = "Chamada eficiência energética Energisa concessionária"
     assert not _juntos(_lv("a", n, valor="R$ 4 milhões"), _lv("b", n, valor="R$ 7 milhões"))                        # o valor
