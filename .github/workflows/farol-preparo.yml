@@ -75,11 +75,4 @@ jobs:
           python3 eldorado/base/farol/preparo_junta.py /tmp/preparo verificacao/farol_preparo verificacao/farol_planos
           git config user.name "eldorado-farol"
           git config user.email "eldorado-farol@users.noreply.github.com"
-          mkdir -p verificacao/farol_planos; git add -A verificacao/farol_preparo verificacao/farol_planos
-          git diff --cached --quiet && exit 0
-          git commit -qm "Farol: modelos dos editais em $(TZ=America/Sao_Paulo date +%d/%m/%Y)"
-          for n in 1 2 3 4 5 6 7 8; do
-            timeout 180 git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin HEAD:"$GITHUB_REF_NAME" && exit 0
-            sleep $((n * 9))
-          done
-          exit 1
+          bash scripts/gravar_pasta.sh "Farol: modelos dos editais em $(TZ=America/Sao_Paulo date +%d/%m/%Y)" verificacao/farol_preparo verificacao/farol_planos

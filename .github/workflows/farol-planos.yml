@@ -109,12 +109,6 @@ jobs:
             python -m eldorado.base.farol.escrita escrever --fila /tmp/fila/fila.json --parte ${{ matrix.parte }} --partes "$(cat /tmp/fila/maquinas.txt)" \
               --maximo "${POUCO:-4}" --ate "$ATE" || { [ $? = 3 ] && FIM=1 || { tail -30 /tmp/llama.log; FIM=2; }; }
             [ -n "$POUCO" ] && [ "$FIM" = 0 ] && FIM=1
-            mkdir -p verificacao/farol_planos; git add -A verificacao/farol_planos
-            git diff --cached --quiet && continue
-            git commit -qm "Farol: planos escritos para os editais (máquina ${{ matrix.parte }})"
-            for n in $(seq 1 10); do
-              timeout 200 git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break
-              git rebase --abort 2>/dev/null; sleep $((RANDOM % 20 + 5))
-            done
+            bash scripts/gravar_pasta.sh "Farol: planos escritos para os editais (máquina ${{ matrix.parte }})" verificacao/farol_planos || true
           done
           [ "$FIM" = 1 ]
