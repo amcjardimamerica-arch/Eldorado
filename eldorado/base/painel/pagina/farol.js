@@ -441,7 +441,7 @@ function desenhaCaso(){
     </div>
     ${semPerfil()?`<div class="fx-aviso">O perfil da associação está em branco neste navegador. <button type="button" class="fdoc-bt principal" data-fx="ir-documentos">Preencher em Documentos</button></div>`:""}
     ${f.emenda?`<div class="fx-aviso">${esc(F0.parametros.aviso_emenda||"")}</div>`:""}
-    <div class="abas fx-abas" role="tablist">${partes.map(([k,r])=>`<button type="button" role="tab" aria-selected="${k===parte}" class="${k===parte?"on":""}" data-fx="parte" data-k="${k}">${r}</button>`).join("")}</div>
+    ${P.abas?P.abas(partes,parte):`<div class="abas fx-abas" role="tablist">${partes.map(([k,r])=>`<button type="button" role="tab" aria-selected="${k===parte}" class="${k===parte?"on":""}" data-fx="parte" data-k="${k}">${r}</button>`).join("")}</div>`}
     <div id="fx-parte">${({decisao:pDecisao,conselho:pConselho,documentos:pDocs,projeto:pProjeto,prazos:pPrazos,arquivos:pArquivos,contas:pContas,andamento:pAndamento,...extra})[parte](e,f,c,av,cs,et)}</div></div>`;
   if(P.aoDesenhar)P.aoDesenhar(parte);
 }

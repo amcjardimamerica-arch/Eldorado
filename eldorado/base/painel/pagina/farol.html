@@ -5,22 +5,19 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#071440">
-<title>Farol de Alexandria · Gestão da captação</title>
+<meta name="theme-color" content="#001D7E">
+<title>Farol de Alexandria</title>
+<link rel="preload" href="arte/fonte-nunito-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="amc-menu.css">
 <link rel="stylesheet" href="farol.css">
 <link rel="stylesheet" href="farol-gestao.css">
 </head>
 <body class="fg">
 <a class="fg-pular" href="#fg-corpo">Ir para o conteúdo</a>
-<header class="fg-topo">
-  <div class="fg-marca">
-    <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><path d="M26 22h12l5 34H21z" fill="#fff"/><path d="M24.600 32h14.900l1.500 9H23.200z" fill="#4A6CB3"/><path d="M25 14h14v8H25z" fill="#F7E400"/><path d="M23 14l9-8 9 8z" fill="#8CC4EE"/><path d="M18 56h28v4H18z" fill="#8CC4EE"/><path d="M39 15l23-9v21l-23-6z" fill="#F7E400" opacity=".55"/><path d="M39 15l23-9v10z" fill="#FFF6A0" opacity=".6"/></svg>
-    <div><b>Farol de Alexandria</b><span>gestão da captação</span></div>
-  </div>
-  <div class="fg-assoc" id="fg-assoc"></div>
-  <a class="fg-volta" href="dashboard.html">Eldorado</a>
-</header>
-<nav class="fg-nav" id="fg-nav" aria-label="Partes do Farol"></nav>
+<!-- o topo é o mesmo do painel: a logomarca no centro, o Eldorado à esquerda e o Farol à direita, com os sub-botões (amc-menu.js) -->
+<header class="fg-arte"><div id="amc-topo" data-theme="light"><div class="stage" id="amc-stage"></div><p class="amc-sr" id="status" aria-live="polite"></p></div></header>
+<div class="fg-rumo" id="fg-rumo"></div>
+<div id="pv-titulo"><h1 id="fg-tit" tabindex="-1">Farol de Alexandria</h1><span class="pv-fio" aria-hidden="true"></span></div>
 <main id="fg-corpo" tabindex="-1">
   <div id="fg-pagina" aria-live="off"><p class="fg-carregando">Acendendo o farol…</p></div>
   <div id="farol-caso"></div>
@@ -28,6 +25,7 @@
 <dialog id="fg-dialogo" aria-labelledby="fg-dialogo-tit"></dialog>
 <div id="fg-aviso" role="status" aria-live="polite"></div>
 <noscript><p class="fg-carregando">O Farol precisa de JavaScript para funcionar neste navegador.</p></noscript>
+<script src="amc-menu.js"></script>
 <script src="farol.js"></script>
 <script src="farol-motor.js"></script>
 <script src="farol-gestao.js"></script>
