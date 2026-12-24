@@ -150,7 +150,9 @@ def test_cada_regra_publica_tem_fonte_e_o_que_nao_foi_confirmado_aparece():
 
 def test_nada_da_gestao_sai_do_navegador():
     js, motor, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-motor.js", "farol.html"))
-    assert js.count("fetch(") == 1 and "fetch(`dados/${f}.json?t=${Date.now()}`" in js and re.findall(r'pegar\("(\w+)"\)', js) == ["farol", "farol_gestao", "farol_empresas", "farol_resultados"]
+    # um só pedido, sempre no mesmo site: os dados do painel e, por ordem do titular (24/12), o arquivo público de emendas do Onisciente
+    assert js.count("fetch(") == 1 and 'fetch(`${de||"dados/"}${f}.json?t=${Date.now()}`' in js
+    assert re.findall(r'pegar\("(\w+)"(?:,("[^"]*"))?\)', js) == [("emendas", '"../onisciente/"')] + [(n, "") for n in ("farol", "farol_gestao", "farol_empresas", "farol_resultados")]
     assert "fetch(" not in motor
     for proibido in ("XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "importScripts", ".action="):
         assert proibido not in js + motor + html, proibido
@@ -188,3 +190,12 @@ def test_as_telas_do_farol_seguem_o_botao_central_e_tem_voltar():
     assert "amcPeloEndereco" in p and "amcPeloEndereco" in menu                                 # quem volta ao painel cai na página que escolheu
     for fonte in re.findall(r"url\((arte/[^)]+)\)", css):
         assert (PAGINA / fonte).exists(), fonte
+
+
+def test_as_emendas_se_ligam_ao_farol_sem_mandar_nada_da_associacao():
+    """Titular, 24/12: o painel de emendas, com os pagamentos, integrado ao Farol. O cruzamento é feito no navegador."""
+    js, motor = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-motor.js"))
+    assert '"captacao/emendas","Emendas parlamentares"' in js and "function umParlamentar" in js
+    assert 'e.cnpj===doc?"cnpj":""' in motor and "Achada pelo nome" in js            # sem CNPJ, a tela manda conferir
+    assert "As emendas não carregaram agora." in js                                  # sem o arquivo, a tela diz e não inventa
+    assert "A situação da emenda no painel da Prefeitura é a de" in js               # a data da leitura aparece
