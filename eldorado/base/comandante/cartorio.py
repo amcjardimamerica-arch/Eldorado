@@ -83,7 +83,7 @@ def candidatos(con: sqlite3.Connection, hoje: str) -> dict[str, list[str]]:
     for lid, fim, oficial in con.execute(
             "SELECT l.id, d.inscricao_fim, l.link_oficial FROM passaporte p JOIN livro l ON l.id = p.livro_id "
             "JOIN livro_dados d ON d.livro_id = l.id WHERE p.fase = 'preparacao' AND l.situacao NOT IN ('excluido', 'unido') "
-            "AND COALESCE(d.validacao, '') <> 'expurgado' AND l.id NOT IN (SELECT livro_unido FROM uniao)"):
+            "AND COALESCE(d.validacao, '') <> 'expurgado'"):
         if fim and fim < hoje:
             out["encerrados"].append(lid)
         elif set(I.DOZE) <= certs.get(lid, set()):

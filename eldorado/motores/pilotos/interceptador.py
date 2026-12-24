@@ -250,7 +250,7 @@ def fila(con: sqlite3.Connection, hoje: str) -> list[Livro]:
     for r in con.execute("SELECT l.id, l.titulo, l.orgao, l.link_oficial, l.link_divulgacao, l.estrela, d.inscricao_fim, d.municipio, l.uf, "
                          "d.modalidade, d.abrangencia, " + _col_tipo(con) + " AS tipo_livro FROM livro l "
                          "JOIN livro_dados d ON d.livro_id = l.id JOIN passaporte p ON p.livro_id = l.id WHERE p.fase = 'preparacao' "
-                         "AND l.situacao NOT IN ('excluido', 'unido') AND d.validacao <> 'expurgado' AND l.id NOT IN (SELECT livro_unido FROM uniao) "
+                         "AND l.situacao NOT IN ('excluido', 'unido') AND d.validacao <> 'expurgado' "
                          # 01/11/2026 (titular): os migrados do Eldorado0 são histórico, sem nova avaliação (salvo os abertos)
                          f"AND NOT ({sql_migrado()} AND COALESCE(d.inscricao_fim, '') < ?)", (hoje,)):
         lv = Livro(r["id"], r["titulo"] or "", r["orgao"], r["link_oficial"], r["link_divulgacao"], r["estrela"] or "sem", r["inscricao_fim"],

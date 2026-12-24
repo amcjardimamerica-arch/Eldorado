@@ -427,11 +427,15 @@ def no_organizar_livros(itens: list[dict[str, Any]], parametros: dict[str, Any],
         dec = organizar(livros)
         por_id = {x["id"]: x for x in livros}
         outros: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        reunidos = 0
         for fica, unido, motivo in dec["unir"]:
-            unir(con, contexto.diario, fica, unido, f"o Comandante organizou o Cartório: {motivo}")
-            outros[fica].append(por_id[unido])
+            if unir(con, contexto.diario, fica, unido, f"o Comandante organizou o Cartório: {motivo}"):
+                outros[fica].append(por_id[unido])
+                reunidos += 1
         agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
         for x in dec["eliminar"]:
+            if x["id"] in vars(contexto.diario).get("unioes_da_passagem", {}):
+                continue                                             # já reunido a outro nesta passagem
             contexto.diario.emitir("livro.excluido_logicamente", "comandante", {
                 "id": x["id"], "atualizado_em": agora,
                 "justificativa_exclusao": f"município de outro estado, fora das capitais ({x['municipio'] or '?'}): a Biblioteca não guarda (regra da titular)"})
@@ -461,7 +465,7 @@ def no_organizar_livros(itens: list[dict[str, Any]], parametros: dict[str, Any],
         fechados = 0   # 27/10/2026: quem fecha os alarmes de recusa é o gravador (pelo número da linha, no mesmo banco)
     finally:
         con.close()
-    return [{"alertas_fechados": fechados, "livros": len(livros), "unidos": len(dec["unir"]), "eliminados": len(dec["eliminar"]), "codigos_gravados": gravados,
+    return [{"alertas_fechados": fechados, "livros": len(livros), "unidos": reunidos, "eliminados": len(dec["eliminar"]), "codigos_gravados": gravados,
              "indices_gravados": indexados,
              "depois": len(dec["restantes"])}]
 

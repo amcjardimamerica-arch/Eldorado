@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13163,
+   "linhas": 13164,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -943,6 +943,7 @@
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
     "test_manutencao_2412.py",
+    "test_manutencao_cartorio_2412.py",
     "test_missao.py",
     "test_motor_canal.py",
     "test_motor_gife.py",
@@ -2416,7 +2417,7 @@
   },
   {
    "arquivo": "eldorado/base/comandante/organizar.py",
-   "linhas": 494,
+   "linhas": 498,
    "finalidade": "O Comandante organiza os livros do Cartório (a etapa C6; titular, 25/10/2026: \"não existem 5 mil livros e nem devem ter",
    "depende_de": [
     "eldorado/base/cartorio/auditoria.py",
@@ -3272,6 +3273,7 @@
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
     "test_manutencao_2412.py",
+    "test_manutencao_cartorio_2412.py",
     "test_mapa_original.py",
     "test_motor_canal.py",
     "test_motor_diarios_municipais.py",
@@ -4810,6 +4812,7 @@
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
     "test_manutencao_2412.py",
+    "test_manutencao_cartorio_2412.py",
     "test_missao.py",
     "test_municipio_no_meio_do_titulo_2412.py",
     "test_ouro_sem_origem_2112.py",
@@ -5077,6 +5080,7 @@
     "test_interceptador.py",
     "test_linha_cartorio.py",
     "test_manutencao_2312.py",
+    "test_manutencao_cartorio_2412.py",
     "test_missao.py",
     "test_parecer_motores_2412.py",
     "test_sala_da_producao_1011.py",
@@ -5254,6 +5258,7 @@
     "eldorado/base/cartorio/analise_externa.py",
     "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/cartorio/cartorio.py",
+    "eldorado/base/cartorio/identidade.py",
     "eldorado/base/cerebro/encaminhamento.py",
     "eldorado/base/comandante/biblioteca.py",
     "eldorado/base/comandante/solucao.py"
@@ -5344,12 +5349,13 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/identidade.py",
-   "linhas": 571,
+   "linhas": 629,
    "finalidade": "A identidade das oportunidades (titular, 24/10/2026): a mesma oportunidade não pode ter mais de um livro. O que já tem",
    "depende_de": [
     "eldorado/base/cartorio/localizacao.py",
     "eldorado/base/cartorio/localizador.py",
-    "eldorado/base/cartorio/origem.py"
+    "eldorado/base/cartorio/origem.py",
+    "eldorado/base/cartorio/passaporte.py"
    ],
    "eventos": [
     "certidao.gravada",
@@ -5369,8 +5375,10 @@
     "eldorado/base/cartorio/importar_ouro.py",
     "eldorado/base/cartorio/indice.py",
     "eldorado/base/cartorio/localizador.py",
+    "eldorado/base/cartorio/manutencao_expurgo.py",
     "eldorado/base/comandante/biblioteca.py",
-    "eldorado/base/comandante/organizar.py"
+    "eldorado/base/comandante/organizar.py",
+    "eldorado/base/farol/casos.py"
    ],
    "testes": [
     "test_identidade_caracteristicas.py",
@@ -5385,7 +5393,8 @@
    "ligacoes": [
     "eldorado/base/cartorio/localizacao.py",
     "eldorado/base/cartorio/localizador.py",
-    "eldorado/base/cartorio/origem.py"
+    "eldorado/base/cartorio/origem.py",
+    "eldorado/base/cartorio/passaporte.py"
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
@@ -5393,7 +5402,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/indice.py",
-   "linhas": 117,
+   "linhas": 116,
    "finalidade": "O índice: cria o livro ou vincula ao existente pela chave da missão; reconhece o mesmo edital em canais diferentes.",
    "depende_de": [
     "eldorado/base/cartorio/identidade.py",
@@ -5415,6 +5424,7 @@
     "test_cartorio.py",
     "test_identidade.py",
     "test_indice_localizacao_2412.py",
+    "test_manutencao_cartorio_2412.py",
     "test_sala_da_producao_1011.py"
    ],
    "situacao": "em funcionamento",
@@ -5525,6 +5535,7 @@
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
     "test_manutencao_2412.py",
+    "test_manutencao_cartorio_2412.py",
     "test_pagina_passada_2212.py",
     "test_parecer_sala_2910.py",
     "test_pilotos_aprendizado.py",
@@ -5702,6 +5713,7 @@
     "test_ia.py",
     "test_interceptador.py",
     "test_interceptador_funciona.py",
+    "test_manutencao_cartorio_2412.py",
     "test_parecer_sala_2910.py",
     "test_pilotos_aprendizado.py",
     "test_pilotos_no_painel.py",
@@ -5873,9 +5885,10 @@
   },
   {
    "arquivo": "eldorado/base/farol/casos.py",
-   "linhas": 274,
+   "linhas": 271,
    "finalidade": "O caso de cada oportunidade no Farol: os FATOS do edital que a decisão usa (titular, 23/12/2026, R68).",
    "depende_de": [
+    "eldorado/base/cartorio/identidade.py",
     "eldorado/base/missao/territorio.py",
     "eldorado/base/painel/enquadramento.py"
    ],
@@ -5893,6 +5906,7 @@
    "parte": "BASE",
    "componente": "Farol e transferência",
    "ligacoes": [
+    "eldorado/base/cartorio/identidade.py",
     "eldorado/base/missao/territorio.py",
     "eldorado/base/painel/enquadramento.py"
    ],
@@ -8385,12 +8399,13 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/manutencao_expurgo.py",
-   "linhas": 337,
+   "linhas": 334,
    "finalidade": "A MANUTENÇÃO DO EXPURGO a cada passagem (titular, 02/11/2026 — R36): a informação coletada que NÃO virou livro e foi",
    "depende_de": [
     "eldorado/base/cartorio/__init__.py",
     "eldorado/base/cartorio/analise_externa.py",
     "eldorado/base/cartorio/expurgo_claude.py",
+    "eldorado/base/cartorio/identidade.py",
     "eldorado/base/cartorio/leitura_efemera.py"
    ],
    "eventos": [
@@ -8415,6 +8430,7 @@
     "eldorado/base/cartorio/__init__.py",
     "eldorado/base/cartorio/analise_externa.py",
     "eldorado/base/cartorio/expurgo_claude.py",
+    "eldorado/base/cartorio/identidade.py",
     "eldorado/base/cartorio/leitura_efemera.py"
    ],
    "critico": false,

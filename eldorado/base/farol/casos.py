@@ -19,6 +19,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from ..cartorio.identidade import quem_ficou
 from ..missao.territorio import _norm
 
 PUBLICAS = ("federal", "estadual", "municipal")
@@ -235,13 +236,9 @@ def unidos(bib: sqlite3.Connection, desde: str = "2026-12-23") -> dict[str, str]
     """R69 (24/12/2026): {o livro reunido: o livro que ficou}, desde que os casos existem (R68). O caso que a titular começou num
     livro que depois se juntou a outro segue o livro que ficou (a página muda a chave; os dados continuam só no navegador)."""
     todas = dict(bib.execute("SELECT livro_unido, livro_que_fica FROM uniao ORDER BY em").fetchall())
-    saida = {}
-    for (lid,) in bib.execute("SELECT u.livro_unido FROM uniao u JOIN livro l ON l.id = u.livro_unido WHERE u.em >= ? AND l.situacao = 'unido'", (desde,)):
-        fica, passos = lid, 0
-        while fica in todas and passos < 10:
-            fica, passos = todas[fica], passos + 1
-        saida[lid] = fica
-    return saida
+    vivos = {r[0] for r in bib.execute("SELECT id FROM livro WHERE situacao NOT IN ('excluido', 'unido')")}
+    return {lid: quem_ficou(lid, todas, vivos) for (lid,) in bib.execute(
+        "SELECT u.livro_unido FROM uniao u JOIN livro l ON l.id = u.livro_unido WHERE u.em >= ? AND l.situacao = 'unido'", (desde,))}
 
 
 def historico_da_biblioteca(bib: sqlite3.Connection, hoje: str) -> dict[str, Any]:

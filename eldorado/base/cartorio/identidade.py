@@ -15,6 +15,7 @@ import re
 import sqlite3
 import unicodedata
 from collections import defaultdict
+from collections.abc import Container
 from datetime import datetime, timezone
 from typing import Any
 
@@ -509,8 +510,24 @@ def codigos_a_gravar(con: sqlite3.Connection) -> list[tuple[str, str]]:
     return [(lv["id"], lv["codigo"]) for lv in _livros(con) if lv["id"] in atuais and atuais[lv["id"]] != lv["codigo"]]
 
 
-def unir(con: sqlite3.Connection, diario, fica: str, unido: str, motivo: str) -> None:
-    """A união completa (por eventos; nada se apaga)."""
+def quem_ficou(livro: str, uniao: dict[str, str], vivos: Container[str]) -> str:
+    """O livro vivo a que as uniões levam. Para no primeiro vivo: o par unido nos dois sentidos dava voltas e nunca chegava."""
+    vistos = {livro}
+    while livro not in vivos and uniao.get(livro) and uniao[livro] not in vistos:
+        livro = uniao[livro]
+        vistos.add(livro)
+    return livro
+
+
+def unir(con: sqlite3.Connection, diario, fica: str, unido: str, motivo: str) -> bool:
+    """A união completa (por eventos; nada se apaga). 24/12/2026 (R22): três passos da mesma passagem unem livros, cada um com o seu critério
+    de quem fica, e o banco só mostra as uniões depois de aplicadas: o mesmo par era unido nos dois sentidos, e a oportunidade ficava sem
+    livro vivo (11 grupos, um com a inscrição aberta). O que já se uniu nesta passagem não se une de novo; quem ficou é seguido até o fim."""
+    feitas = vars(diario).setdefault("unioes_da_passagem", {})
+    fica = quem_ficou(fica, feitas, ())
+    if fica == unido or unido in feitas:
+        return False
+    feitas[unido] = fica
     agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
     diario.emitir("livro.unido", "identidade", {"livro_que_fica": fica, "livro_unido": unido, "em": agora, "motivo": motivo})
     for (aid,) in con.execute("SELECT id FROM achado WHERE livro_id = ?", (unido,)).fetchall():
@@ -532,11 +549,49 @@ def unir(con: sqlite3.Connection, diario, fica: str, unido: str, motivo: str) ->
         diario.emitir("livro.links", "identidade", {"id": fica, "link_oficial": a["link_oficial"] or b["link_oficial"],
                                                     "link_divulgacao": a["link_divulgacao"] or b["link_divulgacao"], "atualizado_em": agora})
     diario.emitir("livro.situacao", "identidade", {"id": unido, "situacao": "unido", "atualizado_em": agora})
+    return True
+
+
+def sem_livro_vivo(con: sqlite3.Connection) -> list[tuple[str, str]]:
+    """24/12/2026 (R22: unir nunca apaga a oportunidade): [(o livro que volta, a etapa dele)], um por grupo de livros reunidos em que nenhum
+    ficou vivo: o do Farol ou da esteira antes do arquivado, o dado por válido, o de nome próprio, o de mais certidões. O grupo com um livro
+    excluído, ou que o Claude no Chrome descartou, já teve a sua decisão."""
+    situacao, titulo = {}, {}
+    for lid, sit, tit in con.execute("SELECT id, situacao, titulo FROM livro"):
+        situacao[lid], titulo[lid] = sit, tit
+    pai: dict[str, str] = {}
+
+    def raiz(x: str) -> str:
+        while pai.get(x, x) != x:
+            x = pai[x]
+        return x
+
+    juntos: dict[str, set[str]] = defaultdict(set)
+    pares = con.execute("SELECT livro_que_fica, livro_unido FROM uniao").fetchall()
+    for a, b in pares:
+        pai[raiz(b)] = raiz(a)
+    for par in pares:
+        juntos[raiz(par[0])] |= set(par)
+    mortos = [ids for ids in juntos.values() if all(situacao.get(i) == "unido" for i in ids)]
+    if not mortos:
+        return []
+    fase = dict(con.execute("SELECT livro_id, fase FROM passaporte").fetchall())
+    veredito = dict(con.execute("SELECT livro_id, lower(trim(decisao)) FROM veredito ORDER BY id").fetchall())   # a última decisão, de qualquer origem
+    certs = dict(con.execute("SELECT livro_id, COUNT(*) FROM certidao WHERE situacao IN ('comprovado', 'dispensado') GROUP BY livro_id").fetchall())
+
+    def peso(i: str) -> tuple:
+        return (fase.get(i) == "farol", fase.get(i) not in ("arquivo", None), veredito.get(i) == "valido", not generico(titulo_normal(titulo[i])),
+                certs.get(i, 0))
+
+    volta = [max(sorted(ids), key=peso) for ids in mortos if not any(veredito.get(i) == "descartar" for i in ids)]
+    return [(i, fase.get(i) or "preparacao") for i in sorted(volta)]
 
 
 def no_unir_repetidos(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto) -> list[dict[str, Any]]:
     """Nó da passagem: a revisão do banco; as oportunidades idênticas em mais de um livro são reunidas num só."""
     from pathlib import Path
+
+    from .passaporte import SITUACAO
     p = Path(parametros.get("dados", "dados")) / "biblioteca.db"
     if not p.exists():
         return [{"unidos": 0}]
@@ -564,8 +619,11 @@ def no_unir_repetidos(itens: list[dict[str, Any]], parametros: dict[str, Any], c
         n = 0
         for fica, unidos in grupos(con):
             for unido, motivo in unidos:
-                unir(con, contexto.diario, fica, unido, motivo)
-                n += 1
+                n += unir(con, contexto.diario, fica, unido, motivo)
+        voltam = sem_livro_vivo(con)
+        for lid, etapa in voltam:
+            contexto.diario.emitir("livro.situacao", "identidade", {"id": lid, "situacao": SITUACAO.get(etapa, "em trabalho"),
+                                                                    "atualizado_em": datetime.now(timezone.utc).isoformat(timespec="seconds")})
     finally:
         con.close()
-    return [{"unidos": n, "codigos": cods, "localizados": loc}]
+    return [{"unidos": n, "codigos": cods, "localizados": loc, "voltaram_a_vida": len(voltam)}]

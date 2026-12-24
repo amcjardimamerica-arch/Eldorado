@@ -342,10 +342,10 @@ def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> 
         fica = max(g, key=peso)
         for y in g:
             if y["id"] != fica["id"] and y["fase"] != "farol":
-                unir(con, diario, fica["id"], y["id"], f"o mesmo código ({y['codigo']}) e o mesmo nome (regra da titular, 26/10/2026)")
+                conta["unidos"] += unir(con, diario, fica["id"], y["id"], f"o mesmo código ({y['codigo']}) e o mesmo nome (regra da titular, 26/10/2026)")
                 unidos.add(y["id"])
-                conta["unidos"] += 1
     iso = agora.isoformat(timespec="seconds")
+    unidos |= set(vars(diario).get("unioes_da_passagem", {}))        # os reunidos por outro passo desta passagem: o banco ainda não mostra
     for x in livros:
         if x["id"] in unidos or x["natureza"] == "PRI" or str(x["id"]).startswith("captacao-"):
             continue  # as oportunidades de empresas ficam todas; R44: o catálogo das oportunidades conhecidas também

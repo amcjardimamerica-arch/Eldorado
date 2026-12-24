@@ -85,9 +85,8 @@ class Indice:
             livro, como = existe
         if livro is None and chave in self._fora:                     # 10/11/2026 (passo 2): a chave já tem livro, fora da esteira
             fora, sit = self._fora[chave]
-            destino, passos = fora, 0
-            while destino in self._uniao and passos < 10:              # o unido: segue a união até o livro que ficou
-                destino, passos = self._uniao[destino], passos + 1
+            from .identidade import quem_ficou
+            destino = quem_ficou(fora, self._uniao, self._uf)          # o unido: segue a união até o livro que ficou
             if sit == "unido" and destino in self._uf:                 # o livro que ficou está vivo: a informação vai a ele
                 livro, como = destino, f"mesma chave do livro unido {fora} (vai ao livro que ficou)"
             else:                                                       # o excluído não renasce: quem decide é o Cartório

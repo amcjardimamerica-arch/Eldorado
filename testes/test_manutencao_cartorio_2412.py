@@ -2,14 +2,16 @@
 
 1. A data sem ano é data em qualquer dia do ano (R46): «27 de fevereiro» era contestado como «não tem data», e a oportunidade aberta de
    2027 perdia o prazo e a estrela. As que foram contestadas por isso voltam a valer, uma vez.
-2. O livro que o Claude no Chrome descartou não volta à vida quando o prazo passa (R11, R39)."""
+2. O livro que o Claude no Chrome descartou não volta à vida quando o prazo passa (R11, R39).
+3. Unir nunca apaga a oportunidade (R22): dois passos da mesma passagem uniam o par nos dois sentidos, e nenhum dos livros ficava vivo."""
 
 from datetime import date, timedelta
+from types import SimpleNamespace
 
 from test_linha_cartorio import AGORA, livro
 
-from eldorado.base.cartorio import auditoria
-from eldorado.base.nucleo.eventos import criar, ler
+from eldorado.base.cartorio import auditoria, identidade
+from eldorado.base.nucleo.eventos import Diario, criar, ler
 
 HOJE = date(2026, 12, 24)
 NOTICIA = "publicado em 18/12/2026: inscrições até 27 de fevereiro"            # a data do documento dá o ano: fevereiro de 2027
@@ -104,3 +106,59 @@ def test_o_descartado_que_ja_tinha_voltado_volta_a_decisao(gravador, bancos, dia
     assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
     assert {r[0] for r in b.execute("SELECT id FROM livro WHERE situacao = 'excluido'")} == {"CHROME", "TITULAR"}
     assert auditoria.devolver_ao_descarte(b, diario) == 0                                                   # uma vez só
+
+
+# --------------------------------------------------------------------------------- 3. a oportunidade nunca fica sem livro vivo
+def _vivos(b):
+    return {r[0] for r in b.execute("SELECT id FROM livro WHERE situacao NOT IN ('excluido', 'unido')")}
+
+
+def _uniao(fica: str, unido: str, em: str = "2026-12-13T20:42:11+00:00"):
+    return [criar("livro.unido", "t", {"livro_que_fica": fica, "livro_unido": unido, "em": em, "motivo": "o mesmo edital"}, AGORA),
+            criar("livro.situacao", "t", {"id": unido, "situacao": "unido", "atualizado_em": AGORA}, AGORA)]
+
+
+def test_dois_passos_da_passagem_nao_unem_o_par_nos_dois_sentidos(gravador, bancos, diario, tmp_path):
+    b = bancos["biblioteca"]
+    assert gravador.aplicar([e for i in "ABCD" for e in livro(i, "analise externa")]).ok
+    assert identidade.unir(b, diario, "A", "B", "a identidade") is True
+    assert identidade.unir(b, diario, "B", "A", "o Comandante, 16 segundos depois") is False                 # B já é A nesta passagem
+    assert identidade.unir(b, diario, "B", "C", "outro passo") is True                                      # vai a quem ficou: A
+    assert identidade.unir(b, diario, "D", "C", "outro destino") is False                                   # C já tem destino
+    assert identidade.unir(b, Diario(tmp_path / "outra"), "D", "C", "outra passagem") is True               # a guarda é da passagem
+    evs = list(ler(tmp_path / "eventos"))
+    assert [(e.dados["livro_que_fica"], e.dados["livro_unido"]) for e in evs if e.tipo == "livro.unido"] == [("A", "B"), ("A", "C")]
+    assert gravador.aplicar(evs).ok
+    assert _vivos(b) == {"A", "D"}
+    assert identidade.quem_ficou("X", {"X": "Y", "Y": "Z"}, {"Y"}) == "Y"                                    # para no primeiro livro vivo
+    assert identidade.quem_ficou("X", {"X": "Y", "Y": "X"}, set()) == "Y"                                    # e nunca dá voltas
+
+
+def test_a_oportunidade_que_ficou_sem_livro_volta_com_o_melhor(gravador, bancos, tmp_path):
+    """O prêmio aberto até 29/01/2027 sumiu assim. Volta um livro por grupo, visto pela busca e pelo índice; o grupo descartado pelo
+    Chrome e o que tem um livro excluído já tiveram a sua decisão."""
+    from eldorado.base.cartorio.indice import Indice
+    from eldorado.base.missao.oportunidades import MissaoOportunidades
+    from eldorado.base.nucleo.contratos import Achado
+    from eldorado.motores.pilotos.interceptador import fila
+
+    b, evs = bancos["biblioteca"], []
+    for i, fase in (("A", "arquivo"), ("B", "preparacao"), ("C", "arquivo"), ("D", "arquivo"), ("E", "arquivo"), ("F", "arquivo"), ("G", "arquivo"), ("H", "arquivo")):
+        evs += livro(i, fase, itens=["Objeto"])
+    for x, y in ("AB", "CD", "EF"):                                                                         # unidos nos dois sentidos
+        evs += [*_uniao(x, y), *_uniao(y, x, "2026-12-13T20:42:27+00:00")]
+    evs += [*_uniao("G", "H"), criar("livro.excluido_logicamente", "t", {"id": "G", "justificativa_exclusao": "x", "atualizado_em": AGORA}, AGORA),
+            criar("veredito.gravado", "t", {"livro_id": "D", "origem": "chrome", "decisao": "valido", "em": AGORA}, AGORA),
+            criar("veredito.gravado", "t", {"livro_id": "F", "origem": "chrome", "decisao": "descartar", "em": AGORA}, AGORA)]
+    assert gravador.aplicar(evs).ok and _vivos(b) == set()
+    d = Diario(tmp_path / "passagem")
+    r = identidade.no_unir_repetidos([], {"dados": str(tmp_path)}, SimpleNamespace(diario=d))
+    assert r[0]["voltaram_a_vida"] == 2
+    assert gravador.aplicar(list(ler(tmp_path / "passagem"))).ok
+    assert _vivos(b) == {"B", "D"}                                                                          # o da esteira; o dado por válido
+    assert dict(b.execute("SELECT id, situacao FROM livro WHERE id IN ('B', 'D')").fetchall()) == {"B": "em trabalho", "D": "aguardando"}
+    assert identidade.sem_livro_vivo(b) == []
+    assert [lv.id for lv in fila(b, "2026-12-24")] == ["B"]
+    a = Achado(id="x", motor="m", encontrado_em="2026-12-24", titulo="outro título", link_divulgacao="https://ex.org/1", dados={})
+    m = SimpleNamespace(chave=lambda _a: b.execute("SELECT chave FROM livro WHERE id = 'A'").fetchone()[0], portao=MissaoOportunidades().portao)
+    assert Indice(b, m, d).resolver(a)[:2] == ("B", False)                                                  # o achado do unido vai ao vivo

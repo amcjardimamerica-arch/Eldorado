@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from .identidade import quem_ficou
 from .leitura_efemera import MOTORES_LEGISLATIVOS
 
 MOTOR = "analise-externa"
@@ -226,11 +227,7 @@ def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, e
     expurgados = {r[0] for r in bib.execute("SELECT id FROM livro WHERE situacao = 'excluido'")}
 
     def _destino(lid):
-        vistos = set()
-        while lid in uniao and lid not in vistos:
-            vistos.add(lid)
-            lid = uniao[lid]
-        return lid
+        return quem_ficou(lid, uniao, livros)
     conta: dict[str, int] = defaultdict(int)
     hoje = datetime.now(timezone.utc).date().isoformat()
     for v in ret.get("vereditos", []):
