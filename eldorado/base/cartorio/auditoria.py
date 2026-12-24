@@ -680,6 +680,7 @@ def aplicar(resultados: list[Resultado], diario: Diario) -> None:
 
 
 LINHA = ("recepcao", "certificacao", "preparacao", "validacao", "analise externa", "farol")   # 06/11/2026: com a recepção
+PRAZO_ENCERROU = "o prazo encerrou: a oportunidade foi arquivada"
 
 
 def fichas_do_prazo(con: sqlite3.Connection, frescos: list[Resultado] | None = None) -> dict[str, tuple[str | None, str | None]]:
@@ -720,7 +721,10 @@ def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date, fre
     fim = dict(con.execute("SELECT livro_id, inscricao_fim FROM livro_dados").fetchall())
     fichas = fichas_do_prazo(con, frescos)
     publicado = publicacoes(con)
-    for lv in con.execute(f"SELECT l.*, p.fase FROM livro l JOIN passaporte p ON p.livro_id = l.id WHERE p.fase IN ({','.join('?' * len(LINHA))})", LINHA):
+    # 24/12/2026 (R11, R39): o livro descartado pelo Claude no Chrome (ou reunido a outro) fica na etapa em que estava; levado ao arquivo
+    # quando o prazo passava, ele voltava à vida (133 livros), e o motor que o trouxe parecia bom ao Comandante
+    for lv in con.execute(f"SELECT l.*, p.fase FROM livro l JOIN passaporte p ON p.livro_id = l.id WHERE p.fase IN ({','.join('?' * len(LINHA))}) "
+                          "AND l.situacao NOT IN ('excluido', 'unido')", LINHA):
         validas = {k: v for k, v in I.melhor(certs.get(lv["id"], [])).items() if I.resolvido(v)}
         encerrado = encerrado_pela_ficha(fichas.get(lv["id"]), hoje_iso)
         if encerrado is None:              # o livro ainda sem ficha: a mesma leitura da validação, pela certidão
@@ -730,7 +734,7 @@ def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date, fre
         selo = max((lv["selo_livro"] or "sem", lv["estrela"] or "sem"), key=RANK.get)
         if lv["fase"] == "recepcao":   # da recepção só se passa à certificação (o caminho autorizado)
             passaporte.mover(lv["id"], "certificacao", "o prazo encerrou: a caminho do arquivo (caminho autorizado)", {"gerou": "a caminho do arquivo"})
-        ok, _ = passaporte.mover(lv["id"], "arquivo", "o prazo encerrou: a oportunidade foi arquivada",
+        ok, _ = passaporte.mover(lv["id"], "arquivo", PRAZO_ENCERROU,
                                  {"gerou": f"oportunidade arquivada; a estrela {lv['estrela']} virou o selo do livro ({selo}); aguarda nova oportunidade",
                                   "faltou": ", ".join(I.faltando(validas)) or None})
         if ok:
@@ -742,6 +746,23 @@ def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date, fre
             diario.emitir("selo.calculado", "auditoria", {"id": lv["id"], "estrela": "sem", "selo_livro": selo, "informacoes_validadas": len(validas),
                                                           "atualizado_em": agora()})
             n += 1
+    return n
+
+
+def devolver_ao_descarte(con: sqlite3.Connection, diario: Diario) -> int:
+    """24/12/2026 (R11, R39): o livro que o Claude no Chrome descartou, ou que a titular mandou retirar, e que o arquivamento pelo prazo
+    trouxe de volta à vida, volta a ser o que a decisão disse. O catálogo (R44) e o que teve outra decisão depois não mudam."""
+    from .passaporte import SITUACAO
+    n = 0
+    for (lid,) in con.execute(
+            "SELECT l.id FROM livro l JOIN passaporte p ON p.livro_id = l.id WHERE p.fase = 'arquivo' AND l.situacao = ? "
+            "AND l.justificativa_exclusao IS NOT NULL AND l.id NOT LIKE 'captacao-%' "
+            "AND ((SELECT lower(trim(v.decisao)) FROM veredito v WHERE v.livro_id = l.id ORDER BY v.id DESC LIMIT 1) = 'descartar' "
+            "OR l.justificativa_exclusao LIKE '%autorização da titular%') "
+            "AND (SELECT x.motivo FROM passagem x WHERE x.livro_id = l.id AND x.para = 'arquivo' ORDER BY x.em DESC LIMIT 1) = ?",
+            (SITUACAO["arquivo"], PRAZO_ENCERROU)).fetchall():
+        diario.emitir("livro.situacao", "auditoria", {"id": lid, "situacao": "excluido", "atualizado_em": agora()})
+        n += 1
     return n
 
 
@@ -849,6 +870,10 @@ def devolver_abertas_do_arquivo(con: sqlite3.Connection, diario: Diario, frescos
     passaporte, n = Passaporte(con, diario, maximo=10), 0
     hoje_iso = date.today().isoformat()
     lidos_agora = {r.livro: (r.dados.get("situacao_prazo"), r.dados.get("inscricao_fim")) for r in frescos or []}
+    try:
+        fora = {r[0] for r in con.execute("SELECT id FROM livro WHERE situacao IN ('excluido', 'unido')")}
+    except sqlite3.Error:
+        fora = set()
     # 05/11/2026 (titular: "essas 46 não deveriam estar para confirmar; já corrigi este erro pelo menos 4 vezes"): só volta
     # o livro arquivado AUTOMATICAMENTE (o prazo encerrou) cujo prazo reabriu com data vigente. O arquivado por DECISÃO (o
     # veredito do Claude no Chrome, a titular) fica no arquivo — antes, todo livro com «situacao_prazo = aberta» voltava,
@@ -862,6 +887,8 @@ def devolver_abertas_do_arquivo(con: sqlite3.Connection, diario: Diario, frescos
             "ORDER BY x.em DESC LIMIT 1), '') NOT LIKE '%Chrome%' "
             "AND COALESCE((SELECT x.autorizado_por FROM passagem x WHERE x.livro_id = p.livro_id AND x.para = 'arquivo' "
             "ORDER BY x.em DESC LIMIT 1), '') NOT IN ('titular', 'analise-externa')").fetchall():
+        if lid in fora:
+            continue                       # 24/12/2026: o descartado e o reunido a outro não voltam pelo prazo
         agora_lido = lidos_agora.get(lid)
         if agora_lido is not None and (agora_lido[0] != "aberta" or not agora_lido[1] or agora_lido[1] < hoje_iso):
             continue                       # R46: a leitura desta passagem não confirma o prazo aberto com data
@@ -951,6 +978,7 @@ def no_auditar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
         alvo = pendentes(con) | set(fora)
         res = list(auditar(con, date.today(), alvo)) if alvo else []
         _aprender_escopo(con, contexto.diario, fora, res)
+        ao_descarte = devolver_ao_descarte(con, contexto.diario)
         arquivados = arquivar_encerrados(con, contexto.diario, date.today(), res)   # R46: a mesma ficha para os dois lados
         devolvidos = devolver_abertas_do_arquivo(con, contexto.diario, res)
         arquivados += farol_so_com_prazo_aberto(con, contexto.diario, res)
@@ -961,4 +989,4 @@ def no_auditar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
     aplicar(res, contexto.diario)
     return [{"auditados": len(res), "expurgados": sum(r.validacao == "expurgado" for r in res), "revisar": sum(r.validacao == "revisar" for r in res),
              "arquivados": arquivados, "devolvidos_do_arquivo": devolvidos, "liberados_da_recepcao": len(liberados),
-             "valores_completados": inteiros}]
+             "valores_completados": inteiros, "devolvidos_ao_descarte": ao_descarte}]
