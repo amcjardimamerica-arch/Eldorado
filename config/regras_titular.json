@@ -1183,6 +1183,25 @@
     "testes/test_farol_criterios_2412.py::test_o_peso_que_multiplica_a_nota",
     "testes/test_farol_criterios_2412.py::test_os_blocos_que_so_juntos_fecham_em_cem"
    ]
+  },
+  {
+   "id": "R74",
+   "data": "2026-12-24",
+   "tema": "a nota de impacto social das empresas e a coluna do ESG",
+   "regra": "A nota de 0 a 100 das empresas mede só o impacto social comprovado, com os mesmos cinco critérios nas duas listas: o dinheiro em projetos sociais (30), a continuidade (20), as causas diferentes (15), o programa social próprio (20) e o projeto em Goiás (15). Só chega a 100 quem tem o máximo nos cinco. O ICMS, o porte, o PAT, a sede em Goiás e o cadastro completo não dão ponto, não há bônus, e a mesma soma do Salic lida em mais de uma varredura conta uma vez. O que ninguém pesquisou vale zero e a ficha diz que falta pesquisar. O ESG tem coluna própria, antes da nota.",
+   "porque": "titular, 24/12/2026: «O icone de ESG deve ter coluna propria antes da nota da associação. Revise os critérios de nota para ser 100 apenas as que tem alto impacto social». Medido no dia: 89 empresas tinham 100, porque o ICMS valia 25 e qualquer patrocínio pela Rouanet acima de R$ 3 mil valia 60.",
+   "revoga": {
+    "a pontuação pela doação de 25/09/2026": "os recursos, o volume, a frequência, o Lucro Real, o canal e o bônus acima de 100, e a nota herdada do Eldorado0"
+   },
+   "onde": "eldorado/base/painel/impacto_social.py (os critérios e as provas); eldorado/base/painel/ranking.py (_dar_nota); eldorado/base/painel/pagina/dashboard.html (a coluna ep-cesg, a nota e a ficha)",
+   "travas": [
+    "testes/test_nota_social_2412.py::test_so_quem_tem_o_maximo_nos_cinco_criterios_chega_a_100",
+    "testes/test_nota_social_2412.py::test_imposto_pago_pat_e_cadastro_nao_dao_ponto",
+    "testes/test_nota_social_2412.py::test_a_mesma_soma_lida_tres_vezes_conta_uma",
+    "testes/test_nota_social_2412.py::test_o_edital_negado_a_parceria_e_o_grupo_nao_valem_como_programa_proprio",
+    "testes/test_nota_social_2412.py::test_a_lista_segue_a_nota_social_e_a_nota_e_da_empresa",
+    "testes/test_nota_social_2412.py::test_o_esg_tem_coluna_propria_antes_da_nota"
+   ]
   }
  ]
 }

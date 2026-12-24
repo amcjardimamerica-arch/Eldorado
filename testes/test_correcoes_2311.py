@@ -84,8 +84,8 @@ def test_a_avaliacao_herdada_sem_porque_ganha_o_motivo_e_nao_derruba_o_ranking(t
                 (json.dumps({"eldorado0": {"pontos_lista": 999, "pontuacao": {"base": 90}, "nivel": "ouro"}}), cnpj))
     con.commit()
     r = montar(con, _molde)
-    e = next(x for x in r["empresas"] if x["pontos_lista"] == 999)                     # a empresa da ficha herdada
-    assert "Eldorado0" in e["pontuacao"]["porque"]
+    e = next(x for x in r["empresas"] if x["uid"] == cnpj)                             # a empresa da ficha herdada
+    assert e["pontos_lista"] <= 100 and e["pontuacao"]["porque"]                       # R74 (24/12/2026): a nota herdada não vale mais
     assert all(x["pontuacao"]["porque"] for x in r["empresas"])
 
 

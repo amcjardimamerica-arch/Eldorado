@@ -49,7 +49,7 @@ def test_sem_leitura_do_site_nunca_se_diz_que_cabe_criar():
 def test_a_pagina_filtra_e_mostra_a_opcao_esg():
     assert 'id="ep-esg"' in PAGINA and "(e.esg||{}).opcao!==F.esg" in PAGINA and 'window.EMPV.esg=""' in PAGINA
     assert all(f'"{o}"' in PAGINA for o in ESG_OPCOES)           # os nomes da página são os dos dados
-    assert PAGINA.count("${_tagEsg(e)}") >= 3                    # na linha, no alto da ficha e na seção ESG
+    assert PAGINA.count("${_tagEsg(e)") >= 3                     # na coluna própria (R74), no alto da ficha e na seção ESG
 
 
 def test_o_que_ja_chegou_sai_da_lista_do_que_falta():
