@@ -1,0 +1,2747 @@
+{
+ "o_que_e": "A lei em cada fase do processo (R73): o que cada regime de recurso pede da inscrição ao encerramento, com o prazo, a base e a data da conferência.",
+ "conferido_em": "2026-12-24",
+ "como_ler": {
+  "conta_de": {
+   "recebimento": "dia em que a associação recebe a notificação, a convocação ou a intimação, nunca o dia do repasse",
+   "resultado": "dia em que a decisão é divulgada ou registrada",
+   "cada_12_meses": "fim de cada período de 12 meses; na parceria federal, os 12 meses contam do primeiro repasse"
+  },
+  "regra_do_termo": "O edital e o termo assinado podem fixar prazo menor. O sistema deve deixar trocar o prazo de cada item."
+ },
+ "regimes": [
+  {
+   "id": "parceria_federal",
+   "nome": "Parceria com órgão federal (MROSC)",
+   "quando_se_aplica": "Termo de fomento, termo de colaboração ou acordo de cooperação com órgão da União, com chamamento público ou por emenda parlamentar.",
+   "norma_principal": "Lei 13.019/2014 e Decreto 8.726/2016, com a redação do Decreto 11.948/2024",
+   "fases": {
+    "inscricao": [
+     {
+      "id": "fed_ins_tempo",
+      "texto": "Conferir se o CNPJ está ativo há pelo menos 3 anos e se há experiência prévia de pelo menos 1 ano no objeto ou em objeto parecido.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 33, V; Decreto 8.726/2016, artigo 26",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_ins_edital30",
+      "texto": "Enviar a proposta pela plataforma dentro do prazo do edital, que não pode ser menor que 30 dias da publicação.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 26; Decreto 8.726/2016, artigo 11",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_ins_impedimento",
+      "texto": "Conferir se a associação ou algum dirigente está impedido: contas omissas ou rejeitadas, sanção em vigor, ou dirigente que é membro de Poder, do Ministério Público ou da direção do órgão.",
+      "tipo": "vedacao",
+      "base": "Lei 13.019/2014, artigo 39",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_ins_estatuto",
+      "texto": "Conferir no estatuto a finalidade pública, o destino do patrimônio em caso de dissolução e a escrituração contábil pelas normas brasileiras.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 33",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_ins_contrapartida",
+      "texto": "Não oferecer contrapartida em dinheiro como condição, porque ela não pode ser exigida, e só aceitar exigência em bens e serviços em parceria acima de R$ 1.000.000,00.",
+      "tipo": "vedacao",
+      "base": "Lei 13.019/2014, artigo 35, § 1º; Decreto 8.726/2016, artigo 12",
+      "url": "https://planalto.gov.br/ccivil_03/_Ato2023-2026/2024/Decreto/D11948.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_ins_custo_proposta",
+      "texto": "Registrar o gasto com a elaboração da proposta, que pode entrar no plano até 5% do valor global e no máximo R$ 50.000,00.",
+      "tipo": "guardar",
+      "base": "Decreto 8.726/2016, artigo 39, V",
+      "url": "https://planalto.gov.br/ccivil_03/_Ato2023-2026/2024/Decreto/D11948.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "resultado": [
+     {
+      "id": "fed_res_preliminar",
+      "texto": "Conferir o resultado preliminar no site do órgão e na plataforma e comparar cada nota com o critério do edital.",
+      "tipo": "fazer",
+      "base": "Decreto 8.726/2016, artigo 17",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_res_convocacao15",
+      "texto": "Entregar o plano de trabalho e todos os documentos em 15 dias depois da convocação.",
+      "tipo": "prazo",
+      "base": "Decreto 8.726/2016, artigos 25 e 26",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": {
+       "dias": 15,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_res_regularizar15",
+      "texto": "Regularizar documento irregular ou certidão vencida em 15 dias depois da notificação, para não perder a parceria.",
+      "tipo": "prazo",
+      "base": "Decreto 8.726/2016, artigo 28",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": {
+       "dias": 15,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_res_sem_direito",
+      "texto": "Não assumir despesa por conta do resultado, porque a homologação não garante a assinatura.",
+      "tipo": "vedacao",
+      "base": "Lei 13.019/2014, artigo 27; Decreto 8.726/2016, artigo 25, § 5º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_res_proxima",
+      "texto": "Acompanhar a lista mesmo sem ficar em primeiro lugar, porque a próxima colocada pode ser chamada se a primeira for inabilitada.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 28",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "recurso": [
+     {
+      "id": "fed_rec_5dias",
+      "texto": "Recorrer do resultado preliminar em 5 dias da publicação, pela plataforma, dirigido ao colegiado que decidiu.",
+      "tipo": "prazo",
+      "base": "Decreto 8.726/2016, artigo 18",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": {
+       "dias": 5,
+       "uteis": false,
+       "conta_de": "publicacao",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_rec_contagem",
+      "texto": "Contar os prazos em dias corridos, sem o dia da ciência, e passar para o próximo dia útil se vencer em dia sem expediente, salvo regra diferente no edital.",
+      "tipo": "fazer",
+      "base": "Lei 9.784/1999, artigo 66",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l9784.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_rec_suspensivo",
+      "texto": "Pedir efeito suspensivo quando houver risco de prejuízo difícil de reparar.",
+      "tipo": "fazer",
+      "base": "Decreto 8.726/2016, artigo 18, § 1º-A",
+      "url": "https://planalto.gov.br/ccivil_03/_Ato2023-2026/2024/Decreto/D11948.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_rec_unico",
+      "texto": "Juntar tudo no primeiro recurso, porque não cabe outro contra a decisão dele.",
+      "tipo": "vedacao",
+      "base": "Decreto 8.726/2016, artigo 18, § 4º",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_rec_dispensa5",
+      "texto": "Impugnar em 5 dias da publicação a justificativa de dispensa ou inexigibilidade que tirou a disputa.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 32, § 2º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": {
+       "dias": 5,
+       "uteis": false,
+       "conta_de": "publicacao",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     }
+    ],
+    "celebracao": [
+     {
+      "id": "fed_cel_docs",
+      "texto": "Reunir certidões, estatuto registrado, ata de eleição, relação de dirigentes e comprovante de endereço em dia na assinatura.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 34; Decreto 8.726/2016, artigo 26",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_cel_precos",
+      "texto": "Provar que os custos do plano são de mercado, por exemplo com cotação de três fornecedores ou outra fonte aceita.",
+      "tipo": "fazer",
+      "base": "Decreto 8.726/2016, artigo 25, § 1º",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_cel_extrato",
+      "texto": "Só começar a gastar depois da publicação do extrato, porque antes dela o termo não produz efeito.",
+      "tipo": "vedacao",
+      "base": "Lei 13.019/2014, artigo 38",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_cel_conta",
+      "texto": "Abrir conta exclusiva da parceria, sem tarifa, no banco público indicado pelo órgão.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 51; Decreto 8.726/2016, artigos 33 e 34",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_cel_clausulas",
+      "texto": "Conferir no termo o prazo das contas, o destino dos bens, o cronograma de repasse e a regra de prorrogação.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 42",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_cel_publicar",
+      "texto": "Publicar a parceria no site e na sede desde a assinatura, com objeto, valores, situação das contas e remuneração da equipe.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 11; Decreto 8.726/2016, artigo 80",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "execucao": [
+     {
+      "id": "fed_exe_eletronico",
+      "texto": "Pagar por transferência eletrônica direto na conta do fornecedor e só usar dinheiro se o termo permitir, até R$ 5.000,00 por beneficiário em toda a vigência.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 53; Decreto 8.726/2016, artigo 38, §§ 3º e 5º",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_exe_vedacoes",
+      "texto": "Não gastar fora do objeto nem pagar servidor ou empregado público, salvo autorização em lei específica e na LDO.",
+      "tipo": "vedacao",
+      "base": "Lei 13.019/2014, artigo 45",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_exe_fato_gerador",
+      "texto": "Não pagar despesa nascida antes da vigência, e só pagar depois do fim o que nasceu dentro dela.",
+      "tipo": "vedacao",
+      "base": "Decreto 8.726/2016, artigo 39",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_exe_remanejar10",
+      "texto": "Remanejar até 10% do valor global sem pedir autorização e comunicar depois, e pedir antes qualquer mudança maior.",
+      "tipo": "fazer",
+      "base": "Decreto 8.726/2016, artigo 43, §§ 4º e 5º",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_exe_prorrogar30",
+      "texto": "Pedir a prorrogação, com justificativa, pelo menos 30 dias antes do fim da vigência.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 55",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "fim_vigencia",
+       "antes": true
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_exe_sanar30",
+      "texto": "Corrigir ou justificar em 30 dias a irregularidade apontada pelo gestor no monitoramento.",
+      "tipo": "prazo",
+      "base": "Decreto 8.726/2016, artigo 51-A, § 1º",
+      "url": "https://planalto.gov.br/ccivil_03/_Ato2023-2026/2024/Decreto/D11948.htm",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_exe_365",
+      "texto": "Usar o dinheiro depositado em até 365 dias, porque recurso parado leva à rescisão.",
+      "tipo": "fazer",
+      "base": "Decreto 8.726/2016, artigo 34, §§ 3º e 4º",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_exe_atraso_repasse",
+      "texto": "Suspender as atividades se o repasse atrasar mais de 30 dias, ou rescindir se passar de 60, e exigir a prorrogação pelo tempo do atraso.",
+      "tipo": "fazer",
+      "base": "Decreto 8.726/2016, artigo 33, § 3º; Lei 13.019/2014, artigo 55, parágrafo único",
+      "url": "https://planalto.gov.br/ccivil_03/_Ato2023-2026/2024/Decreto/D11948.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "contas": [
+     {
+      "id": "fed_con_final30",
+      "texto": "Entregar o Relatório Final de Execução do Objeto em 30 dias do fim da parceria, prorrogáveis por 15 se pedido antes, dentro do teto legal de 90 dias.",
+      "tipo": "prazo",
+      "base": "Decreto 8.726/2016, artigo 65, I; Lei 13.019/2014, artigo 69",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "fim_vigencia",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_con_anual30",
+      "texto": "Entregar o Relatório Parcial em 30 dias do fim de cada período de 12 meses, contado do primeiro repasse, se a parceria durar mais de um ano.",
+      "tipo": "prazo",
+      "base": "Decreto 8.726/2016, artigo 59; Lei 13.019/2014, artigo 49",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "cada_12_meses",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_con_omissao15",
+      "texto": "Entregar em 15 dias da notificação o relatório anual que ficou atrasado.",
+      "tipo": "prazo",
+      "base": "Decreto 8.726/2016, artigo 59",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": {
+       "dias": 15,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_con_financeiro60",
+      "texto": "Entregar o Relatório Final de Execução Financeira em 60 dias da notificação, que só vem se a meta não for cumprida ou houver indício de irregularidade.",
+      "tipo": "prazo",
+      "base": "Decreto 8.726/2016, artigos 64 e 65, II",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": {
+       "dias": 60,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_con_sanear45",
+      "texto": "Sanar a irregularidade das contas em 45 dias da notificação, prorrogáveis uma vez por igual período.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 70, § 1º; Decreto 8.726/2016, artigo 67, II",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": {
+       "dias": 45,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_con_recorrer30",
+      "texto": "Recorrer da decisão sobre as contas em 30 dias da notificação.",
+      "tipo": "prazo",
+      "base": "Decreto 8.726/2016, artigo 67, I",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_con_provas",
+      "texto": "Juntar ao relatório a comparação entre metas e resultados e as provas de cada meta, como listas, fotos e vídeos.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 66; Decreto 8.726/2016, artigo 55",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "encerramento": [
+     {
+      "id": "fed_enc_saldo30",
+      "texto": "Devolver o saldo e os rendimentos em 30 dias do fim, sem prorrogação, para evitar tomada de contas especial.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 52",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "fim_vigencia",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_enc_guarda10",
+      "texto": "Guardar os documentos originais por 10 anos, contados do dia útil seguinte à entrega das contas.",
+      "tipo": "guardar",
+      "base": "Lei 13.019/2014, artigo 68, parágrafo único; Decreto 8.726/2016, artigo 58",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_enc_site180",
+      "texto": "Manter a parceria publicada no site e na sede até 180 dias depois da entrega das contas finais.",
+      "tipo": "guardar",
+      "base": "Decreto 8.726/2016, artigo 80",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_enc_bens",
+      "texto": "Conferir no termo o destino dos bens comprados e cumprir a cláusula antes de encerrar.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 36",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_enc_rejeicao30",
+      "texto": "Se as contas forem rejeitadas, devolver o valor ou pedir ações compensatórias em 30 dias da notificação.",
+      "tipo": "prazo",
+      "base": "Decreto 8.726/2016, artigo 68; Lei 13.019/2014, artigo 72, § 2º",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "fed_enc_sancao10",
+      "texto": "Apresentar defesa em 10 dias da abertura de vista se for aberto processo de sanção, e recorrer em 10 dias da decisão.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 73, § 1º; Decreto 8.726/2016, artigos 71 e 72",
+      "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+      "prazo": {
+       "dias": 10,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     }
+    ]
+   }
+  },
+  {
+   "id": "parceria_goias",
+   "nome": "Parceria com órgão do Estado de Goiás",
+   "quando_se_aplica": "Termo de fomento ou de colaboração com secretaria ou órgão estadual. Não foi achado decreto estadual geral sobre a Lei 13.019. O Decreto 10.356/2023 vale só para a Secretaria da Saúde.",
+   "norma_principal": "Lei 13.019/2014, o edital e o termo; na Saúde, também o Decreto estadual 10.356/2023, alterado pelo Decreto 10.966/2026",
+   "fases": {
+    "inscricao": [
+     {
+      "id": "go_ins_tempo",
+      "texto": "Conferir se o CNPJ está ativo há pelo menos 2 anos, com experiência prévia no objeto.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 33, V",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_ins_edital",
+      "texto": "Ler no edital ou no termo as regras locais, porque não foi achado decreto estadual geral que regulamente a Lei 13.019 em Goiás.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 24; termo de referência da Secretaria de Ciência, Tecnologia e Inovação de Goiás, 2026",
+      "url": "https://goias.gov.br/inovacao/wp-content/uploads/sites/26/2026/09/Anexo-2-Termo-de-Referencia.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "go_ins_30dias",
+      "texto": "Enviar a proposta no prazo do edital, que deve ficar aberto por pelo menos 30 dias.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 26",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_ins_impedimento",
+      "texto": "Conferir impedimentos da associação e dos dirigentes, inclusive contas omissas, sanções e parentesco com a direção do órgão.",
+      "tipo": "vedacao",
+      "base": "Lei 13.019/2014, artigo 39",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_ins_cadin",
+      "texto": "Na Secretaria da Saúde, conferir também se a associação está fora do Cadin Estadual.",
+      "tipo": "fazer",
+      "base": "Decreto estadual 10.356/2023 (só Secretaria da Saúde), artigo 6º",
+      "url": "https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/108211/pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "resultado": [
+     {
+      "id": "go_res_conferir",
+      "texto": "Conferir o resultado no site do órgão e no Diário Oficial do Estado e comparar as notas com os critérios do edital.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 27",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_res_docs",
+      "texto": "Separar já os documentos de habilitação, que são cobrados só da organização selecionada, depois da disputa.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigos 28 e 34",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_res_sem_direito",
+      "texto": "Não assumir despesa por conta do resultado, porque a homologação não garante a assinatura.",
+      "tipo": "vedacao",
+      "base": "Lei 13.019/2014, artigo 27",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "recurso": [
+     {
+      "id": "go_rec_edital",
+      "texto": "Anotar o prazo de recurso escrito no edital, porque a Lei 13.019 não fixa um prazo para o resultado preliminar.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 24",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_rec_saude3",
+      "texto": "Na Secretaria da Saúde, recorrer em 3 dias úteis e responder a recurso de outro concorrente em mais 3 dias úteis.",
+      "tipo": "prazo",
+      "base": "Decreto estadual 10.356/2023 (só Secretaria da Saúde), artigo 5º, §§ 8º e 9º",
+      "url": "https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/108211/pdf",
+      "prazo": {
+       "dias": 3,
+       "uteis": true,
+       "conta_de": "publicacao",
+       "antes": false
+      },
+      "conferencia": "parcial"
+     },
+     {
+      "id": "go_rec_dispensa5",
+      "texto": "Impugnar em 5 dias da publicação a justificativa de dispensa ou inexigibilidade que tirou a disputa.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 32, § 2º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": {
+       "dias": 5,
+       "uteis": false,
+       "conta_de": "publicacao",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     }
+    ],
+    "celebracao": [
+     {
+      "id": "go_cel_docs",
+      "texto": "Reunir certidões, estatuto registrado, ata de eleição, relação de dirigentes e comprovante de endereço em dia na assinatura.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 34",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_cel_extrato",
+      "texto": "Só começar a gastar depois da publicação do extrato no Diário Oficial do Estado.",
+      "tipo": "vedacao",
+      "base": "Lei 13.019/2014, artigo 38",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_cel_conta",
+      "texto": "Abrir conta exclusiva da parceria, sem tarifa, na instituição pública indicada pelo órgão.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 51",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_cel_plano",
+      "texto": "Conferir se o plano de trabalho aprovado foi anexado ao termo, porque ele faz parte do instrumento.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 42, parágrafo único",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_cel_publicar",
+      "texto": "Publicar a parceria no site e na sede, com objeto, valores, situação das contas e remuneração da equipe.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 11",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_cel_compras_saude",
+      "texto": "Na Secretaria da Saúde, publicar no Diário Oficial do Estado o regulamento próprio de compras em até 90 dias da assinatura, depois de aprovado pela secretaria.",
+      "tipo": "prazo",
+      "base": "Decreto estadual 10.356/2023 (só Secretaria da Saúde), artigo 29",
+      "url": "https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/108211/pdf",
+      "prazo": {
+       "dias": 90,
+       "uteis": false,
+       "conta_de": "inicio_vigencia",
+       "antes": false
+      },
+      "conferencia": "parcial"
+     }
+    ],
+    "execucao": [
+     {
+      "id": "go_exe_eletronico",
+      "texto": "Pagar por transferência eletrônica na conta do fornecedor, com identificação de quem recebeu.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 53",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_exe_vedacoes",
+      "texto": "Não gastar fora do objeto nem pagar servidor ou empregado público, salvo autorização em lei específica e na LDO.",
+      "tipo": "vedacao",
+      "base": "Lei 13.019/2014, artigo 45",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_exe_carimbo",
+      "texto": "Identificar cada nota fiscal com o nome, o número e o ano do termo, quando o termo exigir.",
+      "tipo": "fazer",
+      "base": "Termo de fomento da Secretaria da Retomada de Goiás, 2026, cláusula segunda",
+      "url": "https://goias.gov.br/retomada/wp-content/uploads/sites/22/2026/07/DOCUMENTOS-TERMO-DE-FOMENTO-29-NOVA-CRIXAS.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "go_exe_prorrogar30",
+      "texto": "Pedir a prorrogação, com justificativa, pelo menos 30 dias antes do fim da vigência.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 55",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "fim_vigencia",
+       "antes": true
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_exe_alterar",
+      "texto": "Pedir aditivo ou apostila antes de mudar valor ou meta do plano de trabalho.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 57",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_exe_cge5",
+      "texto": "Entregar em 5 dias úteis os documentos pedidos por determinação do órgão supervisor em ação de controle da Controladoria do Estado.",
+      "tipo": "prazo",
+      "base": "Instrução Normativa 7/2025 da Controladoria-Geral do Estado de Goiás, artigo 6º, § 2º",
+      "url": "https://goias.gov.br/controladoria/wp-content/uploads/sites/31/2025/12/SEI-202411867001642-norma7-2025.pdf",
+      "prazo": {
+       "dias": 5,
+       "uteis": true,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_exe_retencao",
+      "texto": "Corrigir logo a irregularidade apontada, porque a parcela seguinte fica retida até o saneamento.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 48",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "contas": [
+     {
+      "id": "go_con_final90",
+      "texto": "Entregar a prestação de contas final em até 90 dias do fim da vigência, ou antes se o termo fixar prazo menor.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 69",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": {
+       "dias": 90,
+       "uteis": false,
+       "conta_de": "fim_vigencia",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_con_prorroga30",
+      "texto": "Pedir, com justificativa, até 30 dias a mais para as contas, antes de o prazo vencer.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 69, § 4º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_con_anual",
+      "texto": "Prestar contas ao fim de cada exercício se a parceria durar mais de um ano.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigos 49 e 69",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_con_mensal",
+      "texto": "Conferir se o termo cobra prestação de contas mensal, como fazem alguns termos da assistência social estadual.",
+      "tipo": "fazer",
+      "base": "Termo da Secretaria de Desenvolvimento Social de Goiás, 2025, cláusula 7.3",
+      "url": "https://goias.gov.br/social/wp-content/uploads/sites/24/2025/07/LEGIAO-DA-BOA-VONTADE-DE-GOIANIA.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "go_con_sanear45",
+      "texto": "Sanar a irregularidade das contas em 45 dias da notificação, prorrogáveis uma vez por igual período.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 70, § 1º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": {
+       "dias": 45,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_con_docs",
+      "texto": "Juntar relatório do objeto, extratos da conta zerada, relação de pagamentos e bens, notas fiscais, fotos e comprovante da devolução do saldo.",
+      "tipo": "fazer",
+      "base": "Lista de conferência de contas de termo de fomento do Governo de Goiás; Lei 13.019/2014, artigo 66",
+      "url": "https://goias.gov.br/institucional/wp-content/uploads/sites/51/2024/04/Checklist-de-Prestacao-de-Contas-Fomento.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "encerramento": [
+     {
+      "id": "go_enc_saldo30",
+      "texto": "Devolver o saldo e os rendimentos ao Tesouro Estadual em 30 dias do fim, sem prorrogação.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 52",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "fim_vigencia",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_enc_guarda10",
+      "texto": "Guardar os documentos originais por 10 anos, contados do dia útil seguinte à entrega das contas, ou da aprovação delas se o termo disser assim.",
+      "tipo": "guardar",
+      "base": "Lei 13.019/2014, artigo 68, parágrafo único",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_enc_bens",
+      "texto": "Conferir no termo o destino dos bens comprados, que na Secretaria da Saúde passam ao Estado.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 36; Decreto estadual 10.356/2023 (só Secretaria da Saúde), artigo 16",
+      "url": "https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/108211/pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_enc_rejeicao",
+      "texto": "Se as contas forem rejeitadas, pedir ressarcimento por ações de interesse público, com novo plano de trabalho, se não houver dolo ou fraude.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 72, § 2º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "go_enc_sancao10",
+      "texto": "Apresentar defesa em 10 dias da abertura de vista se for aberto processo de suspensão ou inidoneidade.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 73, § 1º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": {
+       "dias": 10,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     }
+    ]
+   }
+  },
+  {
+   "id": "parceria_goiania",
+   "nome": "Parceria com a Prefeitura de Goiânia",
+   "quando_se_aplica": "Termo de fomento ou de colaboração com secretaria municipal, por chamamento ou por emenda de vereador. Não foi achado decreto municipal geral sobre a Lei 13.019. O Decreto 1.787/2020, citado nos termos, trata só das emendas impositivas.",
+   "norma_principal": "Lei 13.019/2014, o edital e o termo; nas emendas, o Decreto municipal 1.787/2020, alterado até o Decreto 2.528/2025, e a Lei Complementar municipal 383/2025",
+   "fases": {
+    "inscricao": [
+     {
+      "id": "gyn_ins_tempo",
+      "texto": "Conferir se o CNPJ está ativo há pelo menos 1 ano, com experiência prévia no objeto.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 33, V",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_ins_porta",
+      "texto": "Definir a porta de entrada: chamamento público ou emenda de vereador, que dispensa o chamamento.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 29; Decreto municipal 1.787/2020, artigo 12-A",
+      "url": "https://www.goiania.go.gov.br/html/gabinete_civil/sileg/dados/legis/2020/dc_20201006_000001787.html",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_ins_emenda_docs",
+      "texto": "Na emenda, entregar os documentos no prazo dado pelo órgão, porque a falta deles é impedimento técnico e derruba o repasse.",
+      "tipo": "fazer",
+      "base": "Decreto municipal 1.787/2020, artigos 5º, VI, e 12-C",
+      "url": "https://www.goiania.go.gov.br/html/gabinete_civil/sileg/dados/legis/2020/dc_20201006_000001787.html",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_ins_emenda_troca",
+      "texto": "Pedir ao vereador a correção do objeto, do órgão ou do beneficiário antes do empenho, porque só cabe uma mudança.",
+      "tipo": "fazer",
+      "base": "Decreto municipal 1.787/2020, artigo 10-A",
+      "url": "https://www.goiania.go.gov.br/html/gabinete_civil/sileg/dados/legis/2020/dc_20201006_000001787.html",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_ins_impedimento",
+      "texto": "Conferir impedimentos da associação e dos dirigentes, inclusive contas omissas, sanções e parentesco com a direção do órgão.",
+      "tipo": "vedacao",
+      "base": "Lei 13.019/2014, artigo 39",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_ins_impugnar",
+      "texto": "Ler no edital o prazo para impugnar as regras, que foi de 5 dias da publicação em edital recente da assistência social.",
+      "tipo": "fazer",
+      "base": "Edital de chamamento da assistência social de Goiânia, 2025, item 15.5",
+      "url": "https://www.goiania.go.gov.br/semasdh/wp-content/uploads/sites/10/2025/12/Edital-de-Chamamento-Publico-Acolhimento-DOM.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "resultado": [
+     {
+      "id": "gyn_res_conferir",
+      "texto": "Conferir o resultado no Diário Oficial do Município e no site da secretaria e comparar as notas com os critérios.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 27",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_res_convocacao15",
+      "texto": "Entregar plano de trabalho e documentos em 15 dias corridos da convocação, se o edital repetir a regra da assistência social.",
+      "tipo": "prazo",
+      "base": "Edital de chamamento da assistência social de Goiânia, 2025, itens 8.1.2 e 8.3.1",
+      "url": "https://www.goiania.go.gov.br/semasdh/wp-content/uploads/sites/10/2025/12/Edital-de-Chamamento-Publico-Acolhimento-DOM.pdf",
+      "prazo": {
+       "dias": 15,
+       "uteis": false,
+       "conta_de": "resultado",
+       "antes": false
+      },
+      "conferencia": "parcial"
+     },
+     {
+      "id": "gyn_res_sem_direito",
+      "texto": "Não assumir despesa por conta do resultado, porque a homologação não garante a assinatura.",
+      "tipo": "vedacao",
+      "base": "Lei 13.019/2014, artigo 27",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "recurso": [
+     {
+      "id": "gyn_rec_5uteis",
+      "texto": "Recorrer do resultado preliminar em 5 dias úteis da publicação, se o edital repetir a regra da assistência social.",
+      "tipo": "prazo",
+      "base": "Edital de chamamento da assistência social de Goiânia, 2025, item 7.7.1",
+      "url": "https://www.goiania.go.gov.br/semasdh/wp-content/uploads/sites/10/2025/12/Edital-de-Chamamento-Publico-Acolhimento-DOM.pdf",
+      "prazo": {
+       "dias": 5,
+       "uteis": true,
+       "conta_de": "publicacao",
+       "antes": false
+      },
+      "conferencia": "parcial"
+     },
+     {
+      "id": "gyn_rec_edital",
+      "texto": "Confirmar o prazo no edital, porque a Lei 13.019 não fixa um e não foi achado decreto municipal geral sobre ela.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 24; Parecer Jurídico 2263 da Procuradoria-Geral do Município",
+      "url": "https://www.goiania.go.gov.br/procuradoria/wp-content/uploads/sites/11/2024/06/Parecer_Juridico_2263-SEI_2510332_.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "gyn_rec_dispensa5",
+      "texto": "Impugnar em 5 dias da publicação a justificativa de dispensa ou inexigibilidade que tirou a disputa.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 32, § 2º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": {
+       "dias": 5,
+       "uteis": false,
+       "conta_de": "publicacao",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     }
+    ],
+    "celebracao": [
+     {
+      "id": "gyn_cel_docs",
+      "texto": "Reunir certidões, estatuto registrado, ata de eleição, relação de dirigentes e comprovante de endereço em dia na assinatura.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 34; Parecer Jurídico 2263 da Procuradoria-Geral do Município",
+      "url": "https://www.goiania.go.gov.br/procuradoria/wp-content/uploads/sites/11/2024/06/Parecer_Juridico_2263-SEI_2510332_.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_cel_precos",
+      "texto": "Juntar orçamentos que provem o preço de mercado de cada custo do plano, exigência que a Procuradoria aplica por analogia ao decreto federal.",
+      "tipo": "fazer",
+      "base": "Parecer Jurídico 2263 da Procuradoria-Geral do Município",
+      "url": "https://www.goiania.go.gov.br/procuradoria/wp-content/uploads/sites/11/2024/06/Parecer_Juridico_2263-SEI_2510332_.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_cel_extrato",
+      "texto": "Só começar a gastar depois da publicação do extrato no Diário Oficial do Município, que também inicia a vigência.",
+      "tipo": "vedacao",
+      "base": "Lei 13.019/2014, artigo 38; Termo de fomento municipal de Goiânia, 2025, cláusula 3.1",
+      "url": "https://www10.goiania.go.gov.br/DadosINTER/Sicon/2025/SICON797295.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_cel_conta",
+      "texto": "Abrir conta exclusiva da parceria, sem tarifa, em banco público.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 51; Termo de fomento municipal de Goiânia, 2025, cláusula 6.3.5",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_cel_rua5",
+      "texto": "Conferir no termo se há reserva de 5% das vagas de trabalho para pessoas em situação de rua.",
+      "tipo": "fazer",
+      "base": "Lei municipal 10.462/2020, citada no termo de fomento, cláusula 6.3.17",
+      "url": "https://www10.goiania.go.gov.br/DadosINTER/Sicon/2025/SICON797295.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "gyn_cel_publicar",
+      "texto": "Publicar a parceria no site e na sede, com objeto, valores, situação das contas e remuneração da equipe.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 11",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "execucao": [
+     {
+      "id": "gyn_exe_eletronico",
+      "texto": "Pagar por transferência eletrônica na conta do fornecedor, com identificação de quem recebeu.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 53",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_exe_vedacoes",
+      "texto": "Não gastar fora do objeto nem pagar servidor ou empregado público, salvo autorização em lei específica e na LDO.",
+      "tipo": "vedacao",
+      "base": "Lei 13.019/2014, artigo 45",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_exe_juros",
+      "texto": "Não pagar multa ou juros com dinheiro da parceria, nem publicidade fora do plano, salvo juros causados por atraso da Prefeitura.",
+      "tipo": "vedacao",
+      "base": "Termo de fomento municipal de Goiânia, 2025, cláusula 7.3",
+      "url": "https://www10.goiania.go.gov.br/DadosINTER/Sicon/2025/SICON797295.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "gyn_exe_fato_gerador",
+      "texto": "Não pagar despesa nascida antes da vigência, e só pagar depois do fim o que nasceu dentro dela.",
+      "tipo": "vedacao",
+      "base": "Termo de fomento municipal de Goiânia, 2025, cláusula 7.3",
+      "url": "https://www10.goiania.go.gov.br/DadosINTER/Sicon/2025/SICON797295.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "gyn_exe_prorrogar30",
+      "texto": "Pedir a prorrogação, com justificativa, pelo menos 30 dias antes do fim da vigência.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 55",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "fim_vigencia",
+       "antes": true
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_exe_sanar30",
+      "texto": "Corrigir ou justificar em 30 dias a irregularidade apontada no relatório de monitoramento.",
+      "tipo": "prazo",
+      "base": "Termo de fomento municipal de Goiânia, 2025, cláusulas 11.7 e 11.8",
+      "url": "https://www10.goiania.go.gov.br/DadosINTER/Sicon/2025/SICON797295.pdf",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "parcial"
+     },
+     {
+      "id": "gyn_exe_365",
+      "texto": "Usar o dinheiro depositado em até 365 dias, porque recurso parado permite a rescisão.",
+      "tipo": "fazer",
+      "base": "Termo de fomento municipal de Goiânia, 2025, cláusula 14.2, k",
+      "url": "https://www10.goiania.go.gov.br/DadosINTER/Sicon/2025/SICON797295.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "contas": [
+     {
+      "id": "gyn_con_final90",
+      "texto": "Entregar a prestação de contas final em até 90 dias do fim da vigência, ou antes se o termo fixar prazo menor.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 69; Termo de fomento municipal de Goiânia, 2025, cláusula 12.3",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": {
+       "dias": 90,
+       "uteis": false,
+       "conta_de": "fim_vigencia",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_con_prorroga30",
+      "texto": "Pedir, com justificativa, até 30 dias a mais para as contas, antes de o prazo vencer.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 69, § 4º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_con_anual",
+      "texto": "Prestar contas ao fim de cada exercício se a parceria durar mais de um ano.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigos 49 e 69",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_con_sanear45",
+      "texto": "Sanar a irregularidade das contas em 45 dias da notificação, prorrogáveis uma vez por igual período.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 70, § 1º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": {
+       "dias": 45,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_con_recorrer",
+      "texto": "Conferir no próprio termo o prazo para recorrer da decisão das contas, que aparece como 15 dias em um termo de 2025 e 30 dias em outro.",
+      "tipo": "fazer",
+      "base": "Termo de fomento municipal de Goiânia, 2025, cláusulas 12.17 e 12.20",
+      "url": "https://www10.goiania.go.gov.br/DadosINTER/Sicon/2025/SICON797295.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "gyn_con_provas",
+      "texto": "Juntar a comparação entre metas e resultados, as provas de cada meta e o comprovante da devolução do saldo.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 66; Termo de fomento municipal de Goiânia, 2025, cláusula 12.11",
+      "url": "https://www10.goiania.go.gov.br/DadosINTER/Sicon/2025/SICON797295.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "encerramento": [
+     {
+      "id": "gyn_enc_saldo30",
+      "texto": "Devolver o saldo e os rendimentos em 30 dias do fim, sem prorrogação, mesmo que o termo não diga o prazo.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 52",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "fim_vigencia",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_enc_guarda10",
+      "texto": "Guardar os documentos originais por 10 anos, contados do dia útil seguinte à entrega das contas.",
+      "tipo": "guardar",
+      "base": "Lei 13.019/2014, artigo 68, parágrafo único",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_enc_bens",
+      "texto": "Conferir no termo o destino dos bens comprados e cumprir a cláusula antes de encerrar.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 36",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_enc_rejeicao",
+      "texto": "Se as contas forem rejeitadas, pedir ressarcimento por ações de interesse público, com novo plano de trabalho, se não houver dolo ou fraude.",
+      "tipo": "fazer",
+      "base": "Lei 13.019/2014, artigo 72, § 2º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "gyn_enc_sancao10",
+      "texto": "Apresentar defesa em 10 dias da abertura de vista se for aberto processo de suspensão ou inidoneidade.",
+      "tipo": "prazo",
+      "base": "Lei 13.019/2014, artigo 73, § 1º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+      "prazo": {
+       "dias": 10,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cultura",
+   "nome": "Fomento direto à cultura",
+   "quando_se_aplica": "Termo de execução cultural de edital da União, do Estado ou do Município que adote o regime próprio de fomento, como nos editais da Política Aldir Blanc. O Estado e o Município podem ter regulamento próprio.",
+   "norma_principal": "Lei 14.903/2024 e Decreto 11.453/2023",
+   "fases": {
+    "inscricao": [
+     {
+      "id": "cul_ins_5uteis",
+      "texto": "Inscrever a proposta no prazo do edital, que pode ser de apenas 5 dias úteis.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigo 9º, I",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_ins_sem_docs",
+      "texto": "Não aceitar cobrança de documento de habilitação na inscrição, porque ele só pode ser pedido depois do resultado provisório.",
+      "tipo": "vedacao",
+      "base": "Lei 14.903/2024, artigo 10, § 1º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_ins_regime",
+      "texto": "Conferir no edital qual regime foi escolhido, porque o mesmo dinheiro pode seguir a Lei 14.903, a Lei 13.019 ou outra.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigo 2º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_ins_contrapartida",
+      "texto": "Não oferecer contrapartida em dinheiro, bens ou serviços como condição, porque o edital do regime próprio não pode exigir.",
+      "tipo": "vedacao",
+      "base": "Lei 14.903/2024, artigo 6º, § 3º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_ins_participou",
+      "texto": "Conferir se alguém da equipe ajudou a escrever o edital ou vai julgar propostas, porque isso impede a assinatura.",
+      "tipo": "vedacao",
+      "base": "Lei 14.903/2024, artigo 10, § 5º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "resultado": [
+     {
+      "id": "cul_res_provisorio",
+      "texto": "Conferir o resultado provisório e a nota de cada critério no dia da publicação, porque o prazo de recurso é curto.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigo 9º, III",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_res_fiscal",
+      "texto": "Deixar prontas as certidões fiscais, que são obrigatórias para o termo de execução cultural.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigo 10, § 3º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_res_parentesco",
+      "texto": "Conferir se há parentesco até o terceiro grau com servidor do órgão que atuou na seleção, porque isso impede a assinatura.",
+      "tipo": "vedacao",
+      "base": "Lei 14.903/2024, artigo 10, § 6º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "recurso": [
+     {
+      "id": "cul_rec_3uteis",
+      "texto": "Recorrer do resultado provisório no prazo do edital, que é de no mínimo 3 dias úteis.",
+      "tipo": "prazo",
+      "base": "Lei 14.903/2024, artigo 9º, III",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": {
+       "dias": 3,
+       "uteis": true,
+       "conta_de": "publicacao",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_rec_contrarrazoes2",
+      "texto": "Responder em 2 dias úteis ao recurso de outro concorrente que ameace a vaga.",
+      "tipo": "prazo",
+      "base": "Lei 14.903/2024, artigo 9º, III",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": {
+       "dias": 2,
+       "uteis": true,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_rec_inabilitacao3",
+      "texto": "Recorrer da inabilitação em 3 dias úteis.",
+      "tipo": "prazo",
+      "base": "Lei 14.903/2024, artigo 10, § 10",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": {
+       "dias": 3,
+       "uteis": true,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     }
+    ],
+    "celebracao": [
+     {
+      "id": "cul_cel_plano",
+      "texto": "Fechar com o órgão o plano de trabalho com objeto, cronograma e custos por categoria, sem precisar detalhar item por item.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigos 10, § 9º, e 13",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_cel_conta",
+      "texto": "Indicar conta exclusiva para o projeto, isenta de tarifa se for em banco público.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigo 14",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_cel_desembolso",
+      "texto": "Pedir parcela única se o repasse em parcelas atrapalhar a execução.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigo 14, § 4º; Decreto 11.453/2023, artigo 25, § 4º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_cel_bens",
+      "texto": "Definir no termo de quem serão os bens permanentes, que podem ficar com a associação desde a compra.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigo 16",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "execucao": [
+     {
+      "id": "cul_exe_alterar10",
+      "texto": "Mudar por conta própria menos de 10% do valor total e comunicar depois, e conferir antes se o regulamento do ente permite até 20%.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigos 17, § 3º, e 44; Decreto 11.453/2023, artigo 28, § 3º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_exe_aditivo",
+      "texto": "Pedir aditivo antes de mudar o valor global ou o objeto.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigo 17",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_exe_rendimentos",
+      "texto": "Usar os rendimentos da conta no próprio projeto, sem pedir autorização.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigos 14 e 17, § 5º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_exe_reembolso20",
+      "texto": "Limitar a 20% do valor global o reembolso de gasto pago antes com dinheiro próprio, sempre com nota fiscal.",
+      "tipo": "vedacao",
+      "base": "Lei 14.903/2024, artigo 15, § 3º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_exe_compras",
+      "texto": "Comprar como no setor privado, sem licitação, e provar preço de mercado se o gasto passar do previsto.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigo 15, § 1º; Decreto 11.453/2023, artigo 26",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/decreto/D11453.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_exe_provas",
+      "texto": "Juntar desde o início fotos, vídeos, listas e publicações que provem que a ação aconteceu.",
+      "tipo": "guardar",
+      "base": "Lei 14.903/2024, artigos 18 e 19",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "contas": [
+     {
+      "id": "cul_con_objeto120",
+      "texto": "Entregar o Relatório de Objeto em até 120 dias do fim da vigência, ou antes se o edital fixar prazo menor.",
+      "tipo": "prazo",
+      "base": "Lei 14.903/2024, artigo 18, I",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": {
+       "dias": 120,
+       "uteis": false,
+       "conta_de": "fim_vigencia",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_con_financeiro120",
+      "texto": "Entregar o Relatório Financeiro em até 120 dias da notificação, que só vem se o objeto não for provado ou houver denúncia aceita.",
+      "tipo": "prazo",
+      "base": "Lei 14.903/2024, artigos 18, II, e 20",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": {
+       "dias": 120,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_con_visita",
+      "texto": "Perguntar se cabe a prestação por visita e esclarecimentos presenciais nos termos de até R$ 200.000,00.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigo 18, § 1º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_con_decisao360",
+      "texto": "Cobrar a decisão do órgão, que deve sair em 360 dias do fim da vigência.",
+      "tipo": "prazo",
+      "base": "Lei 14.903/2024, artigo 21, § 1º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": {
+       "dias": 360,
+       "uteis": false,
+       "conta_de": "fim_vigencia",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     }
+    ],
+    "encerramento": [
+     {
+      "id": "cul_enc_guarda5",
+      "texto": "Guardar os documentos do projeto por 5 anos do fim da vigência.",
+      "tipo": "guardar",
+      "base": "Lei 14.903/2024, artigo 18, § 3º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_enc_tacita",
+      "texto": "Pedir o arquivamento se passarem 5 anos sem decisão, porque as contas são consideradas aprovadas, salvo dolo, fraude ou simulação.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigo 18, § 4º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_enc_compensar",
+      "texto": "Se as contas forem rejeitadas, pedir plano de ações compensatórias no lugar da devolução ou da multa.",
+      "tipo": "fazer",
+      "base": "Lei 14.903/2024, artigo 21, § 5º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "cul_enc_suspensao",
+      "texto": "Evitar a rejeição das contas, que pode gerar devolução, multa e suspensão de 180 a 540 dias.",
+      "tipo": "vedacao",
+      "base": "Lei 14.903/2024, artigo 21, IV",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ]
+   }
+  },
+  {
+   "id": "rouanet",
+   "nome": "Lei Rouanet, incentivo a projetos culturais",
+   "quando_se_aplica": "Projeto cultural apresentado no Salic para captar com pessoas e empresas que abatem do imposto de renda.",
+   "norma_principal": "Lei 8.313/1991 e Instrução Normativa MinC 29/2026, alterada pela 34/2026 na parte de patrimônio cultural",
+   "fases": {
+    "inscricao": [
+     {
+      "id": "rou_ins_janela",
+      "texto": "Enviar a proposta pelo Salic entre 1º de fevereiro e 31 de outubro.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 5º",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_ins_anual",
+      "texto": "Enviar o plano anual ou plurianual até 31 de agosto do ano anterior ao início.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 6º, § 2º",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_ins_cnae",
+      "texto": "Conferir se o CNPJ tem atividade cultural e portfólio, dispensado no primeiro projeto de até R$ 200.000,00.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 4º, §§ 3º a 5º",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_ins_vedacoes",
+      "texto": "Tirar do orçamento taxa de administração, pagamento a agente público, serviço prestado ao incentivador e gasto sem relação com o objeto.",
+      "tipo": "vedacao",
+      "base": "IN MinC 29/2026, artigo 33",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_ins_acessibilidade",
+      "texto": "Prever no orçamento as medidas de acessibilidade, seguindo o guia oficial.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 40",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "resultado": [
+     {
+      "id": "rou_res_portaria",
+      "texto": "Conferir a portaria de autorização no Diário Oficial da União e só captar depois dela.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 47",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_res_antes",
+      "texto": "Não gastar antes da portaria, porque essa despesa nunca é ressarcida.",
+      "tipo": "vedacao",
+      "base": "IN MinC 29/2026, artigo 47, § 3º",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_res_diligencia20",
+      "texto": "Responder em 20 dias a diligência aberta no Salic, para o projeto não ser arquivado.",
+      "tipo": "prazo",
+      "base": "IN MinC 29/2026, artigo 95; lido na reprodução do Diário Oficial publicada pelo IF Baiano",
+      "url": "https://www.ifbaiano.edu.br/unidades/gmb/files/2026/08/INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-DOU-Imprensa-Nacional.pdf",
+      "prazo": {
+       "dias": 20,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "parcial"
+     },
+     {
+      "id": "rou_res_desarquivar10",
+      "texto": "Pedir o desarquivamento da proposta em 10 dias do registro, uma única vez.",
+      "tipo": "prazo",
+      "base": "IN MinC 29/2026, artigo 45, § 4º",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": {
+       "dias": 10,
+       "uteis": false,
+       "conta_de": "resultado",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     }
+    ],
+    "recurso": [
+     {
+      "id": "rou_rec_enquadramento10",
+      "texto": "Recorrer em 10 dias do enquadramento diferente do pedido.",
+      "tipo": "prazo",
+      "base": "IN MinC 29/2026, artigo 45, § 3º",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": {
+       "dias": 10,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "parcial"
+     },
+     {
+      "id": "rou_rec_indeferimento10",
+      "texto": "Recorrer em 10 dias do indeferimento ou do corte no orçamento, em um único recurso.",
+      "tipo": "prazo",
+      "base": "IN MinC 29/2026, artigo 50, § 1º",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": {
+       "dias": 10,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "parcial"
+     },
+     {
+      "id": "rou_rec_contas30",
+      "texto": "Recorrer em 30 dias da reprovação das contas ou da aprovação com ressalvas, contados do registro no Salic.",
+      "tipo": "prazo",
+      "base": "IN MinC 29/2026, artigo 78; lido na reprodução do Diário Oficial publicada pelo IF Baiano",
+      "url": "https://www.ifbaiano.edu.br/unidades/gmb/files/2026/08/INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-DOU-Imprensa-Nacional.pdf",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "resultado",
+       "antes": false
+      },
+      "conferencia": "parcial"
+     },
+     {
+      "id": "rou_rec_renuncia",
+      "texto": "Escolher entre recorrer e pedir ações compensatórias, porque o pedido de compensação encerra o direito de recorrer.",
+      "tipo": "vedacao",
+      "base": "IN MinC 29/2026, artigo 78; lido na reprodução do Diário Oficial publicada pelo IF Baiano",
+      "url": "https://www.ifbaiano.edu.br/unidades/gmb/files/2026/08/INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-DOU-Imprensa-Nacional.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "celebracao": [
+     {
+      "id": "rou_cel_contas",
+      "texto": "Regularizar no Banco do Brasil as contas de captação e de movimento abertas pelo ministério.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 53",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_cel_contas30",
+      "texto": "Corrigir em 30 dias a inconsistência apontada na abertura das contas.",
+      "tipo": "prazo",
+      "base": "IN MinC 29/2026, artigo 53, § 1º",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_cel_minimo10",
+      "texto": "Captar pelo menos 10% do valor para liberar a adequação do projeto e evitar o arquivamento no fim do prazo.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigos 47, § 4º, e 48",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_cel_libera20",
+      "texto": "Alcançar 20% do valor total para a execução ser liberada, ou a fração mensal nos planos anuais.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 56",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_cel_prazo36",
+      "texto": "Pedir a prorrogação da captação antes do fim do ano da portaria, até o total de 36 meses.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 62",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_cel_cadin",
+      "texto": "Manter Cadin e certidão federal sem pendência, porque são consultados antes de liberar o dinheiro.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 57",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "execucao": [
+     {
+      "id": "rou_exe_pix",
+      "texto": "Pagar somente por Pix ou TED, pela conta movimento.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 58",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_exe_comprovar",
+      "texto": "Lançar cada nota e comprovante no Salic durante a execução, porque deixar 30% sem comprovar gera inadimplência.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigos 65, § 3º, e 68",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_exe_marcas",
+      "texto": "Enviar as peças com as marcas ao ministério antes de divulgar e esperar 5 dias úteis, porque o silêncio vale como aprovação.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 21, §§ 2º e 3º",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_exe_remanejar",
+      "texto": "Remanejar itens sem autorização só se não mudar o valor, o objeto, os custos vinculados nem a remuneração da captação.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 64, § 3º",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_exe_complementar",
+      "texto": "Pedir complemento de valor só depois de captar 50% do aprovado, e limitar o pedido a 50% desse valor.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 64, § 4º",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_exe_denuncia20",
+      "texto": "Esclarecer em 20 dias a denúncia ou o indício de irregularidade, para o projeto não ser suspenso.",
+      "tipo": "prazo",
+      "base": "IN MinC 29/2026, artigo 65, § 2º",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": {
+       "dias": 20,
+       "uteis": false,
+       "conta_de": "recebimento",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_exe_vantagem",
+      "texto": "Não dar vantagem financeira ou material ao patrocinador, fora as práticas permitidas, como até 10% dos produtos para promoção, com autorização.",
+      "tipo": "vedacao",
+      "base": "IN MinC 29/2026, artigos 65, § 4º, e 66",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "contas": [
+     {
+      "id": "rou_con_final60",
+      "texto": "Pagar os fornecedores e enviar o relatório final pelo Salic em 60 dias do fim da vigência, sem prorrogação.",
+      "tipo": "prazo",
+      "base": "IN MinC 29/2026, artigo 69",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": {
+       "dias": 60,
+       "uteis": false,
+       "conta_de": "fim_vigencia",
+       "antes": false
+      },
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_con_saldo",
+      "texto": "Recolher ao Fundo Nacional da Cultura o saldo não usado, com os rendimentos, e anexar o comprovante.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 68, IV",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_con_provas",
+      "texto": "Provar no relatório o objeto, as metas, a acessibilidade, a democratização de acesso e a divulgação com as marcas.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 69",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_con_devolver20",
+      "texto": "Se houver reprovação, devolver o valor em 20 dias do registro no Salic ou recorrer.",
+      "tipo": "prazo",
+      "base": "IN MinC 29/2026, artigo 77; lido na reprodução do Diário Oficial publicada pelo IF Baiano",
+      "url": "https://www.ifbaiano.edu.br/unidades/gmb/files/2026/08/INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-DOU-Imprensa-Nacional.pdf",
+      "prazo": {
+       "dias": 20,
+       "uteis": false,
+       "conta_de": "resultado",
+       "antes": false
+      },
+      "conferencia": "parcial"
+     },
+     {
+      "id": "rou_con_omissao",
+      "texto": "Não deixar de enviar o relatório, porque a omissão reprova as contas.",
+      "tipo": "vedacao",
+      "base": "IN MinC 29/2026, artigos 69, § 1º, e 76, III",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "encerramento": [
+     {
+      "id": "rou_enc_guarda5",
+      "texto": "Guardar os documentos do projeto por 5 anos do fim da vigência.",
+      "tipo": "guardar",
+      "base": "IN MinC 29/2026, artigo 82; lido na reprodução do Diário Oficial publicada pelo IF Baiano",
+      "url": "https://www.ifbaiano.edu.br/unidades/gmb/files/2026/08/INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-DOU-Imprensa-Nacional.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "rou_enc_transferir",
+      "texto": "Pedir a transferência do saldo para outro projeto próprio, que só pode ser feita uma vez, antes que vá para o Fundo Nacional da Cultura.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigo 61",
+      "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "rou_enc_inabilitacao",
+      "texto": "Resolver o débito logo, porque a reprovação das contas impede novos projetos por 3 anos.",
+      "tipo": "vedacao",
+      "base": "IN MinC 29/2026, artigos 86 e 88; lido na reprodução do Diário Oficial publicada pelo IF Baiano",
+      "url": "https://www.ifbaiano.edu.br/unidades/gmb/files/2026/08/INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-DOU-Imprensa-Nacional.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "rou_enc_resultado",
+      "texto": "Conferir no Salic se o resultado saiu como aprovado, com ressalvas ou reprovado, porque o registro ali vale como comunicação oficial.",
+      "tipo": "fazer",
+      "base": "IN MinC 29/2026, artigos 76, § 4º, e 92; lido na reprodução do Diário Oficial publicada pelo IF Baiano",
+      "url": "https://www.ifbaiano.edu.br/unidades/gmb/files/2026/08/INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-DOU-Imprensa-Nacional.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ]
+   }
+  },
+  {
+   "id": "judicial",
+   "nome": "Verba de penas pecuniárias",
+   "quando_se_aplica": "Projeto social pago com prestação pecuniária e outros valores de acordos penais, por edital de vara ou tribunal.",
+   "norma_principal": "Resolução CNJ 558/2024, com a redação das Resoluções 559/2024 e 685/2026",
+   "fases": {
+    "inscricao": [
+     {
+      "id": "jud_ins_1ano",
+      "texto": "Conferir se a associação tem pelo menos 1 ano de constituição.",
+      "tipo": "fazer",
+      "base": "Resolução CNJ 558/2024, artigo 7º, V",
+      "url": "https://atos.cnj.jus.br/files/original193803202607016a456c9ba2b4d.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "jud_ins_edital",
+      "texto": "Procurar o edital da vara ou do tribunal, porque o credenciamento é por edital público.",
+      "tipo": "fazer",
+      "base": "Resolução CNJ 558/2024, artigos 10 e 11",
+      "url": "https://atos.cnj.jus.br/files/original193803202607016a456c9ba2b4d.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "jud_ins_prioridade",
+      "texto": "Mostrar no projeto a ligação com as prioridades: receber prestadores de serviço, ressocialização, vítimas, prevenção, justiça restaurativa ou grande relevância social.",
+      "tipo": "fazer",
+      "base": "Resolução CNJ 558/2024, artigo 6º, § 1º",
+      "url": "https://atos.cnj.jus.br/files/original193803202607016a456c9ba2b4d.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "jud_ins_vinculo",
+      "texto": "Conferir se há vínculo ou parentesco até o segundo grau com o juiz ou o promotor da unidade, porque isso impede o repasse.",
+      "tipo": "vedacao",
+      "base": "Resolução CNJ 558/2024, artigo 7º, VII",
+      "url": "https://atos.cnj.jus.br/files/original193803202607016a456c9ba2b4d.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "jud_ins_orcamentos",
+      "texto": "Juntar três orçamentos, cronograma, público atendido e nome dos responsáveis pela execução.",
+      "tipo": "fazer",
+      "base": "Editais de varas criminais de Goiás, 2025 e 2026, item sobre o projeto",
+      "url": "https://www.tjgo.jus.br/files/2026/Edital%2001-2026.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "resultado": [
+     {
+      "id": "jud_res_decisao",
+      "texto": "Conferir a decisão do juiz e se o valor foi aprovado inteiro ou em parte.",
+      "tipo": "fazer",
+      "base": "Edital da comarca de Jataí, 2025, regras de seleção",
+      "url": "https://www.tjgo.jus.br/images/img/CCS/docs/EDITAL2VEP.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "jud_res_corrigir",
+      "texto": "Corrigir o pedido no prazo dado pela vara, para ele não ser arquivado.",
+      "tipo": "fazer",
+      "base": "Edital da 1ª Vara Criminal de Caldas Novas, 2026, item 3.12",
+      "url": "https://www.tjgo.jus.br/files/2026/Edital%2001-2026.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "jud_res_contato",
+      "texto": "Manter telefone e e-mail atualizados na vara, porque a comunicação é feita por eles.",
+      "tipo": "fazer",
+      "base": "Edital da 1ª Vara Criminal de Caldas Novas, 2026, item 2.3",
+      "url": "https://www.tjgo.jus.br/files/2026/Edital%2001-2026.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "recurso": [
+     {
+      "id": "jud_rec_sem_prazo",
+      "texto": "Ler no edital se cabe recurso, porque a resolução nacional e os editais goianos lidos não fixam prazo.",
+      "tipo": "fazer",
+      "base": "Resolução CNJ 558/2024; Editais de varas criminais de Goiás, 2025 e 2026",
+      "url": "https://atos.cnj.jus.br/files/original193803202607016a456c9ba2b4d.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "celebracao": [
+     {
+      "id": "jud_cel_termo",
+      "texto": "Assinar o termo de responsabilidade antes da liberação do dinheiro por alvará.",
+      "tipo": "fazer",
+      "base": "Edital da comarca de Jataí, 2025",
+      "url": "https://www.tjgo.jus.br/images/img/CCS/docs/EDITAL2VEP.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "jud_cel_movimentacao",
+      "texto": "Não receber dinheiro em espécie no cartório, porque o valor sai da conta judicial por decisão do juiz.",
+      "tipo": "vedacao",
+      "base": "Resolução CNJ 558/2024, artigo 5º",
+      "url": "https://atos.cnj.jus.br/files/original193803202607016a456c9ba2b4d.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "jud_cel_prazo12",
+      "texto": "Fechar um cronograma de até 12 meses, contados do resultado, como nos editais goianos lidos.",
+      "tipo": "fazer",
+      "base": "Editais de varas criminais de Goiás, 2025 e 2026",
+      "url": "https://www.tjgo.jus.br/files/2026/Edital%2001-2026.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "execucao": [
+     {
+      "id": "jud_exe_diretores",
+      "texto": "Não pagar remuneração fixa a diretor, só horas comprovadas na atividade do projeto.",
+      "tipo": "vedacao",
+      "base": "Resolução CNJ 558/2024, artigo 7º, III",
+      "url": "https://atos.cnj.jus.br/files/original193803202607016a456c9ba2b4d.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "jud_exe_escopo",
+      "texto": "Pedir autorização antes de mudar o objeto, o público ou o destino de um pagamento.",
+      "tipo": "fazer",
+      "base": "Resolução CNJ 558/2024, artigo 13",
+      "url": "https://atos.cnj.jus.br/files/original193803202607016a456c9ba2b4d.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "jud_exe_politica",
+      "texto": "Não usar o projeto para promoção pessoal, fim político-partidário ou exigência de atividade religiosa.",
+      "tipo": "vedacao",
+      "base": "Resolução CNJ 558/2024, artigo 7º, II, IV e VI",
+      "url": "https://atos.cnj.jus.br/files/original193803202607016a456c9ba2b4d.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "jud_exe_notas",
+      "texto": "Pedir nota fiscal de cada gasto e fotografar o antes e o depois em obra ou reforma.",
+      "tipo": "guardar",
+      "base": "Editais de varas criminais de Goiás, 2025 e 2026, item sobre as contas",
+      "url": "https://www.tjgo.jus.br/files/2026/Edital%2001-2026.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "contas": [
+     {
+      "id": "jud_con_30",
+      "texto": "Entregar as contas em 30 dias do fim da execução, prazo dos editais goianos lidos.",
+      "tipo": "prazo",
+      "base": "Editais de varas criminais de Goiás, 2025 e 2026, item sobre as contas",
+      "url": "https://www.tjgo.jus.br/files/2026/Edital%2001-2026.pdf",
+      "prazo": {
+       "dias": 30,
+       "uteis": false,
+       "conta_de": "fim_vigencia",
+       "antes": false
+      },
+      "conferencia": "parcial"
+     },
+     {
+      "id": "jud_con_docs",
+      "texto": "Juntar planilha detalhada dos gastos, notas fiscais, relatório de resultados e fotos.",
+      "tipo": "fazer",
+      "base": "Editais de varas criminais de Goiás, 2025 e 2026, item sobre as contas",
+      "url": "https://www.tjgo.jus.br/files/2026/Edital%2001-2026.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "jud_con_obrigacao",
+      "texto": "Prestar contas à unidade que liberou o dinheiro, como manda o edital, sob pena de responsabilização.",
+      "tipo": "fazer",
+      "base": "Resolução CNJ 558/2024, artigos 9º e 13",
+      "url": "https://atos.cnj.jus.br/files/original193803202607016a456c9ba2b4d.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "encerramento": [
+     {
+      "id": "jud_enc_saldo",
+      "texto": "Devolver o que sobrou por depósito na conta judicial da vara.",
+      "tipo": "fazer",
+      "base": "Editais de varas criminais de Goiás, 2025 e 2026, item sobre as contas",
+      "url": "https://www.tjgo.jus.br/files/2026/Edital%2001-2026.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "jud_enc_homologacao",
+      "texto": "Acompanhar a homologação das contas, que sai depois da manifestação do Ministério Público.",
+      "tipo": "fazer",
+      "base": "Resolução CNJ 558/2024, artigo 13, parágrafo único",
+      "url": "https://atos.cnj.jus.br/files/original193803202607016a456c9ba2b4d.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "jud_enc_exclusao",
+      "texto": "Não atrasar as contas, porque a falha pode tirar a associação do cadastro e ir ao Ministério Público.",
+      "tipo": "vedacao",
+      "base": "Editais de varas criminais de Goiás, 2025 e 2026",
+      "url": "https://www.tjgo.jus.br/files/2026/Edital%2001-2026.pdf",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ]
+   }
+  },
+  {
+   "id": "privado",
+   "nome": "Patrocínio de empresa ou apoio de fundação",
+   "quando_se_aplica": "Dinheiro de empresa, instituto ou fundação privada, sem incentivo fiscal de projeto.",
+   "norma_principal": "Sem lei específica: vale o regulamento do financiador e o contrato",
+   "fases": {
+    "inscricao": [
+     {
+      "id": "pri_ins_regulamento",
+      "texto": "Ler o regulamento inteiro e anotar prazo, valor máximo, despesas aceitas e documentos.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_ins_elegivel",
+      "texto": "Conferir se a sede, o tempo de existência e o público atendido cabem nas regras.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_ins_conflito",
+      "texto": "Conferir se a marca do financiador combina com a causa e se há conflito com outro patrocinador.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "resultado": [
+     {
+      "id": "pri_res_retorno",
+      "texto": "Anotar a data prometida de resposta e cobrar com educação se ela passar.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_res_devolutiva",
+      "texto": "Pedir a devolutiva da avaliação se o projeto não for escolhido.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_res_agradecer",
+      "texto": "Responder ao financiador e confirmar valor, cronograma e contato responsável.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "recurso": [
+     {
+      "id": "pri_rec_previsao",
+      "texto": "Conferir se o regulamento aceita recurso, porque não há lei que obrigue o financiador privado a reanalisar.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_rec_nova",
+      "texto": "Guardar a devolutiva e reapresentar o projeto corrigido na próxima chamada.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_rec_esclarecer",
+      "texto": "Mandar um pedido de esclarecimento por escrito se houver erro claro de documento ou de nota.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "celebracao": [
+     {
+      "id": "pri_cel_contrato",
+      "texto": "Assinar contrato com objeto, parcelas, prazo, contrapartidas de marca, prestação de contas e saída.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_cel_natureza",
+      "texto": "Definir no contrato se é doação ou patrocínio com divulgação e conferir com o contador o efeito nos impostos.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_cel_declaracao",
+      "texto": "Entregar à empresa doadora a declaração no modelo da Receita Federal, se ela for deduzir a doação do lucro real.",
+      "tipo": "fazer",
+      "base": "Lei 9.249/1995, artigo 13, § 2º, III, b",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l9249.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "pri_cel_conta_propria",
+      "texto": "Receber a doação dedutível somente em conta no nome da própria associação.",
+      "tipo": "fazer",
+      "base": "Lei 9.249/1995, artigo 13, § 2º, III, a",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l9249.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "execucao": [
+     {
+      "id": "pri_exe_separar",
+      "texto": "Separar o dinheiro do projeto em conta ou centro de custo próprio.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_exe_mudancas",
+      "texto": "Pedir por escrito a autorização do financiador antes de mudar orçamento, prazo ou público.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_exe_marca",
+      "texto": "Pedir a aprovação da marca antes de publicar qualquer peça.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_exe_lucros",
+      "texto": "Não distribuir lucro, bônus ou vantagem a dirigente, associado ou mantenedor.",
+      "tipo": "vedacao",
+      "base": "Lei 9.249/1995, artigo 13, § 2º, III, b",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l9249.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "contas": [
+     {
+      "id": "pri_con_relatorio",
+      "texto": "Entregar o relatório no formato e na data do contrato, com resultados, fotos e gastos.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_con_metas",
+      "texto": "Comparar cada meta prometida com o que foi feito e explicar a diferença.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_con_saldo",
+      "texto": "Perguntar por escrito se a sobra deve ser devolvida ou pode ficar no projeto.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "encerramento": [
+     {
+      "id": "pri_enc_guarda5",
+      "texto": "Guardar os documentos das receitas e despesas por 5 anos, contados da emissão.",
+      "tipo": "guardar",
+      "base": "Lei 9.532/1997, artigo 12, § 2º, d",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l9532.htm",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_enc_quitacao",
+      "texto": "Pedir ao financiador um aceite final por escrito.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_enc_atestado",
+      "texto": "Pedir um atestado de realização para usar como experiência em editais futuros.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "pri_enc_renovar",
+      "texto": "Marcar a conversa de renovação antes do próximo orçamento da empresa.",
+      "tipo": "fazer",
+      "base": "regulamento do financiador",
+      "url": "",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ]
+   }
+  },
+  {
+   "id": "internacional",
+   "nome": "Doação do exterior",
+   "quando_se_aplica": "Dinheiro de pessoa, fundação ou organismo de fora do país. Só há itens confirmados em fonte oficial, por isso as fases resultado e recurso estão vazias.",
+   "norma_principal": "Lei 14.286/2021 e regras de câmbio do Banco Central, mais o regulamento do doador",
+   "fases": {
+    "inscricao": [
+     {
+      "id": "ext_ins_dados",
+      "texto": "Separar os dados que o doador precisa para enviar o dinheiro: nome completo, endereço, motivo da remessa e conta no Brasil.",
+      "tipo": "fazer",
+      "base": "Cartilha de Câmbio do Banco Central, 2026",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/politica_cambial/Cartilha_cambio_2026.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "ext_ins_instituicao",
+      "texto": "Escolher banco ou corretora autorizados pelo Banco Central antes de fechar com o doador.",
+      "tipo": "fazer",
+      "base": "Lei 14.286/2021, artigo 3º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14286.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ],
+    "resultado": [],
+    "recurso": [],
+    "celebracao": [
+     {
+      "id": "ext_cel_motivo",
+      "texto": "Pedir ao doador uma carta ou contrato que diga que é doação, para apoiar a classificação do câmbio.",
+      "tipo": "fazer",
+      "base": "Lei 14.286/2021, artigo 4º, § 2º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14286.htm",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "ext_cel_vet",
+      "texto": "Comparar o valor efetivo total de cada instituição, que soma câmbio, IOF e tarifas.",
+      "tipo": "fazer",
+      "base": "Cartilha de Câmbio do Banco Central, 2026",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/politica_cambial/Cartilha_cambio_2026.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "ext_cel_iof",
+      "texto": "Conferir com a instituição o IOF da entrada do dinheiro, de 0,38% na regra residual, e se há isenção para a associação.",
+      "tipo": "fazer",
+      "base": "Decreto 12.499/2025, que altera o Decreto 6.306/2007, artigo 15-B, XXV",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/decreto/d12499.htm",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "execucao": [
+     {
+      "id": "ext_exe_classificar",
+      "texto": "Informar ao banco que a finalidade é doação, código 37334, porque a classificação é responsabilidade de quem recebe.",
+      "tipo": "fazer",
+      "base": "Lei 14.286/2021, artigo 4º, § 2º; notas auxiliares de câmbio do Banco Central",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cambiocapitais/operacoes_cambio/Notas_auxiliares_Geral%20a%20partir%20de%20nov2023.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "ext_exe_paralelo",
+      "texto": "Não receber por câmbio paralelo, porque a operação só vale com instituição autorizada.",
+      "tipo": "vedacao",
+      "base": "Lei 14.286/2021, artigo 3º",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14286.htm",
+      "prazo": null,
+      "conferencia": "confirmado"
+     },
+     {
+      "id": "ext_exe_itcmd",
+      "texto": "Conferir com a Secretaria da Economia de Goiás se a doação está livre do ITCMD, porque a não incidência depende das condições de lei complementar.",
+      "tipo": "fazer",
+      "base": "Constituição Federal, artigo 155, § 1º, VII, na redação da Emenda Constitucional 132/2023",
+      "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "ext_exe_itcmd_estado",
+      "texto": "Tratar Goiás como o Estado competente quando a associação tem sede aqui e o doador mora fora do país.",
+      "tipo": "fazer",
+      "base": "Emenda Constitucional 132/2023, artigo 16, II",
+      "url": "https://www2.camara.leg.br/legin/fed/emecon/2023/emendaconstitucional-132-20-dezembro-2023-795084-publicacaooriginal-170513-pl.html",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "contas": [
+     {
+      "id": "ext_con_escriturar",
+      "texto": "Lançar a doação na contabilidade e na declaração anual, com o contrato de câmbio ou o recibo.",
+      "tipo": "fazer",
+      "base": "Lei 9.532/1997, artigo 12, § 2º",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l9532.htm",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "ext_con_objetivos",
+      "texto": "Provar que todo o dinheiro foi usado nos objetivos sociais da associação.",
+      "tipo": "fazer",
+      "base": "Lei 9.532/1997, artigo 12, § 2º, b",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l9532.htm",
+      "prazo": null,
+      "conferencia": "parcial"
+     }
+    ],
+    "encerramento": [
+     {
+      "id": "ext_enc_guarda5",
+      "texto": "Guardar por 5 anos o contrato de câmbio, o recibo e as notas dos gastos.",
+      "tipo": "guardar",
+      "base": "Lei 9.532/1997, artigo 12, § 2º, d",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l9532.htm",
+      "prazo": null,
+      "conferencia": "parcial"
+     },
+     {
+      "id": "ext_enc_devolver",
+      "texto": "Se precisar devolver dinheiro ao doador, usar no câmbio a mesma classificação da entrada.",
+      "tipo": "fazer",
+      "base": "Resolução BCB 277/2022, artigo 6º, citada nas notas auxiliares do Banco Central",
+      "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cambiocapitais/operacoes_cambio/Notas_auxiliares_Geral%20a%20partir%20de%20nov2023.pdf",
+      "prazo": null,
+      "conferencia": "confirmado"
+     }
+    ]
+   }
+  }
+ ],
+ "nao_confirmado": [
+  "Não foi achado decreto geral de Goiás que regulamente a Lei 13.019. A busca não prova que não exista.",
+  "Não foi achado decreto geral de Goiânia que regulamente a Lei 13.019. A busca não prova que não exista.",
+  "Goiânia: o texto da Lei Complementar 383/2025, do Decreto 147/2026 (regra transitória das emendas) e da Instrução Normativa 05/2020 do Tribunal de Contas dos Municípios não foi lido. Só foram vistos citados.",
+  "Goiás: a Resolução Normativa 013/2017 do Tribunal de Contas do Estado e o Decreto 10.634/2025 não foram lidos.",
+  "Rouanet: o texto da Instrução Normativa 34/2026 não foi lido. O início da contagem dos recursos de 10 dias dos artigos 45 e 50 não está claro na norma.",
+  "Judicial: prazos de recurso e de contas mudam em cada edital. Não foi lido edital da comarca de Goiânia.",
+  "Internacional: as condições da lei complementar para o ITCMD não incidir na doação (Lei Complementar 227/2026) e a lei de Goiás sobre esse imposto não foram lidas. A isenção de IOF para associação também não foi confirmada."
+ ],
+ "fontes": [
+  {
+   "titulo": "Lei 13.019/2014, Planalto",
+   "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019.htm",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Lei 13.019/2014 compilada, Planalto",
+   "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l13019compilado.htm",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Decreto 8.726/2016 atualizado, Câmara dos Deputados",
+   "url": "https://www2.camara.leg.br/legin/fed/decret/2016/decreto-8726-27-abril-2016-782945-normaatualizada-pe.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Decreto 11.948/2024, Planalto",
+   "url": "https://planalto.gov.br/ccivil_03/_Ato2023-2026/2024/Decreto/D11948.htm",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Lei 9.784/1999, Planalto",
+   "url": "https://www.planalto.gov.br/ccivil_03/leis/l9784.htm",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Decreto estadual 10.356/2023, Casa Civil de Goiás",
+   "url": "https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/108211/pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Termo de referência da Secretaria de Ciência, Tecnologia e Inovação de Goiás, 2026 (diz que não há decreto estadual que regulamente a lei por inteiro)",
+   "url": "https://goias.gov.br/inovacao/wp-content/uploads/sites/26/2026/09/Anexo-2-Termo-de-Referencia.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Instrução Normativa 7/2025 da Controladoria-Geral do Estado de Goiás",
+   "url": "https://goias.gov.br/controladoria/wp-content/uploads/sites/31/2025/12/SEI-202411867001642-norma7-2025.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Termo de fomento da Secretaria da Retomada de Goiás, 2026",
+   "url": "https://goias.gov.br/retomada/wp-content/uploads/sites/22/2026/07/DOCUMENTOS-TERMO-DE-FOMENTO-29-NOVA-CRIXAS.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Termo de colaboração da Secretaria de Desenvolvimento Social de Goiás, 2025",
+   "url": "https://goias.gov.br/social/wp-content/uploads/sites/24/2025/07/LEGIAO-DA-BOA-VONTADE-DE-GOIANIA.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Lista de conferência de contas de fomento, Governo de Goiás",
+   "url": "https://goias.gov.br/institucional/wp-content/uploads/sites/51/2024/04/Checklist-de-Prestacao-de-Contas-Fomento.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Decreto 1.787/2020 com alterações, Prefeitura de Goiânia",
+   "url": "https://www.goiania.go.gov.br/html/gabinete_civil/sileg/dados/legis/2020/dc_20201006_000001787.html",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Termo de fomento 197/2025, Prefeitura de Goiânia",
+   "url": "https://www10.goiania.go.gov.br/DadosINTER/Sicon/2025/SICON797295.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Outro termo de fomento de 2025, Prefeitura de Goiânia",
+   "url": "https://www10.goiania.go.gov.br/DadosINTER/Sicon/2025/SICON780414.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Edital de chamamento da assistência social de Goiânia, 2025",
+   "url": "https://www.goiania.go.gov.br/semasdh/wp-content/uploads/sites/10/2025/12/Edital-de-Chamamento-Publico-Acolhimento-DOM.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Parecer Jurídico 2263, Procuradoria-Geral do Município de Goiânia",
+   "url": "https://www.goiania.go.gov.br/procuradoria/wp-content/uploads/sites/11/2024/06/Parecer_Juridico_2263-SEI_2510332_.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Diário Oficial de Goiânia de 09/10/2026",
+   "url": "https://www.goiania.go.gov.br/Download/legislacao/diariooficial/2026/do_20261009_000008881.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Lei 14.903/2024, Planalto",
+   "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14903.htm",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Decreto 11.453/2023, Planalto",
+   "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/decreto/D11453.htm",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Instrução Normativa MinC 29/2026, até o artigo 76",
+   "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/legislacao-e-normativas/instrucao-normativa-minc-no-29-de-29-de-janeiro-de-2026",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Instrução Normativa MinC 29/2026, artigos 77 a 102, reprodução do Diário Oficial no IF Baiano",
+   "url": "https://www.ifbaiano.edu.br/unidades/gmb/files/2026/08/INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-INSTRUCAO-NORMATIVA-MINC-No-29-DE-29-DE-JANEIRO-DE-2026-DOU-Imprensa-Nacional.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Lista de instruções normativas do Ministério da Cultura",
+   "url": "https://www.gov.br/cultura/pt-br/acesso-a-informacao/institucional/atos-normativos/instrucoes-normativas",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Resolução CNJ 558/2024 compilada",
+   "url": "https://atos.cnj.jus.br/files/original193803202607016a456c9ba2b4d.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Resolução CNJ 685/2026",
+   "url": "https://atos.cnj.jus.br/files/original192324202607016a45692ca694a.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Edital 01/2026 da 1ª Vara Criminal de Caldas Novas, TJGO",
+   "url": "https://www.tjgo.jus.br/files/2026/Edital%2001-2026.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Edital 02/2025 da comarca de Jataí, TJGO",
+   "url": "https://www.tjgo.jus.br/images/img/CCS/docs/EDITAL2VEP.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Lei 9.249/1995, Planalto",
+   "url": "https://www.planalto.gov.br/ccivil_03/leis/l9249.htm",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Lei 9.532/1997, Planalto",
+   "url": "https://www.planalto.gov.br/ccivil_03/leis/l9532.htm",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Lei 14.286/2021, Planalto",
+   "url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14286.htm",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Cartilha de Câmbio 2026, Banco Central",
+   "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/politica_cambial/Cartilha_cambio_2026.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Notas auxiliares de classificação de câmbio, Banco Central",
+   "url": "https://www.bcb.gov.br/content/estabilidadefinanceira/cambiocapitais/operacoes_cambio/Notas_auxiliares_Geral%20a%20partir%20de%20nov2023.pdf",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Decreto 12.499/2025, Planalto",
+   "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/decreto/d12499.htm",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Emenda Constitucional 132/2023, Planalto",
+   "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm",
+   "conferido_em": "2026-12-24"
+  },
+  {
+   "titulo": "Emenda Constitucional 132/2023, Câmara dos Deputados",
+   "url": "https://www2.camara.leg.br/legin/fed/emecon/2023/emendaconstitucional-132-20-dezembro-2023-795084-publicacaooriginal-170513-pl.html",
+   "conferido_em": "2026-12-24"
+  }
+ ]
+}

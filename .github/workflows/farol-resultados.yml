@@ -1,0 +1,47 @@
+# A busca ativa dos resultados do Farol (titular, 24/12/2026: «vindo ainda buscar ativamente quando os resultados sairem»; R68).
+# Lê do site a lista de TODAS as oportunidades que serviram a uma associação, vê se saiu resultado na página de cada uma e grava
+# verificacao/farol_resultados.json no main. Nada aqui sabe quem se inscreveu: isso fica só no navegador da associação.
+# Não grava banco e não toca o ciclo. Sem novidade, grava no máximo uma vez por dia.
+name: Resultados dos editais (Farol)
+
+on:
+  schedule:
+    - cron: "23 10 * * *"    # 07h23 em Brasília
+    - cron: "47 15 * * *"    # 12h47
+    - cron: "38 21 * * *"    # 18h38
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: farol-resultados
+  cancel-in-progress: false
+
+jobs:
+  resultados:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[leitura]"
+      - name: Procurar os resultados (só lê páginas públicas)
+        run: >-
+          python -m eldorado.base.farol.resultados --site https://amcjardimamerica-arch.github.io/Eldorado
+          --saida verificacao/farol_resultados.json --limite 60 --minutos 12
+      - name: Gravar no main, só se mudou
+        run: |
+          git config user.name "eldorado-farol"
+          git config user.email "eldorado-farol@users.noreply.github.com"
+          [ -f verificacao/farol_resultados.json ] || exit 0
+          git add verificacao/farol_resultados.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Farol: resultados dos editais em $(TZ=America/Sao_Paulo date +%d/%m/%Y)"
+          for n in 1 2 3 4 5; do git pull --rebase -q origin main && git push origin HEAD:main && exit 0; sleep $((n*20)); done
+          exit 1

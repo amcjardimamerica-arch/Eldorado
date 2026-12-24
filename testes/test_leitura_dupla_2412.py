@@ -30,6 +30,9 @@ def test_a_comparacao_so_chama_de_acordo_o_que_a_medida_chamou():
     assert L.comparar(s, {**s, "anos": 0})["divergencias"] == ["tempo mínimo"]
     assert L.comparar(s, {**s, "decisao": "fora"})["resultado"] == "discordam"
     assert L.comparar({**s, "prazo": ""}, {**s, "prazo": ""})["resultado"] == "sem prazo"          # ninguém achou: não é acordo
+    v = {**s, "encerrado": True}
+    assert L.comparar(v, {**v, "prazo": "2026-12-01"})["resultado"] == "concordam"                  # as duas datas já passaram
+    assert L.comparar(v, {**s, "prazo": "2027-02-01"})["divergencias"] == ["prazo"]
     fora = {"decisao": "fora", "prazo": "", "anos": 0}
     assert L.comparar(fora, {**fora, "prazo": "2027-01-29"})["resultado"] == "concordam"
 
@@ -139,4 +142,6 @@ def test_o_enquadramento_e_o_mesmo_com_e_sem_a_leitura_dupla(tmp_path):
 
 def test_a_leitura_do_sistema_e_so_do_sistema():
     x = L.leitura_do_sistema(PG, {"titulo": "Edital", "documento": "https://x.go.gov.br/e.pdf"}, date(2026, 12, 24))
-    assert x["prazo"] == "2027-01-29" and x["anos"] == 2
+    assert x["prazo"] == "2027-01-29" and x["anos"] == 2 and not x["encerrado"]
+    y = L.leitura_do_sistema(PG, {"titulo": "Edital", "documento": "https://x.go.gov.br/e.pdf"}, date(2027, 2, 20))
+    assert y["encerrado"] and y["decisao"] == "pode", y                                             # vencido não é «não é para a associação»

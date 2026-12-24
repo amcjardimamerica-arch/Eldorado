@@ -312,8 +312,8 @@ def leitura_dupla(bib, pasta, fora: dict[str, str] | None = None, agora: str = "
                  # os dois leram a página de um divulgador, não o edital: concordar ali prova menos
                  "na_divulgacao": bool(de_divulgacao and de_divulgacao(str(x.get("documento") or ""))),
                  "resultado": x["resultado"], "divergencias": x.get("divergencias") or [], "aguarda_claude": lv["fase"] == "analise externa",
-                 "sistema": {k: s.get(k) for k in ("decisao", "motivo", "prazo", "anos")},
-                 "ia": {k: i.get(k) for k in ("decisao", "motivo", "prazo", "anos", "registros")}, "provas": i.get("provas") or {}, "claude": None}
+                 "sistema": {k: s.get(k) for k in ("decisao", "motivo", "prazo", "anos", "encerrado")},
+                 "ia": {k: i.get(k) for k in ("decisao", "motivo", "prazo", "anos", "encerrado", "registros")}, "provas": i.get("provas") or {}, "claude": None}
         decisao, quando = ditos.get(lid, ("", ""))
         # o Claude leu depois e confirmou um edital aberto (só os abertos passam pelo Enquadramento): quem tinha entendido
         if decisao == "valido" and str(quando) >= em and lv["situacao_prazo"] == "aberta":
