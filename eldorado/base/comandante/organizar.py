@@ -319,11 +319,27 @@ def organizar(livros: list[dict[str, Any]]) -> dict[str, Any]:
     return {"eliminar": eliminar, "unir": unir, "restantes": [x for x in vivos if x["id"] not in unidos]}
 
 
-def _doc(link: str | None) -> str:
+# 24/12/2026: a edição do Diário não é o documento do edital: tem dezenas de atos, de órgãos diferentes (o livro da UPA Guanabara engoliu o
+# chamamento da Central de Libras e o dos idosos, que saíram na mesma edição de Goiânia). O documento é o ato (`…pdf#ato-76`)
+DIARIO = re.compile(r"(?i)di[aá]rio|/do_\d{8}")
+
+
+def endereco_do_documento(link: str | None) -> str:
     """O documento oficial normalizado (sem o esquema, o www, a consulta e a barra final); a página inicial não conta."""
     u = urlsplit(link or "")
     h, caminho = (u.hostname or "").removeprefix("www."), (u.path or "").rstrip("/")
-    return f"{h}{caminho}".lower() if h and caminho.count("/") >= 1 and len(caminho) > 6 else ""
+    ato = f"#{u.fragment}" if u.fragment.startswith("ato-") else ""
+    return f"{h}{caminho}{ato}".lower() if h and caminho.count("/") >= 1 and len(caminho) > 6 else ""
+
+
+def um_so_edital(doc: str) -> bool:
+    """O endereço prova que é o mesmo edital: o arquivo dele ou, no Diário Oficial, o ato."""
+    return bool(re.search(r"#ato-\d+$" if DIARIO.search(doc) else r"\.(pdf|docx?|odt)(#ato-\d+)?$", doc))
+
+
+def _mesma_casa(a: str, b: str, rep: set[str]) -> bool:
+    """Os sites não são de dois órgãos: compatíveis, ou um dentro do outro (editalpre.anater.org e anater.org)."""
+    return sites_compativeis(a, b, rep) or a.endswith("." + b) or b.endswith("." + a)
 
 
 def _parecidos(a: str, b: str) -> bool:
@@ -362,10 +378,10 @@ def _mesma_oportunidade(livros: list[dict[str, Any]]) -> list[tuple[str, str, st
 
     g1: dict[str, list] = defaultdict(list)                       # (1) o mesmo documento oficial
     for x in livros:
-        if (d := _doc(x.get("link"))):
+        if (d := endereco_do_documento(x.get("link"))):
             g1[d].append(x)
     for d, g in g1.items():
-        documento = bool(re.search(r"\.(pdf|docx?|odt)$", d))
+        documento = um_so_edital(d)
         for x in g[1:]:                                           # a página de listagem não basta: o documento, ou o nome parecido
             y = g[0]
             if x["numero"] and y["numero"] and x["numero"] != y["numero"]:
@@ -376,8 +392,12 @@ def _mesma_oportunidade(livros: list[dict[str, Any]]) -> list[tuple[str, str, st
     for x in livros:
         if x["numero"] and x["ano"] and x["local"] not in gen and x["prazo"]:
             g2[(x["local"], x["numero"], x["ano"], str(x["prazo"])[:10])].append(x)
+    rep = _republicadores()
     for (loc, num, ano, pz), g in g2.items():
-        juntar(g, f"o mesmo edital nº {num}/{ano} em {loc}, com o mesmo prazo ({pz})")
+        cidade = "-" in loc and "?" not in loc
+        for x in g[1:]:   # 24/12/2026 (R25, o site desempata): sem a cidade, o nº 1/2026 pode ser o de Itajá e o do Tribunal de Justiça
+            if cidade or _mesma_casa(x["site"], g[0]["site"], rep):
+                juntar([g[0], x], f"o mesmo edital nº {num}/{ano} em {loc}, com o mesmo prazo ({pz})")
     g3: dict[tuple, list] = defaultdict(list)                     # (3) a notícia genérica junta-se ao único edital com nome
     for x in livros:
         if x["local"] not in gen and x["prazo"] and x["codigo"]:

@@ -28,9 +28,10 @@ TABELAS = {
 
 
 def familia(con: sqlite3.Connection, livro: str) -> list[str]:
-    """O livro e, em cadeia, todos os livros que se uniram a ele (o primeiro é o próprio livro)."""
+    """O livro e, em cadeia, todos os livros que se uniram a ele (o primeiro é o próprio livro). 24/12/2026: menos o que voltou a ser livro."""
     ids = [r[0] for r in con.execute(
-        "WITH RECURSIVE f(id) AS (SELECT ? UNION SELECT u.livro_unido FROM uniao u JOIN f ON u.livro_que_fica = f.id) SELECT id FROM f", (livro,))]
+        "WITH RECURSIVE f(id) AS (SELECT ? UNION SELECT u.livro_unido FROM uniao u JOIN f ON u.livro_que_fica = f.id JOIN livro l ON l.id = u.livro_unido "
+        "WHERE l.situacao IN ('unido', 'excluido')) SELECT id FROM f", (livro,))]
     return [livro] + [i for i in ids if i != livro]
 
 

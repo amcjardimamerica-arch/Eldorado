@@ -16,7 +16,7 @@ import sqlite3
 import unicodedata
 from collections import defaultdict
 from collections.abc import Container
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 PALAVRAS_VAZIAS = {"de", "da", "do", "das", "dos", "e", "a", "o", "as", "os", "para", "em", "no", "na", "nos", "nas", "por", "com",
@@ -603,6 +603,36 @@ def sem_livro_vivo(con: sqlite3.Connection) -> list[tuple[str, str]]:
     return [(i, fase.get(i) or "preparacao") for i in sorted(volta)]
 
 
+def separar_os_da_mesma_edicao(con: sqlite3.Connection, diario, hoje: str) -> int:
+    """24/12/2026 (R22, R25): dois chamamentos abertos da SEMASDH de Goiânia (a Central de Libras e as vagas para idosos, este já validado pelo
+    Claude no Chrome) sumiram no livro da UPA Guanabara só por terem saído na mesma edição do Diário, e as certidões deles se misturaram às
+    dela. O Comandante não une mais assim (`organizar.um_so_edital`); o que ele uniu e ainda tem a inscrição aberta volta a ser livro, com os
+    achados e as certidões dele. Uma vez só: a união é reconhecida pelas certidões copiadas, e a volta as contesta no livro que ficou."""
+    from ..comandante.organizar import DIARIO, endereco_do_documento, um_so_edital
+    from ..nucleo.correcoes import identidade_da_certidao
+    from .passaporte import SITUACAO
+    voltam = 0
+    for fica, unido, titulo, a, b, etapa in con.execute(
+            "SELECT u.livro_que_fica, u.livro_unido, y.titulo, x.link_oficial, y.link_oficial, p.fase FROM uniao u "
+            "JOIN livro x ON x.id = u.livro_que_fica JOIN livro y ON y.id = u.livro_unido JOIN livro_dados d ON d.livro_id = y.id "
+            "LEFT JOIN passaporte p ON p.livro_id = y.id WHERE u.motivo LIKE '%o mesmo documento oficial (%' AND y.situacao = 'unido' "
+            "AND d.inscricao_fim >= ?", (hoje,)).fetchall():
+        da, db = endereco_do_documento(a), endereco_do_documento(b)
+        copiadas = [c for (c,) in con.execute("SELECT id FROM certidao WHERE livro_id = ? AND situacao = 'comprovado' AND justificativa LIKE ?",
+                                              (fica, f"%(da união com o livro {unido})%"))]
+        if not DIARIO.search(db) or (da == db and um_so_edital(db)) or not copiadas:
+            continue
+        diario.emitir("livro.situacao", "identidade", {"id": unido, "situacao": SITUACAO.get(etapa, "em trabalho"),
+                                                       "atualizado_em": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+        for (achado,) in con.execute("SELECT id FROM achado WHERE livro_id = ? AND (titulo = ? OR id LIKE ?)",
+                                     (fica, titulo, f"interceptador-{unido}-%")).fetchall():
+            diario.emitir("livro.vinculado", "identidade", {"achado_id": achado, "livro_id": unido})
+        for c in copiadas:
+            diario.emitir("certidao.contestada", "identidade", identidade_da_certidao(con, c) | {"situacao": "contestado"})
+        voltam += 1
+    return voltam
+
+
 def no_unir_repetidos(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto) -> list[dict[str, Any]]:
     """Nó da passagem: a revisão do banco; as oportunidades idênticas em mais de um livro são reunidas num só."""
     from pathlib import Path
@@ -640,6 +670,7 @@ def no_unir_repetidos(itens: list[dict[str, Any]], parametros: dict[str, Any], c
         for lid, etapa in voltam:
             contexto.diario.emitir("livro.situacao", "identidade", {"id": lid, "situacao": SITUACAO.get(etapa, "em trabalho"),
                                                                     "atualizado_em": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+        separados = separar_os_da_mesma_edicao(con, contexto.diario, date.today().isoformat())
     finally:
         con.close()
-    return [{"unidos": n, "codigos": cods, "localizados": loc, "voltaram_a_vida": len(voltam)}]
+    return [{"unidos": n, "codigos": cods, "localizados": loc, "voltaram_a_vida": len(voltam), "separados": separados}]

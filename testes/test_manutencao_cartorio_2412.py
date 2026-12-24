@@ -7,7 +7,8 @@
 4. A preposição «para» não é o estado do Pará: o chamamento de Goiânia saía do lote do Chrome como de outro estado.
 5. O resultado não sai antes de a inscrição acabar (R31): a data era do ato vizinho do Diário, ou de outra edição.
 6. O título genérico só se liga pelo link (R22): o «Edital de Chamamento Público nº 001/2026» de Alto Horizonte e o de Cristalina entravam no
-   livro de outra cidade, e ninguém os via. A página que o Claude descartou não renasce com outro órgão ou estado."""
+   livro de outra cidade, e ninguém os via. A página que o Claude descartou não renasce com outro órgão ou estado.
+7. A edição do Diário não é o documento do edital (R25): o livro da UPA Guanabara tinha engolido a Central de Libras e as vagas para idosos."""
 
 from datetime import date, timedelta
 from types import SimpleNamespace
@@ -356,3 +357,79 @@ def test_o_texto_do_botao_nao_e_o_titulo_do_edital():
     html = b"""<main><div class="card"><h3>Pr\xc3\xaamio de Cultura Popular de Porangatu</h3><a href="/e/1">p\xc3\xa1gina do edital \xe2\x86\x92</a></div></main>"""
     achou = links(lambda _u: SimpleNamespace(conteudo=html), "https://farolcultural.art/editais")
     assert [p.titulo for p in achou] == ["Prêmio de Cultura Popular de Porangatu"]
+
+
+# --------------------------------------------------------------------------------- 7. a edição do Diário não é o documento do edital
+DIARIO_DE_GOIANIA = "https://www.goiania.go.gov.br/Download/legislacao/diariooficial/2026/do_20261209_000008920.pdf"
+UPA, LIBRAS, IDOSOS = ("CHAMAMENTO PÚBLICO Nº 002/2026 — UPA GUANABARA", "Edital de Chamamento Público nº 002/2026 – Central de Intérpretes de Libras",
+                       "Goiânia amplia políticas de inclusão com vagas para idosos - O Hoje")
+
+
+def _publicado(lid: str, titulo: str, link: str, fim: str, uf: str = "GO"):
+    return [criar("livro.criado", "t", {"id": lid, "missao": "oportunidades", "chave": f"k{lid}", "titulo": titulo, "uf": uf, "link_oficial": link,
+                                        "situacao": "em trabalho", "criado_em": AGORA, "atualizado_em": AGORA}, AGORA),
+            criar("livro.decupado", "t", {"livro_id": lid, "validacao": "aprovado", "validado_em": AGORA, "inscricao_fim": fim, "situacao_prazo": "aberta"}, AGORA)]
+
+
+def test_a_mesma_edicao_do_diario_nao_une_dois_editais(gravador, bancos):
+    """O documento prova quando é o do edital: o arquivo dele, ou o ato na edição. O mesmo número, sem a cidade, só no mesmo site."""
+    from eldorado.base.comandante.organizar import classificar, organizar
+
+    b, evs = bancos["biblioteca"], []
+    pnab, anater = "https://itaja.go.gov.br/uploads/001-Edital-Fomento-PNAB.pdf", "Quintais Produtivos para Mulheres – Edital 04/2026"
+    for lid, titulo, link, fim, uf in (
+            ("UPA", UPA, DIARIO_DE_GOIANIA + "#ato-58", "2027-01-15", "GO"), ("LIBRAS", LIBRAS, DIARIO_DE_GOIANIA, "2027-01-13", "GO"),
+            ("IDOSOS", IDOSOS, DIARIO_DE_GOIANIA, "2027-01-15", "GO"),
+            ("PNAB", "PNAB Itajá, Chamamento 001/2026, fomento a projetos culturais", pnab, "2026-12-18", "GO"),
+            ("TJGO", "PDF EDITAL n. 01/2026 - tjgo.jus.br", "https://www.tjgo.jus.br/files/2026/Edital-01-2026.pdf", "2026-12-18", "GO"),
+            ("ATO", "Seleção de projetos para o Natal no Parque", DIARIO_DE_GOIANIA + "#ato-90", "2027-01-20", "GO"),
+            ("ATO2", "Goiás chama entidades para a festa de fim de ano", DIARIO_DE_GOIANIA + "#ato-90", "2027-01-20", "GO"),
+            ("X", "Prefeitura municipal abre o chamamento 009/2026 de esporte", "https://xanadu.go.gov.br/esporte/chamamento", "2027-01-11", "GO"),
+            ("Y", "Prefeitura municipal: edital 009/2026, apoio à cultura", "https://eldourado.go.gov.br/cultura/edital", "2027-01-11", "GO"),
+            ("LEITE", "Goiás lança edital do PAA Leite 2026", "https://goias.gov.br/agricultura/Edital-no-001.2026.pdf", "2027-02-06", "GO"),
+            ("LEITE2", "Estado destina R$ 5 milhões a famílias e produtores", "https://goias.gov.br/agricultura/Edital-no-001.2026.pdf", "2027-02-10", "GO"),
+            ("ANATER", "Edital ANATER 4/2026: quem pode concorrer", "https://editalpre.anater.org/seleciona", "2027-01-19", "MG"),
+            ("ANATER2", anater, "https://www.anater.org/lanca-edital-bacia-do-rio-doce/", "2027-01-19", "MG")):
+        evs += _publicado(lid, titulo, link, fim, uf)
+    assert gravador.aplicar(evs).ok
+    unidos = {frozenset(par[:2]) for par in organizar(classificar(b))["unir"]}
+    assert unidos == {frozenset(("ATO", "ATO2")), frozenset(("LEITE", "LEITE2")), frozenset(("ANATER", "ANATER2"))}
+
+
+def test_o_edital_engolido_pela_edicao_do_diario_volta_a_ser_livro(gravador, bancos, tmp_path):
+    """Volta uma vez, com os achados e as certidões dele: só o que a edição uniu e ainda tem a inscrição aberta."""
+    from eldorado.base.cartorio.historia import familia
+
+    b, evs, amanha = bancos["biblioteca"], [], (date.today() + timedelta(30)).isoformat()
+    motivo = "o Comandante organizou o Cartório: o mesmo documento oficial (goiania.go.gov.br/download/legislacao/diariooficial/2026/do_20261209_0)"
+    evs += _publicado("UPA", UPA, DIARIO_DE_GOIANIA + "#ato-58", amanha)
+    casos = {"IDOSOS": (IDOSOS, DIARIO_DE_GOIANIA, amanha, motivo), "VENCIDO": (LIBRAS, DIARIO_DE_GOIANIA, "2026-11-01", motivo),
+             "MESMO ATO": ("UPA Guanabara chama OSC", DIARIO_DE_GOIANIA + "#ato-58", amanha, motivo),
+             "OUTRO MOTIVO": ("UPA Guanabara", DIARIO_DE_GOIANIA, amanha, "o mesmo prazo final e o mesmo nome próprio"),
+             "DO EDITAL": ("Gestão da UPA", "https://goiania.go.gov.br/saude/edital-002.pdf", amanha, motivo.replace("diariooficial", "saude").replace("do_2026", "2026"))}
+    for lid, (titulo, link, fim, porque) in casos.items():
+        evs += [*_publicado(lid, titulo, link, fim), criar("livro.unido", "t", {"livro_que_fica": "UPA", "livro_unido": lid, "em": AGORA, "motivo": porque}, AGORA),
+                criar("livro.situacao", "t", {"id": lid, "situacao": "unido", "atualizado_em": AGORA}, AGORA)]
+        copia = _certidao("UPA", "Objeto", f"objeto de {lid}")
+        evs += [criar("certidao.gravada", "t", {**copia.dados, "justificativa": f" (da união com o livro {lid})"}, AGORA)]
+    evs += [_certidao("UPA", "Objeto", "gerir a UPA Guanabara")]
+    do_interceptador = _achado("x", "https://ohoje.com/idosos", "Casa-Lar para idosos")                     # o título do livro mudou depois
+    do_interceptador.id = "interceptador-IDOSOS-1"
+    for a in (_achado("da upa", DIARIO_DE_GOIANIA + "#ato-58", UPA), _achado("do espião", "https://ohoje.com/idosos", IDOSOS), do_interceptador):
+        evs += [criar("achado.entregue", "t", achado_para_evento(a), AGORA), criar("livro.vinculado", "t", {"achado_id": a.id, "livro_id": "UPA"}, AGORA)]
+    assert gravador.aplicar(evs).ok
+
+    def passagem(n):
+        d = Diario(tmp_path / f"passagem{n}")
+        r = identidade.no_unir_repetidos([], {"dados": str(tmp_path)}, SimpleNamespace(diario=d))[0]
+        assert gravador.aplicar(list(ler(tmp_path / f"passagem{n}"))).ok
+        return r["separados"]
+
+    assert set(familia(b, "UPA")) == {"UPA", *casos}
+    assert passagem(1) == 1 and _vivos(b) == {"UPA", "IDOSOS"}
+    assert dict(b.execute("SELECT id, livro_id FROM achado").fetchall()) == {"ada upa": "UPA", "ado espião": "IDOSOS", "interceptador-IDOSOS-1": "IDOSOS"}
+    contestadas = {v for (v,) in b.execute("SELECT valor FROM certidao WHERE livro_id = 'UPA' AND situacao = 'contestado'")}
+    assert contestadas == {"objeto de IDOSOS"}
+    assert set(familia(b, "UPA")) == {"UPA", *casos} - {"IDOSOS"}                                            # a história da UPA deixa de contar a dos idosos
+    assert gravador.aplicar(_uniao("UPA", "IDOSOS")).ok                                                     # unido de novo, por outra prova: fica
+    assert passagem(2) == 0

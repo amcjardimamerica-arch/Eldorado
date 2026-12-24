@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13187,
+   "linhas": 13203,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -975,6 +975,7 @@
    "acionado_por": [],
    "usado_por": [
     "eldorado/base/cartorio/auditoria.py",
+    "eldorado/base/cartorio/identidade.py",
     "eldorado/base/comandante/solucao.py",
     "eldorado/base/nucleo/alarmes.py",
     "eldorado/base/nucleo/comandos.py",
@@ -2351,6 +2352,7 @@
     "test_indice_localizacao_2412.py",
     "test_interceptador_rotas_1411.py",
     "test_manutencao_1611.py",
+    "test_manutencao_cartorio_2412.py",
     "test_organizar_livros.py",
     "test_ouro_sem_origem_2112.py",
     "test_parecer_sala_2910.py",
@@ -2422,7 +2424,7 @@
   },
   {
    "arquivo": "eldorado/base/comandante/organizar.py",
-   "linhas": 498,
+   "linhas": 518,
    "finalidade": "O Comandante organiza os livros do Cartório (a etapa C6; titular, 25/10/2026: \"não existem 5 mil livros e nem devem ter",
    "depende_de": [
     "eldorado/base/cartorio/auditoria.py",
@@ -2440,12 +2442,14 @@
     "passagem, nó 31 «organizar_livros»"
    ],
    "usado_por": [
+    "eldorado/base/cartorio/identidade.py",
     "eldorado/base/cartorio/localizador.py",
     "eldorado/base/comandante/biblioteca.py",
     "eldorado/base/missao/portao.py"
    ],
    "testes": [
     "test_indice_localizacao_2412.py",
+    "test_manutencao_cartorio_2412.py",
     "test_organizar_livros.py",
     "test_pilotos_no_painel.py"
    ],
@@ -5364,15 +5368,18 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/identidade.py",
-   "linhas": 645,
+   "linhas": 676,
    "finalidade": "A identidade das oportunidades (titular, 24/10/2026): a mesma oportunidade não pode ter mais de um livro. O que já tem",
    "depende_de": [
     "eldorado/base/cartorio/localizacao.py",
     "eldorado/base/cartorio/localizador.py",
     "eldorado/base/cartorio/origem.py",
-    "eldorado/base/cartorio/passaporte.py"
+    "eldorado/base/cartorio/passaporte.py",
+    "eldorado/base/comandante/organizar.py",
+    "eldorado/base/nucleo/correcoes.py"
    ],
    "eventos": [
+    "certidao.contestada",
     "certidao.gravada",
     "livro.codigo",
     "livro.esfera",
@@ -5411,7 +5418,9 @@
     "eldorado/base/cartorio/localizacao.py",
     "eldorado/base/cartorio/localizador.py",
     "eldorado/base/cartorio/origem.py",
-    "eldorado/base/cartorio/passaporte.py"
+    "eldorado/base/cartorio/passaporte.py",
+    "eldorado/base/comandante/organizar.py",
+    "eldorado/base/nucleo/correcoes.py"
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
@@ -6120,7 +6129,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1227,
+   "linhas": 1229,
    "situacao": "em funcionamento",
    "ordem": 165
   },
@@ -7957,7 +7966,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/historia.py",
-   "linhas": 129,
+   "linhas": 130,
    "finalidade": "A HISTÓRIA COMPLETA DE CADA LIVRO (titular, 02/11/2026): cada livro com todas as suas informações ligadas, sem",
    "depende_de": [],
    "eventos": [],
@@ -7966,7 +7975,8 @@
     "eldorado/base/painel/dados.py"
    ],
    "testes": [
-    "test_historia_completa.py"
+    "test_historia_completa.py",
+    "test_manutencao_cartorio_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "18 Outros",
