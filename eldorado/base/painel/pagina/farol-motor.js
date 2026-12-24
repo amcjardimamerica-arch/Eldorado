@@ -205,8 +205,9 @@ function montar(x,e,caso,est,c,G,hoje,T){
   const hist=meus.length?`${x.parecido?"A associação já fez trabalho parecido":"A associação já atua na área"}: ${meus.map(y=>`${(y.titulo||y.texto).replace(/\s*\(completar[^)]*\)/gi,"").replace(/[.\s]+$/,"")}${y.ano||y.data?` (${y.data?y.data.slice(0,4):y.ano})`:""}`).join("; ")}.`
     :`É a primeira edição deste projeto pela associação. Por isso ele começa em escala possível de cumprir, com parceiro técnico [completar: nome do parceiro que já faz este trabalho] e reunião de acompanhamento a cada mês.`;
   const X={m,f,est,meus,numeros:num,ia,quem,bairro:num?num.bairros.join(", "):bairro,pessoas:g.toLocaleString("pt-BR"),meses,orc},diz=t=>PL.trocar(t,X);
+  const local=cheio(R.territorio_txt)||!num?bairro:`${num.bairros.join(num.bairros.length===2?" e ":", ")}${cheio(p.municipio)?`, em ${p.municipio}`:""}`;
   const pj={nome:m.nome,area:(x.na&&x.na[0])||m.areas[0],modelo:m.id,
-    diagnostico:`${m.problema} ${bairro?`O projeto atende ${bairro}.`:"[completar: bairros ou cidade que o projeto atende]"}\n${num?num.texto:`[completar: ${m.levantar}, com a fonte e o ano]`}${ia&&ia.justificativa?`\n${diz(ia.justificativa)}`:""}\n${hist}`,
+    diagnostico:`${m.problema} ${local?`O projeto atende ${local}.`:"[completar: bairros ou cidade que o projeto atende]"}\n${num?num.texto:`[completar: ${m.levantar}, com a fonte e o ano]`}${ia&&ia.justificativa?`\n${diz(ia.justificativa)}`:""}\n${hist}`,
     publico:`${m.publico[0].toUpperCase()+m.publico.slice(1)}. Meta de ${g.toLocaleString("pt-BR")} ${m.formato==="verde"||m.formato==="mapa"?"participações":"pessoas"} no período. ${f.inclusao}`,
     objetivo:`${m.objetivo}${bairro?`, em ${p.municipio||bairro}`:""}, em ${meses} meses.`,especificos:m.especificos.join("\n"),
     metas:m.metas.map(([a,i,q])=>`${sub(a)} | ${i} | até ${ateMes(q)}`).join("\n"),
