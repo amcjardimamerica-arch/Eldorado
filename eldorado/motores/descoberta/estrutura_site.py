@@ -354,7 +354,8 @@ def texto_visivel(conteudo: bytes | str) -> str:
     return re.sub(r"\s+", " ", arvore.body.text(separator=" ") if arvore.body else "").strip()
 
 
-_TITULO_DE_EDITAL = re.compile(r"(?i)abre (?:as )?inscri|inscri[cç][oõ]es abertas|\bedital\b|chamamento|chamada p[uú]blica|sele[cç][aã]o de (?:projetos|osc|organiza)")
+_TITULO_DE_EDITAL = re.compile(r"(?i)abre (?:as )?inscri|inscri[cç][oõ]es abertas|\bedital\b|chamamento|chamada p[uú]blica|"
+                    r"sele[cç][aã]o de (?:projetos|osc|organiza)")
 
 
 def blocos_sem_link(conteudo: bytes | str, url: str, maximo: int = 30) -> list[Pista]:

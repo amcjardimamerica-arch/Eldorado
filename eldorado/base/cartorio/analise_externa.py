@@ -249,10 +249,11 @@ def gerar_lote(con: sqlite3.Connection, hoje: date, maximo: int | None = None,
     con.row_factory = sqlite3.Row
     livros, guardados = [], 0
     from ..missao.fora_de_goias import so_guardado
-    tem_base = "base_buscar" in {r[1] for r in con.execute("PRAGMA table_info(livro_dados)")}
-    extra = ", d.base_buscar, d.base_classe" if tem_base else ""
+    colunas = {r[1] for r in con.execute("PRAGMA table_info(livro_dados)")}
+    tem_base = "base_buscar" in colunas
+    extra = (", d.base_buscar, d.base_classe" if tem_base else "") + (", d.esfera AS esfera_ficha" if "esfera" in colunas else ", NULL AS esfera_ficha")
     marcas = ",".join("?" * len(fases))
-    for lv in con.execute(f"SELECT l.*, p.fase AS etapa, d.inscricao_fim, d.situacao_prazo, d.abrangencia, d.esfera AS esfera_ficha{extra} FROM livro l "
+    for lv in con.execute(f"SELECT l.*, p.fase AS etapa, d.inscricao_fim, d.situacao_prazo, d.abrangencia{extra} FROM livro l "
                           "JOIN passaporte p ON p.livro_id = l.id LEFT JOIN livro_dados d ON d.livro_id = l.id "
                           f"WHERE (p.fase IN ({marcas}) OR l.id IN ({','.join('?' * len(reconferir))})) AND l.situacao NOT IN ('excluido', 'unido') "
                           "ORDER BY (d.situacao_prazo = 'aberta') DESC, d.inscricao_fim", (*fases, *reconferir)):

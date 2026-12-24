@@ -13,7 +13,8 @@ from . import regras_portao as R
 
 ABRANGENCIAS = ("estadual_outro_estado", "capital_outro_estado")
 _DE_CASA = {"GO", "BR", "IN", ""}
-_ORGAO_ESTADUAL = re.compile(r"(?i)\bsecult\b|\bsecretaria\b|\bgoverno\b|\bfunda[çc][ãa]o (?:de cultura|cultural|estadual|\w+ de esporte)\b|\bestado\b|\bestadual\b")
+_ORGAO_ESTADUAL = re.compile(r"(?i)\bsecult\b|\bsecretaria\b|\bgoverno\b|\bfunda[çc][ãa]o (?:de cultura|cultural|estadual|\w+ de esporte)\b|"
+                             r"\bestado\b|\bestadual\b")
 
 
 def _estado_nomeado(texto: str) -> str | None:
