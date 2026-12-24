@@ -34,11 +34,14 @@ jobs:
           MOTIVO: ${{ inputs.motivo }}
         run: eldorado arquivar --livro "$LIVRO" --motivo "$MOTIVO"
       - name: Gravar
+        env:                       # 24/12/2026: o texto de fora entra como dado, nunca dentro do comando
+          LIVRO: ${{ inputs.livro }}
         run: |
           git config user.name "eldorado-titular"; git config user.email "titular@eldorado.local"
           git add eventos
-          git commit -m "A titular arquivou o livro ${{ inputs.livro }} (pelo painel)" || exit 0
-          for i in 1 2 3 4 5; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+          git commit -m "A titular arquivou o livro $LIVRO (pelo painel)" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          echo "::error::o arquivamento não chegou ao repositório: tente de novo pelo painel"; exit 1
       - name: Republicar o painel
         env:
           GH_TOKEN: ${{ github.token }}

@@ -16,11 +16,13 @@
 12. O ciclo que cai volta em seguida: o vigia chamado na hora, o limite de cada bloco, a guarda de reserva e as bibliotecas que
     instalam juntas.
 13. O teste com data fixa que vai vencer quebra 45 dias antes, no ensaio de toda semana, e não no portão da produção.
-14. O histórico só cresce com o que é novo: o endereço novo de cada site, e a regra, o módulo e o fluxo que mudaram."""
+14. O histórico só cresce com o que é novo: o endereço novo de cada site, e a regra, o módulo e o fluxo que mudaram.
+15. Os botões da titular: o texto de fora nunca vira comando, e a gravação que não chegou aparece como falha."""
 
 import gzip
 import json
 import random
+import re
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -768,3 +770,31 @@ def test_a_passagem_nova_nao_regrava_o_que_o_banco_ja_tem_igual(tmp_path, monkey
     assert passagem(1, "a nova") == ["modulo.registrado", "regra.registrada", "regra.registrada", "regra.substituida", "workflow.versao"]
     assert passagem(2, "a nova") == []
     assert passagem(3, "a novíssima") == ["regra.registrada", "regra.substituida"]     # o que muda é gravado na hora
+
+
+# --------------------------------------------------------------------------------- 15. os botões da titular
+def test_o_texto_de_fora_nunca_entra_no_comando_do_fluxo():
+    """O nome do livro ou do alerta, com aspas ou cifrão, quebrava o comando que grava (ou virava outro comando)."""
+    for f in sorted(Path(".github/workflows").glob("*.yml")):
+        for trabalho in _fluxo(f.stem)["jobs"].values():
+            for passo in trabalho.get("steps", []):
+                assert not re.search(r"\$\{\{[^}]*(\binputs\b|event\.(inputs|issue|comment|pull_request|head_commit))", passo.get("run", "")), (f.name, passo.get("name"))
+
+
+@pytest.mark.parametrize("fluxo", ["ciente", "arquivar"])
+def test_o_botao_que_nao_gravou_aparece_como_falha(fluxo, tmp_path):
+    """Sem conseguir enviar em cinco tentativas, o fluxo terminava como sucesso, e o painel seguia como se tivesse gravado."""
+    import os
+    import subprocess
+
+    passo = next(p for p in _fluxo(fluxo)["jobs"][fluxo]["steps"] if p.get("name") == "Gravar")
+    for envia, codigo in ((1, 0), (0, 1)):
+        (tmp_path / "git").write_text(f'#!/bin/sh\necho "$@" >> {tmp_path}/chamadas\n[ "$1" != push ] || [ {envia} = 1 ]\n', encoding="utf-8")
+        (tmp_path / "sleep").write_text("#!/bin/sh\n", encoding="utf-8")
+        for x in ("git", "sleep"):
+            (tmp_path / x).chmod(0o755)
+        r = subprocess.run(["bash", "-e", "-c", passo["run"]], cwd=tmp_path, capture_output=True, text=True, timeout=60, env=os.environ | {
+            "PATH": f"{tmp_path}:{os.environ['PATH']}", **{k: 'edital "novo" $(date)' for k in passo["env"]}})
+        assert r.returncode == codigo, r.stdout + r.stderr
+        assert ("::error::" in r.stdout) is bool(codigo)
+    assert 'edital "novo" $(date)' in (tmp_path / "chamadas").read_text(encoding="utf-8")
