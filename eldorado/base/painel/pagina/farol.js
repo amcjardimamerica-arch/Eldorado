@@ -120,7 +120,7 @@ function avaliar(e,caso,prm,est,c,hoje){
     ["historico","Histórico",jaFinanciou?1:financiado?.6:0,jaFinanciou?1:financiado?.6:exp.length?0:.6,jaFinanciou?"este financiador já apoiou a associação":financiado?"já executou recurso de terceiros":"registrar quem já financiou projetos da associação"]];
   const dims=D.map(([id,nome,v,m,nota])=>({id,nome,peso:w[id]||0,pontos:g(v,w[id]||0),maximo:g(m,w[id]||0),porque:nota}));
   const nota=Math.round(dims.reduce((s,x)=>s+x.pontos,0)),possivel=Math.max(nota,Math.round(dims.reduce((s,x)=>s+x.maximo,0)));
-  const cor=perfilVazio(p)?"cinza":pt.eliminado?"vermelho":nota>=prm.cores.verde?"verde":nota>=prm.cores.amarelo?"amarelo":"vermelho";
+  const cor=perfilVazio(p)?"cinza":pt.eliminado?"vermelho":nota>=prm.cores.verde&&!pt.conferir.length?"verde":nota>=prm.cores.amarelo?"amarelo":"vermelho";
   const sobe=dims.filter(x=>x.maximo>x.pontos).map(x=>({nome:x.nome,ganho:Math.round((x.maximo-x.pontos)*10)/10,como:x.porque})).sort((a,b)=>b.ganho-a.ganho);
   return {nota,possivel,cor,dims,sobe,portao:pt,documentos:docs,faltam:docs.filter(d=>!d.ok),dias:ehData(dia)&&dia!==hoje||ehData(e.fim)?entre(hoje,dia):null,dia};
 }

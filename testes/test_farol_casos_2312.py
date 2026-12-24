@@ -239,3 +239,9 @@ def test_a_pagina_que_so_tem_o_timbre_em_letras_vai_ao_ocr():
     textos = [timbre.format(i) for i in (1, 2, 3, 4)] + [timbre.format(5) + "\nDos requisitos: um ano de existência e certidões.", timbre.format(6)]
     assert pdf._so_timbre(textos, {1, 2, 3, 4, 5}) == [1, 2, 3, 4]                                  # a 5 tem corpo; a 6 não tem imagem
     assert pdf._so_timbre(textos[:2], {1, 2}) == []                                                 # documento curto: o repetido pode ser o conteúdo
+
+
+def test_o_verde_e_so_sem_pendencia():
+    """24/12/2026: o edital que o sistema leu sozinho saía verde com pontos por conferir (a sede, o registro no conselho)."""
+    r = _roda(_caso(lido=False), _pronto())
+    assert r["av"]["nota"] >= 70 and r["av"]["cor"] == "amarelo"
