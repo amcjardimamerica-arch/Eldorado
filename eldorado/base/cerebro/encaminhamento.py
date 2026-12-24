@@ -291,7 +291,7 @@ def no_originais(itens: list[dict[str, Any]], parametros: dict[str, Any], contex
         t_leis = time.monotonic()
         try:
             resta = teto - (t_leis - t0)
-            leis = acompanhar(con, contexto.diario, _ler_lei, orcamento_s=min(120.0, resta), so_na_hora=True) if resta > 5 else {"conferidas": 0}
+            leis = acompanhar(con, contexto.diario, _ler_lei, orcamento_s=min(120.0, resta), so_na_hora=True, normas=".") if resta > 5 else {"conferidas": 0}
             # 23/11/2026 (C-09): o resultado das leis vai ao registro da execução, NÃO à saída do nó — a saída vai à
             # Pertinência, que só recebe achados (o item {"leis": …}, sem id, derrubou o decidir_rede em 21/11)
             if leis.get("conferidas") or leis.get("adiadas"):

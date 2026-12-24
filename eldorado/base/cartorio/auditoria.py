@@ -313,6 +313,39 @@ def _primeiro(certidoes: dict[str, dict], item: str) -> str | None:
     return c.get("valor") if c else None
 
 
+def _provas_da_fila(con: sqlite3.Connection) -> dict[str, dict[str, str]]:
+    """O texto certificado dos livros na preparação e na análise externa (sem o catálogo, R44), com o Território e a Esfera."""
+    provas: dict[str, dict[str, str]] = {}
+    try:
+        for c in con.execute("SELECT c.livro_id, c.item, c.valor, c.trecho FROM certidao c JOIN passaporte p ON p.livro_id = c.livro_id "
+                             "WHERE c.situacao = 'comprovado' AND p.fase IN ('preparacao', 'analise externa') "
+                             "AND c.livro_id NOT LIKE 'captacao-%'"):
+            pv = provas.setdefault(c["livro_id"], {"texto": "", "Território": "", "Esfera": ""})
+            pv["texto"] += f" . {c['valor'] or ''} . {c['trecho'] or ''}"
+            if c["item"] in ("Território", "Esfera"):
+                pv[c["item"]] += f" . {c['valor'] or ''}"
+    except sqlite3.Error:                              # o banco sem a tabela (o ensaio): só a regra do título, como antes
+        return {}
+    return provas
+
+
+def _municipio_provado(lv: sqlite3.Row | dict[str, Any], pv: dict[str, str]) -> str | None:
+    """24/12/2026 (R52): o livro da FILA com o município no meio do título. O agregador grava a UF «BR» e a ficha dizia
+    «nacional» para o edital de prefeitura do interior (6 esperavam o Chrome). Três provas, todas do edital: a cidade no título;
+    «Prefeitura/Município de X» no texto certificado; e o Território com a mesma cidade ou a Esfera municipal. Faltou uma,
+    fica para o Chrome. O arquivo (as edições passadas) e o Farol não são revistos por esta prova."""
+    if str(lv["abrangencia"] or "") in ("internacional", "municipal_go", "estadual_go"):
+        return None
+    quem = f"{lv['titulo'] or ''} {lv['orgao'] or ''}"
+    cid = R.cidade_do_titulo_provada(lv["titulo"], pv["texto"])
+    if not cid or cid[1] in ("GO", "DF") or re.sub(r"[^a-z]", "", cid[0]) in R._CAPITAIS_SEM_ESPACO or R.capital_citada(quem) \
+            or R._municipio_goiano(quem):
+        return None
+    if cid[0] not in R._sem_acento(pv["Território"]) and "municipal" not in R._sem_acento(pv["Esfera"]):
+        return None
+    return f"município de outro estado ({cid[1]}, não capital) — {cid[0]} (no título e no texto do edital)"
+
+
 def fora_do_escopo(con: sqlite3.Connection) -> dict[str, str]:
     """10/11/2026 (titular): a revisão do ESCOPO GEOGRÁFICO a cada passagem — a regra do portão aplicada aos livros vivos (os
     que entraram pela leitura dos mapas de site, com o endereço no lugar do título, passavam pela regra antiga e não eram
@@ -322,11 +355,14 @@ def fora_do_escopo(con: sqlite3.Connection) -> dict[str, str]:
     from ..missao import regras_portao as R
     con.row_factory = sqlite3.Row
     saida = {}
+    provas = _provas_da_fila(con)
     for lv in con.execute("SELECT l.id, l.titulo, l.orgao, l.uf, l.link_oficial, l.link_divulgacao, d.abrangencia FROM livro l "
                           "JOIN passaporte p ON p.livro_id = l.id LEFT JOIN livro_dados d ON d.livro_id = l.id "
                           "WHERE l.situacao NOT IN ('excluido', 'unido') AND p.fase <> 'farol' AND l.id NOT LIKE 'captacao-%'"):
         m = R.municipal_fora_de_goias({"titulo": lv["titulo"], "orgao": lv["orgao"], "uf": lv["uf"], "abrangencia": lv["abrangencia"],
                                        "url": lv["link_oficial"] or lv["link_divulgacao"], "link_divulgacao": lv["link_divulgacao"]})
+        if not m and lv["id"] in provas:
+            m = _municipio_provado(lv, provas[lv["id"]])
         if m:
             saida[lv["id"]] = m
     return saida
@@ -419,6 +455,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
     todas: dict[str, list[dict]] = {}
     tipos_doc = dict(con.execute("SELECT id, tipo FROM documento").fetchall())   # o tipo do documento de cada certidão (o edital)
     publicado = publicacoes(con)                     # 14/12/2026 (P1): a data do documento, para o ano da data sem ano
+    provas = _provas_da_fila(con)
     for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado') ORDER BY id"):
         todas.setdefault(c["livro_id"], []).append(dict(c))
     for lv in livros:
@@ -444,6 +481,11 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
                             and _norm(str(c.get("valor"))) != _norm(str((validas.get(c["item"]) or {}).get("valor")))})
         abr, municipio = territorio(lv, validas)
         cod_ouro, tipo_livro = ouro.get(lv["id"], (None, None))
+        provado = None                           # 24/12/2026 (R52): a cidade do interior de outro estado provada no próprio edital
+        if lv["id"] in provas and not cod_ouro:
+            provado = _municipio_provado({"titulo": lv["titulo"], "orgao": lv["orgao"], "abrangencia": abr}, provas[lv["id"]])
+        if provado:
+            abr, municipio = "municipal_fora_go", (R.cidade_do_titulo_provada(lv["titulo"], provas[lv["id"]]["texto"]) or (municipio,))[0]
         if tipo_livro == "mecanismo":            # C-24 (R60): o valor depende do projeto ou do bem — não é conflito do mecanismo
             conflitos = [c for c in conflitos if c != "Valor"]
         if cod_ouro:
@@ -461,7 +503,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
             motivos.append(f"não é oportunidade da missão: {motivo_portao}")
         elif abr == "municipal_fora_go":
             validacao = "expurgado"
-            motivos.append("município de outro estado, fora das capitais")
+            motivos.append(provado or "município de outro estado, fora das capitais")
         else:
             validacao = "aprovado"
             if sem_titulo:

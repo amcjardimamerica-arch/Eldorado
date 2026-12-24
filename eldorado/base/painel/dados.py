@@ -116,10 +116,11 @@ TEMAS_LEI = (   # 06/11/2026 (rastreio): a categoria de cada norma, pela ementa 
 def _leis(bib) -> list[dict[str, Any]]:
     import re as _re
     saida = []
-    for r in bib.execute("SELECT id, esfera, numero, ementa, situacao, link_oficial FROM lei ORDER BY ementa"):
+    for r in bib.execute("SELECT id, esfera, numero, ementa, situacao, link_oficial, atualizada_em FROM lei ORDER BY ementa"):
         tema = next((t for t, rx in TEMAS_LEI if _re.search(rx, r[3] or "", _re.I)), "constituicao_e_direitos")
         saida.append({"id": r[0], "tema": tema, "tipo": (r[1] or "").capitalize(), "titulo": r[3] or r[0], "nome": r[3] or r[0],
-                      "esfera": r[1] or "", "numero": r[2] or "", "situacao": r[4] or "", "link": r[5] or ""})
+                      "esfera": r[1] or "", "numero": r[2] or "", "situacao": r[4] or "", "link": r[5] or "",
+                      "conferida_em": (r[6] or "")[:10]})
     return saida
 
 
@@ -935,7 +936,8 @@ def _tabelas(sis: Sistema, status: list[dict], descricao: dict, agora: str) -> d
 # código novo, mas a página carregava amc-menu.css e amc-menu.js SEM marcador de versão, e o navegador (e o GitHub Pages,
 # que guarda por 10 minutos) seguia servindo a cópia antiga. Agora cada arquivo leva a impressão digital do conteúdo:
 # mudou o arquivo, mudou o endereço, e o navegador busca a versão nova.
-VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "pergaminho.css", "pergaminho.js", "giroscopio/giroscopio.html")
+VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "pergaminho.css", "pergaminho.js", "farol.css", "farol.js",
+               "giroscopio/giroscopio.html")
 
 
 def _versionar(saida: Path) -> dict[str, str]:
@@ -994,13 +996,28 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     except Exception as e:  # noqa: BLE001 — o Enquadramento não derruba o painel; o motivo aparece na aba
         D["enquadramento"], D["enquadramento_erro"] = [], f"{type(e).__name__}: {str(e)[:200]}"
         resumo_enq = "::warning::" + D["enquadramento_erro"]
+    # 23/12/2026 (R68): o Farol — os fatos de cada caso, os parâmetros e o que a Biblioteca ensinou (a decisão é na página, com o
+    # perfil da associação, que fica só no navegador dela)
+    farol: dict[str, Any] = {"gerado_em": agora, "casos": {}, "parametros": {}, "historico": {}, "normas": {}}
+    try:
+        from ..farol import casos as _farol
+        from ..farol.normas import ler as _normas
+        farol["parametros"] = _farol.para_a_pagina()
+        farol["normas"] = _normas(raiz)
+        farol["historico"] = _farol.historico_da_biblioteca(sis.bib, sis.hoje)
+        if D["enquadramento"]:
+            _certs_enq = sis.certidoes({r["id"] for r in [*_ab, *_me]})
+            farol["casos"] = _farol.montar(sis.bib, D["enquadramento"], [*_ab, *_me], _certs_enq, _L, sis.hoje)
+    except Exception as e:  # noqa: BLE001 — o Farol não derruba o painel; o motivo aparece na aba e no registro
+        farol["erro"] = f"{type(e).__name__}: {str(e)[:200]}"
+        print("::warning::Farol: " + farol["erro"])
     # 23/12/2026 (parecer da biblioteca): os editais que devem abrir — a previsão existia no banco e nenhuma tela a mostrava
     try:
         from ..analise.previsao import proximas as _proximas
         D["proximas_aberturas"] = _proximas(sis.bib, date.fromisoformat(sis.hoje))
     except Exception as e:  # noqa: BLE001 — a lista não derruba o painel; o motivo aparece na aba
         D["proximas_aberturas"], D["proximas_aberturas_erro"] = [], f"{type(e).__name__}: {str(e)[:200]}"
-    arquivos: dict[str, Any] = {}
+    arquivos: dict[str, Any] = {"farol.json": farol}
     sm = _molde("status_motores.json")
     cont = Counter(s["luz"] for s in status)
     sm.update(
@@ -1140,4 +1157,5 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
         "livros": total,
         "arquivos": len(arquivos),
         "enquadramento": resumo_enq,
+        "farol_casos": len(farol["casos"]),
     }

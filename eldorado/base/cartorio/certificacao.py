@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from ..missao import itens as I
 from ..nucleo.eventos import Diario, agora
+from . import leitura_corrida
 
 MES = r"(?:janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)"
 DATA = (r"(\d{1,2}/\d{1,2}(?:/\d{2,4})?|\d{4}-\d{2}-\d{2}|\d{1,2}º?\s+de\s+" + MES + r"(?:\s+de\s+\d{4})?)")
@@ -36,12 +37,12 @@ PADROES: dict[str, list[re.Pattern]] = {
     "Valor": [re.compile(r"(R\$ ?\d{1,3}(?:\.\d{3})*(?:,\d{2})?(?: ?(?:mil|milh(?:ão|ões|ao|oes)))?)", re.I)],
     "Órgão / financiador": [re.compile(r"((?:Secretaria|Prefeitura|Funda[çc][ãa]o|Minist[ée]rio|Instituto|Fundo|Governo|Ag[êe]ncia|Banco)"
                                        r"(?: (?:de|do|da|dos|das|Municipal|Estadual|Nacional|[A-ZÀ-Ú][\wÀ-ú-]+)){1,8})")],
-    "Território": [re.compile(r"((?:Estado|Munic[íi]pio) d[eoa] [A-ZÀ-Ú][\wÀ-ú]+(?: [A-ZÀ-Ú][\wÀ-ú]+){0,3}|todo o territ[óo]rio nacional|"
+    "Território": [re.compile(r"((?:Estado|Munic[íi]pio) d[eoa] [A-ZÀ-Ú][\wÀ-ú]+(?: [A-ZÀ-Ú][\wÀ-ú]+){0,3}|todo (?:o )?territ[óo]rio (?:nacional|brasileiro)|"
                               r"em todo o (?:pa[íi]s|Brasil)|\bGoi[áa]s\b|\bGoiânia\b)", re.I)],
     "Esfera": [re.compile(r"\b(municipal|estadual|federal|nacional|internacional|privada)\b", re.I)],
     "Requisitos": [re.compile(r"(?:poder[ãa]o participar|quem pode participar\??|requisitos?(?: para| de)? (?:participa|inscri|habilita)[^:]{0,30}|s[ãa]o eleg[íi]veis|"
                               r"condi[çc][õo]es de participa[çc][ãa]o|poder[áa] (?:se inscrever|participar|concorrer))\s*[:–-]?\s*(.{15,300}?)(?:[.;]\s|$)", F),
-                   re.compile(r"\b((?:possuam|possuir|estar habilitad[ao]|estejam? (?:regularmente )?(?:constitu[íi]d|cadastrad|habilitad)|constitu[íi]das? h[áa]|"
+                   re.compile(r"\b((?:n[ãa]o possuam|possuam|possuir|estar habilitad[ao]|estejam? (?:regularmente )?(?:constitu[íi]d|cadastrad|habilitad)|constitu[íi]das? h[áa]|"
                               r"no m[íi]nimo \d+ \(?[a-z]*\)? anos? de (?:exist[êe]ncia|atua[çc][ãa]o|funcionamento)).{10,250}?)(?:[.;]\s|$)", F)],
     "Anexos": [re.compile(r"(anexo\s+[IVXL\d]+\b[^.;\n]{0,80})", re.I)],
     "Modalidade": [re.compile(r"\b(termo de fomento|termo de colabora[çc][ãa]o|termo de execu[çc][ãa]o cultural|termo de parceria|termo de compromisso(?: cultural)?|"
@@ -84,12 +85,28 @@ def ref_documento(documento_id: int | str) -> dict:
 def localizar(item: str, paginas: list[Pagina]) -> dict | None:
     """O primeiro trecho, na ordem das páginas, que comprova o item."""
     r = _localizar(item, paginas)
+    if r is None and item == "Prazo de inscrição":        # 24/12/2026: a tabela do cronograma, com a etapa numa linha e a data na outra
+        a = leitura_corrida.prazo((p.numero, para_busca(p.texto)) for p in paginas)
+        if a:
+            de = next(p for p in paginas if p.numero == a[2])
+            return {"valor": a[0], "trecho": a[1], "pagina": a[2], **ref_documento(de.documento_id)}
+    if item in ("Requisitos", "Anexos"):                  # 24/12/2026: o que elimina e os documentos pedidos ficam longe da primeira frase
+        ler = leitura_corrida.condicoes if item == "Requisitos" else leitura_corrida.documentos
+        mais = ler([(p.numero, para_busca(p.texto)) for p in paginas], r["valor"] if r else "")
+        if r and mais:
+            r["valor"] = "; ".join([r["valor"], *mais])
+        elif mais:
+            de = next((p for p in paginas if mais[0] in re.sub(r"\s+", " ", para_busca(p.texto))), paginas[0])
+            return {"valor": "; ".join(mais), "trecho": mais[0], "pagina": de.numero, **ref_documento(de.documento_id)}
     if r is None and item == "Esfera":
         for p in paginas:
             e = esfera_pelo_orgao(p.texto)
             if e:
                 return {"valor": e[0], "trecho": re.sub(r"\s+", " ", e[1]).strip()[:500], "pagina": p.numero, **ref_documento(p.documento_id)}
     return r
+
+
+_SO_O_TIPO = re.compile(r"\w+(?: (?:Municipal|Estadual|Nacional|de|do|da|dos|das))*|Secretaria (?:Especial )?da Receita.*|Instituto Brasileiro de Geografia.*")
 
 
 def para_busca(texto: str) -> str:
@@ -102,10 +119,16 @@ def para_busca(texto: str) -> str:
 def _localizar(item: str, paginas: list[Pagina]) -> dict | None:
     for p in paginas:
         busca = para_busca(p.texto)
+        if item == "Órgão / financiador":                  # 24/12/2026: o nome quebrado na linha saía «Ministério do», «Fundo Municipal do»
+            busca = re.sub(r"(\b[Dd][aeo]s?|[Mm]unicipal|[Ee]stadual|[Nn]acional) ?\n\s*(?=[A-ZÀ-Úd])", r"\1 ", busca)
         for rx in PADROES[item]:
             m = rx.search(busca)
+            while m and item == "Órgão / financiador" and _SO_O_TIPO.fullmatch(re.sub(r"\s+", " ", m.group(1)).strip()):
+                m = rx.search(busca, m.end())              # «Ministério do», «Fundo Municipal do»: falta o nome
             if m:
                 valor = re.sub(r"\s+", " ", m.group(m.lastindex or 0)).strip(" .;:–-")
+                if item == "Órgão / financiador":
+                    valor = re.sub(r"(?: (?:de|do|da|dos|das))+$", "", valor)
                 ini, fim = max(0, m.start() - 60), min(len(busca), m.end() + 60)
                 trecho = re.sub(r"\s+", " ", busca[ini:fim]).strip()
                 if len(valor) >= 3:

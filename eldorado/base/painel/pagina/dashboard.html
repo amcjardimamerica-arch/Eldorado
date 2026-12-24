@@ -1048,6 +1048,7 @@ footer{color:var(--suave);font-size:12px;text-align:center;padding-top:26px}
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@700&family=Nunito+Sans:wght@400;700;800&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="livro-paginas.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&family=Saira+Semi+Condensed:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="farol.css">
 </head>
 <body>
 
@@ -3166,13 +3167,15 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
 <section id="v-f-documentos" class="oculto" style="margin-top:14px">
 <div class="cartao faixa-total" style="margin-bottom:14px">
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-    <h3 style="margin:0;font-size:16px">Documentos das associações</h3>
-    <span class=meta>dossiê resumido, certidões atualizadas no 1º de cada mês (as automáticas o sistema tenta; as demais com link de emissão e botão de envio), estatutos e atas registrados; certidões com mais de 90 dias são excluídas</span>
+    <h3 style="margin:0;font-size:16px">Documentos da associação</h3>
+    <span class=meta>o perfil, as certidões com a validade, as experiências e os projetos: é daqui que saem a nota e os documentos de cada caso</span>
   </div>
   <div id="fdoc-lista" style="margin-top:12px"></div>
 </div>
 </section>
 <section id="v-f-editais" class="oculto" style="margin-top:14px">
+<!-- O CASO ABERTO (R68): desenhado por farol.js -->
+<div id="farol-caso"></div>
 <!-- HOME · perfil de cada associação cadastrada -->
 <div id="farol-perfis" style="margin-bottom:14px"></div>
 <!-- ENQUADRAMENTO · fases 3 e 4 do Farol de Alexandria -->
@@ -3199,7 +3202,7 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
     <span class=meta title="Notas por dimensão calculadas pelo Farol de Alexandria a partir do perfil da associação e dos requisitos de cada edital." style="cursor:help">ⓘ</span></div>
   <div class="bz-gauge" id="bz-gauge" style="--p:0"><div><span class="g" id="bz-nota">—</span><span class="g100">/100</span><div class=meta style="margin-top:4px">Aderência geral</div><div id="bz-classe" style="font-weight:800;color:#0B4EA2">—</div></div></div>
   <div id="bz-dimensoes"></div>
-  <button style="width:100%;margin-top:12px;color:#0B4EA2;font-weight:700;border-color:#9FC1E8" onclick="modulo('farol')">⚓ Ver detalhes do Farol</button>
+  <button style="width:100%;margin-top:12px;color:#0B4EA2;font-weight:700;border-color:#9FC1E8" onclick="modulo('farol');mostra('f-documentos')">Melhorar a nota em Documentos</button>
 </div>
 <!-- (Calendário de resultados e recursos removido em 06/09 a pedido do titular) -->
 <p class="meta" style="margin:0 0 10px">Editais abertos sob a ótica do Farol — os mesmos registros do Eldorado, priorizados pelos já verificados.</p>
@@ -3231,6 +3234,7 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
 <script src="mapa-brasil.js?v=20260927213410"></script>
 <script src="mapa-arte.js?v=20260927213410"></script>
 <script src="dashboard-dados.js?v=20260927213410"></script>
+<script src="farol.js"></script>
 <script>
 (function(){
 "use strict";
@@ -3553,7 +3557,7 @@ window.pedirParecer=function(e){
     `<p>Pedido registrado. O Farol produz o parecer detalhado na próxima rodada, usando o modelo adequado a cada etapa (extração → análise → parecer final).</p>
      <p class=meta>Baixei também o <strong>pacote mínimo</strong> deste edital: só trechos de requisito, perfil público e recorrências — sem dado pessoal e sem o edital inteiro. Você pode colá-lo agora numa conversa com o Claude para ter o parecer imediato.</p>
      ${pend.length?`<p><strong>Alertas de dados faltantes</strong></p><ul>${pend.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
-     ${!(D.farol_resumo||{}).credencial_ia?'<p class=meta style="border-left:3px solid var(--alerta);padding-left:10px">A execução automática aguarda o secret <code>FAROL_AI_API_KEY</code>. Sem ele o Farol entrega a parte determinística e nunca simula IA.</p>':""}`);
+     <p class=meta>A nota e o conselho de sete posições já estão no caso, em Farol, Enquadramento.</p>`);
 };
 
 /* «Investigar com IA»: relatório dos PARÂMETROS do edital — objeto, prazos,
@@ -3590,7 +3594,7 @@ window.investigarEdital=function(e){
     +lin("Confirmação",esc(e.confirmacao||"—"))
     +lista("Documentos exigidos identificados",d.documentos_exigidos)
     +lista("Pendências declaradas",d.pendencias)
-    +`<p class=meta style="border-left:3px solid #7B4BE0;padding-left:10px">Pedido registrado. O Farol aprofunda este relatório na próxima rodada, com o conselho de 7 lentes${(D.farol_resumo||{}).credencial_ia?"":" — a execução automática aguarda o secret FAROL_AI_API_KEY"}.</p>
+    +`<p class=meta style="border-left:3px solid #7B4BE0;padding-left:10px">O conselho de sete posições e a lista de documentos deste edital estão no Farol, em Enquadramento.</p>
      <p>${linkOficial(e)?`<a href="${esc(linkOficial(e))}" target=_blank rel="noopener noreferrer">abrir no site oficial do órgão ↗</a> · `:""}${e.url&&VETOR_RX.test(e.url)?`<a href="${esc(e.url)}" target=_blank rel="noopener noreferrer" class=meta>ver o anúncio no vetor de divulgação (PNCP/diário — não é a fonte do edital) ↗</a>`:e.url?`<a href="${esc(e.url)}" target=_blank rel="noopener noreferrer">abrir na fonte ↗</a>`:""}</p>`);
 };
 
@@ -3775,29 +3779,19 @@ function desenhaRadar_antigo_ate_28_09(){
   aplica();
 }
 function desenhaFarolResumo(){
-  const f=D.farol_resumo||{};
-  if(f.aderencia_media!=null){$("fa-donut").style.setProperty("--p",f.aderencia_media);
-    $("fa-aderencia").textContent=f.aderencia_media+"%";$("fa-adnota").textContent="de "+f.avaliacoes+" avaliações";}
-  else{$("fa-aderencia").textContent="—";$("fa-adnota").textContent=f.aderencia_nota||"";}
-  $("fa-pend").textContent=f.requisitos_pendentes??"—";
-  const dc=f.decisoes||{};
-  /* 07/11/2026 (rastreio): sem associação cadastrada o Farol não rodou — os zeros não são medida: «sem leitura» */
-  const _semFarol=!((D.biblioteca||{}).acervos||{}).associacoes, _sl=v=>_semFarol?"sem leitura":v;
-  $("fa-status").innerHTML=[["eleg","Elegíveis",dc.elegiveis],["ok","Verificadas",_sl(dc.verificadas)],
-    ["acao","Ação necessária",_sl(dc.acao_necessaria)],["cap","Capturadas",_sl(dc.capturadas)],["acao","Descartadas",_sl(dc.descartadas)]]
+  /* 23/12/2026 (R68): a nota, os documentos e o andamento vêm do Farol (farol.js), com o perfil guardado neste navegador */
+  const f=window.Farol?Farol.resumo():{};
+  $("fa-donut").style.setProperty("--p",f.media??0);$("fa-aderencia").textContent=f.media==null?"—":f.media;
+  $("fa-adnota").textContent=f.media==null?(f.semPerfil?"falta o perfil":""):`em ${f.avaliadas} oportunidade${f.avaliadas===1?"":"s"}`;
+  $("fa-pend").textContent=f.pronto?f.pendentes:"—";
+  /* sem os casos carregados, os zeros não são medida: «sem leitura» */
+  const _semFarol=!f.pronto, _sl=v=>_semFarol?"sem leitura":v;
+  $("fa-status").innerHTML=[["eleg","Pode participar",_sl(f.elegiveis)],["acao","Em preparo",_sl(f.preparo)],["ok","Enviadas",_sl(f.enviadas)],["ok","Selecionadas",_sl(f.selecionadas)],["acao","Dispensadas",_sl(f.dispensadas)]]
     .map(x=>`<div style="display:flex;justify-content:space-between;padding:2px 0"><span><span class="st ${x[0]}" style="margin-right:5px">●</span>${x[1]}</span><strong>${x[2]??0}</strong></div>`).join("");
-  const docs=f.documentacao_pronta||[];
-  $("fa-docs").innerHTML=docs.length?docs.map(d0=>{
-    const st=String(d0.status).startsWith("verificada")?["ok","Verificada"]:d0.status==="elegivel"?["eleg","Elegível"]:["acao","Ação necessária"];
-    return `<div class=doc-linha data-id="${esc(d0.id)}">
-      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d0.titulo)}</span>
-      <span class=tag style="flex:none">${esc(AREA(d0.area).rotulo)}</span>
-      <span class="st ${st[0]}" style="flex:none">✓ ${st[1]}</span>
-      <button style="flex:none;font-size:11px;padding:4px 10px">Documentos</button></div>`;}).join("")
-    :'<div class=meta style="padding:8px 2px">Nenhum caso com documentação em preparo — esta fila nasce quando editais forem verificados e o Farol executar (aguarda FAROL_AI_API_KEY).</div>';
-  $("fa-docs").querySelectorAll(".doc-linha").forEach(el=>{
-    const ed=(D.editais||[]).find(x=>x.id===el.dataset.id);
-    if(ed){ligaTip(el,resumoTip(ed));el.onclick=()=>detalheEdital(ed);}});
+  const L=(window.Farol?Farol.fila():[]).filter(x=>x.protocolo_pronto);
+  $("fa-docs").innerHTML=L.length?L.map(d0=>`<div class=doc-linha><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d0.titulo)}</span>
+      <span class="st ok" style="flex:none">✓ pronta</span><button data-fx="abrir" data-id="${esc(d0.id)}" style="flex:none;font-size:11px;padding:4px 10px">Abrir</button></div>`).join("")
+    :`<div class=meta style="padding:8px 2px">${f.semPerfil?'O Farol espera o perfil da associação. <span class=verlink data-fx="ir-documentos">Preencher ›</span>':'Nenhum caso com tudo pronto ainda. <span class=verlink onclick="modulo(\'farol\')">Ver as oportunidades ›</span>'}</div>`;
 }
 let gAno,gMes,gFiltrados=null;   // gFiltrados = recorte vindo do filtro da página inicial
 window.mudaMesG=function(dx){gMes+=dx;if(gMes<0){gMes=11;gAno--;}if(gMes>11){gMes=0;gAno++;}desenhaGantt();};
@@ -4229,7 +4223,7 @@ let filaFiltro=null;
 /* Fila prioritária: projetos JÁ ENQUADRADOS numa associação, com o estado real
    da documentação para protocolo. Nada entra aqui por simples captação. */
 function desenhaFila(){
-  let fila=((D.farol_resumo||{}).fila_enquadrados)||[];
+  let fila=window.Farol?Farol.fila():[];
   if(filaFiltro){
     const {uf,ar,ni,pz}=filaFiltro;
     const porId={};(D.editais||[]).forEach(e=>porId[e.id]=e);
@@ -4257,10 +4251,10 @@ function desenhaFila(){
     <td>${br(c.fim)}</td>
     <td><span class="st ${st[0]}">${st[1]}</span>
         <span class=meta style="display:block" title="etapas do caso concluídas">${c.etapas_prontas}/${c.etapas_total} etapas · ${pct}%</span></td>
-    <td class=acoes><a href="#" title="abrir o caso" onclick="return false">↗</a></td></tr>`;}).join("")
+    <td class=acoes><a href="#" title="abrir o caso" data-fx="abrir" data-id="${esc(c.id)}">↗</a></td></tr>`;}).join("")
     :`<tr><td colspan=7 class=meta style="padding:12px 4px">${filaFiltro
        ?"Nenhum projeto enquadrado neste filtro."
-       :"Nenhum projeto enquadrado ainda. Esta fila reúne os editais já vinculados a uma associação, com a documentação em preparo para protocolo — ela nasce quando um edital é verificado e o Farol monta o caso (aguarda a credencial FAROL_AI_API_KEY)."}</td></tr>`;
+       :"Nenhum caso aberto ainda. Abra um em Farol, Enquadramento: ele aparece aqui com as etapas e o prazo."}</td></tr>`;
   tb.querySelectorAll("tr[data-id]").forEach(el=>{
     const ed=(D.editais||[]).find(x=>x.id===el.dataset.id);
     if(ed){ligaTip(el,resumoTip(ed));
@@ -4802,7 +4796,7 @@ function desenhaEnquadramento(){
   const sel=box.dataset.classe||"";
   $("enq-mets").innerHTML=CL.map(([k,r,c])=>`<div class="met" role="button" tabindex="0" data-k="${k}" style="cursor:pointer;${sel===k?"outline:2px solid "+c:""}"><div class=v style="color:${c}">${por[k]||0}</div><div class=r>${r}</div><div class=s>${{apta:"o edital aceita a associação",condicao:"falta cumprir o que está indicado",conferir:"faltam dados ou a leitura no Chrome",mecanismo:"por lei, sem prazo de edital"}[k]}</div></div>`).join("")
     +`<div class="met" title="${esc(Object.entries(a.fora_por_motivo||{}).map(([m,n])=>n+" "+m).join(" · "))}"><div class=v>${fora}</div><div class=r>Não são para a associação</div><div class=s>outro território ou outro tipo de proponente</div></div>`;
-  $("enq-mets").querySelectorAll("[data-k]").forEach(el=>{const f=()=>{box.dataset.classe=sel===el.dataset.k?"":el.dataset.k;desenhaEnquadramento();};el.onclick=f;el.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();f();}};});
+  $("enq-mets").querySelectorAll("[data-k]").forEach(el=>{const f=()=>{box.dataset.classe=sel===el.dataset.k?"":el.dataset.k;box.dataset.mudou="1";desenhaEnquadramento();};el.onclick=f;el.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();f();}};});
   const hojeISO=new Date().toISOString().slice(0,10);
   const linha=(e,cor)=>{const dz=e.fim?Math.round((new Date(e.fim)-new Date(hojeISO))/864e5):null;
     return `<div class="enq-ed" data-id="${esc(e.id)}" style="border-left:4px solid ${cor}">
@@ -4812,16 +4806,21 @@ function desenhaEnquadramento(){
         <div style="text-align:right;font-size:12.5px"><b>${e.valor?esc(String(e.valor).slice(0,70)):"valor não informado"}</b><br>${e.fim?`até <b>${br(e.fim)}</b>${dz!=null?` <span style="color:${dz<=7?"var(--urgente)":"var(--suave)"}">(${dz} dia${dz===1?"":"s"})</span>`:""}`:"sem data de encerramento"}</div></div>
       <div style="font-size:12.5px;line-height:1.5;margin-top:5px"><b>Por quê:</b> ${(e.motivos||[]).map(esc).join(" · ")||"—"}</div>
       ${(e.condicoes||[]).length?`<div style="font-size:12.5px;line-height:1.5"><b>Precisa ter:</b> ${e.condicoes.map(esc).join(" · ")}</div>`:""}
+      ${window.Farol?Farol.selo(e.id):""}
       ${e.url?`<a class="fdoc-bt" style="margin-top:6px;display:inline-block" href="${esc(e.url)}" target=_blank rel="noopener noreferrer">abrir a página ↗</a>`:""}</div>`;};
-  box.innerHTML=CL.filter(([k])=>!sel||sel===k).map(([k,r,c])=>{const L=(a.editais||[]).filter(e=>e.classe===k);if(!L.length)return "";
+  const FX=window.Farol, disp=(a.editais||[]).filter(e=>FX&&FX.dispensada(e.id)), _ab=new Set([...box.querySelectorAll("details[open]")].map(x=>x.dataset.g)), _ja=box.childElementCount>0&&!box.dataset.mudou;
+  const abre=(g,padrao)=>`data-g="${g}" ${(_ja?_ab.has(g):padrao)?"open":""}`;
+  box.innerHTML=(FX&&FX.erro()?`<div class=meta>O Farol não carregou os casos (${esc(FX.erro())}). A lista abaixo continua valendo.</div>`:"")+CL.filter(([k])=>!sel||sel===k).map(([k,r,c])=>{const L0=(a.editais||[]).filter(e=>e.classe===k&&!(FX&&FX.dispensada(e.id))),L=FX?FX.ordenar(L0):L0;if(!L.length)return "";
     const aberto=sel===k||k==="apta"||k==="condicao";
-    return `<details ${aberto?"open":""} style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#0E2A55;font-family:Georgia,serif">${r} <span class=meta>(${L.length})</span></summary>${L.map(e=>linha(e,c)).join("")}</details>`;}).join("");
+    return `<details ${abre(k,aberto)} style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#0E2A55;font-family:Georgia,serif">${r} <span class=meta>(${L.length})</span></summary>${L.map(e=>linha(e,c)).join("")}</details>`;}).join("")
+    +(disp.length&&!sel?`<details ${abre("dispensada",false)} style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#0E2A55;font-family:Georgia,serif">Dispensadas por você <span class=meta>(${disp.length})</span></summary>${disp.map(e=>linha(e,"#9AA3AF")).join("")}</details>`:"");
+  delete box.dataset.mudou;
   /* 23/12/2026: os editais que devem abrir. Duas edições ou mais = data prevista; uma só = a época da última, sem previsão (R57) */
   const PA=D.proximas_aberturas||[],MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
   const PL=x=>`<div class="enq-ed" style="border-left:4px solid #C08A1E">
       <div style="display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap"><b style="flex:1 1 320px;min-width:0;font-size:13.5px;line-height:1.35">${esc(x.titulo)}</b><span style="font-size:12.5px">${x.data<hojeISO?`era esperado perto de <b>${MES[+x.data.slice(5,7)-1]}/${x.data.slice(0,4)}</b>`:x.base>1?`previsto para <b>${br(x.data)}</b>`:`na época da última edição: <b>${MES[+x.data.slice(5,7)-1]}/${x.data.slice(0,4)}</b>`}</span></div>
       <div class=meta>${x.base>1?`${x.base} edições anteriores: `:"uma edição anterior: "}${x.edicoes.map(br).join(", ")} · ${x.buscando?"o Espião já está procurando a edição nova":"a busca começa 45 dias antes"}</div></div>`;
-  const PB=(t,L,ab)=>`<details ${ab?"open":""} style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#0E2A55;font-family:Georgia,serif">${t} <span class=meta>(${L.length})</span></summary>${L.length?L.map(PL).join(""):`<div class=meta>Nenhum${D.proximas_aberturas_erro?" ("+esc(D.proximas_aberturas_erro)+")":""}.</div>`}</details>`;
+  const PB=(t,L,ab)=>`<details ${abre("prox"+(ab?1:2),ab)} style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#0E2A55;font-family:Georgia,serif">${t} <span class=meta>(${L.length})</span></summary>${L.length?L.map(PL).join(""):`<div class=meta>Nenhum${D.proximas_aberturas_erro?" ("+esc(D.proximas_aberturas_erro)+")":""}.</div>`}</details>`;
   if(!sel)box.innerHTML+=PB("Devem abrir nos próximos meses: previsão por duas edições ou mais",PA.filter(x=>x.base>1),true)+PB("Abriram uma vez nesta época: sem previsão certa, mas a busca volta na época",PA.filter(x=>x.base<2),false);
   box.querySelectorAll(".enq-abre").forEach(el=>{el.onclick=()=>{const id=el.closest(".enq-ed").dataset.id;const ed=(D.editais||[]).find(x=>x.id===id)||(a.editais||[]).find(x=>x.id===id);if(ed)detalheEdital(ed);};});
 }
@@ -5556,40 +5555,7 @@ function achadosDoMotor(o){
 }
 /* código vizinho que saiu junto com o ranking antigo — devolvido ao lugar */
 /* ================= DOCUMENTOS DAS ASSOCIAÇÕES ================= */
-function desenhaDocumentos(){
-  const box=$("fdoc-lista"); if(!box)return; const L=D.documentos_associacoes||[];
-  if(!L.length){box.innerHTML='<div class=meta>Nenhuma associação cadastrada (o perfil de exemplo não conta).</div>';return;}
-  const ST={"válida":["✓","var(--ok)"],"vencida":["⚠","var(--urgente)"],"faltante":["✗","var(--urgente)"],"enviado":["✓","var(--ok)"]};
-  box.innerHTML=L.map(d=>{const g=d.governanca||{},s=d.sede||{},p=d.prontidao||{};
-    return `<div class="fdoc-caixa">
-      <div class="fdoc-cab"><div><b style="font-size:15px">${esc(d.razao_social||d.id)}</b><div class=meta>CNPJ ${esc(d.cnpj||"—")} · ${esc((d.natureza_juridica||"").replace(/_/g," "))} · fundada em ${d.fundada_em?br(d.fundada_em):"—"} · ${d.anos_existencia??"—"} anos</div></div>
-        <div class="fdoc-pront" title="prontidão documental"><b>${p.certidoes_validas}/${p.certidoes_total}</b><small>certidões válidas</small><b>${p.registrados_enviados}/${p.registrados_total}</b><small>registrados</small></div></div>
-      <div class="fdoc-grade">
-        <div class="fdoc-bloco"><div class="fdoc-t">Dados da entidade</div>
-          <div><b>Sede:</b> ${esc([s.logradouro,s.bairro,s.municipio&&s.uf?s.municipio+"/"+s.uf:null].filter(Boolean).join(", ")||"—")} <span class=meta>${esc(s.status||"")}</span></div>
-          <div><b>Governança:</b> ${(g.cargos||[]).map(c=>esc(c.replace(/_/g," "))).join(", ")||"—"}</div>
-          <div><b>Diretoria:</b> ${(g.diretoria||[]).length?(g.diretoria||[]).map(m=>esc(m.cargo+": "+m.nome)).join("; "):'<span class=meta>pendente — informar na ata de eleição</span>'}</div>
-          <div><b>Mandato:</b> ${g.mandato&&g.mandato.inicio?br(g.mandato.inicio)+" → "+br(g.mandato.fim):'<span class=meta>'+esc((g.mandato||{}).status||"pendente")+'</span>'}</div>
-          <div><b>Contato:</b> ${esc(Object.values(d.contato||{}).join(" · ")||"—")}</div>
-          <div><b>CNAEs:</b> ${(d.cnaes||[]).map(esc).join(", ")||"—"}</div></div>
-        <div class="fdoc-bloco"><div class="fdoc-t">Afinidades e atuação geográfica</div>
-          <div>${(d.afinidades||[]).map(a=>`<span class=tag style="color:${AREA(a).cor};border-color:${AREA(a).cor}66">${esc(AREA(a).rotulo)}</span>`).join(" ")}</div>
-          <div style="margin-top:6px"><b>Territórios:</b> ${(d.atuacao_geografica||[]).map(esc).join(" · ")}</div>
-          <div style="margin-top:6px"><b>Certificações:</b> ${(d.certificacoes||[]).map(esc).join(", ")||"nenhuma comprovada"}${(d.certificacoes_a_confirmar||[]).length?` · <span class=meta>a confirmar: ${d.certificacoes_a_confirmar.map(esc).join(", ")}</span>`:""}</div>
-          <div style="margin-top:6px"><b>Experiências:</b> ${(d.experiencias||[]).map(e=>esc(e.replace(/_/g," "))).join(", ")}</div></div>
-      </div>
-      <div class="fdoc-grade">
-        <div class="fdoc-bloco"><div class="fdoc-t">Certidões <span class=meta>— atualizadas no 1º do mês; > 90 dias são excluídas</span></div>
-          ${(d.certidoes||[]).map(c=>`<div class="fdoc-doc ${c.status.replace("á","a")}"><span class="ck-st" style="color:${ST[c.status][1]}">${ST[c.status][0]}</span><span class="fdoc-nome"><b>${esc(c.rotulo)}</b><small>${c.emitida_em?`emitida ${br(c.emitida_em)} · vence ${br(c.vence_em)} (${c.dias} d)`:`não enviada · validade ${c.validade_dias} d${c.automatica?" · automática (o sistema tenta no 1º do mês)":""}`}${c.alerta?' · <b style="color:var(--urgente)">renovar</b>':""}</small></span>
-            <a href="${esc(c.emissao)}" target=_blank rel="noopener noreferrer" class="fdoc-bt" title="emitir no órgão (${esc(c.orgao)})">emitir ↗</a></div>`).join("")}
-          <div style="margin-top:8px"><a class="fdoc-bt principal" href="${esc((d.upload||{}).certidoes||"#")}" target=_blank rel="noopener noreferrer">⬆ enviar certidões</a> <span class=meta>PDFs com o nome do tipo (ex.: certidao_federal.pdf); a data de emissão é lida do próprio PDF</span></div></div>
-        <div class="fdoc-bloco"><div class="fdoc-t">Registrados <span class=meta>— sem validade; o novo substitui o anterior</span></div>
-          ${(d.registrados||[]).map(r=>`<div class="fdoc-doc ${r.status}"><span class="ck-st" style="color:${(ST[r.status]||["✗","var(--urgente)"])[1]}">${(ST[r.status]||["✗"])[0]}</span><span class="fdoc-nome"><b>${esc(r.rotulo)}</b><small>${r.arquivo?esc(r.arquivo)+" · enviado "+br(r.enviado_em):"não enviado"}</small></span></div>`).join("")}
-          <div style="margin-top:8px"><a class="fdoc-bt principal" href="${esc((d.upload||{}).registrados||"#")}" target=_blank rel="noopener noreferrer">⬆ enviar estatuto / ata</a> <span class=meta style="color:var(--urgente)">${esc((d.upload||{}).aviso||"")}</span></div></div>
-      </div>
-      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button onclick="fdocParecer('${esc(d.id)}')">Parecer completo</button><button onclick="fdocCopiar('${esc(d.id)}')">Copiar checklist pronto</button></div>
-    </div>`;}).join("");
-}
+function desenhaDocumentos(){ if(window.Farol)Farol.documentos(); }
 window.fdocParecer=function(id){const d=(D.documentos_associacoes||[]).find(x=>x.id===id);if(!d)return;
   abreModal(`<h3 style="margin:0">Parecer institucional</h3><div class=meta>${esc(d.razao_social)}</div>`,`<pre style="white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace">${esc(d.parecer_md||"")}</pre>`);};
 window.fdocCopiar=function(id){const d=(D.documentos_associacoes||[]).find(x=>x.id===id);if(!d)return;const txt=d.parecer_md||"";
@@ -7540,19 +7506,13 @@ function desenhaBzAtual(){
     if(ed){ligaTip(el,resumoTip(ed));el.onclick=()=>detalheEdital(ed);}});
 }
 function desenhaBzAderencia(){
-  const f=D.farol_resumo||{};
-  const nota=f.aderencia_media;
+  const f=window.Farol?Farol.resumo():{},nota=f.media;
   if($("ed-farol-caixa"))$("ed-farol-caixa").style.display=nota==null?"none":"";   // 22/12/2026: sem nota medida, a caixa não aparece zerada
   $("bz-gauge").style.setProperty("--p",nota??0);
   $("bz-gauge").classList.toggle("semdado",nota==null);
   $("bz-nota").textContent=nota??"—";
-  $("bz-classe").textContent=nota==null?"aguardando Farol":nota>=80?"Boa":nota>=60?"Regular":"Atenção";
-  const DIM=[["Alinhamento estratégico","alinhamento"],["Capacidade técnica","capacidade"],["Viabilidade financeira","viabilidade"],["Impacto social","impacto"],["Documentação","documentacao"]];
-  const dims=f.dimensoes||{};
-  $("bz-dimensoes").innerHTML=DIM.map(([rot,ch])=>{
-    const v=dims[ch];
-    return `<div class="bz-dim"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#0B4EA2" stroke-width="1.8"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.4 12.2l2.4 2.4 4.6-4.8" stroke-linecap="round"/></svg><span>${rot}</span><b>${v==null?"—":v+"/100"}</b><span class=barra><i style="width:${v||0}%"></i></span></div>`;}).join("")
-    +(f.aderencia_media==null?'<p class=meta style="margin:8px 0 0">As notas por dimensão serão calculadas na primeira execução do Farol (requer a credencial FAROL_AI_API_KEY).</p>':"");
+  $("bz-classe").textContent=nota==null?"falta o perfil":nota>=70?"Boa":nota>=45?"Regular":"Atenção";
+  $("bz-dimensoes").innerHTML=(f.dims||[]).map(d=>`<div class="bz-dim"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#0B4EA2" stroke-width="1.8"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.4 12.2l2.4 2.4 4.6-4.8" stroke-linecap="round"/></svg><span>${esc(d.nome)}</span><b>${d.valor}/100</b><span class=barra><i style="width:${d.valor}%"></i></span></div>`).join("");
 }
 function desenhaBzTabela(){
   if(!$("bz-tab"))return;   // tabela unificada em «Fontes com edital aberto»
@@ -7667,81 +7627,19 @@ function desenhaCalendarioDecisao(){ if(!$("fd-lista"))return;   // caixa removi
 
 /* ================= FAROL · BIBLIOTECA ================= */
 function desenhaBiblioteca(){
-  const B=D.biblioteca||{}, det=B.detalhe||{}, ac=B.acervos||{};
-  $("ba-meta").innerHTML=`Banco de dados do Farol · <strong>${ac.leis||0}</strong> normas · `
-    +`<strong>${ac.oportunidades||0}</strong> editais no histórico · <strong>${ac.associacoes||0}</strong> associação(ões)`
-    +` <span class=meta>— alimentada pelo Eldorado, analisada pelo Farol</span>`;
-  const render=aba=>{
-    if(aba==="leis"){
-      const pt=(det.leis||{}).por_tema||{};
-      const temas=Object.keys(pt).sort();
-      $("ba-corpo").innerHTML=temas.length?temas.map(tm=>`
-        <div style="margin-bottom:14px"><div style="font-weight:800;color:#0B4EA2;margin-bottom:5px">
-          ${esc(tm.replace(/_/g," "))} <span class=meta style="font-weight:500">${pt[tm].length} norma(s)</span></div>
-        ${pt[tm].map(n=>`<div class=lin style="cursor:default"><b>${esc(n.tipo||"")}</b>
-          <span>${esc(n.titulo)} <span class=tag>${esc(n.esfera||"")}</span>
-          <span class=tag title="situação de conferência da vigência">${esc(n.status||"")}</span></span></div>`).join("")}
-        </div>`).join(""):'<div class=meta>Acervo jurídico ainda não montado.</div>';
-    } else if(aba==="oportunidades"){
-      const o=det.oportunidades||{};
-      const exig=o.exigencias_mais_cobradas||[], rec=o.recorrencias||[];
-      const A=D.auditoria||{};
-      $("ba-corpo").innerHTML=(A.editais_auditados?`
-        <div class="cartao" style="margin-bottom:12px;background:#FCFCFB">
-          <div style="font-weight:800;color:#0B4EA2;margin-bottom:6px">Auditoria do acervo (${esc(A.janela||"")}) — ${A.editais_auditados} editais, um por um</div>
-          <div class=meta style="margin-bottom:8px">${A.completos_11_itens} com os 12 itens · ${A.parciais_6_a_10} parciais (6–10) · ${A.abaixo_de_6} abaixo de 6</div>
-          <table class="bz-tab"><thead><tr><th>Causa da falta</th><th>Editais</th><th>Ação recomendada</th></tr></thead><tbody>
-          ${(A.causas||[]).map(c=>`<tr><td><b>${esc(c.causa.replace(/_/g," "))}</b></td><td>${c.editais}</td><td class=meta>${esc(c.acao||"—")}</td></tr>`).join("")}
-          </tbody></table>
-          <div class=meta style="margin-top:8px">Itens que mais faltam: ${(A.itens_que_mais_faltam||[]).slice(0,4).map(i=>esc(i.item)+" ("+i.faltam_em+")").join(" · ")}</div>
-        </div>`:"")+`
-        <p class=meta>Histórico de editais e oportunidades anteriores — base para apurar o que é cobrado, quais janelas se repetem e quais critérios levam à aprovação. A leitura de padrões é feita pela IA a partir deste índice, sem reler os editais inteiros.</p>
-        <div class="farol-grade" style="grid-template-columns:1fr 1fr">
-          <div><div style="font-weight:800;margin-bottom:6px">Exigências mais cobradas</div>
-            ${exig.length?exig.map(x=>`<div class=lin style="cursor:default"><b>${x.ocorrencias}×</b><span>${esc(x.exigencia)}</span></div>`).join(""):'<div class=meta>Sem histórico ainda — o índice se forma conforme os editais completos entram na Biblioteca.</div>'}</div>
-          <div><div style="font-weight:800;margin-bottom:6px">Janelas recorrentes</div>
-            ${rec.length?rec.map(r=>`<div class=lin style="cursor:default"><b>${esc(r.mes)}</b><span>${esc(r.financiador)} — ${r.ocorrencias} anos <span class=meta>(hipótese a confirmar)</span></span></div>`).join(""):'<div class=meta>Recorrência exige o mesmo mês em 2+ anos; ainda não há base.</div>'}</div>
-        </div>`;
-    } else if(aba==="prazos"){
-      const P=D.parecer_prazos||{};
-      const ROT={permanente_com_janela_anual:"Permanente, com janela anual fixa",
-                 permanente_fluxo_continuo:"Permanente, em fluxo contínuo",
-                 periodico_confirmado:"Periódico confirmado (mesmo mês em anos distintos)",
-                 periodico_suspeito:"Periódico suspeito (um único ano observado)",
-                 eventual_observado:"Eventual — já publicou, sem padrão",
-                 sem_observacao:"Sem observação — prazo desconhecido"};
-      $("ba-corpo").innerHTML=`
-        <p class=meta>Regime de prazo de cada uma das ${P.fontes||0} fontes de captação, analisada uma por vez.
-        <strong>${P.permanentes||0} permanentes</strong> · <strong>${P.periodicos||0} periódicas confirmadas</strong> ·
-        ${P.com_datas_conhecidas||0} com datas conhecidas. Em Goiás: ${(P.goias||{}).fontes||0} fontes,
-        ${(P.goias||{}).permanentes||0} permanentes, ${(P.goias||{}).com_datas||0} com datas.</p>
-        <table class="bz-tab"><thead><tr><th>Regime</th><th>Fontes</th><th>Cultura</th><th>Esporte</th><th>Fundos</th></tr></thead><tbody>
-        ${Object.entries(P.regimes||{}).map(([r,n])=>`<tr><td><b>${esc(ROT[r]||r)}</b></td><td>${n}</td>
-          <td>${((P.por_area||{}).cultura||{})[r]||0}</td><td>${((P.por_area||{}).esporte||{})[r]||0}</td>
-          <td>${((P.por_area||{}).fundo||{})[r]||0}</td></tr>`).join("")}</tbody></table>
-        <p class=meta style="margin-top:8px">${esc(P.nota||"")}</p>
-        <div style="margin-top:10px"><span class="verlink" onclick="abrePrazos()">Ver fonte por fonte, com as datas →</span></div>`;
-    } else {
-      const a=(det.associacoes||{}).associacoes||[];
-      $("ba-corpo").innerHTML=a.length?a.map(x=>`
-        <div class="cartao" style="margin-bottom:10px">
-          <div style="font-weight:800">${esc(x.nome)}</div>
-          <div class=meta>${esc(x.caminho)}</div>
-          <div style="margin-top:8px;font-weight:700;font-size:13px">Editais concorridos</div>
-          ${x.editais_concorridos&&x.editais_concorridos.length
-            ? x.editais_concorridos.map(e=>`<div class=lin style="cursor:default"><b>${esc(e.edital)}</b>
-                <span>${e.documentos_preenchidos.length} documento(s) preenchido(s)
-                ${e.para_download?'<span class=tag style="color:var(--ok);border-color:var(--ok)">disponível para download</span>':'<span class=tag>sem documento ainda</span>'}</span></div>`).join("")
-            : '<div class=meta>Nenhum edital concorrido ainda. Os documentos preenchidos de cada edital ficam nesta pasta e passam a ser baixados aqui.</div>'}
-        </div>`).join(""):'<div class=meta>Nenhuma associação cadastrada.</div>';
-    }
-  };
-  document.querySelectorAll("#ba-abas button").forEach(b=>b.onclick=()=>{
-    document.querySelectorAll("#ba-abas button").forEach(x=>x.classList.toggle("on",x===b));
-    render(b.dataset.ba);});
-  render("leis");
+  const ac=(D.biblioteca||{}).acervos||{};
+  $("ba-meta").innerHTML=`<strong>${ac.leis||0}</strong> normas · <strong>${(ac.oportunidades||0).toLocaleString("pt-BR")}</strong> livros no histórico · <strong>${ac.associacoes||0}</strong> associação(ões)`;
+  const abas=[...document.querySelectorAll("#ba-abas button")],render=()=>{const b=abas.find(x=>x.classList.contains("on"))||abas[0];$("ba-corpo").innerHTML=window.Farol?Farol.biblioteca(b.dataset.ba):"";};
+  abas.forEach(b=>b.onclick=()=>{abas.forEach(x=>x.classList.toggle("on",x===b));render();});
+  render();
 }
 
+/* O FAROL (R68): os fatos dos casos vêm de dados/farol.json; o perfil, os documentos e o andamento, deste navegador */
+function ligaFarol(){
+  if(!window.Farol)return;
+  return Farol.iniciar({get D(){return D;},abreModal,irPara:v=>{modulo("farol");mostra("f-"+v);},
+    aoMudar(){for(const f of [desenhaFarolResumo,desenhaFila,desenhaEnquadramento,desenhaBzAderencia,desenhaBiblioteca]){try{f();}catch(e){console.warn("farol:",e);}}}});
+}
 /* ================= INÍCIO ================= */
 /* ═══ ATUALIZAÇÃO A CADA 4 MINUTOS (titular, 27/09) — todas as caixas relidas e redesenhadas ═══ */
 const SELOS=[   // [caixa, arquivo, de onde vem a data de geração, minutos até considerar o gerador atrasado]
@@ -7778,7 +7676,7 @@ window.atualizarAgora=async function(forcar){
     ()=>desenhaBussola(),()=>(typeof desenhaBzMapa==="function")&&desenhaBzMapa(),()=>(typeof desenhaMotores==="function")&&desenhaMotores(),()=>desenhaBiblioteca(),
     ()=>window.desenhaApoiadores&&desenhaApoiadores(),()=>desenhaPostoPiloto("pil-posto"),()=>desenhaPostoPiloto("pil-posto-bussola"),
     ()=>window.desenhaPostoInterceptador&&desenhaPostoInterceptador("int-posto"),()=>window.desenhaPostoInterceptador&&desenhaPostoInterceptador("int-posto-bussola"),
-    ()=>window.carregaFluxo&&carregaFluxo()];
+    ()=>window.carregaFluxo&&carregaFluxo(),()=>ligaFarol()];
   // 28/09 (titular): a atualização não pode "reiniciar a tela" — guarda a rolagem e as caixas abertas e devolve depois
   const _y=window.scrollY, _abertos=[...document.querySelectorAll("details[open]")].map(x=>x.querySelector("summary")?.innerText||"");
   let _rolou=false; const _marca=()=>{_rolou=true;}; addEventListener("wheel",_marca,{passive:true}); addEventListener("touchmove",_marca,{passive:true}); addEventListener("keydown",_marca);
@@ -7801,6 +7699,7 @@ function iniciar(){
   calAno=HOJE.getFullYear();calMes=HOJE.getMonth();
   busAno=HOJE.getFullYear();busMes=HOJE.getMonth();
   gAno=HOJE.getFullYear();gMes=HOJE.getMonth();
+  ligaFarol();
   desenhaRadar();desenhaFarolResumo();desenhaGantt();desenhaFila();
   desenhaCal();desenhaEditais();desenhaBussola();iniciarBz();desenhaCalendarioDecisao();desenhaBiblioteca();
   {const el=$("versao-painel"); if(el){const g=(D.gerado_em||"").slice(0,16).replace("T"," ");

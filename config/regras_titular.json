@@ -1038,6 +1038,30 @@
     "testes/test_so_oportunidade_2312.py::test_o_que_falta_conferir_continua_a_vista",
     "testes/test_so_oportunidade_2312.py::test_a_tela_esconde_so_o_que_nao_serve_e_mostra_no_botao"
    ]
+  },
+  {
+   "id": "R68",
+   "data": "2026-12-23",
+   "tema": "o Farol de Alexandria: a decisão e o preparo de cada caso",
+   "regra": "O Farol é a segunda parte do Eldorado. Cada oportunidade que serve à associação pode virar um caso, com: (1) o portão das exigências que eliminam, em que «conferir» nunca vira «atende» sem a marca da titular; (2) a nota de 0 a 100 explicada, comprovada e possível, em verde (70 ou mais), amarelo (45 a 69) e vermelho; (3) o conselho de sete posições, sempre igual para a mesma entrada e sem IA, com a posição neutra vinculante e o portão acima dela; (4) os documentos, com o trecho do edital ou o artigo da lei, e a validade contada para o dia do envio; (5) o projeto, o cronograma de trás para a frente e a pasta do caso em Word, com o que falta marcado e a assinatura só da titular; (6) as contas e o andamento até o encerramento. Emenda só informa: o caso abre a pedido. Dispensar vale para a associação, não tira o livro do Eldorado. Os dados da associação (CNPJ, certidões, diretoria, projetos, casos) ficam só no navegador dela, com cópia em arquivo: nunca no repositório nem no site, que são públicos. As leis são relidas a cada 7 dias e a mudança de redação avisa.",
+   "porque": "titular, 23/12/2026: «O eldorado tem uma segunda parte que é o farol de alexandria. Considere o projeto eldorado00 do github que tem as premissas e finalize ele no sistema atual». Das premissas, só o Enquadramento estava no sistema; o caso, o conselho, os documentos, as contas e quase toda a Biblioteca esperavam uma credencial de IA que a R24 dispensou.",
+   "revoga": {
+    "premissas do Eldorado0": "o conselho e o parecer escritos por IA na nuvem (FAROL_AI_API_KEY e um modelo por tarefa): a decisão é determinística, pela R24; os documentos da associação guardados no repositório: ficam no navegador dela, porque o repositório é público"
+   },
+   "onde": "config/farol.toml (os pesos, os documentos, os prazos e as contas); eldorado/base/farol/casos.py (os fatos de cada caso, em dados/farol.json); eldorado/base/farol/normas.py e cartorio/leis.py (a revisão das leis); eldorado/base/painel/pagina/farol.js e farol.css (a decisão, os documentos em Word e as telas); eldorado/base/painel/pagina/dashboard.html (ligaFarol)",
+   "travas": [
+    "testes/test_farol_casos_2312.py::test_os_documentos_dizem_de_onde_vem_a_exigencia",
+    "testes/test_farol_casos_2312.py::test_a_exigencia_que_elimina_prevalece_e_o_que_falta_conferir_nao_vira_sim",
+    "testes/test_farol_casos_2312.py::test_a_nota_e_explicada_e_sobe_com_o_que_depende_da_associacao",
+    "testes/test_farol_casos_2312.py::test_a_certidao_vale_no_dia_do_envio_nao_no_da_emissao",
+    "testes/test_farol_casos_2312.py::test_o_conselho_tem_sete_posicoes_e_a_neutra_decide",
+    "testes/test_farol_casos_2312.py::test_os_documentos_saem_em_word_e_o_que_falta_fica_marcado",
+    "testes/test_farol_casos_2312.py::test_os_prazos_do_preparo_e_das_contas",
+    "testes/test_farol_casos_2312.py::test_o_caso_nasce_dos_livros_abertos_e_emenda_so_informa",
+    "testes/test_farol_casos_2312.py::test_a_lei_que_muda_de_redacao_avisa_e_o_texto_nao_e_guardado",
+    "testes/test_farol_casos_2312.py::test_nada_da_associacao_vai_ao_site_nem_sai_do_navegador",
+    "testes/test_farol_casos_2312.py::test_as_telas_do_farol_estao_ligadas_e_nao_esperam_credencial"
+   ]
   }
  ]
 }

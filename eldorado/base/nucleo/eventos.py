@@ -9,6 +9,7 @@ O diário guarda os eventos de cada execução num arquivo que só recebe acrés
 from __future__ import annotations
 
 import gzip
+import heapq
 import json
 import os
 import re
@@ -494,6 +495,83 @@ def ler(pasta: str | Path, desde: float | None = None, pular: dict[str, int] | N
             eventos.append(ev)
     eventos.sort(key=lambda e: e.id)
     return iter(eventos)
+
+
+# 24/12/2026: acima disto a leitura inteira não cabe na máquina (2,9 GB de eventos ocupavam mais de 13 GB de memória e a
+# remontagem dos bancos era encerrada pelo sistema); a partir daqui os arquivos são lidos aos poucos, na mesma ordem
+LIMITE_LEITURA_INTEIRA = 300 * 2**20
+
+
+def _arquivos_de_eventos(pasta: str | Path) -> list[Path]:
+    """Os arquivos do histórico, das leituras efêmeras e da telemetria (o .jsonl que já tem a cópia .gz ao lado fica de fora)."""
+    arquivos = list(Path(pasta).rglob("*.jsonl"))
+    ef, op = pasta_efemera(pasta), pasta_operacao(pasta)
+    if ef.exists() and ef != Path(pasta):
+        arquivos += ef.rglob("*.jsonl")
+    if op.exists() and op != Path(pasta):
+        arquivos += [a for a in op.rglob("*.jsonl*") if a.name.endswith((".jsonl", ".jsonl.gz"))
+                     and not (a.name.endswith(".jsonl") and a.with_name(a.name + ".gz").exists())]
+    return sorted(arquivos)
+
+
+def _primeiro_id(a: Path) -> str:
+    abrir = gzip.open if a.name.endswith(".gz") else open
+    with abrir(a, "rb") as f:
+        for linha in f:
+            if linha.strip():
+                try:
+                    return _dec.decode(linha).id
+                except msgspec.DecodeError as e:
+                    raise EventoInvalido(f"{a.name}, linha 1: {e}") from e
+    return ""
+
+
+def ler_para_aplicar(pasta: str | Path, pular: dict[str, int] | None = None, origem: dict[str, str] | None = None,
+                     lidos: dict[str, int] | None = None, limite: int = LIMITE_LEITURA_INTEIRA) -> Iterator[Evento]:
+    """Os eventos a aplicar, na ordem de criação. Poucos: a leitura de sempre (`ler`). Muitos (a remontagem dos bancos pela
+    fotografia): cada arquivo só é aberto quando chega a vez do seu primeiro evento e sai da memória quando acaba."""
+    novos = [(a, a.stat().st_size) for a in _arquivos_de_eventos(pasta)]
+    novos = [(a, t) for a, t in novos if not (pular and pular.get(str(a)) == t)]
+    if sum(t * (12 if a.name.endswith(".gz") else 1) for a, t in novos) <= limite:
+        yield from ler(pasta, pular=pular, origem=origem, lidos=lidos)
+        return
+    fila = sorted(((_primeiro_id(a), str(a), t) for a, t in novos), reverse=True)      # o próximo arquivo fica no fim da lista
+    abertos: list[tuple[str, int, Evento, Iterator[Evento]]] = []
+    n = 0
+    while fila or abertos:
+        while fila and (not abertos or fila[-1][0] <= abertos[0][0]):
+            _, caminho, tam = fila.pop()
+            if lidos is not None:
+                lidos[caminho] = tam
+            a, evs = Path(caminho), []
+            bruto = gzip.decompress(a.read_bytes()) if a.name.endswith(".gz") else a.read_bytes()
+            for i, linha in enumerate(bruto.splitlines(), 1):
+                if not linha.strip():
+                    continue
+                try:
+                    ev = _dec.decode(linha)
+                except msgspec.DecodeError as e:
+                    raise EventoInvalido(f"{a.name}, linha {i}: {e}") from e
+                if ev.tipo not in CATALOGO:
+                    raise EventoInvalido(f"{a.name}, linha {i}: tipo fora do catálogo: {ev.tipo}")
+                if origem is not None:
+                    origem[ev.id] = caminho
+                evs.append(ev)
+            evs.sort(key=lambda e: e.id)
+            resto = iter(evs)
+            ev = next(resto, None)
+            if ev is not None:
+                n += 1
+                heapq.heappush(abertos, (ev.id, n, ev, resto))
+        if not abertos:
+            continue
+        _, m, ev, resto = abertos[0]
+        yield ev
+        ev = next(resto, None)
+        if ev is None:
+            heapq.heappop(abertos)
+        else:
+            heapq.heapreplace(abertos, (ev.id, m, ev, resto))
 
 
 _JA_EMITIDOS: dict[tuple[str, str], tuple[str, float]] = {}

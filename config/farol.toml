@@ -1,0 +1,294 @@
+# O Farol de Alexandria (titular, 23/12/2026, R68): os parâmetros da segunda parte do Eldorado, trazidos das premissas do
+# projeto anterior (a lei e as certidões federal, de Goiás e de Goiânia conferidas em 23/12/2026). Aqui só há REGRA e endereço público: nenhum dado
+# da associação (CNPJ, certidão, diretoria, documento) entra no repositório, que é público — isso fica no navegador dela.
+
+[pesos]                     # a nota de 0 a 100 (premissa: config/criterios.json do projeto anterior)
+tema = 25
+territorio = 15
+experiencia = 20
+documentacao = 15
+capacidade = 15
+historico = 10
+
+[cores]                     # o farol: verde enquadra; amarelo enquadra com pendências; vermelho não enquadra (painel de 07/09/2026)
+verde = 70
+amarelo = 45
+
+[prazos]                    # o cronograma reverso, em dias antes do fim da inscrição; com menos de 21 dias, os marcos se apertam
+marcos = [["Decidir se concorre", 21], ["Rascunho do projeto", 18], ["Documentos e certidões reunidos", 12],
+          ["Plano de trabalho e orçamento fechados", 7], ["Revisão final, item por item do edital", 3], ["Enviar a inscrição e guardar o recibo", 1]]
+
+[emendas]                   # premissa: emenda depende de articulação política; o Farol informa e só abre o caso a pedido
+padrao = "emendas? (?:parlamentar|individua|impositiva|federal|estadual|municipal)|emenda parlamentar"
+aviso = "Emenda depende de conversa com o parlamentar, não de inscrição. A janela costuma ser outubro e novembro. O caso só abre se você pedir."
+
+# Os documentos. `norma` é o fundamento quando a parceria é pública; `emitir` é a página oficial; `validade` em dias só onde o
+# documento tem prazo conhecido (nos outros, vale a data impressa nele).
+[[documento]]
+id = "estatuto"
+nome = "Estatuto registrado em cartório, com as alterações"
+norma = "Lei 13.019/2014, artigo 34, inciso III"
+publica = true
+privada = true
+padrao = "estatuto|atos? constitutivos?|contrato social"
+obter = "Cópia ou certidão no cartório onde a associação está registrada."
+[[documento]]
+id = "ata_eleicao"
+nome = "Ata de eleição da diretoria atual"
+norma = "Lei 13.019/2014, artigo 34, inciso V"
+publica = true
+privada = true
+padrao = "\\batas?\\b"
+obter = "Cópia registrada no mesmo cartório do estatuto; confira se o mandato cobre a data da inscrição."
+[[documento]]
+id = "cnpj"
+nome = "Comprovante de inscrição no CNPJ"
+norma = "Lei 13.019/2014, artigo 33, inciso V, alínea a"
+publica = true
+privada = true
+padrao = "(?<!sem )(?<!sem o )\\bcnpj\\b"
+obter = "Emissão gratuita na página da Receita Federal."
+emitir = "https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp"
+[[documento]]
+id = "dirigentes"
+nome = "Relação dos dirigentes, com endereço, identidade e CPF"
+norma = "Lei 13.019/2014, artigo 34, inciso VI"
+publica = true
+padrao = "relacao (?:nominal )?(?:d[oe]s )?dirigentes|documentos? do (?:responsavel|representante|dirigente)|\\brg\\b|\\bcpf\\b"
+obter = "Montar a partir da ata de eleição. Não digite CPF nem identidade no painel."
+[[documento]]
+id = "endereco"
+nome = "Comprovante de funcionamento no endereço"
+norma = "Lei 13.019/2014, artigo 34, inciso VII"
+publica = true
+padrao = "comprovante (?:\\w+ )?de (?:endereco|residencia)|funciona no endereco"
+obter = "Conta de água, luz, telefone ou contrato em nome da associação."
+[[documento]]
+id = "certidao_federal"
+nome = "Certidão federal (Receita e Dívida Ativa)"
+norma = "Lei 13.019/2014, artigo 34, inciso II"
+publica = true
+certidao = true
+validade = 180
+padrao = "certid\\w+[^.;]{0,60}(?:federa|tributari|previdenciari)|debitos previdenciarios|regularidade[^.;]{0,30}(?:fiscal|tributari|previdenciari)|certidoes (?:negativas|tributarias)|\\bcnds?\\b"
+obter = "Emissão gratuita e imediata na página da Receita Federal."
+emitir = "https://servicos.receitafederal.gov.br/servico/certidoes/"     # conferida em 24/12/2026: a página antiga levava a um erro
+[[documento]]
+id = "certidao_estadual"
+nome = "Certidão estadual (Secretaria da Economia de Goiás)"
+norma = "Lei 13.019/2014, artigo 34, inciso II"
+publica = true
+certidao = true
+padrao = "certid\\w+[^.;]{0,60}(?:estadua|tributari|fazenda do estado)|regularidade[^.;]{0,30}(?:fiscal|tributari)|certidoes (?:negativas|tributarias)|\\bcnds?\\b"
+obter = "Emissão pela internet na página do Governo de Goiás."
+emitir = "https://www.go.gov.br/servicos-digitais/economia/emitir-certidao-negativa-de-debitos/emitir-certidao-negativa"
+[[documento]]
+id = "certidao_municipal"
+nome = "Certidão municipal (Prefeitura de Goiânia)"
+norma = "Lei 13.019/2014, artigo 34, inciso II"
+publica = true
+certidao = true
+padrao = "certid\\w+[^.;]{0,60}(?:municipa|tributari|fazenda do municipio)|regularidade[^.;]{0,30}(?:fiscal|tributari)|certidoes (?:negativas|tributarias)|\\bcnds?\\b"
+obter = "Emissão pela internet na página da Prefeitura de Goiânia."
+emitir = "https://www.goiania.go.gov.br/sistemas/sccer/asp/sccer00300f0.asp"
+[[documento]]
+id = "crf_fgts"
+nome = "Certificado de regularidade do FGTS"
+norma = "Decreto 8.726/2016, artigo 26"
+publica = true
+certidao = true
+validade = 30
+padrao = "\\bfgts\\b|\\bcrf\\b|fundo de garantia"
+obter = "Emissão pela internet na página da Caixa. Vale poucos dias: deixe para a semana do envio."
+emitir = "https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf"
+[[documento]]
+id = "cndt"
+nome = "Certidão negativa de débitos trabalhistas"
+norma = "Decreto 8.726/2016, artigo 26"
+publica = true
+certidao = true
+validade = 180
+padrao = "\\bcndt\\b|debitos[^.;]{0,30}trabalhista|regularidade[^.;]{0,60}trabalhista|certidoes[^.;]{0,40}trabalhista"
+obter = "Emissão gratuita na página do Tribunal Superior do Trabalho."
+emitir = "https://www.tst.jus.br/certidao1"
+[[documento]]
+id = "experiencia"
+nome = "Provas de experiência (relatórios, fotos, declarações de parceiros)"
+norma = "Lei 13.019/2014, artigo 33, inciso V, alínea b"
+publica = true
+padrao = "experiencia (?:previa|anterior|comprovada)|portfolio|relatorio(?:s)? de atividades|atuacao comprovada|ultimos 12 meses"
+obter = "Reunir por projeto: relatório, fotos com data, listas de presença e declaração de quem apoiou."
+[[documento]]
+id = "contabil"
+nome = "Balanço e demonstrações do último exercício"
+norma = "Lei 13.019/2014, artigo 33, inciso IV"
+publica = true
+padrao = "balanco|demonstrac\\w+ (?:contab|financeir)|relatorio financeiro|escrituracao"
+obter = "Pedir ao contador da associação."
+[[documento]]
+id = "decl_impedimentos"
+nome = "Declaração de que não há impedimento"
+norma = "Lei 13.019/2014, artigo 39"
+publica = true
+gera = "impedimentos"
+padrao = "declarac\\w+[^.;]{0,60}(?:impediment|vedac|nao incide)|sem sancoes|\\bcepim\\b|\\bceis\\b"
+obter = "O Farol prepara o texto; conferir e assinar é do representante legal."
+[[documento]]
+id = "decl_estrutura"
+nome = "Declaração sobre instalações e condições materiais"
+norma = "Decreto 8.726/2016, artigo 26"
+publica = true
+gera = "estrutura"
+padrao = "instalacoes e (?:outras )?condicoes|capacidade tecnica e operacional"
+obter = "O Farol prepara o texto; conferir e assinar é do representante legal."
+[[documento]]
+id = "decl_dirigentes"
+nome = "Declaração sobre dirigentes, servidores e pagamentos, com a relação dos dirigentes"
+norma = "Decreto 8.726/2016, artigo 27"
+publica = true
+gera = "dirigentes"
+padrao = "declarac\\w+[^.;]{0,60}(?:servidor|quadro de dirigentes|relacao (?:nominal )?d[oe]s dirigentes)"
+obter = "O Farol prepara o texto e a tabela; identidade, CPF e endereço de cada dirigente entram no Word."
+[[documento]]
+id = "decl_parentesco"
+nome = "Declaração de que não há parentesco com membro ou servidor do órgão"
+judicial = true
+gera = "parentesco"
+padrao = "parentesco|grau de parente"
+obter = "O Farol prepara o texto; conferir e assinar é do representante legal."
+[[documento]]
+id = "plano_trabalho"
+nome = "Projeto ou plano de trabalho"
+norma = "Lei 13.019/2014, artigo 22"
+publica = true
+privada = true
+gera = "plano"
+padrao = "plano de trabalho|proposta (?:tecnica|de projeto|de trabalho|completa)|projeto (?:tecnico|detalhado|basico|completo|\\(pdf|em pdf|escrito|por escrito)|(?:envi|apresent|submet|anex)\\w+ (?:d[oe] |[ao]s? |uma? )?(?:projeto|proposta)|formulario|carta de intencao"
+obter = "O Farol monta a partir do projeto-base; use o formulário do próprio edital quando houver."
+[[documento]]
+id = "orcamento"
+nome = "Orçamento detalhado"
+norma = "Lei 13.019/2014, artigo 22, inciso II-A"
+publica = true
+privada = true
+gera = "plano"
+padrao = "orcament|planilha|cronograma"
+obter = "Itens, quantidades e valores, com pelo menos três cotações por item relevante."
+[[documento]]
+id = "conta_bancaria"
+nome = "Comprovante de conta bancária da associação"
+padrao = "conta bancaria|comprovante bancario|dados bancarios|conta (?:do projeto|especifica)"
+obter = "Pedir ao banco. Não digite número de conta no painel."
+[[documento]]
+id = "utilidade_publica"
+nome = "Lei ou título de utilidade pública"
+padrao = "utilidade publica"
+obter = "Cópia da lei publicada, quando a associação tiver o título."
+[[documento]]
+id = "conselho"
+nome = "Registro no conselho municipal pedido pelo edital"
+padrao = "cmdca|\\bcmas\\b|cmdpi|registro no conselho|inscri\\w+ no conselho"
+obter = "Pedir ao conselho; costuma levar mais de um mês."
+[[documento]]
+id = "cneas"
+nome = "Comprovante do Cadastro Nacional de Entidades de Assistência Social (CNEAS)"
+padrao = "\\bcneas\\b"
+obter = "O cadastro é feito pelo município depois da inscrição no Conselho de Assistência Social: sem ela, não existe."
+
+# O que cada tema de lei regula no Farol (premissa: os livros de leis parametrizam o Farol)
+[temas_lei]
+parcerias_e_fomento = "Chamamento público, termo de fomento, termo de colaboração e acordo de cooperação"
+gestao_e_controle = "Transparência, dados pessoais, licitação e prestação de contas"
+crianca_adolescente = "Projetos com criança e adolescente e os fundos da infância"
+pessoa_idosa = "Projetos com pessoa idosa e os fundos do idoso"
+assistencia_social = "Assistência social, registro no conselho e certificação"
+cultura = "Editais e leis de incentivo à cultura"
+esporte = "Projetos e leis de incentivo ao esporte"
+constituicao_e_direitos = "Fundamentos gerais das associações"
+
+# Onde se presta contas de cada fonte (premissa: config/prestacao_contas.json do projeto anterior)
+[[contas]]
+padrao = "transferegov|plataforma mais brasil|siconv"
+fonte = "Transferências federais e parcerias da Lei 13.019/2014"
+onde = "Transferegov.br"
+url = "https://www.gov.br/transferegov/pt-br"
+[[contas]]
+padrao = "rouanet|pronac|salic|8\\.?313"
+fonte = "Lei Rouanet"
+onde = "SALIC, do Ministério da Cultura"
+url = "https://salic.cultura.gov.br/"
+[[contas]]
+padrao = "incentivo ao esporte|222/2025|11\\.?438"
+fonte = "Lei de Incentivo ao Esporte"
+onde = "Sistema do Ministério do Esporte"
+url = "https://www.gov.br/esporte/pt-br/acoes-e-programas/lei-de-incentivo-ao-esporte"
+[[contas]]
+padrao = "pronon|pronas"
+fonte = "PRONON e PRONAS/PCD"
+onde = "Ministério da Saúde"
+url = "https://www.gov.br/saude/pt-br/se/pronon-e-pronas-pcd"
+[[contas]]
+padrao = "fundo de arte e cultura|\\bfac\\b|goyazes"
+fonte = "Fundo de Arte e Cultura de Goiás e Lei Goyazes"
+onde = "Secretaria de Cultura de Goiás"
+url = "https://goias.gov.br/cultura/perguntas-e-respostas-sobre-a-prestacao-de-contas/"
+[[contas]]
+padrao = "aldir blanc|\\bpnab\\b"
+fonte = "Política Nacional Aldir Blanc"
+onde = "Órgão de cultura que publicou o edital"
+url = "https://goias.gov.br/cultura/perguntas-frequentes-politica-nacional-aldir-blanc-pnab/"
+[[contas]]
+padrao = "prestac\\w+ pecuniari|penas pecuniari|\\btac\\b|ministerio publico|tribunal de justica"
+fonte = "Destinação judicial ou do Ministério Público"
+onde = "Juízo ou procuradoria que destinou o recurso, no prazo do termo"
+url = ""
+
+# As áreas da associação e do edital, para a dimensão «tema» da nota
+[[area]]
+id = "cultura"
+nome = "Cultura"
+padrao = "\\bcultur|(?:socio|multi|inter)cultur|\\bartes?\\b|artist|teatro|musica|danca|literatura|cinema|audiovisual|patrimonio historico"
+[[area]]
+id = "esporte"
+nome = "Esporte e lazer"
+padrao = "esport|desport|lazer|futebol|atletismo"
+[[area]]
+id = "educacao"
+nome = "Educação"
+padrao = "educa|ensino|escola|alfabetiza|leitura"
+[[area]]
+id = "assistencia_social"
+nome = "Assistência social"
+padrao = "assistencia social|vulnerab|fortalecimento de vinculos|seguranca alimentar|pobreza|\\bfome\\b"
+[[area]]
+id = "crianca_adolescente"
+nome = "Criança e adolescente"
+padrao = "crianca|adolescente|infancia|juvent|\\bjove"
+[[area]]
+id = "pessoa_idosa"
+nome = "Pessoa idosa"
+padrao = "\\bidos|envelheciment|60\\+"
+[[area]]
+id = "saude"
+nome = "Saúde"
+padrao = "\\bsaude|doenca|pacient"
+[[area]]
+id = "meio_ambiente"
+nome = "Meio ambiente"
+padrao = "ambient|clima|reciclag|residuo|biodivers|sustentab|conservac"
+[[area]]
+id = "direitos_humanos"
+nome = "Direitos humanos e igualdade"
+padrao = "direitos humanos|defesa de direitos|igualdade|racial|mulher|genero|lgbt|migrante|deficien"
+[[area]]
+id = "desenvolvimento_local"
+nome = "Bairro e desenvolvimento local"
+padrao = "comunitari|desenvolvimento (?:local|social|urbano)|bairro|territorio|geracao de renda|empreended"
+[[area]]
+id = "tecnologia"
+nome = "Ciência e tecnologia"
+padrao = "tecnolog|digita|inovac|\\bciencia|robotic|informatica"
+[[area]]
+id = "qualquer"
+nome = "Qualquer área social"
+padrao = "qualquer area|todos os setores|todas as areas|entidades sem fins lucrativos em geral"

@@ -13,17 +13,10 @@ destino = "biblioteca"
 nomes_anteriores = []
 
 [[fonte]]
-nome = "Instituto Terceiro Setor — página de editais"
-url = "https://i3s.org.br/edital/"
-tipo = "pagina"
-papel = "principal"
-exige_brasil = true
-
-[[fonte]]
 nome = "Instituto Terceiro Setor — página inicial"
 url = "https://i3s.org.br/"
 tipo = "pagina"
-papel = "alternativa"
+papel = "principal"
 exige_brasil = true
 
 [acesso]
@@ -44,4 +37,5 @@ vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscrico
 idade_maxima_dias = 120
 
 [aprendizado]
+rotas_que_falharam = ["https://i3s.org.br/edital/ — retirada em 24/12/2026 (404 em 168 de 176 leituras; o site novo mostra «Editais e oportunidades» na página inicial, que segue sendo lida)"]
 licoes = ["09/11/2026: criado pela decisão da titular (R51) — motor 50, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial"]

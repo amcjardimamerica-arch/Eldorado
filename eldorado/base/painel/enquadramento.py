@@ -13,6 +13,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from ..missao import aptidao as A
+from ..missao.territorio import _norm
 
 ORDEM = {c: i for i, c in enumerate(("apta", "condicao", "conferir", "mecanismo", "nao_apta"))}
 # as decisões do Chrome que confirmam o livro (as três últimas são da herança, antes de «valido»)
@@ -20,6 +21,20 @@ LIDAS = ("valido", "aberta", "itens_do_edital", "valida_aberta", "ouro")
 # sites que hospedam editais de muitos financiadores: o domínio não identifica a oportunidade, só o endereço inteiro
 COMPARTILHADOS = re.compile(r"(?:^|\.)(?:prosas|gov|leg|jus|mp|simbi|alteditais|capitaai|terceirosetor|captadores|observatorio3setor|conjunta|capta|"
                             r"filantropia|escolaaberta3setor|archdaily|google|grantsmanagement|blogspot|wordpress)\b")
+
+
+# 24/12/2026: o edital achado na página de outro órgão herdava o nome dela (o do MPF saía como Tribunal de Justiça).
+# O endereço oficial diz de quem é: (o endereço, o que o nome precisa ter, o nome certo)
+_DONO = (("mpf.mp.br", "federal", "Ministério Público Federal"), ("mpt.mp.br", "trabalho", "Ministério Público do Trabalho"),
+         ("goiania.go.gov.br", "goiania", "Prefeitura de Goiânia"))
+
+
+def orgao_do_endereco(link: str | None, orgao: str) -> str:
+    host = re.sub(r"^https?://([^/:?#]+).*$", r"\1", str(link or "").lower())
+    for dominio, marca, nome in _DONO:
+        if (host == dominio or host.endswith("." + dominio)) and marca not in _norm(orgao):
+            return nome
+    return orgao
 
 
 def leituras_do_chrome(bib: sqlite3.Connection) -> dict[str, tuple[str, str]]:
@@ -72,7 +87,7 @@ def montar(bib: sqlite3.Connection, abertos: list[Any], mecanismos: list[Any], c
             continue
         link = d.get("link_oficial") or d.get("link_divulgacao")
         fim = d.get("inscricao_fim")
-        ficha = {"id": d["id"], "titulo": html.unescape(d["titulo"] or "").strip(), "orgao": d.get("orgao") or "",
+        ficha = {"id": d["id"], "titulo": html.unescape(d["titulo"] or "").strip(), "orgao": orgao_do_endereco(link, d.get("orgao") or ""),
                  "classe": r_["classe"], "rotulo": r_["rotulo"],
                  "nota": r_["nota"] - (15 if r_["sem_dinheiro"] else 0), "sem_dinheiro": r_["sem_dinheiro"], "motivos": r_["motivos"],
                  "condicoes": r_["condicoes"], "fim": fim, "valor": c.get("Valor") or "", "objeto": c.get("Objeto") or "",
