@@ -527,7 +527,8 @@ class MotorCanal(Motor):
                  lightpanda: str | None = None, mirror_wayback: str | None = None):
         self.caminho = Path(configuracao)
         self.cfg = Configuracao(**tomllib.loads(self.caminho.read_text(encoding="utf-8")))
-        self.estado = EstadoMotor(dados, self.cfg.motor.id, especial=self.cfg.motor.destino == "especial")   # o aprendizado, no Cérebro
+        self.estado = EstadoMotor(dados, self.cfg.motor.id, especial=self.cfg.motor.destino == "especial",   # o aprendizado, no Cérebro
+                                  anteriores=self.cfg.motor.nomes_anteriores)
         self.relatorio: list[str] = []
         self.escada = Escada(self._degraus(ponte, lightpanda, mirror_wayback), intervalo_padrao=self.cfg.acesso.intervalo_s,
                              tentativas=self.cfg.acesso.tentativas)

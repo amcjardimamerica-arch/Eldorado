@@ -184,3 +184,15 @@ def test_as_fontes_que_faltavam_estao_ligadas():
     assert "listagem-editais" in urls["site-prosas"] and "finep" in urls["governo-federal"].lower()
     assert any(f.get("blocos_sem_link") for f in _cfg("site-mapa-osc")["fonte"])
     assert "mpgo.mp.br" in urls["mpgo-destinacao"]
+
+
+def test_o_motor_que_reune_herda_a_memoria_dos_reunidos(tmp_path):
+    from eldorado.motores.canal.estado import EstadoMotor
+    velho = EstadoMotor(tmp_path, "sistema-s")
+    velho.marcar_entregue("https://sescgo.com.br/edital-1", "2026-12-20T10:00:00+00:00")
+    velho.gravar_assinatura("Sesc", "abc", "2026-12-20T10:00:00+00:00")
+    velho.leitura("Sesc", "2026-12-20T10:00:00+00:00", achados=1)
+    novo = EstadoMotor(tmp_path, "novo-bancos-publicos", anteriores=["sistema-s"])
+    assert novo.ja_entregue("https://sescgo.com.br/edital-1") and novo.assinatura("Sesc") == "abc" and novo._fonte("Sesc")["leituras"] == 1
+    assert not EstadoMotor(tmp_path, "outro").ja_entregue("https://sescgo.com.br/edital-1")
+    assert "sistema-s" in _motor("novo-bancos-publicos", tmp_path).estado.anteriores

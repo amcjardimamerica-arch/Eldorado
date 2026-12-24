@@ -31,7 +31,11 @@ SQL_FONTES = """SELECT f.nome, f.leituras, f.sem_mudanca, f.achados,
 
 
 class EstadoMotor:
-    def __init__(self, cerebro: str | Path, motor: str = "motor", diario=None, especial: bool = False):
+    def __init__(self, cerebro: str | Path, motor: str = "motor", diario=None, especial: bool = False,
+                 anteriores: tuple[str, ...] | list[str] = ()):
+        # 24/12/2026 (R70): o motor que reúne outros herda a memória deles (o que já foi entregue, as assinaturas, os mapas e as
+        # leituras de cada fonte): sem isso, a junção traria de novo tudo o que as fontes já tinham entregue
+        self.anteriores = tuple(x for x in dict.fromkeys(anteriores) if x != motor)
         self.caminho, self.motor, self.diario = caminho_do_cerebro(cerebro), motor, diario
         # "já entregue" só vale se o achado EXISTE na Biblioteca (24/10/2026: 199 entregas "fantasmas" de experimentos e
         # ciclos antigos travavam 9 motores; o Mapa da Cultura nunca mais entregava). O destino especial (empresas) não vira achado.
@@ -67,11 +71,19 @@ class EstadoMotor:
         r = self.con.execute(sql, (self.motor, *args)).fetchone()
         return r
 
+    def _herdado(self, sql: str, args: tuple = ()) -> Any:
+        """A linha do próprio motor ou, sem ela, a do motor que ele reuniu (o parâmetro do motor é o primeiro)."""
+        for m in (self.motor, *self.anteriores):
+            r = self.con.execute(sql, (m, *args)).fetchone()
+            if r is not None:
+                return r
+        return None
+
     # ---- assinaturas (vigilância) ----
     def assinatura(self, fonte: str) -> str | None:
         if fonte in self._assinaturas:
             return self._assinaturas[fonte]
-        r = self._um("SELECT valor FROM motor_assinatura WHERE motor=? AND fonte=?", (fonte,))
+        r = self._herdado("SELECT valor FROM motor_assinatura WHERE motor=? AND fonte=?", (fonte,))
         return r[0] if r else None
 
     def gravar_assinatura(self, fonte: str, valor: str, em: str) -> None:
@@ -92,14 +104,16 @@ class EstadoMotor:
 
     # ---- o mapa do site original (domínios e URLs, nunca livros) ----
     def mapa_visto(self, dominio: str) -> set[str]:
-        vistas = {r[0] for r in self.con.execute("SELECT url FROM motor_mapa_url WHERE motor=? AND dominio=?", (self.motor, dominio))}
-        r = self._um("SELECT vistas FROM motor_mapa_dominio WHERE motor=? AND dominio=?", (dominio,))
-        if r and r[0]:
-            vistas |= set(json.loads(r[0]))
+        vistas: set[str] = set()
+        for m in (self.motor, *self.anteriores):
+            vistas |= {r[0] for r in self.con.execute("SELECT url FROM motor_mapa_url WHERE motor=? AND dominio=?", (m, dominio))}
+            r = self.con.execute("SELECT vistas FROM motor_mapa_dominio WHERE motor=? AND dominio=?", (m, dominio)).fetchone()
+            if r and r[0]:
+                vistas |= set(json.loads(r[0]))
         return vistas | self._mapa.get(dominio, set())
 
     def mapa_verificado_em(self, dominio: str) -> str | None:
-        r = self._um("SELECT verificado_em FROM motor_mapa_dominio WHERE motor=? AND dominio=?", (dominio,))
+        r = self._herdado("SELECT verificado_em FROM motor_mapa_dominio WHERE motor=? AND dominio=?", (dominio,))
         return r[0] if r else None
 
     def marcar_mapa(self, dominio: str, urls: list[str], em: str) -> None:
@@ -118,7 +132,7 @@ class EstadoMotor:
     def ja_entregue(self, chave: str) -> bool:
         if chave in self._entregues:
             return True
-        r = self._um("SELECT achado FROM motor_entregue WHERE motor=? AND chave=?", (chave,))
+        r = self._herdado("SELECT achado FROM motor_entregue WHERE motor=? AND chave=?", (chave,))
         if r is None:
             return False
         if self._bib is not None and r[0]:
@@ -148,9 +162,9 @@ class EstadoMotor:
     def _fonte(self, nome: str) -> dict[str, Any]:
         if nome not in self._fontes:
             self.con.row_factory = sqlite3.Row
-            r = self.con.execute("SELECT * FROM motor_fonte WHERE motor=? AND nome=?", (self.motor, nome)).fetchone()
+            r = self._herdado("SELECT * FROM motor_fonte WHERE motor=? AND nome=?", (nome,))
             self.con.row_factory = None
-            self._fontes[nome] = ({k: r[k] for k in r.keys()} if r else
+            self._fontes[nome] = ({**{k: r[k] for k in r.keys()}, "motor": self.motor} if r else
                                   {"motor": self.motor, "nome": nome, "leituras": 0, "sem_mudanca": 0, "achados": 0, "aceitos": 0, "barrados": 0,
                                    "falhas": 0, "ultimo_erro": None, "ultima": None, "situacao": None})
         return self._fontes[nome]
