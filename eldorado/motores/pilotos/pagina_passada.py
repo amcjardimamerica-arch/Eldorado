@@ -4,7 +4,8 @@ Em dezembro, 1.690 dos 2.213 livros novos vieram do Espião e 18 eram válidos: 
 e o Claude no Chrome gastava a leitura para dizer «notícia de 2013» ou «resultado já divulgado». Este filtro age ANTES de a
 página virar livro (nenhum livro é dispensado por ele: R11 e R39 seguem só com o Chrome) e só em dois casos:
 
-  passada   a última data escrita na página tem mais de um ano, ou o endereço/título é de um ano anterior, sem nenhuma data futura
+  passada   a última data escrita na página tem mais de um ano, ou o endereço/título é de um ano anterior (passados 120 dias da
+            virada), sem nenhuma data futura
   depois    o título é de resultado, homologação, prestação de contas, carreira, estatuto, artigo de «como fazer»
 
 A página com sinal de fluxo contínuo ou de programa de doação passa sempre. Medido nos 1.506 livros do Espião com o parecer do
@@ -16,6 +17,8 @@ import re
 from datetime import date, timedelta
 
 DIAS = 365
+VIRADA_DIAS = 120   # 24/12/2026: o ano só «passou» 120 dias depois da virada (a mesma folga de descoberta/mapa_original.passada): em
+# 1º de janeiro, toda página com «2026» no endereço ficaria de fora — o edital de dezembro com a inscrição aberta em janeiro
 CONTINUO = re.compile(r"(?i)fluxo cont[íi]nuo|\bcont[íi]nu[oa]s?\b|perman(?:ente|entemente)|sem prazo de encerramento|em aberto|a qualquer (?:tempo|momento)|"
                       r"any ?time|rolling|year[- ]round|on an ongoing basis|todo o ano|ano todo|programa de doa|donor.program")
 # no corpo da página só a frase inteira conta («melhoria contínua» e «quadro permanente» aparecem em qualquer notícia)
@@ -45,7 +48,7 @@ def motivo(titulo: str, url: str, datas: list[str], hoje: date, texto: str = "")
     if ultima and ultima < (hoje - timedelta(days=DIAS)).isoformat():
         return "página parada: a última data tem mais de um ano"
     ano = max((int(a) for a in ANO.findall(f"{url} {titulo}")), default=0)
-    if ano and ano < hoje.year:
+    if ano and ano < (hoje - timedelta(days=VIRADA_DIAS)).year:
         return "página de um ano anterior, sem data futura"
     return None
 

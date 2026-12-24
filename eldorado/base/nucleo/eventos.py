@@ -15,6 +15,7 @@ import re
 import threading
 import time
 import uuid
+from bisect import bisect_left
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -45,7 +46,7 @@ NIVEIS_MEDICAO = frozenset({"arquivo", "componente", "parte", "sistema", "motor"
 class Alvo:
     banco: str  # 'biblioteca', 'especial', 'cerebro'
     tabela: str
-    operacao: str  # 'inserir', 'inserir_se_novo', 'atualizar', 'inserir_ou_atualizar', 'pagina', 'expandir'
+    operacao: str  # 'inserir', 'inserir_se_novo', 'atualizar', 'inserir_ou_atualizar', 'pagina', 'expandir', 'vencer'…
     chave: tuple[str, ...] = ()  # colunas que identificam a linha (atualizar e inserir_ou_atualizar)
     mapa: Callable[[dict[str, Any]], dict[str, Any]] | None = field(default=None, compare=False)
 
@@ -156,7 +157,8 @@ CATALOGO: dict[str, tuple[Alvo, ...]] = {
     "skill.estado": (Alvo(C, "skill", "atualizar", ("nome",), _so("nome", "estado", "atualizada_em")),),
     "grafo.ligado": (Alvo(C, "grafo_aresta", "inserir_ou_atualizar", ("origem", "destino", "tipo")),),
     "memoria.registrada": (Alvo(C, "memoria", "inserir"),),
-    "memoria.expirada": (Alvo(C, "memoria", "apagar", ("tabela", "ref")),),
+    "memoria.expirada": (Alvo(C, "memoria", "apagar", ("tabela", "ref")),),   # o histórico até 24/12/2026 (uma linha por evento)
+    "memoria.vencida": (Alvo(C, "memoria", "vencer", ("em",)),),   # 24/12/2026: tudo o que é anterior à data, num evento só
     "memoria.ponteiro": (Alvo(C, "memoria_ponteiro", "inserir_ou_atualizar", ("tabela",)),),
     "regra.registrada": (Alvo(C, "regra", "inserir_se_novo"),),  # idempotente: a regra já registrada não se repete (25/10/2026)
     "regra.substituida": (Alvo(C, "regra", "atualizar", ("id",), _so("id", "vigente", "substituida_por")),),
@@ -394,7 +396,7 @@ EFEMERO = "leitura_efemera"
 # execução: as avaliações delas, que ficaram no histórico, eram recusadas — os alertas "evento recusado
 # (comandante.avaliada…)" da Sala.)
 TIPOS_OPERACAO = frozenset({"medicao.registrada", "comandante.decidiu", "execucao.passo", "arquivos.medidos", "sala.medida",
-                            "memoria.registrada", "chamada.recibo"})
+                            "memoria.registrada", "memoria.vencida", "chamada.recibo"})
 OPERACAO = "operacao"
 
 
@@ -406,6 +408,37 @@ def pasta_operacao(pasta_eventos: str | Path) -> Path:
 def pasta_efemera(pasta_eventos: str | Path) -> Path:
     """O diário efêmero das leituras: dentro da pasta de dados, ao lado do histórico (fora do repositório)."""
     return Path(pasta_eventos).parent / "dados" / EFEMERO
+
+
+class OrigemPorArquivo:
+    """24/12/2026: de que arquivo veio cada evento, sem guardar um registro por evento (com 8,9 milhões de eventos, mais de
+    1 GB de memória; e só os recusados — um, hoje — são consultados). Guarda a faixa de identificadores de cada arquivo e, na
+    consulta, confere no próprio arquivo (cada um lido uma vez, por mais eventos que se procurem)."""
+
+    def __init__(self) -> None:
+        self._faixas: dict[str, list[str]] = {}
+
+    def __setitem__(self, evento: str, arquivo: str) -> None:
+        f = self._faixas.get(arquivo)
+        if f is None:
+            self._faixas[arquivo] = [evento, evento]
+        elif evento < f[0]:
+            f[0] = evento
+        elif evento > f[1]:
+            f[1] = evento
+
+    def arquivos_de(self, eventos: set[str]) -> set[str]:
+        """Os arquivos em que algum destes eventos aparece."""
+        achados: set[str] = set()
+        for arquivo, (menor, maior) in self._faixas.items() if eventos else ():
+            na_faixa = [e for e in eventos if menor <= e <= maior]
+            try:
+                conteudo = _conteudo(Path(arquivo)) if na_faixa else b""
+            except OSError:
+                continue
+            if any(e.encode() in conteudo for e in na_faixa):
+                achados.add(arquivo)
+        return achados
 
 
 class MarcaAplicados:
@@ -420,7 +453,7 @@ class MarcaAplicados:
     def __init__(self, dados: str | Path, bancos: dict):
         self.caminho, self.bancos = Path(dados) / self.NOME, bancos
         self.ja: dict[str, int] = {}
-        self.origem: dict[str, str] = {}
+        self.origem = OrigemPorArquivo()
         self.lidos: dict[str, int] = {}
         try:
             m = json.loads(self.caminho.read_text(encoding="utf-8"))
@@ -440,7 +473,7 @@ class MarcaAplicados:
         return len([a for a in self.ja if a not in self.lidos])
 
     def gravar(self, recusados: list | None = None) -> None:
-        ruins = {self.origem.get(str(r[0]).split("/")[0]) for r in (recusados or [])}
+        ruins = self.origem.arquivos_de({str(r[0]).split("/")[0] for r in (recusados or [])})
         arquivos = {**self.ja, **{a: t for a, t in self.lidos.items() if a not in ruins}}
         for a in ruins:
             arquivos.pop(a, None)
@@ -454,11 +487,33 @@ class MarcaAplicados:
             pass
 
 
-def ler(pasta: str | Path, desde: float | None = None, pular: dict[str, int] | None = None, origem: dict[str, str] | None = None,
+def _conteudo(a: Path) -> bytes:
+    return gzip.decompress(a.read_bytes()) if a.name.endswith(".gz") else a.read_bytes()
+
+
+FOLGA_DO_DIA_NS = 3600 * 10**9   # a última hora do dia espera o dia seguinte (o relógio que volta alguns instantes na virada)
+
+
+def _piso(a: Path) -> str:
+    """O menor identificador que um arquivo pode ter: o começo do dia da pasta dele (AAAA/MM/DD, UTC) — o diário nasce na
+    pasta do dia e só recebe o que foi emitido depois (conferido em 24/12/2026 nos 8,9 milhões de eventos do histórico:
+    nenhum anterior ao dia da pasta). O arquivo fora desse desenho entra no primeiro lote."""
+    try:
+        ano, mes, dia = (int(x) for x in a.parts[-4:-1])
+        inicio = int(datetime(ano, mes, dia, tzinfo=timezone.utc).timestamp()) * 10**9
+    except ValueError:
+        return ""
+    return f"{inicio - FOLGA_DO_DIA_NS:020d}"
+
+
+def ler(pasta: str | Path, desde: float | None = None, pular: dict[str, int] | None = None, origem: Any = None,
         lidos: dict[str, int] | None = None) -> Iterator[Evento]:
     """Lê os eventos da pasta, na ordem de criação. Linha corrompida levanta EventoInvalido (nunca é ignorada).
     desde (29/10/2026): só os arquivos modificados a partir desse instante (a aplicação dentro da passagem lia o histórico
-    inteiro — ~600 mil eventos — em cada etapa de aplicar: a memória ia de 1,1 GB a 2,9 GB numa etapa)."""
+    inteiro — ~600 mil eventos — em cada etapa de aplicar: a memória ia de 1,1 GB a 2,9 GB numa etapa).
+    24/12/2026: EM FLUXO, um dia de cada vez, na mesma ordem de antes (a do identificador; no empate, a do arquivo). A
+    leitura guardava o histórico inteiro na memória para ordenar: 13 GB com 8,9 milhões de eventos, e o servidor tem 16 GB —
+    sem a guarda dos bancos, a remontagem (o sistema voltando do zero) já não caberia. Agora a memória é a de um dia."""
     arquivos = sorted(a for a in Path(pasta).rglob("*.jsonl") if desde is None or a.stat().st_mtime >= desde)
     ef = pasta_efemera(pasta)   # R35: as leituras efêmeras DEPOIS do histórico (o documento é registrado antes da leitura)
     if ef.exists() and ef != Path(pasta):
@@ -468,32 +523,48 @@ def ler(pasta: str | Path, desde: float | None = None, pular: dict[str, int] | N
         # 05/11/2026: o .jsonl que já tem a cópia .gz ao lado não é lido de novo (o mesmo conteúdo; só repetia eventos)
         arquivos += sorted(a for a in op.rglob("*.jsonl*") if a.name.endswith((".jsonl", ".jsonl.gz"))
                            and not (a.name.endswith(".jsonl") and a.with_name(a.name + ".gz").exists()) and (desde is None or a.stat().st_mtime >= desde))
-    eventos: list[Evento] = []
-    for a in arquivos:
-        if pular is not None or lidos is not None:              # 11/11/2026: só os arquivos novos ou que cresceram
-            try:
-                tam = a.stat().st_size                           # o tamanho ANTES da leitura (o que for escrito depois é relido)
-            except OSError:
-                continue
-            if pular and pular.get(str(a)) == tam:
-                continue
-            if lidos is not None:
-                lidos[str(a)] = tam
-        bruto = gzip.decompress(a.read_bytes()) if a.name.endswith(".gz") else a.read_bytes()
-        for n, linha in enumerate(bruto.splitlines(), 1):
-            if not linha.strip():
-                continue
-            try:
-                ev = _dec.decode(linha)
-            except msgspec.DecodeError as e:
-                raise EventoInvalido(f"{a.name}, linha {n}: {e}") from e
-            if ev.tipo not in CATALOGO:
-                raise EventoInvalido(f"{a.name}, linha {n}: tipo fora do catálogo: {ev.tipo}")
-            if origem is not None:
-                origem[ev.id] = str(a)
-            eventos.append(ev)
-    eventos.sort(key=lambda e: e.id)
-    return iter(eventos)
+    return _em_fluxo(arquivos, pular, origem, lidos)
+
+
+def _em_fluxo(arquivos: list[Path], pular: dict[str, int] | None, origem: Any, lidos: dict[str, int] | None) -> Iterator[Evento]:
+    lotes: dict[str, list[tuple[int, Path]]] = {}
+    for i, a in enumerate(arquivos):
+        lotes.setdefault(_piso(a), []).append((i, a))
+    pisos = sorted(lotes)
+    espera: list[tuple[int, Evento]] = []                       # o que já foi lido e ainda pode ter algo anterior a ele por ler
+    for k, piso in enumerate(pisos):
+        for i, a in lotes.pop(piso):
+            espera.extend((i, ev) for ev in _eventos_do_arquivo(a, pular, origem, lidos))
+        espera.sort(key=lambda x: (x[1].id, x[0]))
+        pronto = len(espera) if k + 1 == len(pisos) else bisect_left(espera, pisos[k + 1], key=lambda x: x[1].id)
+        sai, espera = espera[:pronto], espera[pronto:]
+        sai.reverse()
+        while sai:                                              # cada evento aplicado devolve a sua memória
+            yield sai.pop()[1]
+
+
+def _eventos_do_arquivo(a: Path, pular: dict[str, int] | None, origem: Any, lidos: dict[str, int] | None) -> Iterator[Evento]:
+    if pular is not None or lidos is not None:                  # 11/11/2026: só os arquivos novos ou que cresceram
+        try:
+            tam = a.stat().st_size                              # o tamanho ANTES da leitura (o que for escrito depois é relido)
+        except OSError:
+            return
+        if pular and pular.get(str(a)) == tam:
+            return
+        if lidos is not None:
+            lidos[str(a)] = tam
+    for n, linha in enumerate(_conteudo(a).splitlines(), 1):
+        if not linha.strip():
+            continue
+        try:
+            ev = _dec.decode(linha)
+        except msgspec.DecodeError as e:
+            raise EventoInvalido(f"{a.name}, linha {n}: {e}") from e
+        if ev.tipo not in CATALOGO:
+            raise EventoInvalido(f"{a.name}, linha {n}: tipo fora do catálogo: {ev.tipo}")
+        if origem is not None:
+            origem[ev.id] = str(a)
+        yield ev
 
 
 _JA_EMITIDOS: dict[tuple[str, str], tuple[str, float]] = {}

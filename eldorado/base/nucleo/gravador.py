@@ -263,9 +263,20 @@ class Gravador:
         elif alvo.operacao == "apagar":
             if alvo.tabela not in APAGAVEIS:
                 raise ValueError(f"nada se apaga em {alvo.tabela}")
-            cur = con.execute(f"DELETE FROM {alvo.tabela} WHERE {' AND '.join(f'{c}=?' for c in alvo.chave)}", [dados[c] for c in alvo.chave])
-            if cur.rowcount == 0:
+            if alvo.tabela == "memoria":     # 24/12/2026: pelo índice da chave (a tabela de busca não o usa: varria tudo a cada linha)
+                saem = con.execute("SELECT id FROM memoria_content WHERE c0=? AND c1=?", [dados[c] for c in alvo.chave]).fetchall()
+                for (linha,) in saem:
+                    con.execute("DELETE FROM memoria WHERE rowid=?", (linha,))
+                saiu = len(saem)
+            else:
+                saiu = con.execute(f"DELETE FROM {alvo.tabela} WHERE {' AND '.join(f'{c}=?' for c in alvo.chave)}",
+                                   [dados[c] for c in alvo.chave]).rowcount
+            if saiu == 0:
                 raise LinhaAusente(f"linha não encontrada em {alvo.tabela}")   # 26/11/2026: a linha que já saiu (dispensável por tipo)
+        elif alvo.operacao == "vencer":      # 24/12/2026: o que passou do prazo sai de uma vez (nada a tirar não é erro)
+            if alvo.tabela not in APAGAVEIS:
+                raise ValueError(f"nada se apaga em {alvo.tabela}")
+            con.execute(f"DELETE FROM {alvo.tabela} WHERE {alvo.chave[0]} < ?", (dados[alvo.chave[0]],))
         else:
             raise ValueError(f"operação desconhecida: {alvo.operacao}")
 

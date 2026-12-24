@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 12332,
+   "linhas": 12552,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -177,11 +177,13 @@
     "test_inventario.py",
     "test_leitor_universal.py",
     "test_leitura.py",
+    "test_leitura_corrida_2412.py",
     "test_linha_cartorio.py",
     "test_livro_paginas.py",
     "test_lote.py",
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
+    "test_manutencao_2412.py",
     "test_manutencao_expurgo.py",
     "test_mapa_arquivos.py",
     "test_mapa_completo.py",
@@ -362,10 +364,12 @@
     "test_interceptador_nao_repete_2312.py",
     "test_interceptador_rotas_1411.py",
     "test_inventario.py",
+    "test_leitura_corrida_2412.py",
     "test_linha_cartorio.py",
     "test_lote.py",
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
+    "test_manutencao_2412.py",
     "test_manutencao_expurgo.py",
     "test_mapa_arquivos.py",
     "test_mapa_completo.py",
@@ -805,6 +809,7 @@
     "test_linha_cartorio.py",
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
+    "test_manutencao_2412.py",
     "test_missao.py",
     "test_motor_canal.py",
     "test_motor_gife.py",
@@ -1013,7 +1018,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/eventos.py",
-   "linhas": 529,
+   "linhas": 600,
    "finalidade": "Os eventos: a única forma de escrita do Eldorado.",
    "depende_de": [
     "eldorado/base/nucleo/contrato_eventos.py",
@@ -1092,6 +1097,7 @@
     "test_interceptador.py",
     "test_interceptador_funciona.py",
     "test_linha_cartorio.py",
+    "test_manutencao_2412.py",
     "test_motor_gife.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_operacao_no_cerebro.py",
@@ -1123,7 +1129,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/gravador.py",
-   "linhas": 336,
+   "linhas": 347,
    "finalidade": "O gravador único: o único que escreve nos bancos.",
    "depende_de": [
     "eldorado/banco/_sqlite.py",
@@ -1245,6 +1251,7 @@
     "test_bancos.py",
     "test_cartorio_site.py",
     "test_guarda_c23.py",
+    "test_manutencao_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_parecer_sala_2910.py",
     "test_previsao_programas_2312.py",
@@ -1319,6 +1326,7 @@
    "acionado_por": [],
    "usado_por": [],
    "testes": [
+    "test_manutencao_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_previsao_programas_2312.py",
     "test_reanalise_sala_1111.py",
@@ -1513,7 +1521,7 @@
   },
   {
    "arquivo": "eldorado/banco/cerebro_db/esquema.py",
-   "linhas": 172,
+   "linhas": 180,
    "finalidade": "O esquema do banco do Cérebro (cerebro.db): a operação e o aprendizado do sistema, sem nenhuma oportunidade.",
    "depende_de": [
     "eldorado/banco/_sqlite.py"
@@ -3131,6 +3139,7 @@
     "test_escada_ponte_0511.py",
     "test_escopo_geografico_1011.py",
     "test_espiao.py",
+    "test_farol_casos_2312.py",
     "test_fumaca_dados_reais.py",
     "test_governador_recursos.py",
     "test_historico_extintos.py",
@@ -3145,6 +3154,7 @@
     "test_leitura.py",
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
+    "test_manutencao_2412.py",
     "test_mapa_original.py",
     "test_motor_canal.py",
     "test_motor_diarios_municipais.py",
@@ -3405,6 +3415,7 @@
    "usado_por": [],
    "testes": [
     "test_canivete.py",
+    "test_farol_casos_2312.py",
     "test_leitor_universal.py",
     "test_leitura.py",
     "test_manutencao_1611.py",
@@ -4473,7 +4484,7 @@
   },
   {
    "arquivo": "eldorado/motores/leitura/pdf.py",
-   "linhas": 157,
+   "linhas": 169,
    "finalidade": "O leitor de PDF: o texto literal por página (com o expurgo seguro), as tabelas e as páginas que precisam de OCR.",
    "depende_de": [
     "eldorado/motores/leitura/expurgo.py",
@@ -4488,6 +4499,7 @@
     "eldorado/motores/pilotos/interceptador.py"
    ],
    "testes": [
+    "test_farol_casos_2312.py",
     "test_leitura.py"
    ],
    "situacao": "em funcionamento",
@@ -4738,7 +4750,8 @@
    "usado_por": [
     "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/farol/casos.py",
-    "eldorado/base/missao/aptidao.py"
+    "eldorado/base/missao/aptidao.py",
+    "eldorado/base/painel/enquadramento.py"
    ],
    "testes": [],
    "situacao": "em funcionamento",
@@ -4889,6 +4902,7 @@
     "test_importar_ouro_1611.py",
     "test_incentivos.py",
     "test_interceptador.py",
+    "test_leitura_corrida_2412.py",
     "test_linha_cartorio.py",
     "test_lote.py",
     "test_manutencao_1611.py",
@@ -4922,9 +4936,10 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/certificacao.py",
-   "linhas": 140,
+   "linhas": 163,
    "finalidade": "A certificação: cada item no texto oficial, com o valor, o trecho e a página.",
    "depende_de": [
+    "eldorado/base/cartorio/leitura_corrida.py",
     "eldorado/base/missao/itens.py",
     "eldorado/base/nucleo/eventos.py"
    ],
@@ -4938,6 +4953,7 @@
    ],
    "testes": [
     "test_cartorio.py",
+    "test_leitura_corrida_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py"
    ],
    "situacao": "em funcionamento",
@@ -4945,6 +4961,7 @@
    "parte": "BASE",
    "componente": "Cartório: base de passagem",
    "ligacoes": [
+    "eldorado/base/cartorio/leitura_corrida.py",
     "eldorado/base/missao/itens.py",
     "eldorado/base/nucleo/eventos.py"
    ],
@@ -5258,6 +5275,7 @@
     "test_interceptador_rotas_1411.py",
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
+    "test_manutencao_2412.py",
     "test_pagina_passada_2212.py",
     "test_parecer_sala_2910.py",
     "test_pilotos_aprendizado.py",
@@ -5325,7 +5343,7 @@
   },
   {
    "arquivo": "eldorado/motores/pilotos/pagina_passada.py",
-   "linhas": 61,
+   "linhas": 64,
    "finalidade": "O Espião não traz página velha nem notícia do que já aconteceu (22/12/2026, auditoria).",
    "depende_de": [
     "eldorado/motores/leitura/enriquecer.py"
@@ -5335,7 +5353,9 @@
    "usado_por": [
     "eldorado/motores/pilotos/espiao.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_manutencao_2412.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "10 Pilotos: o Espião e o Interceptador (comandados pelo Comandante)",
    "parte": "MOTORES",
@@ -5535,7 +5555,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "o sistema roda sem intervenção",
-   "finalidade": "O Farol de Alexandria (titular, 23/12/2026, R68): os parâmetros da segunda parte do Eldorado, trazidos das premissas do projeto anterior e conferidos na lei e nos sites oficiais em 23/12/2026. Aqui só",
+   "finalidade": "O Farol de Alexandria (titular, 23/12/2026, R68): os parâmetros da segunda parte do Eldorado, trazidos das premissas do projeto anterior (a lei e as certidões federal, de Goiás e de Goiânia conferidas",
    "depende_de": [],
    "usado_por": [
     "eldorado/base/farol/casos.py"
@@ -5545,7 +5565,7 @@
    "testes": [
     "test_farol_casos_2312.py"
    ],
-   "linhas": 274,
+   "linhas": 294,
    "situacao": "em funcionamento",
    "ordem": 150
   },
@@ -5558,7 +5578,8 @@
    "acionado_por": [],
    "usado_por": [],
    "testes": [
-    "test_farol_casos_2312.py"
+    "test_farol_casos_2312.py",
+    "test_leitura_corrida_2412.py"
    ],
    "situacao": "pacote",
    "etapa": "12 Farol e transferência",
@@ -5571,7 +5592,7 @@
   },
   {
    "arquivo": "eldorado/base/farol/casos.py",
-   "linhas": 214,
+   "linhas": 243,
    "finalidade": "O caso de cada oportunidade no Farol: os FATOS do edital que a decisão usa (titular, 23/12/2026, R68).",
    "depende_de": [
     "eldorado/base/missao/territorio.py",
@@ -5721,6 +5742,7 @@
     "test_comandante_fase5.py",
     "test_comparacao_motor_dia.py",
     "test_manutencao_1611.py",
+    "test_manutencao_2412.py",
     "test_pilotos_aprendizado.py",
     "test_r48_comandante.py",
     "test_sala_da_producao_1011.py"
@@ -5801,14 +5823,14 @@
   },
   {
    "arquivo": "eldorado/base/aprendizado/memoria.py",
-   "linhas": 98,
+   "linhas": 99,
    "finalidade": "A memória do Aprendizado (a etapa A6): tudo o que o sistema viveu, pesquisável no Arquivo do Cérebro (titular, 25/10/2026).",
    "depende_de": [
     "eldorado/base/nucleo/eventos.py"
    ],
    "eventos": [
-    "memoria.expirada",
-    "memoria.ponteiro"
+    "memoria.ponteiro",
+    "memoria.vencida"
    ],
    "acionado_por": [
     "passagem, nó 38 «memorizar»"
@@ -5819,7 +5841,8 @@
    ],
    "testes": [
     "test_comandante_fase1.py",
-    "test_comandante_fase2.py"
+    "test_comandante_fase2.py",
+    "test_manutencao_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "13 Aprendizado: pertinência, auditoria, completude, avaliação, curador, memória e skills",
@@ -6566,10 +6589,11 @@
   },
   {
    "arquivo": "eldorado/base/painel/enquadramento.py",
-   "linhas": 98,
+   "linhas": 113,
    "finalidade": "O Enquadramento: quais oportunidades abertas servem à associação (22/12/2026, auditoria). A aba existia desde o painel",
    "depende_de": [
-    "eldorado/base/missao/aptidao.py"
+    "eldorado/base/missao/aptidao.py",
+    "eldorado/base/missao/territorio.py"
    ],
    "eventos": [],
    "acionado_por": [],
@@ -6579,6 +6603,7 @@
    ],
    "testes": [
     "test_aptidao_2212.py",
+    "test_farol_casos_2312.py",
     "test_so_oportunidade_2312.py"
    ],
    "situacao": "em funcionamento",
@@ -6586,7 +6611,8 @@
    "parte": "BASE",
    "componente": "Análise e painel",
    "ligacoes": [
-    "eldorado/base/missao/aptidao.py"
+    "eldorado/base/missao/aptidao.py",
+    "eldorado/base/missao/territorio.py"
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
@@ -7301,6 +7327,26 @@
    "ordem": 214
   },
   {
+   "arquivo": "eldorado/base/cartorio/leitura_corrida.py",
+   "linhas": 137,
+   "finalidade": "A leitura do texto corrido: o prazo de inscrição e as condições que eliminam (24/12/2026, teste do Farol sem o Claude).",
+   "depende_de": [],
+   "eventos": [],
+   "acionado_por": [],
+   "usado_por": [
+    "eldorado/base/cartorio/certificacao.py"
+   ],
+   "testes": [],
+   "situacao": "em funcionamento",
+   "etapa": "18 Outros",
+   "parte": "BASE",
+   "componente": "Outros",
+   "ligacoes": [],
+   "critico": false,
+   "metrica": "testes verdes e uso registrado",
+   "ordem": 215
+  },
+  {
    "arquivo": "eldorado/base/cartorio/leitura_efemera.py",
    "linhas": 102,
    "finalidade": "R35 — a leitura efêmera (titular, 30/10/2026: \"não deve existir cópia de nenhum site; o sistema não é repositório de sites",
@@ -7329,7 +7375,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 215
+   "ordem": 216
   },
   {
    "arquivo": "eldorado/base/cartorio/localizacao.py",
@@ -7351,7 +7397,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 216
+   "ordem": 217
   },
   {
    "arquivo": "eldorado/base/cartorio/mecanismo.py",
@@ -7375,7 +7421,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 217
+   "ordem": 218
   },
   {
    "arquivo": "eldorado/base/cartorio/migrados.py",
@@ -7398,7 +7444,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 218
+   "ordem": 219
   },
   {
    "arquivo": "eldorado/base/cartorio/regua.py",
@@ -7427,7 +7473,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 219
+   "ordem": 220
   },
   {
    "arquivo": "eldorado/base/cartorio/vinculo_empresa.py",
@@ -7458,7 +7504,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 220
+   "ordem": 221
   },
   {
    "arquivo": "eldorado/base/cerebro/relatorio_turno.py",
@@ -7481,7 +7527,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 221
+   "ordem": 222
   },
   {
    "arquivo": "eldorado/base/cerebro/retencao.py",
@@ -7508,7 +7554,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 222
+   "ordem": 223
   },
   {
    "arquivo": "eldorado/base/cerebro/sinais_motores.py",
@@ -7536,7 +7582,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 223
+   "ordem": 224
   },
   {
    "arquivo": "eldorado/base/cartorio/expurgo_claude.py",
@@ -7566,7 +7612,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 224
+   "ordem": 225
   },
   {
    "arquivo": "eldorado/base/cerebro/pontuacao_motores.py",
@@ -7596,7 +7642,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 225
+   "ordem": 226
   },
   {
    "arquivo": "eldorado/base/cartorio/manutencao_expurgo.py",
@@ -7634,7 +7680,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 226
+   "ordem": 227
   },
   {
    "arquivo": "eldorado/base/cerebro/ciclo_pilotos.py",
@@ -7674,7 +7720,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 227
+   "ordem": 228
   }
  ],
  "motores": [

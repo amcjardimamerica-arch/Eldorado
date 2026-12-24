@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .._sqlite import abrir as _abrir
 
-VERSAO = 13
+VERSAO = 14
 
 DDL = r"""
 PRAGMA foreign_keys=ON;
@@ -166,7 +166,15 @@ CREATE INDEX IF NOT EXISTS espiao_objetivo_fila ON espiao_objetivo(usos, priorid
 ALTER TABLE espiao_missao ADD COLUMN objetivo TEXT
 """
 
+# 14 (24/12/2026): o índice da memória pela chave (a tabela e a referência). A memória é uma tabela de busca (FTS5) e essas duas
+# colunas não têm índice nela: cada exclusão varria as 423 mil linhas (0,13 s). Eram de 2 a 28 mil exclusões por dia dentro da
+# passagem, e as 404 mil do histórico faziam a remontagem dos bancos passar de 15 horas (o passo do GitHub tem 4)
+DDL_V14 = r"""
+CREATE INDEX IF NOT EXISTS memoria_chave ON memoria_content(c0, c1)
+"""
+
+
 def abrir(caminho: str | Path):
     """Na criação, o esquema inteiro (com a versão 2); um Cérebro na versão 1 é migrado (as tabelas motor_* e espiao_*)."""
-    return _abrir(caminho, DDL + ";\n" + DDL_V2 + ";\n" + DDL_V4 + ";\n" + DDL_V5 + ";\n" + DDL_V6 + ";\n" + DDL_V7 + ";\n" + DDL_V8 + ";\n" + DDL_V9 + ";\n" + DDL_V10 + ";\n" + DDL_V11 + ";\n" + DDL_V12 + ";\n" + DDL_V13, VERSAO,
-                  {2: DDL_V2, 3: DDL_V3, 4: DDL_V4, 5: DDL_V5, 6: DDL_V6, 7: DDL_V7, 8: DDL_V8, 9: DDL_V9, 10: DDL_V10, 11: DDL_V11, 12: DDL_V12, 13: DDL_V13})
+    return _abrir(caminho, DDL + ";\n" + DDL_V2 + ";\n" + DDL_V4 + ";\n" + DDL_V5 + ";\n" + DDL_V6 + ";\n" + DDL_V7 + ";\n" + DDL_V8 + ";\n" + DDL_V9 + ";\n" + DDL_V10 + ";\n" + DDL_V11 + ";\n" + DDL_V12 + ";\n" + DDL_V13 + ";\n" + DDL_V14, VERSAO,
+                  {2: DDL_V2, 3: DDL_V3, 4: DDL_V4, 5: DDL_V5, 6: DDL_V6, 7: DDL_V7, 8: DDL_V8, 9: DDL_V9, 10: DDL_V10, 11: DDL_V11, 12: DDL_V12, 13: DDL_V13, 14: DDL_V14})

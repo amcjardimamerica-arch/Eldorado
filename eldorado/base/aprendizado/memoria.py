@@ -56,9 +56,10 @@ def novos(con: sqlite3.Connection, limite: int = POR_PASSAGEM) -> tuple[list[dic
     return saida, novos_ponteiros
 
 
-def expirados(con: sqlite3.Connection, limite: int = POR_PASSAGEM) -> list[dict[str, str]]:
+def vencidos(con: sqlite3.Connection) -> tuple[str, int]:
+    """O corte dos 30 dias e quantos registros da memória passaram dele."""
     corte = (datetime.now(timezone.utc) - timedelta(days=DIAS)).isoformat()
-    return [{"tabela": t, "ref": r} for t, r in con.execute("SELECT tabela, ref FROM memoria WHERE em < ? LIMIT ?", (corte, limite))]
+    return corte, con.execute("SELECT COUNT(*) FROM memoria WHERE em < ?", (corte,)).fetchone()[0]
 
 
 def buscar(con: sqlite3.Connection, consulta: str, limite: int = 10) -> tuple[list[dict[str, Any]], float]:
@@ -85,14 +86,14 @@ def no_memorizar(itens: list[dict[str, Any]], parametros: dict[str, Any], contex
         if not _existe(con, "memoria"):
             return [{"memorizados": 0, "motivo": "o Cérebro ainda não está na versão 10"}]
         docs, ponteiros = novos(con)
-        velhos = expirados(con)
+        corte, velhos = vencidos(con)
     finally:
         con.close()
     from ..nucleo.eventos import emitir_se_mudou  # 29/10/2026: o mesmo documento não é registrado de novo (25.829/dia)
     for d in docs:
         emitir_se_mudou(contexto.diario, "memoria.registrada", "aprendizado", f"{d.get('tabela')}:{d.get('ref')}", d, renovar_s=30 * 86400)
-    for v in velhos:
-        contexto.diario.emitir("memoria.expirada", "aprendizado", v)
+    if velhos:   # 24/12/2026: um evento só, com a data do corte (era um por registro: até 28 mil por dia, 404 mil no histórico)
+        contexto.diario.emitir("memoria.vencida", "aprendizado", {"em": corte})
     for tabela, ultimo in ponteiros.items():
         contexto.diario.emitir("memoria.ponteiro", "aprendizado", {"tabela": tabela, "ultimo": ultimo})
-    return [{"memorizados": len(docs), "expirados": len(velhos)}]
+    return [{"memorizados": len(docs), "expirados": velhos}]
