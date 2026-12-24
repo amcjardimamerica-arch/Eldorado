@@ -13,6 +13,7 @@ import json
 import re
 import sqlite3
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -275,7 +276,7 @@ def _fluxos(passagens: dict[str, list[dict]], agora: str | None) -> list[dict[st
     return [{"de": de, "para": para, "sete_dias": n, "um_dia": c1.get((de, para), 0)} for (de, para), n in c7.most_common()]
 
 
-def leitura_dupla(bib, pasta, fora: dict[str, str] | None = None, agora: str = "") -> dict[str, Any]:
+def leitura_dupla(bib, pasta, fora: dict[str, str] | None = None, agora: str = "", de_divulgacao: Callable[[str], bool] | None = None) -> dict[str, Any]:
     """A leitura dupla em observação (titular, 24/12/2026: «Ligar em observação»): o que o código do sistema e a IA local
     entenderam de cada edital que aguarda o Claude (estudos/leitura_dupla/, gravado pelo fluxo leitura-dupla.yml), onde os dois
     discordam e, quando o Claude confirma o edital, quem acertou. SÓ MOSTRA: nenhuma classe, etapa ou decisão lê este arquivo."""
@@ -308,6 +309,8 @@ def leitura_dupla(bib, pasta, fora: dict[str, str] | None = None, agora: str = "
         conta[str(x["resultado"])] += 1
         s, i = x["sistema"], x["ia"]
         ficha = {"id": lid, "titulo": lv["titulo"] or x.get("titulo"), "orgao": lv["orgao"], "lido_em": em, "documento": x.get("documento"),
+                 # os dois leram a página de um divulgador, não o edital: concordar ali prova menos
+                 "na_divulgacao": bool(de_divulgacao and de_divulgacao(str(x.get("documento") or ""))),
                  "resultado": x["resultado"], "divergencias": x.get("divergencias") or [], "aguarda_claude": lv["fase"] == "analise externa",
                  "sistema": {k: s.get(k) for k in ("decisao", "motivo", "prazo", "anos")},
                  "ia": {k: i.get(k) for k in ("decisao", "motivo", "prazo", "anos", "registros")}, "provas": i.get("provas") or {}, "claude": None}
@@ -331,7 +334,8 @@ def leitura_dupla(bib, pasta, fora: dict[str, str] | None = None, agora: str = "
     return {"gerado_em": agora, "em_observacao": True,
             "regra": "só observação: nada é liberado, dispensado nem arquivado por esta leitura; o Claude continua lendo todos",
             "totais": {"lidos": conta["lidos"], "concordam": conta["concordam"], "discordam": conta["discordam"], "sem_prazo": conta["sem prazo"],
-                       "nao_abriram": conta["nao_abriram"], "aguardam_a_leitura_dupla": na_fila},
+                       "nao_abriram": conta["nao_abriram"], "aguardam_a_leitura_dupla": na_fila,
+                       "na_divulgacao": sum(y["na_divulgacao"] for y in itens)},
             "conferidos_pelo_claude": {k: acertos[k] for k in ("conferidos", "sistema", "ia", "acordos", "acordos_certos")},
             "itens": itens}
 
