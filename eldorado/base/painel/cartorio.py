@@ -110,6 +110,7 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
     motor_do_livro = dict(bib.execute("SELECT livro_id, MIN(motor) FROM achado WHERE livro_id IS NOT NULL GROUP BY livro_id").fetchall())
     docs = {r["id"]: dict(r) for r in bib.execute("SELECT id, url, tipo, paginas, oficial FROM documento")}
     bib.row_factory = formato_anterior
+    from ..cartorio.localizador import lugar
     from ..missao import itens as I
 
     categoria = _categorias()
@@ -176,6 +177,7 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
                 "uf": lv["uf"],
                 "codigo": lv["codigo"],
                 "indice": lv["indice"],                      # R69: prazo · local · objeto · valor
+                "lugar": lugar(lv["indice"]),
                 "familia": familias.get(lv["id"]),           # R69: os livros do mesmo programa (as outras edições), agregados
                 "etapa": lv["fase"],
                 "estrela": lv["estrela"],

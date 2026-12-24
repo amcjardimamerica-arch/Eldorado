@@ -37,6 +37,7 @@ def test_as_quatro_partes_do_indice():
 def test_dois_livros_nunca_ficam_com_o_mesmo_indice():
     iguais = [_lv("a", "Edital Azul"), _lv("b", "Edital Azul"), _lv("c", "Edital Azul")]
     ix = L.indices(iguais)
+    assert L.lugar("2027-01-08 · GO-GOIANIA · CUL-EVE · 0") == "Goiânia" and L.lugar("? · BR · CUL · ?") is None
     assert len(set(ix.values())) == 3 and ix["b"] == ix["a"] + " /2" and ix["c"].endswith(" /3")
 
 
@@ -132,7 +133,7 @@ def test_o_valor_nao_e_cortado_e_o_cortado_se_completa(bancos, gravador, diario,
 
 def test_a_pagina_mostra_e_pesquisa_pelo_indice():
     h = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
-    assert "window.IndiceLivro=" in h and h.count("IndiceLivro.acha(") >= 4 and "IndiceLivro.legivel(c.indice)" in h
+    assert "window.IndiceLivro=" in h and h.count("IndiceLivro.acha(") >= 4 and "IndiceLivro.legivel(c.indice,c.lugar)" in h
     assert 'id="a4-mes"' in h and 'id="a4-valor"' in h and "livros deste programa" in h
     p = Path("eldorado/base/painel/cartorio.py").read_text(encoding="utf-8")
     assert '"indice": lv["indice"]' in p and '"familia": familias.get(' in p

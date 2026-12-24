@@ -99,6 +99,21 @@ def _municipios() -> list[tuple[str, str]]:
     return [(normal(m), re.sub(r"[^A-Z0-9]+", "-", normal(m).upper()).strip("-")) for m in sorted(d.get("municipios", []), key=len, reverse=True)]
 
 
+@cache
+def _nomes() -> dict[str, str]:
+    try:
+        d = json.loads((Path(__file__).resolve().parents[3] / "config/missao/territorio_goias.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {re.sub(r"[^A-Z0-9]+", "-", normal(m).upper()).strip("-"): m for m in d.get("municipios", [])}
+
+
+def lugar(indice: str | None) -> str | None:
+    """O nome escrito do município de Goiás do índice («Goiânia»), para as telas; None nos outros locais."""
+    p = (indice or "").split(" · ")
+    return _nomes().get(p[1][3:]) if len(p) == 4 and p[1].startswith("GO-") else None
+
+
 def local(sigla: str | None, uf: str | None, *textos: str | None) -> str:
     """O LOCAL do Comandante; quando ele não diz nada, a UF do livro. O município de Goiás sai por extenso (o Comandante grava
     «GO-?» ou só a primeira palavra)."""
