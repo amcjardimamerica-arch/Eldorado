@@ -86,3 +86,20 @@ def test_o_arquivo_publico_nao_traz_contato_de_pessoa_nem_cpf():
             assert all(set(q) <= {"nome", "qualificacao", "cnpj"} for q in x["qsa"]), x["cnpj"]
             assert not re.search(r"\*{3}\d|\bCPF\b", json.dumps(x, ensure_ascii=False)), x["cnpj"]
             assert "@" not in json.dumps({k: v for k, v in x.items() if k != "email"}, ensure_ascii=False), x["cnpj"]
+
+
+def test_a_empresa_que_constava_em_outro_estado_passa_a_goias_e_guarda_a_sede_anterior(tmp_path, bancos, diario, gravador):
+    con = bancos["biblioteca"]
+    for cnpj, mun in (("11222333000181", "SAO PAULO"), ("55444333000181", "GOIANIA")):
+        ficha = json.dumps({"cadastro": {"uf": "SP", "municipio": mun, "endereco": "Rua antiga, 1", "telefone": "(11) 5502-1200"}})
+        gravador.aplicar([ev("empresa.registrada", cnpj=cnpj, razao_social="Empresa S.A.", uf="SP", municipio_ibge=mun, ficha=ficha,
+                             descoberta_por="importacao", descoberta_em=AGORA, atualizada_em=AGORA)])
+    recs = [_rec("11222333000181", telefone=None), _rec("55444333000181", telefone=None)]
+    P.importar_cadastro(_arquivo(tmp_path, *recs), con, diario, AGORA)
+    rel = gravador.aplicar(diario.eventos())
+    assert not rel.recusados, rel.recusados
+    achado = {c: (uf, m, json.loads(f)["cadastro"]) for c, uf, m, f in con.execute("SELECT cnpj, uf, municipio_ibge, ficha FROM empresa")}
+    for uf, mun, cad in achado.values():
+        assert uf == "GO" and mun == "GOIANIA" and cad["endereco"].startswith("Rua C-139") and cad["sede_anterior"]["endereco"] == "Rua antiga, 1"
+    assert achado["11222333000181"][2]["telefone"] is None                    # o telefone era do outro município
+    assert achado["55444333000181"][2]["telefone"] == "(11) 5502-1200"        # o mesmo município: o contato que constava fica

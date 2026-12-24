@@ -1113,6 +1113,14 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
         except sqlite3.Error:
             pass
     arquivos["cartorio.json"] = ca
+    # 24/12/2026 (titular: «Ligar em observação»): onde o código e a IA local discordam nos editais que aguardam o Claude; só mostra
+    try:
+        from .cartorio import leitura_dupla
+        _rep = _replicadores()
+        arquivos["leitura_dupla.json"] = leitura_dupla(sis.bib, raiz / "estudos" / "leitura_dupla", fora_da_associacao, agora,
+                                                       lambda u: _de_replicador(u, _rep))
+    except Exception as e:  # noqa: BLE001 — a observação não derruba o painel; o motivo aparece no quadro
+        arquivos["leitura_dupla.json"] = {"gerado_em": agora, "erro": f"{type(e).__name__}: {str(e)[:200]}", "itens": []}
     arquivos["fluxo_oportunidades.json"] = _fluxo(sis, agora)
     _marcar_fora(arquivos["fluxo_oportunidades.json"], fora_da_associacao)
     arquivos["fluxo_oportunidades.json"]["arquivados"] = [
