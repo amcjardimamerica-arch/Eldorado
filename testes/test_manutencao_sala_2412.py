@@ -2,7 +2,8 @@
 
 1. A espera pelo Claude no Chrome é operação, nunca falha (R59): o último veredito, os lotes sem retorno e a fila dele tiravam a etapa do
    verde e entravam na conta dos «livros parados». O livro guardado de outro estado (R70) não vai ao lote e não deixa o lote sem retorno.
-2. A tela mostra o que o sistema publica: a etapa era pintada pela cor crua do instrumento, e a operação aparecia como alarme."""
+2. A tela mostra o que o sistema publica: a etapa era pintada pela cor crua do instrumento, e a operação aparecia como alarme.
+3. O motor que roda e não lê nenhuma fonte não conta como leitura (R45), e nem por isso a Regência o aciona em toda passagem."""
 
 import json
 import re
@@ -14,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from eldorado.base.cerebro import sinais_motores
 from eldorado.base.painel import sala
 
 T = datetime.now(timezone.utc).replace(microsecond=0)
@@ -153,3 +155,54 @@ def test_a_operacao_tem_cor_propria_e_nao_e_contada_como_alarme(bancos, tmp_path
     assert "100 quando normal, 50 em atenção e 0 em alarme" in tela["nv-holo"] and f"operação · pede o ciente · {len(operacao)}</h4>" in tela["nv-holo"]
     for rotulo in ("achados do Espião aceitos", "tentativas do Interceptador", "documentos sem texto"):   # o rótulo curto diz o que o número mede
         assert f"<small>{rotulo}</small>" in tela["nv-faixas"]
+
+
+# --------------------------------------------------------------------------------- 3. leitura é a de uma fonte de verdade (R45, R20)
+def _rodou(c, motor: str, ha_h: float, lidas: int, erro: str | None = None, bloqueios: int = 0, achados: int = 0, barrados: int = 0):
+    c.execute("INSERT INTO execucao_motor (motor, inicio, fim, fontes_lidas, bloqueios, achados, barrados, erro) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+              (motor, _ha(ha_h), _ha(ha_h - 0.1), lidas, bloqueios, achados, barrados, erro))
+
+
+def test_o_motor_que_le_sem_chegar_ao_fim_da_fonte_acende_e_a_sala_diz_isso(bancos, tmp_path):
+    """O AltEditais rodou 43 vezes (14,5 h) de 15 a 24/12, e o tempo acabou sempre no meio de uma fonte: entregou 15 achados e não terminou
+    nenhuma, com cinco mostradores verdes. A Sala acende, e não diz que ele não leu nada (R45)."""
+    c = bancos["cerebro"]
+    _rodou(c, "terminou", 3, 2, achados=1, barrados=5)
+    _rodou(c, "no-meio", 40, 1, barrados=9)
+    for h in (26, 9, 2):
+        _rodou(c, "no-meio", h, 0, achados=1, barrados=200)
+    d = sala.montar(bancos["biblioteca"], c, tmp_path, [{"id": m, "nome": m} for m in ("terminou", "no-meio")], agora=T)
+    i = {x["id"]: x for x in d["instrumentos"]}
+    assert (i["mo_retentativa"]["valor"], i["mo_retentativa"]["motivo"]) == (1, "leu sem chegar ao fim de nenhuma fonte: no-meio")
+    assert "1 de 2 motores leram ao menos uma fonte até o fim" in i["ma_cobertura"]["motivo"]
+    _rodou(c, "terminou", 1, 0, erro="ConnectionError", barrados=50)                # o que quebrou no meio diz o erro
+    i, _ = _medir(bancos, tmp_path, [{"id": m, "nome": m} for m in ("terminou", "no-meio")])
+    assert i["mo_retentativa"]["motivo"] == "com erro ou sem ler nada na última leitura: terminou · leu sem chegar ao fim de nenhuma fonte: no-meio"
+
+
+def test_o_motor_que_roda_sem_ler_nenhuma_fonte_nao_conta_como_leitura(bancos, tmp_path, monkeypatch):
+    """Leitura é a execução que chegou ao fim de ao menos uma fonte. O que o robô não lê por regra (do Claude, em pausa, só pelo computador
+    local) fica fora da conta, dito no texto."""
+    c = bancos["cerebro"]
+    monkeypatch.setattr(sinais_motores, "papel", lambda m: {"do-claude": "claude", "em-pausa": "pausa"}.get(m, "busca"))
+    _rodou(c, "leu-ontem", 27, 4)                                                   # uma leitura por dia: a volta de hoje acha tudo já lido
+    _rodou(c, "leu-ontem", 1, 0)
+    _rodou(c, "so-roda", 60, 3)
+    _rodou(c, "so-roda", 2, 0, bloqueios=3)
+    _rodou(c, "quebrou", 5, 2)
+    _rodou(c, "quebrou", 1, 0, erro="ConnectionError")                              # a que quebra não lê nada: é ela que diz o erro
+    _rodou(c, "parou", 72, 5)
+    for m in ("do-claude", "em-pausa", "so-local"):
+        _rodou(c, m, 3, 0)
+    c.execute("INSERT INTO motor_fonte (motor, nome, leituras, falhas, ultimo_erro, ultima, situacao) "
+              "VALUES ('so-local', 'a única', 0, 1, 'só pelo computador local', ?, 'erro')", (_ha(3),))
+    motores = [{"id": m, "nome": m} for m in ("leu-ontem", "so-roda", "quebrou", "parou", "do-claude", "em-pausa", "so-local")]
+    d = sala.montar(bancos["biblioteca"], c, tmp_path, motores, agora=T)
+    i = {x["id"]: x for x in d["instrumentos"]}
+    assert i["ma_cobertura"]["valor"] == 50 and "2 de 4 motores" in i["ma_cobertura"]["motivo"] and "fora da conta: 3" in i["ma_cobertura"]["motivo"]
+    assert i["mo_saude"]["valor"] == 1
+    assert (i["mo_cadencia"]["valor"], i["mo_cadencia"]["motivo"]) == (1, "fora da cadência: parou")       # R20: a mesma lista que a Regência aciona
+    assert (i["ma_esgotados"]["valor"], i["ma_esgotados"]["motivo"]) == (3, "sem leitura completa: so-roda, quebrou, parou")
+    assert (i["mo_retentativa"]["valor"], i["mo_retentativa"]["motivo"]) == (2, "com erro ou sem ler nada na última leitura: so-roda, quebrou")
+    assert {m["motor"]: m["cobertura"] for m in d["detalhes"]["maestro"]}["so-roda"] == "pendente"
+    assert d["detalhes"]["fora_da_cadencia"] == ["parou"]      # a Regência aciona esta lista em toda passagem: só quem não rodou no dia

@@ -249,11 +249,22 @@ def montar(
 
     # ---- os dados comuns
     reg = [m["id"] for m in motores if not str(m["id"]).startswith("piloto")]  # os pilotos são medidos à parte (Espião e Interceptador)
-    ult = {m: (i, e) for m, i, e in cer.execute("SELECT motor, MAX(inicio), erro FROM execucao_motor GROUP BY motor")}
-    lidos24 = [m for m in reg if (ult.get(m) or (None,))[0] and ult[m][0] >= h24]
-    ok24 = [m for m in lidos24 if not ult[m][1]]
-    com_erro = [m for m in reg if ult.get(m) and ult[m][1]]
-    ultima_leitura = max((v[0] for v in ult.values() if v[0]), default=None)
+    from ..cerebro.sinais_motores import papel as _papel
+    from ..cerebro.sinais_motores import sinais as _sinais
+    _sin = {m: _sinais(cer, m) for m in reg}
+    ult = {m: (i, e, n) for m, i, e, n in cer.execute(
+        "SELECT motor, MAX(inicio), erro, COALESCE(achados, 0) + COALESCE(barrados, 0) FROM execucao_motor GROUP BY motor")}
+    # 24/12/2026 (R45): leitura é a execução que chegou ao fim de ao menos uma fonte. Cada local é lido uma vez por dia (R49), em hora que varia: 30 h.
+    # Fora da conta, dito no texto: o que o robô não lê por regra (R70: do Claude ou em pausa; R56: só pelo computador local)
+    leu = dict(cer.execute("SELECT motor, MAX(inicio) FROM execucao_motor WHERE COALESCE(fontes_lidas, 0) > 0 GROUP BY motor").fetchall())
+    h30 = (agora - timedelta(hours=30)).isoformat()
+    ativos = [m for m in reg if _papel(m) != "claude" and _sin[m]["luz"] != "cinza"]
+    fora_da_conta = f" · fora da conta: {len(reg) - len(ativos)} (do Claude, em pausa ou só pelo computador local)" if len(ativos) < len(reg) else ""
+    lidos = [m for m in ativos if (leu.get(m) or "") >= h30]
+    ok = [m for m in lidos if not ult[m][1]]
+    com_erro = [m for m in ativos if m in ult and (ult[m][1] or (m not in lidos and ult[m][0] >= h24))]
+    sem_fim = [m for m in com_erro if not ult[m][1] and ult[m][2]]     # leu páginas, e até entregou, sem chegar ao fim de nenhuma fonte
+    ultima_leitura = max((v for v in leu.values() if v), default=None)
     agenda = {r[0] for r in cer.execute("SELECT DISTINCT modulo FROM agenda")}
     # R46 (06/11/2026, parecer de teste do site): a régua única — a Sala contava as abertas também no arquivo (230 contra
     # 209 do Início) e as validadas pela estrela; agora tudo vem de eldorado/base/cartorio/regua.py
@@ -276,20 +287,20 @@ def montar(
         )
     )
     # ---- 01 Regência
-    n = len(reg) or 1
-    cobertura = round(100 * len(lidos24) / n)
+    n = len(ativos) or 1
+    cobertura = round(100 * len(lidos) / n)
     I(
         "ma_cobertura",
-        "Cobertura do dia (motores que leram em 24 h — a perda está em «Motores com sinal de perda»)",
+        "Cobertura do dia (motores que leram no dia — a perda está em «Motores com sinal de perda»)",
         cobertura,
         _faixa(cobertura, 90, 60),
-        f"{len(lidos24)} de {len(reg)} motores leram nas últimas 24 h",
+        f"{len(lidos)} de {len(ativos)} motores leram ao menos uma fonte até o fim em 30 h{fora_da_conta}",
         ultima_leitura,
         [0, 100],
         {"normal": [90, None], "alarme": [60, None]},
         cadencia_h=24,
     )
-    esgot = [m for m in reg if not ((ult.get(m) or (None,))[0] and ult[m][0] >= h48 and not ult[m][1])]
+    esgot = [m for m in ativos if (leu.get(m) or "") < h48 or ult[m][1]]
     I(
         "ma_esgotados",
         "Motores sem leitura completa em 48 h",
@@ -316,34 +327,34 @@ def montar(
     # ---- 02 Coleta
     I(
         "mo_saude",
-        "Motores funcionando (leram sem erro em 24 h)",
-        len(ok24),
-        _faixa(len(ok24) / n, 0.9, 0.6),
-        f"{len(ok24)} de {len(reg)} motores leram sem erro em 24 h",
+        "Motores funcionando (leram no dia, sem erro)",
+        len(ok),
+        _faixa(len(ok) / n, 0.9, 0.6),
+        f"{len(ok)} de {len(ativos)} motores leram ao menos uma fonte até o fim em 30 h, sem erro na última execução{fora_da_conta}",
         ultima_leitura,
-        [0, len(reg)],
+        [0, len(ativos)],
         {"normal": [round(0.9 * n), None], "alarme": [round(0.6 * n), None]},
         cadencia_h=24,
     )
     # 05/11/2026 (titular): os SINAIS de perda de cada motor, além de «leu sem erro»
-    from ..cerebro.sinais_motores import sinais as _sinais
     _com_sinal = []
     for _m in reg:
-        _s = _sinais(cer, _m)
+        _s = _sin[_m]
         # 10/11/2026 (parecer, passo 6): o motor só EM CARÊNCIA (novo, sem outro sinal) não é perda; aparece na estrela dele
         if _s["luz"] in ("amarelo", "vermelho") and not all(x.startswith("em carência") for x in _s["sinais"]):
             _com_sinal.append(f"{_m}: {'; '.join(_s['sinais'])[:140]}")
     I("mo_sinais", "Motores com sinal de perda (fonte abandonada ou falhando, sem novidade há 7 dias, nunca entregou)", len(_com_sinal),
-      "verde" if not _com_sinal else ("vermelho" if len(_com_sinal) > n // 2 else "amarelo"),
+      "verde" if not _com_sinal else ("vermelho" if len(_com_sinal) > len(reg) // 2 else "amarelo"),
       (f"{len(_com_sinal)} de {len(reg)} motores: " + " | ".join(_com_sinal))[:900] if _com_sinal else "nenhum motor com sinal de perda",
-      ultima_leitura, [0, len(reg)], {"normal": [None, 0], "alarme": [None, n // 2]})
-    fora_cad = [m for m in reg if m not in lidos24]
+      ultima_leitura, [0, len(reg)], {"normal": [None, 0], "alarme": [None, len(reg) // 2]})
+    # R20: a Regência aciona em TODA passagem quem esta lista mostra: só quem não rodou no dia. O que roda e não termina já tem as novas tentativas do dia
+    fora_cad = [m for m in reg if (ult.get(m) or ("",))[0] < h24]
     I(
         "mo_cadencia",
-        "Motores fora da cadência (sem leitura em 24 h)",
+        "Motores fora da cadência (sem rodar em 24 h)",
         len(fora_cad),
         _faixa(len(fora_cad), 0, 5, False),
-        ("fora da cadência: " + ", ".join(fora_cad[:8])) if fora_cad else "todos leram dentro da cadência",
+        ("fora da cadência: " + ", ".join(fora_cad[:8])) if fora_cad else "todos rodaram dentro da cadência",
         ultima_leitura,
       faixa={"normal": [None, 0], "alarme": [None, 5]},
 
@@ -353,7 +364,9 @@ def montar(
         "Motores aguardando nova tentativa (última leitura com erro)",
         len(com_erro),
         _faixa(len(com_erro), 0, 3, False),
-        ("com erro na última leitura: " + ", ".join(com_erro[:8])) if com_erro else "nenhum motor com erro na última leitura",
+        " · ".join(f"{que}: {', '.join(quais[:8])}" for que, quais in (
+            ("com erro ou sem ler nada na última leitura", [m for m in com_erro if m not in sem_fim]),
+            ("leu sem chegar ao fim de nenhuma fonte", sem_fim)) if quais) or "nenhum motor com erro na última leitura",
         ultima_leitura,
       faixa={"normal": [None, 0], "alarme": [None, 3]},
 
@@ -1082,7 +1095,7 @@ def montar(
     detalhes = {
         "fora_da_cadencia": fora_cad,
         "com_erro": com_erro,
-        "maestro": _maestro(cer, reg, lidos24, agora),
+        "maestro": _maestro(cer, reg, {m for m in reg if (leu.get(m) or "") >= h30}, agora),
         "interceptador_missoes": _missoes_interceptador(cer),
         "espiao_familias": _familias_espiao(cer),
         "reprocessar": _reprocessar(bib, cer, hoje),
@@ -1219,13 +1232,13 @@ def _estrela(x: dict[str, Any], luz: dict[str, str], cer: sqlite3.Connection, ag
     return {"nome": nome, "estado": luz.get(x.get("luz"), "cinza"), "resultado": x.get("resultado")}
 
 
-def _maestro(cer: sqlite3.Connection, reg, lidos24, agora: datetime) -> list[dict[str, Any]]:
+def _maestro(cer: sqlite3.Connection, reg, lidos, agora: datetime) -> list[dict[str, Any]]:
     """30/10/2026: o plano do maestro com os campos que a página lê (o motor, a cobertura e as tentativas do dia)."""
     try:
         tent = dict(cer.execute("SELECT motor, COUNT(*) FROM execucao_motor WHERE inicio >= ? GROUP BY 1", (agora.date().isoformat(),)).fetchall())
     except sqlite3.Error:
         tent = {}
-    return [{"id": m_, "motor": m_, "cobertura": "completa" if m_ in lidos24 else "pendente", "tentativas": tent.get(m_, 0)} for m_ in reg]
+    return [{"id": m_, "motor": m_, "cobertura": "completa" if m_ in lidos else "pendente", "tentativas": tent.get(m_, 0)} for m_ in reg]
 
 
 def _missoes_interceptador(cer: sqlite3.Connection, n: int = 30) -> list[dict[str, Any]]:
