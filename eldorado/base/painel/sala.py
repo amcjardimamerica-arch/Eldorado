@@ -33,7 +33,8 @@ ORDEM = {"vermelho": 0, "amarelo": 1, "cinza": 2, "verde": 3}
 # 17/11/2026 (titular, R59 — C-22): OPERAÇÃO é a condição do sistema funcionando; FALHA é o impedimento. Fila e dado parado à
 # espera do Claude no Chrome ou da titular são indicadores de operação: aparecem na Sala com cor própria e pedem só o ciente;
 # não pintam a etapa, não contam contra a Regência nem descontam do índice de saúde. Amarelo e vermelho ficam só para falha.
-OPERACAO = {"ve_para_o_chrome", "de_decisoes", "es_expurgo", "fa_fecham_7d", "ab_link_oficial"}
+# 24/12/2026: o último veredito e os lotes sem retorno medem a mesma espera (o veredito recusado ou fora do formato abre alarme)
+OPERACAO = {"ve_para_o_chrome", "de_decisoes", "es_expurgo", "fa_fecham_7d", "ab_link_oficial", "ve_importado", "ve_bloqueadas"}
 
 
 def efetivo(x: dict) -> str:
@@ -550,7 +551,7 @@ def montar(
         # 29/10/2026: pelos DADOS, não pelo nome do arquivo: o livro com veredito do Chrome já teve retorno (o arquivo dos
         # remanescentes de 23 a 28/10 não tem as datas no nome, e os lotes seguiam "sem retorno" depois de importados)
         vereditados = {r[0] for r in bib.execute("SELECT DISTINCT livro_id FROM veredito WHERE origem LIKE '%chrome%' OR origem LIKE '%externa%'")}
-        esperam -= vereditados
+        esperam -= vereditados | _guardados          # R70: o guardado de outro estado não vai ao lote: não espera o Claude
         mais_novos: set = set()
         pendentes = []
         for st in reversed([p.stem for p in lotes]):
@@ -926,11 +927,13 @@ def montar(
       f"{_al} causa(s) de alarme aberta(s), sem solução ({_al_reg} registro(s), contadas as repetições)", iso,
       faixa={"normal": [None, 0], "alarme": [None, 10]}, cadencia_h=0.25)
     # 14/11/2026 (R56, S2 — a titular): as fontes paradas no computador local não são alerta da Sala; ficam só no motor
+    # 24/12/2026 (R59): só as etapas do sistema; a fila do Claude no Chrome tem o mostrador dela (de_decisoes)
     _parada = q(bib, "SELECT COUNT(*) FROM passaporte p JOIN livro l ON l.id = p.livro_id WHERE l.situacao NOT IN ('excluido', 'unido') "
-                     "AND p.fase IN ('recepcao', 'certificacao', 'preparacao', 'validacao', 'analise externa') AND p.entrou_em < ?",
+                     "AND p.fase IN ('recepcao', 'certificacao', 'preparacao', 'validacao') AND p.entrou_em < ?",
                 (agora - timedelta(hours=72)).isoformat())
     I("es_esteira_parada", "Livros parados na esteira há mais de 72 h", _parada, _faixa(_parada, 10, 50, False),
-      f"{_parada} livro(s) na mesma etapa da esteira há mais de 72 h", iso, faixa={"normal": [None, 10], "alarme": [None, 50]}, cadencia_h=0.25)
+      f"{_parada} livro(s) na mesma etapa da esteira há mais de 72 h, fora os que esperam o Claude no Chrome", iso,
+      faixa={"normal": [None, 10], "alarme": [None, 50]}, cadencia_h=0.25)
     _conf = q(bib, f"SELECT COUNT(*) {AB} AND d.origem = 'confirmado'")
     _pl = round(100 * _conf / abertas) if abertas else None
     I("ab_link_oficial", "Abertas com o link oficial confirmado (%)", _pl, _faixa(_pl, 80, 50),
