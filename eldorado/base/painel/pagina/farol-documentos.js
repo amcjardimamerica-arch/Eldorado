@@ -15,7 +15,7 @@ const br=s=>/^\d{4}-\d{2}-\d{2}/.test(String(s||""))?`${s.slice(8,10)}/${s.slice
 const maiuscula=t=>t?t[0].toUpperCase()+t.slice(1):t;
 
 /* ---------- que dado cada rótulo pede: o primeiro que casa vale ---------- */
-const PESSOAL=/\bcpf\b|\brg\b|identidade|orgao (?:expedidor|emissor)|expedi|nascimento|nacionalidade|naturalidade|estado civil|profissao|filiacao|titulo de eleitor|\bpis\b|\braca\b|\bcor\b|\bgenero\b|orientacao|endereco residencial|\bresidente|domiciliad/;
+const PESSOAL=/\bcpf\b|\brg\b|identidade|orgao (?:expedidor|emissor)|expedi|nascimento|nacionalidade|naturalidade|estado civil|profissao|filiacao|titulo de eleitor|\bpis\b|\braca\b|\bcor\b|\bgenero\b|orientacao|endereco residencial|endereco\W+(?:do|da|dos)\W+(?:dirigente|representante|responsavel|presidente)|\bresidente|domiciliad/;
 const BANCO=/\bbanco\b|agencia|conta (?:corrente|bancaria|poupanca|especifica)|n[o.º° ]*da conta|\bconta\b|\bpix\b|favorecido/;
 const CURTOS=[
   ["edital",/(?:nome|numero|n[o.º°]+|titulo) ?(?:e numero )?d[oe] (?:edital|chamamento)|edital (?:de|n)|chamamento publico n|^(?!.*(?:conforme|\bitem\b|previst)).*\bedital\W*$/],
@@ -67,6 +67,8 @@ const LONGOS=[
 function rotulo(t,so){const n=norm(t).replace(/\s+/g," ").trim();if(!n)return null;
   if(/(?:orcamento|receita|faturamento|movimenta|captad[oa]|recursos)[^.]{0,60}(?:anual|ano anterior|ultim[oa]s? (?:\w+ )?anos?)/.test(n))return null;   // o dinheiro da associação no ano não é o do projeto
  
+  if(/\bcodigo\b|instituicao parceira|instituicao (?:\w+ )?de vinculo|caracterizac/.test(n)&&!/postal|cnpj|cnae/.test(n))return null;
+  if(so!=="longo"&&/^data\b.*(?:fundac|constituic|criac|abertura)/.test(n))return ["curto","fundada_em"];if(so!=="longo"&&/^f?uncao do/.test(n))return ["curto","cargo"];
   if(PESSOAL.test(n)&&!/^(?:endereco )?(?:completo )?(?:da )?(?:entidade|osc)\b/.test(n))return ["pessoal",n];if(BANCO.test(n)&&!/contas? (?:publica|rejeitad|de parceria)/.test(n))return ["banco",n];
   if(so!=="longo")for(const [k,rx] of CURTOS)if(rx.test(n))return ["curto",k];
   if(so!=="curto")for(const [k,rx] of LONGOS)if(rx.test(n))return ["longo",k];return null;}
@@ -186,7 +188,7 @@ function preencher(modelo,X){
     if(outra&&(!r||["representante","cargo","email","telefone","endereco","cep","bairro","municipio","uf","municipio_uf","mandato_fim"].includes(r[1])||/^nome/.test(n0))&&!(r&&(r[0]==="pessoal"||r[0]==="longo"))&&!/^(?:local|data)/.test(n0)){puxa(`dados de outra pessoa: ${outra}`);return `[preencher: ${nome||outra}]`;}
     if(/^(?:local\W+(?:e )?)?data(?: d[ao] (?:assinatura|preenchimento))?$/.test(n0))return /local/.test(n0)?`${X.V.municipio_uf||"____________"}, ____ de ______________ de ________`:"____/____/________";
     if(/^complemento$/.test(n0))return "";
-    if(/^assinatura|^rubrica\b/.test(n0))return "________________________________";   // quem assina é a pessoa; o Farol não escreve nome em lugar de assinatura
+    if(/^as+inatura|^rubrica\b|^data (?:e|\/) as+inatura/.test(n0))return "________________________________";   // quem assina é a pessoa; o Farol não escreve nome em lugar de assinatura
     if(/^quant/.test(n0)&&r&&r[1]!=="quantos")r=null;
     if(/^documentos?\b/.test(n0)&&!/cpf|cnpj|identidade/.test(n0)){puxa("anexar: "+nome);return "[anexar]";}
     if(/checkbox|sim ?\/ ?nao|\?$/.test(n0)&&!/^(?:qual|quais|quem|quant|como|onde|por que|nome)/.test(n0)){puxa("responder: "+nome);return `[preencher: ${nome}]`;}
@@ -197,6 +199,7 @@ function preencher(modelo,X){
     if(!r){puxa(nome||"um campo do modelo");return `[preencher: ${nome||"campo do modelo"}]`;}
     if(r[0]==="pessoal"){puxa("dado pessoal, para digitar no Word: "+nome);return "______________________";}
     if(r[0]==="banco"){puxa("dado bancário, para digitar no Word: "+nome);return "______________________";}
+    if(/telefone|celular|fone/.test(n0)&&/e-?mail|eletronico/.test(n0)&&cheio(X.V.telefone)&&cheio(X.V.email))return `${X.V.telefone} · ${X.V.email}`;
     const v=r[0]==="curto"?X.V[r[1]]:X.T[r[1]];if(cheio(v))return String(v).trim();puxa(NOME[r[1]]||nome);return `[preencher: ${NOME[r[1]]||nome}]`;};
   const curto=(r,rot)=>r?val(r,rot):texto(rot);
   function texto(t){                                            // as lacunas dentro da frase
