@@ -17,7 +17,7 @@ from eldorado.base.cerebro.rede import RedeNeural
 CASOS: list = []
 
 
-def _captura(rede, casos):
+def _captura(rede, casos, *_):
     CASOS.extend(casos)
     return {}
 

@@ -282,7 +282,7 @@ class RedeNeural:
                     "janela_500": metricas_por_contagem(getattr(r, "historico", []), getattr(r, "limiar", 0.5))} for k, r in self.p.items()}
 
     @classmethod
-    def treinar(cls, biblioteca, cerebro) -> "RedeNeural":
+    def treinar(cls, biblioteca, cerebro, anterior: "RedeNeural | None" = None) -> "RedeNeural":
         import json
         import sqlite3
         from datetime import datetime
@@ -348,7 +348,7 @@ class RedeNeural:
         for quando, pergunta, x, valido in casos:
             rede.p[pergunta].aprender_de(x, valido, quando)
         from .lote import comparar_e_ligar  # o lote (scikit-learn): usado onde discerne melhor
-        rede.lote = comparar_e_ligar(rede, casos)
+        rede.lote = comparar_e_ligar(rede, casos, anterior)
         return rede
 
 
@@ -369,7 +369,7 @@ def rede_atual(dados: Path, max_idade_s: float = 900, forcar: bool = False) -> "
     b = sqlite3.connect(f"file:{dados / 'biblioteca.db'}?mode=ro", uri=True)
     c = sqlite3.connect(f"file:{dados / 'cerebro.db'}?mode=ro", uri=True)
     try:
-        rede = RedeNeural.treinar(b, c)
+        rede = RedeNeural.treinar(b, c, _GUARDADA[k][1] if k in _GUARDADA else None)
     finally:
         b.close()
         c.close()

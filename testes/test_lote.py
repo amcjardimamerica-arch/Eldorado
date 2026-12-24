@@ -25,6 +25,47 @@ def test_lote_aprende_o_sinal_e_recusa_poucos_casos():
     assert lote.treinar([x for *_, x, _ in c[:10]], [v for *_, v in c[:10]]) is None  # poucos casos: fica o contínuo
 
 
+def test_o_lote_que_perde_so_e_medido_de_novo_depois_de_6_horas(monkeypatch):
+    """24/12/2026: eram 24 treinos em cada passagem (55 s com a máquina ocupada) para um modelo que não era usado em nenhuma pergunta.
+    Onde o contínuo vence, a medida (com a hora dela) vale por 6 horas; onde o lote vence, ele aprende em todas as passagens."""
+    from datetime import datetime, timedelta, timezone
+
+    from eldorado.base.cerebro.rede import RedeNeural
+    c, treinos, forca = casos(200), [], [0.6]
+    monkeypatch.setattr(lote, "treinar", lambda xs, ys: treinos.append(len(xs)) or (lote.Lote(None, forca[0], len(xs)) if xs else None))
+
+    def passagem(anterior=None):
+        rede = RedeNeural()
+        for _, p, x, v in c:
+            rede.p[p].aprender_de(x, v)
+        treinos.clear()
+        rede.lote = lote.comparar_e_ligar(rede, c, anterior)
+        return rede, treinos.count(200)
+    primeira, n = passagem()
+    assert n == 1 and primeira.lote["acao"]["usa"] == "contínuo"
+    segunda, n = passagem(primeira)
+    assert n == 0 and segunda.lote["acao"] == primeira.lote["acao"] and segunda.p["acao"].lote is None
+    segunda.lote["acao"] = {**segunda.lote["acao"], "medido_em": (datetime.now(timezone.utc) - timedelta(hours=lote.REVER_H, minutes=1)).isoformat()}
+    forca[0] = 0.9999                                                       # seis horas depois, o lote passou a discernir melhor
+    terceira, n = passagem(segunda)
+    assert n == 1 and terceira.lote["acao"]["usa"] == "lote" and terceira.p["acao"].lote is not None
+    assert passagem(terceira)[1] == 1                                       # o que está em uso aprende sempre
+
+
+def test_o_treino_do_lote_usa_um_fio_de_algebra(monkeypatch):
+    """24/12/2026: com 4 fios, cada conta pequena esperava os 4 (43 s de processador em vez de 8), e mais ainda com a máquina ocupada."""
+    pytest.importorskip("sklearn")
+    import sklearn.metrics
+    from threadpoolctl import threadpool_info
+
+    def fios():
+        return {x["num_threads"] for x in threadpool_info() if x["user_api"] == "blas"}
+    antes, durante, medir = fios(), [], sklearn.metrics.roc_auc_score
+    monkeypatch.setattr(sklearn.metrics, "roc_auc_score", lambda *a: durante.append(fios()) or medir(*a))
+    c = casos(200)
+    assert lote.treinar([x for *_, x, _ in c], [v for *_, v in c]) and durante == [{1}] and fios() == (antes or fios())
+
+
 def test_compara_e_liga_so_onde_discerne_melhor():
     pytest.importorskip("sklearn")
     from eldorado.base.cerebro.rede import RedeNeural
