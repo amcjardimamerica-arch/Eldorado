@@ -1215,6 +1215,22 @@
     "testes/test_farol_gestao_2412.py::test_a_gestao_tem_pagina_propria_e_esta_no_menu",
     "testes/test_farol_gestao_2412.py::test_as_telas_do_farol_seguem_o_botao_central_e_tem_voltar"
    ]
+  },
+  {
+   "id": "R76",
+   "data": "2026-12-24",
+   "tema": "os editais contínuos no Farol, com os critérios e as regras de cada fonte",
+   "regra": "O Farol tem a lista dos editais contínuos, na tela Editais: as fontes de dinheiro, de bens e espaços, as certificações e os cadastros que recebem pedido o ano todo. Cada uma diz quando recebe, quanto dá, como o órgão escolhe e as regras, com a norma ou a página de onde vêm, e leva à ficha com os documentos. A lista separa o que recebe o ano todo, o que para em parte do ano ou no ano de eleição e o que só abre por edital, que está ali só para acompanhar e não entra na conta dos contínuos. A fonte que não escreve que fica aberta o ano todo aparece como «sem prazo publicado». O edital sem data de fim que o Farol já leu entra sozinho, e a mesma fonte não aparece duas vezes.",
+   "porque": "titular, 24/12/2026: «Coloque esta inscrição no farol como editais continuos, junto com receita federal, varas de execuções penais e demais fontes de captação contínuas. Ao implantar no farol veja quais outras fonte de captação e certificações entram em período contínuo e faça os critérios e regras de todas»",
+   "revoga": {},
+   "onde": "config/farol_gestao/continuos.json (o critério e a regra de cada fonte); config/farol_gestao/inscricoes.json (as fichas); eldorado/base/farol/gestao.py; eldorado/base/painel/pagina/farol-gestao.js (continuos, tContinuos e a ficha) e farol-gestao.css",
+   "travas": [
+    "testes/test_farol_continuos_2412.py::test_as_fontes_que_o_titular_pediu_estao_nos_continuos",
+    "testes/test_farol_continuos_2412.py::test_toda_fonte_continua_tem_criterio_e_regra_com_a_origem",
+    "testes/test_farol_continuos_2412.py::test_o_que_so_abre_por_edital_ou_para_no_ano_eleitoral_nao_passa_por_continuo",
+    "testes/test_farol_continuos_2412.py::test_a_lista_tem_aba_em_editais_e_a_ficha_mostra_os_criterios",
+    "testes/test_farol_continuos_2412.py::test_nenhum_dado_de_associacao_ou_de_pessoa_nos_continuos"
+   ]
   }
  ]
 }
