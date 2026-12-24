@@ -3,9 +3,11 @@
 1. A origem de cada evento sem um registro por evento (com o histórico de um ano, só ela passaria da memória do servidor).
 2. O vencimento de 30 dias da memória do Cérebro num evento só, com a data do corte.
 3. A virada do ano: o edital de dezembro com a inscrição aberta em janeiro não é página do ano passado; o endereço que leva o ano
-   acompanha o calendário."""
+   acompanha o calendário.
+4. A certidão contestada pela prova: numa remontagem, 3.934 contestações caíam na certidão de outro livro."""
 
 import gzip
+import json
 import random
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -13,9 +15,14 @@ from types import SimpleNamespace
 
 import pytest
 
+import eldorado.banco.biblioteca.esquema as bib
+import eldorado.banco.cerebro_db.esquema as cer
 from eldorado.base.aprendizado.memoria import no_memorizar
+from eldorado.base.cartorio import auditoria
+from eldorado.base.nucleo import correcoes
 from eldorado.base.nucleo import eventos as E
 from eldorado.base.nucleo.eventos import Evento, OrigemPorArquivo, criar, ler
+from eldorado.base.nucleo.gravador import Gravador
 
 
 # --------------------------------------------------------------------------------- 1. a origem de cada evento
@@ -176,3 +183,81 @@ def test_o_alvo_entrega_o_endereco_lido_e_nunca_o_modelo(site_do_ano, tmp_path, 
     m = _motor_do_ano(tmp_path, monkeypatch, base, date(2026, 12, 24), alvo=True)
     links = [a.link_divulgacao for a in m.buscar(None)]
     assert links == [f"{base}/editais-2026/"]
+
+
+# --------------------------------------------------------------------- 4. a certidão contestada pela prova (R62)
+def _certidao(livro_id: str, item: str, valor: str, **extra) -> Evento:
+    return criar("certidao.gravada", "teste", {"livro_id": livro_id, "item": item, "valor": valor, "fase": "certificacao", "situacao": "comprovado",
+                                               "em": "2026-11-24T10:00:00+00:00", "pagina": 1, "trecho": f"trecho de {valor}"} | extra)
+
+
+def _livro(lid: str) -> Evento:
+    em = "2026-11-24T09:00:00+00:00"
+    return criar("livro.criado", "teste", {"id": lid, "missao": "editais", "chave": lid, "titulo": f"edital {lid}", "situacao": "em trabalho",
+                                           "criado_em": em, "atualizado_em": em})
+
+
+def _bancos(pasta: Path) -> dict:
+    pasta.mkdir(parents=True, exist_ok=True)
+    livros = bib.abrir(pasta / "biblioteca.db")
+    return {"biblioteca": livros, "especial": livros, "cerebro": cer.abrir(pasta / "cerebro.db")}
+
+
+def _situacoes(b: dict) -> dict:
+    return {(r[0], r[1]): r[2] for r in b["biblioteca"].execute("SELECT livro_id, valor, situacao FROM certidao")}
+
+
+def test_a_contestacao_vai_a_mesma_certidao_em_qualquer_banco(tmp_path):
+    """A certidão contestada na produção é a linha 2; numa remontagem em que uma certidão anterior não entrou, a linha 2 é de outro
+    livro. A contestação leva a prova: cai na certidão certa, e nenhuma outra é tocada."""
+    livros = [_livro("L1"), _livro("L2")]
+    a, errada, c = _certidao("L1", "Objeto", "projetos culturais"), _certidao("L1", "Resultado", "maio de 1990"), _certidao("L2", "Objeto", "hortas")
+    producao = _bancos(tmp_path / "producao")
+    Gravador(producao).aplicar([*livros, a, errada, c])
+    contesta = criar("certidao.contestada", "auditoria", correcoes.identidade_da_certidao(producao["biblioteca"], 2) | {"situacao": "contestado"})
+    assert contesta.dados["livro_id"] == "L1" and contesta.dados["id"] == 2
+    for nome, ordem in (("igual", [a, errada, c]), ("outra ordem", [c, a, errada]), ("sem a primeira", [errada, c])):
+        b = _bancos(tmp_path / nome)
+        rel = Gravador(b).aplicar([*livros, *ordem, contesta])
+        assert not rel.recusados, rel.recusados
+        assert {k for k, v in _situacoes(b).items() if v == "contestado"} == {("L1", "maio de 1990")}, nome
+    b = _bancos(tmp_path / "sem a contestada")
+    assert not Gravador(b).aplicar([*livros, a, c, contesta]).recusados
+    assert set(_situacoes(b).values()) == {"comprovado"}                    # a certidão não está aqui: ninguém paga por ela
+
+
+def test_a_auditoria_contesta_com_a_prova(tmp_path):
+    b = _bancos(tmp_path / "b")
+    Gravador(b).aplicar([_livro("L1"), _certidao("L1", "Objeto", "projetos culturais"), _certidao("L1", "Resultado", "maio de 1990")])
+    res = list(auditoria.auditar(b["biblioteca"], date(2026, 11, 24)))
+    diario = E.Diario(tmp_path / "ev")
+    auditoria.aplicar(res, diario)
+    emitidos = [e.dados for e in diario.eventos() if e.tipo == "certidao.contestada"]
+    assert [d["livro_id"] for d in emitidos] == ["L1"] and all(len(d["prova"]) == 24 and d["situacao"] == "contestado" for d in emitidos)
+
+
+def test_a_contestacao_antiga_recebe_a_prova_na_producao_e_nunca_a_de_outro_livro(tmp_path, monkeypatch):
+    """As contestações antigas só têm o número. Na produção, o número diz a certidão e a ficha gravada em seguida diz o livro: a
+    tradução só vale quando os dois concordam. A que não confere fica à vista (`sem_prova`) e não vira prova de outro livro."""
+    producao = _bancos(tmp_path / "producao")
+    eventos = [_livro("L1"), _livro("L2"), _certidao("L1", "Objeto", "projetos culturais"), _certidao("L1", "Resultado", "maio de 1990"),
+               _certidao("L2", "Objeto", "hortas")]
+    Gravador(producao).aplicar(eventos)
+    pasta = tmp_path / "eventos" / "2026" / "11" / "24"
+    pasta.mkdir(parents=True)
+    linha = lambda i, tipo, dados: json.dumps({"id": i, "tipo": tipo, "modulo": "auditoria", "em": "2026-11-24T10:00:00+00:00", "dados": dados})  # noqa: E731
+    (pasta / "x.jsonl").write_text("\n".join([
+        linha("c1", "certidao.contestada", {"id": 2, "situacao": "contestado"}), linha("d1", "livro.decupado", {"livro_id": "L1"}),
+        linha("c2", "certidao.contestada", {"id": 3, "situacao": "contestado"}), linha("d2", "livro.decupado", {"livro_id": "L1"}),
+        linha("c3", "certidao.contestada", {"id": 99, "situacao": "contestado"}), linha("d3", "livro.decupado", {"livro_id": "L2"})]) + "\n", encoding="utf-8")
+    tabela = tmp_path / "correcoes" / "contestacoes.json"
+    ontem = datetime(2026, 11, 24, 12, tzinfo=timezone.utc)
+    r = correcoes.gerar_contestacoes(tmp_path / "producao" / "biblioteca.db", tmp_path / "eventos", caminho=tabela, agora=ontem)
+    assert (r["eventos"], r["sem_prova"], r["concluida_em"]) == (1, 2, None)
+    monkeypatch.setattr(correcoes, "CONTESTACOES", tabela)
+    b = _bancos(tmp_path / "remontagem")                                     # aqui a linha 2 é a certidão do livro L2
+    antiga = Evento(id="c1", em="2026-11-24T10:00:00+00:00", tipo="certidao.contestada", modulo="auditoria", dados={"id": 2, "situacao": "contestado"})
+    assert not Gravador(b).aplicar([eventos[0], eventos[1], eventos[3], eventos[4], antiga]).recusados
+    assert _situacoes(b) == {("L1", "maio de 1990"): "contestado", ("L2", "hortas"): "comprovado"}
+    depois = correcoes.gerar_contestacoes(tmp_path / "producao" / "biblioteca.db", tmp_path / "eventos", caminho=tabela, agora=ontem + timedelta(days=2))
+    assert depois["novos"] == 0 and depois["concluida_em"]                    # conclui sozinha: daí em diante não lê mais nada

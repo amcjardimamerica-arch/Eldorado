@@ -20,7 +20,7 @@ import zstandard
 
 from ...banco._sqlite import colunas
 from .contratos import Linhagem
-from .correcoes import corrigir
+from .correcoes import certidoes_da_prova, corrigir
 from .eventos import CATALOGO, Alvo, Diario, Evento, agora
 
 APAGAVEIS = {"aprendizado_temporario", "memoria"}   # só o temporário do Cérebro se apaga: vence em 30 dias (o aprendizado e a memória)
@@ -232,6 +232,13 @@ class Gravador:
             if not con.execute("SELECT 1 FROM certidao WHERE documento_id=? UNION SELECT 1 FROM achado WHERE documento_id=?", (doc, doc)).fetchone():
                 self._expurgar_leitura(con, {"documento_id": doc})
                 con.execute("DELETE FROM documento WHERE id=?", (doc,))
+            return
+        if alvo.operacao == "contestar":             # 24/12/2026 (R62): a certidão pela prova, a mesma em qualquer banco
+            if "prova" in dados:                     # sem a certidão neste banco, não há o que contestar (e nenhuma outra é tocada)
+                for cid in certidoes_da_prova(con, dados["livro_id"], dados["prova"], dados.get("id")):
+                    con.execute("UPDATE certidao SET situacao = ? WHERE id = ?", (dados["situacao"], cid))
+            elif con.execute("UPDATE certidao SET situacao = ? WHERE id = ?", (dados["situacao"], dados["id"])).rowcount == 0:
+                raise LinhaAusente(f"linha não encontrada em certidao para {{'id': {dados['id']}}}")
             return
         cols = self._cols(alvo.banco, alvo.tabela)
         if "documento_sha256" in dados and "documento_id" in cols:      # ligação ao documento pela assinatura

@@ -415,13 +415,14 @@ def corrigir_certidoes(desde: str = typer.Option("2026-11-23", help="o primeiro 
                        banco: str = typer.Option("dados/biblioteca.db", help="a Biblioteca DA PRODUÇÃO (a numeração que vale)"),
                        eventos: str = typer.Option("eventos", help="a pasta do histórico de eventos")):
     """N-02 (25/11/2026; autorizado pela titular): a tradução única das certidões gravadas com o número do documento para a
-    assinatura (correcoes/certidoes_sha256.json). Idempotente; conclui sozinha 24 h depois da última certidão com número."""
-    from .correcoes import gerar
+    assinatura (correcoes/certidoes_sha256.json). Idempotente; conclui sozinha 24 h depois da última certidão com número.
+    24/12/2026 (R62): o mesmo para as contestações gravadas só com o número da certidão (correcoes/contestacoes.json)."""
+    from .correcoes import gerar, gerar_contestacoes
 
     if not Path(banco).exists():
         typer.echo(f"sem a Biblioteca ({banco}): nada a corrigir")
         raise typer.Exit(0)
-    typer.echo(json.dumps(gerar(banco, eventos, desde), ensure_ascii=False))
+    typer.echo(json.dumps({"certidoes": gerar(banco, eventos, desde), "contestacoes": gerar_contestacoes(banco, eventos, desde)}, ensure_ascii=False))
 
 
 @app.command("versoes-a-tirar")

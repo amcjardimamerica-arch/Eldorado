@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 12598,
+   "linhas": 12620,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -448,7 +448,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/comandos.py",
-   "linhas": 1034,
+   "linhas": 1035,
    "finalidade": "Os comandos da plataforma: os mesmos no GitHub, no computador da titular e (depois) no painel.",
    "depende_de": [
     "eldorado/banco/consolidar.py",
@@ -922,12 +922,14 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/correcoes.py",
-   "linhas": 111,
+   "linhas": 208,
    "finalidade": "N-02 (manutenção de 25/11/2026; titular autorizou a regravação única em 25/11/2026): a certidão apontava para o",
    "depende_de": [],
    "eventos": [],
    "acionado_por": [],
    "usado_por": [
+    "eldorado/base/cartorio/auditoria.py",
+    "eldorado/base/comandante/solucao.py",
     "eldorado/base/nucleo/comandos.py",
     "eldorado/base/nucleo/gravador.py"
    ],
@@ -1023,7 +1025,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/eventos.py",
-   "linhas": 639,
+   "linhas": 640,
    "finalidade": "Os eventos: a única forma de escrita do Eldorado.",
    "depende_de": [
     "eldorado/base/nucleo/contrato_eventos.py",
@@ -1134,7 +1136,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/gravador.py",
-   "linhas": 363,
+   "linhas": 370,
    "finalidade": "O gravador único: o único que escreve nos bancos.",
    "depende_de": [
     "eldorado/banco/_sqlite.py",
@@ -1154,6 +1156,7 @@
    ],
    "testes": [
     "test_farol_analise.py",
+    "test_manutencao_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_operacao_no_cerebro.py",
     "test_passagem_real.py",
@@ -1256,6 +1259,7 @@
     "test_bancos.py",
     "test_cartorio_site.py",
     "test_guarda_c23.py",
+    "test_manutencao_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_parecer_sala_2910.py",
     "test_previsao_programas_2312.py",
@@ -1308,6 +1312,7 @@
     "test_auditoria.py",
     "test_bancos.py",
     "test_cartorio_site.py",
+    "test_manutencao_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_reanalise_sala_1111.py",
     "test_sala_mostradores.py"
@@ -1330,6 +1335,7 @@
    "acionado_por": [],
    "usado_por": [],
    "testes": [
+    "test_manutencao_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_previsao_programas_2312.py",
     "test_reanalise_sala_1111.py",
@@ -1508,6 +1514,7 @@
    "testes": [
     "test_arquitetura_bancos.py",
     "test_cartorio_site.py",
+    "test_manutencao_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_sala_mostradores.py"
    ],
@@ -1538,6 +1545,7 @@
     "eldorado/motores/pilotos/espiao.py"
    ],
    "testes": [
+    "test_manutencao_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_previsao_programas_2312.py",
     "test_sala_mostradores.py"
@@ -2383,13 +2391,14 @@
   },
   {
    "arquivo": "eldorado/base/comandante/solucao.py",
-   "linhas": 235,
+   "linhas": 236,
    "finalidade": "A SOLUÇÃO DE CADA LIVRO DA FILA (titular, 20/12/2026 — R65).",
    "depende_de": [
     "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/cartorio/origem.py",
     "eldorado/base/cartorio/passaporte.py",
     "eldorado/base/missao/itens.py",
+    "eldorado/base/nucleo/correcoes.py",
     "eldorado/base/nucleo/eventos.py",
     "eldorado/motores/pilotos/interceptador.py"
    ],
@@ -2414,6 +2423,7 @@
     "eldorado/base/cartorio/origem.py",
     "eldorado/base/cartorio/passaporte.py",
     "eldorado/base/missao/itens.py",
+    "eldorado/base/nucleo/correcoes.py",
     "eldorado/base/nucleo/eventos.py",
     "eldorado/motores/pilotos/interceptador.py"
    ],
@@ -4914,6 +4924,7 @@
     "test_lote.py",
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
+    "test_manutencao_2412.py",
     "test_manutencao_expurgo.py",
     "test_municipio_no_meio_do_titulo_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
@@ -5732,7 +5743,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1067,
+   "linhas": 1068,
    "situacao": "em funcionamento",
    "ordem": 157
   },
@@ -6337,7 +6348,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/auditoria.py",
-   "linhas": 831,
+   "linhas": 832,
    "finalidade": "A auditoria de cada livro: a validação individual e a decupagem dos dados em colunas (livro_dados).",
    "depende_de": [
     "eldorado/base/cartorio/certificacao.py",
@@ -6350,6 +6361,7 @@
     "eldorado/base/missao/portao.py",
     "eldorado/base/missao/regras_portao.py",
     "eldorado/base/missao/territorio.py",
+    "eldorado/base/nucleo/correcoes.py",
     "eldorado/base/nucleo/eventos.py",
     "eldorado/motores/leitura/normalizar.py"
    ],
@@ -6397,6 +6409,7 @@
     "eldorado/base/missao/portao.py",
     "eldorado/base/missao/regras_portao.py",
     "eldorado/base/missao/territorio.py",
+    "eldorado/base/nucleo/correcoes.py",
     "eldorado/base/nucleo/eventos.py",
     "eldorado/motores/leitura/normalizar.py"
    ],

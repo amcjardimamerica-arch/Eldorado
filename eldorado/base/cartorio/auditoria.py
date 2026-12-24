@@ -21,6 +21,7 @@ from ..missao import itens as I
 from ..missao import portao
 from ..missao import regras_portao as R
 from ..missao.territorio import UF_DE, _municipios, _norm
+from ..nucleo.correcoes import identidade_da_certidao
 from ..nucleo.eventos import Diario, agora
 from . import origem
 from .certificacao import esfera_pelo_orgao
@@ -551,7 +552,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         resolvidas = {k: v for k, v in validas.items() if I.resolvido(v)}
         estrela_regua = I.nivel(resolvidas, cls_origem == origem.CONFIRMADO) if dados["situacao_prazo"] != "encerrada" else "sem"
         r = Resultado(lv["id"], lv["titulo"], validacao, abr, motivos, contestadas, lv["estrela"], estrela_regua, dados)
-        r.dados["_contestar"] = [(c["id"], c["_contestar"]) for c in todas.get(lv["id"], []) if c.get("_contestar")]
+        r.dados["_contestar"] = [identidade_da_certidao(con, c["id"]) for c in todas.get(lv["id"], []) if c.get("_contestar")]
         r.dados["_ja_excluido"] = lv["situacao"] == "excluido"
         yield r
 
@@ -560,8 +561,8 @@ def aplicar(resultados: list[Resultado], diario: Diario) -> None:
     for r in resultados:
         contestar = r.dados.pop("_contestar")
         ja_excluido = r.dados.pop("_ja_excluido")
-        for cid, _ in contestar:
-            diario.emitir("certidao.contestada", "auditoria", {"id": cid, "situacao": "contestado"})
+        for certidao in contestar:           # 24/12/2026 (R62): com o livro e a prova, não só o número da linha
+            diario.emitir("certidao.contestada", "auditoria", certidao | {"situacao": "contestado"})
         # a mesma hora na validação e nas mudanças que ela causa: senão o livro parece alterado depois de validado e é
         # auditado de novo a cada ciclo (o defeito intermitente de 23/10/2026)
         t = r.dados.get("validado_em") or agora()
