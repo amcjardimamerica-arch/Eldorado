@@ -191,7 +191,7 @@ def test_o_farol_e_uma_tela_so_com_a_fase_de_cada_projeto():
     assert corpo < html.index('id="fg-console"') < html.index('id="fg-mesa"') < html.index("</main>") < gaveta < html.index('id="fg-pagina"') < html.index('id="farol-caso"') < html.index("</aside>")
     fases = re.findall(r'\["([^"]+)",\[((?:"\w+",?)+)\],"', re.search(r"const FASES5=\[(.+?)\];\n", js).group(1))
     assert [n for n, _ in fases] == ["Inscrição", "Resultado", "Aprovado", "Execução", "Contas"]
-    estados = {e for _, l in fases for e in re.findall(r"\w+", l)} | {"encerrada"}
+    estados = {e for _, nomes_ in fases for e in re.findall(r"\w+", nomes_)} | {"encerrada"}
     assert {f[0] for f in gestao.para_a_pagina()["questionario"]["fases"]} - {"dispensada"} <= estados   # nenhum projeto fica sem fase na tela
     assert "TD=T.map(daAssoc)" in js and "function linhaDoTempo(A)" in js and "sem prova" in js           # todas as associações, com o histórico e a prova de cada evento
     assert 'class="co-m"' in js and "Próximo passo" in js and 'class="fg-volta"' in js and "Voltar<em> para" in js and "Fechar ✕" in js and "tela.todas=true" in js
