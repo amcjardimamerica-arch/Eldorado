@@ -4,7 +4,8 @@
    2027 perdia o prazo e a estrela. As que foram contestadas por isso voltam a valer, uma vez.
 2. O livro que o Claude no Chrome descartou não volta à vida quando o prazo passa (R11, R39).
 3. Unir nunca apaga a oportunidade (R22): dois passos da mesma passagem uniam o par nos dois sentidos, e nenhum dos livros ficava vivo.
-4. A preposição «para» não é o estado do Pará: o chamamento de Goiânia saía do lote do Chrome como de outro estado."""
+4. A preposição «para» não é o estado do Pará: o chamamento de Goiânia saía do lote do Chrome como de outro estado.
+5. O resultado não sai antes de a inscrição acabar (R31): a data era do ato vizinho do Diário, ou de outra edição."""
 
 from datetime import date, timedelta
 from types import SimpleNamespace
@@ -195,3 +196,34 @@ def test_o_livro_que_virou_para_pela_preposicao_e_corrigido(gravador, bancos):
         evs.append(_certidao(lid, "Território", territorio))
     assert gravador.aplicar(evs).ok
     assert {c["livro_id"]: c["uf"] for c in correcoes(b) if "uf" in c} == {"GOIANIA": "GO", "MUNDO": "BR"}
+
+
+# --------------------------------------------------------------------------------- 5. o resultado de outro ato
+def test_o_resultado_anterior_ao_fim_da_inscricao_nao_e_do_edital(gravador, bancos, diario, tmp_path):
+    b, evs = bancos["biblioteca"], []
+    for lid in ("VIZINHO", "DEPOIS", "CHROME", "SEMANO"):
+        evs += _sem(livro(lid, "analise externa"), "Prazo de inscrição", "Resultado")
+        evs += [_certidao(lid, "Prazo de inscrição", "até 06/01/2027", trecho="Publicado em 01/12/2026: inscrições até 06/01/2027")]
+    evs += [_certidao("VIZINHO", "Resultado", "15/03/2027"),                                               # a boa, lida antes
+            _certidao("VIZINHO", "Resultado", "05/04/2023"),                                               # a do ato vizinho, mais recente
+            _certidao("DEPOIS", "Resultado", "15/03/2027"),
+            _certidao("CHROME", "Resultado", "resultado preliminar em 10/12/2026", fase="verificacao externa"),    # o edital por rodadas
+            _certidao("SEMANO", "Resultado", "4 de dezembro", trecho="publicado em 01/12/2026: resultado em 4 de dezembro")]
+    assert gravador.aplicar(evs).ok
+    res = {r.livro: r for r in auditoria.auditar(b, HOJE)}
+    assert {k: r.dados["resultado_em"] for k, r in res.items()} == {"VIZINHO": "2027-03-15", "DEPOIS": "2027-03-15", "CHROME": "2026-12-10", "SEMANO": None}
+    assert {k for k, r in res.items() if r.contestadas} == {"VIZINHO"}
+    auditoria.aplicar(list(res.values()), diario)
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    valem = [tuple(r) for r in b.execute("SELECT livro_id, valor FROM certidao WHERE item = 'Resultado' AND situacao = 'comprovado' ORDER BY id")]
+    assert valem == [("VIZINHO", "15/03/2027"), ("DEPOIS", "15/03/2027"), ("CHROME", "resultado preliminar em 10/12/2026"), ("SEMANO", "4 de dezembro")]
+    assert auditoria.a_reabrir(b) == {}                                                                    # contestada uma vez, não volta
+
+
+def test_o_item_do_resultado_de_outro_ato_volta_a_faltar(gravador, bancos):
+    b = bancos["biblioteca"]
+    evs = _sem(livro("SO", "analise externa"), "Prazo de inscrição", "Resultado") + [_certidao("SO", "Prazo de inscrição", "até 06/01/2027"),
+                                                                                    _certidao("SO", "Resultado", "31 de dezembro de 2010")]
+    assert gravador.aplicar(evs).ok
+    r = next(iter(auditoria.auditar(b, HOJE)))
+    assert r.dados["resultado_em"] is None and len(r.dados["_contestar"]) == 1 and "de outro ato" in r.contestadas[0]

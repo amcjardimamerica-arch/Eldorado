@@ -235,6 +235,7 @@ AVISO_DE_AGREGADOR = re.compile(r"(?i)editais abertos est[ãa]o na lista p[úu]b
 # ano (`normalizar.VIRADA_DE_ANO_DIAS`) apagava as datas sem ano de 31/01 a 21/04, e 63 prazos certos de 2027 foram contestados numa só
 # passagem. O meio de um ano bissexto não deixa nenhum dia do ano a mais de 100 dias da virada
 MEIO_DO_ANO = date(2028, 7, 1)
+RESULTADO_DE_OUTRO_ATO = "anterior ao fim da inscrição (é de outro ato ou de outra edição)"
 REGUA_ERRADA = date(2026, 10, 22)     # a referência de antes: diz quais datas a conferência recusou sem razão (`a_reabrir`)
 
 
@@ -615,6 +616,18 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         ref = referencia_do_prazo(validas.get("Prazo de inscrição"), publicado.get(lv["id"]), hoje)
         situacao_prazo, inicio, fim = ler_prazo(_primeiro(validas, "Prazo de inscrição") or "", historico, ref, hoje)   # R46: a leitura única
         res = N.datas(_primeiro(validas, "Resultado") or "", referencia_do_prazo(validas.get("Resultado"), publicado.get(lv["id"]), hoje) or ref)
+        # 24/12/2026 (R31): o resultado não sai antes de a inscrição acabar: a data automática anterior ao fim é do ato vizinho do Diário ou de
+        # outra edição (24 dos 51 livros da fila do Chrome com as duas datas). Contestada, o item volta à lista do que falta e vale a próxima
+        # certidão. A data sem ano só não vai para a ficha; a leitura do Claude no Chrome vale sempre (há edital por rodadas)
+        while res and fim and max(res) < fim and validas["Resultado"].get("fase") not in I.FASES_VALIDADAS:
+            c = validas.pop("Resultado")
+            if not N.datas(c["valor"], so_com_ano=True):
+                validas["Resultado"], res = c, []
+                break
+            c["_contestar"] = RESULTADO_DE_OUTRO_ATO
+            contestadas.append(f"Resultado: {RESULTADO_DE_OUTRO_ATO} ({c['valor'][:50]})")
+            validas |= I.melhor([x for x in boas if x["item"] == "Resultado" and not x.get("_contestar")])
+            res = N.datas(_primeiro(validas, "Resultado") or "", referencia_do_prazo(validas.get("Resultado"), publicado.get(lv["id"]), hoje) or ref)
         vals = N.valores(_primeiro(validas, "Valor") or "")
         rec = re.search(r"(\d+)\s*(?:\([a-zç ]+\))?\s*dias", _primeiro(validas, "Prazo de recurso") or "")
         link = lv["link_oficial"]
