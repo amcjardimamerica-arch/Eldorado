@@ -199,3 +199,13 @@ def test_as_emendas_se_ligam_ao_farol_sem_mandar_nada_da_associacao():
     assert 'e.cnpj===doc?"cnpj":""' in motor and "Achada pelo nome" in js            # sem CNPJ, a tela manda conferir
     assert "As emendas não carregaram agora." in js                                  # sem o arquivo, a tela diz e não inventa
     assert "A situação da emenda no painel da Prefeitura é a de" in js               # a data da leitura aparece
+
+
+def test_o_cronograma_do_plano_nao_sai_invertido():
+    """A etapa curta no fim do plano saía de outubro a setembro: o começo era arredondado para cima (24/12)."""
+    motor = (PAGINA / "farol-motor.js").read_text(encoding="utf-8")
+    assert "Math.min(meses-1,Math.floor(q*meses+1e-9))" in motor
+    planos = json.loads(Path("config/farol_gestao/planos.json").read_text(encoding="utf-8"))
+    for nome, f in planos["formatos"].items():
+        for etapa, i0, i1, _ in f["etapas"]:
+            assert 0 <= i0 < i1 <= 1, (nome, etapa)
