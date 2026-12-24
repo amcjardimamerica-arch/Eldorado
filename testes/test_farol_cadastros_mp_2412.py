@@ -4,8 +4,9 @@ import json
 import re
 from pathlib import Path
 
-from eldorado.base.farol import casos as F
 from test_farol_casos_2312 import PAGINA, PERFIL, _pronto, _roda
+
+from eldorado.base.farol import casos as F
 
 ARQUIVO = Path("config/farol_cadastros_mp.json")
 CAD = {c["id"]: c for c in F.cadastros_permanentes()}

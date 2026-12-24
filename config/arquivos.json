@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 12675,
+   "linhas": 12733,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -182,6 +182,7 @@
     "test_leitor_universal.py",
     "test_leitura.py",
     "test_leitura_corrida_2412.py",
+    "test_leitura_dupla_2412.py",
     "test_linha_cartorio.py",
     "test_livro_paginas.py",
     "test_lote.py",
@@ -376,6 +377,7 @@
     "test_interceptador_rotas_1411.py",
     "test_inventario.py",
     "test_leitura_corrida_2412.py",
+    "test_leitura_dupla_2412.py",
     "test_linha_cartorio.py",
     "test_lote.py",
     "test_manutencao_1611.py",
@@ -1971,7 +1973,8 @@
    "finalidade": "A IA local dos pilotos (do Eldorado0, titular, 26/09/2026): um único modelo no sistema, o Qwen3-8B, servido pelo llama.cpp dentro do funcionamento permanente. O modelo fica no cache do GitHub (chave f",
    "depende_de": [],
    "usado_por": [
-    ".github/workflows/eldorado.yml"
+    ".github/workflows/eldorado.yml",
+    ".github/workflows/leitura-dupla.yml"
    ],
    "acionado_por": [],
    "eventos": [],
@@ -6714,6 +6717,7 @@
     "test_farol_casos_2312.py",
     "test_historico_extintos.py",
     "test_indice_localizacao_2412.py",
+    "test_leitura_dupla_2412.py",
     "test_painel_site.py",
     "test_parecer_sala_2910.py",
     "test_parecer_site_0611.py",
@@ -6909,7 +6913,7 @@
   },
   {
    "arquivo": "eldorado/base/painel/cartorio.py",
-   "linhas": 392,
+   "linhas": 453,
    "finalidade": "O Cartório no site, ligado aos dados (titular, 25/10/2026: a página estava estática).",
    "depende_de": [
     "eldorado/base/analise/programas.py",
@@ -6925,7 +6929,8 @@
    "testes": [
     "test_cartorio_site.py",
     "test_cartorio_tempo_real.py",
-    "test_indice_localizacao_2412.py"
+    "test_indice_localizacao_2412.py",
+    "test_leitura_dupla_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "14 Análise e painel",
@@ -6975,7 +6980,7 @@
   },
   {
    "arquivo": "eldorado/base/painel/dados.py",
-   "linhas": 1162,
+   "linhas": 1168,
    "finalidade": "Os dados do painel, gerados do sistema novo (titular, 23/10/2026): o site é a imagem atual do sistema.",
    "depende_de": [
     "eldorado/base/analise/previsao.py",
@@ -7243,6 +7248,28 @@
    "ordem": 206
   },
   {
+   "arquivo": "estudos/leitura_dupla.py",
+   "etapa": "17 Estudos (sob demanda)",
+   "parte": "BASE",
+   "componente": "Operação e configuração",
+   "ligacoes": [],
+   "critico": false,
+   "metrica": "o sistema roda sem intervenção",
+   "finalidade": "A leitura dupla em OBSERVAÇÃO (titular, 24/12/2026: «Ligar em observação»): cada edital que aguarda o Claude é lido também pelo código do sistema e pela IA local, sobre o mesmo documento, e os dois sã",
+   "depende_de": [],
+   "usado_por": [
+    ".github/workflows/leitura-dupla.yml"
+   ],
+   "acionado_por": [],
+   "eventos": [],
+   "testes": [
+    "test_leitura_dupla_2412.py"
+   ],
+   "linhas": 362,
+   "situacao": "em funcionamento",
+   "ordem": 207
+  },
+  {
    "arquivo": ".github/workflows/arquivar.yml",
    "etapa": "18 Outros",
    "parte": "OPERACAO",
@@ -7262,7 +7289,7 @@
    ],
    "linhas": 45,
    "situacao": "em funcionamento",
-   "ordem": 207
+   "ordem": 208
   },
   {
    "arquivo": ".github/workflows/ciente.yml",
@@ -7285,7 +7312,7 @@
    ],
    "linhas": 53,
    "situacao": "em funcionamento",
-   "ordem": 208
+   "ordem": 209
   },
   {
    "arquivo": ".github/workflows/estudo-interceptador-esg.yml",
@@ -7307,7 +7334,7 @@
    "testes": [],
    "linhas": 40,
    "situacao": "em funcionamento",
-   "ordem": 209
+   "ordem": 210
   },
   {
    "arquivo": ".github/workflows/estudo-radar-esg.yml",
@@ -7328,7 +7355,30 @@
    "testes": [],
    "linhas": 42,
    "situacao": "em funcionamento",
-   "ordem": 210
+   "ordem": 211
+  },
+  {
+   "arquivo": ".github/workflows/leitura-dupla.yml",
+   "etapa": "18 Outros",
+   "parte": "OPERACAO",
+   "componente": "Operação e configuração",
+   "ligacoes": [],
+   "critico": false,
+   "metrica": "o sistema roda sem intervenção",
+   "finalidade": "A leitura dupla em observação (titular, 24/12/2026: «Ligar em observação»): os editais que aguardam o Claude são lidos também pelo código do sistema e pela IA local (o mesmo Qwen3-8B dos pilotos), em ",
+   "depende_de": [
+    "config/ia_local.toml",
+    "estudos/leitura_dupla.py"
+   ],
+   "usado_por": [],
+   "acionado_por": [],
+   "eventos": [],
+   "testes": [
+    "test_leitura_dupla_2412.py"
+   ],
+   "linhas": 120,
+   "situacao": "em funcionamento",
+   "ordem": 212
   },
   {
    "arquivo": ".github/workflows/sombra-interceptador-esg.yml",
@@ -7353,7 +7403,7 @@
    ],
    "linhas": 50,
    "situacao": "em funcionamento",
-   "ordem": 211
+   "ordem": 213
   },
   {
    "arquivo": ".github/workflows/vigia.yml",
@@ -7374,7 +7424,7 @@
    ],
    "linhas": 78,
    "situacao": "em funcionamento",
-   "ordem": 212
+   "ordem": 214
   },
   {
    "arquivo": "config/associacao.toml",
@@ -7396,7 +7446,7 @@
    ],
    "linhas": 9,
    "situacao": "em funcionamento",
-   "ordem": 213
+   "ordem": 215
   },
   {
    "arquivo": "config/cartorio.toml",
@@ -7418,7 +7468,7 @@
    ],
    "linhas": 11,
    "situacao": "em funcionamento",
-   "ordem": 214
+   "ordem": 216
   },
   {
    "arquivo": "config/ponte_base.txt",
@@ -7438,7 +7488,7 @@
    "testes": [],
    "linhas": 109,
    "situacao": "em funcionamento",
-   "ordem": 215
+   "ordem": 217
   },
   {
    "arquivo": "config/pontuacao_motores.toml",
@@ -7461,7 +7511,7 @@
    ],
    "linhas": 184,
    "situacao": "em funcionamento",
-   "ordem": 216
+   "ordem": 218
   },
   {
    "arquivo": "eldorado/base/cartorio/historia.py",
@@ -7483,7 +7533,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 217
+   "ordem": 219
   },
   {
    "arquivo": "eldorado/base/cartorio/importar_ouro.py",
@@ -7516,7 +7566,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 218
+   "ordem": 220
   },
   {
    "arquivo": "eldorado/base/cartorio/janela.py",
@@ -7542,7 +7592,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 219
+   "ordem": 221
   },
   {
    "arquivo": "eldorado/base/cartorio/leis.py",
@@ -7573,7 +7623,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 220
+   "ordem": 222
   },
   {
    "arquivo": "eldorado/base/cartorio/leitura_corrida.py",
@@ -7593,7 +7643,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 221
+   "ordem": 223
   },
   {
    "arquivo": "eldorado/base/cartorio/leitura_efemera.py",
@@ -7624,7 +7674,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 222
+   "ordem": 224
   },
   {
    "arquivo": "eldorado/base/cartorio/localizacao.py",
@@ -7646,7 +7696,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 223
+   "ordem": 225
   },
   {
    "arquivo": "eldorado/base/cartorio/localizador.py",
@@ -7679,7 +7729,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 224
+   "ordem": 226
   },
   {
    "arquivo": "eldorado/base/cartorio/mecanismo.py",
@@ -7703,7 +7753,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 225
+   "ordem": 227
   },
   {
    "arquivo": "eldorado/base/cartorio/migrados.py",
@@ -7726,7 +7776,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 226
+   "ordem": 228
   },
   {
    "arquivo": "eldorado/base/cartorio/regua.py",
@@ -7755,7 +7805,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 227
+   "ordem": 229
   },
   {
    "arquivo": "eldorado/base/cartorio/vinculo_empresa.py",
@@ -7786,7 +7836,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 228
+   "ordem": 230
   },
   {
    "arquivo": "eldorado/base/cerebro/relatorio_turno.py",
@@ -7809,7 +7859,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 229
+   "ordem": 231
   },
   {
    "arquivo": "eldorado/base/cerebro/retencao.py",
@@ -7836,7 +7886,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 230
+   "ordem": 232
   },
   {
    "arquivo": "eldorado/base/cerebro/sinais_motores.py",
@@ -7865,7 +7915,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 231
+   "ordem": 233
   },
   {
    "arquivo": "eldorado/base/cartorio/expurgo_claude.py",
@@ -7895,7 +7945,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 232
+   "ordem": 234
   },
   {
    "arquivo": "eldorado/base/cerebro/pontuacao_motores.py",
@@ -7925,7 +7975,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 233
+   "ordem": 235
   },
   {
    "arquivo": "eldorado/base/cartorio/manutencao_expurgo.py",
@@ -7963,7 +8013,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 234
+   "ordem": 236
   },
   {
    "arquivo": "eldorado/base/cerebro/ciclo_pilotos.py",
@@ -8003,7 +8053,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 235
+   "ordem": 237
   }
  ],
  "motores": [
