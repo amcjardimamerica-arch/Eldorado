@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13250,
+   "linhas": 13265,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -2424,7 +2424,7 @@
   },
   {
    "arquivo": "eldorado/base/comandante/organizar.py",
-   "linhas": 518,
+   "linhas": 530,
    "finalidade": "O Comandante organiza os livros do Cartório (a etapa C6; titular, 25/10/2026: \"não existem 5 mil livros e nem devem ter",
    "depende_de": [
     "eldorado/base/cartorio/auditoria.py",
@@ -4990,7 +4990,7 @@
   },
   {
    "arquivo": "eldorado/base/missao/aptidao.py",
-   "linhas": 272,
+   "linhas": 274,
    "finalidade": "A aptidão: este edital pode ser disputado pela associação? (22/12/2026, auditoria: o sistema achava, certificava e",
    "depende_de": [
     "eldorado/base/missao/territorio.py"
@@ -4998,9 +4998,12 @@
    "eventos": [],
    "acionado_por": [],
    "usado_por": [
+    "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/painel/enquadramento.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_manutencao_cartorio_2412.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "07 Missão: o perfil do que se procura",
    "parte": "BASE",
@@ -6163,7 +6166,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1255,
+   "linhas": 1260,
    "situacao": "em funcionamento",
    "ordem": 165
   },
@@ -6779,7 +6782,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/auditoria.py",
-   "linhas": 1060,
+   "linhas": 1092,
    "finalidade": "A auditoria de cada livro: a validação individual e a decupagem dos dados em colunas (livro_dados).",
    "depende_de": [
     "eldorado/base/cartorio/certificacao.py",
@@ -6789,6 +6792,7 @@
     "eldorado/base/cartorio/regua.py",
     "eldorado/base/cartorio/selos.py",
     "eldorado/base/cerebro/aprendizado.py",
+    "eldorado/base/missao/aptidao.py",
     "eldorado/base/missao/itens.py",
     "eldorado/base/missao/portao.py",
     "eldorado/base/missao/regras_portao.py",
@@ -6844,6 +6848,7 @@
     "eldorado/base/cartorio/regua.py",
     "eldorado/base/cartorio/selos.py",
     "eldorado/base/cerebro/aprendizado.py",
+    "eldorado/base/missao/aptidao.py",
     "eldorado/base/missao/itens.py",
     "eldorado/base/missao/portao.py",
     "eldorado/base/missao/regras_portao.py",
@@ -7217,7 +7222,7 @@
   },
   {
    "arquivo": "eldorado/base/painel/cartorio.py",
-   "linhas": 459,
+   "linhas": 460,
    "finalidade": "O Cartório no site, ligado aos dados (titular, 25/10/2026: a página estava estática).",
    "depende_de": [
     "eldorado/base/analise/programas.py",
@@ -7287,7 +7292,7 @@
   },
   {
    "arquivo": "eldorado/base/painel/dados.py",
-   "linhas": 1191,
+   "linhas": 1192,
    "finalidade": "Os dados do painel, gerados do sistema novo (titular, 23/10/2026): o site é a imagem atual do sistema.",
    "depende_de": [
     "eldorado/base/analise/previsao.py",
@@ -8275,7 +8280,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/regua.py",
-   "linhas": 92,
+   "linhas": 98,
    "finalidade": "A régua única (R46, titular, 05/11/2026; parecer de teste do site, 06/11/2026): UMA função conta as oportunidades para",
    "depende_de": [
     "eldorado/base/missao/itens.py"

@@ -28,7 +28,7 @@ from typing import Any
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from ..cartorio.regua import clausula_aberta, orgaos_lidos
+from ..cartorio.regua import clausula_aberta, estado, orgaos_lidos
 from ..cartorio.regua import regua as _regua
 
 AQUI = Path(__file__).parent
@@ -202,14 +202,15 @@ class Sistema:
         except sqlite3.Error:
             return []
 
-    def _com_o_orgao(self, linhas) -> list[dict[str, Any]]:
-        """As linhas dos livros com o órgão que o edital diz (regua.orgaos_lidos); sem essa leitura, o nome que o motor trouxe."""
+    def _pelo_edital(self, linhas) -> list[dict[str, Any]]:
+        """As linhas dos livros com o órgão e o estado que o edital diz (regua.orgaos_lidos e estado); sem isso, os que o motor trouxe."""
         if self._orgaos is None:
             self._orgaos = orgaos_lidos(self.bib)
-        return [{**dict(r), "orgao": self._orgaos.get(r["id"]) or r["orgao"], "orgao_lido": r["id"] in self._orgaos} for r in linhas]
+        return [{**dict(r), "orgao": self._orgaos.get(r["id"]) or r["orgao"], "orgao_lido": r["id"] in self._orgaos,
+                 "uf": estado(r["uf"], r["abrangencia"])} for r in linhas]
 
     def livros_abertos(self) -> list[dict[str, Any]]:
-        return self._com_o_orgao(
+        return self._pelo_edital(
             self.bib.execute(
                 "SELECT l.*, d.abrangencia, d.esfera, d.inscricao_inicio, d.inscricao_fim, d.resultado_em, d.area AS area_d, d.validacao, "
                 f"d.situacao_prazo, d.municipio, d.origem, {self._escada}, {self._codigo}, p.fase "
@@ -221,7 +222,7 @@ class Sistema:
     def mecanismos(self) -> list[dict[str, Any]]:
         """R60: as fontes permanentes por lei (fora da conta de abertas), para a aba Enquadramento."""
         try:
-            return self._com_o_orgao(self.bib.execute(
+            return self._pelo_edital(self.bib.execute(
                 "SELECT l.*, d.abrangencia, d.municipio, d.inscricao_fim, d.tipo_livro, p.fase FROM livro l "
                 "JOIN livro_dados d ON d.livro_id = l.id JOIN passaporte p ON p.livro_id = l.id "
                 "WHERE d.tipo_livro = 'mecanismo' AND l.situacao NOT IN ('excluido', 'unido') AND p.fase <> 'arquivo'"))
@@ -231,10 +232,10 @@ class Sistema:
     def livros_arquivados(self) -> list[dict[str, Any]]:
         """31/10/2026 (titular: "Arquivados / encerrados deveria mostrar todas as oportunidades arquivadas e encerradas"):
         os livros com o prazo encerrado ou no arquivo (a tela lia a lista do sistema anterior, vazia)."""
-        return self._com_o_orgao(
+        return self._pelo_edital(
             self.bib.execute(
                 "SELECT l.id, l.titulo, l.orgao, l.uf, l.link_oficial, l.link_divulgacao, l.estrela, d.inscricao_inicio, d.inscricao_fim, "
-                "d.area AS area_d, l.tema, d.situacao_prazo, p.fase FROM livro l JOIN livro_dados d ON d.livro_id = l.id "
+                "d.area AS area_d, l.tema, d.situacao_prazo, d.abrangencia, p.fase FROM livro l JOIN livro_dados d ON d.livro_id = l.id "
                 "JOIN passaporte p ON p.livro_id = l.id WHERE (d.situacao_prazo = 'encerrada' OR p.fase = 'arquivo') "
                 "AND l.situacao NOT IN ('excluido', 'unido') ORDER BY d.inscricao_fim DESC"
             )

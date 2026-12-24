@@ -35,7 +35,7 @@ from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from ..nucleo import alarmes
 
@@ -214,14 +214,14 @@ def classificar(con: sqlite3.Connection) -> list[dict[str, Any]]:
     from ..cartorio.auditoria import territorio
     con.row_factory = sqlite3.Row
     certs: dict[str, dict[str, dict]] = defaultdict(dict)
-    from ..missao.itens import TIPOS_EDITAL
+    from ..missao import itens as I
     tipos_doc = dict(con.execute("SELECT id, tipo FROM documento").fetchall())
-    por_item: dict = defaultdict(lambda: defaultdict(list))
-    for c in con.execute("SELECT livro_id, item, valor, documento_id, id FROM certidao WHERE situacao = 'comprovado' ORDER BY id"):
-        por_item[c["livro_id"]][c["item"]].append({"valor": c["valor"], "_edital": tipos_doc.get(c["documento_id"]) in TIPOS_EDITAL})
-    for lid, itens in por_item.items():                       # 27/10/2026: a certidão do edital vence a do anúncio ou do site
-        for item, cs_ in itens.items():
-            certs[lid][item] = next((x for x in reversed(cs_) if x["_edital"]), cs_[-1])
+    por_livro: dict[str, list[dict]] = defaultdict(list)
+    for c in con.execute("SELECT * FROM certidao WHERE situacao = 'comprovado' ORDER BY id"):
+        por_livro[c["livro_id"]].append(dict(c))
+    for lid, cs_ in por_livro.items():                        # 24/12/2026: a mesma escolha de toda tela (a leitura do edital primeiro)
+        I.do_edital(cs_, tipos_doc)
+        certs[lid] = I.melhor(cs_)
     saida = []
     for lv in con.execute("SELECT l.*, d.inscricao_fim, d.area AS d_area, d.esfera AS d_esfera, d.modalidade AS d_modalidade, p.fase FROM livro l "
                           "LEFT JOIN livro_dados d ON d.livro_id = l.id LEFT JOIN passaporte p ON p.livro_id = l.id "
@@ -337,6 +337,15 @@ def um_so_edital(doc: str) -> bool:
     return bool(re.search(r"#ato-\d+$" if DIARIO.search(doc) else r"\.(pdf|docx?|odt)(#ato-\d+)?$", doc))
 
 
+# 24/12/2026: o número do edital no nome do arquivo, que o título nem sempre traz («edital-de-circo-no-09-2026.pdf», «…no-082026.pdf»)
+NUMERO_NO_ARQUIVO = re.compile(r"(?:(?<![a-z])n[o°º]?|edital|chamamento|chamada|publico|publica)[-_. ]*0*(\d{1,3})[-_./ ]?(20[12]\d)(?!\d)")
+
+
+def numero_no_arquivo(link: str | None) -> str:
+    m = NUMERO_NO_ARQUIVO.search(sem_acento(unquote(endereco_do_documento(link).rsplit("/", 1)[-1])))
+    return f"{m.group(1)}/{m.group(2)}" if m else ""
+
+
 def _mesma_casa(a: str, b: str, rep: set[str]) -> bool:
     """Os sites não são de dois órgãos: compatíveis, ou um dentro do outro (editalpre.anater.org e anater.org)."""
     return sites_compativeis(a, b, rep) or a.endswith("." + b) or b.endswith("." + a)
@@ -407,6 +416,9 @@ def _mesma_oportunidade(livros: list[dict[str, Any]]) -> list[tuple[str, str, st
         genericos = [x for x in g if not (proprio(x["nome"]) or x["numero"])]
         if len(nomeados) == 1 and genericos:
             alvo = por[next(iter(nomeados))]
+            # 24/12/2026 (R25): o arquivo com o número de outro edital não é a notícia deste (o de Circo é o 9/2026; o de Artesanato, o 12)
+            seu = numero_no_arquivo(alvo["link"])
+            genericos = [x for x in genericos if not seu or numero_no_arquivo(x["link"]) in ("", seu)]
             juntar([alvo, *genericos], f"a notícia do mesmo edital ({cod}, prazo {pz})")
     grupos: dict[str, list] = defaultdict(list)
     for x in livros:

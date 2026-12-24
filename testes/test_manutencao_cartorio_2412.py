@@ -16,7 +16,9 @@
 10. O endereço oficial que o Claude no Chrome achou não se perde (R02, R10): a certidão guarda onde o item foi lido, a divulgação não fica
    como link oficial quando o edital está nos itens, e o livro encerrado guarda o site do financiador (163 o perdiam).
 11. A leitura do edital pelo Claude vale mais que a certidão antiga (R31): sem o número do documento, ela perdia para a do sistema anterior.
-   O credenciamento da SEMAD-GO, aberto por tempo indeterminado, estava no arquivo; e a tela mostra o órgão que o edital diz (R40)."""
+   O credenciamento da SEMAD-GO, aberto por tempo indeterminado, estava no arquivo; e a tela mostra o órgão que o edital diz (R40).
+12. A oportunidade aparece onde o edital diz que ela vale (R31, R40): dez abertas para todo o país estavam no mapa como de São Paulo, do Acre
+   ou do Pará, o estado da página em que o motor as achou."""
 
 import json
 import sqlite3
@@ -720,6 +722,15 @@ def test_o_edital_aberto_que_a_certidao_antiga_escondia_volta_ao_farol(gravador,
     assert dict(b.execute("SELECT livro_id, fase FROM passaporte WHERE livro_id IN ('CERRADO', 'PERIFERIAS')")) == {"CERRADO": "farol", "PERIFERIAS": "farol"}
 
 
+def _raiz(tmp_path: Path) -> Path:
+    """O repositório de mentira que o painel lê: os bancos do teste, com a configuração e o código de verdade."""
+    raiz = tmp_path / "raiz"
+    raiz.mkdir()
+    for nome, alvo in (("dados", tmp_path), ("config", "config"), ("eldorado", "eldorado")):
+        (raiz / nome).symlink_to(Path(alvo).resolve())
+    return raiz
+
+
 def test_a_tela_mostra_o_orgao_que_o_edital_diz(gravador, bancos, tmp_path):
     """O nome guardado no livro é o da página em que o motor o achou; o que as certidões antigas e as automáticas dizem erra em quatro de cada
     dez, e não troca o nome."""
@@ -743,11 +754,7 @@ def test_a_tela_mostra_o_orgao_que_o_edital_diz(gravador, bancos, tmp_path):
             _certidao("SEM NOME", item, "Não informado", fase="verificacao externa"),
             _certidao("SO O MOTOR", item, "Conanda", "contestado", fase="verificacao externa")]
     assert gravador.aplicar(evs).ok and orgaos_lidos(b) == dict.fromkeys(("LIDO", "PROGRAMA", "ENCERRADO"), certo)
-    raiz = tmp_path / "raiz"
-    raiz.mkdir()
-    for nome, alvo in (("dados", tmp_path), ("config", "config"), ("eldorado", "eldorado")):
-        (raiz / nome).symlink_to(Path(alvo).resolve())
-    sis = Sistema(raiz)
+    sis = Sistema(_raiz(tmp_path))
     abertos, programas = sis.livros_abertos(), sis.mecanismos()
     assert sis.certidoes({"LIDO"})["LIDO"][item] == sis.checklist(["LIDO"])["LIDO"][item]["v"] == certo
     assert {x["id"]: x["orgao"] for x in abertos} == {"LIDO": certo, "SO O MOTOR": "Secult", "SEM NOME": "Secult"}
@@ -757,3 +764,89 @@ def test_a_tela_mostra_o_orgao_que_o_edital_diz(gravador, bancos, tmp_path):
     assert {x["livro"]: x["orgao"] for x in reunir(tmp_path, datetime.now(timezone.utc))["fecham_em_7_dias"]}["LIDO"] == certo
     b.row_factory = sqlite3.Row
     assert {x["id"]: x["orgao"] for x in tela_do_cartorio.montar(b, None)[0]["certidoes"]}["LIDO"] == certo
+
+
+# --------------------------------------------------------------------------------- 12. onde a oportunidade vale
+def test_o_territorio_lido_no_edital_vence_o_estado_da_pagina():
+    def vale(uf, lido, fase="verificacao externa", titulo="Edital de apoio a projetos", **mais):
+        return auditoria.territorio({"uf": uf, "titulo": titulo}, {"Território": {"valor": lido, "fase": fase, "situacao": "comprovado"} | mais})
+    for fase in itens.LEU_O_EDITAL:
+        assert vale("SP", "Nacional (leis federais) e estados listados", fase) == ("nacional", None)
+    assert vale("AC", "sem restrição territorial (rede em 17 países; inclui Brasil); passagens") == vale("SC", "nacional (Brasil) — inclui Goiânia-GO") \
+        == vale("SP", "nacional", titulo="Edital da Prefeitura de Campinas/SP") == ("nacional", None)
+    assert vale("US", "África, Ásia, Caribe, América Latina (inclui Brasil) e Oriente Médio") == ("internacional", None)
+    assert vale("RS", "GO, RS e SP (locais de atuação listados)") == vale("RJ", "Proponentes de Goiás; execução no Rio de Janeiro-RJ") \
+        == vale("MT", "Cidades onde a empresa atua (SP, MG, MS, GO, MT)") == ("estadual_go", None)
+    assert vale("PA", "Goiânia ou até 80 km rodoviários de Goiânia") == ("municipal_go", "Goiânia")
+    # o edital que não diz o lugar na participação deixava em branco o que quem o leu respondeu
+    assert vale("GO", "Senador Canedo-GO", _edital=True) == ("municipal_go", "Senador Canedo")
+    # quem já chega a Goiás não perde a marca: a leitura só completa o município («Padre», «Santo»)
+    assert vale("GO", "Nacional (OSC de Goiás indicada por parlamentar da bancada goiana)") == ("estadual_go", None)
+    assert vale("IN", "26 países da América Latina e Caribe, Brasil incluído") == ("internacional", None)
+    assert vale("GO", "Município de Padre Bernardo/GO", titulo="DOE - PADRE BERNARDO - AVISO 002") == ("municipal_go", "Padre Bernardo")
+    # e continua de fora o que é de fora: a leitura de outro estado, a certidão automática e a dispensa não mudam nada
+    fora = ("estadual_outro_estado", None)
+    assert vale("SP", "Estado de São Paulo") == vale("SP", "Regiões Norte e Nordeste") == vale("SP", "Nacional", "certificacao") == fora
+    assert vale("SP", "nacional", situacao="dispensado") == fora
+    assert vale("SP", "São Paulo", titulo="Edital da Prefeitura de Campinas/SP") == ("municipal_fora_go", "Campinas")
+
+
+def test_a_lista_de_estados_conta_o_primeiro():
+    """«GO, RS e SP» saía como «Não é para a associação»: só o estado depois de um sinal era lido."""
+    from eldorado.base.missao.aptidao import alcance
+    assert [alcance(x)[0] for x in ("GO, RS e SP (locais de atuação listados)", "GO/DF", "SP, MG e RJ")] == ["aqui", "aqui", "fora"]
+    assert alcance("MS lança edital para hospitais") == ("", "")                                   # o Ministério da Saúde não é o Mato Grosso do Sul
+
+
+def test_toda_tela_mostra_o_estado_em_que_a_oportunidade_vale(gravador, bancos, tmp_path):
+    from eldorado.base.cartorio.regua import estado
+    from eldorado.base.comandante.apresentar import reunir
+    from eldorado.base.painel import cartorio as tela_do_cartorio
+    from eldorado.base.painel.dados import Sistema
+    b, evs, logo = bancos["biblioteca"], [], (date.today() + timedelta(3)).isoformat()
+    lidos = {"PAIS": ("SP", "nacional", "BR"), "GOIAS": ("RS", "estadual_go", "GO"), "GOIANIA": ("PA", "municipal_go", "GO"),
+             "PAULISTA": ("SP", "estadual_outro_estado", "SP"), "MUNDO": ("IN", "internacional", "IN"), "NAO SE SABE": ("SP", None, "SP")}
+    for lid, (uf, abrangencia, _) in lidos.items():
+        for sufixo, fase in (("", "analise externa"), (" ENCERRADO", "arquivo")):
+            evs += [*livro(lid + sufixo, fase), criar("livro.localizado", "t", {"livro_id": lid + sufixo, "uf": uf, "municipio": None, "motivo": "t"}, AGORA),
+                    criar("livro.decupado", "t", {"livro_id": lid + sufixo, "validacao": "aprovado", "validado_em": AGORA, "inscricao_fim": logo,
+                                                  "abrangencia": abrangencia, "situacao_prazo": "aberta" if fase != "arquivo" else "encerrada"}, AGORA)]
+    assert gravador.aplicar(evs).ok
+    certo = {lid: x[2] for lid, x in lidos.items()}
+    sis = Sistema(_raiz(tmp_path))
+    assert {lid: estado(uf, a) for lid, (uf, a, _) in lidos.items()} == {x["id"]: x["uf"] for x in sis.livros_abertos()} == certo
+    assert {x["id"].removesuffix(" ENCERRADO"): x["uf"] for x in sis.livros_arquivados()} == certo
+    assert {x["livro"]: x["uf"] for x in reunir(tmp_path, datetime.now(timezone.utc))["fecham_em_7_dias"]} == certo
+    b.row_factory = sqlite3.Row
+    assert {x["id"]: x["uf"] for x in tela_do_cartorio.montar(b, None)[0]["certidoes"] if x["id"] in certo} == certo
+
+
+def test_o_codigo_do_livro_usa_a_mesma_certidao_das_telas(gravador, bancos):
+    """O código (R25) escolhia a certidão por outra regra: a antiga, com o número do documento, vencia a do Claude."""
+    from eldorado.base.comandante.organizar import classificar
+    evs = [criar("documento.registrado", "t", {"url": "https://x/antigo.pdf", "sha256": "pdf-antigo", "tipo": "pdf", "obtido_em": AGORA, "oficial": 1}, AGORA),
+           *_sem(livro("L'OREAL", "analise externa"), "Território", "Requisitos", "Área de atuação"),
+           criar("livro.localizado", "t", {"livro_id": "L'OREAL", "uf": "SC", "municipio": None, "motivo": "t"}, AGORA)]
+    for item, velho, lido in (("Território", "Santa Catarina", "nacional (Brasil) — inclui Goiânia-GO"), ("Área de atuação", "cultura", "saúde")):
+        evs += [criar("certidao.gravada", "t", _certidao("L'OREAL", item, velho, fase="eldorado0").dados | {"documento_sha256": "pdf-antigo"}, AGORA),
+                criar("certidao.gravada", "t", _certidao("L'OREAL", item, lido, fase="verificacao externa").dados | {"pagina": None}, AGORA)]
+    assert gravador.aplicar(evs).ok
+    [lv] = classificar(bancos["biblioteca"])
+    assert (lv["local"], lv["area"], lv["abrangencia"]) == ("BR", "SAU", "nacional")
+
+
+def test_o_edital_com_numero_proprio_nao_e_a_noticia_de_outro():
+    """O livro do Edital de Circo (nº 9/2026) engoliu o de Artesanato (nº 12/2026): o mesmo prazo, a mesma secretaria e um título sem número."""
+    from eldorado.base.comandante.organizar import _mesma_oportunidade, numero_no_arquivo
+
+    def liv(i, nome, link, numero=None):
+        return {"id": i, "titulo": nome, "nome": nome, "numero": numero, "ano": 2026, "prazo": "2026-04-13", "local": "GO", "codigo": "GO·CUL·PUB·PAR·?",
+                "site": "goias.gov.br", "link": link, "fase": "arquivo", "itens": 5}
+    s = "https://goias.gov.br/cultura/wp-content/uploads/sites/25/2026/08/"
+    circo = liv("CIRCO", "circo goiano", s + "Edital-de-Circo-no-09-2026.pdf", "9")
+    assert [numero_no_arquivo(s + x) for x in ("Edital-de-Danca-no-082026.pdf", "Edital%20n%C2%BA%20003-2026.pdf", "alteracao-01.2026-edital.pdf", "plano-2026.pdf")] \
+        == ["8/2026", "3/2026", "", ""]
+    for outro in ("Edital-de-Artesanato-no-12-2026.pdf", "Edital-de-Danca-no-082026.pdf"):
+        assert _mesma_oportunidade([circo, liv("OUTRO", "", s + outro)]) == []
+    for noticia in (s + "Aviso-do-edital-no-09-2026.pdf", s + "resumo.pdf", "https://goias.gov.br/cultura/noticia-sobre-o-edital/"):
+        assert [x[:2] for x in _mesma_oportunidade([circo, liv("NOTICIA", "", noticia)])] == [("CIRCO", "NOTICIA")]

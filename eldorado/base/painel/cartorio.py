@@ -92,10 +92,11 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
     hoje = agora[:10]
     formato_anterior = bib.row_factory                       # a conexão é compartilhada com o gerador: o formato volta ao fim
     bib.row_factory = sqlite3.Row
+    ha = {r[1] for r in bib.execute("PRAGMA table_info(livro_dados)")}
     livros = bib.execute(
         "SELECT l.id, l.titulo, l.orgao, l.uf, l.estrela, l.selo_livro, l.link_oficial, l.link_divulgacao, l.criado_em, p.fase, d.inscricao_fim, "
         "d.situacao_prazo, d.escada, d.origem, d.validacao, "
-        + ", ".join(f"d.{x}" if x in {r[1] for r in bib.execute("PRAGMA table_info(livro_dados)")} else f"NULL AS {x}" for x in ("codigo", "indice"))
+        + ", ".join(f"d.{x}" if x in ha else f"NULL AS {x}" for x in ("codigo", "indice", "abrangencia"))
         + " FROM livro l JOIN passaporte p ON p.livro_id = l.id LEFT JOIN livro_dados d ON d.livro_id = l.id "
         "WHERE l.situacao NOT IN ('excluido', 'unido')"
     ).fetchall()
@@ -117,7 +118,7 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
     categoria = _categorias()
     familias = _familias(bib)
     etapas = Counter(lv["fase"] for lv in livros)
-    from ..cartorio.regua import orgaos_lidos
+    from ..cartorio.regua import estado, orgaos_lidos
     from ..cartorio.regua import regua as _regua_unica
     _farol_regua = _regua_unica(bib)["validadas"]
     orgaos = orgaos_lidos(bib)
@@ -177,7 +178,7 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
                 "id": lv["id"],
                 "titulo": lv["titulo"],
                 "orgao": orgaos.get(lv["id"]) or lv["orgao"],
-                "uf": lv["uf"],
+                "uf": estado(lv["uf"], lv["abrangencia"]),
                 "codigo": lv["codigo"],
                 "indice": lv["indice"],                      # R69: prazo · local · objeto · valor
                 "lugar": lugar(lv["indice"]),

@@ -25,20 +25,20 @@ def _selo(estrela: str | None, selo: str | None) -> str:
 
 
 def reunir(dados: Path, agora: datetime) -> dict[str, Any]:
-    from ..cartorio.regua import clausula_aberta, orgaos_lidos
+    from ..cartorio.regua import clausula_aberta, estado, orgaos_lidos
     bib = sqlite3.connect(f"file:{dados / 'biblioteca.db'}?mode=ro", uri=True)
     cer = sqlite3.connect(f"file:{dados / 'cerebro.db'}?mode=ro", uri=True)
     hoje, h24 = agora.date(), (agora - timedelta(hours=24)).isoformat()
     try:
         abertas = bib.execute(
-            "SELECT l.id, l.titulo, l.orgao, l.uf, l.link_oficial, l.estrela, l.selo_livro, d.inscricao_fim, p.fase FROM livro l "
+            "SELECT l.id, l.titulo, l.orgao, l.uf, d.abrangencia, l.link_oficial, l.estrela, l.selo_livro, d.inscricao_fim, p.fase FROM livro l "
             "JOIN livro_dados d ON d.livro_id = l.id JOIN passaporte p ON p.livro_id = l.id "
             # 16/11/2026 (C-18, R46): as abertas pela régua única (fora do arquivo) — o relatório dizia 294 e a régua 291
             # N-06 (25/11/2026): a MESMA condição da régua (clausula_aberta, sem o mecanismo — R60): 424 aqui, 396 na Sala
             f"WHERE {clausula_aberta(bib)} ORDER BY d.inscricao_fim"
         ).fetchall()
         fecham, orgaos = [], orgaos_lidos(bib)
-        for lid, tit, org, uf, link, est, selo, fim, fase in abertas:
+        for lid, tit, org, uf, abr, link, est, selo, fim, fase in abertas:
             try:
                 dias = (datetime.fromisoformat(str(fim)[:10]).date() - hoje).days
             except ValueError:
@@ -49,7 +49,7 @@ def reunir(dados: Path, agora: datetime) -> dict[str, Any]:
                         "livro": lid,
                         "titulo": tit,
                         "orgao": orgaos.get(lid) or org,
-                        "uf": uf,
+                        "uf": estado(uf, abr),
                         "link": link,
                         "selo": _selo(est, selo),
                         "fecha_em": str(fim)[:10],

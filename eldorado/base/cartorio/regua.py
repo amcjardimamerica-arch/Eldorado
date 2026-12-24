@@ -48,6 +48,12 @@ def clausula_aberta(bib: sqlite3.Connection, p: str = "p") -> str:
     return base + (" AND COALESCE(d.tipo_livro, '') <> 'mecanismo'" if tem_tipo(bib) else "")
 
 
+def estado(uf: str | None, abrangencia: str | None) -> str:
+    """24/12/2026 (R31, R40): o estado da oportunidade para as telas é o da abrangência provada (GO, ou BR para o país inteiro). O gravado no
+    livro é o da página em que o motor o achou, e só vale quando não há outra coisa."""
+    return {"municipal_go": "GO", "estadual_go": "GO", "nacional": "BR"}.get(abrangencia or "") or str(uf or "").strip().upper()
+
+
 def orgaos_lidos(bib: sqlite3.Connection) -> dict[str, str]:
     """24/12/2026 (R31, R40): {livro: o órgão que quem leu o edital certificou}, para toda tela que mostra o órgão. O nome gravado no
     livro é o da página em que o motor o achou: não existia em 53 dos livros lidos do Farol e era outro em 39 («Conanda» no Fundo

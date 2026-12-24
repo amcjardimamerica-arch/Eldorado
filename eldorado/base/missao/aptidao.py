@@ -104,7 +104,9 @@ def _ufs(original: str, siglas: bool = True) -> set[str]:
             achados.add(UF_DE[nome])
             t = re.sub(rf"\b{nome}\b", " ", t)
     if siglas:
-        achados |= {s for s in re.findall(r"(?:/|[-–(]\s?|\bem |\bdo |\bde |\be |inclusive |, )([A-Z]{2})\b", original) if s in _UF_NOME}
+        # 24/12/2026: «GO, RS e SP» — a primeira da lista também conta («MS lança edital» não é lista: é o Ministério da Saúde)
+        siglas_ = re.findall(r"(?:/|[-–(]\s?|\bem |\bdo |\bde |\be |inclusive |, )([A-Z]{2})\b|^\s*([A-Z]{2})(?=(?:, | e |/)[A-Z]{2}\b)", original)
+        achados |= {s for par in siglas_ for s in par if s in _UF_NOME}
     return achados
 
 

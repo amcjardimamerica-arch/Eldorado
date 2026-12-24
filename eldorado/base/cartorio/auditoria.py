@@ -20,6 +20,7 @@ from ...motores.leitura import normalizar as N
 from ..missao import itens as I
 from ..missao import portao
 from ..missao import regras_portao as R
+from ..missao.aptidao import alcance
 from ..missao.territorio import UF_DE, _municipios, _norm
 from ..nucleo.correcoes import identidade_da_certidao
 from ..nucleo.eventos import Diario, agora
@@ -170,10 +171,41 @@ def cidade_e_uf(texto: str) -> tuple[str, str] | None:
     return None
 
 
+CHEGA_A_GOIAS = ("municipal_go", "estadual_go", "nacional", "internacional")
+
+
+def territorio_lido(certidoes: dict[str, dict]) -> tuple[str, str | None] | None:
+    """24/12/2026 (R31): onde a oportunidade vale, nas palavras de quem leu o edital, quando ela alcança Goiás. O estado gravado no livro é o
+    da página em que o motor o achou, e dez oportunidades abertas para todo o país apareciam no mapa como de São Paulo, do Acre ou do Pará.
+    O lugar de fora continua com as regras de sempre: a exclusão pede a prova do município."""
+    c = certidoes.get("Território") or {}
+    if c.get("fase") not in LEU_O_EDITAL or c.get("situacao") == "dispensado":
+        return None
+    valor = str(c.get("valor") or "")
+    for texto in (re.split(r"[(;:—]", valor)[0], valor):                # o que vem primeiro decide: «nacional (Brasil), inclui Goiânia»
+        onde, lugar = alcance(texto)
+        if onde == "pais":
+            return ("internacional" if lugar.startswith("internacional") else "nacional"), None
+        if onde == "vizinho":
+            return "municipal_go", lugar.split("/")[0]
+        if onde == "aqui":
+            return ("municipal_go", lugar) if lugar == "Goiânia" else ("estadual_go", None)
+        if onde == "fora":
+            return None
+    return None
+
+
 def territorio(livro: dict[str, Any], certidoes: dict[str, dict]) -> tuple[str, str | None]:
-    """(abrangência, município). 27/10/2026 (titular): pelas REGRAS DE PARTICIPAÇÃO do edital; com edital e sem indicação
-    territorial na participação, em branco (None, nunca 'nacional' por suposição); só sem edital, pelas regras do portão (o
-    título, o órgão e o site)."""
+    """(abrangência, município). A leitura do edital vence quando as regras do livro dizem que ele não chega a Goiás (ou não sabem); de quem
+    já chega, ela só completa o município."""
+    onde, municipio = _territorio_do_livro(livro, certidoes)
+    lido = territorio_lido(certidoes)
+    return lido if lido and (onde not in CHEGA_A_GOIAS or lido[0] == onde) else (onde, municipio)
+
+
+def _territorio_do_livro(livro: dict[str, Any], certidoes: dict[str, dict]) -> tuple[str, str | None]:
+    """27/10/2026 (titular): pelas REGRAS DE PARTICIPAÇÃO do edital; com edital e sem indicação territorial na participação, em
+    branco (None, nunca 'nacional' por suposição); só sem edital, pelas regras do portão (o título, o órgão e o site)."""
     pela_participacao = participacao(certidoes)
     if pela_participacao:
         return pela_participacao
