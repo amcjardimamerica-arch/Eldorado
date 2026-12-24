@@ -54,8 +54,9 @@ function listaDe(dest){const E=est(),[t,id]=dest.split(":");if(t==="evento"){con
 const kCopia=()=>"amc_farol_copia_"+F.associacao(),ler=k=>{try{return localStorage.getItem(k)||"";}catch(e){return "";}},grava=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 const temAlgo=()=>{const E=est();return cheio((E.perfil||{}).razao_social)||Object.keys(E.casos).length||Object.keys(E.respostas||{}).length||(E.projetos||[]).length;};
 const copiaVelha=()=>{if(!temAlgo())return "";const u=ler(kCopia());if(!u)return "Você ainda não baixou uma cópia de segurança.";const n=entre(u.slice(0,10),hoje());return n>7&&(est().em||"")>u?`A última cópia de segurança é de ${br(u.slice(0,10))}.`:"";};
+const daqui=async()=>{const s=JSON.stringify(est());return (await cofre.todos()).filter(x=>s.includes(`"${x.id}"`));};      // os arquivos que esta associação usa
 async function pacote(){
-  const E=est(),enc=new TextEncoder(),A=(await cofre.todos().catch(()=>[])).filter(x=>x.assoc===F.associacao());
+  const E=est(),enc=new TextEncoder(),A=await daqui().catch(()=>[]);
   return {n:A.length,z:L.zip([["farol.json",enc.encode(JSON.stringify({...E,associacao:F.associacao()},null,1))],["LEIA-ME.txt",enc.encode("Cópia de segurança do Farol de Alexandria.\r\nPara trazer de volta: abra o Farol, Ferramentas, Cópia de segurança, Trazer uma cópia, e escolha este arquivo .zip inteiro.\r\nEsta cópia tem dados da associação: guarde em lugar seguro.\r\n")],...A.map(x=>[`arquivos/${x.id}__${L.nomeDeArquivo(x.nome)}`,new Uint8Array(x.dados)])])};}
 async function copiar(){avisa("Montando a cópia…");const p=await pacote();baixar(`farol-${L.nomeDeArquivo((est().perfil||{}).razao_social||"associacao").slice(0,30)}-${hoje()}.zip`,p.z,"application/zip");grava(kCopia(),new Date().toISOString());avisa(`Cópia baixada, com ${plural(p.n,"arquivo","arquivos")}. Guarde fora deste computador.`);desenhar();}
 async function trazerCopia(f){
@@ -72,7 +73,7 @@ async function lePasta(){if(!PODE_PASTA)return;try{const h=await cofre.chave("pa
 async function gravaNa(h,nome,dados){const a=await h.getFileHandle(nome,{create:true}),w=await a.createWritable();await w.write(dados);await w.close();}
 function agendaPasta(){if(pasta.h&&pasta.estado==="granted"){clearTimeout(pasta.t);pasta.t=setTimeout(gravaPasta,6000);}}
 async function gravaPasta(){if(!pasta.h||pasta.estado!=="granted")return;const id=F.associacao()||"associacao";
-  try{await gravaNa(pasta.h,`farol-${id}.json`,JSON.stringify(est(),null,1));const ja=new Set(JSON.parse(ler("amc_farol_pasta_"+id)||"[]")),A=(await cofre.todos()).filter(x=>x.assoc===F.associacao()&&!ja.has(x.id));
+  try{await gravaNa(pasta.h,`farol-${id}.json`,JSON.stringify(est(),null,1));const ja=new Set(JSON.parse(ler("amc_farol_pasta_"+id)||"[]")),A=(await daqui()).filter(x=>!ja.has(x.id));
     if(A.length){const d=await pasta.h.getDirectoryHandle("arquivos",{create:true});for(const x of A){await gravaNa(d,`${x.id}__${L.nomeDeArquivo(x.nome)}`,x.dados);ja.add(x.id);}grava("amc_farol_pasta_"+id,JSON.stringify([...ja]));}
     grava(kCopia(),new Date().toISOString());pasta.ultima=new Date();}catch(e){pasta.estado="erro";}}
 async function escolhePasta(){try{const h=pasta.h&&pasta.estado!=="granted"?pasta.h:await window.showDirectoryPicker({mode:"readwrite"});pasta.estado=await h.requestPermission({mode:"readwrite"});pasta.h=h;await cofre.chave("pasta",h);if(pasta.estado==="granted"){await gravaPasta();avisa("Pasta ligada. Cada mudança é gravada nela.");}}catch(e){if(e.name!=="AbortError")avisa("A pasta não foi ligada.");}desenhar();}
@@ -460,7 +461,7 @@ const ACAO={
   cola:async b=>{const x=M.ficha(est()).find(y=>y.nome===b.dataset.n);try{await navigator.clipboard.writeText(x.valor);avisa(`${x.nome}: copiado.`);}catch(e){avisa("O navegador não deixou copiar. Selecione o texto e copie.");}},
   cot:()=>{(est().cotacoes=est().cotacoes||{})[novoId("c")]={item:"",precos:[]};salva();desenhar();},"cot-tira":async b=>{for(const a of ((est().cotacoes[b.dataset.id]||{}).arquivos)||[])await cofre.tira(a.id).catch(()=>0);delete est().cotacoes[b.dataset.id];salva();desenhar();},
   exemplo:()=>exemplo(),"assoc-usa":b=>trocaAssoc(b.dataset.id),"assoc-nova":()=>novaAssoc(),"assoc-cria":()=>{const v=dadosDe("fg-fassoc");if(!v)return;const id=novoId("a"),e=L.vazio();e.perfil.razao_social=v.nome;const l=lista();l.push({id,nome:v.nome});grava("amc_farol_lista",JSON.stringify(l));grava("amc_farol_v1_"+id,JSON.stringify(e));fecha();trocaAssoc(id);vai("associacao/questionario");},
-  "assoc-apaga":async b=>{const id=b.dataset.id,x=lista().find(y=>y.id===id);if(!x||!await pergunta(`Apagar ${esc(x.nome)}?`,"Tudo o que é desta associação some deste navegador. Só uma cópia de segurança traz de volta.","Apagar",1))return;for(const a of (await cofre.todos().catch(()=>[])).filter(y=>y.assoc===id))await cofre.tira(a.id).catch(()=>0);
+  "assoc-apaga":async b=>{const id=b.dataset.id,x=lista().find(y=>y.id===id);if(!x||!await pergunta(`Apagar ${esc(x.nome)}?`,"Tudo o que é desta associação some deste navegador. Só uma cópia de segurança traz de volta.","Apagar",1))return;const outras=lista().filter(y=>y.id!==id).map(y=>ler("amc_farol_v1_"+y.id)).join("");for(const a of (await cofre.todos().catch(()=>[])).filter(y=>y.assoc===id&&!outras.includes(`"${y.id}"`)))await cofre.tira(a.id).catch(()=>0);
     const resta=lista().filter(y=>y.id!==id),usa=id===F.associacao();if(usa)F.trocar(resta[0]?resta[0].id:PADRAO||"principal");try{localStorage.removeItem("amc_farol_v1_"+id);localStorage.removeItem("amc_farol_copia_"+id);localStorage.removeItem("amc_farol_pasta_"+id);}catch(e){}grava("amc_farol_lista",JSON.stringify(resta));if(id===F.associacao())F.trocar(id);registra();desenhar();},
 };
 const novaAssoc=()=>janela("Incluir outra associação",`<form class="fg-form" id="fg-fassoc"><label class="fg-campo todo"><span>Nome da associação</span><input name="nome" required></label></form><p class="meta">Cada associação tem o seu próprio questionário, linha do tempo, processos e agenda. A lista de editais é a que o Eldorado reuniu para a A.M.C.; a habilitação e a chance são recalculadas com as respostas de cada uma.</p>`,bt("assoc-cria","Incluir",{},"forte"));
@@ -494,6 +495,6 @@ const pegar=f=>fetch(`dados/${f}.json?t=${Date.now()}`,{cache:"no-store"}).then(
     irPara:p=>{if(p==="documentos")vai("associacao/documentos");},abreModal:(t,c)=>janela("Aviso",t+c),
     aoMudar:t=>{_ctx=null;if(t==="texto")return cabecalho();if(!P.pronto)return;if(rota.p==="caso"&&!F.aberto())return vai(rota.volta||"processos");if(rota.p==="caso")cabecalho();else desenhar();agendaPasta();},
     aoDesenhar:()=>{const v=document.querySelector('#farol-caso [data-fx="fechar"]');if(v)v.textContent=rota.volta==="editais"?"‹ Editais abertos":"‹ Processos";}};
-  F.iniciar(P).then(async()=>{ERRO=fa.erro?`O Eldorado não montou a lista de hoje: ${fa.erro}`:"";registra();await lePasta();P.pronto=true;ligar();navega();});
+  F.iniciar(P).then(async()=>{ERRO=fa.erro?`O Eldorado não montou a lista de hoje: ${fa.erro}`:"";registra();if(PADRAO!==F.associacao()&&ler("amc_farol_v1_"+PADRAO)&&!lista().some(x=>x.id===PADRAO)){const l=lista();l.unshift({id:PADRAO,nome:"A.M.C. Jardim América"});grava("amc_farol_lista",JSON.stringify(l));}await lePasta();P.pronto=true;ligar();navega();});
 })();
 })();
