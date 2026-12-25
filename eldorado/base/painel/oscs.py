@@ -82,7 +82,8 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
         linhas.append([e["cnpj"], e["nome"], e["razao"] if e["razao"].lower() != e["nome"].lower() else "", im[e["municipio"]], ia[e["area"]],
                        na[e.get("natureza") or ""], e.get("ano") or "", e.get("pago") or 0, e.get("n_recursos") or 0, e.get("n_projetos") or 0,
                        s.get("url") or "", 1 if s.get("lido") and s.get("confere") != "não confirmado" else 0,
-                       max((r.get("ano") or 0 for r in rec), default=0), sorted({r["tipo"] for r in rec if r.get("tipo")}), len(e.get("apoiadores") or [])])
+                       max((r.get("ano") or 0 for r in rec if r["situacao"] in ("pago", "captado")), default=0),   # o último ano PAGO
+                       sorted({r["tipo"] for r in rec if r.get("tipo")}), len(e.get("apoiadores") or [])])
     motores = fontes_dos_motores(config)
     fin = [{**{k: v for k, v in x.items() if v not in (None, "", [], {})}, "motores": motores_do_financiador(x, motores)} for x in f.get("financiadores") or []]
     return {

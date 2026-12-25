@@ -3519,6 +3519,7 @@ function ligaTip(el,html){
   el.addEventListener("mouseleave",()=>tip.style.display="none");
 }
 function abreModal(cab,corpo){$("m-cab").innerHTML=cab;$("m-corpo").innerHTML=corpo;tip.style.display="none";$("modal").showModal();}
+window.abreModal=abreModal;   // 25/12/2026: a ficha das entidades e dos financiadores (oscs.js) abre na mesma janela
 /* o balão fecha em qualquer clique ou rolagem — um redesenho pode destruir o
    elemento sob o cursor antes do mouseleave e deixá-lo preso na tela */
 document.addEventListener("click",()=>{tip.style.display="none";},true);

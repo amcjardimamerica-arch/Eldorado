@@ -39,6 +39,11 @@ def test_a_lista_e_compacta_e_a_ficha_so_existe_com_conteudo(tmp_path):
     assert lista["areas"][linha[4]] == "saúde" and lista["municipios"][linha[3]] == "Goiânia" and linha[7] == 1000 and linha[12] == 2024
 
 
+def test_o_ultimo_ano_e_o_do_pagamento_e_nao_o_do_indicado(tmp_path):
+    rec = [{"origem": "União", "tipo": "governo federal", "ano": 2022, "valor": 5, "situacao": "pago"}, {"origem": "Dep.", "tipo": "emenda", "ano": 2026, "valor": 5, "situacao": "indicado"}]
+    assert O.montar(_raiz(tmp_path, [_ent(pago=5, n_recursos=2, recursos=rec)], []))["oscs_goias.json"]["linhas"][0][12] == 2022
+
+
 def test_o_pago_nao_se_mistura_e_o_nao_lido_e_dito():
     ents = O._ler(O.PASTA, "oscs-go")["entidades"]
     assert len(ents) > 10_000 and len({e["cnpj"] for e in ents}) == len(ents)
@@ -70,6 +75,7 @@ def test_a_aba_fica_ao_lado_do_ranking_de_empresas():
     abas = re.findall(r'<button data-aba="([a-z_]+)"', HTML)
     assert abas[abas.index("ranking_empresas") + 1] == "oscs"
     assert 'id="oscs-caixa"' in HTML and '<script src="oscs.js"></script>' in HTML and "desenhaOscs" in HTML and "window.desenhaOscs" in JS
+    assert "window.abreModal=abreModal;" in HTML, "a janela da ficha é de dentro do painel: sem isto, o clique na entidade não abre nada"
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="sem o node")
