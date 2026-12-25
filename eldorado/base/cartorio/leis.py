@@ -10,6 +10,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 LIMITE, DIAS = 5, 7
+# 25/12/2026: a ementa importada dizia que a Lei 14.260 era do esporte; ela trata da reciclagem (conferida no Planalto)
+EMENTA_CERTA = {"lei-14260-2021": "Lei 14.260/2021: incentivos à indústria da reciclagem (artigo 4º alterado pela Lei Complementar 222/2025)"}
 REVOGADA = re.compile(r"(?i)\b(revogad[ao]|revoga[çc][ãa]o total)\b")
 
 
@@ -69,7 +71,7 @@ def acompanhar(con: sqlite3.Connection, diario, ler: Callable[[str], str | None]
         if not texto:
             continue
         nova = "revogada" if REVOGADA.search(texto[:4000]) else (situacao if situacao and situacao != "revogada" else "vigente")
-        diario.emitir("lei.registrada", "cartorio", {"id": lid, "esfera": esfera, "numero": numero, "ementa": ementa, "situacao": nova,
+        diario.emitir("lei.registrada", "cartorio", {"id": lid, "esfera": esfera, "numero": numero, "ementa": EMENTA_CERTA.get(lid, ementa), "situacao": nova,
                                                      "link_oficial": link, "atualizada_em": agora.isoformat(timespec="seconds")})
         feitas += 1
         lidas[lid] = texto
