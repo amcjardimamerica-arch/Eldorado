@@ -937,7 +937,7 @@ def _tabelas(sis: Sistema, status: list[dict], descricao: dict, agora: str) -> d
 # que guarda por 10 minutos) seguia servindo a cópia antiga. Agora cada arquivo leva a impressão digital do conteúdo:
 # mudou o arquivo, mudou o endereço, e o navegador busca a versão nova.
 VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "pergaminho.css", "pergaminho.js", "farol.css", "farol.js",
-               "giroscopio/giroscopio.html", "farol-documentos.js", "farol-plano.js", "farol-motor.js", "farol-gestao.css", "farol-gestao.js")
+               "giroscopio/giroscopio.html", "farol-documentos.js", "farol-plano.js", "farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js")
 
 
 def _versionar(saida: Path) -> dict[str, str]:
@@ -1025,7 +1025,11 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     try:
         from ..farol import gestao as _gestao
         arquivos["farol_gestao.json"] = {"gerado_em": agora, **_gestao.para_a_pagina(raiz),
-                                        "leis": [{"id": x["id"], "titulo": x["titulo"], "link": x.get("link") or ""} for x in _L]}
+                                        # 25/12/2026 (R81): a Biblioteca abre dentro do Farol — a situação e o tema de cada lei e as épocas que se repetem
+                                        "leis": [{"id": x["id"], "titulo": x["titulo"], "link": x.get("link") or "", "tema": x.get("tema") or "",
+                                                  "situacao": x.get("situacao") or "", "conferida_em": x.get("conferida_em") or ""} for x in _L],
+                                        "aberturas": [{"data": x["data"], "titulo": x["titulo"], "base": x["base"]}
+                                                      for x in D["proximas_aberturas"] if (x.get("base") or 0) > 1]}
         arquivos["farol_empresas.json"] = {"gerado_em": agora, "empresas": _gestao.empresas(raiz)}
         arquivos["farol_resultados.json"] = _gestao.resultados(raiz)
         for _id, _cr in _gestao.criterios(sis.bib, list(farol["casos"]), raiz).items():

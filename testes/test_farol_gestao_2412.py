@@ -167,24 +167,24 @@ def test_nada_da_gestao_sai_do_navegador():
 def test_a_gestao_tem_pagina_propria_e_esta_no_menu():
     p, menu, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html"))
     # R75 (titular, 24/12/2026, 14h34): os sub-botões do Farol são as telas da gestão, os mesmos no painel e na página do Farol
-    assert p.count("farol.html") >= 4 and '"opcoes": ["Projetos", "Associação", "Editais", "Agenda", "Inscrições", "Captação", "Biblioteca"]' in menu and "location.href='farol.html'" in menu
-    assert all(f'<script src="{n}"></script>' in html for n in ("amc-menu.js", "farol.js", "farol-motor.js", "farol-gestao.js")) and 'href="farol-gestao.css"' in html
+    assert p.count("farol.html") >= 4 and '"opcoes": ["Projetos e editais", "Agenda e inscrições", "Associação", "Captação e biblioteca"]' in menu and "location.href='farol.html'" in menu
+    assert all(f'<script src="{n}"></script>' in html for n in ("amc-menu.js", "farol.js", "farol-motor.js", "farol-cena.js", "farol-gestao.js")) and 'href="farol-gestao.css"' in html
     js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-gestao.css"))
     assert all(f"function {t}(" in js for t in ("mesa", "tAgenda", "tEditais", "tEdital", "tAssociacao", "tInscricoes", "tCaptacao", "tConta", "horizonte"))
     painel = re.search(r"/Android\|[^/]+/i\.test", p).group(0)
     assert painel in js and "O Farol abre só no computador, como o painel." in js                # a decisão de 24/09 vale para a página nova
-    assert ".hz-facho" in css and "@media(max-width:760px)" in css and "@container (max-width:600px)" in css                               # a agenda tem desenho próprio e serve em janela estreita
+    assert "#fg-mar" in css and ".ag-fita" in css and "@media(max-width:760px)" in css and "@container (max-width:600px)" in css                               # a agenda tem desenho próprio e serve em janela estreita
     from eldorado.base.painel import dados
-    assert {"farol-motor.js", "farol-gestao.css", "farol-gestao.js"} <= set(dados.VERSIONADOS)
+    assert {"farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js"} <= set(dados.VERSIONADOS)
 
 
 def test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira():
     """R79 (titular, 24/12, 23h12): «O farol tem diversas telas divididas ao meio […] os icones do topo do farol está se repetindo abaixo».
     Muda a trava da R75 (24/12, 17h59) só na gaveta e no segundo botão central; a linha do tempo e as cinco fases continuam na tela inicial."""
     p, menu, html, js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html", "farol-gestao.js", "farol-gestao.css"))
-    assert all(f'id="{i}"' in html and f'id="{i}"' in p for i in ("amc-topo", "amc-stage", "pv-titulo")) and "arte/cabecalho-sem-logo.png" in css    # o topo é o mesmo do painel
+    assert all(f'id="{i}"' in html and f'id="{i}"' in p for i in ("amc-topo", "amc-stage", "pv-titulo"))                     # o botão central é o mesmo do painel
     nomes = re.findall(r'\["(\w+)","([^"]+)"\]', re.search(r'const AREAS=\[(.+?)\];', js).group(1))
-    assert [n for _, n in nomes] == ["Projetos", "Associação", "Editais", "Agenda", "Inscrições", "Captação"]
+    assert [n for _, n in nomes] == ["Projetos e editais", "Agenda e inscrições", "Associação", "Captação e biblioteca"]     # R81: quatro partes
     assert all(f'"{n}":"{k}"' in menu for k, n in nomes)                                       # o sub-botão leva à parte de mesmo nome
     # R80 (24/12, 23h52): «os botões replicam ainda os mesmos botões do botão central no topo padrão». O menu é só o do topo; nenhuma faixa repete os nomes
     assert "fg-console" not in html + js + css and "<nav" not in html + js and "amc-sub-1{display:none" not in css and "birdSVG" not in js
@@ -204,15 +204,39 @@ def test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira():
         assert (PAGINA / fonte).exists(), fonte
 
 
-def test_o_topo_do_farol_e_o_do_painel_com_a_imagem_inteira():
-    """R80 (titular, 24/12, 23h52): «O topo da tela com as imagens foi cortado». A mesma arte, na mesma medida, sem máscara nem conteúdo por cima."""
-    topo, css, menu = ((PAGINA / n).read_text(encoding="utf-8") for n in ("amc-menu.css", "farol-gestao.css", "amc-menu.js"))
-    arte = re.search(r"\.fg-arte::before\{([^}]*)\}", css).group(1)
-    assert "height:calc(100vw * 343 / 1536)" in topo and ".fg-arte{position:relative;height:calc(100vw*343/1536)" in css
-    assert "cabecalho-sem-logo.png) center top/100% auto" in arte and "mask" not in arte
-    assert not re.search(r"\.fg main\{[^}]*margin:-", css) and not re.search(r"\.fg #amc-topo\{position", css)
+def test_o_topo_do_farol_e_so_o_botao_central():
+    """R81 (titular, 25/12): «Remova este topo da imagem e deixe so o botão central». Muda a trava da R80 só na imagem; o menu continua um só."""
+    css, menu, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.css", "amc-menu.js", "farol.html"))
+    assert "cabecalho" not in css + html and ".fg-arte{" not in css and 'id="amc-stage"' in html
+    assert not re.search(r"\.fg #amc-topo\{position", css)                                         # o botão central fica onde fica no painel
     # o menu abre também pelo teclado e pelo toque; tocar fora fecha
     assert "if(!pg.classList.contains('is-open')) AMCMenu.toggle(true)" in menu and "AMCMenu.toggle(false)" in menu
+
+
+def test_sete_partes_viraram_quatro_sem_perder_ferramenta():
+    """R81 (titular, 25/12): «Veja quais abas podem ser reunidas […] sem perder nenhuma ferramenta […] Projetos e editais podem ser unificados.
+    Agenda e inscrições podem ser unificados»."""
+    js = (PAGINA / "farol-gestao.js").read_text(encoding="utf-8")
+    assert 'const MORA={edital:"hoje",editais:"hoje",caso:"hoje",inscricoes:"agenda",conta:"associacao"}' in js
+    telas = re.search(r"const TELAS=\{(.+?)\};", js).group(1)
+    assert set(re.findall(r"(\w+):", telas)) == {"hoje", "agenda", "editais", "edital", "caso", "associacao", "inscricoes", "captacao", "conta"}   # os endereços antigos continuam abrindo
+    assert js.count('${faixa("editais")}') == 2 and "${faixa(fa,todos)}" in js                     # a mesma faixa, do edital às contas, nas duas telas
+    assert '["inscricoes","Abertas o ano todo"' in js and '["inscricoes/roteiro-mp","Roteiro do Ministério Público"' in js and '["conta","Cópia de segurança"' in js
+    assert '["captacao/biblioteca","Biblioteca"' in js and "F.biblioteca(tela.bib)" in js
+    assert all(f'["{k}","{n}"]' in js for k, n in (("farol", "Farol"), ("semana", "Semana"), ("mes", "Mês"), ("lista", "Lista")))
+    painel = Path("eldorado/base/painel/dados.py").read_text(encoding="utf-8")
+    assert '"aberturas": [' in painel and '"situacao": x.get("situacao")' in painel                # a Biblioteca chega ao Farol com a situação de cada lei
+
+
+def test_a_agenda_e_o_farol_a_noite_e_as_datas_tem_botao_de_verdade():
+    """R81 (titular, 25/12): «desenhe melhor o farol e faça um estilo com movimento e mais detalhado […] Use perfil de noite»."""
+    cena, js, html, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-cena.js", "farol-gestao.js", "farol.html", "farol-gestao.css"))
+    assert '<body class="fg noite">' in html and "body.noite{" in css and "color-scheme:dark" in css
+    assert "requestAnimationFrame" in cena and "prefers-reduced-motion:reduce" in cena and "IntersectionObserver" in cena and "document.hidden" in cena    # anda só à vista e respeita quem pede menos movimento
+    for proibido in ("fetch(", "XMLHttpRequest", "import(", "http://", "https://", "THREE"):
+        assert proibido not in cena, proibido                                                     # nada de fora
+    assert 'data-b="${esc(chaveB(e))}"' in js and "cena.aponta(" in js and 'aria-hidden="true" hidden></div>' in html   # o desenho é enfeite; a data é botão
+    assert 'if(t.v==="farol"&&!CENA_)t.v="lista"' in js                                            # sem o desenho, a agenda abre em lista
 
 
 def test_nenhuma_tela_do_farol_se_divide_ao_meio():
