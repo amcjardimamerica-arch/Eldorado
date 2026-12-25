@@ -189,7 +189,9 @@ button.fg-passo{border:0;background:none;width:calc(100% + 20px);text-align:left
 #fg-aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#0B2A8A;box-shadow:0 0 0 1px rgba(255,255,255,.2);color:#fff;border-radius:12px;padding:12px 18px;font-size:14.5px;transition:transform .22s cubic-bezier(.2,.8,.3,1),visibility 0s .22s;visibility:hidden;z-index:950;max-width:calc(100vw - 30px)}#fg-aviso.on{transform:translateX(-50%);visibility:visible;transition-delay:0s}
 .fg-copia{display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:10px;padding:9px 0;border-top:1px solid var(--linha);align-items:start;font-size:14px}.fg-copia:first-child{border-top:0}.fg-copia span:nth-child(2){white-space:pre-wrap;overflow-wrap:anywhere}
 @container (max-width:1100px){.ed{grid-template-columns:70px minmax(0,1fr) 170px}.ed>.seta{display:none}.fu{gap:4px}.fu button{padding:8px 12px 8px 20px;column-gap:6px}.fu b{font-size:20px}.fu span{font-size:13.5px}.pj{grid-template-columns:minmax(0,230px) minmax(0,1fr) 150px;gap:14px}}
-@container (max-width:1000px){.c8,.c7,.c6,.c5,.c4,.c3{grid-column:span 12}.fu{grid-template-columns:repeat(8,minmax(0,1fr))}.fu button i{display:none}.fu button{grid-template-columns:auto minmax(0,1fr)}.pj{grid-template-columns:minmax(0,1fr) 170px}.pj .tl{grid-column:1/-1;grid-row:2}}
+/* da largura em que o nome da fase não cabe ao lado do número da etapa em diante, sai o número da etapa, nunca o nome */
+@container (max-width:1180px){.fu button i{display:none}.fu button{grid-template-columns:auto minmax(0,1fr)}.fu button span{font-size:13.5px}}
+@container (max-width:1000px){.c8,.c7,.c6,.c5,.c4,.c3{grid-column:span 12}.fu{grid-template-columns:repeat(8,minmax(0,1fr))}.pj{grid-template-columns:minmax(0,1fr) 170px}.pj .tl{grid-column:1/-1;grid-row:2}}
 @container (max-width:760px){
  .fu{grid-template-columns:repeat(4,minmax(0,1fr))}
  .fg-abas button{flex:1 1 130px}.qg{padding:20px 18px}.qg h2{font-size:21px}.fg-item h2{font-size:20px}.fi-g{grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
