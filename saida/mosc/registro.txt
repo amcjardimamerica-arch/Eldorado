@@ -1,0 +1,89 @@
+09:55:38 baixado mosc.csv 343956497
+09:55:38 colunas ['cnpj', 'tx_razao_social_osc', 'tx_nome_fantasia_osc', 'natureza_juridica', 'matriz_filial', 'situacao_cadastral', 'dt_fundacao_osc', 'removida_do_mosc', 'data_fechamento', 'ano_fechamento', 'tx_endereco_completo', 'cd_municipio', 'municipio_nome', 'UF_Sigla', 'longitude', 'latitude', 'cnae', 'cnae_secundaria', 'Area_Assistencia_social', 'Area_Associacoes_patronais_e_profissionais', 'Area_Cultura_e_recreacao', 'Area_Desenvolvimento_e_defesa_de_direitos_e_interesses', 'Area_Educacao_e_pesquisa', 'Area_Outras_atividades_associativas', 'Area_Religiao', 'Area_Saude', 'SubArea_Assistencia_social', 'SubArea_Associacoes_de_atividades_nao_especificadas_anteriormente', 'SubArea_Associacoes_de_produtores_rurais_pescadores_e_similares', 'SubArea_Associacoes_empresariais_e_patronais', 'SubArea_Associacoes_profissionais', 'SubArea_Atividades_de_apoio_a_educacao', 'SubArea_Cultura_e_arte', 'SubArea_Desenvolvimento_e_defesa_de_direitos', 'SubArea_Educacao_infantil', 'SubArea_Educacao_profissional', 'SubArea_Ensino_fundamental', 'SubArea_Ensino_superior', 'SubArea_Esportes_e_recreacao', 'SubArea_Estudos_e_pesquisas', 'SubArea_Hospitais', 'SubArea_Outras_formas_de_educacao_ensino', 'SubArea_Outros_servicos_de_saude', 'SubArea_Religiao']
+09:55:44 total Brasil 1113949 GO 35998 colunas usadas ['cd_municipio', 'municipio_nome', 'UF_Sigla']
+09:55:45 gravado mosc_go 35998 linhas 2930449 bytes
+09:55:46 baixado dicionario.xlsx 127929
+09:55:46 dicionario TabelaBaseGlobal cab ['Variavel', 'Descrição', 'Fontes dos Dados', '', '']
+09:55:46   amostra ['id_osc', 'Identificador da OSC', 'IPEA/MOSC', '', '']
+09:55:46   amostra ['tx_razao_social_osc', 'Razão Social OSC', 'CNPJ/RFB/MF', '', '']
+09:55:46    19 linhas; 19 de GO
+09:55:46 gravado dicionario_tabelabaseglobal 19 linhas 535 bytes
+09:55:46 dicionario TabelasPesquisaAvançada cab ['Variavel', 'Descrição', 'Fontes dos Dados']
+09:55:46   amostra ['id_osc', 'Identificador da OSC', 'IPEA/MOSC']
+09:55:46   amostra ['matriz', 'Identifica se a OSC é matriz ou filial', 'CNPJ/RFB/MF']
+09:55:46    8 linhas; 8 de GO
+09:55:46 gravado dicionario_tabelaspesquisaavançada 8 linhas 279 bytes
+09:55:46 dicionario Variaveis cab ['Esquema', 'Tabela', 'Variavel', 'Descrição', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '']
+09:55:46   amostra ['osc', 'tb_area_atuacao', 'id_area_atuacao', 'Identificador da área de atuação fasfil', '', '', '', '', '', '', '', '', '', '']
+09:55:46   amostra ['osc', 'tb_area_atuacao', 'id_osc', 'Identificador da OSC', '', '', '', '', '', '', '', '', '', '']
+09:55:46    999 linhas; 999 de GO
+09:55:46 gravado dicionario_variaveis 999 linhas 8424 bytes
+09:55:46 dicionario Tabelas cab ['Esquema', 'Tabela_Nome', 'Tabela_Descricao', 'Fontes dos Dados', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '']
+09:55:46   amostra ['osc', 'tb_area_atuacao', 'Tabela de área de atuação fasfil', 'CADSOL/MTE; CEBAS/MDS; CEBAS/MEC; CEBAS/MS; CNEA/MMA; CNEAS/MDS; CNES/MS; CNPJ/RFB/MF; Censo SUAS; LIE/MESP; Autodeclaração OSC', '', '', '', '', '', '', '', '', '', '']
+09:55:46   amostra ['osc', 'tb_localizacao', 'Localizações da OSC nas várias fontes de dados pesquisadas', 'CNPJ/RFB/MF; OSCIP/MJ; RAIS/MTE; Autodeclaração OSC; MS/SUS; Galileo', '', '', '', '', '', '', '', '', '', '']
+09:55:46    999 linhas; 999 de GO
+09:55:46 gravado dicionario_tabelas 999 linhas 1787 bytes
+09:55:46 dicionario Fontes cab ['Fonte_Sigla', 'Nome Completo da Fonte', 'Fonte_OrgaoResponsavel']
+09:55:46   amostra ['CADSOL/MTE', 'Cadastro Nacional de Empreendimentos Econômicos Solidários', 'Ministério do Trabalho e Emprego/MTE']
+09:55:46   amostra ['CEBAS/MEC', 'CEBAS - Certificação de Entidades Beneficentes de Assistência Social', 'Ministério da Educação/MEC']
+09:55:46    21 linhas; 21 de GO
+09:55:46 gravado dicionario_fontes 21 linhas 783 bytes
+09:55:48 baixado projetos.xlsx 14893943
+09:55:49 projetos lista_projetos cab ['id_projeto', 'id_osc', 'cd_identificador_osc', 'tx_nome_projeto', 'tx_nome_status_projeto', 'dt_data_inicio_projeto', 'dt_data_fim_projeto', 'tx_link_projeto', 'nr_total_beneficiarios', 'nr_valor_captado_projeto', 'nr_valor_total_projeto', 'tx_nome_abrangencia_projeto', 'tx_nome_zona_atuacao', 'tx_descricao_projeto', 'tx_metodologia_monitoramento', 'ft_identificador_projeto_externo', 'tx_status_projeto_outro', 'edmu_cd_municipio', 'edmu_nm_municipio', 'eduf_cd_uf', 'eduf_nm_uf', 'tx_nome_subarea_atuacao', 'tx_nome_financiador', 'tx_orgao_concedente', 'tx_nome_origem_fonte_recursos_projeto']
+09:55:49   amostra ['2675322', '478268', '3474086000182', 'Parceria  881277', 'Projeto em andamento', '2018-12-31 00:00:00', '2020-04-30 00:00:00', 'https://www.convenios.gov.br/siconv/ConsultarProposta/ResultadoDaConsultaDeConvenioSelecionarConvenio.do?sequencialConvenio=881277&Usr=guest&Pwd=guest', '', '150000', '150000', '', '', 'Implantação e Desenvolvimento do Projeto Remo sem Fronteiras, no município de Salvador/BA']
+09:55:49   amostra ['7134', '562725', '42429480000150', 'Sala de Situação de Estudos, Vigilância e Inteligência de Natureza Criminal e Informações Analíticas de Segurança Pública', '', '2010-12-21 00:00:00', '2015-12-21 00:00:00', '', '', '74206962', '744135', '', '', '']
+09:55:58    54099 linhas; 1525 de GO
+09:55:58 gravado projetos_lista_projetos 1525 linhas 154636 bytes
+09:55:58 projetos Sheet1 cab []
+09:55:58    0 linhas; 0 de GO
+09:56:03 baixado areas.xlsx 86091064
+09:56:15 areas area_subarea cab ['id_osc', 'cd_identificador_osc', 'tx_razao_social_osc', 'tx_nome_fantasia_osc', 'dt_fundacao_osc', 'tx_nome_classe_atividade_economica', 'cd_natureza_juridica_osc', 'edmu_cd_municipio', 'edmu_nm_municipio', 'eduf_cd_uf', 'eduf_sg_uf', 'id_osc', 'HabitaÃ§Ã£o', 'SaÃºde', 'Cultura e recreaÃ§Ã£o', 'EducaÃ§Ã£o e pesquisa', 'AssistÃªncia social', 'ReligiÃ£o', 'AssociaÃ§Ãµes patronais, profissionais e de produtores rurais', 'Meio ambiente e proteÃ§Ã£o animal', 'Desenvolvimento e defesa de direitos', 'Outros', 'Outras atividades associativas', 'id_osc', 'Hab sub HabitaÃ§Ã£o']
+09:56:15   amostra ['394905', '05880992000102', 'CENTRO DE TRADICOES GAUCHAS SENTINELA DA FRONTEIRA', 'CTG', '1986-01-01 00:00:00', 'Clubes sociais, esportivos e similares', '3999', '1100288', 'Rolim de Moura', '11', 'RO', '394905', '', '']
+09:56:15   amostra ['394906', '05882170000160', 'GRUPO ASSISTENCIAL DE AMIGOS DE JI-PARANA', 'CRECHE E PRE-ESCOLA CANTINHO DO CEU', '1987-01-01 00:00:00', 'EducaÃ§Ã£o infantil - creche', '3999', '1100122', 'Ji-ParanÃ¡', '11', 'RO', '394906', '', '']
+09:57:28    815675 linhas; 25193 de GO
+09:57:29 gravado areas_area_subarea 25193 linhas 1208134 bytes
+09:57:30 baixado conselhos.xls 116224
+09:57:30   não é xlsx: openpyxl does not support the old .xls file format, please use xlrd to read this file, or convert it to the more recent .xlsx file format.
+09:57:30 conselhos conselho_conferencia cab ['id_osc', 'cd_identificador_osc', 'tx_nome_conferencia', 'ft_conferencia', 'dt_ano_realizacao', 'tx_nome_forma_participacao_conferencia', 'tx_nome_conselho', 'tx_nome_orgao_vinculado', 'dt_data_inicio_conselho', 'dt_data_fim_conselho', 'tx_nome_periodicidade_reuniao_conselho']
+09:57:30   amostra ['524674.0', '38520557000126', 'ConferÃªncia Estadual de AssistÃªncia Social', 'Representante de OSC', '', 'Participante de etapa municipal', '', '', '', '', '']
+09:57:30   amostra ['759157.0', '09676204000111', 'ConferÃªncia Nacional de ComunicaÃ§Ã£o', 'Representante de OSC', '', '', '', '', '', '', '']
+09:57:30    601 linhas; 5 de GO
+09:57:30 gravado conselhos_conselho_conferencia 5 linhas 481 bytes
+09:57:31 baixado cebas_educacao.xlsx 112438
+09:57:31 cebas_educacao SITUAÇÃO 2023 cab ['CNPJ', ' PROCESSO SEI', ' SITUAÇÃO DA CERTIFICAÇÃO                                 ', '', ' Nº DA PORTARIA ', 'DATA DA PORTARIA', 'DATA DA PUBLICAÇÃO ', ' INICIO DA VALIDADE ', 'FIM DA VALIDADE']
+09:57:31   amostra ['12.507.075/0001-42', '23000.001143/2015-29', '1', '=IF(C2=1,"COM CEBAS", IF(C2=2,"SEM CEBAS","-"))', '219', '2020-07-03 00:00:00', '2020-07-07 00:00:00', '2015-01-01 00:00:00', '2017-12-31 00:00:00']
+09:57:31   amostra ['08.009.235/0001-56', '23000.004266/2015-11', '1', '=IF(C3=1,"COM CEBAS", IF(C3=2,"SEM CEBAS","-"))', '55', '2021-01-22 00:00:00', '2021-01-22 00:00:00', '2016-01-01 00:00:00', '2018-12-31 00:00:00']
+09:57:31    1330 linhas; 26 de GO
+09:57:31 gravado cebas_educacao_situação_2023 26 linhas 1262 bytes
+09:57:32 baixado cebas_saude.xlsx 179650
+09:57:32 cebas_saude TB_ENTIDADE_CEBAS cab ['NU_CNPJ', 'NO_PESSOA', 'NO_FANTASIA', 'NO_REGIAO', 'SG_UF', 'CO_MUNICIPIO_IBGE', 'NO_MUNICIPIO', 'DS_SITUACAO_ATUAL', 'DT_INICIO_VIGENCIA', 'DT_FIM_VIGENCIA', 'ST_CEBAS', 'DT_INICIO_VALIDADE_ANTERIOR', 'DT_FIM_VALIDADE_ANTERIOR']
+09:57:32   amostra ['84433945000197', 'COMUNIDADE EVANGELICA LUTERANA DE JARAGUA DO SUL', 'NULL', 'SUL', 'SC', '420890', 'JARAGUA DO SUL', 'TEMPESTIVO - MANIFESTAÇÃO MEC (DIVAD)', '', '', 'SIM', '2009-10-17 00:00:00', '2012-10-16 00:00:00']
+09:57:32   amostra ['78613841000161', 'ASSOCIACAO EVANGELICA BENEFICENTE DE LONDRINA', 'HOSPITAL EVANGELICO DE LONDRINA', 'SUL', 'PR', '411370', 'LONDRINA', 'PUBLICADO DEFERIDO - VIGENTE', '2021-05-28 00:00:00', '2024-05-27 00:00:00', 'SIM', '2007-03-07 00:00:00', '2010-03-06 00:00:00']
+09:57:33    1641 linhas; 32 de GO
+09:57:33 gravado cebas_saude_tb_entidade_cebas 32 linhas 1956 bytes
+09:57:34 baixado cebas_assistencia.xlsx 3795328
+09:57:35 cebas_assistencia PRINCIPAL cab ['', 'MINISTÉRIO DO DESENVOLVIMENTO E ASSISTÊNCIA SOCIAL, FAMÍLIA E COMBATE À FOME', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '']
+09:57:35   amostra ['', 'SECRETARIA NACIONAL DE ASSISTÊNCIA SOCIAL', '', '', '', '', '', '', '', '', '', '', '', '']
+09:57:35   amostra ['', 'DEPARTAMENTO DA REDE SOCIOASSISTENCIAL PRIVADA DO SUAS', '', '', '', '', '', '', '', '', '', '', '', '']
+09:57:38    30716 linhas; 745 de GO
+09:57:38 gravado cebas_assistencia_principal 745 linhas 37757 bytes
+09:57:38 cebas_assistencia SITUAÇÃO CNPJ CEBAS cab ['', 'MINISTÉRIO DO DESENVOLVIMENTO E ASSISTÊNCIA SOCIAL, FAMÍLIA E COMBATE À FOME', '', '', '', '', '', '']
+09:57:38   amostra ['', 'SECRETARIA NACIONAL DE ASSISTÊNCIA SOCIAL', '', '', '', '', '', '']
+09:57:38   amostra ['', 'DEPARTAMENTO DA REDE SOCIOASSISTENCIAL PRIVADA DO SUAS', '', '', '', '', '', '']
+09:57:38    6080 linhas; 124 de GO
+09:57:38 gravado cebas_assistencia_situação_cnpj_cebas 124 linhas 5087 bytes
+09:57:40 baixado certificados_antigos.xls 2142720
+09:57:40   não é xlsx: openpyxl does not support the old .xls file format, please use xlrd to read this file, or convert it to the more recent .xlsx file format.
+09:57:40   cru: b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00>\x00\x03\x00\xfe\xff\t\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00!\x00\x00\x00W\x10\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\xfe\xff\xff\xff\x00\x00\x00\x00\xfe\xff\xff\xff\x00\x00\x00\x006\x10\x00\x007\x10\x00\x008\x10\x00\x009\x10\x00\x00:\x10\x00\x00;\x10\x00\x00<\x10\x00\x00=\x10\x00\x00>\x10\x00\x00?\x10\x00\x00@\x10\x00\x00A\x10\x00\x00B\x10\x00\x00C\x10\x00\x00D\x10\x00\x00E\x10\x00\x00F\x10\x00\x00G\x10\x00\x00H\x10\x00\x00I\x10\x00\x00J\x10\x00\x00K\x10\x00\x00L\x10\x00\x00M\x10\x00\x00N\x10\x00\x00O\x10\x00\x00P\x10\x00\x00Q\x10\x00\x00R\x10\x00\x00S\x10\x00\x00T\x10\x00\x00U\x10\x00\x00V\x10\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff'
+09:57:40 certificados_antigos csv cab ['��\x11ࡱ\x1a�\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00>\x00\x03\x00��\t\x00\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00!\x00\x00\x00W\x10\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00����\x00\x00\x00\x00����\x00\x00\x00\x006\x10\x00\x007\x10\x00\x008\x10\x00\x009\x10\x00\x00:\x10\x00\x00;\x10\x00\x00<\x10\x00\x00=\x10\x00\x00>\x10\x00\x00?\x10\x00\x00@\x10\x00\x00A\x10\x00\x00B\x10\x00\x00C\x10\x00\x00D\x10\x00\x00E\x10\x00\x00F\x10\x00\x00G\x10\x00\x00H\x10\x00\x00I\x10\x00\x00J\x10\x00\x00K\x10\x00\x00L\x10\x00\x00M\x10\x00\x00N\x10\x00\x00O\x10\x00\x00P\x10\x00\x00Q\x10\x00\x00R\x10\x00\x00S\x10\x00\x00T\x10\x00\x00U\x10\x00\x00V\x10\x00\x00����������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������\t\x08\x08\x00\x00\x05\x05\x00']
+09:57:40   amostra ['T�\x07�\x00\x00\x00�\x00\x02\x00\x00\x00�\x00\x00\x00�\x00\x00\x00�\x00\x00\x00\\\x00p\x00\x10Raphael de abreu                                                                                               B\x00\x02\x00�\x04�\x00\x02\x00\x11\x00\x19\x00\x02\x00\x00\x00\x12\x00\x02\x00\x00\x00\x13\x00\x02\x00\x00\x00=\x00\x12\x00�\x7f�\x7f\x00Z\x10#8\x00\x00\x00\x00\x00\x01\x00X\x02@\x00\x02\x00\x00\x00�\x00\x02\x00\x00\x00"\x00\x02\x00\x00\x00\x0e\x00\x02\x00\x01\x00�\x01\x02\x00\x00\x00�\x00\x02\x00\x00\x001\x00\x16\x00�\x00\x00\x00\x08\x00�\x01\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x00\x00\x08\x00�\x01\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x00\x00\x08\x00�\x01\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x00\x00\x08\x00�\x01\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x00\x00\x08\x00�\x01\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x1c\x00h\x01\x00\x006\x00�\x01\x00\x00\x00\x02\x00\x02']
+09:57:40   amostra ['Calibri Light1\x00\x16\x00', '\x01\x01\x006\x00�\x02\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00\x04\x01\x01\x006\x00�\x02\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x01\x006\x00�\x02\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x00\x00\x11\x00�\x01\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x00\x00\x14\x00�\x01\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x00\x00<\x00�\x01\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x00\x00>\x00�\x01\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x01\x00?\x00�\x02\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x01\x004\x00�\x02\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x00\x004\x00�\x01\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x01\x00\t\x00�\x02\x00\x00\x00\x02\x00\x02\x07Calibri1\x00\x16\x00�\x00\x00\x00']
+09:57:40    35676 linhas; 125 de GO
+09:57:40 gravado certificados_antigos_csv 125 linhas 2967 bytes
+09:57:42 baixado recursos.xls 3547648
+09:57:42   não é xlsx: openpyxl does not support the old .xls file format, please use xlrd to read this file, or convert it to the more recent .xlsx file format.
+09:57:42 recursos recursos cab ['id_osc', 'cd_identificador_osc', 'tx_nome_fonte_recursos_osc', 'dt_ano_recursos_osc', 'nr_valor_recursos_osc', 'ft_fonte_recursos_osc', 'tx_razao_social_osc']
+09:57:42   amostra ['1029614.0', '11652626000107', 'Rendimentos de fundos patrimoniais', '42736.0', '14000.0', 'Representante de OSC', 'ASSOCIACAO PROJETO VISAO AGUIA']
+09:57:42   amostra ['519130.0', '00064866000166', 'Repasses do governo federal', '40543.0', '150000.0', 'SIGABR 12/2018', 'GRUPO DE TEATRO ARMATRUX']
+09:57:42    16383 linhas; 284 de GO
+09:57:42 gravado recursos_recursos 284 linhas 5035 bytes
