@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13647,
+   "linhas": 13919,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -202,6 +202,7 @@
     "test_manutencao_comando_2412.py",
     "test_manutencao_expurgo.py",
     "test_manutencao_fluxos_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_manutencao_sala_2412.py",
     "test_mapa_arquivos.py",
     "test_mapa_completo.py",
@@ -415,6 +416,7 @@
     "test_manutencao_comando_2412.py",
     "test_manutencao_expurgo.py",
     "test_manutencao_fluxos_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_manutencao_sala_2412.py",
     "test_mapa_arquivos.py",
     "test_mapa_completo.py",
@@ -553,7 +555,11 @@
    "usado_por": [],
    "testes": [
     "test_comandos.py",
+    "test_correcoes_2311.py",
+    "test_depois_da_passagem.py",
     "test_manutencao_2412.py",
+    "test_manutencao_fluxos_2412.py",
+    "test_parada_implantacao_2212.py",
     "test_pilotos_no_painel.py",
     "test_reanalise_sala_1111.py"
    ],
@@ -648,6 +654,7 @@
     "test_gravacao_uniao_0312.py",
     "test_manutencao_expurgo.py",
     "test_manutencao_fluxos_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_motores_bussola_1411.py",
     "test_n03_versoes_do_lote_2511.py",
     "test_operacao_no_cerebro.py",
@@ -659,7 +666,7 @@
     "test_sala_da_producao_1011.py",
     "test_veredito_nome_repetido_1212.py"
    ],
-   "linhas": 197,
+   "linhas": 203,
    "situacao": "em funcionamento",
    "ordem": 8
   },
@@ -1024,7 +1031,10 @@
     "eldorado/base/nucleo/comandos.py",
     "eldorado/base/nucleo/gravador.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_manutencao_2412.py",
+    "test_n02_certidao_pela_assinatura_2511.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "02 Núcleo: contratos, eventos e gravação",
    "parte": "BASE",
@@ -1078,7 +1088,8 @@
     "eldorado/base/nucleo/portao_regras.py"
    ],
    "testes": [
-    "test_alarmes.py"
+    "test_alarmes.py",
+    "test_manutencao_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "02 Núcleo: contratos, eventos e gravação",
@@ -1106,7 +1117,9 @@
    "usado_por": [
     "eldorado/base/nucleo/eventos.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_contrato_eventos.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "02 Núcleo: contratos, eventos e gravação",
    "parte": "BASE",
@@ -1229,6 +1242,7 @@
     "test_r35_dados.py",
     "test_reanalise_sala_1111.py",
     "test_regras_tabela_unica.py",
+    "test_remontagem_sem_estourar_memoria_2412.py",
     "test_revisao_alarmes.py",
     "test_sala_controle_2611.py",
     "test_sala_da_producao_1011.py",
@@ -1310,7 +1324,9 @@
    "usado_por": [
     "eldorado/base/nucleo/comandos.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_portao_regras_2412.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "02 Núcleo: contratos, eventos e gravação",
    "parte": "BASE",
@@ -1531,7 +1547,9 @@
    "usado_por": [
     "eldorado/base/nucleo/comandos.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_banco_camada4.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "03 Bancos",
    "parte": "BANCO",
@@ -1552,6 +1570,7 @@
     "eldorado/base/nucleo/comandos.py"
    ],
    "testes": [
+    "test_banco_camada4.py",
     "test_manutencao_fluxos_2412.py"
    ],
    "situacao": "em funcionamento",
@@ -1666,9 +1685,12 @@
    ],
    "testes": [
     "test_arquitetura_bancos.py",
+    "test_auditoria.py",
+    "test_bancos.py",
     "test_cartorio_site.py",
     "test_manutencao_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
+    "test_reanalise_sala_1111.py",
     "test_sala_mostradores.py"
    ],
    "situacao": "em funcionamento",
@@ -1699,8 +1721,10 @@
    ],
    "testes": [
     "test_manutencao_2412.py",
+    "test_manutencao_coleta_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
     "test_previsao_programas_2312.py",
+    "test_reanalise_sala_1111.py",
     "test_sala_mostradores.py"
    ],
    "situacao": "em funcionamento",
@@ -1737,7 +1761,12 @@
    "usado_por": [
     "eldorado/base/cartorio/analise_externa.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_c08_empresas_r61_2511.py",
+    "test_cadastro_go_2412.py",
+    "test_pesquisa_empresas_1811.py",
+    "test_porte_go_2412.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "03 Bancos",
    "parte": "BASE",
@@ -2221,6 +2250,7 @@
     "test_manutencao_coleta_2412.py",
     "test_manutencao_comando_2412.py",
     "test_manutencao_fluxos_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_manutencao_sala_2412.py",
     "test_mapa_arquivos.py",
     "test_mapa_completo.py",
@@ -2571,6 +2601,7 @@
     "eldorado/base/comandante/pilotos.py"
    ],
    "testes": [
+    "test_comandante_fase5.py",
     "test_sala_coleta_local_1411.py"
    ],
    "situacao": "em funcionamento",
@@ -2607,7 +2638,12 @@
     "eldorado/base/comandante/cartorio.py",
     "eldorado/base/nucleo/comandos.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_bronze_so_depois_do_chrome_2212.py",
+    "test_edicao_nova_2512.py",
+    "test_manutencao_cartorio_2412.py",
+    "test_solucao_fila_2012.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "05 Comandante: percebe, decide, organiza as filas, comanda os pilotos, parametriza e apresenta",
    "parte": "BASE",
@@ -2651,8 +2687,15 @@
     "test_comandante_fase1.py",
     "test_comandante_fase2.py",
     "test_comandante_memoria.py",
+    "test_fumaca_dados_reais.py",
     "test_ia.py",
-    "test_manutencao_1611.py"
+    "test_ia_validada.py",
+    "test_interceptador_rotas_1411.py",
+    "test_manutencao_1611.py",
+    "test_manutencao_cartorio_2412.py",
+    "test_manutencao_comando_2412.py",
+    "test_manutencao_fluxos_2412.py",
+    "test_parecer_sala_2910.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "05 Comandante: percebe, decide, organiza as filas, comanda os pilotos, parametriza e apresenta",
@@ -2683,7 +2726,8 @@
    "testes": [
     "test_encaminhamento_isolado.py",
     "test_manutencao_cartorio_2412.py",
-    "test_mapa_original.py"
+    "test_mapa_original.py",
+    "test_vigia_oficial_2212.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "05 Comandante: percebe, decide, organiza as filas, comanda os pilotos, parametriza e apresenta",
@@ -2745,13 +2789,16 @@
     "test_interceptador.py",
     "test_linha_cartorio.py",
     "test_manutencao_2312.py",
+    "test_manutencao_2412.py",
     "test_manutencao_cartorio_2412.py",
+    "test_manutencao_coleta_2412.py",
     "test_mapa_oportunidades.py",
     "test_motor_canal.py",
     "test_motor_gife.py",
     "test_motores_api.py",
     "test_passagem.py",
-    "test_passagem_real.py"
+    "test_passagem_real.py",
+    "test_pilotos_no_painel.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "05 Comandante: percebe, decide, organiza as filas, comanda os pilotos, parametriza e apresenta",
@@ -2791,8 +2838,10 @@
    "usado_por": [],
    "testes": [
     "test_comandante_fase6.py",
+    "test_enxugamento_0511.py",
     "test_manutencao_1611.py",
-    "test_manutencao_cartorio_2412.py"
+    "test_manutencao_cartorio_2412.py",
+    "test_manutencao_fluxos_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "05 Comandante: percebe, decide, organiza as filas, comanda os pilotos, parametriza e apresenta",
@@ -2883,7 +2932,9 @@
     "eldorado/motores/pilotos/interceptador.py"
    ],
    "testes": [
-    "test_comandante_cartorio.py"
+    "test_comandante_cartorio.py",
+    "test_ouro_sem_origem_2112.py",
+    "test_teto_interceptador_1412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "05 Comandante: percebe, decide, organiza as filas, comanda os pilotos, parametriza e apresenta",
@@ -2947,6 +2998,7 @@
     "eldorado/base/aprendizado/avaliar.py"
    ],
    "testes": [
+    "test_comandante_fase3.py",
     "test_identidade_caracteristicas.py",
     "test_r48_comandante.py"
    ],
@@ -3071,8 +3123,11 @@
     "eldorado/base/nucleo/comandos.py"
    ],
    "testes": [
+    "test_comandante_memoria.py",
+    "test_comandante_pilotos.py",
     "test_interceptador_rotas_1411.py",
     "test_manutencao_comando_2412.py",
+    "test_parecer_sala_2910.py",
     "test_pilotos_aprendizado.py",
     "test_pilotos_no_painel.py",
     "test_pilotos_rotas_1411.py"
@@ -3134,12 +3189,16 @@
    ],
    "testes": [
     "test_comandante_memoria.py",
+    "test_correcoes_2311.py",
+    "test_encaminhamento_isolado.py",
+    "test_fumaca_dados_reais.py",
     "test_ia.py",
     "test_interceptador.py",
     "test_interceptador_funciona.py",
     "test_interceptador_nao_repete_2312.py",
     "test_manutencao_1611.py",
     "test_manutencao_comando_2412.py",
+    "test_n01_entregas_pilotos_2511.py",
     "test_pilotos_permanentes.py",
     "test_rede_neural.py"
    ],
@@ -3198,9 +3257,16 @@
     "eldorado/motores/pilotos/interceptador.py"
    ],
    "testes": [
+    "test_comandante_biblioteca.py",
+    "test_comandante_memoria.py",
     "test_governador_recursos.py",
+    "test_interceptador_nao_repete_2312.py",
+    "test_interceptador_rotas_1411.py",
+    "test_manutencao_comando_2412.py",
     "test_n01_entregas_pilotos_2511.py",
-    "test_parecer_sala_2910.py"
+    "test_parecer_sala_2910.py",
+    "test_pilotos_no_painel.py",
+    "test_pilotos_permanentes.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "05 Comandante: percebe, decide, organiza as filas, comanda os pilotos, parametriza e apresenta",
@@ -3389,6 +3455,7 @@
     "test_manutencao_cartorio_2412.py",
     "test_manutencao_coleta_2412.py",
     "test_manutencao_comando_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_manutencao_sala_2412.py",
     "test_mapa_original.py",
     "test_motor_canal.py",
@@ -3455,6 +3522,7 @@
     "test_manutencao_2312.py",
     "test_manutencao_2412.py",
     "test_manutencao_coleta_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_mapa_original.py",
     "test_motores_bussola_1411.py",
     "test_parecer_sala_2910.py",
@@ -3492,6 +3560,7 @@
     "test_manutencao_1611.py",
     "test_manutencao_2412.py",
     "test_manutencao_coleta_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_mapa_original.py",
     "test_motor_canal.py",
     "test_motor_diarios_municipais.py",
@@ -3578,6 +3647,7 @@
     "test_manutencao_cartorio_2412.py",
     "test_manutencao_coleta_2412.py",
     "test_manutencao_comando_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_mapa_original.py",
     "test_motores_bussola_1411.py",
     "test_parecer_motores_2412.py",
@@ -3621,6 +3691,7 @@
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
     "test_manutencao_comando_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_parecer_motores_2412.py",
     "test_passada_chrome.py",
     "test_pilotos_rotas_1411.py"
@@ -3644,7 +3715,9 @@
    "usado_por": [
     "eldorado/motores/canal/motor.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_descoberta.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
    "parte": "MOTORES",
@@ -3670,6 +3743,7 @@
     "test_leitura.py",
     "test_manutencao_1611.py",
     "test_manutencao_cartorio_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_parecer_certificacao_1412.py",
     "test_seguranca.py"
    ],
@@ -3738,7 +3812,9 @@
    "usado_por": [
     "eldorado/motores/leitura/pdf.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_leitura.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
    "parte": "MOTORES",
@@ -3764,7 +3840,10 @@
     "eldorado/motores/pilotos/pagina_passada.py"
    ],
    "testes": [
-    "test_indice_localizacao_2412.py"
+    "test_indice_localizacao_2412.py",
+    "test_leitura.py",
+    "test_manutencao_cartorio_2412.py",
+    "test_parecer_certificacao_1412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
@@ -3861,7 +3940,9 @@
    "usado_por": [
     "eldorado/motores/canal/motor.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_descoberta.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
    "parte": "MOTORES",
@@ -3886,6 +3967,8 @@
     "eldorado/motores/canal/motor.py"
    ],
    "testes": [
+    "test_canivete_descoberta.py",
+    "test_descoberta.py",
     "test_motores_bussola_1411.py"
    ],
    "situacao": "em funcionamento",
@@ -3919,6 +4002,10 @@
     "test_descoberta.py",
     "test_manutencao_1611.py",
     "test_manutencao_cartorio_2412.py",
+    "test_manutencao_coleta_2412.py",
+    "test_motores_bussola_1411.py",
+    "test_parecer_motores_2412.py",
+    "test_passada_chrome.py",
     "test_reanalise_sala_1111.py",
     "test_sala_da_producao_1011.py",
     "test_subpaginas_diaria.py"
@@ -3974,7 +4061,7 @@
   },
   {
    "arquivo": "eldorado/motores/descoberta/subpaginas.py",
-   "linhas": 107,
+   "linhas": 113,
    "finalidade": "As subpáginas novas do domínio (titular, 08/11/2026 — R49: a segunda etapa de cada local de busca).",
    "depende_de": [
     "eldorado/motores/descoberta/pistas.py"
@@ -3982,9 +4069,13 @@
    "eventos": [],
    "acionado_por": [],
    "usado_por": [
-    "eldorado/motores/canal/motor.py"
+    "eldorado/motores/canal/motor.py",
+    "eldorado/motores/descoberta/mapa_original.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_manutencao_robustez_2512.py",
+    "test_subpaginas_diaria.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
    "parte": "MOTORES",
@@ -3998,25 +4089,31 @@
   },
   {
    "arquivo": "eldorado/motores/descoberta/mapa_original.py",
-   "linhas": 201,
+   "linhas": 202,
    "finalidade": "O mapa do site ORIGINAL (titular, 23/10/2026): com o histórico do livro, ele tem um site de divulgação e um site",
    "depende_de": [
     "eldorado/motores/descoberta/estrutura_site.py",
-    "eldorado/motores/descoberta/pistas.py"
+    "eldorado/motores/descoberta/pistas.py",
+    "eldorado/motores/descoberta/subpaginas.py"
    ],
    "eventos": [],
    "acionado_por": [],
    "usado_por": [
     "eldorado/motores/canal/motor.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_manutencao_2312.py",
+    "test_manutencao_robustez_2512.py",
+    "test_mapa_original.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
    "parte": "MOTORES",
    "componente": "Coleta: os motores e o canivete suíço",
    "ligacoes": [
     "eldorado/motores/descoberta/estrutura_site.py",
-    "eldorado/motores/descoberta/pistas.py"
+    "eldorado/motores/descoberta/pistas.py",
+    "eldorado/motores/descoberta/subpaginas.py"
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
@@ -4105,7 +4202,9 @@
    ],
    "testes": [
     "test_encaminhamento_isolado.py",
-    "test_parecer_sala_2910.py"
+    "test_fumaca_dados_reais.py",
+    "test_parecer_sala_2910.py",
+    "test_pilotos_rotas_1411.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
@@ -4164,6 +4263,7 @@
     "test_manutencao_2312.py",
     "test_manutencao_2412.py",
     "test_manutencao_coleta_2412.py",
+    "test_mapa_original.py",
     "test_motores_bussola_1411.py",
     "test_parecer_sala_2910.py",
     "test_pilotos_rotas_1411.py",
@@ -4215,7 +4315,7 @@
   },
   {
    "arquivo": "eldorado/motores/acesso/navegador.py",
-   "linhas": 106,
+   "linhas": 109,
    "finalidade": "Degraus 3 a 5: os navegadores, para páginas que só existem depois do JavaScript.",
    "depende_de": [
     "eldorado/motores/acesso/escada.py"
@@ -4229,7 +4329,8 @@
    ],
    "testes": [
     "test_acesso.py",
-    "test_manutencao_coleta_2412.py"
+    "test_manutencao_coleta_2412.py",
+    "test_manutencao_robustez_2512.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
@@ -4260,7 +4361,11 @@
     "eldorado/motores/canal/motor.py"
    ],
    "testes": [
-    "test_pilotos_rotas_1411.py"
+    "test_manutencao_2412.py",
+    "test_manutencao_coleta_2412.py",
+    "test_pilotos_rotas_1411.py",
+    "test_ponte_br.py",
+    "test_ponte_fallback.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
@@ -4288,7 +4393,9 @@
     "eldorado/motores/canal/motor.py",
     "eldorado/motores/pilotos/interceptador.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_incentivos.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
    "parte": "MOTORES",
@@ -4360,7 +4467,7 @@
   },
   {
    "arquivo": "eldorado/motores/canal/motor.py",
-   "linhas": 1569,
+   "linhas": 1570,
    "finalidade": "O motor genérico de canal: um motor é uma CONFIGURAÇÃO (um arquivo TOML), sem código próprio.",
    "depende_de": [
     "eldorado/base/missao/fora_de_goias.py",
@@ -4464,6 +4571,7 @@
     "test_manutencao_1611.py",
     "test_manutencao_2412.py",
     "test_manutencao_coleta_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_mapa_original.py",
     "test_motor_canal.py",
     "test_motor_diarios_municipais.py",
@@ -4472,6 +4580,7 @@
     "test_motor_entrada.py",
     "test_motor_gife.py",
     "test_motor_incentivos_empresas.py",
+    "test_motor_modelo.py",
     "test_motor_prefeituras.py",
     "test_motores_api.py",
     "test_motores_executivo_federal.py",
@@ -4481,6 +4590,7 @@
     "test_pilotos_no_painel.py",
     "test_ponte_br.py",
     "test_subpaginas_diaria.py",
+    "test_travas_motores.py",
     "test_vetos_analise_externa_1411.py"
    ],
    "situacao": "em funcionamento",
@@ -4534,7 +4644,10 @@
    "usado_por": [
     "eldorado/motores/canal/motor.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_manutencao_1611.py",
+    "test_passada_chrome.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
    "parte": "MOTORES",
@@ -4560,7 +4673,9 @@
    "usado_por": [
     "eldorado/motores/leitura/leitores.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_manutencao_robustez_2512.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
    "parte": "MOTORES",
@@ -4655,6 +4770,7 @@
    "testes": [
     "test_leitor_universal.py",
     "test_leitura.py",
+    "test_manutencao_cartorio_2412.py",
     "test_seguranca.py"
    ],
    "situacao": "em funcionamento",
@@ -4717,7 +4833,9 @@
    "usado_por": [
     "eldorado/motores/leitura/leitores.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_manutencao_robustez_2512.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
    "parte": "MOTORES",
@@ -4765,7 +4883,9 @@
    "usado_por": [
     "eldorado/motores/leitura/leitores.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_leitor_universal.py"
+   ],
    "situacao": "desligado por desenho",
    "observacao": "reserva para tipos sem leitor (liga-se na configuração)",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
@@ -4946,6 +5066,7 @@
     "test_manutencao_2412.py",
     "test_manutencao_cartorio_2412.py",
     "test_manutencao_comando_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_missao.py",
     "test_municipio_no_meio_do_titulo_2412.py",
     "test_nome_que_nao_e_cidade_2512.py",
@@ -4982,7 +5103,8 @@
    ],
    "testes": [
     "test_edicao_nova_2512.py",
-    "test_manutencao_cartorio_2412.py"
+    "test_manutencao_cartorio_2412.py",
+    "test_missao.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "07 Missão: o perfil do que se procura",
@@ -4995,7 +5117,7 @@
   },
   {
    "arquivo": "eldorado/base/missao/itens.py",
-   "linhas": 130,
+   "linhas": 134,
    "finalidade": "Os 12 itens do livro e o critério único da estrela (titular, 04/10/2026), aproveitado do Eldorado0.",
    "depende_de": [],
    "eventos": [],
@@ -5021,7 +5143,22 @@
     "eldorado/motores/pilotos/interceptador.py"
    ],
    "testes": [
-    "test_comandante_expurgo.py"
+    "test_cartorio_tempo_real.py",
+    "test_comandante_cartorio.py",
+    "test_comandante_expurgo.py",
+    "test_edicao_nova_2512.py",
+    "test_ia.py",
+    "test_incentivos.py",
+    "test_linha_cartorio.py",
+    "test_manutencao_cartorio_2412.py",
+    "test_manutencao_comando_2412.py",
+    "test_manutencao_robustez_2512.py",
+    "test_missao.py",
+    "test_ouro_sem_origem_2112.py",
+    "test_pagina_do_livro_2512.py",
+    "test_painel_site.py",
+    "test_selo_ao_encerrar_2512.py",
+    "test_teto_interceptador_1412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "07 Missão: o perfil do que se procura",
@@ -5048,9 +5185,13 @@
    ],
    "testes": [
     "test_aprendizado_chrome_1012.py",
+    "test_aprendizado_chrome_2012b.py",
+    "test_aprendizado_chrome_2112.py",
     "test_escopo_geografico_1011.py",
     "test_manutencao_1611.py",
+    "test_manutencao_2312.py",
     "test_manutencao_2412.py",
+    "test_missao.py",
     "test_municipio_no_meio_do_titulo_2412.py",
     "test_nome_que_nao_e_cidade_2512.py",
     "test_portao_aprendizado_0511.py"
@@ -5126,6 +5267,7 @@
     "eldorado/base/painel/enquadramento.py"
    ],
    "testes": [
+    "test_aptidao_2212.py",
     "test_manutencao_cartorio_2412.py"
    ],
    "situacao": "em funcionamento",
@@ -5157,7 +5299,9 @@
     "eldorado/base/missao/oportunidades.py"
    ],
    "testes": [
-    "test_comandante_expurgo.py"
+    "test_comandante_expurgo.py",
+    "test_missao.py",
+    "test_selo_ao_encerrar_2512.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "07 Missão: o perfil do que se procura",
@@ -5308,6 +5452,7 @@
     "test_manutencao_comando_2412.py",
     "test_manutencao_expurgo.py",
     "test_manutencao_fluxos_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_manutencao_sala_2412.py",
     "test_municipio_no_meio_do_titulo_2412.py",
     "test_n02_certidao_pela_assinatura_2511.py",
@@ -5342,7 +5487,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/certificacao.py",
-   "linhas": 196,
+   "linhas": 199,
    "finalidade": "A certificação: cada item no texto oficial, com o valor, o trecho e a página.",
    "depende_de": [
     "eldorado/base/cartorio/auditoria.py",
@@ -5368,6 +5513,7 @@
     "test_leitura_corrida_2412.py",
     "test_manutencao_cartorio_2412.py",
     "test_manutencao_comando_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_n02_certidao_pela_assinatura_2511.py"
    ],
    "situacao": "em funcionamento",
@@ -5403,6 +5549,10 @@
     "eldorado/motores/pilotos/interceptador.py"
    ],
    "testes": [
+    "test_aprendizado_chrome_1712.py",
+    "test_aprendizado_chrome_2012b.py",
+    "test_aprendizado_chrome_2112.py",
+    "test_cartorio.py",
     "test_manutencao_1611.py"
    ],
    "situacao": "em funcionamento",
@@ -5479,7 +5629,10 @@
    "usado_por": [
     "eldorado/base/nucleo/comandos.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_r35_dados.py",
+    "test_releitura.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "08 Cartório · recepção e certificação",
    "parte": "BASE",
@@ -5513,7 +5666,9 @@
     "eldorado/base/cartorio/cartorio.py",
     "eldorado/base/cartorio/resgate.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_cartorio.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "08 Cartório · recepção e certificação",
    "parte": "BASE",
@@ -5570,10 +5725,14 @@
     "eldorado/base/missao/oportunidades.py"
    ],
    "testes": [
+    "test_catalogo_inteiro_2512.py",
+    "test_edicao_nova_2512.py",
+    "test_identidade.py",
     "test_identidade_caracteristicas.py",
     "test_identidade_parecer_1412.py",
     "test_indice_localizacao_2412.py",
     "test_manutencao_1611.py",
+    "test_manutencao_cartorio_2412.py",
     "test_pagina_do_livro_2512.py"
    ],
    "situacao": "em funcionamento",
@@ -5684,7 +5843,9 @@
     "test_linha_cartorio.py",
     "test_manutencao_2312.py",
     "test_manutencao_cartorio_2412.py",
-    "test_manutencao_comando_2412.py"
+    "test_manutencao_comando_2412.py",
+    "test_n02_certidao_pela_assinatura_2511.py",
+    "test_ouro_sem_origem_2112.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "08 Cartório · recepção e certificação",
@@ -5804,7 +5965,9 @@
     "eldorado/base/nucleo/comandos.py",
     "eldorado/base/nucleo/ia.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_ia_validada.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "10 Pilotos: o Espião e o Interceptador (comandados pelo Comandante)",
    "parte": "MOTORES",
@@ -5831,7 +5994,8 @@
     "eldorado/motores/pilotos/espiao.py"
    ],
    "testes": [
-    "test_manutencao_2412.py"
+    "test_manutencao_2412.py",
+    "test_pagina_passada_2212.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "10 Pilotos: o Espião e o Interceptador (comandados pelo Comandante)",
@@ -5866,10 +6030,17 @@
     "eldorado/base/cerebro/pilotos.py"
    ],
    "testes": [
+    "test_aprendizado_chrome_1012.py",
+    "test_aprendizado_chrome_1312.py",
+    "test_aprendizado_chrome_1712.py",
+    "test_aprendizado_chrome_2012.py",
+    "test_aprendizado_chrome_2012b.py",
+    "test_aprendizado_chrome_2112.py",
     "test_c05_espiao_nao_repete_no_voo_2511.py",
     "test_correcoes_2311.py",
     "test_espiao.py",
     "test_manutencao_1611.py",
+    "test_manutencao_2312.py",
     "test_manutencao_comando_2412.py",
     "test_pilotos_rotas_1411.py",
     "test_previsao_programas_2312.py"
@@ -5931,11 +6102,14 @@
    "testes": [
     "test_comandante_cartorio.py",
     "test_comandante_memoria.py",
+    "test_correcoes_2311.py",
     "test_edicao_nova_2512.py",
     "test_governador_recursos.py",
     "test_ia.py",
     "test_interceptador.py",
     "test_interceptador_funciona.py",
+    "test_interceptador_melhorias.py",
+    "test_interceptador_rotas_1411.py",
     "test_manutencao_cartorio_2412.py",
     "test_manutencao_comando_2412.py",
     "test_manutencao_sala_2412.py",
@@ -6024,12 +6198,22 @@
    "testes": [
     "test_catalogo_captacao.py",
     "test_comandante_biblioteca.py",
+    "test_edicao_nova_2512.py",
+    "test_entrega_completa.py",
+    "test_entrega_completa_excluidos_2212.py",
+    "test_expurgo_r39.py",
     "test_linha_cartorio.py",
     "test_lote.py",
+    "test_manutencao_2312.py",
     "test_manutencao_cartorio_2412.py",
+    "test_manutencao_chrome_2412.py",
     "test_manutencao_comando_2412.py",
+    "test_manutencao_expurgo.py",
     "test_manutencao_fluxos_2412.py",
     "test_manutencao_sala_2412.py",
+    "test_n03_versoes_do_lote_2511.py",
+    "test_parecer_motores_2412.py",
+    "test_selo_ao_encerrar_2512.py",
     "test_veredito_nome_repetido_1212.py"
    ],
    "situacao": "em funcionamento",
@@ -6148,7 +6332,11 @@
     "eldorado/base/painel/dados.py"
    ],
    "testes": [
-    "test_indice_localizacao_2412.py"
+    "test_farol_cadastros_mp_2412.py",
+    "test_farol_casos_2312.py",
+    "test_farol_gestao_2412.py",
+    "test_indice_localizacao_2412.py",
+    "test_leitura_corrida_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "12 Farol e transferência",
@@ -6176,7 +6364,8 @@
     "eldorado/base/farol/gestao.py"
    ],
    "testes": [
-    "test_edicao_nova_2512.py"
+    "test_edicao_nova_2512.py",
+    "test_farol_criterios_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "12 Farol e transferência",
@@ -6200,7 +6389,9 @@
     "eldorado/base/cartorio/leis.py",
     "eldorado/base/painel/dados.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_farol_casos_2312.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "12 Farol e transferência",
    "parte": "BASE",
@@ -6269,7 +6460,9 @@
     "passagem, nó 22 «farol»"
    ],
    "usado_por": [],
-   "testes": [],
+   "testes": [
+    "test_farol_analise.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "12 Farol e transferência",
    "parte": "BASE",
@@ -6294,7 +6487,9 @@
     "eldorado/base/painel/dados.py"
    ],
    "testes": [
-    "test_farol_cadastros_mp_2412.py"
+    "test_farol_cadastros_mp_2412.py",
+    "test_farol_continuos_2412.py",
+    "test_farol_gestao_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "12 Farol e transferência",
@@ -6354,7 +6549,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1432,
+   "linhas": 1445,
    "situacao": "em funcionamento",
    "ordem": 165
   },
@@ -6410,6 +6605,7 @@
     "test_manutencao_1611.py",
     "test_manutencao_2412.py",
     "test_manutencao_comando_2412.py",
+    "test_pilotos_aprendizado.py",
     "test_r48_comandante.py",
     "test_sala_da_producao_1011.py"
    ],
@@ -6568,7 +6764,9 @@
    "usado_por": [
     "eldorado/base/cerebro/rede.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_lote.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "13 Aprendizado: pertinência, auditoria, completude, avaliação, curador, memória e skills",
    "parte": "BASE",
@@ -6598,6 +6796,7 @@
     "eldorado/base/painel/vivo.py"
    ],
    "testes": [
+    "test_manutencao_2412.py",
     "test_mapa_arquivos.py",
     "test_mapa_completo.py"
    ],
@@ -6630,6 +6829,7 @@
    "usado_por": [],
    "testes": [
     "test_cerebro.py",
+    "test_manutencao_sala_2412.py",
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
@@ -6671,6 +6871,7 @@
    "testes": [
     "test_cerebro.py",
     "test_correcoes_2311.py",
+    "test_gravacao_uniao_0312.py",
     "test_manutencao_cartorio_2412.py",
     "test_parecer_motores_2412.py",
     "test_parecer_sala_2910.py",
@@ -7028,15 +7229,32 @@
     "eldorado/motores/pilotos/interceptador.py"
    ],
    "testes": [
+    "test_aprendizado_chrome_1712.py",
+    "test_aprendizado_chrome_2012b.py",
     "test_auditoria.py",
     "test_c10_recepcao_parada_2511.py",
+    "test_catalogo_inteiro_2512.py",
     "test_comandante_expurgo.py",
+    "test_edicao_nova_2512.py",
     "test_escopo_geografico_1011.py",
+    "test_farol_sem_prazo_1412.py",
     "test_incentivos.py",
+    "test_indice_localizacao_2412.py",
     "test_linha_cartorio.py",
     "test_manutencao_1611.py",
+    "test_manutencao_2412.py",
+    "test_manutencao_cartorio_2412.py",
+    "test_manutencao_comando_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_municipio_no_meio_do_titulo_2412.py",
+    "test_nome_que_nao_e_cidade_2512.py",
+    "test_ouro_sem_origem_2112.py",
+    "test_parecer_certificacao_1412.py",
+    "test_parecer_motores_2412.py",
+    "test_prazo_continuo_1712.py",
     "test_regua_unica.py",
+    "test_selo_ao_encerrar_2512.py",
+    "test_solucao_fila_2012.py",
     "test_travas_motores.py"
    ],
    "situacao": "em funcionamento",
@@ -7068,7 +7286,7 @@
   },
   {
    "arquivo": "eldorado/base/cerebro/inventario.py",
-   "linhas": 191,
+   "linhas": 199,
    "finalidade": "O inventário do sistema (titular, 22/10/2026): todo arquivo, do primeiro ao último no caminho do funcionamento, com a",
    "depende_de": [
     "eldorado/base/cerebro/mapa_arquivos.py"
@@ -7079,7 +7297,8 @@
     "eldorado/base/nucleo/comandos.py"
    ],
    "testes": [
-    "test_inventario.py"
+    "test_inventario.py",
+    "test_manutencao_robustez_2512.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "13 Aprendizado: pertinência, auditoria, completude, avaliação, curador, memória e skills",
@@ -7179,7 +7398,10 @@
     "eldorado/base/analise/previsao.py",
     "eldorado/base/painel/cartorio.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_edicao_nova_2512.py",
+    "test_previsao_programas_2312.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "14 Análise e painel",
    "parte": "BASE",
@@ -7265,6 +7487,7 @@
     "test_aptidao_2212.py",
     "test_edicao_nova_2512.py",
     "test_farol_casos_2312.py",
+    "test_leitura_dupla_2412.py",
     "test_manutencao_cartorio_2412.py",
     "test_so_oportunidade_2312.py"
    ],
@@ -7291,7 +7514,9 @@
    "usado_por": [
     "eldorado/base/painel/ranking.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_nota_social_2412.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "14 Análise e painel",
    "parte": "BASE",
@@ -7315,6 +7540,7 @@
     "eldorado/base/painel/vivo.py"
    ],
    "testes": [
+    "test_parecer_site_0611.py",
     "test_pilotos_no_painel.py",
     "test_pilotos_site.py"
    ],
@@ -7381,14 +7607,20 @@
     "eldorado/base/painel/vivo.py"
    ],
    "testes": [
+    "test_depois_da_passagem.py",
+    "test_edicao_nova_2512.py",
     "test_manutencao_chrome_2412.py",
+    "test_manutencao_comando_2412.py",
+    "test_manutencao_sala_2412.py",
     "test_parecer_sala_2910.py",
+    "test_parecer_site_0611.py",
     "test_r59_operacao_falha.py",
     "test_reanalise_sala_1111.py",
     "test_rede_parametros.py",
     "test_sala_alertas_claude.py",
     "test_sala_coleta_local_1411.py",
-    "test_sala_mostradores.py"
+    "test_sala_mostradores.py",
+    "test_sala_relogios_ciente.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "14 Análise e painel",
@@ -7430,7 +7662,9 @@
     "eldorado/base/painel/dados.py"
    ],
    "testes": [
-    "test_manutencao_1611.py"
+    "test_farol_analise.py",
+    "test_manutencao_1611.py",
+    "test_previsao_programas_2312.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "14 Análise e painel",
@@ -7462,7 +7696,8 @@
     "test_cartorio_site.py",
     "test_cartorio_tempo_real.py",
     "test_indice_localizacao_2412.py",
-    "test_leitura_dupla_2412.py"
+    "test_leitura_dupla_2412.py",
+    "test_manutencao_cartorio_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "14 Análise e painel",
@@ -7549,12 +7784,14 @@
     "test_correcoes_2311.py",
     "test_esg_nas_listas_2412.py",
     "test_farol_casos_2312.py",
+    "test_farol_gestao_2412.py",
     "test_historico_extintos.py",
     "test_indice_localizacao_2412.py",
     "test_manutencao_cartorio_2412.py",
     "test_nota_social_2412.py",
     "test_painel_site.py",
     "test_parecer_sala_2910.py",
+    "test_parecer_site_0611.py",
     "test_pilotos_site.py",
     "test_porte_go_2412.py",
     "test_ranking_empresas.py",
@@ -7638,6 +7875,8 @@
    ],
    "testes": [
     "test_manutencao_sala_2412.py",
+    "test_r59_operacao_falha.py",
+    "test_reanalise_sala_1111.py",
     "test_sala_da_producao_1011.py",
     "test_site_sem_vazio.py"
    ],
@@ -8359,7 +8598,9 @@
    "usado_por": [
     "eldorado/base/cartorio/certificacao.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_leitura_corrida_2412.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "18 Outros",
    "parte": "BASE",
@@ -8490,7 +8731,9 @@
     "eldorado/base/cartorio/resgate.py",
     "eldorado/base/comandante/biblioteca.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_edicao_nova_2512.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "18 Outros",
    "parte": "BASE",
@@ -8598,7 +8841,7 @@
   },
   {
    "arquivo": "eldorado/base/cerebro/retencao.py",
-   "linhas": 63,
+   "linhas": 67,
    "finalidade": "A retenção da telemetria no Cérebro (titular, 01/11/2026): os dados da operação ficam 30 dias, completos, para o",
    "depende_de": [
     "eldorado/base/nucleo/eventos.py"
@@ -8610,6 +8853,7 @@
    ],
    "testes": [
     "test_manutencao_fluxos_2412.py",
+    "test_manutencao_robustez_2512.py",
     "test_operacao_no_cerebro.py",
     "test_sala_coleta_local_1411.py"
    ],
@@ -8638,6 +8882,7 @@
     "eldorado/base/painel/sala.py"
    ],
    "testes": [
+    "test_manutencao_sala_2412.py",
     "test_parecer_motores_2412.py",
     "test_r48_comandante.py",
     "test_sala_coleta_local_1411.py",
@@ -8679,7 +8924,10 @@
     "eldorado/base/painel/sala.py",
     "eldorado/motores/pilotos/interceptador.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_edicao_nova_2512.py",
+    "test_manutencao_robustez_2512.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "18 Outros",
    "parte": "BASE",
@@ -8709,8 +8957,10 @@
     "eldorado/base/painel/sala.py"
    ],
    "testes": [
+    "test_expurgo_do_claude.py",
     "test_expurgo_enderecos.py",
-    "test_expurgo_r39.py"
+    "test_expurgo_r39.py",
+    "test_manutencao_chrome_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "18 Outros",
@@ -8750,7 +9000,11 @@
     "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/comandante/biblioteca.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_catalogo_inteiro_2512.py",
+    "test_manutencao_robustez_2512.py",
+    "test_selo_ao_encerrar_2512.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "18 Outros",
    "parte": "BASE",
@@ -8818,6 +9072,7 @@
    "testes": [
     "test_edicao_nova_2512.py",
     "test_historia_completa.py",
+    "test_manutencao_2412.py",
     "test_manutencao_cartorio_2412.py",
     "test_pagina_do_livro_2512.py"
    ],
@@ -8853,7 +9108,10 @@
     "eldorado/base/painel/cartorio.py"
    ],
    "testes": [
-    "test_indice_localizacao_2412.py"
+    "test_catalogo_inteiro_2512.py",
+    "test_edicao_nova_2512.py",
+    "test_indice_localizacao_2412.py",
+    "test_manutencao_cartorio_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "18 Outros",
@@ -8893,6 +9151,7 @@
    ],
    "testes": [
     "test_entrega_completa.py",
+    "test_manutencao_chrome_2412.py",
     "test_manutencao_expurgo.py"
    ],
    "situacao": "em funcionamento",
@@ -8933,7 +9192,11 @@
     "eldorado/base/painel/sala.py",
     "eldorado/motores/pilotos/espiao.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_ciclo_pilotos.py",
+    "test_contrato_eventos.py",
+    "test_interceptador_rotas_1411.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "18 Outros",
    "parte": "BASE",

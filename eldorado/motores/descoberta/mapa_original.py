@@ -16,6 +16,7 @@ from urllib.parse import unquote, urlsplit
 
 from .estrutura_site import FALHAS_SEGUIDAS, MAPAS_INTERNOS, ler_mapa, mapa_do_site
 from .pistas import Pista
+from .subpaginas import mapas_declarados
 
 ARQUIVO = re.compile(r"(?i)\.(pdf|docx?|xlsx?|odt|ods|csv|zip|rar)(\?|$)")
 CANDIDATOS = ("/sitemap.xml", "/sitemap_index.xml", "/wp-sitemap.xml")
@@ -38,7 +39,7 @@ def mapas(buscar: Callable[[str], object], raiz: str) -> list[str]:
     achados: list[str] = []
     try:
         robots = buscar(f"{raiz}/robots.txt").conteudo.decode("utf-8", errors="replace")
-        achados += [m.strip() for m in re.findall(r"(?im)^\s*sitemap:\s*(\S+)", robots)]
+        achados += mapas_declarados(robots, raiz)
     except Exception:  # noqa: BLE001 — sem robots.txt, os endereços de costume
         pass
     return list(dict.fromkeys(achados + [raiz + c for c in CANDIDATOS]))
@@ -99,7 +100,7 @@ def urls_recentes(buscar: Callable[[str], object], raiz: str, limite: int = 5000
     costume, até o primeiro que abre; e em cada índice, o mais novo primeiro. Volta (as pistas, a leitura foi completa?)."""
     try:
         robots = buscar(f"{raiz}/robots.txt").conteudo.decode("utf-8", errors="replace")
-        declarados = list(dict.fromkeys(m.strip() for m in re.findall(r"(?im)^\s*sitemap:\s*(\S+)", robots)))
+        declarados = mapas_declarados(robots, raiz)
     except Exception as e:  # noqa: BLE001 — sem robots.txt, os endereços de costume
         if _sem_resposta(e):                                 # nenhum degrau teve resposta: insistir no mapa só gasta o tempo dos outros
             raise SiteForaDoAr(f"o site não respondeu ({str(e)[:160]})") from e

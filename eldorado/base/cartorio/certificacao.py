@@ -54,10 +54,13 @@ PADROES: dict[str, list[re.Pattern]] = {
                                    r"inclus[ãa]o|crian[çc]as? e adolescentes|idosos?|seguran[çc]a alimentar|habita[çc][ãa]o|ci[êe]ncia|"
                                    r"socioambiental|clima|bioeconomia|agroecol[óo]gic\w*|audiovisual|patrim[ôo]nio|juventude|mulheres|igualdade)\b", re.I)],
 }
+# 25/12/2026: o domínio «.gov.br» só é federal sem a sigla do estado: o e-mail da Secult de Mato Grosso, o site da Semad de Goiás e o de Rondonópolis
+# davam «federal». E a «Fundação Cultural de Itajaí» é da prefeitura, não uma entidade privada
+_DOMINIO_FEDERAL = (r"(?<![\w-])(?!(?:a[clpm]|ba|ce|df|es|go|m[agst]|p[abeir]|r[jnors]|s[cep]|to|goias|ceara)\.gov)[\w-]+\.gov\.br\b(?!/)")
 ESFERA_POR_ORGAO = [
-    (re.compile(r"minist[ée]rio|governo federal|\buni[ãa]o\b|\bfnde\b|\bcnpq\b|\bcapes\b|\bfinep\b|\bbndes\b|\.gov\.br\b(?!/)|\bfederal\b", re.I), "federal"),
-    (re.compile(r"secretaria de estado|governo d[eo] estado|\bestadual\b|assembleia legislativa", re.I), "estadual"),
-    (re.compile(r"prefeitura|munic[íi]pio|\bmunicipal\b|c[âa]mara municipal", re.I), "municipal"),
+    (re.compile(rf"minist[ée]rio|governo federal|\buni[ãa]o\b|\bfnde\b|\bcnpq\b|\bcapes\b|\bfinep\b|\bbndes\b|{_DOMINIO_FEDERAL}|\bfederal\b", re.I), "federal"),
+    (re.compile(r"secretaria de estado|governo d[eo] estado|\bestadual\b|assembleia legislativa|(?<![\w.-])(?:www\.)?(?:goias|ceara)\.gov\.br\b", re.I), "estadual"),
+    (re.compile(r"prefeitura|munic[íi]pio|\bmunicipal\b|c[âa]mara municipal|funda[çc][ãa]o cultural de ", re.I), "municipal"),
     (re.compile(r"funda[çc][ãa]o|instituto|\bltda\b|\bs\.?a\.?\b|empresa|associa[çc][ãa]o|banco do brasil|\bong\b", re.I), "privada"),
 ]
 

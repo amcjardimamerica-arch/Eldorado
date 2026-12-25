@@ -31,7 +31,7 @@ nome = "Agente Cultural — oportunidades com inscrição aberta (API do Mapas C
 url = "https://agentecultural.com.br/api/opportunity/find?@select=id,name,shortDescription,registrationFrom,registrationTo,singleUrl,owner.name&registrationTo=GTE({hoje:%Y-%m-%d})&@order=registrationTo%20ASC&@limit=200"
 tipo = "api"
 papel = "principal"
-caminhos = { itens = "@", titulo = "name", link = "singleUrl", resumo = "shortDescription", data = "registrationFrom.date || registrationFrom", inicio = "registrationFrom.date || registrationFrom", fim = "registrationTo.date || registrationTo", orgao = "owner.name" }
+caminhos = { itens = "@", titulo = "name", link = "singleUrl", resumo = "shortDescription", data = "registrationFrom.date || registrationFrom", inicio = "registrationFrom.date || registrationFrom", fim = "registrationTo.date || registrationTo" }   # 25/12/2026: «owner» é a empresa que publica, não o órgão do edital
 
 [acesso]
 degraus = ["api", "leve", "lightpanda", "patchright", "camoufox", "arquivo", "local"]   # a escada completa (o motor padrão)

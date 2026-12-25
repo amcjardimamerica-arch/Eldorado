@@ -80,9 +80,10 @@ def analisar(raiz: Path) -> dict[str, dict[str, Any]]:
     for k, v in info.items():
         v["usado_por"] = sorted(o for o, w in info.items() if k in w["depende_de"])
     testes = {t.name: t.read_text(encoding="utf-8") for t in sorted((raiz / "testes").glob("test_*.py"))}
+    importados = {n: _importados(s) for n, s in testes.items()}
     for k, v in info.items():
         m = _modulo(Path(k))
-        v["testes"] = [n for n, s in testes.items() if m in s]
+        v["testes"] = [n for n, s in testes.items() if m in s or m in importados[n]]
     arq = lambda mod: mod.replace(".", "/") + ".py"  # noqa: E731
     wf = tomllib.loads((raiz / "workflows/passagem.toml").read_text(encoding="utf-8"))
     for i, n in enumerate(wf["no"], 1):
@@ -109,6 +110,13 @@ def analisar(raiz: Path) -> dict[str, dict[str, Any]]:
         else:
             v["situacao"] = "em funcionamento"
     return info
+
+
+def _importados(fonte: str) -> set[str]:
+    """Os módulos que «from eldorado.x import y, z» traz. 25/12/2026: o mapa só via o nome inteiro (eldorado.x.y) e dava por sem teste o que os
+    testes importam assim: o prazo da fonte, a edição nova e o resgate, entre outros."""
+    return {f"{pacote}.{nome}" for pacote, nomes in re.findall(r"^\s*from (eldorado[\w.]*) import (\([^)]*\)|[^\n#]+)", fonte, re.M)
+            for nome in re.findall(r"(\w+)(?: as \w+)?", nomes)}
 
 
 def _ordenar(itens: list[dict[str, Any]]) -> list[dict[str, Any]]:

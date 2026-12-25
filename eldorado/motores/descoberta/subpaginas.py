@@ -15,7 +15,7 @@ import gzip
 import re
 from datetime import date, timedelta
 from typing import Callable
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 from .pistas import Pista
 
@@ -48,6 +48,12 @@ def _base(host: str) -> str:
     return host.rstrip("/") if "://" in host else f"https://{host}"
 
 
+def mapas_declarados(robots: str, raiz: str) -> list[str]:
+    """Os mapas que o robots.txt declara, com o endereço inteiro. 25/12/2026: «Sitemap: /sitemap.xml» vale a partir da raiz do site, e o pedido saía
+    sem o site: o mapa do gov.br nunca era lido."""
+    return list(dict.fromkeys(urljoin(raiz + "/", m) for m in re.findall(r"(?im)^\s*sitemap:\s*(\S+)", robots)))
+
+
 def mapa_do_dominio(ler: Callable[[str], bytes | None], host: str) -> tuple[str | None, list[tuple[str, str]]]:
     """O mapa do site do domínio: (endereço do mapa, [(url, lastmod)]). Do índice, só os sub-mapas mais recentes (até 3).
     host: o domínio ("site.org.br") ou a base com o esquema ("http://127.0.0.1:8000")."""
@@ -55,7 +61,7 @@ def mapa_do_dominio(ler: Callable[[str], bytes | None], host: str) -> tuple[str 
     candidatos: list[str] = []
     robots = ler(base + "/robots.txt")
     if robots:
-        candidatos += re.findall(r"(?im)^\s*sitemap:\s*(\S+)", _texto(robots))
+        candidatos += mapas_declarados(_texto(robots), base)
     candidatos += [base + c for c in CANDIDATOS]
     for c in dict.fromkeys(candidatos):
         bruto = ler(c)

@@ -4,6 +4,7 @@ repositório: os dias passados são compactados em .jsonl.gz e os de mais de 30 
 from __future__ import annotations
 
 import gzip
+import os
 import re
 import sqlite3
 import time
@@ -51,8 +52,11 @@ def reter(cerebro: str | Path, pasta_eventos: str | Path, dias: int = DIAS) -> d
                     a.unlink(missing_ok=True)
                     apagados += 1
             elif a.name.endswith(".jsonl") and dia < hoje and a.stat().st_mtime < recente:
-                destino = a.with_name(a.name + ".gz")
-                destino.write_bytes(gzip.compress(a.read_bytes(), 6))
+                # 25/12/2026: a morte no meio da escrita deixava um .gz pela metade, que a leitura prefere ao original e não abre. Fora da pasta
+                # (que a gravação sobe inteira) e trocado de uma vez, o .gz só existe completo
+                parcial = op.parent / ".retencao.parcial"
+                parcial.write_bytes(gzip.compress(a.read_bytes(), 6))
+                os.replace(parcial, a.with_name(a.name + ".gz"))
                 a.unlink()
                 compactados += 1
         for d in sorted((x for x in op.rglob("*") if x.is_dir()), key=lambda x: -len(x.parts)):

@@ -1400,7 +1400,8 @@ class MotorCanal(Motor):
             # sem a data da fonte, a data no começo do título ("05/12/2023 | EDITAL ...", comum nas tabelas das prefeituras)
             inicio = re.match(r"\s*(\d{2}/\d{2}/\d{4})", pista.titulo or "")
             idade = _idade_dias(pista.data or (inicio.group(1) if inicio else None))
-            if idade is not None and idade > lx.idade_maxima_dias:
+            # 25/12/2026: a data da fonte pode ser a da abertura; o edital aberto há seis meses, com a inscrição ainda aberta, não é velho
+            if idade is not None and idade > lx.idade_maxima_dias and not _prazo_estruturado_vigente(pista):
                 return f"publicada há mais de {lx.idade_maxima_dias} dias"
             fim = _prazo_no_titulo(pista.titulo or "")             # 08/11/2026: "… até 22 de out. de 2026" (os agregadores)
             if fim is not None and fim < hoje_local():

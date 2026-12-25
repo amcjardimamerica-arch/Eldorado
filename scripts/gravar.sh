@@ -93,7 +93,7 @@ for i in 1 2 3 4; do
   INDICE=$(mktemp); rm -f "$INDICE"
   export GIT_INDEX_FILE="$INDICE"
   git read-tree "$base" || { avisar "não leu a versão $base"; unset GIT_INDEX_FILE; sleep $((i * 5)); continue; }
-  pulados=0; n=0
+  pulados=0; n=0; perdidos=0
   while read -r f; do
     [ -f "$f" ] || continue
     fonte="$f"; copia=""
@@ -133,7 +133,7 @@ for i in 1 2 3 4; do
       [ "$fonte" = "$f" ] || rm -f "$fonte" "$copia"
       continue
     fi
-    blob=$(git hash-object -w "$fonte") && git update-index --add --cacheinfo "100644,$blob,$f" && n=$((n + 1))
+    if blob=$(git hash-object -w "$fonte") && git update-index --add --cacheinfo "100644,$blob,$f"; then n=$((n + 1)); else perdidos=$((perdidos + 1)); fi
     [ "$fonte" = "$f" ] || rm -f "$fonte" "$copia"
   done < "$LISTA"
   # a consolidação dos bancos (R08): os bancos paralelos que não existem mais saem do repositório
@@ -174,12 +174,18 @@ for i in 1 2 3 4; do
     # pasta local (o ciclo o traz na passagem seguinte) e era apagado sem ser importado
     # 12/12/2026: sem cópia de mesmo nome em importados/, só a cópia com a assinatura conta; com ela, só o mesmo conteúdo
     [ -e "$RAIZ/$f" ] || { [ ! -e "$RAIZ/verificacao/vereditos/importados/$(basename "$f")" ] && ! importado "$f"; } || ! importado "$f" || git update-index --force-remove "$f"; done
-  arvore=$(git write-tree)
+  # 25/12/2026 (R33): com o disco cheio, o arquivo não entrava na gravação e ela dizia «nada a gravar»; e sem o commit, o envio de «:refs/heads/main»
+  # é o pedido de APAGAR a main. Sem a árvore ou o commit, nada é enviado; e o arquivo que não entrou é dito, e a gravação termina em falha
+  [ "$perdidos" = 0 ] || avisar "$perdidos arquivo(s) não entraram na gravação (o disco cheio?): ficam para a próxima"
+  if ! arvore=$(git write-tree) || [ -z "$arvore" ]; then
+    avisar "não montou a árvore da gravação: nada foi enviado"; unset GIT_INDEX_FILE; rm -f "$INDICE"; sleep $((i * 5)); continue
+  fi
   if [ "$arvore" = "$(git rev-parse "$base^{tree}")" ]; then
-    echo "nada a gravar"; unset GIT_INDEX_FILE; rm -f "$INDICE" "$LISTA"; exit 0
+    [ "$perdidos" != 0 ] || echo "nada a gravar"; unset GIT_INDEX_FILE; rm -f "$INDICE" "$LISTA"; [ "$perdidos" = 0 ]; exit
   fi
   commit=$(git commit-tree "$arvore" -p "$base" -m "Eldorado: trabalho até $(date '+%d/%m/%Y %H:%M')")
   unset GIT_INDEX_FILE; rm -f "$INDICE"
+  if [ -z "$commit" ]; then avisar "não montou o commit da gravação: nada foi enviado"; sleep $((i * 5)); continue; fi
   if saida=$(git push -q origin "$commit:refs/heads/main" 2>&1); then
     echo "gravado: $n arquivo(s)$([ "$banco" = "true" ] && echo ' · banco incluído quando abaixo do limite')"
     rm -f "$LISTA"
@@ -188,7 +194,7 @@ for i in 1 2 3 4; do
       curl -s -o /dev/null -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
         "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/painel.yml/dispatches" -d '{"ref":"main"}' || true
     fi
-    exit 0
+    [ "$perdidos" = 0 ]; exit
   fi
   echo "o envio foi recusado na tentativa $i: ${saida:0:300}"; sleep $((i * 10))   # outra gravação entrou antes: refaz sobre a versão nova
 done

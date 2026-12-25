@@ -14,7 +14,11 @@ BRONZE = ("Objeto", "Prazo de inscrição", "Território")
 PRATA = BRONZE + ("Valor", "Requisitos")
 NUCLEO = BRONZE                       # 11/10: o núcleo nunca é dispensado
 # 24/12/2026: o traço ou a interrogação só dizem que falta quando estão sozinhos («— Podem participar as associações…» é o requisito)
-FALTA = re.compile(r"^\s*(n[ãa]o (informad|localizad|encontrad|consta)|sem informa|pendente|[—–\-?.]+\s*$)", re.I)
+# 25/12/2026: «Não especificado», «N/A», «Nenhum resultado encontrado» e «Consulte o edital» também só dizem que falta, quando são a resposta
+# inteira («Sem valor fixo; definido a critério do EBANX» responde)
+FALTA = re.compile(r"^\s*(?:n[ãa]o (?:informad|localizad|encontrad|consta)|sem informa|pendente|(?:[—–\-?.]+|n/?a|(?:nenhum|sem) resultados?(?: encontrados?)?|"
+                   r"n[ãa]o (?:foi |foram )?(?:especificad|mencionad|definid)[oa]s?(?: n[oa] (?:documento|edital|texto|trecho|p[áa]gina))?|"
+                   r"(?:ver|vide|consult(?:e|ar)) (?:o )?(?:edital|cronograma|regulamento))\s*[.!]?\s*$)", re.I)
 JUSTIFICA = re.compile(r"n[ãa]o consta nos documentos oficiais lidos|dispensad[oa] pel[oa]|n[ãa]o se aplica|n[ãa]o aplic[aá]vel|inaplic[aá]vel|n[ãa]o h[aá] (prazo de )?recurso|sem sele[çc][ãa]o competitiva|fluxo cont[ií]nuo|cadastro permanente|regime", re.I)
 
 

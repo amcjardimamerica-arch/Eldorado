@@ -72,8 +72,8 @@ def esfera(texto: str | None) -> str | None:
     return None
 
 
-NOME = r"[A-ZÀ-Ú][\wÀ-ú'’]+(?:\s+(?:d[aeo]s?\s+)?[A-ZÀ-Ú][\wÀ-ú'’]+){0,4}"
-CIDADE_UF = re.compile(rf"({NOME})\s*(?:/|\(|[-–]\s)\s*([A-Z]{{2}})\b")
+NOME = r"[A-ZÀ-Ú][\wÀ-ú'’]+(?:\s+(?:d[aeo]s?\s+|d['’])?[A-ZÀ-Ú][\wÀ-ú'’]+){0,4}"
+CIDADE_UF = re.compile(rf"({NOME})\s*[/(–-]\s*([A-Z]{{2}})\b")          # 25/12/2026: também «Senador Canedo-GO», com o traço colado
 ORGAO_MUNICIPAL = re.compile(r"(?i)(?:funda[çc][ãa]o cultural|secretaria municipal de [\wÀ-ú ]{3,40}?|prefeitura(?: municipal)?|munic[íi]pio|"
                              r"c[âa]mara municipal|fundo municipal de [\wÀ-ú ]{3,40}?)"
                              r" (?:de |do |da )([A-ZÀ-Ú][\wÀ-ú'’]+(?:\s+(?:d[aeo]s?\s+)?[A-ZÀ-Ú][\wÀ-ú'’]+){0,4})")

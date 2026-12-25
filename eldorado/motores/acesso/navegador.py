@@ -48,17 +48,20 @@ class DegrauLightpanda:
     def buscar(self, url: str, tempo_limite: float) -> Resposta:
         if not self.binario or not Path(self.binario).exists():
             raise Indisponivel("binário do Lightpanda não encontrado (variável ELDORADO_LIGHTPANDA)")
-        cmd = [self.binario, "fetch", "--dump", "html"]
+        cmd = [self.binario, "fetch", "--dump", "html", "--fail-on-http-error"]
         cmd += ["--wait-selector", self.espera_seletor] if self.espera_seletor else ["--wait-until", self.espera]
         try:
-            p = subprocess.run(cmd + [url], capture_output=True, timeout=tempo_limite)
+            p = subprocess.run(cmd + [url], capture_output=True, timeout=tempo_limite, env={**os.environ, "LIGHTPANDA_DISABLE_TELEMETRY": "true"})
         except subprocess.TimeoutExpired as e:
             raise Passageiro("Lightpanda: tempo esgotado") from e
+        # 25/12/2026: a página de erro do site (404, 403) voltava como 200: a escada a tomava pela página do site e aprendia o degrau 3 com ela. Ele
+        # diz o erro no código de saída (22) e a situação no registro
+        erro = re.search(rb"(?m)\sstatus=(\d{3})\s*$", p.stderr) if p.returncode == 22 else None
         # 24/12/2026: o endereço que não abre sai como página, com 41 a 45 letras: a escada a tomava pela página do site
-        if (p.returncode != 0 and not p.stdout) or b"<h1>Navigation failed</h1>" in p.stdout[:2000]:
+        if (p.returncode != 0 and not p.stdout and not erro) or b"<h1>Navigation failed</h1>" in p.stdout[:2000]:
             raise Passageiro(f"Lightpanda saiu com {p.returncode}: {p.stderr[-200:].decode(errors='ignore')}")
-        dados = _dados_da_moldura(p.stdout)
-        return Resposta(url, 200, dados, "application/json") if dados else Resposta(url, 200, p.stdout, "text/html")
+        status, dados = int(erro.group(1)) if erro else 200, _dados_da_moldura(p.stdout)
+        return Resposta(url, status, dados, "application/json") if dados else Resposta(url, status, p.stdout, "text/html")
 
 
 class DegrauNavegador:
