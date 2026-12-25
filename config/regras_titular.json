@@ -224,6 +224,7 @@
    "regra": "Só o gravador escreve nos bancos, por eventos do catálogo; nada do livro se apaga nem se sobrescreve (o temporário pode ser apagado; o resto se arquiva).",
    "onde": "eldorado/base/nucleo/gravador.py, eventos.py",
    "travas": [
+    "testes/test_manutencao_coleta_2412.py::test_a_regiao_aprendida_vai_ao_cerebro_por_evento_e_vale_no_processo_seguinte",
     "testes/test_arquitetura_bancos.py::test_o_motor_nao_escreve_banco",
     "testes/test_eventos.py::test_tipo_fora_do_catalogo_e_recusado"
    ],
@@ -470,6 +471,7 @@
    "regra": "A gravação monta o commit direto no Git, sem cópia do repositório; nenhum arquivo acima de 95 MB vai ao repositório (o diário de eventos se divide em partes de 60 MB; os bancos acima do limite são reconstruídos dos eventos); toda falha vira aviso visível. A Sala lê os campos que o sistema publica (a eficiência por item, o próximo passo calculado, a linha do tempo, a cor dos fluxos pela última execução terminada) e mede pela evidência o que o código da passagem não chama (os fluxos, a gravação, a comparação R01 e a matriz de dispensas). A escada de acesso registra o degrau que funcionou em cada site (pelo código canônico) e o degrau mais alto de cada execução; motores e pilotos começam pelo degrau aprendido; a Sala mostra os degraus em uso. A telemetria (módulos, regras, medições, memória, versão do fluxo) é gravada só quando muda; a cópia de segurança dos livros é a cada 3 dias, só dos que mudaram; o 'pendente' não é o degrau que funciona e os serviços locais não sobem a escada. Um vigia de fora do ciclo confere a cada 30 min a gravação, o ciclo e a fila (abre um aviso e religa o ciclo caído); a Qualidade é sinal (as travas da rede em quarentena só nela); a Sala tem alarmes de tendência.",
    "onde": "scripts/gravar.sh, eldorado/base/nucleo/eventos.py, eldorado/base/nucleo/comandos.py, eldorado/base/painel/sala.py, eldorado/base/cerebro/medicao.py, eldorado/motores/pilotos/interceptador.py, eldorado/base/painel/pagina/dashboard.html",
    "travas": [
+    "testes/test_manutencao_coleta_2412.py::test_a_cadeia_sem_formulario_comeca_pelo_degrau_aprendido",
     "testes/test_parecer_sala_2910.py::test_a_gravacao_sem_copia_do_repositorio_e_sem_arquivo_acima_do_limite",
     "testes/test_gravacao_uniao_0312.py::test_dois_ciclos_no_mesmo_dia_nao_apagam_as_linhas_um_do_outro",
     "testes/test_parecer_sala_2910.py::test_o_diario_se_divide_em_partes",
@@ -534,6 +536,7 @@
    "regra": "Nenhum achado fica órfão: o achado gravado e sem decisão (a passagem interrompida levou a decisão) volta à Pertinência a cada passagem (até 150, os mais antigos primeiro) e, aceito, segue ao Cartório, que o liga ao livro (o pedido para um livro vai direto a ele). O veredito do Chrome vale para o livro que voltou à preparação e, válido, para o que chegou ao Farol; o descarte de um livro do Farol fica para a titular. Os lotes do dia ao Chrome cobrem a fila inteira da análise externa, em partes de até 100 (nenhum livro fica sem ir ao Chrome); o que não voltou em 3 dias é reenviado. A triagem aprendida (30/10/2026): o tipo de livro que o Chrome descarta em 95% ou mais de 20 ou mais vereditos é descartado sem ir ao Chrome, com o motivo; os descartes da triagem não contam na precisão. Os lotes de dias anteriores saem quando o lote do dia é gravado.",
    "onde": "eldorado/base/cerebro/pertinencia.py, workflows/passagem.toml",
    "travas": [
+    "testes/test_manutencao_coleta_2412.py::test_o_motor_abandonado_entrega_o_que_ja_tinha_achado",
     "testes/test_parecer_sala_2910.py::test_os_achados_orfaos_voltam_a_decisao",
     "testes/test_parecer_sala_2910.py::test_o_veredito_vale_para_o_livro_que_mudou_de_etapa",
     "testes/test_parecer_sala_2910.py::test_os_lotes_sem_retorno_pelos_dados_e_o_registro_do_importado",
@@ -781,6 +784,12 @@
    "porque": "titular, 08/11/2026: «Não quero que nenhum local de busca seja buscado em intervalos. Cada dia deve buscar uma vez em cada local, analisando o resultado diariamente»; e validar se cada site tem subpáginas novas e se os motores têm ferramenta no canivete suíço para identificá-las, com a busca por mais de um caminho (verificação em 2 etapas). A planilha MOTORES-POR-AREA mostrou 172 das 374 pontas em «vigilância» (lidas só na janela prevista).",
    "onde": "eldorado/motores/canal/motor.py (_lida_hoje, _alvos, _subpaginas), eldorado/motores/descoberta/subpaginas.py, eldorado/base/motor_modelo/modelo.toml ([canivete] subpaginas)",
    "travas": [
+    "testes/test_manutencao_coleta_2412.py::test_a_edicao_que_nao_abriu_volta_a_ser_pedida_ate_abrir",
+    "testes/test_manutencao_coleta_2412.py::test_a_edicao_da_fila_que_falha_de_novo_espera_o_dia_seguinte_e_nao_prende_as_outras",
+    "testes/test_manutencao_coleta_2412.py::test_o_elo_que_nao_abre_e_falha_da_fonte_e_ela_tenta_de_novo_no_mesmo_dia",
+    "testes/test_manutencao_coleta_2412.py::test_a_pagina_que_nenhum_degrau_abre_nao_passa_por_sem_mudanca",
+    "testes/test_manutencao_coleta_2412.py::test_a_plataforma_que_nao_manda_a_lista_aparece_como_falha",
+    "testes/test_manutencao_coleta_2412.py::test_o_site_que_abria_e_falhou_um_dia_e_pedido_no_dia_seguinte",
     "testes/test_subpaginas_diaria.py::test_cada_local_uma_vez_por_dia",
     "testes/test_subpaginas_diaria.py::test_a_janela_nao_impede_a_leitura_diaria",
     "testes/test_subpaginas_diaria.py::test_as_subpaginas_novas_pelo_mapa_do_site",
@@ -810,6 +819,7 @@
    "porque": "titular, 09/11/2026: decisões sobre a organização dos 43 motores (R50) — os candidatos a motor próprio, os locais propostos para sair e os em observação.",
    "onde": "eldorado/motores/canal/config/ (os 18 motores novos, os locais retirados e religados); config/motores_previstos.json, config/modulos.toml, config/agenda.toml, config/pontuacao_motores.toml",
    "travas": [
+    "testes/test_manutencao_coleta_2412.py::test_o_motor_para_no_tempo_e_continua_no_acionamento_seguinte",
     "testes/test_organizacao_43.py::test_os_43_motores_na_ordem_da_titular",
     "testes/test_organizacao_43.py::test_os_grupos_e_os_tres_tribunais_de_contas",
     "testes/test_inventario.py::test_inventario_do_sistema"
@@ -854,6 +864,11 @@
    "porque": "titular, 14/11/2026: «considere as orientações do parecer e realize as alterações necessárias para o funcionamento adequado dos motores» — 22 motores em âmbar por cinco causas (endereços que mudaram, rotas do molde sem sondagem, o leitor do WordPress, a fila do computador local que não funcionava, sites que recusam a nuvem).",
    "onde": "eldorado/motores/canal/config/ (17 motores); eldorado/motores/descoberta/estrutura_site.py (_texto); eldorado/motores/descoberta/dados_abertos.py (lista_js); eldorado/motores/acesso/local.py (VALIDADE_H); eldorado/motores/acesso/escada.py; scripts/gravar.sh; config/ponte_dominios.txt",
    "travas": [
+    "testes/test_manutencao_coleta_2412.py::test_nenhuma_fonte_pede_um_endereco_com_chave_por_preencher",
+    "testes/test_manutencao_coleta_2412.py::test_o_formulario_nao_depende_do_que_o_site_aprendeu",
+    "testes/test_manutencao_coleta_2412.py::test_a_busca_lida_como_pagina_so_fica_onde_a_api_recusa_ou_nao_mostra",
+    "testes/test_manutencao_coleta_2412.py::test_a_busca_que_acompanha_o_site_continua_a_ser_lida",
+    "testes/test_manutencao_coleta_2412.py::test_as_plataformas_de_cultura_de_goias_sao_lidas_pela_api",
     "testes/test_motores_bussola_1411.py::test_o_wordpress_com_resumo_vazio_nao_quebra_a_leitura",
     "testes/test_motores_bussola_1411.py::test_a_lista_javascript_da_pagina",
     "testes/test_motores_bussola_1411.py::test_a_resposta_do_computador_local_vence_em_24_horas",
@@ -916,6 +931,7 @@
    },
    "onde": "eldorado/base/cerebro/sinais_motores.py; eldorado/base/painel/sala.py, dados.py, pagina/dashboard.html; eldorado/motores/acesso/local.py, escada.py; scripts/gerar_ponte.py; config/ponte_base.txt; ponte/ponte.php; eldorado/base/cerebro/retencao.py; eldorado/base/cerebro/rede.py; eldorado/base/comandante/parametros.py (ajustar_tempo_livro); eldorado/base/cerebro/pilotos_permanentes.py (_tempo_livro)",
    "travas": [
+    "testes/test_manutencao_coleta_2412.py::test_o_site_que_falha_em_dois_dias_e_de_coleta_local_e_espera_uma_semana",
     "testes/test_sala_coleta_local_1411.py::test_a_sala_nao_tem_o_mostrador_das_fontes_do_computador_local",
     "testes/test_sala_coleta_local_1411.py::test_a_fonte_do_computador_local_nao_acende_o_motor",
     "testes/test_sala_coleta_local_1411.py::test_o_resultado_do_motor_diz_que_exige_coleta_local",
