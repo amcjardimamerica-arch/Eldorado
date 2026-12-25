@@ -1,0 +1,512 @@
+From 7667e1af5190a2b9966d11135259b119bc167886 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 11:43:33 +0000
+Subject: [PATCH] =?UTF-8?q?FILA-3:=20o=20que=20a=20titular=20arquiva=20no?=
+ =?UTF-8?q?=20painel=20fica=20arquivado;=20s=C3=B3=20outra=20ordem=20dela?=
+ =?UTF-8?q?=20o=20traz=20de=20volta?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+As regras procuravam «autorizado_por = titular», que o banco nem aceita: 103 dos 152 abertos do Farol voltariam a ele na passagem seguinte ao
+clique. Uma função só (auditoria.da_titular) responde nos válidos do Chrome, na situação do prazo, na devolução do arquivo, no Cartório, na lista
+do dia do Claude e no Comandante; a guarda em Passaporte.mover vale para todo outro caminho. A ordem segue a oportunidade reunida a outro livro.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/cartorio/auditoria.py      |  57 ++++--
+ eldorado/base/cartorio/cartorio.py       |   7 +-
+ eldorado/base/cartorio/edicao.py         |   4 +-
+ eldorado/base/cartorio/passaporte.py     |   6 +
+ eldorado/base/cartorio/prazo_da_fonte.py |   7 +-
+ eldorado/base/comandante/biblioteca.py   |  10 +-
+ testes/test_fila_revisada_2512.py        | 211 +++++++++++++++++++++++
+ 7 files changed, 273 insertions(+), 29 deletions(-)
+ create mode 100644 testes/test_fila_revisada_2512.py
+
+diff --git a/eldorado/base/cartorio/auditoria.py b/eldorado/base/cartorio/auditoria.py
+index 3b20439..e2c0f6b 100644
+--- a/eldorado/base/cartorio/auditoria.py
++++ b/eldorado/base/cartorio/auditoria.py
+@@ -26,6 +26,7 @@ from ..nucleo.correcoes import identidade_da_certidao
+ from ..nucleo.eventos import Diario, agora
+ from . import janela, origem, resgate
+ from .certificacao import esfera_pelo_orgao
++from .identidade import quem_ficou
+ from .selos import RANK
+ 
+ MUNICIPAL = re.compile(r"(?i)prefeitura|munic[íi]pio|\bmunicipal\b|c[âa]mara (?:municipal|de vereadores)|secretaria municipal")
+@@ -488,12 +489,14 @@ VERSAO_DO_PRAZO = "2026-12-24T20:43:00+00:00"
+ 
+ 
+ def pendentes(con: sqlite3.Connection) -> set[str]:
+-    """Os livros sem a validação, ou alterados depois dela, ou vivos e validados antes da versão atual do prazo; e os que têm uma
+-    certidão a reabrir ou a recusar pela régua de hoje."""
++    """Os livros sem a validação, ou alterados depois dela, ou vivos e validados antes da versão atual do prazo; os que têm uma certidão a
++    reabrir ou a recusar pela régua de hoje; e os que a titular arquivou e a ficha ainda não dá por encerrados."""
++    dela = da_titular(con)
+     return {r[0] for r in con.execute("SELECT l.id FROM livro l LEFT JOIN livro_dados d ON d.livro_id = l.id "
+                                       "WHERE d.livro_id IS NULL OR l.atualizado_em > d.validado_em "
+                                       "OR (l.situacao NOT IN ('excluido', 'unido') AND d.validado_em < ?)", (VERSAO_DO_PRAZO,))} \
+-        | set(a_reabrir(con)) | a_recusar(con)
++        | set(a_reabrir(con)) | a_recusar(con) \
++        | (dela and {lid for lid, sit in con.execute("SELECT livro_id, situacao_prazo FROM livro_dados") if lid in dela and sit != "encerrada"})
+ 
+ 
+ def a_recusar(con: sqlite3.Connection) -> set[str]:
+@@ -670,13 +673,30 @@ def publicacoes(con: sqlite3.Connection) -> dict[str, str]:
+         return {}
+ 
+ 
++def da_titular(con: sqlite3.Connection, livro: str | None = None) -> set[str]:
++    """Os livros que a titular arquivou no painel (27/10 e 05/11/2026): só outra ordem dela os traz de volta. 25/12/2026: as regras procuravam quem
++    autorizou («titular»), que o banco só aceita como «regencia», e 103 dos 152 abertos do Farol voltariam a ele na passagem seguinte ao clique.
++    A ordem é reconhecida pelo motivo que o comando grava. Vale a última DELA, em qualquer etapa: o clique é escrito fora do ciclo, e o que a
++    passagem em andamento ainda gravar vem depois dele. E segue a oportunidade: o livro a que o dela foi reunido fica arquivado também. Com
++    `livro`, só a ordem dada a ele mesmo (barato, para quem pergunta um a um)."""
++    try:
++        ordens = con.execute(f"SELECT livro_id, para FROM passagem WHERE {'livro_id = ? AND' if livro else ''} motivo LIKE 'pela titular%' "
++                             "ORDER BY em, id", (livro,) if livro else ()).fetchall()
++        if ordens and not livro:
++            uniao = dict(con.execute("SELECT livro_unido, livro_que_fica FROM uniao ORDER BY em, rowid").fetchall())
++            vivos = {r[0] for r in con.execute("SELECT id FROM livro WHERE situacao NOT IN ('excluido', 'unido')")}
++            ordens = [(x, para) for lid, para in ordens for x in (lid, quem_ficou(lid, uniao, vivos))]
++    except sqlite3.Error:                                  # o banco sem as tabelas (os ensaios)
++        return set()
++    return {lid for lid, para in dict(ordens).items() if para == "arquivo"}
++
++
+ def validos_pelo_chrome(con: sqlite3.Connection) -> set[str]:
+-    """Os livros cujo ÚLTIMO veredito do Claude no Chrome os deu por válidos e que a titular não arquivou depois disso."""
++    """Os livros cujo ÚLTIMO veredito do Claude no Chrome os deu por válidos e que a titular não arquivou, antes ou depois dele."""
+     try:
+-        return {lid for lid, dec, em, tit in con.execute(
+-            "SELECT v.livro_id, lower(trim(v.decisao)), v.em, (SELECT MAX(x.em) FROM passagem x WHERE x.livro_id = v.livro_id "
+-            "AND x.para = 'arquivo' AND x.autorizado_por = 'titular') FROM veredito v WHERE v.id IN "
+-            "(SELECT MAX(id) FROM veredito WHERE origem LIKE '%chrome%' GROUP BY livro_id)") if dec == "valido" and not (tit and tit > em)}
++        return {lid for lid, dec in con.execute(
++            "SELECT livro_id, lower(trim(decisao)) FROM veredito WHERE id IN "
++            "(SELECT MAX(id) FROM veredito WHERE origem LIKE '%chrome%' GROUP BY livro_id)") if dec == "valido"} - da_titular(con)
+     except sqlite3.Error:
+         return set()
+ 
+@@ -692,7 +712,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
+     tipos_doc = dict(con.execute("SELECT id, tipo FROM documento").fetchall())   # o tipo do documento de cada certidão (o edital)
+     publicado = publicacoes(con)                     # 14/12/2026 (P1): a data do documento, para o ano da data sem ano
+     provas = _provas_da_fila(con)
+-    validos, vereditos, lidos = validos_pelo_chrome(con), resgate.ultimos(con), resgate.reais(con)
++    validos, vereditos, lidos, dela = validos_pelo_chrome(con), resgate.ultimos(con), resgate.reais(con), da_titular(con)
+     reabrir = a_reabrir(con)
+     for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado') OR (situacao = 'contestado' "
+                          "AND item IN ('Prazo de inscrição', 'Resultado', 'Valor', 'Prazo de recurso')) ORDER BY id"):
+@@ -809,11 +829,10 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
+                  "validado_em": agora()}
+         # 06/11/2026 (rastreio dos indicadores): o livro ARQUIVADO POR DECISÃO (o veredito do Claude no Chrome, a titular) tem
+         # o prazo encerrado — a auditoria o reabria pela data antiga, e 21 livros arquivados contavam como abertos na Sala
+-        _dec = con.execute(
++        _dec = lv["id"] in dela or con.execute(
+             "SELECT 1 FROM passaporte p WHERE p.livro_id = ? AND p.fase = 'arquivo' AND EXISTS (SELECT 1 FROM passagem x "
+-            "WHERE x.livro_id = p.livro_id AND x.para = 'arquivo' AND (x.motivo LIKE '%análise externa%' OR x.motivo LIKE '%Chrome%' "
+-            "OR x.autorizado_por IN ('titular', 'analise-externa')) AND x.em = (SELECT MAX(y.em) FROM passagem y "
+-            "WHERE y.livro_id = p.livro_id AND y.para = 'arquivo'))", (lv["id"],)).fetchone()
++            "WHERE x.livro_id = p.livro_id AND x.para = 'arquivo' AND (x.motivo LIKE '%análise externa%' OR x.motivo LIKE '%Chrome%') "
++            "AND x.em = (SELECT MAX(y.em) FROM passagem y WHERE y.livro_id = p.livro_id AND y.para = 'arquivo'))", (lv["id"],)).fetchone()
+         # 24/12/2026 (parecer dos motores): o último veredito do Chrome que dá o livro por VÁLIDO não é decisão de encerrar — a
+         # SEDS 001/2026 e o COMPOR do MP-GO, contínuos, ficavam «encerrada» para sempre por terem passado pelo arquivo antes
+         # 25/12/2026: a decisão dada quando o livro já estava no arquivo também vale (ela não gera passagem)
+@@ -860,6 +879,7 @@ def aplicar(resultados: list[Resultado], diario: Diario) -> None:
+ 
+ LINHA = ("recepcao", "certificacao", "preparacao", "validacao", "analise externa", "farol")   # 06/11/2026: com a recepção
+ PRAZO_ENCERROU = "o prazo encerrou: a oportunidade foi arquivada"
++A_TITULAR_ARQUIVOU = "a titular arquivou esta oportunidade: só ela a traz de volta"
+ 
+ 
+ def fichas_do_prazo(con: sqlite3.Connection, frescos: list[Resultado] | None = None) -> dict[str, tuple[str | None, str | None]]:
+@@ -897,7 +917,7 @@ def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date, fre
+     for lid in [r[0] for r in con.execute("SELECT livro_id FROM livro_dados WHERE situacao_prazo = 'aberta' AND inscricao_fim < ?", (hoje_iso,))]:
+         diario.emitir("livro.prazo", "auditoria", {"livro_id": lid, "situacao_prazo": "encerrada"})   # o prazo pela passagem do tempo
+     fim = dict(con.execute("SELECT livro_id, inscricao_fim FROM livro_dados").fetchall())
+-    fichas = fichas_do_prazo(con, frescos)
++    fichas, dela = fichas_do_prazo(con, frescos), da_titular(con)
+     do_dia = {r.livro: r.selo_depois for r in frescos or []}     # 25/12/2026 (R46): o selo que a validação desta passagem acabou de calcular
+     publicado = publicacoes(con)
+     # 24/12/2026 (R11, R39): o livro descartado pelo Claude no Chrome (ou reunido a outro) fica na etapa em que estava; levado ao arquivo
+@@ -913,7 +933,7 @@ def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date, fre
+         selo = do_dia.get(lv["id"]) or max((lv["selo_livro"] or "sem", lv["estrela"] or "sem"), key=RANK.get)
+         if lv["fase"] == "recepcao":   # da recepção só se passa à certificação (o caminho autorizado)
+             passaporte.mover(lv["id"], "certificacao", "o prazo encerrou: a caminho do arquivo (caminho autorizado)", {"gerou": "a caminho do arquivo"})
+-        ok, _ = passaporte.mover(lv["id"], "arquivo", PRAZO_ENCERROU,
++        ok, _ = passaporte.mover(lv["id"], "arquivo", A_TITULAR_ARQUIVOU if lv["id"] in dela else PRAZO_ENCERROU,
+                                  {"gerou": f"oportunidade arquivada; a estrela {lv['estrela']} virou o selo do livro ({selo}); aguarda nova oportunidade",
+                                   "faltou": ", ".join(I.faltando(validas)) or None})
+         if ok:
+@@ -1055,6 +1075,7 @@ def devolver_abertas_do_arquivo(con: sqlite3.Connection, diario: Diario, frescos
+     except sqlite3.Error:
+         fora = set()
+     fora |= set(getattr(diario, "__dict__", {}).get("unioes_da_passagem", {}))     # 25/12/2026: o reunido nesta passagem o banco ainda não mostra
++    fora |= da_titular(con)
+     # 05/11/2026 (titular: "essas 46 não deveriam estar para confirmar; já corrigi este erro pelo menos 4 vezes"): só volta
+     # o livro arquivado AUTOMATICAMENTE (o prazo encerrou) cujo prazo reabriu com data vigente. O arquivado por DECISÃO (o
+     # veredito do Claude no Chrome, a titular) fica no arquivo — antes, todo livro com «situacao_prazo = aberta» voltava,
+@@ -1065,11 +1086,9 @@ def devolver_abertas_do_arquivo(con: sqlite3.Connection, diario: Diario, frescos
+             "AND COALESCE((SELECT x.motivo FROM passagem x WHERE x.livro_id = p.livro_id AND x.para = 'arquivo' "
+             "ORDER BY x.em DESC LIMIT 1), '') NOT LIKE '%análise externa%' "
+             "AND COALESCE((SELECT x.motivo FROM passagem x WHERE x.livro_id = p.livro_id AND x.para = 'arquivo' "
+-            "ORDER BY x.em DESC LIMIT 1), '') NOT LIKE '%Chrome%' "
+-            "AND COALESCE((SELECT x.autorizado_por FROM passagem x WHERE x.livro_id = p.livro_id AND x.para = 'arquivo' "
+-            "ORDER BY x.em DESC LIMIT 1), '') NOT IN ('titular', 'analise-externa')").fetchall():
++            "ORDER BY x.em DESC LIMIT 1), '') NOT LIKE '%Chrome%'").fetchall():
+         if lid in fora:
+-            continue                       # 24/12/2026: o descartado e o reunido a outro não voltam pelo prazo
++            continue                       # 24/12/2026: o descartado e o reunido a outro não voltam pelo prazo; nem o que a titular arquivou
+         agora_lido = lidos_agora.get(lid)
+         if agora_lido is not None and (agora_lido[0] != "aberta" or not agora_lido[1] or agora_lido[1] < hoje_iso):
+             continue                       # R46: a leitura desta passagem não confirma o prazo aberto com data
+diff --git a/eldorado/base/cartorio/cartorio.py b/eldorado/base/cartorio/cartorio.py
+index 2a2a45f..49f63b5 100644
+--- a/eldorado/base/cartorio/cartorio.py
++++ b/eldorado/base/cartorio/cartorio.py
+@@ -52,6 +52,7 @@ class Cartorio:
+         self._selos: dict[str, str] = vars(diario).setdefault("selos_da_passagem", {})
+         self._aberta: dict[str, dict[str, Any]] = {}                  # a ficha da edição nova que o livro abriu
+         self._voltaram: set[str] = set()                              # os que voltaram da exclusão com um achado
++        self._dela = auditoria.da_titular(biblioteca) if biblioteca is not None else set()      # os que a titular arquivou
+ 
+     def _do_motor(self, livro: str, a: Achado, resolvidos: set[str], sha: str | None, enderecos: list[str]) -> dict[str, dict]:
+         """Os itens que o motor extraiu com as suas próprias regras (com o valor, o trecho e a página)."""
+@@ -221,6 +222,10 @@ class Cartorio:
+                     saida.append({"achado": a.id, "livro_excluido": livro, "descartado": "chave de livro excluído"})
+                     continue
+             fase = self.passaporte.fase(livro)
++            if livro in self._dela:        # 25/12/2026 (titular, 27/10 e 05/11): todo achado tirava do arquivo o livro que ela arquivou; só fica ligado
++                saida.append({"livro": livro, "novo": False, "como": auditoria.A_TITULAR_ARQUIVOU, "etapa": fase,
++                              "_linhagem": {"livro": livro, "achado": a.id}})
++                continue
+             # 23/12/2026: a página que a volta aos sites oficiais trouxe a um livro arquivado (a possível próxima edição)
+             da_volta = fase == "arquivo" and (a.dados or {}).get("origem") == "mapa do site original"
+             antes = I.faltando({k: v for k, v in self._certidoes(livro).items() if I.resolvido(v)})
+@@ -302,7 +307,7 @@ class Cartorio:
+         certidoes = {**self._certidoes(livro), **extras}
+         validas = {k: v for k, v in certidoes.items() if I.resolvido(v)}
+         dados_livro = self._livro(livro, None)
+-        situacao = auditoria.prazo(validas, dados_livro, date.fromisoformat(agora()[:10]))
++        situacao = "encerrada" if livro in self._dela else auditoria.prazo(validas, dados_livro, date.fromisoformat(agora()[:10]))
+         estrela, selo = selos.calcular(self.diario, livro, certidoes, self._edicoes(livro, None), self.ano, situacao, dados_livro.get("selo_livro"),
+                                        origem_confirmada=self._origem_confirmada(livro))
+         self._selos[livro] = selo
+diff --git a/eldorado/base/cartorio/edicao.py b/eldorado/base/cartorio/edicao.py
+index 1468bdf..0c34e51 100644
+--- a/eldorado/base/cartorio/edicao.py
++++ b/eldorado/base/cartorio/edicao.py
+@@ -188,7 +188,9 @@ def guardadas(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
+     nasceu, e o prazo dele é o da própria edição."""
+     from ..cerebro.pertinencia import COLUNAS, _item
+     from ..nucleo.contratos import Achado
++    from .auditoria import da_titular
+     saida: dict[str, dict[str, Any]] = {}
++    dela = da_titular(con)
+     try:
+         linhas = con.execute(
+             f"SELECT {COLUNAS}, a.livro_id FROM achado a JOIN passaporte p ON p.livro_id = a.livro_id JOIN livro l ON l.id = a.livro_id "
+@@ -198,7 +200,7 @@ def guardadas(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
+             "ORDER BY a.encontrado_em DESC, a.rowid DESC", (hoje.isoformat(), (hoje - timedelta(days=GUARDADA_HA)).isoformat())).fetchall()
+         for linha in linhas:
+             lid, x = linha[-1], _item(tuple(linha))
+-            if lid in saida or not F.tem_prazo(json.dumps(x["dados"], ensure_ascii=False)):
++            if lid in saida or lid in dela or not F.tem_prazo(json.dumps(x["dados"], ensure_ascii=False)):
+                 continue
+             if nova(con, lid, Achado(**x), hoje):
+                 saida[lid] = x | {"dados": x["dados"] | {"livro_id": lid}, "_como": "a edição nova que o livro já guardava"}
+diff --git a/eldorado/base/cartorio/passaporte.py b/eldorado/base/cartorio/passaporte.py
+index ba31f6d..51b0658 100644
+--- a/eldorado/base/cartorio/passaporte.py
++++ b/eldorado/base/cartorio/passaporte.py
+@@ -14,6 +14,7 @@ class Passaporte:
+     def __init__(self, biblioteca: sqlite3.Connection | None, diario: Diario, maximo: int = 3):
+         self.con, self.diario, self.maximo = biblioteca, diario, maximo
+         self._fase: dict[str, str | None] = {}
++        self._dela: set[str] | None = None
+         self._tentativas: dict[tuple[str, str, str], int] = {}
+ 
+     def fase(self, livro: str) -> str | None:
+@@ -38,6 +39,11 @@ class Passaporte:
+         """Passa o livro à etapa seguinte da linha de produção (autorizado pela Regência). Ao concluir uma etapa, o livro
+         guarda o RELATÓRIO daquela etapa: o que ela gerou, o que faltou e o que aprendeu (titular, 22/10/2026)."""
+         de = self.fase(livro)
++        if de == "arquivo" and self.con is not None:      # 25/12/2026 (titular, 27/10 e 05/11): o que ela arquivou nenhum passo do sistema tira de lá
++            from .auditoria import A_TITULAR_ARQUIVOU, da_titular
++            self._dela = da_titular(self.con) if self._dela is None else self._dela
++            if livro in self._dela:
++                return False, A_TITULAR_ARQUIVOU
+         n = max((t for (lv, f, _), t in self._tentativas.items() if lv == livro and f == de), default=0)
+         ok, porque = autorizar(de, para, n, self.maximo)
+         if not ok:
+diff --git a/eldorado/base/cartorio/prazo_da_fonte.py b/eldorado/base/cartorio/prazo_da_fonte.py
+index 240ad59..17c7780 100644
+--- a/eldorado/base/cartorio/prazo_da_fonte.py
++++ b/eldorado/base/cartorio/prazo_da_fonte.py
+@@ -147,8 +147,8 @@ def contraditas(con: sqlite3.Connection, hoje: date) -> dict[str, dict[str, Any]
+ def fechado_por_decisao(con: sqlite3.Connection, livro: str, desde: str | None) -> bool:
+     """O livro não espera outra data: a titular o arquivou, o Claude disse que o programa está fora do perfil, ou quem leu o edital decidiu depois
+     de `desde`. O catálogo (R44) espera sempre: o descarte dele vira arquivo, «à espera da próxima edição» (R65)."""
+-    ultima = con.execute("SELECT motivo FROM passagem WHERE livro_id = ? AND para = 'arquivo' ORDER BY em DESC, id DESC LIMIT 1", (livro,)).fetchone()
+-    if ultima and str(ultima[0] or "").startswith("pela titular"):
++    from .auditoria import da_titular
++    if da_titular(con, livro):
+         return True
+     v = con.execute("SELECT lower(trim(decisao)), em FROM veredito WHERE livro_id = ? ORDER BY em DESC, id DESC LIMIT 1", (livro,)).fetchone()
+     if not v:
+@@ -162,7 +162,10 @@ def em_duvida(con: sqlite3.Connection, hoje: date, limite: int = POR_LOTE) -> di
+     leu no edital só é conferido de novo se a fonte fala em prorrogação. Na ordem do Comandante (R38), e sem o que fica guardado (R70)."""
+     from ..comandante.cartorio import chave_de_busca
+     from ..missao.fora_de_goias import so_guardado
++    from .auditoria import da_titular
+     achados = contraditas(con, hoje) | abertos(con, hoje)
++    for lid in da_titular(con) & achados.keys():           # 25/12/2026: o que ela arquivou, ou o livro a que foi reunido, não se pergunta de novo
++        achados.pop(lid)
+     fila = []
+     try:
+         for lid, x in achados.items():
+diff --git a/eldorado/base/comandante/biblioteca.py b/eldorado/base/comandante/biblioteca.py
+index 3d20875..637d847 100644
+--- a/eldorado/base/comandante/biblioteca.py
++++ b/eldorado/base/comandante/biblioteca.py
+@@ -126,16 +126,14 @@ def ao_chrome(con: sqlite3.Connection, diario, livro: dict[str, Any], motivo: st
+ def atualizar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> dict[str, int]:
+     """A atualização da Biblioteca pelo Comandante: a classe e o que buscar de cada livro; os esgotados e os que não são
+     oportunidade vão ao Chrome."""
++    from ..cartorio.auditoria import da_titular
++
+     agora = agora or datetime.now(timezone.utc)
+     conta = {"avaliados": 0, "gravados": 0, "ao_chrome": 0}
+-    try:                                            # 27/10/2026: o livro arquivado pela titular não volta ao fluxo
+-        da_titular = {r[0] for r in con.execute("SELECT livro_id FROM passagem p WHERE motivo LIKE 'pela titular:%' AND para = 'arquivo' "
+-                                                "AND id = (SELECT MAX(id) FROM passagem q WHERE q.livro_id = p.livro_id)")}
+-    except sqlite3.Error:
+-        da_titular = set()
++    dela = da_titular(con)                          # 27/10/2026: o livro arquivado pela titular não volta ao fluxo
+     for x in avaliar(con):
+         conta["avaliados"] += 1
+-        if x["id"] in da_titular:
++        if x["id"] in dela:
+             continue
+         buscar = json.dumps(x["buscar"], ensure_ascii=False)
+         if (x["classe"], buscar) != x["antes"]:
+diff --git a/testes/test_fila_revisada_2512.py b/testes/test_fila_revisada_2512.py
+new file mode 100644
+index 0000000..8144901
+--- /dev/null
++++ b/testes/test_fila_revisada_2512.py
+@@ -0,0 +1,211 @@
++"""A fila do Claude no Chrome e as decisões da titular (25/12/2026; R10, R11, R13, R28, R34, R37, R41, R59).
++
++1. O que a titular arquiva no painel fica arquivado: nenhum passo do sistema o traz de volta, só outra ordem dela."""
++import json
++from datetime import date, timedelta
++
++import pytest
++from conftest import AGORA, ev
++from test_edicao_nova_2512 import NOVA, PASSADA, Linha, _br, _certidao, _fonte, _programa
++from test_encerramento_2512 import _do_livro, _janela
++from test_linha_cartorio import VALORES, importar, livro
++from test_selo_ao_encerrar_2512 import DEPOIS, SEM_DADOS, _como, _expulsar, _veredito
++
++from eldorado.base.cartorio import auditoria, edicao, prazo_da_fonte, resgate
++from eldorado.base.cartorio.passaporte import Passaporte
++from eldorado.base.comandante.biblioteca import atualizar
++from eldorado.base.nucleo import comandos
++from eldorado.base.nucleo.eventos import criar, ler
++
++HOJE = date.today()
++ABERTO = (HOJE + timedelta(days=90)).strftime("%d/%m/%Y")
++PASSOU = _br(HOJE - timedelta(days=30))
++
++
++@pytest.fixture
++def linha(gravador, bancos, tmp_path):
++    return Linha(gravador, bancos, tmp_path)
++
++
++def _aberto(linha, lid: str, titulo: str, fase: str = "farol", prazo: str = f"até {ABERTO}", link: str | None = None, **mais):
++    """Uma oportunidade aberta e completa, com o nome e o endereço dela."""
++    evs = [e for e in livro(lid, "analise externa" if fase == "farol" else fase, fim=ABERTO, **mais) if e.dados.get("item") != "Prazo de inscrição"]
++    linha.gravar([*evs, _certidao(lid, "Prazo de inscrição", prazo), ev("livro.titulo", id=lid, titulo=titulo, atualizado_em=DEPOIS),
++                  ev("livro.links", id=lid, link_divulgacao=None, link_oficial=link or f"https://fundoalfa.org.br/{lid.lower()}.pdf", atualizado_em=DEPOIS)])
++    if fase == "farol":
++        linha.mover(lid, "farol")
++
++
++# ------------------------------------------------------------------------------- 1. o «Arquivar» da titular
++def _clique(linha, *livros: str, gravar: bool = True) -> list:
++    """O botão «Arquivar» do painel, pelo comando de verdade."""
++    linha.n += 1
++    for lid in livros:
++        comandos.arquivar(livro=lid, motivo="não nos interessa", eventos=str(linha.pasta / f"no{linha.n}"))
++    evs = list(ler(linha.pasta / f"no{linha.n}"))
++    if gravar:
++        linha.gravar(evs)
++    return evs
++
++
++def _fichas(linha, *livros: str) -> dict:
++    """{livro: (a situação, a etapa, a estrela, o selo, o prazo)}."""
++    return {lid: (*_como(linha, lid), linha.b.execute("SELECT situacao_prazo FROM livro_dados WHERE livro_id = ?", (lid,)).fetchone()[0]) for lid in livros}
++
++
++ARQUIVADO = ("aguardando", "arquivo", "sem", "ouro", "encerrada")
++
++
++def test_o_que_a_titular_arquiva_fica_arquivado_nas_passagens_seguintes(linha):
++    """Dos 152 livros abertos do Farol, 103 voltavam a ele na passagem seguinte ao clique: 53 pela devolução do prazo aberto, 50 pelo «valido» do
++    Claude. As duas regras perguntavam se quem autorizou foi «titular», e o banco só aceita «regencia». O botão aparece em toda aberta, também
++    antes do Farol."""
++    _aberto(linha, "PRAZO", "Prêmio Alfa de Vôlei Comunitário")
++    _aberto(linha, "VALIDO", "Chamada Beta de Hortas Escolares")
++    _aberto(linha, "CONTINUO", "Fundo Gama de Pequenos Projetos", prazo="fluxo contínuo, a qualquer tempo")
++    _aberto(linha, "PREPARO", "Concurso Delta de Fotografia", fase="preparacao")
++    _aberto(linha, "FILA", "Seleção Épsilon de Bandas Marciais", fase="analise externa")
++    linha.gravar([_veredito("VALIDO", "valido"), _veredito("CONTINUO", "valido")])
++    ids = ("PRAZO", "VALIDO", "CONTINUO", "PREPARO", "FILA")
++    _janela(linha)
++    assert {x[4] for x in _fichas(linha, *ids).values()} == {"aberta"}                                       # abertas, com a estrela, antes do clique
++    _clique(linha, *ids)
++    for _ in range(3):
++        evs = _janela(linha)
++        assert _fichas(linha, *ids) == dict.fromkeys(ids, ARQUIVADO)
++    assert [_do_livro(evs, lid) for lid in ids] == [[]] * 5                                                  # e nada se repete
++
++
++def test_a_informacao_nova_nao_tira_do_arquivo_o_que_a_titular_arquivou(linha):
++    """Todo achado de um livro arquivado o levava à recepção, sem olhar quem o arquivou: dos 28 livros que receberam achado em 14 dias, os 28 saíam.
++    O achado fica ligado ao livro, e a etapa não muda; nem a edição do ano seguinte o abre sozinha."""
++    _aberto(linha, "PEDIDO", "Prêmio Alfa de Vôlei Comunitário")
++    linha.gravar(_programa())
++    _janela(linha)
++    _clique(linha, "PEDIDO", "P")
++    _janela(linha)
++    antes = _fichas(linha, "PEDIDO", "P")
++    assert {x[1] for x in antes.values()} == {"arquivo"}
++    r = linha.passagem(_fonte("1", HOJE + timedelta(days=50), "PEDIDO", titulo="Prêmio Alfa de Vôlei Comunitário"), _fonte("2"))
++    assert [(x["livro"], x["etapa"]) for x in r] == [("PEDIDO", "arquivo"), ("P", "arquivo")]
++    assert dict(linha.b.execute("SELECT id, livro_id FROM achado").fetchall()) == {"f1": "PEDIDO", "f2": "P"}      # a informação não se perde
++    linha.chegou(_fonte("3"), livro_id="P")
++    assert edicao.guardadas(linha.b, HOJE) == []                                                             # nem é entregue de novo a cada passagem
++    for _ in range(3):
++        assert linha.passagem() == []
++        evs = _janela(linha)
++    assert _fichas(linha, "PEDIDO", "P") == antes and [_do_livro(evs, lid) for lid in ("PEDIDO", "P")] == [[], []]
++
++
++def test_o_valido_que_chega_depois_do_clique_nao_desfaz_a_ordem(linha):
++    """O lote do dia já estava com o Claude quando ela arquivou: a resposta «valido» levava o livro de volta ao Farol (10 de 10 contínuos). O que ele
++    leu fica no livro, sem acender a estrela."""
++    ids = ("ANTES", "NA_FILA")
++    _aberto(linha, "ANTES", "Prêmio Alfa de Vôlei Comunitário")
++    _aberto(linha, "NA_FILA", "Chamada Beta de Hortas Escolares", fase="preparacao")
++    _janela(linha)
++    _clique(linha, *ids)
++    _janela(linha)
++    linha.gravar([ev("livro.passagem", livro_id="NA_FILA", de="preparacao", para="analise externa", em=DEPOIS, autorizado_por="regencia", motivo="t")])
++    d = linha.diario()
++    lido = {"item": "Prazo de inscrição", "valor": f"até {ABERTO}", "trecho": f"inscrições até {ABERTO}", "pagina": 1}
++    r = importar(json.dumps({"lote": "l", "vereditos": [{"livro_id": i, "decisao": "valido", "itens": [lido]} for i in ids]}), linha.b, d)
++    linha.gravar(list(ler(d.pasta)))
++    assert [(x["etapa"], x["prazo"], x["estrela"]) for x in r] == [("arquivo", "encerrada", "sem")] * 2
++    assert {k: v[1:3] for k, v in _fichas(linha, *ids).items()} == dict.fromkeys(ids, ("arquivo", "sem"))
++    assert linha.b.execute("SELECT COUNT(*) FROM certidao WHERE fase = 'verificacao externa'").fetchone()[0] == 2
++    for _ in range(3):
++        evs = _janela(linha)
++        assert _fichas(linha, *ids) == dict.fromkeys(ids, ARQUIVADO)
++    assert [_do_livro(evs, lid) for lid in ids] == [[], []]
++
++
++def test_o_clique_no_meio_de_um_ciclo_vale_mais_que_a_passagem_que_estava_em_andamento(linha):
++    """O clique é um evento escrito fora do ciclo, aplicado só quando o ciclo seguinte começa. O que a passagem em andamento gravou nesse meio-tempo
++    vem depois dele na remontagem: o livro terminava no Farol, e a ordem dela sumia. Vale a última ordem DELA."""
++    _aberto(linha, "L", "Prêmio Alfa de Vôlei Comunitário", fase="analise externa")
++    _aberto(linha, "M", "Chamada Beta de Hortas Escolares")
++    _janela(linha)
++    evs = _clique(linha, "L", "M", gravar=False)
++    linha.gravar([criar(e.tipo, e.modulo, e.dados | {k: AGORA for k in ("em", "atualizado_em") if k in e.dados}) for e in evs])
++    linha.gravar([ev("livro.passagem", livro_id="L", de="analise externa", para="farol", em=DEPOIS, autorizado_por="regencia", motivo="t"),
++                  ev("livro.passagem", livro_id="M", de="farol", para="arquivo", em=DEPOIS, autorizado_por="regencia", motivo=auditoria.SEM_PRAZO_ABERTO)])
++    assert (linha.fase("L"), linha.fase("M")) == ("farol", "arquivo")
++    for _ in range(3):
++        evs = _janela(linha)
++        assert _fichas(linha, "L", "M") == dict.fromkeys(("L", "M"), ARQUIVADO)
++    assert [_do_livro(evs, lid) for lid in ("L", "M")] == [[], []]
++    motivos = [r[0] for r in linha.b.execute("SELECT motivo FROM passagem WHERE livro_id = 'L' ORDER BY id DESC LIMIT 1")]
++    assert motivos == [auditoria.A_TITULAR_ARQUIVOU]                                                         # a história diz por que voltou ao arquivo
++
++
++def test_a_ordem_segue_a_oportunidade_quando_o_livro_e_reunido_a_outro(linha):
++    """Na união fica o livro vivo, nunca o arquivado: arquivado um, o repetido que estava no Farol engolia a ordem dela, e a oportunidade continuava
++    aberta com o nome do outro."""
++    mesmo = {"titulo": "Prêmio Alfa de Vôlei Comunitário 2026", "link": "https://fundoalfa.org.br/volei-2026.pdf"}
++    _aberto(linha, "DELA", **mesmo)
++    _aberto(linha, "OUTRO", **mesmo)
++    _aberto(linha, "LONGE", "Chamada Beta de Hortas Escolares")
++    _clique(linha, "DELA")
++    evs = _janela(linha)
++    assert [(e.dados["livro_unido"], e.dados["livro_que_fica"]) for e in evs if e.tipo == "livro.unido"] == [("DELA", "OUTRO")]
++    for _ in range(3):
++        evs = _janela(linha)
++        assert _fichas(linha, "OUTRO", "LONGE") == {"OUTRO": ARQUIVADO, "LONGE": ("transferido ao farol", "farol", "ouro", "sem", "aberta")}
++    assert auditoria.da_titular(linha.b) == {"DELA", "OUTRO"} and [_do_livro(evs, lid) for lid in ("DELA", "OUTRO")] == [[], []]
++
++
++def test_a_edicao_nova_do_que_ela_arquivou_nao_e_entregue_nem_perguntada_a_cada_passagem(linha):
++    """O livro reunido ao dela está no arquivo pelo prazo, e a fonte dele anuncia a edição seguinte: a passagem a entregava de novo ao Cartório a cada
++    vez, e a lista do dia a mandava ao Claude. Não vale para o livro que ninguém arquivou."""
++    volei, hortas = "Prêmio Alfa de Vôlei Comunitário", "Chamada Beta de Hortas Escolares"
++    for lid, nome, com, fim in (("DELA", volei, (), PASSADA), ("OUTRO", volei, tuple(VALORES), PASSADA), ("LIVRE", hortas, tuple(VALORES), PASSADA + timedelta(9))):
++        linha.gravar([*_programa(lid, fim, f"{nome} 2026", com=com), ev("livro.links", id=lid, link_divulgacao=None, atualizado_em=DEPOIS,
++                                                                        link_oficial=f"https://fundoalfa.org.br/{nome[-9:]}-2026.pdf")])
++    _clique(linha, "DELA")
++    assert [(e.dados["livro_unido"], e.dados["livro_que_fica"]) for e in _janela(linha) if e.tipo == "livro.unido"] == [("DELA", "OUTRO")]
++    for n, lid, nome in (("1", "OUTRO", volei), ("2", "LIVRE", hortas)):
++        linha.chegou(_fonte(n, None, dias=40, titulo=f"{nome} 2026"), _fonte(n + "b", titulo=f"{nome} {NOVA.year}"), livro_id=lid)
++    assert [x["dados"]["livro_id"] for x in edicao.guardadas(linha.b, HOJE)] == ["LIVRE"] == list(prazo_da_fonte.em_duvida(linha.b, HOJE))
++
++
++def test_as_regras_que_tiram_livros_do_arquivo_nem_tentam_o_da_titular(linha, monkeypatch):
++    """A devolução do prazo aberto, a volta do «valido» e a ida do Comandante ao Chrome, logo depois do clique, com a ficha ainda aberta."""
++    casos = {"PRAZO": "Prêmio Alfa de Vôlei Comunitário", "VALIDO": "Chamada Beta de Hortas Escolares", "ANEXO": "Anexo II: modelo de declaração"}
++    for lid, titulo in casos.items():
++        for de_quem in ("DELA", "AUTO"):
++            _aberto(linha, f"{lid}_{de_quem}", f"{titulo} {de_quem}", prazo="fluxo contínuo, a qualquer tempo" if lid != "PRAZO" else f"até {ABERTO}")
++    linha.gravar([_veredito(f"VALIDO_{x}", "valido") for x in ("DELA", "AUTO")])
++    linha.no(auditoria.no_auditar)
++    for lid in casos:
++        linha.mover(f"{lid}_AUTO", "arquivo")
++    _clique(linha, *(f"{lid}_DELA" for lid in casos))
++    tentou = []
++    monkeypatch.setattr(Passaporte, "mover", lambda self, lid, *a: (tentou.append(lid), (True, ""))[1])
++    auditoria.devolver_abertas_do_arquivo(linha.b, linha.diario())
++    assert set(tentou) == {"PRAZO_AUTO", "VALIDO_AUTO"}
++    tentou.clear()
++    atualizar(linha.b, d := linha.diario())
++    assert set(tentou) == {"ANEXO_AUTO"} and not {e.dados["livro_id"] for e in ler(d.pasta)} & {f"{lid}_DELA" for lid in casos}
++
++
++def test_nenhum_passo_do_sistema_tira_do_arquivo_o_livro_da_titular(linha):
++    """Toda mudança de etapa passa por `Passaporte.mover`: a guarda ali vale para os caminhos de hoje e para os de amanhã. Só outra ordem dela muda."""
++    for lid, titulo in (("DELA", "Prêmio Alfa de Vôlei Comunitário"), ("AUTO", "Chamada Beta de Hortas Escolares")):
++        linha.gravar([*livro(lid, "arquivo", fim=PASSOU), ev("livro.titulo", id=lid, titulo=titulo, atualizado_em=DEPOIS)])
++    _clique(linha, "DELA")
++    for para in ("recepcao", "analise externa"):
++        assert [Passaporte(linha.b, linha.diario()).mover(lid, para)[0] for lid in ("DELA", "AUTO")] == [False, True]
++    assert auditoria.da_titular(linha.b) == auditoria.da_titular(linha.b, "DELA") == {"DELA"} and auditoria.da_titular(linha.b, "AUTO") == set()
++    # o que saiu do sistema por engano volta (R27), mas não para as abertas
++    linha.gravar([_veredito("DELA", "valido"), _certidao("DELA", "Prazo de inscrição", f"até {ABERTO}"), _expulsar("DELA", SEM_DADOS)])
++    voltam = resgate.a_voltar(linha.b, HOJE)
++    resgate.voltar(linha.b, d := linha.diario(), voltam, HOJE)
++    linha.gravar(list(ler(d.pasta)))
++    for _ in range(2):
++        _janela(linha)
++        assert _fichas(linha, "DELA")["DELA"][:3] == ("aguardando", "arquivo", "sem")
++    linha.gravar([ev("livro.passagem", livro_id="DELA", de="arquivo", para="recepcao", em=criar("alarme.aberto", "t", {}).em, autorizado_por="regencia",
++                     motivo="pela titular: quero ver de novo")])
++    assert auditoria.da_titular(linha.b) == set()
++    linha.mover("DELA", "certificacao")

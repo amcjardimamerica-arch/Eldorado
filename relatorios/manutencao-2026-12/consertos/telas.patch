@@ -1,0 +1,1123 @@
+From 04d93f936bd220f1fa0e3510bf31d8ce14fd3c8e Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 10:12:53 +0000
+Subject: [PATCH 1/8] =?UTF-8?q?TEL-8:=20o=20relat=C3=B3rio=20=C2=ABPara=20?=
+ =?UTF-8?q?a=20sua=20decis=C3=A3o=C2=BB=20conta=20o=20ouro=20do=20selo=20n?=
+ =?UTF-8?q?o=20livro=20que=20reabriu=20(R10)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O commit 25a54d6e0c pôs a abrangência no meio da consulta e a conta do ouro, que lia por posição, passou a olhar o link e a estrela. Agora lê pelo nome. Hoje são 56 nas duas contas; há 100 livros de selo ouro no arquivo, e cada um que reabre deixava de contar.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/comandante/apresentar.py |  3 ++-
+ testes/test_telas_revisada_2512.py     | 35 ++++++++++++++++++++++++++
+ 2 files changed, 37 insertions(+), 1 deletion(-)
+ create mode 100644 testes/test_telas_revisada_2512.py
+
+diff --git a/eldorado/base/comandante/apresentar.py b/eldorado/base/comandante/apresentar.py
+index d7aad26..e1d3044 100644
+--- a/eldorado/base/comandante/apresentar.py
++++ b/eldorado/base/comandante/apresentar.py
+@@ -91,7 +91,8 @@ def reunir(dados: Path, agora: datetime) -> dict[str, Any]:
+     return {
+         "em": agora.isoformat(timespec="seconds"),
+         "abertas": len(abertas),
+-        "ouro_abertas": sum(1 for a in abertas if _selo(a[5], a[6]) == "ouro"),
++        # 25/12/2026 (R10): pelo nome. Pela posição, a coluna que entrou no meio da consulta em 24/12 tirou o selo da conta do ouro
++        "ouro_abertas": sum(_selo(est, selo) == "ouro" for *_, est, selo, _fim, _fase in abertas),
+         "fecham_em_7_dias": fecham[:15],
+         "fecham_em_7_dias_total": len(fecham),          # C-18: contados antes do corte (a lista mostra 15; eram 45)
+         "novidades": novidades,
+diff --git a/testes/test_telas_revisada_2512.py b/testes/test_telas_revisada_2512.py
+new file mode 100644
+index 0000000..174d448
+--- /dev/null
++++ b/testes/test_telas_revisada_2512.py
+@@ -0,0 +1,35 @@
++"""O que o revisor independente achou nas telas e na publicação do painel (25/12/2026; R10, R11, R20, R31, R40, R45, R46, R53, R60, R69).
++
++8. O relatório «Para a sua decisão» conta o ouro do livro que reabriu: a coluna nova no meio da consulta empurrou a do selo."""
++from datetime import datetime, timezone
++
++import pytest
++from conftest import AGORA, ev, livro
++from test_edicao_nova_2512 import NOVA, Linha, _fonte, _programa
++
++from eldorado.base.comandante import apresentar
++
++
++@pytest.fixture
++def linha(gravador, bancos, tmp_path):
++    return Linha(gravador, bancos, tmp_path)
++
++
++def _aberto(lid: str, fase: str = "farol", estrela: str = "sem", selo: str = "sem", **dados) -> list:
++    """Um livro de prazo aberto numa etapa, com a estrela e o selo."""
++    return [livro(lid, f"k-{lid}", link_oficial=f"https://orgao.gov.br/{lid}.pdf"),
++            ev("livro.passagem", livro_id=lid, de=None, para=fase, em=AGORA, autorizado_por="regencia", motivo="t"),
++            ev("livro.decupado", livro_id=lid, situacao_prazo="aberta", inscricao_fim=NOVA.isoformat(), validacao="aprovado", validado_em=AGORA, **dados),
++            ev("selo.calculado", id=lid, estrela=estrela, selo_livro=selo, atualizado_em=AGORA)]
++
++
++# ------------------------------------------------------------------------------- 8. o relatório «Para a sua decisão»
++def test_o_livro_de_ouro_que_reabre_conta_como_ouro_no_relatorio(linha, tmp_path):
++    """R10: o selo nunca diminui. O livro real L-d3dd16d1ab6a3b18 reabriu com a estrela de bronze e o selo de ouro, e saía da conta."""
++    linha.gravar(_programa())
++    linha.passagem(_fonte())                                                           # a edição nova abre o livro que esperava no arquivo
++    assert linha.ficha()[1] == "aberta" and linha.ficha()[4:] == ("bronze", "ouro")
++    linha.gravar([*_aberto("ESTRELA", estrela="ouro"), *_aberto("BRONZE", estrela="bronze", selo="prata")])
++    r = apresentar.reunir(tmp_path, datetime.now(timezone.utc))
++    assert (r["abertas"], r["ouro_abertas"]) == (3, 2)
++    assert "3 oportunidades abertas (2 com ouro)" in apresentar.redigir(r)[0]["resumo"]
+
+From 77a5ceb655fb191d6d4eaab2030f032587b14059 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 10:15:57 +0000
+Subject: [PATCH 2/8] =?UTF-8?q?TEL-4:=20o=20Cart=C3=B3rio=20conta=20as=20a?=
+ =?UTF-8?q?bertas=20pela=20r=C3=A9gua=20=C3=BAnica=20(R46,=20R60)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+A aba do Cartório chamava de aberta toda situacao_prazo = 'aberta': somava 32 programas de lei
+(que não têm inscrição) e um livro do arquivo. Eram 288 abertas ali e 255 em todas as outras telas,
+e o aviso «o item mais fraco nas abertas» saía dessa base (Valor, 78%). Agora a marca vem de
+clausula_aberta (regua.py), lida na mesma consulta: 255 = 255, e o item mais fraco é Anexos, 83%.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/painel/cartorio.py   |  7 ++++---
+ testes/test_telas_revisada_2512.py | 15 +++++++++++++++
+ 2 files changed, 19 insertions(+), 3 deletions(-)
+
+diff --git a/eldorado/base/painel/cartorio.py b/eldorado/base/painel/cartorio.py
+index f7207f7..fc0d0aa 100644
+--- a/eldorado/base/painel/cartorio.py
++++ b/eldorado/base/painel/cartorio.py
+@@ -92,10 +92,12 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
+     hoje = agora[:10]
+     formato_anterior = bib.row_factory                       # a conexão é compartilhada com o gerador: o formato volta ao fim
+     bib.row_factory = sqlite3.Row
++    from ..cartorio.regua import clausula_aberta, estado, orgaos_lidos
+     ha = {r[1] for r in bib.execute("PRAGMA table_info(livro_dados)")}
+     livros = bib.execute(
+         "SELECT l.id, l.titulo, l.orgao, l.uf, l.estrela, l.selo_livro, l.link_oficial, l.link_divulgacao, l.criado_em, p.fase, d.inscricao_fim, "
+-        "d.situacao_prazo, d.escada, d.origem, d.validacao, "
++        # 25/12/2026 (R46, R60): a aberta é a da régua única. Só pela situação do prazo, a tela somava 32 programas de lei e um livro do arquivo
++        f"d.situacao_prazo, d.escada, d.origem, d.validacao, ({clausula_aberta(bib)}) AS aberta, "
+         + ", ".join(f"d.{x}" if x in ha else f"NULL AS {x}" for x in ("codigo", "indice", "abrangencia"))
+         + " FROM livro l JOIN passaporte p ON p.livro_id = l.id LEFT JOIN livro_dados d ON d.livro_id = l.id "
+         "WHERE l.situacao NOT IN ('excluido', 'unido')"
+@@ -118,7 +120,6 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
+     categoria = _categorias()
+     familias = _familias(bib)
+     etapas = Counter(lv["fase"] for lv in livros)
+-    from ..cartorio.regua import estado, orgaos_lidos
+     from ..cartorio.regua import regua as _regua_unica
+     _farol_regua = _regua_unica(bib)["validadas"]
+     orgaos = orgaos_lidos(bib)
+@@ -191,7 +192,7 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
+                 "tipo": "estrela" if lv["estrela"] not in (None, "sem") else "livro",
+                 "balcao": bal,
+                 "prazo": lv["inscricao_fim"],
+-                "aberta": lv["situacao_prazo"] == "aberta",
++                "aberta": bool(lv["aberta"]),
+                 "link_oficial": lv["link_oficial"],
+                 "degrau": deg,
+                 "itens": {k: 1 for k in itens},
+diff --git a/testes/test_telas_revisada_2512.py b/testes/test_telas_revisada_2512.py
+index 174d448..844bf83 100644
+--- a/testes/test_telas_revisada_2512.py
++++ b/testes/test_telas_revisada_2512.py
+@@ -1,5 +1,6 @@
+ """O que o revisor independente achou nas telas e na publicação do painel (25/12/2026; R10, R11, R20, R31, R40, R45, R46, R53, R60, R69).
+ 
++4. O Cartório conta as abertas pela régua única: somava 32 programas de lei e um livro do arquivo, e apontava o item fraco errado.
+ 8. O relatório «Para a sua decisão» conta o ouro do livro que reabriu: a coluna nova no meio da consulta empurrou a do selo."""
+ from datetime import datetime, timezone
+ 
+@@ -7,7 +8,9 @@ import pytest
+ from conftest import AGORA, ev, livro
+ from test_edicao_nova_2512 import NOVA, Linha, _fonte, _programa
+ 
++from eldorado.base.cartorio.regua import regua
+ from eldorado.base.comandante import apresentar
++from eldorado.base.painel import cartorio as tela_do_cartorio
+ 
+ 
+ @pytest.fixture
+@@ -23,6 +26,18 @@ def _aberto(lid: str, fase: str = "farol", estrela: str = "sem", selo: str = "se
+             ev("selo.calculado", id=lid, estrela=estrela, selo_livro=selo, atualizado_em=AGORA)]
+ 
+ 
++# ------------------------------------------------------------------------------- 4. as abertas do Cartório
++def test_o_cartorio_conta_as_abertas_pela_regua_unica(gravador, bancos):
++    """R46, R60: o programa de lei é contado à parte e o livro do arquivo não está aberto. Eram 288 abertas aqui e 255 em todas as outras telas."""
++    assert gravador.aplicar([*_aberto("NO FAROL"), *_aberto("NA LINHA", "preparacao"), *_aberto("LEI", tipo_livro="mecanismo"), *_aberto("ARQUIVADO", "arquivo"),
++                             *_aberto("DESCARTADO", "analise externa"), ev("livro.excluido_logicamente", id="DESCARTADO", justificativa_exclusao="t", atualizado_em=AGORA)]).ok
++    b = bancos["biblioteca"]
++    tela, _fichas = tela_do_cartorio.montar(b, None)
++    marcas = {x["id"]: x["aberta"] for x in tela["certidoes"]}
++    assert marcas == {"NO FAROL": True, "NA LINHA": True, "LEI": False, "ARQUIVADO": False}
++    assert tela["linha_de_producao"]["fila_oportunidades"] == regua(b)["abertas"] == 2
++
++
+ # ------------------------------------------------------------------------------- 8. o relatório «Para a sua decisão»
+ def test_o_livro_de_ouro_que_reabre_conta_como_ouro_no_relatorio(linha, tmp_path):
+     """R10: o selo nunca diminui. O livro real L-d3dd16d1ab6a3b18 reabriu com a estrela de bronze e o selo de ouro, e saía da conta."""
+
+From 3802d071037db5eaf60d403a3266e5abddaa7a75 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 10:20:47 +0000
+Subject: [PATCH 3/8] =?UTF-8?q?TEL-6:=20a=20ficha=20do=20Cart=C3=B3rio=20e?=
+ =?UTF-8?q?=20o=20mapa=20mostram=20a=20certid=C3=A3o=20do=20edital,=20como?=
+ =?UTF-8?q?=20a=20p=C3=A1gina=20do=20livro=20(R31,=20R46)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+As duas telas escolhiam a certidão sem marcar qual veio do edital (I.do_edital): a do anúncio, lida
+depois, valia ali, e a do edital valia na página do livro e na estrela. Nos bancos vivos, 99 itens
+de 37 livros tinham outro valor na ficha do Cartório (2 no Farol: o recurso do captacao-109 e os
+anexos do op-48b6d473759b) e 2 no mapa. Depois: nenhum. O gerador lê num lugar só (_que_valem).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/painel/cartorio.py   |  3 +++
+ eldorado/base/painel/dados.py      | 25 +++++++++++++++----------
+ testes/test_telas_revisada_2512.py | 26 ++++++++++++++++++++++++++
+ 3 files changed, 44 insertions(+), 10 deletions(-)
+
+diff --git a/eldorado/base/painel/cartorio.py b/eldorado/base/painel/cartorio.py
+index fc0d0aa..afdcc8b 100644
+--- a/eldorado/base/painel/cartorio.py
++++ b/eldorado/base/painel/cartorio.py
+@@ -155,7 +155,10 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
+     lista, fichas = [], {}
+     balcoes: dict[str, dict] = defaultdict(lambda: {"certidoes": 0, "com_link": 0, "resolvidos": 0, "faltavam": 0})
+     safras: dict[str, dict] = defaultdict(lambda: {"certidoes": 0, "com_link": 0, "resolvidos": 0, "faltavam": 0})
++    tipos = {k: d["tipo"] for k, d in docs.items()}
+     for lv in livros:
++        # 25/12/2026 (R31, R46): a do edital primeiro, como na página do livro e na estrela. Sem a marca, 99 itens de 37 livros eram outros aqui
++        I.do_edital(certs.get(lv["id"], []), tipos)
+         m = I.melhor(certs.get(lv["id"], []))
+         validas = {k: v for k, v in m.items() if I.resolvido(v)}
+         itens = {k: v.get("valor") for k, v in validas.items() if v.get("situacao") == "comprovado"}
+diff --git a/eldorado/base/painel/dados.py b/eldorado/base/painel/dados.py
+index c44badb..84b4c9b 100644
+--- a/eldorado/base/painel/dados.py
++++ b/eldorado/base/painel/dados.py
+@@ -271,20 +271,25 @@ class Sistema:
+                 por[r["livro_id"]].append(dict(r))
+         return {lid: {k: v.get("valor") for k, v in I.melhor(cs).items()} for lid, cs in por.items()}
+ 
+-    def checklist(self, ids: list[str]) -> dict[str, dict[str, dict[str, str]]]:
+-        """O checklist dos 12 itens de cada livro, exatamente como o livro tem: comprovado (o valor) ou dispensado pelo
+-        Chrome (a justificativa); o resto, vazio."""
++    def _que_valem(self, ids: list[str] | set[str]) -> dict[str, dict[str, dict[str, Any]]]:
++        """25/12/2026 (R31, R46): {livro: {item: a certidão que vale}}, pela régua da página do livro e da estrela: a do edital primeiro, e só a que
++        prova ou dispensa o item. Sem a marca do edital, o mapa mostrava «15/10/2026» no recurso que o edital do captacao-109 dá em 90 dias."""
+         from ..missao import itens as I
+         alvo, por = set(ids), defaultdict(list)
+-        for r in self.bib.execute("SELECT livro_id, item, valor, situacao, fase, justificativa, trecho, pagina, id, em FROM certidao"):   # a regra do livro
++        for r in self.bib.execute("SELECT livro_id, item, valor, situacao, fase, justificativa, trecho, pagina, documento_id, id FROM certidao"):
+             if r["livro_id"] in alvo:
+                 por[r["livro_id"]].append(dict(r))
+-        saida = {}
+-        for lid, cs in por.items():
+-            m = I.melhor(cs)
+-            saida[lid] = {k: ({"s": m[k]["situacao"], "v": (m[k].get("valor") if m[k]["situacao"] == "comprovado" else m[k].get("justificativa")) or ""}
+-                              if I.resolvido(m.get(k)) else {"s": "", "v": ""}) for k in I.DOZE}
+-        return saida
++        tipos = {r["id"]: r["tipo"] for r in self.bib.execute("SELECT id, tipo FROM documento")}
++        for cs in por.values():
++            I.do_edital(cs, tipos)
++        return {lid: {k: c for k, c in I.melhor(cs).items() if I.resolvido(c)} for lid, cs in por.items()}
++
++    def checklist(self, ids: list[str]) -> dict[str, dict[str, dict[str, str]]]:
++        """O checklist dos 12 itens de cada livro, exatamente como o livro tem: comprovado (o valor) ou dispensado pelo
++        Chrome (a justificativa); o resto, vazio."""
++        from ..missao import itens as I
++        return {lid: {k: ({"s": m[k]["situacao"], "v": (m[k]["valor"] if m[k]["situacao"] == "comprovado" else m[k]["justificativa"]) or ""}
++                          if k in m else {"s": "", "v": ""}) for k in I.DOZE} for lid, m in self._que_valem(ids).items()}
+ 
+     def motor_do_livro(self) -> dict[str, str]:
+         m = {}
+diff --git a/testes/test_telas_revisada_2512.py b/testes/test_telas_revisada_2512.py
+index 844bf83..ad98346 100644
+--- a/testes/test_telas_revisada_2512.py
++++ b/testes/test_telas_revisada_2512.py
+@@ -1,16 +1,21 @@
+ """O que o revisor independente achou nas telas e na publicação do painel (25/12/2026; R10, R11, R20, R31, R40, R45, R46, R53, R60, R69).
+ 
+ 4. O Cartório conta as abertas pela régua única: somava 32 programas de lei e um livro do arquivo, e apontava o item fraco errado.
++6. A ficha do Cartório e o mapa mostram a certidão do edital, como a página do livro: ali valia outra em 99 itens de 37 livros.
+ 8. O relatório «Para a sua decisão» conta o ouro do livro que reabriu: a coluna nova no meio da consulta empurrou a do selo."""
+ from datetime import datetime, timezone
+ 
+ import pytest
+ from conftest import AGORA, ev, livro
+ from test_edicao_nova_2512 import NOVA, Linha, _fonte, _programa
++from test_manutencao_cartorio_2412 import _raiz
+ 
++from eldorado.base.cartorio.historia import historia_completa
+ from eldorado.base.cartorio.regua import regua
+ from eldorado.base.comandante import apresentar
++from eldorado.base.nucleo.eventos import criar
+ from eldorado.base.painel import cartorio as tela_do_cartorio
++from eldorado.base.painel.dados import Sistema
+ 
+ 
+ @pytest.fixture
+@@ -26,6 +31,11 @@ def _aberto(lid: str, fase: str = "farol", estrela: str = "sem", selo: str = "se
+             ev("selo.calculado", id=lid, estrela=estrela, selo_livro=selo, atualizado_em=AGORA)]
+ 
+ 
++def _item(lid: str, item: str, valor: str | None, fase: str = "certificacao", situacao: str = "comprovado", **dados):
++    """A certidão de um item, com o trecho e a página da prova."""
++    return ev("certidao.gravada", **{"livro_id": lid, "item": item, "valor": valor, "fase": fase, "situacao": situacao, "trecho": valor, "pagina": 1, "em": AGORA, **dados})
++
++
+ # ------------------------------------------------------------------------------- 4. as abertas do Cartório
+ def test_o_cartorio_conta_as_abertas_pela_regua_unica(gravador, bancos):
+     """R46, R60: o programa de lei é contado à parte e o livro do arquivo não está aberto. Eram 288 abertas aqui e 255 em todas as outras telas."""
+@@ -38,6 +48,22 @@ def test_o_cartorio_conta_as_abertas_pela_regua_unica(gravador, bancos):
+     assert tela["linha_de_producao"]["fila_oportunidades"] == regua(b)["abertas"] == 2
+ 
+ 
++# ------------------------------------------------------------------------------- 6. a mesma certidão em todas as telas
++def test_a_certidao_do_edital_vale_em_todas_as_telas(gravador, bancos, tmp_path):
++    """R31, R46: a do anúncio lida depois não troca o que o edital diz. No captacao-109, do Farol, o recurso era «15/10/2026» no Cartório e no mapa e
++    «90 (noventa) dias» na página do livro."""
++    b, recurso, anexos = bancos["biblioteca"], "Prazo de recurso", "Anexos"
++    assert gravador.aplicar([*_aberto("P"), *(criar("documento.registrado", "t", {"url": f"https://x.org.br/{sha}", "sha256": sha, "tipo": tipo, "obtido_em": AGORA})
++                                              for sha, tipo in (("anuncio", "html"), ("edital", "pdf"))),
++                             _item("P", recurso, "90 (noventa) dias", documento_sha256="edital"), _item("P", recurso, "15/10/2026", documento_sha256="anuncio"),
++                             _item("P", anexos, "Anexo I", documento_sha256="anuncio")]).ok
++    tela, fichas = tela_do_cartorio.montar(b, None)
++    mapa = Sistema(_raiz(tmp_path)).checklist(["P"])["P"]
++    for item, certo in ((recurso, "90 (noventa) dias"), (anexos, "Anexo I")):                    # sem o edital, o anúncio vale
++        assert historia_completa(b, "P")["itens"][item]["valor"] == fichas["P"]["itens"][item]["valor"] == mapa[item]["v"] == certo
++    assert tela["certidoes"][0]["itens"] == {recurso: 1, anexos: 1}
++
++
+ # ------------------------------------------------------------------------------- 8. o relatório «Para a sua decisão»
+ def test_o_livro_de_ouro_que_reabre_conta_como_ouro_no_relatorio(linha, tmp_path):
+     """R10: o selo nunca diminui. O livro real L-d3dd16d1ab6a3b18 reabriu com a estrela de bronze e o selo de ouro, e saía da conta."""
+
+From 6e51c32d8889916cd9cece9b57e92f7c7e06c921 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 10:25:48 +0000
+Subject: [PATCH 4/8] =?UTF-8?q?TEL-1:=20o=20item=20que=20o=20Claude=20disp?=
+ =?UTF-8?q?ensou=20aparece=20dispensado=20no=20Farol,=20no=20Enquadramento?=
+ =?UTF-8?q?=20e=20nos=20cart=C3=B5es=20(R11,=20R31,=20R40)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Sistema.certidoes lia só as certidões comprovadas: a dispensa do Claude, posterior, nem entrava na escolha,
+e a antiga voltava. Nos bancos vivos, 11 campos dispensados em 10 casos do Farol (num deles, o
+L-71793fd77976440f, um prazo fatal de recurso em 21/07/2027 que o edital não tem), 5 campos sem prova aceita
+em 3 casos e 5 valores. Agora lê pela régua (_que_valem) e o dispensado vem vazio; em casos.montar, o livro
+igual só preenche o que falta, não o que foi dispensado, e a lista de documentos a reunir continua a mais
+exigente do grupo. Os cartões das oportunidades abertas davam 202 itens dispensados por «não comprovado»:
+a página já sabia escrever «dispensa: o porquê», e o dado não vinha. Nenhuma ficha muda de classe.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/farol/casos.py       | 10 +++---
+ eldorado/base/painel/dados.py      | 23 ++++++------
+ testes/test_telas_revisada_2512.py | 56 +++++++++++++++++++++++++++++-
+ 3 files changed, 72 insertions(+), 17 deletions(-)
+
+diff --git a/eldorado/base/farol/casos.py b/eldorado/base/farol/casos.py
+index bfff18c..86e614a 100644
+--- a/eldorado/base/farol/casos.py
++++ b/eldorado/base/farol/casos.py
+@@ -198,9 +198,10 @@ def montar(bib: sqlite3.Connection, enquadramento: list[dict[str, Any]], linhas:
+     for ficha in (e for a in enquadramento for e in a["editais"]):
+         d = por_id.get(ficha["id"], {})
+         c = dict(certs.get(ficha["id"], {}))
+-        for outro in ficha.get("iguais") or []:                  # o que falta neste livro, o livro igual pode ter lido
+-            for k, v in certs.get(outro["id"], {}).items():
+-                if v and not c.get(k):
++        iguais = [certs.get(outro["id"], {}) for outro in ficha.get("iguais") or []]
++        for outro in iguais:                                     # o que falta neste livro, o livro igual pode ter lido
++            for k, v in outro.items():
++                if v and k not in c:                             # 25/12/2026 (R11): o que o Claude dispensou neste vem vazio, e não falta
+                     c[k] = v
+         v = lambda k: str(c.get(k) or "")  # noqa: E731, B023
+         tudo = " ".join((ficha["titulo"], v("Objeto"), v("Modalidade"), v("Requisitos"), ficha.get("url") or ""))
+@@ -222,7 +223,8 @@ def montar(bib: sqlite3.Connection, enquadramento: list[dict[str, Any]], linhas:
+             "aceita": next((m for m in motivos if m.startswith("aceita ")), ""),
+             "lido": ditos.get(ficha["id"], ("", ""))[0] in LIDAS,
+             "condicoes": cond, "anos": anos, "anos_base": origem_anos,
+-            "documentos": exigidos(v("Requisitos"), v("Anexos"), publica, prm, judicial, cond),
++            # a lista do que reunir segue a leitura mais exigente: a certidão que um livro igual pede não some porque este não tem anexo
++            "documentos": exigidos(v("Requisitos"), v("Anexos") or next((x["Anexos"] for x in iguais if x.get("Anexos")), ""), publica, prm, judicial, cond),
+             "requisitos": v("Requisitos"), "anexos": v("Anexos"), "modalidade": v("Modalidade"),
+             "resultado": v("Resultado"), "recurso": v("Prazo de recurso"),
+             "leis": _leis_do_caso(do_livro.get(ficha["id"]) or [], leis, esfera if publica else "", temas),
+diff --git a/eldorado/base/painel/dados.py b/eldorado/base/painel/dados.py
+index 84b4c9b..d373fc3 100644
+--- a/eldorado/base/painel/dados.py
++++ b/eldorado/base/painel/dados.py
+@@ -262,15 +262,6 @@ class Sistema:
+             )
+         )
+ 
+-    def certidoes(self, ids: list[str] | set[str]) -> dict[str, dict[str, str]]:
+-        from ..missao import itens as I
+-
+-        por = defaultdict(list)
+-        for r in self.bib.execute("SELECT livro_id, item, valor, fase, trecho, pagina, justificativa, id FROM certidao WHERE situacao = 'comprovado'"):
+-            if r["livro_id"] in ids:
+-                por[r["livro_id"]].append(dict(r))
+-        return {lid: {k: v.get("valor") for k, v in I.melhor(cs).items()} for lid, cs in por.items()}
+-
+     def _que_valem(self, ids: list[str] | set[str]) -> dict[str, dict[str, dict[str, Any]]]:
+         """25/12/2026 (R31, R46): {livro: {item: a certidão que vale}}, pela régua da página do livro e da estrela: a do edital primeiro, e só a que
+         prova ou dispensa o item. Sem a marca do edital, o mapa mostrava «15/10/2026» no recurso que o edital do captacao-109 dá em 90 dias."""
+@@ -284,6 +275,11 @@ class Sistema:
+             I.do_edital(cs, tipos)
+         return {lid: {k: c for k, c in I.melhor(cs).items() if I.resolvido(c)} for lid, cs in por.items()}
+ 
++    def certidoes(self, ids: list[str] | set[str]) -> dict[str, dict[str, str]]:
++        """{livro: {item: o valor que vale}}. 25/12/2026 (R11, R40): o que o Claude dispensou vem vazio. Lidas só as comprovadas, a antiga voltava: em
++        10 casos do Farol, num deles como prazo fatal de recurso, e em 5 valores."""
++        return {lid: {k: c["valor"] if c["situacao"] == "comprovado" else "" for k, c in m.items()} for lid, m in self._que_valem(ids).items()}
++
+     def checklist(self, ids: list[str]) -> dict[str, dict[str, dict[str, str]]]:
+         """O checklist dos 12 itens de cada livro, exatamente como o livro tem: comprovado (o valor) ou dispensado pelo
+         Chrome (a justificativa); o resto, vazio."""
+@@ -525,7 +521,7 @@ def _editais(sis: Sistema) -> tuple[list[dict], list[dict], dict, list[dict]]:
+     """As oportunidades abertas (os livros com prazo aberto), o calendário e a Bússola das fontes com editais."""
+     livros = sis.livros_abertos()
+     ids = [r["id"] for r in livros]
+-    certs = sis.certidoes(ids)
++    certs, listas = sis.certidoes(ids), sis.checklist(ids)
+     motor_de = sis.motor_do_livro()
+     nomes = {m["id"]: m["nome"] for m in sis.estudo}
+     editais, eventos, sem_data, por_motor = [], [], [], defaultdict(list)
+@@ -564,7 +560,10 @@ def _editais(sis: Sistema) -> tuple[list[dict], list[dict], dict, list[dict]]:
+                 eventos.append(_item("evento", data=data, tipo=tipo, edital_id=r["id"], titulo=r["titulo"], area=r["area_d"] or r["tema"] or ""))
+         if not r["resultado_em"]:
+             sem_data.append({"edital_id": r["id"], "titulo": r["titulo"], "alerta": "sem data de resultado certificada"})
+-        analise = [{"item": i, "valor": c.get(i), "comprovado": i in c} for i in ITENS_DO_CARTORIO]
++        # 25/12/2026 (R11, R40): o dispensado sai como dispensado, com o porquê. A página já o escrevia e o dado não vinha: 202 eram «não comprovado»
++        tem = {i: x for i, x in listas.get(r["id"], {}).items() if x["s"]}
++        analise = [{"item": i, "valor": tem[i]["v"] if i in tem else None, "comprovado": i in tem,
++                    **({"dispensado": True} if i in tem and tem[i]["s"] == "dispensado" else {})} for i in ITENS_DO_CARTORIO]
+         por_motor[mid].append(
+             _item(
+                 "bussola_edital",
+@@ -581,7 +580,7 @@ def _editais(sis: Sistema) -> tuple[list[dict], list[dict], dict, list[dict]]:
+                 analise_etapa2=analise,
+                 comprovados=sum(a["comprovado"] for a in analise),
+                 total_itens=len(ITENS_DO_CARTORIO),
+-                anexos_pendentes=not c.get("Anexos"),
++                anexos_pendentes="Anexos" not in tem,
+             )
+         )
+     fontes = [
+diff --git a/testes/test_telas_revisada_2512.py b/testes/test_telas_revisada_2512.py
+index ad98346..f35577c 100644
+--- a/testes/test_telas_revisada_2512.py
++++ b/testes/test_telas_revisada_2512.py
+@@ -1,21 +1,32 @@
+ """O que o revisor independente achou nas telas e na publicação do painel (25/12/2026; R10, R11, R20, R31, R40, R45, R46, R53, R60, R69).
+ 
++1. O item que o Claude dispensou aparece dispensado: o Farol mostrava a certidão antiga em 16 campos e calculava um prazo fatal de recurso que não há.
+ 4. O Cartório conta as abertas pela régua única: somava 32 programas de lei e um livro do arquivo, e apontava o item fraco errado.
+ 6. A ficha do Cartório e o mapa mostram a certidão do edital, como a página do livro: ali valia outra em 99 itens de 37 livros.
+ 8. O relatório «Para a sua decisão» conta o ouro do livro que reabriu: a coluna nova no meio da consulta empurrou a do selo."""
++import json
++import re
++import shutil
++import subprocess
+ from datetime import datetime, timezone
++from pathlib import Path
+ 
+ import pytest
+ from conftest import AGORA, ev, livro
+ from test_edicao_nova_2512 import NOVA, Linha, _fonte, _programa
++from test_farol_gestao_2412 import _roda
+ from test_manutencao_cartorio_2412 import _raiz
+ 
+ from eldorado.base.cartorio.historia import historia_completa
+ from eldorado.base.cartorio.regua import regua
+ from eldorado.base.comandante import apresentar
++from eldorado.base.farol import casos
+ from eldorado.base.nucleo.eventos import criar
+ from eldorado.base.painel import cartorio as tela_do_cartorio
+-from eldorado.base.painel.dados import Sistema
++from eldorado.base.painel.dados import Sistema, _editais
++from eldorado.base.painel.enquadramento import montar as enquadrar
++
++PAINEL = Path("eldorado/base/painel/pagina/dashboard.html")
+ 
+ 
+ @pytest.fixture
+@@ -36,6 +47,49 @@ def _item(lid: str, item: str, valor: str | None, fase: str = "certificacao", si
+     return ev("certidao.gravada", **{"livro_id": lid, "item": item, "valor": valor, "fase": fase, "situacao": situacao, "trecho": valor, "pagina": 1, "em": AGORA, **dados})
+ 
+ 
++# ------------------------------------------------------------------------------- 1. o que o Claude dispensou
++def _node(js: str) -> str:
++    if not shutil.which("node"):
++        pytest.skip("sem o node nesta máquina")
++    r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
++    assert r.returncode == 0, r.stderr[-900:]
++    return r.stdout
++
++
++def test_o_item_que_o_claude_dispensou_nao_volta_pela_certidao_antiga(gravador, bancos, tmp_path):
++    """R11, R31, R40. No L-71793fd77976440f, do Farol, a leitura automática dizia recurso em «30 (trinta) dias», o Claude leu no edital que não há
++    recurso, e o caso marcava 21/07/2027 como prazo fatal. O livro igual também não põe de volta o que foi dispensado neste."""
++    porque = "não se aplica a este edital porque a seleção é direta e não há essa fase"
++    sai = {i: _item("P", i, None, "verificacao externa", "dispensado", pagina=None, justificativa=porque) for i in ("Prazo de recurso", "Valor", "Anexos")}
++    assert gravador.aplicar([*_aberto("P"), *_aberto("IGUAL"), *(ev("livro.links", id=x, link_oficial=f"https://fundacao-x.org.br/{x}", atualizado_em=AGORA) for x in ("P", "IGUAL")),
++                             _item("P", "Objeto", "apoio a projetos culturais"), _item("P", "Requisitos", "associações sem fins lucrativos"),
++                             _item("P", "Prazo de recurso", "30 (trinta) dias"), _item("P", "Valor", "R$ 37,5 milhões"), _item("P", "Resultado", "não informado"), *sai.values(),
++                             ev("veredito.gravado", livro_id="P", origem="chrome", decisao="valido", em=AGORA),
++                             *(_item("IGUAL", i, v) for i, v in {"Prazo de recurso": "30 (trinta) dias", "Anexos": "certidão negativa federal", "Modalidade": "chamada pública"}.items())]).ok
++    sis = Sistema(_raiz(tmp_path))
++    abertos, ids = sis.livros_abertos(), {"P", "IGUAL"}
++    certs = sis.certidoes(ids)
++    assert certs["P"] == {"Objeto": "apoio a projetos culturais", "Requisitos": "associações sem fins lucrativos", **dict.fromkeys(sai, "")}
++    fichas = enquadrar(sis.bib, abertos, [], certs, sis.hoje)["enquadramento"]
++    ficha = fichas[0]["editais"][0]
++    assert (ficha["id"], ficha["valor"], [x["id"] for x in ficha["iguais"]]) == ("P", "", ["IGUAL"])
++    caso = casos.montar(sis.bib, fichas, abertos, certs, [], sis.hoje)["P"]
++    assert {k: caso[k] for k in ("recurso", "anexos", "resultado", "modalidade")} == {"recurso": "", "anexos": "", "resultado": "", "modalidade": "chamada pública"}
++    assert {"certidao_federal": "edital"}.items() <= {x["id"]: x["origem"] for x in caso["documentos"]}.items()       # reunir um papel a mais não faz perder
++    c = {"estado": "submetida", "datas": {"envio": "2027-01-10", "resultado": "2027-06-21"}}
++    datas = _roda(["agora", "obrigacoes", {"e": {"id": "P"}, "f": caso, "c": c}], ["antes", "obrigacoes", {"e": {"id": "P"}, "f": {**caso, "recurso": "30 (trinta) dias"}, "c": c}])
++    assert not [x for x in datas["agora"] if x["id"] == "recurso"] and [x["em"] for x in datas["antes"] if x["id"] == "recurso"] == ["2027-07-21"]
++
++    # e os cartões dos editais abertos dizem que foi dispensado, e por quê (davam 202 itens dispensados por «não comprovado»)
++    ed = next(e for f in _editais(sis)[3] for e in f["editais"] if e["id"] == "P")
++    pagina = PAINEL.read_text(encoding="utf-8")
++    grade = pagina[pagina.index("function gradeDoze(e,b){"):pagina.index("async function garanteAbertas(){")]
++    itens = {x["item"]: x for x in json.loads(_node(f"const br=x=>x,AREA=x=>({{rotulo:x}});{re.search('^const DOZE=.*$', pagina, re.M).group(0)}{grade}"
++                                                    f"console.log(JSON.stringify(gradeDoze({{}},{json.dumps(ed)})))"))}
++    assert {i for i, x in itens.items() if x["comprovado"]} == {"Objeto", "Requisitos", *sai} and ed["comprovados"] == 5
++    assert all(itens[i]["valor"] == f"dispensa: {porque}" and itens[i]["dispensado"] for i in sai) and not itens["Objeto"]["dispensado"]
++
++
+ # ------------------------------------------------------------------------------- 4. as abertas do Cartório
+ def test_o_cartorio_conta_as_abertas_pela_regua_unica(gravador, bancos):
+     """R46, R60: o programa de lei é contado à parte e o livro do arquivo não está aberto. Eram 288 abertas aqui e 255 em todas as outras telas."""
+
+From bd0bcdac30732920d746532308133116231923a8 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 10:27:41 +0000
+Subject: [PATCH 5/8] =?UTF-8?q?TEL-7:=20em=20janeiro,=20o=20calend=C3=A1ri?=
+ =?UTF-8?q?o=20de=20cada=20motor=20volta=20a=20dezembro=20(R40)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O mês anterior era montado com ${ref.getMonth()}, que em janeiro vale 0: a chave «2027-00» não existe, e
+os 56 botões «mês anterior» nasciam desligados durante janeiro inteiro. Agora vem de uma data de verdade.
+No navegador, em 05/01/2027: 0 de 56 ligados antes, 56 de 56 depois, e o clique abre dezembro de 2026.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/painel/pagina/dashboard.html |  3 ++-
+ testes/test_telas_revisada_2512.py         | 18 ++++++++++++++++++
+ 2 files changed, 20 insertions(+), 1 deletion(-)
+
+diff --git a/eldorado/base/painel/pagina/dashboard.html b/eldorado/base/painel/pagina/dashboard.html
+index e0c6af9..6a46679 100644
+--- a/eldorado/base/painel/pagina/dashboard.html
++++ b/eldorado/base/painel/pagina/dashboard.html
+@@ -7198,8 +7198,9 @@ function desenhaMotores(){
+     const dias=[...Array(nDias)].map((_,i)=>{const dd=`${mesId}-${String(i+1).padStart(2,"0")}`; const r0=reg[dd]||{d:dd,cor:dd<=hojeISO?"cinza":"futuro",n:0,t:null};
+       return (r0.cor==="cinza"&&!_naAgenda(dd))?{...r0,cor:"fora"}:r0;});
+     const meses=[...new Set([...(o.dias||[]).map(x=>x.d.slice(0,7)),mesId])];
++    const ant=new Date(ref.getFullYear(),ref.getMonth()-1,1), antId=`${ant.getFullYear()}-${String(ant.getMonth()+1).padStart(2,"0")}`;   // 25/12/2026: em janeiro era «2027-00», e dezembro não abria
+     return `<div class="mt-calt"><span>Calendário do motor — ${MES[ref.getMonth()]} ${ref.getFullYear()}</span>
+-      <span class="mt-calnav"><button onclick="mtMesMotor('${esc(o.id)}',-1)" ${meses.includes(`${ref.getFullYear()}-${String(ref.getMonth()).padStart(2,"0")}`)||off>0?"":"disabled"} title="mês anterior">◂</button><button onclick="mtMesMotor('${esc(o.id)}',1)" ${off<0?"":"disabled"} title="mês seguinte">▸</button></span></div>
++      <span class="mt-calnav"><button onclick="mtMesMotor('${esc(o.id)}',-1)" ${meses.includes(antId)||off>0?"":"disabled"} title="mês anterior">◂</button><button onclick="mtMesMotor('${esc(o.id)}',1)" ${off<0?"":"disabled"} title="mês seguinte">▸</button></span></div>
+     <div class="bgrade mt-cal">${dias.map(x=>{const dt=new Date(x.d+"T00:00:00");
+       return `<div class="bdia mtd-${x.cor}" title="${esc(x.d.slice(8,10)+"/"+x.d.slice(5,7))} · ${ROT[x.cor]||x.cor}${x.http?" · HTTP "+x.http:""}${x.n?" · "+x.n+" achado(s)":""}${x.t?" · "+esc(x.t):""}">
+         <div class=n>${dt.getDate()}<span class=sem>${SEMd[dt.getDay()]}</span></div>
+diff --git a/testes/test_telas_revisada_2512.py b/testes/test_telas_revisada_2512.py
+index f35577c..efa3fd8 100644
+--- a/testes/test_telas_revisada_2512.py
++++ b/testes/test_telas_revisada_2512.py
+@@ -3,6 +3,7 @@
+ 1. O item que o Claude dispensou aparece dispensado: o Farol mostrava a certidão antiga em 16 campos e calculava um prazo fatal de recurso que não há.
+ 4. O Cartório conta as abertas pela régua única: somava 32 programas de lei e um livro do arquivo, e apontava o item fraco errado.
+ 6. A ficha do Cartório e o mapa mostram a certidão do edital, como a página do livro: ali valia outra em 99 itens de 37 livros.
++7. Em janeiro, o calendário de cada motor volta a dezembro: o mês anterior era «2027-00», e os 56 botões nasciam desligados.
+ 8. O relatório «Para a sua decisão» conta o ouro do livro que reabriu: a coluna nova no meio da consulta empurrou a do selo."""
+ import json
+ import re
+@@ -118,6 +119,23 @@ def test_a_certidao_do_edital_vale_em_todas_as_telas(gravador, bancos, tmp_path)
+     assert tela["certidoes"][0]["itens"] == {recurso: 1, anexos: 1}
+ 
+ 
++# ------------------------------------------------------------------------------- 7. o calendário do motor na virada do ano
++def test_o_calendario_do_motor_volta_ao_mes_anterior_tambem_em_janeiro():
++    """R40: o botão liga quando há registro do mês anterior ao que está na tela, em qualquer mês do ano."""
++    pagina = PAINEL.read_text(encoding="utf-8")
++    funcao = pagina[pagina.index("  const calendarioMotor=o=>{"):pagina.index("  const trintaDias=calendarioMotor;")]
++
++    def tela(hoje, dias, recuo=0):
++        html = _node(f"const window={{_mtMes:{{m:{recuo}}}}},HOJE=new Date('{hoje}T12:00:00Z'),MES=['janeiro',...Array(9),'novembro','dezembro'],SEMd=[],ROT={{}},esc=String;{funcao}"
++                     f"console.log(calendarioMotor({{id:'m',dias:{json.dumps([{'d': d, 'cor': 'azul'} for d in dias])}}}))")
++        return re.search("motor — (.*?)</span>", html).group(1), " disabled" not in re.search('<button[^>]*title="mês anterior"', html).group(0)
++    dezembro, novembro = "2026-12-24", "2026-11-30"
++    assert tela("2027-01-05", [dezembro]) == ("janeiro 2027", True)
++    assert tela("2027-01-05", [dezembro], -1) == ("dezembro 2026", False) and tela("2027-01-05", [novembro, dezembro], -1) == ("dezembro 2026", True)
++    assert tela("2027-01-05", []) == ("janeiro 2027", False)                                      # o motor sem registro não tem para onde voltar
++    assert tela(dezembro, [dezembro]) == ("dezembro 2026", False) and tela(dezembro, [novembro]) == ("dezembro 2026", True)
++
++
+ # ------------------------------------------------------------------------------- 8. o relatório «Para a sua decisão»
+ def test_o_livro_de_ouro_que_reabre_conta_como_ouro_no_relatorio(linha, tmp_path):
+     """R10: o selo nunca diminui. O livro real L-d3dd16d1ab6a3b18 reabriu com a estrela de bronze e o selo de ouro, e saía da conta."""
+
+From 6712e6a3ebea5375763618303ce801cb97230867 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 10:38:23 +0000
+Subject: [PATCH 6/8] =?UTF-8?q?TEL-5:=20na=20Sala,=20leitura=20velha=20n?=
+ =?UTF-8?q?=C3=A3o=20=C3=A9=20verde:=20as=20vagas=20do=20Interceptador=20e?=
+ =?UTF-8?q?=20os=20fluxos=20de=20agenda=20(R20,=20R45,=20R59)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+«Interceptadores agora» repetia a última medida guardada, de qualquer idade: em dois meses, com o sistema vivo, 76 vezes ela passou de
+uma hora (até 12,8 h; 189 h em verde dizendo «em voo»). Agora a de mais de 1 h perde o número e diz a idade: atenção com livro pronto
+para voar, cinza sem livro. E o piloto passa a medir também na espera: a rodada acabava com «1 em voo» escrito (38 vezes, 19 h).
+
+O fluxo com sucesso era verde em qualquer idade: o Vigia, de 30 em 30 minutos, ficou mais de 12 h sem rodar 18 vezes em 35 dias (76 h).
+Agora sai do verde, com o motivo, além do limite da agenda dele: 12 h na de minutos ou horas, 26 h na de hora marcada, 8 dias na semanal.
+Na Sala publicada hoje nada muda; com o Vigia há 27 h, a luz fica amarela e diz «atrasado (limite: 12 h)».
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/cerebro/pilotos_permanentes.py |  1 +
+ eldorado/base/painel/pagina/dashboard.html   |  8 ++-
+ eldorado/base/painel/sala.py                 | 20 ++++--
+ testes/test_telas_revisada_2512.py           | 66 ++++++++++++++++++++
+ 4 files changed, 87 insertions(+), 8 deletions(-)
+
+diff --git a/eldorado/base/cerebro/pilotos_permanentes.py b/eldorado/base/cerebro/pilotos_permanentes.py
+index eb07314..ccd7165 100644
+--- a/eldorado/base/cerebro/pilotos_permanentes.py
++++ b/eldorado/base/cerebro/pilotos_permanentes.py
+@@ -437,6 +437,7 @@ def voar_interceptador(dados: Path, diario, parar: threading.Event, tempo_livro_
+             voos = [(x["id"], x) for x in base] + [(i, None) for i in comuns]
+             if not voos:
+                 INTERCEPTADOR_COM_FILA.clear()
++                _quadro_das_vagas(diario)                 # 25/12/2026: a rodada acabava com «1 em voo» escrito na Sala (38 vezes, 19 h)
+                 sinal(diario, "interceptador", "aguardando: " + (f"{len(na_fila)} livro(s) na fila, todos voados há menos de 30 minutos" if na_fila
+                                                                  else "a fila de livros está vazia"))
+                 parar.wait(300)
+diff --git a/eldorado/base/painel/pagina/dashboard.html b/eldorado/base/painel/pagina/dashboard.html
+index 6a46679..8dcc5af 100644
+--- a/eldorado/base/painel/pagina/dashboard.html
++++ b/eldorado/base/painel/pagina/dashboard.html
+@@ -2764,8 +2764,10 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
+   const PT={success:"concluído",failure:"falhou",in_progress:"em execução",queued:"na fila",pending:"aguardando",cancelled:"cancelado",completed:"concluído",skipped:"pulado",waiting:"aguardando"};
+   /* 29/10/2026: em execução é verde (o ciclo é permanente, por desenho); a cor é a da última execução TERMINADA:
+      falha vermelho, sucesso verde, cancelada (pela implantação) cinza */
++  // 25/12/2026 (R45): o fluxo de agenda que não roda dentro do limite dele é amarelo, com o motivo: parado há 7 dias, o Vigia seguia verde
++  const atrasoFluxo=f=>f.limite_h&&f.idade_h>f.limite_h?` · atrasado (limite: ${n(f.limite_h)} h)`:"";
+   const luzFluxo=f=>{const c=f.situacao==="completed"?f.conclusao:(f.ultima_conclusao||null);
+-    return c==="failure"?"vermelho":(f.situacao!=="completed"||c==="success")?"verde":"cinza";};
++    return c==="failure"?"vermelho":atrasoFluxo(f)?"amarelo":(f.situacao!=="completed"||c==="success")?"verde":"cinza";};
+   // 24/12/2026 (R59): a cor que conta para a etapa, igual à de sala.py (efetivo e ORDEM): a operação não a tira do verde
+   const efetivo=x=>{const c=corDe(x); return c==="operacao"?"verde":c;};
+   const pior=L=>["vermelho","amarelo","cinza","verde"].find(k=>L.some(x=>x&&efetivo(x)===k))||"cinza";
+@@ -2927,7 +2929,7 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
+   }
+   window.nvFluxo=function(i,origem){ const f=(SC.fluxos||[])[i]; if(!f) return; const H=$("nv-holo"),V=$("nv-veu"); foco=null; document.querySelectorAll("#nv-rede g.cons.acesa").forEach(g=>g.classList.remove("acesa"));
+     H.innerHTML=`<div class="conteudo"><button class="fechar" onclick="nvFecha()">Fechar</button><div class="faint" style="font-size:13px">sistema nervoso · fluxo automático</div>
+-      <h3>${e(f.nome)}</h3><div style="margin:8px 0 4px"><span class="luz ${luzFluxo(f)}"></span>&nbsp; última execução <b>${PT[f.conclusao||f.situacao]||e(f.situacao)}</b> · ${dm(f.quando)} · ${idade(f.idade_h)}</div>
++      <h3>${e(f.nome)}</h3><div style="margin:8px 0 4px"><span class="luz ${luzFluxo(f)}"></span>&nbsp; última execução <b>${PT[f.conclusao||f.situacao]||e(f.situacao)}</b> · ${dm(f.quando)} · ${idade(f.idade_h)}${atrasoFluxo(f)}</div>
+       <div class="grade" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
+         <div class="inst" style="grid-template-columns:1fr"><div><h4>Execução</h4><dl><dt>Situação</dt><dd>${e(PT[f.situacao]||f.situacao)}</dd><dt>Resultado</dt><dd>${e(PT[f.conclusao]||f.conclusao||"em andamento")}</dd>
+           <dt>Duração</dt><dd>${f.duracao_min!=null?n(f.duracao_min)+" min":"—"}</dd><dt>Disparo</dt><dd>${e({schedule:"agenda automática",workflow_dispatch:"disparo manual ou por outro fluxo",push:"gravação no repositório"}[f.evento]||f.evento||"—")}</dd></dl>
+@@ -3059,7 +3061,7 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
+         <div class="medidas">${medidas(et)}${pulso(et)}</div>
+         <div class="lista cam" style="--d:1">${estrelasMotores(et)}${resumo(et)}</div></div>`; }).join("");
+     $("nv-fluxos").innerHTML=(d.fluxos||[]).map((f,i)=>{const k=luzFluxo(f);
+-      return `<button class="fl" onclick="nvFluxo(${i},this)" title="abrir o detalhe do fluxo"><span class="luz ${k}"></span><span>${e(f.nome)}<br><small class="faint">${idade(f.idade_h)} · ${e(PT[f.conclusao||f.situacao]||f.situacao)}</small></span></button>`;}).join("")||`<div class="fl">a leitura dos fluxos acontece na próxima passagem do maestro</div>`;
++      return `<button class="fl" onclick="nvFluxo(${i},this)" title="abrir o detalhe do fluxo"><span class="luz ${k}"></span><span>${e(f.nome)}<br><small class="faint">${idade(f.idade_h)} · ${e(PT[f.conclusao||f.situacao]||f.situacao)}${atrasoFluxo(f)}</small></span></button>`;}).join("")||`<div class="fl">a leitura dos fluxos acontece na próxima passagem do maestro</div>`;
+     $("nv-tempo").innerHTML=`<div class="lista"><h4>Linha do tempo · acionamentos</h4></div><div class="rol">`+(d.linha_do_tempo||[]).map(t=>{ /* 29/10/2026: o sistema publica {em, evento}; antes a página lia quando/nome/estado e desenhava linhas vazias */
+       const q=t.quando||t.em, nm=t.nome||t.evento||"", es=t.estado||(/falh|erro|recus/i.test(nm)?"vermelho":"verde");
+       return `<button class="ev" onclick="nvHolo('${(ETAPAS.find(x=>x.ids.includes(t.id))||{id:"farol"}).id}',this,'${e(t.id||"")}')" title="abrir o detalhe"><b>${dm(q)}</b><span><span class="luz ${es}" style="width:9px;height:9px;margin-right:8px"></span>${e(nm)}${t.sub?` · <span class="faint">${e(t.sub)}</span>`:""}</span></button>`;}).join("")||`<div class="ev">nenhum acionamento registrado nas últimas horas</div>`+`</div>`;
+diff --git a/eldorado/base/painel/sala.py b/eldorado/base/painel/sala.py
+index 0c2738b..3c58316 100644
+--- a/eldorado/base/painel/sala.py
++++ b/eldorado/base/painel/sala.py
+@@ -197,7 +197,9 @@ def _github(agora: datetime) -> list[dict[str, Any]]:
+             req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/{arq.name}/runs?per_page=5",
+                                          headers={"Authorization": f"Bearer {token}"})
+             runs = json.loads(urllib.request.urlopen(req, timeout=20).read())["workflow_runs"]
+-            r, nome = runs[0], re.search(r"^name:\s*(.+)$", arq.read_text(encoding="utf-8"), re.M)
++            texto = arq.read_text(encoding="utf-8")
++            r, nome = runs[0], re.search(r"^name:\s*(.+)$", texto, re.M)
++            crons = [c.split() for c in re.findall(r'cron:\s*"([^"]+)"', texto)]
+             minutos = (datetime.fromisoformat(r["updated_at"]) - datetime.fromisoformat(r["run_started_at"])).total_seconds() / 60
+             return {
+                 "nome": nome.group(1).strip().strip("'\"") if nome else r["name"],
+@@ -206,6 +208,9 @@ def _github(agora: datetime) -> list[dict[str, Any]]:
+                 "ultima_conclusao": next((x.get("conclusion") for x in runs if x.get("status") == "completed"), None),
+                 "situacao": r.get("status"),
+                 "idade_h": _idade_h(r.get("updated_at"), agora),
++                # 25/12/2026 (R45): sem rodar além disto, o fluxo de agenda sai do verde: 8 dias na semanal, 26 h na de hora marcada (como os
++                # motores), 12 h na de minutos ou horas (o GitHub atrasa e descarta: o Vigia, de 30 em 30 min, rodou a cada 7,3 h na mediana)
++                "limite_h": min((192 if c[4] != "*" else 12 if c[1].startswith("*") else 26 for c in crons), default=None),
+                 "quando": r.get("updated_at"),
+                 "evento": r.get("event"),
+                 "url": r.get("html_url"),
+@@ -668,14 +673,19 @@ def montar(
+         vq = cer.execute("SELECT valor, motivo, em FROM medicao WHERE marcador = 'pilotos:vagas' ORDER BY em DESC LIMIT 1").fetchone()
+     except sqlite3.Error:
+         vq = None
++    # 25/12/2026 (R45): o quadro se renova a cada 15 min; o de mais de 1 h não diz quantos voam agora. Em dois meses ficou velho 76 vezes com o
++    # sistema vivo, e a Sala seguiu dizendo «em voo», em verde. Com livro pronto para voar, o piloto calado é sinal de perda
++    idade_q = _idade_h(vq[2], agora) if vq else None
++    velha = idade_q is not None and idade_q > 1
+     I(
+         "pi_vagas",
+         "Interceptadores agora (em voo / vagas liberadas)",
+-        vq[0] if vq else None,
+-        "cinza" if not vq else ("amarelo" if (vq[0] or 0) == 0 and a_voar else "verde"),
+-        "ainda sem o quadro das vagas" if not vq else str(vq[1]),
++        vq[0] if vq and not velha else None,
++        "cinza" if not vq or velha and not a_voar else "amarelo" if a_voar and (velha or not vq[0]) else "verde",
++        "ainda sem o quadro das vagas" if not vq else str(vq[1]) if not velha else
++        f"última medida há {idade_q:.0f} h: {vq[1]}" + (f"; {a_voar} livro(s) pronto(s) para voar" if a_voar else ""),
+         vq[2] if vq else iso,
+-      faixa={"regra": "atenção quando há livro pronto para voar e nenhum em voo; cinza sem medida"},
++      faixa={"regra": "atenção quando há livro pronto para voar e nenhum em voo, ou nenhuma medida há mais de 1 h; cinza sem medida"},
+ 
+     )
+     # ---- 29/10/2026: os ALARMES DE TENDÊNCIA (a degradação lenta aparece antes de virar problema)
+diff --git a/testes/test_telas_revisada_2512.py b/testes/test_telas_revisada_2512.py
+index efa3fd8..ccd5b50 100644
+--- a/testes/test_telas_revisada_2512.py
++++ b/testes/test_telas_revisada_2512.py
+@@ -2,28 +2,37 @@
+ 
+ 1. O item que o Claude dispensou aparece dispensado: o Farol mostrava a certidão antiga em 16 campos e calculava um prazo fatal de recurso que não há.
+ 4. O Cartório conta as abertas pela régua única: somava 32 programas de lei e um livro do arquivo, e apontava o item fraco errado.
++5. A Sala não fica verde com leitura velha: «3 em voo» medido na véspera, e o Vigia, que roda de 30 em 30 minutos, parado há uma semana.
+ 6. A ficha do Cartório e o mapa mostram a certidão do edital, como a página do livro: ali valia outra em 99 itens de 37 livros.
+ 7. Em janeiro, o calendário de cada motor volta a dezembro: o mês anterior era «2027-00», e os 56 botões nasciam desligados.
+ 8. O relatório «Para a sua decisão» conta o ouro do livro que reabriu: a coluna nova no meio da consulta empurrou a do selo."""
++import io
+ import json
+ import re
+ import shutil
++import sqlite3
+ import subprocess
++import threading
+ from datetime import datetime, timezone
+ from pathlib import Path
++from types import SimpleNamespace
+ 
+ import pytest
+ from conftest import AGORA, ev, livro
+ from test_edicao_nova_2512 import NOVA, Linha, _fonte, _programa
+ from test_farol_gestao_2412 import _roda
+ from test_manutencao_cartorio_2412 import _raiz
++from test_manutencao_sala_2412 import T, _ha, _medir
++from test_manutencao_sala_2412 import _livro as _na_etapa
+ 
+ from eldorado.base.cartorio.historia import historia_completa
+ from eldorado.base.cartorio.regua import regua
++from eldorado.base.cerebro import pilotos_permanentes
+ from eldorado.base.comandante import apresentar
+ from eldorado.base.farol import casos
+ from eldorado.base.nucleo.eventos import criar
+ from eldorado.base.painel import cartorio as tela_do_cartorio
++from eldorado.base.painel import sala
+ from eldorado.base.painel.dados import Sistema, _editais
+ from eldorado.base.painel.enquadramento import montar as enquadrar
+ 
+@@ -103,6 +112,63 @@ def test_o_cartorio_conta_as_abertas_pela_regua_unica(gravador, bancos):
+     assert tela["linha_de_producao"]["fila_oportunidades"] == regua(b)["abertas"] == 2
+ 
+ 
++# ------------------------------------------------------------------------------- 5. a leitura velha não é verde
++def test_a_medida_velha_das_vagas_do_interceptador_nao_fica_verde(bancos, tmp_path):
++    """R20, R45, R59: o quadro se renova a cada 15 minutos. Em dois meses, com o sistema vivo, 76 vezes ele passou de uma hora sem medir (a maior,
++    12,8 h) e a Sala seguiu dizendo «em voo», em verde. Com livro pronto para voar, o piloto calado é sinal de perda; sem livro, só falta a leitura."""
++    def quadro(ha_h: float):
++        bancos["cerebro"].execute("DELETE FROM medicao")
++        bancos["cerebro"].execute("INSERT INTO medicao (marcador, nivel, em, ponto, circulo, linhas, valor, motivo) VALUES "
++                                  "('pilotos:vagas', 'componente', ?, 'v', 'v', 'v', 3, '3 Interceptador(es) em voo')", (_ha(ha_h),))
++        i, etapa = _medir(bancos, tmp_path)
++        return (*(i["pi_vagas"][k] for k in ("valor", "estado", "motivo")), "Interceptadores agora" in etapa["investigacao"]["motivo"])
++    agora, velha = (3, "verde", "3 Interceptador(es) em voo", False), "última medida há 4 h: 3 Interceptador(es) em voo"
++    assert quadro(0.9) == agora and quadro(4) == (None, "cinza", velha, False)
++    _na_etapa(bancos["biblioteca"], "L-espera", "preparacao")
++    assert quadro(0.9) == agora and quadro(4) == (None, "amarelo", f"{velha}; 1 livro(s) pronto(s) para voar", True)
++
++
++def test_o_interceptador_sem_livro_para_voar_segue_medindo_as_vagas(monkeypatch, tmp_path):
++    """A fila acabava com «1 em voo» escrito (38 vezes, 19 horas), porque só se media durante a rodada: a espera, que é operação (R59), ficaria sem leitura."""
++    medidas = []
++
++    class UmaVolta(threading.Event):
++        def wait(self, _segundos=None):
++            self.set()
++
++    monkeypatch.setattr(pilotos_permanentes, "PARALELOS_INTERCEPTADOR", 0)
++    monkeypatch.setattr(pilotos_permanentes, "_contexto", lambda dados, diario: (dados, sqlite3.connect(":memory:"), None, None))
++    monkeypatch.setattr("eldorado.motores.pilotos.interceptador.fila", lambda con, hoje: [])
++    monkeypatch.setattr("eldorado.base.nucleo.eventos._JA_EMITIDOS", {})                          # o que outro teste mediu há menos de 15 minutos
++    diario = SimpleNamespace(pasta=tmp_path, emitir=lambda tipo, modulo, dados: medidas.append((tipo, dados["marcador"], dados["motivo"].split(" · ")[0])))
++    pilotos_permanentes.voar_interceptador(tmp_path, diario, UmaVolta())
++    assert ("medicao.registrada", "pilotos:vagas", "0 Interceptador(es) em voo") in medidas
++    assert ("medicao.registrada", "piloto:interceptador", "aguardando: a fila de livros está vazia") in medidas
++
++
++def test_o_fluxo_que_nao_roda_na_agenda_dele_sai_do_verde(monkeypatch):
++    """R20, R45: o Vigia ficou mais de 12 h sem rodar 18 vezes em 35 dias, em verde. O limite sai da agenda de cada fluxo, para a semanal e a de três
++    horários não acenderem à toa; o que falhou segue vermelho, e o que não tem agenda não atrasa."""
++    execucao = {"status": "completed", "conclusion": "success", "event": "schedule", "html_url": "u", "run_started_at": _ha(20), "updated_at": _ha(20)}
++    monkeypatch.setenv("GITHUB_TOKEN", "chave-de-teste")
++    monkeypatch.setenv("GITHUB_REPOSITORY", "dona/repositorio")
++    monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout=0: io.BytesIO(json.dumps({"workflow_runs": [execucao]}).encode()))
++    fluxos = {f["nome"]: f for f in sala._github(T)}
++    vigia, farol, qualidade, ciclo = (fluxos[n] for n in ("Vigia", "Resultados dos editais (Farol)", "Qualidade", "Eldorado"))
++    pagina = next(x for x in PAINEL.read_text(encoding="utf-8").split("<script>") if "const luzFluxo=" in x)
++    quadro = pagina[pagina.index('    $("nv-fluxos").innerHTML='):pagina.index('    $("nv-tempo").innerHTML=')]
++    consts = "\n".join([*re.findall(r"^  const (?:e|n|idade|PT|atrasoFluxo)=.*$", pagina, re.M), re.search(r"  const luzFluxo=[\s\S]*?\};\n", pagina).group(0)])
++
++    def tela(*casos):
++        html = json.loads(_node(f"const X={{}},$=k=>X[k]??={{}},d={{fluxos:{json.dumps(casos)}}};{consts}{quadro}console.log(JSON.stringify(X['nv-fluxos'].innerHTML))"))
++        return [(re.search('class="luz (\\w+)"', x).group(1), "atrasado" in x) for x in html.split("</button>")[:-1]]
++    em = lambda f, h, **k: {**f, "idade_h": h, **k}  # noqa: E731
++    assert tela(em(vigia, 11), em(vigia, 13), em(vigia, 168), em(vigia, 13, situacao="queued", conclusao=None)) == [("verde", False), *[("amarelo", True)] * 3]
++    assert tela(em(farol, 20), em(farol, 30), em(qualidade, 150), em(qualidade, 200)) == [("verde", False), ("amarelo", True)] * 2
++    assert tela(em(ciclo, 200), em(vigia, 1, conclusao="failure"), em(vigia, 200, conclusao="failure"), em(vigia, 1, conclusao="cancelled")) == [
++        ("verde", False), ("vermelho", False), ("vermelho", True), ("cinza", False)]
++
++
+ # ------------------------------------------------------------------------------- 6. a mesma certidão em todas as telas
+ def test_a_certidao_do_edital_vale_em_todas_as_telas(gravador, bancos, tmp_path):
+     """R31, R46: a do anúncio lida depois não troca o que o edital diz. No captacao-109, do Farol, o recurso era «15/10/2026» no Cartório e no mapa e
+
+From 6e5fcb7046fff3d670a8080aee82c96a02e5d4bb Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 10:48:00 +0000
+Subject: [PATCH 7/8] =?UTF-8?q?TEL-3:=20a=20ficha=20acompanha=20a=20certid?=
+ =?UTF-8?q?=C3=A3o=20gravada=20depois=20da=20valida=C3=A7=C3=A3o,=20e=20a?=
+ =?UTF-8?q?=20capa=20mostra=20a=20quantia=20que=20n=C3=A3o=20=C3=A9=20em?=
+ =?UTF-8?q?=20reais?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O valor cortado que completar_valores conserta no fim da passagem ficava só na certidão: gravá-la não muda a data do livro, a validação não
+voltava a ele e a capa seguia mil vezes menor que o checklist da mesma página (R40, R46, R69). auditoria.pendentes passa a incluir os livros
+vivos com certidão comprovada ou dispensada gravada depois da validação (>=: as duas caem no mesmo segundo), uma vez só. No nó real, com os 551
+livros do valor cortado: 551, 174 a 181, 188, 73 e 0 auditados; as capas erradas eram 364 e ficam só as de 1 a 6 livros que a própria validação
+excluiu (sem página no site). No banco vivo entram 34 livros, nenhum além dos que já esperam a validação, e a consulta custa 0,1 s. A capa mostra a quantia certificada que a ficha não lê em reais: 17 das
+255 abertas diziam «—»; a que a régua recusa («R$ 8») segue fora.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/cartorio/auditoria.py          | 16 ++++++-
+ eldorado/base/painel/pagina/livro-paginas.js |  9 ++--
+ testes/test_telas_revisada_2512.py           | 44 ++++++++++++++++++++
+ 3 files changed, 64 insertions(+), 5 deletions(-)
+
+diff --git a/eldorado/base/cartorio/auditoria.py b/eldorado/base/cartorio/auditoria.py
+index 1b7c6b2..b7c7ccd 100644
+--- a/eldorado/base/cartorio/auditoria.py
++++ b/eldorado/base/cartorio/auditoria.py
+@@ -455,11 +455,23 @@ VERSAO_DO_PRAZO = "2026-12-24T20:43:00+00:00"
+ 
+ def pendentes(con: sqlite3.Connection) -> set[str]:
+     """Os livros sem a validação, ou alterados depois dela, ou vivos e validados antes da versão atual do prazo; e os que têm uma
+-    certidão a reabrir ou a recusar pela régua de hoje."""
++    certidão a reabrir ou a recusar pela régua de hoje, ou gravada depois da validação."""
+     return {r[0] for r in con.execute("SELECT l.id FROM livro l LEFT JOIN livro_dados d ON d.livro_id = l.id "
+                                       "WHERE d.livro_id IS NULL OR l.atualizado_em > d.validado_em "
+                                       "OR (l.situacao NOT IN ('excluido', 'unido') AND d.validado_em < ?)", (VERSAO_DO_PRAZO,))} \
+-        | set(a_reabrir(con)) | a_recusar(con)
++        | set(a_reabrir(con)) | a_recusar(con) | certificados_depois(con)
++
++
++def certificados_depois(con: sqlite3.Connection) -> set[str]:
++    """25/12/2026 (R40, R46, R69): os livros vivos que ganharam certidão depois da validação. Gravá-la não muda a data do livro, e a ficha (a capa,
++    o índice, o Farol) ficava com o dado velho: o valor que `completar_valores` conserta seguia mil vezes menor em 386 livros do ensaio. O `>=` é
++    porque as duas gravações caem às vezes no mesmo segundo; validado de novo, o livro sai da lista. A data no futuro o prenderia nela."""
++    try:
++        return {r[0] for r in con.execute(
++            "SELECT DISTINCT c.livro_id FROM certidao c JOIN livro l ON l.id = c.livro_id JOIN livro_dados d ON d.livro_id = l.id "
++            "WHERE c.situacao IN ('comprovado', 'dispensado') AND c.em >= d.validado_em AND c.em <= ? AND l.situacao NOT IN ('excluido', 'unido')", (agora(),))}
++    except sqlite3.Error:
++        return set()
+ 
+ 
+ def a_recusar(con: sqlite3.Connection) -> set[str]:
+diff --git a/eldorado/base/painel/pagina/livro-paginas.js b/eldorado/base/painel/pagina/livro-paginas.js
+index 441be81..19b2032 100644
+--- a/eldorado/base/painel/pagina/livro-paginas.js
++++ b/eldorado/base/painel/pagina/livro-paginas.js
+@@ -31,17 +31,20 @@
+   const est = c => !c ? ["nr", "○", "não encontrado"] : c.situacao === "comprovado" ? ["ok", "✓", c.valor] : c.situacao === "dispensado" ? ["di", "⊘", "dispensado"] : ["ab", "!", "em aberto"];
+ 
+   // o título da capa cabe sempre acima do valor e da data (o tamanho cai com o comprimento; acima de 120 letras, corta)
+-  const cortaTit = t => { t = String(t || "").trim(); return t.length > 120 ? t.slice(0, 117).replace(/\s+\S*$/, "") + "…" : t; };
++  const cortaTit = (t, n = 120) => { t = String(t || "").trim(); return t.length > n ? t.slice(0, n - 3).replace(/\s+\S*$/, "") + "…" : t; };
+   const tamTit = t => { const n = cortaTit(t).length; return n <= 45 ? 46 : n <= 70 ? 40 : n <= 95 ? 34 : 30; };
+   // ---- a capa (modelo E): as faixas na cor da estrela; sem estrela, só o ornamento
+   function capa(H) {
+     const L = H.livro || {}, D = H.dados || {}, s = L.estrela;
+     const metal = ["ouro", "prata", "bronze"].includes(s) ? s : null;
+-    const valor = reais(D.valor_max || D.valor_min) || "—", fim = dmy(D.inscricao_fim) || "—";
++    // 25/12/2026 (R40, R69): a quantia que a ficha não lê em reais («US$ 7.000 a 20.000», «até 25% da receita») vai como foi certificada, em letra
++    // menor: em 17 das 255 abertas a capa dizia «—», com o valor escrito na página ao lado. A de «R$» sem número na ficha a régua recusou («R$ 8»)
++    const c = itens(H)["Valor"], lido = c && c.situacao === "comprovado" && /\d/.test(c.valor || "") && !/R\$/.test(c.valor) ? cortaTit(c.valor, 60) : "";
++    const num = reais(D.valor_max || D.valor_min), valor = num || lido || "—", fim = dmy(D.inscricao_fim) || "—";
+     return `<div class="lp2-capa"><div class="lp2-moldura${metal ? "" : " so"}">
+       <div class="lp2-placa"><img src="${LOGO}" alt="A.M.C. Jardim América"></div>
+       <h1 class="lp2-tit" style="font-size:${tamTit(L.titulo)}px">${E(cortaTit(L.titulo))}</h1>
+-      ${metal ? `<div class="lp2-faixas"><div class="lp2-faixa ${metal}"><div class="lab">Valor</div><div class="num">${E(valor)}</div></div>
++      ${metal ? `<div class="lp2-faixas"><div class="lp2-faixa ${metal}"><div class="lab">Valor</div><div class="num"${num || !lido ? "" : ' style="font-size:32px"'}>${E(valor)}</div></div>
+         <div class="lp2-faixa ${metal}"><div class="lab">Inscrição até</div><div class="num">${E(fim)}</div></div></div>`
+         : `<div class="lp2-orn"><i></i><b></b><i></i></div>`}
+     </div></div>`;
+diff --git a/testes/test_telas_revisada_2512.py b/testes/test_telas_revisada_2512.py
+index ccd5b50..2a50e73 100644
+--- a/testes/test_telas_revisada_2512.py
++++ b/testes/test_telas_revisada_2512.py
+@@ -1,6 +1,7 @@
+ """O que o revisor independente achou nas telas e na publicação do painel (25/12/2026; R10, R11, R20, R31, R40, R45, R46, R53, R60, R69).
+ 
+ 1. O item que o Claude dispensou aparece dispensado: o Farol mostrava a certidão antiga em 16 campos e calculava um prazo fatal de recurso que não há.
++3. A ficha acompanha a certidão gravada depois da validação: a capa dizia «R$ 4 mil» e o checklist da mesma página, «R$ 4,17 milhões».
+ 4. O Cartório conta as abertas pela régua única: somava 32 programas de lei e um livro do arquivo, e apontava o item fraco errado.
+ 5. A Sala não fica verde com leitura velha: «3 em voo» medido na véspera, e o Vigia, que roda de 30 em 30 minutos, parado há uma semana.
+ 6. A ficha do Cartório e o mapa mostram a certidão do edital, como a página do livro: ali valia outra em 99 itens de 37 livros.
+@@ -24,7 +25,9 @@ from test_farol_gestao_2412 import _roda
+ from test_manutencao_cartorio_2412 import _raiz
+ from test_manutencao_sala_2412 import T, _ha, _medir
+ from test_manutencao_sala_2412 import _livro as _na_etapa
++from test_pagina_do_livro_2512 import _paginas
+ 
++from eldorado.base.cartorio import auditoria
+ from eldorado.base.cartorio.historia import historia_completa
+ from eldorado.base.cartorio.regua import regua
+ from eldorado.base.cerebro import pilotos_permanentes
+@@ -100,6 +103,47 @@ def test_o_item_que_o_claude_dispensou_nao_volta_pela_certidao_antiga(gravador,
+     assert all(itens[i]["valor"] == f"dispensa: {porque}" and itens[i]["dispensado"] for i in sai) and not itens["Objeto"]["dispensado"]
+ 
+ 
++# ------------------------------------------------------------------------------- 3. a ficha acompanha a certidão
++def test_a_ficha_acompanha_a_certidao_gravada_depois_da_validacao(linha, monkeypatch):
++    """R40, R46, R69: o valor completado depois da validação ficava só na certidão, em 386 livros do ensaio, 5 deles no Farol. A validação volta ao livro
++    na passagem seguinte, também quando as duas gravações caem no mesmo segundo, e uma vez só."""
++    relogio = {"agora": "2026-12-25T10:00:00+00:00"}
++    monkeypatch.setattr(auditoria, "agora", lambda: relogio["agora"])                # a passagem inteira num segundo só: o pior caso
++
++    def passagem():
++        relogio["agora"] = f"2026-12-25T1{(n := int(relogio['agora'][12]) + 1)}:00:00+00:00"
++        return n, linha.no(auditoria.no_auditar)[0]["auditados"], *linha.b.execute("SELECT valor_max, recurso_dias FROM livro_dados WHERE livro_id = 'P'").fetchone()
++    trecho = "o edital destina R$ 4,17 milhões a projetos"
++    linha.gravar([*_aberto("P"), *_aberto("UNIDO"), *_aberto("DESCARTADO"), *(_item(x, i, v) for x in ("P", "UNIDO", "DESCARTADO") for i, v in
++                  (("Objeto", "apoio a projetos"), ("Prazo de inscrição", NOVA.strftime("até %d/%m/%Y")), ("Prazo de recurso", "30 (trinta) dias"))),
++                  _item("P", "Valor", "R$ 4,17 mil", trecho=trecho)])
++    assert passagem() == (1, 3, 4170.0, 30)                                             # esta mesma passagem completa o valor cortado
++    linha.gravar([ev("livro.situacao", id="UNIDO", situacao="unido", atualizado_em=AGORA), *(_item(x, "Valor", "R$ 9 mil", em=relogio["agora"]) for x in ("UNIDO", "DESCARTADO")),
++                  ev("livro.excluido_logicamente", id="DESCARTADO", justificativa_exclusao="t", atualizado_em=AGORA)])
++    assert passagem() == (2, 1, 4_170_000.0, 30) and passagem()[:2] == (3, 0)           # o reunido a outro e o descartado não voltam
++    h = historia_completa(linha.b, "P")
++    capa, pagina = _paginas(h)[:2]
++    linha.b.row_factory = None
++    assert "R$ 4,17 milhões" == h["itens"]["Valor"]["valor"] and "R$ 4,17 milhões" in pagina and "R$ 4,2 milhões" in _paginas({**h, "livro": {**h["livro"], "estrela": "ouro"}})[0]
++    linha.gravar([_item("P", "Prazo de recurso", None, "verificacao externa", "dispensado", pagina=None, em=relogio["agora"],
++                        justificativa="não se aplica a este edital porque a seleção é direta, sem recurso")])
++    assert passagem() == (4, 1, 4_170_000.0, None)                                      # a dispensa do Claude também muda a ficha
++    linha.gravar([_item("P", "Anexos", "Anexo I", em="2099-01-01T00:00:00+00:00"), _item("P", "Resultado", "15/12/2099", situacao="contestado", em=relogio["agora"])])
++    assert passagem()[:2] == (5, 0) and passagem()[:2] == (6, 0)                        # a data no futuro não prende o livro na fila; a contestada não é dado
++
++
++def test_a_capa_mostra_a_quantia_certificada_que_a_ficha_nao_le_em_reais():
++    """R40, R69: «US$ 7.000 a 20.000» estava no checklist e a capa dizia «—», em 17 das 255 abertas. O «R$ 8» que a régua recusa segue fora dela."""
++    def capa(valor, situacao="comprovado", **ficha):
++        h = {"livro": {"id": "P", "titulo": "Edital", "estrela": "ouro"}, "dados": ficha, "itens": {"Valor": {"situacao": situacao, "valor": valor}}}
++        return re.search(r'class="lab">Valor</div><div class="num"(.*?)>(.*?)</div>', _paginas(h)[0]).groups()
++    menor = ' style="font-size:32px"'
++    assert capa("US$ 7.000 a 20.000") == (menor, "US$ 7.000 a 20.000")
++    assert capa("sem mínimo/máximo; maioria entre US$ 25.000 e US$ 50.000 por ano, por 1 ou 2 anos") == (menor, "sem mínimo/máximo; maioria entre US$ 25.000 e US$ 50.000…")
++    assert capa("4,17 milhões de reais, em 10 cotas", valor_max=4_170_000) == ("", "R$ 4,2 milhões")              # o número da ficha, na letra de sempre
++    assert {capa(v) for v in ("R$ 8", "R$0,54", "a definir pela comissão", None)} | {capa("US$ 5.000", "dispensado")} == {("", "—")}
++
++
+ # ------------------------------------------------------------------------------- 4. as abertas do Cartório
+ def test_o_cartorio_conta_as_abertas_pela_regua_unica(gravador, bancos):
+     """R46, R60: o programa de lei é contado à parte e o livro do arquivo não está aberto. Eram 288 abertas aqui e 255 em todas as outras telas."""
+
+From 8a972ba1e1c533c1ae168ff5dcdef4f7bd13d566 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 11:00:35 +0000
+Subject: [PATCH 8/8] =?UTF-8?q?TEL-2:=20a=20publica=C3=A7=C3=A3o=20do=20pa?=
+ =?UTF-8?q?inel=20importa=20o=20veredito=20que=20acabou=20de=20chegar=20(R?=
+ =?UTF-8?q?40)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O painel.yml instalava só a base, e a importação de qualquer veredito (com ou sem «Valor») carrega o leitor de valores e de CNPJ: o passo
+falhava com um aviso e o site saía com o estado antigo (32 de 33 publicações com veredito à espera; a maior com 326 livros). O fluxo instala
+agora price-parser e validate-docbr nas versões do pyproject. Com elas, os 72 vereditos já importados do repositório entram (7.155 respostas);
+sem elas, nenhum. Custo: 97 KB baixados, 0,5 MB no disco, sem diferença de tempo na instalação (8,2 s contra 8,0 a 9,3 s); o maior lote leva 4 s.
+A trava roda o próprio trecho do fluxo e só deixa existir o que a linha de instalação traz: pega também um import novo esquecido no código.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ .github/workflows/painel.yml       |  4 +-
+ testes/test_telas_revisada_2512.py | 68 +++++++++++++++++++++++++++++-
+ 2 files changed, 70 insertions(+), 2 deletions(-)
+
+diff --git a/.github/workflows/painel.yml b/.github/workflows/painel.yml
+index 1ad9722..50073e2 100644
+--- a/.github/workflows/painel.yml
++++ b/.github/workflows/painel.yml
+@@ -48,7 +48,9 @@ jobs:
+         with:
+           python-version: "3.12"
+           cache: pip
+-      - run: pip install -e .
++      # 25/12/2026 (R40): o veredito é conferido com o leitor de valores e de CNPJ, que usa estas duas (a versão é a do pyproject). Sem elas a
++      # importação falhava com um aviso: 32 de 33 publicações com veredito à espera saíram sem ele, a maior com 326 livros. São 97 KB
++      - run: pip install -e . price-parser==0.5.1 validate-docbr==2.0.1
+       - name: Os bancos da publicação anterior (só os eventos novos são aplicados)
+         # 11/11/2026 (reanálise da Sala): cada publicação remontava os bancos do zero (2,4 milhões de eventos: 10 min dos 12
+         # de cada publicação), e a Sala medida pela produção chegava ao site com 15 a 25 min. Os bancos remontados e a marca
+diff --git a/testes/test_telas_revisada_2512.py b/testes/test_telas_revisada_2512.py
+index 2a50e73..f59f2b2 100644
+--- a/testes/test_telas_revisada_2512.py
++++ b/testes/test_telas_revisada_2512.py
+@@ -1,6 +1,7 @@
+ """O que o revisor independente achou nas telas e na publicação do painel (25/12/2026; R10, R11, R20, R31, R40, R45, R46, R53, R60, R69).
+ 
+ 1. O item que o Claude dispensou aparece dispensado: o Farol mostrava a certidão antiga em 16 campos e calculava um prazo fatal de recurso que não há.
++2. A publicação do painel importa o veredito que acabou de chegar: faltavam-lhe duas bibliotecas, e 32 de 33 publicações saíram sem ele.
+ 3. A ficha acompanha a certidão gravada depois da validação: a capa dizia «R$ 4 mil» e o checklist da mesma página, «R$ 4,17 milhões».
+ 4. O Cartório conta as abertas pela régua única: somava 32 programas de lei e um livro do arquivo, e apontava o item fraco errado.
+ 5. A Sala não fica verde com leitura velha: «3 em voo» medido na véspera, e o Vigia, que roda de 30 em 30 minutos, parado há uma semana.
+@@ -9,17 +10,25 @@
+ 8. O relatório «Para a sua decisão» conta o ouro do livro que reabriu: a coluna nova no meio da consulta empurrou a do selo."""
+ import io
+ import json
++import os
+ import re
++import shlex
+ import shutil
+ import sqlite3
+ import subprocess
++import sys
+ import threading
++import tomllib
+ from datetime import datetime, timezone
++from importlib import metadata
+ from pathlib import Path
+ from types import SimpleNamespace
+ 
+ import pytest
++import yaml
+ from conftest import AGORA, ev, livro
++from packaging.requirements import Requirement
++from packaging.utils import canonicalize_name
+ from test_edicao_nova_2512 import NOVA, Linha, _fonte, _programa
+ from test_farol_gestao_2412 import _roda
+ from test_manutencao_cartorio_2412 import _raiz
+@@ -33,7 +42,7 @@ from eldorado.base.cartorio.regua import regua
+ from eldorado.base.cerebro import pilotos_permanentes
+ from eldorado.base.comandante import apresentar
+ from eldorado.base.farol import casos
+-from eldorado.base.nucleo.eventos import criar
++from eldorado.base.nucleo.eventos import criar, ler
+ from eldorado.base.painel import cartorio as tela_do_cartorio
+ from eldorado.base.painel import sala
+ from eldorado.base.painel.dados import Sistema, _editais
+@@ -103,6 +112,63 @@ def test_o_item_que_o_claude_dispensou_nao_volta_pela_certidao_antiga(gravador,
+     assert all(itens[i]["valor"] == f"dispensa: {porque}" and itens[i]["dispensado"] for i in sai) and not itens["Objeto"]["dispensado"]
+ 
+ 
++# ------------------------------------------------------------------------------- 2. o veredito entra na publicação
++SO_O_INSTALADO = """
++import sys
++livres = set(sys.argv.pop(1).split(","))
++class SoOInstalado:
++    def find_spec(self, nome, path=None, target=None):
++        if path is None and nome not in livres and nome not in sys.stdlib_module_names and nome[0] != "_":
++            raise ModuleNotFoundError(f"No module named {nome!r}", name=nome)
++sys.meta_path.insert(0, SoOInstalado())
++from eldorado.base.nucleo.comandos import app
++app()
++"""
++
++
++def _instalados(pedido: str) -> set[str]:
++    """Os módulos que o `pip install` de um fluxo traz: as bibliotecas pedidas, na versão que o pyproject fixa, e as de que elas precisam."""
++    projeto = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
++    extras, fila, trazidas = projeto["optional-dependencies"], [], set()
++    for p in shlex.split(pedido)[2:]:
++        if p.startswith("."):
++            fila += projeto["dependencies"] + [d for extra in re.findall(r"[\w-]+", p) for d in extras[extra]]
++        elif not p.startswith("-"):
++            assert p in {d for ds in extras.values() for d in ds}, f"{p}: não é a versão que o pyproject fixa"
++            fila.append(p)
++    while fila:
++        r = Requirement(fila.pop())
++        if canonicalize_name(r.name) not in trazidas and (r.marker is None or r.marker.evaluate({"extra": ""})):
++            trazidas.add(canonicalize_name(r.name))
++            fila += metadata.requires(r.name) or []
++    return {"eldorado"} | {m for m, ds in metadata.packages_distributions().items() if any(canonicalize_name(d) in trazidas for d in ds)}
++
++
++def test_a_publicacao_importa_o_veredito_so_com_o_que_ela_instala(linha, tmp_path):
++    """R40: «importa os vereditos pendentes e aplica os eventos antes de gerar». O passo falhava em toda publicação com veredito à espera (a
++    `price_parser` não estava lá) e seguia com um aviso. Aqui roda o próprio trecho do fluxo, e só existem as bibliotecas que o fluxo instala."""
++    passos = [p.get("run", "") for p in yaml.safe_load(Path(".github/workflows/painel.yml").read_text(encoding="utf-8"))["jobs"]["publicar"]["steps"]]
++    instalar, importar = (next(p for p in passos if x in p) for x in ("pip install", "eldorado vereditos"))
++    linha.gravar(_aberto("P", "analise externa"))
++    raiz, lote, trecho = _raiz(tmp_path), "lote-2026-12-24-externa", "o edital destina R$ 2,5 milhões a projetos de entidades sem fins lucrativos"
++    item = {"item": "Valor", "valor": "R$ 2,5 milhões", "trecho": trecho, "pagina": 3, "url": "https://orgao.gov.br/P.pdf"}
++    for arq, dado in ((f"lotes/{lote}", {"lote": lote, "livros": [{"livro_id": "P"}]}),
++                      (f"vereditos/veredito-{lote}", {"lote": lote, "vereditos": [{"livro_id": "P", "decisao": "valido", "itens": [item]}]})):
++        (raiz / "verificacao" / arq).parent.mkdir(parents=True, exist_ok=True)
++        (raiz / "verificacao" / f"{arq}.json").write_text(json.dumps(dado, ensure_ascii=False), encoding="utf-8")
++    (tmp_path / "bin").mkdir()
++    (tmp_path / "bin/publica.py").write_text(SO_O_INSTALADO, encoding="utf-8")
++    comando = tmp_path / "bin/eldorado"
++    comando.write_text(f'#!/bin/sh\nexec "{sys.executable}" -W ignore "{tmp_path}/bin/publica.py" "{",".join(_instalados(instalar))}" "$@"\n')
++    comando.chmod(0o755)
++    r = subprocess.run(["bash", "-e", "-c", importar], cwd=raiz, capture_output=True, text=True, timeout=120,
++                       env={**os.environ, "PATH": f"{tmp_path}/bin:{os.environ['PATH']}", "PYTHONPATH": str(Path.cwd())})
++    assert r.returncode == 0 and "::warning::" not in r.stdout and "recusado" not in r.stdout, r.stdout[-300:] + r.stderr[-900:]
++    linha.gravar(list(ler(raiz / "eventos")))
++    assert [tuple(c) for c in linha.b.execute("SELECT valor, fase, situacao FROM certidao WHERE livro_id = 'P' AND item = 'Valor'")] == [
++        ("R$ 2,5 milhões", "verificacao externa", "comprovado")]
++
++
+ # ------------------------------------------------------------------------------- 3. a ficha acompanha a certidão
+ def test_a_ficha_acompanha_a_certidao_gravada_depois_da_validacao(linha, monkeypatch):
+     """R40, R46, R69: o valor completado depois da validação ficava só na certidão, em 386 livros do ensaio, 5 deles no Farol. A validação volta ao livro

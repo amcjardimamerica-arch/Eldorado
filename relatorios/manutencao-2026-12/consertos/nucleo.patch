@@ -1,0 +1,1112 @@
+From 67a7ea199642a21230905e828c71388f54299e57 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 10:25:02 +0000
+Subject: [PATCH 1/7] =?UTF-8?q?NUC3-1:=20o=20ciclo=20parte=20da=20main=20d?=
+ =?UTF-8?q?a=20hora=20em=20que=20come=C3=A7a,=20e=20a=20implanta=C3=A7?=
+ =?UTF-8?q?=C3=A3o=20conta=20o=20que=20come=C3=A7ou=20depois=20dela?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O actions/checkout do trabalho da passagem trazia o commit da hora do PEDIDO do ciclo, feito logo depois do 1º bloco do anterior: 58 dos 113 ciclos
+de dezembro esperaram mais de 3 horas na fila e partiam sem o que o anterior gravou nesse tempo (49 arquivos de lote do Claude tirados do repositório,
+9.520 linhas de telemetria perdidas e, nas 3 quedas, 1.182, 3.319 e 1.282 eventos aplicados um ciclo depois, por cima dos mais novos). Agora: «ref: main».
+
+O que passa a ver cada comparação: a implantação (passo 0) conta como «já com o código» o ciclo que começou depois da mudança, ou que ainda espera na
+fila, com os mesmos passos do eldorado.yml; só aguarda quem começou antes (6 das 70 implantações de dezembro parariam um ciclo que já teria o código;
+em 3 foi à força). E o ciclo ignora só o pedido de implantação que já estava no código com que partiu (antes: o escrito até 60 s depois do commit).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ .github/workflows/eldorado.yml      |   6 +
+ .github/workflows/implantar.yml     |  24 +++-
+ eldorado/base/nucleo/comandos.py    |  11 +-
+ testes/test_nucleo_revisada_2512.py | 192 ++++++++++++++++++++++++++++
+ 4 files changed, 220 insertions(+), 13 deletions(-)
+ create mode 100644 testes/test_nucleo_revisada_2512.py
+
+diff --git a/.github/workflows/eldorado.yml b/.github/workflows/eldorado.yml
+index c8e3983..ce50d30 100644
+--- a/.github/workflows/eldorado.yml
++++ b/.github/workflows/eldorado.yml
+@@ -30,7 +30,13 @@ jobs:
+     steps:
+       - name: A hora do começo do trabalho (o GitHub cancela aos 360 min; o ciclo para antes, sozinho)
+         run: echo "ELDORADO_INICIO_JOB=$(date +%s)" >> "$GITHUB_ENV"
++      # 25/12/2026 (R09, R42, R62): a main da hora em que o ciclo COMEÇA. Sem o «ref», o GitHub traz o commit da hora em que ele foi pedido, que é logo
++      # depois do 1º bloco do ciclo anterior: 58 dos 113 ciclos de dezembro esperaram mais de 3 horas na fila e partiam sem o que o anterior gravou
++      # nesse tempo (49 lotes do Claude tirados do repositório, 9.520 linhas de telemetria perdidas e, nas 3 quedas, até 3.319 eventos fora de ordem).
++      # O ciclo em andamento continua sem mudar de versão: a main só é lida aqui, uma vez
+       - uses: actions/checkout@v5
++        with:
++          ref: main
+       - uses: actions/setup-python@v6
+         with:
+           python-version: "3.12"
+diff --git a/.github/workflows/implantar.yml b/.github/workflows/implantar.yml
+index 760b267..b41f8f8 100644
+--- a/.github/workflows/implantar.yml
++++ b/.github/workflows/implantar.yml
+@@ -32,13 +32,24 @@ jobs:
+           # 29/10/2026: a implantação pedia a parada de um ciclo que JÁ tinha o código (religado com a versão mais nova);
+           # o ciclo ignorava o pedido e a implantação esperava os 45 min inteiros, prendendo a fila (os vereditos e a Sala
+           # não entravam). Se todo ciclo em funcionamento contém este código, nada a fazer.
+-          vivos=$(gh run list -R "$GITHUB_REPOSITORY" -w eldorado.yml --json headSha,status -q '.[] | select(.status!="completed") | .headSha')
+-          ja=sim; [ -z "$vivos" ] && ja=nao
+-          for h in $vivos; do
++          # 25/12/2026: o ciclo parte da main da hora em que COMEÇA, e não do commit da hora em que foi pedido: o que começou depois que esta mudança entrou já
++          # a tem, e o que ainda espera na fila a terá (em 6 das 70 implantações de dezembro só havia um desses, e três o cortaram à força). Os passos dele
++          # são os do commit do pedido: se ela mudou o eldorado.yml, ele não serve. Só se aguarda (PARADOS) quem já começou
++          entrou=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" -q .created_at || true)
++          vivos=$(gh run list -R "$GITHUB_REPOSITORY" -w eldorado.yml --json databaseId,headSha,status -q '.[] | select(.status!="completed") | "\(.databaseId) \(.headSha)"')
++          ja=sim; parados=""; [ -z "$vivos" ] && ja=nao
++          while read -r id h; do
++            [ -n "$id" ] || continue
+             s=$(gh api "repos/$GITHUB_REPOSITORY/compare/${GITHUB_SHA}...${h}" -q .status 2>/dev/null || echo erro)
+-            case "$s" in ahead|identical) ;; *) ja=nao;; esac
+-          done
+-          echo "JA_TEM=$ja" >> "$GITHUB_ENV"
++            case "$s" in ahead|identical) continue;; esac
++            comecou=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" -q '[.jobs[] | select(.name=="passagem")][0].started_at // ""' 2>/dev/null || echo 0)
++            if [ -n "$entrou" ] && { [ -z "$comecou" ] || [[ "$comecou" > "$entrou" ]]; }; then
++              passos=$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/eldorado.yml?ref=$h" -q .sha 2>/dev/null || true)
++              [ "$passos" != "$(git rev-parse HEAD:.github/workflows/eldorado.yml)" ] || continue
++            fi
++            ja=nao; [ -z "$comecou" ] || parados="$parados $id"
++          done <<< "$vivos"
++          echo "JA_TEM=$ja" >> "$GITHUB_ENV"; echo "PARADOS=$parados" >> "$GITHUB_ENV"
+           [ "$ja" = sim ] && echo "::notice::o ciclo em funcionamento já tem ${GITHUB_SHA::7}: nada a implantar (sem pedido, sem espera, sem parada)" || true
+       - name: 1. O pedido de implantação (o ciclo termina a passagem, grava e para)
+         if: env.JA_TEM != 'sim'
+@@ -46,7 +57,6 @@ jobs:
+           GH_TOKEN: ${{ github.token }}
+         run: |
+           git config user.name "Eldorado"; git config user.email "eldorado@users.noreply.github.com"
+-          echo "PARADOS=$(gh run list -R "$GITHUB_REPOSITORY" -w eldorado.yml --json databaseId,status -q '.[] | select(.status!="completed") | .databaseId' | tr '\n' ' ')" >> "$GITHUB_ENV"
+           echo "PEDIDO_EM=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+           # 24/12/2026: o pedido é escrito sobre a main do momento, a cada tentativa: na implantação repetida, o rebase dava conflito com o pedido
+           # mais novo e as 5 falhavam sem ninguém saber. Sem o pedido na main o ciclo não para sozinho: a passagem seria cortada depois de 45 min
+diff --git a/eldorado/base/nucleo/comandos.py b/eldorado/base/nucleo/comandos.py
+index ccf4763..dab19a3 100644
+--- a/eldorado/base/nucleo/comandos.py
++++ b/eldorado/base/nucleo/comandos.py
+@@ -589,15 +589,14 @@ def _pedido_de_implantacao() -> str:
+ 
+ 
+ def _pedido_mais_novo_que_o_codigo(pedido: str) -> bool:
+-    """O pedido ('<sha> <AAAA-MM-DDTHH:MM:SSZ>') foi escrito depois do commit que este ciclo roda?"""
++    """O pedido foi escrito depois do código com que este ciclo partiu? 25/12/2026: é o que não estava lá. Pela hora (mais de 60 s depois do último
++    commit), o pedido escrito logo depois da partida ficava sem resposta: a main da hora recebe um commit quase todo minuto."""
+     import subprocess
+-    from datetime import datetime as _dt
+ 
+     try:
+-        quando = _dt.fromisoformat(pedido.split()[1].replace("Z", "+00:00")).timestamp()
+-        cod = int(subprocess.run(["git", "log", "-1", "--format=%ct", "HEAD"], capture_output=True, text=True, timeout=30).stdout.strip())
+-        return quando > cod + 60
+-    except (IndexError, ValueError, OSError):
++        r = subprocess.run(["git", "show", "HEAD:implantar/pedido.txt"], capture_output=True, text=True, timeout=30)
++        return r.stdout.strip() != pedido
++    except (OSError, subprocess.TimeoutExpired):
+         return False
+ 
+ 
+diff --git a/testes/test_nucleo_revisada_2512.py b/testes/test_nucleo_revisada_2512.py
+new file mode 100644
+index 0000000..bfdcd8a
+--- /dev/null
++++ b/testes/test_nucleo_revisada_2512.py
+@@ -0,0 +1,192 @@
++"""O que a revisão independente achou no núcleo e nos fluxos do GitHub (25/12/2026), cada defeito com a sua trava.
++
++1. O ciclo parte da main da hora em que COMEÇA, e não do commit da hora em que foi pedido: 58 dos 113 ciclos de dezembro esperaram mais de 3 horas na
++   fila e partiam sem o que o anterior gravou nesse tempo. E a implantação conta como «já com o código» o ciclo que começou depois da mudança (R09, R42,
++   R62)."""
++import json
++import os
++import re
++import shutil
++import sqlite3
++import subprocess
++import time
++from datetime import datetime, timedelta, timezone
++from pathlib import Path
++
++import pytest
++from test_manutencao_fluxos_2412 import (  # noqa: F401 — a máquina limpa é um cenário do pytest
++    GIT,
++    _clonar_a_ponta,
++    _fluxo,
++    _git,
++    _gravar_e_enviar,
++    _origem,
++    _passo,
++    _programas,
++    _rodar,
++    maquina_limpa,
++)
++
++from eldorado.base.cerebro.retencao import reter
++from eldorado.base.nucleo import comandos
++from eldorado.base.nucleo.eventos import ler
++
++SEM_FERRAMENTAS = pytest.mark.skipif(not all(map(shutil.which, ("git", "jq", "awk"))), reason="sem o git, o jq ou o awk nesta máquina")
++
++
++# --------------------------------------------------------------------------------- 1. o ciclo parte do estado atual do repositório
++def _checkout_do_ciclo(origem: Path, pasta: Path, pedido: str) -> Path:
++    """O actions/checkout do trabalho da passagem, com as opções dele e as buscas que ele faz (como no registro das execuções de 12 e 25/12): sem o
++    «ref», o commit da hora do pedido; com ele, a ponta do ramo."""
++    [passo] = [p for p in _fluxo("eldorado")["jobs"]["passagem"]["steps"] if p.get("uses", "").startswith("actions/checkout@")]
++    ramo = (passo.get("with") or {}).get("ref")
++    subprocess.run(["git", "init", "-q", "-b", "main", str(pasta)], check=True)
++    _git(pasta, "remote", "add", "origin", f"file://{origem}")
++    _git(pasta, "fetch", "-q", "--no-tags", "--depth=1", "origin", f"+refs/heads/{ramo}*:refs/remotes/origin/{ramo}*" if ramo else f"+{pedido}:refs/remotes/origin/main")
++    _git(pasta, "checkout", "-q", "--force", "-B", "main", "refs/remotes/origin/main")
++    return pasta
++
++
++@SEM_FERRAMENTAS
++def test_o_ciclo_que_esperou_na_fila_parte_de_tudo_o_que_o_anterior_gravou(tmp_path, maquina_limpa, monkeypatch):   # noqa: F811
++    """Em dezembro, com a cópia da hora do pedido: 49 arquivos de lote do Claude tirados do repositório em 16 ciclos, 9.520 linhas de telemetria perdidas
++    para sempre, e, nas 3 vezes em que o anterior caiu, 1.182, 3.319 e 1.282 eventos dele aplicados só no ciclo seguinte, por cima dos mais novos."""
++    hoje = datetime.now(timezone.utc)
++    telemetria = f"operacao/{hoje - timedelta(days=1):%Y/%m/%d}/passagem-sinal.jsonl"
++    diario, lote = f"eventos/{hoje:%Y/%m/%d}/interceptador.jsonl", f"verificacao/lotes/lote-{hoje:%Y-%m-%d}"
++    linhas = lambda n: "".join(f'{{"id":"{i:020d}-000000-aaaaaaaa","tipo":"maquina.leitura","modulo":"t","em":"{hoje.isoformat()}","dados":{{}}}}\n' for i in range(n))   # noqa: E731
++    origem, anterior = _origem(tmp_path)
++    _git(origem, "config", "uploadpack.allowAnySHA1InWant", "true")
++    pedido = _gravar_e_enviar(anterior, "a hora do pedido do ciclo novo", {telemetria: linhas(20), diario: linhas(3), "scripts/gravar.sh": Path("scripts/gravar.sh").read_text()})
++    guarda = {diario: len(linhas(5))}                                                        # a guarda dos bancos da última hora: 5 eventos aplicados
++    _gravar_e_enviar(anterior, "o que o anterior gravou na espera", {telemetria: linhas(34), diario: linhas(9), f"{lote}.json": "{}", f"{lote}-parte-01.json": "{}"})
++    ciclo = _checkout_do_ciclo(origem, tmp_path / "ciclo", pedido)
++    monkeypatch.chdir(ciclo)
++    assert len([e for e in ler("eventos", pular=guarda) if e.tipo == "maquina.leitura"]) >= 9     # o anterior caiu: o novo aplica o que ele gravou antes de trabalhar
++
++    def gravar() -> list[str]:
++        r = subprocess.run(["bash", "scripts/gravar.sh"], capture_output=True, text=True, timeout=60)
++        assert r.returncode == 0, r.stdout + r.stderr
++        return _git(origem, "ls-tree", "-r", "--name-only", "main").split()
++    (ciclo / ".inicio_ciclo").touch()
++    assert {f"{lote}.json", f"{lote}-parte-01.json"} <= set(gravar())                             # a primeira gravação não toma o lote novo por apagado
++    os.utime(ciclo / telemetria, (time.time() - 3 * 3600,) * 2)                                   # a retenção compacta o dia que passou…
++    (ciclo / "dados").mkdir()
++    sqlite3.connect(ciclo / "dados/cerebro.db").close()
++    assert reter(ciclo / "dados/cerebro.db", ciclo / "eventos")["arquivos_compactados"] == 1
++    assert telemetria not in gravar()                                                             # …e o .gz dele fica no lugar do arquivo completo
++    no_repositorio = subprocess.run(f"git -C {origem} show main:{telemetria}.gz | gzip -d", shell=True, capture_output=True, check=True).stdout
++    assert no_repositorio.decode() == linhas(34)
++
++
++# as respostas do GitHub vêm de um arquivo só, com o filtro de verdade (jq); `FALHA`: o que ele recusa
++GH = r"""echo "gh $*" >> "$REGISTRO"
++[ -n "$FALHA" ] && [[ "$*" == $FALHA ]] && { echo "HTTP 500" >&2; exit 1; }
++filtro=.; for ((i = 1; i <= $#; i++)); do [ "${!i}" = "-q" ] && { j=$((i + 1)); filtro="${!j}"; }; done
++execucao="${2%/jobs}"; execucao="${execucao##*/}"
++case "$*" in
++  "run list"*eldorado.yml*) q='.ciclos' ;;
++  "run view "*) q=".ciclos[] | select(.databaseId == $3)" ;;
++  "api "*"/compare/$GITHUB_SHA..."*) q="{status: .compara[\"${2##*...}\"]}" ;;
++  "api "*"/contents/.github/workflows/eldorado.yml?ref="*) q="{sha: .roteiro[\"${2##*ref=}\"]}" ;;
++  "api "*"/jobs "*) q="{jobs: [.ciclos[] | select(.databaseId == $execucao) | .trabalhos[]]}" ;;
++  "api "*"/actions/runs/$GITHUB_RUN_ID "*) q='{created_at: .mudanca}' ;;
++  *) exit 0 ;;
++esac
++jq "$q" "$ESTADO" | jq -r "$filtro" """
++MUDANCA = "2026-12-24T16:43:01Z"                                                                  # a implantação 51627276786 e o ciclo 51626556602
++
++
++def _um_ciclo(numero: int, status: str, comecou: str | None, commit: str = "velho") -> dict:
++    return {"databaseId": numero, "status": status, "headSha": commit, "createdAt": "2026-12-24T16:38:33Z",
++            "trabalhos": [{"name": _fluxo("eldorado")["jobs"]["passagem"].get("name", "passagem"), "started_at": comecou}] if comecou else []}
++
++
++VELHO, NA_FILA = _um_ciclo(777, "in_progress", "2026-12-24T12:00:00Z"), _um_ciclo(778, "pending", None)
++COMECOU_DEPOIS = _um_ciclo(778, "in_progress", "2026-12-24T16:44:37Z")
++
++
++def _implantar(tmp_path: Path, ciclos: list[dict], depois: dict | None = None, falha: str = "", mudou_os_passos: bool = False) -> tuple[dict, str, str]:
++    """O trabalho do implantar.yml, passo a passo, como o GitHub o roda (o «if» de cada um e o ambiente que um deixa ao outro). `depois`: os ciclos a
++    partir do passo dado. Devolve o ambiente, o que foi pedido ao GitHub e o pedido de implantação que ficou na main."""
++    origem, outro = _origem(tmp_path)
++    minha = _gravar_e_enviar(outro, "a mudança", {"implantar/pedido.txt": "0000000 2026-12-20T10:00:00Z\n", ".github/workflows/eldorado.yml": "os passos de hoje\n"})
++    maquina = tmp_path / "maquina"
++    _git(tmp_path, "clone", "-q", "--depth=1", f"file://{origem}", str(maquina))
++    passos_de_hoje = _git(maquina, "rev-parse", "HEAD:.github/workflows/eldorado.yml")
++    registro, estado, ambiente = tmp_path / "registro.txt", tmp_path / "estado.json", tmp_path / "ambiente.txt"
++    registro.write_text("")
++    env: dict[str, str] = {}
++    for p in _fluxo("implantar")["jobs"]["implantar"]["steps"]:
++        if not p.get("run"):
++            continue
++        ciclos = (depois or {}).get(p["name"][:2], ciclos)
++        estado.write_text(json.dumps({"ciclos": ciclos, "mudanca": MUDANCA, "compara": {"velho": "behind", "novo": "ahead", minha: "identical"},
++                                      "roteiro": {"velho": "outro" if mudou_os_passos else passos_de_hoje}}))
++        if p.get("if") and not eval(re.sub(r"env\.(\w+)", lambda m: repr(env.get(m[1], "")), p["if"]).replace("&&", "and")):
++            continue
++        ambiente.write_text("")
++        r = _rodar(p["run"], maquina, PATH=_programas(tmp_path / "programas", gh=GH), REGISTRO=str(registro), ESTADO=str(estado), FALHA=falha,
++                   GITHUB_ENV=str(ambiente), GITHUB_SHA=minha, GITHUB_REPOSITORY="x/y", GITHUB_RUN_ID="9", **GIT, **env)
++        assert r.returncode == 0, (p["name"], r.stdout + r.stderr)
++        env.update(x.split("=", 1) for x in ambiente.read_text().splitlines())
++    return env, registro.read_text(), _git(origem, "show", "main:implantar/pedido.txt").replace(minha[:7], "ESTA")
++
++
++@SEM_FERRAMENTAS
++def test_a_implantacao_nao_para_o_ciclo_que_comecou_depois_da_mudanca(tmp_path):
++    """Em 6 das 70 implantações de dezembro, o único ciclo vivo tinha sido pedido antes da mudança e começou de 96 a 471 s depois dela, ou ainda esperava na
++    fila: com a main da hora ele tem o código, e pelo commit do pedido seria parado (em três foi à força, com a passagem perdida)."""
++    for caso, ciclos in {"começou": [COMECOU_DEPOIS], "ainda na fila": [NA_FILA], "os dois": [COMECOU_DEPOIS, {**NA_FILA, "databaseId": 779}]}.items():
++        env, pedidos, na_main = _implantar(tmp_path / caso, ciclos)
++        assert env["JA_TEM"] == "sim" and na_main.startswith("0000000") and "gh workflow run painel.yml" in pedidos, caso
++        assert "gh run cancel" not in pedidos and "gh workflow run eldorado.yml" not in pedidos, caso
++
++
++@SEM_FERRAMENTAS
++@pytest.mark.parametrize("caso, ciclos, opcoes, aguarda", [
++    ("começou antes da mudança", [VELHO], {}, "777"),
++    ("começou na hora da mudança", [_um_ciclo(777, "in_progress", MUDANCA)], {}, "777"),            # o checkout dele pode ter sido antes
++    ("os passos do ciclo mudaram", [COMECOU_DEPOIS], {"mudou_os_passos": True}, "778"),              # os passos são os do commit do pedido
++    ("o GitHub não disse quando ele começou", [COMECOU_DEPOIS], {"falha": "api */jobs *"}, "778"),   # na dúvida, para e religa, como sempre
++    ("o GitHub não disse quando ela entrou", [COMECOU_DEPOIS], {"falha": "api */actions/runs/9 *"}, "778"),
++    ("um com ela e outro sem", [{**COMECOU_DEPOIS, "databaseId": 779, "headSha": "novo"}, VELHO], {}, "777"),
++])
++def test_a_implantacao_para_e_religa_o_ciclo_sem_o_codigo(tmp_path, caso, ciclos, opcoes, aguarda):
++    fim = [{**c, "status": "completed"} for c in ciclos]
++    env, pedidos, na_main = _implantar(tmp_path, ciclos, {"2.": fim}, **opcoes)
++    assert env["JA_TEM"] == "nao" and env["PARADOS"].split() == [aguarda] and na_main.startswith("ESTA"), caso
++    assert env["FORCADA"] == "nao" and "gh run cancel" not in pedidos and "gh workflow run eldorado.yml" in pedidos
++
++
++@SEM_FERRAMENTAS
++def test_a_implantacao_aguarda_e_corta_so_quem_comecou_antes_dela(tmp_path):
++    """O ciclo que esperava na fila começa quando o anterior acaba, já com o código novo. Aguardado como os outros, ele não veria o pedido (que já tinha ao
++    partir) e seria cortado aos 45 minutos, em pleno trabalho."""
++    acabou = {**VELHO, "status": "completed"}
++    env, pedidos, na_main = _implantar(tmp_path / "comecou", [VELHO, NA_FILA], {"1.": [acabou, COMECOU_DEPOIS]})
++    assert env["PARADOS"].split() == ["777"] and env["FORCADA"] == "nao" and "gh run cancel" not in pedidos and na_main.startswith("ESTA")
++    env, pedidos, _ = _implantar(tmp_path / "na-fila", [VELHO, NA_FILA], {"2.": [acabou]})                  # o que ainda esperava sai da fila, e o ciclo volta
++    assert env["FORCADA"] == "nao" and "gh run cancel 778" in pedidos and "gh workflow run eldorado.yml" in pedidos
++    env, pedidos, _ = _implantar(tmp_path / "forcada", [VELHO, NA_FILA], {"1.": [VELHO, COMECOU_DEPOIS]})   # passados os 45 min, só o que começou antes é cortado
++    assert env["FORCADA"] == "sim" and "gh run cancel 777" in pedidos and "gh run cancel 778" not in pedidos
++    for caso, ciclos, saem in (("nenhum", [], 0), ("a fila com os passos antigos", [NA_FILA], 1)):
++        env, pedidos, _ = _implantar(tmp_path / caso, ciclos, mudou_os_passos=True)
++        assert env["JA_TEM"] == "nao" and not env["PARADOS"].split() and pedidos.count("gh run cancel 778") == saem and "gh workflow run eldorado.yml" in pedidos
++
++
++@SEM_FERRAMENTAS
++def test_o_pedido_de_implantacao_que_o_ciclo_ja_tinha_ao_partir_e_o_unico_que_ele_ignora(tmp_path, maquina_limpa, monkeypatch):   # noqa: F811
++    """O pedido «atendido» era o escrito até 60 s depois do commit de partida. Com a main da hora, que recebe um commit quase todo minuto, o pedido escrito
++    logo depois da partida ficaria sem resposta, e a implantação cortaria a passagem aos 45 minutos (o defeito de 29/10)."""
++    origem, outro = _origem(tmp_path)
++    pedir = lambda quem, s: _gravar_e_enviar(outro, f"o pedido de {quem}", {"implantar/pedido.txt": f"{quem} {agora + timedelta(seconds=s):%Y-%m-%dT%H:%M:%SZ}\n"})   # noqa: E731
++    agora = datetime.now(timezone.utc)
++    pedir("aaaaaaa", 0)
++    _gravar_e_enviar(outro, "um robô gravou", {"verificacao/farol.json": "{}"})
++    monkeypatch.chdir(_clonar_a_ponta(origem, tmp_path / "ciclo"))
++    assert not comandos._pedido_mais_novo_que_o_codigo(comandos._pedido_de_implantacao())         # o ciclo foi religado por este pedido
++    pedir("bbbbbbb", 20)
++    assert comandos._pedido_mais_novo_que_o_codigo(comandos._pedido_de_implantacao())
++    pedir("ccccccc", -600)                                                                        # o relógio de quem pediu atrasado não esconde o pedido
++    assert comandos._pedido_mais_novo_que_o_codigo(comandos._pedido_de_implantacao())
+
+From 5211ffaa1d1108ef96f99794efdaad7b4bc01823 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 10:32:47 +0000
+Subject: [PATCH 2/7] =?UTF-8?q?NUC3-2:=20o=20disco=20cheio=20e=20o=20di?=
+ =?UTF-8?q?=C3=A1rio=20sem=20linha=20inteira=20n=C3=A3o=20tiram=20do=20rep?=
+ =?UTF-8?q?osit=C3=B3rio=20as=20linhas=20dos=20outros=20ciclos?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Na união de um diário que outro ciclo também mudou, a cópia, o corte da linha pela metade, a comparação e a ordenação não eram conferidos: com o disco
+cheio, o arquivo subia vazio ou cortado por cima do que já estava lá, com «gravado: 1 arquivo(s)» e saída 0 (10 de 24 pontos num disco de 24 MB). O
+mesmo com o diário recém-aberto, ainda sem nenhuma linha inteira: 0 de 500 linhas do outro ficavam. Agora o passo que falha é arquivo que não entrou
+(R33: é dito e a gravação termina em falha; a próxima leva tudo), a leitura do repositório cortada também conta, e o arquivo sem linha inteira espera.
+
+Medido: 0 pontos ruins de 0 a 6 MB livres; nos 133 diários reais de 24/12, o mesmo tempo (6,7 s) e a mesma árvore de antes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ scripts/gravar.sh                   | 18 +++++----
+ testes/test_nucleo_revisada_2512.py | 57 ++++++++++++++++++++++++++++-
+ 2 files changed, 67 insertions(+), 8 deletions(-)
+
+diff --git a/scripts/gravar.sh b/scripts/gravar.sh
+index 29f1e6e..01bd0a1 100755
+--- a/scripts/gravar.sh
++++ b/scripts/gravar.sh
+@@ -32,6 +32,7 @@ banco=false
+ ultimo=$(git log -1 --format=%ct -- dados/ 2>/dev/null || echo 0)
+ if [ "${1:-false}" = "true" ] || [ $(( $(date +%s) - ${ultimo:-0} )) -gt 72000 ]; then banco=true; fi
+ avisar() { echo "::error::gravação: $*"; }
++nao_entrou() { perdidos=$((perdidos + 1)); rm -f "$copia" "$faltam" "$fonte"; }
+ 
+ # a lista dos arquivos a gravar (os caminhos relativos à raiz)
+ # a passagem dividida em partes (o diário abre <execução>-2.jsonl a partir de 60 MB) é vista inteira: todas as partes juntas
+@@ -108,18 +109,21 @@ for i in 1 2 3 4; do
+         # 24/12/2026: os pilotos escrevem enquanto a gravação lê. A última linha pela metade subia para o repositório e, na gravação
+         # seguinte, a união a guardava no meio do arquivo: uma linha corrompida, e o ciclo não aplica mais nenhum evento. Agora sobe
+         # uma cópia só com as linhas inteiras (a outra vai na próxima), e a metade que já estiver no repositório não volta
+-        copia=$(mktemp); cp "$f" "$copia"; fonte="$copia"
+-        [ -z "$(tail -c 1 "$copia")" ] || sed -i '$ d' "$copia"
++        # 25/12/2026 (R33): com o disco cheio, a cópia, a comparação ou a união saíam vazias ou pela metade e subiam assim: as linhas dos outros ciclos
++        # saíam do repositório, e a gravação dizia «gravado». O passo que falha é arquivo que não entrou: é dito e fica para a próxima
++        copia=$(mktemp); faltam=$(mktemp); fonte="$copia"
++        cp "$f" "$copia" && { [ -z "$(tail -c 1 "$copia")" ] || sed -i '$ d' "$copia"; } || { nao_entrou; continue; }
++        [ -s "$copia" ] || { rm -f "$copia" "$faltam"; continue; }      # nenhuma linha inteira ainda: subia vazio, por cima do que o repositório já tem
+         if remoto=$(git rev-parse -q --verify "$base:$f" 2>/dev/null) && [ "$remoto" != "$(git hash-object "$copia")" ]; then
+-          faltam=$(mktemp)
+-          git cat-file blob "$remoto" | awk 'NR==FNR { if (length($0)) tem[$0] = 1; next } /[}]$/ && !($0 in tem) && !($0 in visto) { visto[$0] = 1; print }' "$copia" - > "$faltam"
++          (set -o pipefail; git cat-file blob "$remoto" |
++            awk 'NR==FNR { if (length($0)) tem[$0] = 1; next } /[}]$/ && !($0 in tem) && !($0 in visto) { visto[$0] = 1; print }' "$copia" - > "$faltam") || { nao_entrou; continue; }
+           if [ -s "$faltam" ]; then        # a união, na ordem dos eventos (toda linha começa pelo id, que segue o tempo)
+             fonte=$(mktemp)
+-            cat "$faltam" "$copia" | LC_ALL=C sort > "$fonte"
++            LC_ALL=C sort "$faltam" "$copia" > "$fonte" || { nao_entrou; continue; }
+             echo "união com o repositório: $f ($(wc -l < "$faltam") linha(s) de outro ciclo preservada(s))"
+           fi
+-          rm -f "$faltam"
+-        fi;;
++        fi
++        rm -f "$faltam";;
+     esac
+     tam=$(stat -c %s "$fonte")
+     if [ "$tam" -gt "$LIMITE" ] && [ -n "$copia" ] && [ "$fonte" != "$copia" ]; then   # a união passaria do limite: sobe a daqui, como antes
+diff --git a/testes/test_nucleo_revisada_2512.py b/testes/test_nucleo_revisada_2512.py
+index bfdcd8a..07b118e 100644
+--- a/testes/test_nucleo_revisada_2512.py
++++ b/testes/test_nucleo_revisada_2512.py
+@@ -2,7 +2,9 @@
+ 
+ 1. O ciclo parte da main da hora em que COMEÇA, e não do commit da hora em que foi pedido: 58 dos 113 ciclos de dezembro esperaram mais de 3 horas na
+    fila e partiam sem o que o anterior gravou nesse tempo. E a implantação conta como «já com o código» o ciclo que começou depois da mudança (R09, R42,
+-   R62)."""
++   R62).
++2. O disco cheio, ou o diário ainda sem nenhuma linha inteira, não tira do repositório as linhas dos outros ciclos, e a gravação não diz «gravado» do
++   que não gravou (R33)."""
+ import json
+ import os
+ import re
+@@ -190,3 +192,56 @@ def test_o_pedido_de_implantacao_que_o_ciclo_ja_tinha_ao_partir_e_o_unico_que_el
+     assert comandos._pedido_mais_novo_que_o_codigo(comandos._pedido_de_implantacao())
+     pedir("ccccccc", -600)                                                                        # o relógio de quem pediu atrasado não esconde o pedido
+     assert comandos._pedido_mais_novo_que_o_codigo(comandos._pedido_de_implantacao())
++
++
++# --------------------------------------------------------------------------------- 2. o disco cheio e o diário sem linha inteira
++DO_DIA = "eventos/2026/12/25/espiao.jsonl"
++DO_OUTRO = [f'{{"id":"{n:04d}","tipo":"achado.entregue","modulo":"espiao","dados":{{"motor":"o outro ciclo","titulo":"Edital de cultura"}}}}' for n in range(500)]
++DAQUI = [f'{{"id":"{n:04d}","tipo":"espiao.missao","modulo":"espiao","dados":{{"motor":"este ciclo","titulo":"Edital"}}}}' for n in range(500, 800)]
++
++
++def _o_outro_gravou(tmp_path: Path) -> tuple[Path, Path]:
++    """A origem e a máquina deste ciclo, que partiu antes de o outro gravar as 500 linhas dele no diário do dia."""
++    origem, outro = _origem(tmp_path)
++    _gravar_e_enviar(outro, "o começo", {"eventos/2026/12/24/espiao.jsonl": DO_OUTRO[0] + "\n"})
++    maquina = _clonar_a_ponta(origem, tmp_path / "ciclo")
++    (maquina / DO_DIA).parent.mkdir(parents=True)
++    _gravar_e_enviar(outro, "o outro ciclo gravou", {DO_DIA: "\n".join([*DO_OUTRO, ""])})
++    return origem, maquina
++
++
++def _gravar_com_limite(maquina: Path, kb: int | str = "unlimited") -> subprocess.CompletedProcess:
++    """A gravação em que nenhum arquivo passa de `kb`: como no disco cheio, a escrita para no meio e o comando falha."""
++    return subprocess.run(["bash", "-c", f"ulimit -c 0 -f {kb}; exec bash scripts/gravar.sh"], cwd=maquina, capture_output=True, text=True, timeout=60)
++
++
++@SEM_FERRAMENTAS
++@pytest.mark.parametrize("onde, limite, falso", [
++    ("a cópia", 20, {}), ("a comparação com o repositório", 48, {}), ("a união", 80, {}),             # daqui, 31 KB; do outro, 57 KB
++    ("o corte da linha pela metade", "unlimited", {"sed": "exit 4"}),
++    ("a leitura do repositório", "unlimited", {"git": f'[ "$1 $2" != "cat-file blob" ] || exit 137\nexec {shutil.which("git")} "$@"'}),
++])
++def test_o_disco_cheio_na_uniao_nao_tira_do_repositorio_as_linhas_dos_outros(tmp_path, maquina_limpa, monkeypatch, onde, limite, falso):   # noqa: F811
++    """O diário que o outro ciclo também mudou subia vazio ou cortado, com «gravado: 1 arquivo(s)» e saída 0: em 10 de 24 pontos de um disco de 24 MB."""
++    origem, maquina = _o_outro_gravou(tmp_path)
++    (maquina / DO_DIA).write_text("\n".join([*DAQUI, '{"id":"0800","tipo":"espi']))
++    with monkeypatch.context() as m:
++        m.setenv("PATH", _programas(tmp_path / "falsos", **falso))
++        r = _gravar_com_limite(maquina, limite)
++    assert _git(origem, "show", f"main:{DO_DIA}").splitlines() == DO_OUTRO, onde
++    assert r.returncode == 1 and "::error::" in r.stdout and "1 arquivo(s) não entraram na gravação" in r.stdout and "nada a gravar" not in r.stdout, r.stdout
++    r = _gravar_com_limite(maquina)                                                               # com espaço, a próxima leva tudo
++    assert r.returncode == 0 and _git(origem, "show", f"main:{DO_DIA}").splitlines() == DO_OUTRO + DAQUI, r.stdout + r.stderr
++
++
++@SEM_FERRAMENTAS
++@pytest.mark.parametrize("ainda", ["", '{"id":"0900","tipo":"espi'])
++def test_o_diario_ainda_sem_linha_inteira_nao_apaga_o_do_repositorio(tmp_path, maquina_limpa, ainda):   # noqa: F811
++    """O ciclo acabou de abrir o diário do dia: o arquivo sem linha nenhuma subia por cima das que o ciclo anterior tinha gravado."""
++    origem, maquina = _o_outro_gravou(tmp_path)
++    (maquina / DO_DIA).write_text(ainda)
++    r = _gravar_com_limite(maquina)
++    assert r.returncode == 0 and "::error::" not in r.stdout and _git(origem, "show", f"main:{DO_DIA}").splitlines() == DO_OUTRO, r.stdout + r.stderr
++    (maquina / DO_DIA).write_text(DAQUI[0] + "\n")
++    assert _gravar_com_limite(maquina).returncode == 0
++    assert _git(origem, "show", f"main:{DO_DIA}").splitlines() == [*DO_OUTRO, DAQUI[0]]
+
+From 7746a1713ec08c9ed6df3e6b0ad24a820a177611 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 10:39:24 +0000
+Subject: [PATCH 3/7] =?UTF-8?q?NUC3-3:=20o=20Comandante=20decide=20s=C3=B3?=
+ =?UTF-8?q?=20sobre=20o=20livro=20parado=20na=20prepara=C3=A7=C3=A3o,=20e?=
+ =?UTF-8?q?=20n=C3=A3o=20desfaz=20a=20valida=C3=A7=C3=A3o=20da=20mesma=20p?=
+ =?UTF-8?q?assagem?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O nó «validar» move o livro, mas isso só entra no banco em «aplicar_validacao», depois do Comandante, que decidia pelo banco de antes: de 22 a 25/12,
+61 dos 132 livros que ele levou ao Claude tinham acabado de ser movidos pela própria passagem — 6 que a validação tinha arquivado, 31 com o pedido de
+itens que a passagem acabara de achar e 5 como «sem prazo» com o prazo achado; e, de 15/11 a 21/12, 40 livros saíram do Farol assim. Agora comandar()
+pula o que a passagem já moveu ou decidiu (a mesma regra da solução da fila, ja_nesta_passagem), e a passagem seguinte decide com o banco em dia: nas
+3.285 passagens de dezembro, 98% esperariam uma passagem só, e nenhum mais de 5.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/comandante/cartorio.py |  7 +++-
+ testes/test_nucleo_revisada_2512.py  | 60 ++++++++++++++++++++++++++--
+ 2 files changed, 63 insertions(+), 4 deletions(-)
+
+diff --git a/eldorado/base/comandante/cartorio.py b/eldorado/base/comandante/cartorio.py
+index f3f9790..bb87bfa 100644
+--- a/eldorado/base/comandante/cartorio.py
++++ b/eldorado/base/comandante/cartorio.py
+@@ -136,8 +136,13 @@ def leituras_orfas(con: sqlite3.Connection, hoje: str) -> list[tuple]:
+ def comandar(con: sqlite3.Connection, diario, missao, hoje: str | None = None) -> dict[str, Any]:
+     """Uma passagem do Comandante sobre o Cartório: o destino de cada livro parado na preparação."""
+     from ..cartorio.cartorio import Cartorio
++    from .solucao import ja_nesta_passagem
+     hoje = hoje or date.today().isoformat()
+-    c = candidatos(con, hoje)
++    # 25/12/2026 (R26, R37): só o livro PARADO na preparação. O que a validação desta passagem moveu ainda não está no banco, e o Comandante decidia pelo de
++    # antes dela: de 22 a 25/12, 61 dos 132 livros que ele levou ao Claude (6 que a validação tinha arquivado, 31 com o pedido de itens que a passagem
++    # acabara de achar, 5 como «sem prazo» com o prazo achado). A passagem seguinte, com o banco em dia, decide sobre eles
++    ja = ja_nesta_passagem(diario)
++    c = {k: [lid for lid in v if lid not in ja] for k, v in candidatos(con, hoje).items()}
+     cart = Cartorio(con, missao, diario)
+     destino: dict[str, int] = {}
+     conta = lambda k, ok: destino.__setitem__(k, destino.get(k, 0) + int(ok))  # noqa: E731
+diff --git a/testes/test_nucleo_revisada_2512.py b/testes/test_nucleo_revisada_2512.py
+index 07b118e..251cd75 100644
+--- a/testes/test_nucleo_revisada_2512.py
++++ b/testes/test_nucleo_revisada_2512.py
+@@ -4,7 +4,9 @@
+    fila e partiam sem o que o anterior gravou nesse tempo. E a implantação conta como «já com o código» o ciclo que começou depois da mudança (R09, R42,
+    R62).
+ 2. O disco cheio, ou o diário ainda sem nenhuma linha inteira, não tira do repositório as linhas dos outros ciclos, e a gravação não diz «gravado» do
+-   que não gravou (R33)."""
++   que não gravou (R33).
++3. O Comandante decide só sobre o livro parado na preparação: o que a validação da mesma passagem moveu, ele decide na seguinte, com o banco em dia (R26,
++   R37)."""
+ import json
+ import os
+ import re
+@@ -12,10 +14,14 @@ import shutil
+ import sqlite3
+ import subprocess
+ import time
+-from datetime import datetime, timedelta, timezone
++from datetime import date, datetime, timedelta, timezone
+ from pathlib import Path
++from types import SimpleNamespace
+ 
++import msgspec
+ import pytest
++from test_edicao_nova_2512 import Linha, _fonte
++from test_linha_cartorio import livro
+ from test_manutencao_fluxos_2412 import (  # noqa: F401 — a máquina limpa é um cenário do pytest
+     GIT,
+     _clonar_a_ponta,
+@@ -29,9 +35,12 @@ from test_manutencao_fluxos_2412 import (  # noqa: F401 — a máquina limpa é
+     maquina_limpa,
+ )
+ 
++from eldorado.base.cartorio.cartorio import no_cartorio
+ from eldorado.base.cerebro.retencao import reter
++from eldorado.base.comandante.cartorio import no_comandar_cartorio
++from eldorado.base.fluxo.definicao import carregar
+ from eldorado.base.nucleo import comandos
+-from eldorado.base.nucleo.eventos import ler
++from eldorado.base.nucleo.eventos import criar, ler
+ 
+ SEM_FERRAMENTAS = pytest.mark.skipif(not all(map(shutil.which, ("git", "jq", "awk"))), reason="sem o git, o jq ou o awk nesta máquina")
+ 
+@@ -245,3 +254,48 @@ def test_o_diario_ainda_sem_linha_inteira_nao_apaga_o_do_repositorio(tmp_path, m
+     (maquina / DO_DIA).write_text(DAQUI[0] + "\n")
+     assert _gravar_com_limite(maquina).returncode == 0
+     assert _git(origem, "show", f"main:{DO_DIA}").splitlines() == [*DO_OUTRO, DAQUI[0]]
++
++
++# --------------------------------------------------------------------------------- 3. o Comandante decide sobre o que está parado
++@pytest.fixture
++def linha(gravador, bancos, tmp_path):
++    return Linha(gravador, bancos, tmp_path)
++
++
++def _no_teto(lid: str, *faltam: str) -> list:
++    """O livro na preparação, com a origem confirmada, as 2 tentativas do Interceptador feitas (R26) e estes itens por achar."""
++    return [e for e in livro(lid, "preparacao") if e.dados.get("item") not in faltam] + [
++        criar("tentativa.registrada", "t", {"livro_id": lid, "fase": "preparacao", "ferramenta": f"abordagem {n}", "numero": 1, "resultado": "{}",
++                                            "em": f"2026-12-20T1{n * 4}:00:00+00:00", "proxima_em": None}) for n in (1, 2)]
++
++
++def _passagem(linha, *achados) -> dict[str, list[str]]:
++    """Os nós «validar» e «comandante_cartorio» no mesmo diário, e só depois «aplicar_validacao», como no workflows/passagem.toml: os passos de cada livro."""
++    linha.chegou(*achados)
++    diario = linha.diario()
++    for no, itens in ((no_cartorio, [msgspec.to_builtins(a) for a in achados]), (no_comandar_cartorio, [])):
++        no(itens, {"dados": str(linha.pasta)}, SimpleNamespace(diario=diario))
++    eventos = list(ler(diario.pasta))
++    linha.gravar(eventos)
++    passos: dict[str, list[str]] = {}
++    for e in eventos:
++        if e.tipo == "livro.passagem":
++            passos.setdefault(e.dados["livro_id"], []).append(f"{e.dados['para']}: {e.dados['motivo']}")
++    return passos
++
++
++def test_o_comandante_nao_desfaz_a_validacao_da_mesma_passagem(linha):
++    """Os casos de 22 a 24/12: 6 livros que a validação tinha arquivado voltaram à fila do Claude na mesma passagem (e, de 15/11 a 21/12, 40 saíram do Farol);
++    31 foram com o pedido de itens que a passagem acabara de achar. O banco só recebe a validação depois do Comandante."""
++    nos = ["validar", "comandante_cartorio", "aplicar_validacao"]
++    assert [n for n in carregar("workflows/passagem.toml").ordem() if n in nos] == nos
++    linha.gravar([*_no_teto("ENCERROU", "Prazo de inscrição", "Resultado"), *_no_teto("COMPLETOU", "Valor"), *_no_teto("AINDA FALTA", "Valor", "Resultado"),
++                  *_no_teto("PARADO", "Resultado")])
++    valor = {"Valor": {"valor": "R$ 50.000,00", "trecho": "cada projeto recebe R$ 50.000,00", "pagina": 3}}
++    passos = _passagem(linha, _fonte("1", date.today() - timedelta(days=9), "ENCERROU", motor="interceptador"),
++                       _fonte("2", lid="COMPLETOU", motor="interceptador", itens=valor), _fonte("3", lid="AINDA FALTA", motor="interceptador", itens=valor))
++    assert {lid: linha.fase(lid) for lid in passos} == {"ENCERROU": "arquivo", "COMPLETOU": "farol", "AINDA FALTA": "preparacao", "PARADO": "analise externa"}, passos
++    assert not [p for lid in ("ENCERROU", "COMPLETOU", "AINDA FALTA") for p in passos[lid] if "o Comandante" in p]
++    seguinte = _passagem(linha)                                                                    # com o banco em dia, ele decide, e pede só o que falta
++    assert linha.fase("AINDA FALTA") == "analise externa" and [p.split("buscar no edital oficial: ")[1] for p in seguinte["AINDA FALTA"]] == ["Resultado"]
++    assert not {"ENCERROU", "COMPLETOU"} & set(seguinte)
+
+From 539dc5afe6dc76766aeac91e16584fee2f867416 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 10:45:25 +0000
+Subject: [PATCH 4/7] =?UTF-8?q?NUC3-4:=20o=20port=C3=A3o=20das=20regras=20?=
+ =?UTF-8?q?s=C3=B3=20d=C3=A1=20por=20conferida=20a=20trava=20de=20que=20to?=
+ =?UTF-8?q?dos=20os=20casos=20t=C3=AAm=20resultado?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Se o processo dos testes morre (sem memória) ou é cortado pelo tempo no meio de uma trava de vários casos (40 das 648), bastava um caso ter passado para
+ela sair conferida: os casos que não rodaram, e que quebrariam a regra, não apareciam, e a Sala não recebia aviso. Agora os casos são anotados antes de
+rodar, e a trava com algum sem resultado vai para «não conferidas», dizendo quantos faltaram e por quê (aviso à Sala; o sistema não para). O que já
+falhou continua quebrado. As 40 travas de vários casos de verdade: 40 conferidas, nenhum aviso falso.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/nucleo/portao_regras.py | 23 +++++++++++-----
+ testes/test_nucleo_revisada_2512.py   | 39 +++++++++++++++++++++++++--
+ 2 files changed, 53 insertions(+), 9 deletions(-)
+
+diff --git a/eldorado/base/nucleo/portao_regras.py b/eldorado/base/nucleo/portao_regras.py
+index a98b529..4cf99a2 100644
+--- a/eldorado/base/nucleo/portao_regras.py
++++ b/eldorado/base/nucleo/portao_regras.py
+@@ -33,22 +33,26 @@ RESULTADO = "portao_regras.json"                # em dados/: o portão grava, o
+ LIMITE_S = 720                                  # o passo do fluxo tem 15 minutos: o portão para antes, dizendo o que faltou
+ PARTES = 4
+ PESADA = re.compile(r"dados/(?:\{|biblioteca\.db|cerebro\.db)")   # a trava que lê os bancos vivos (2,9 GB): começa primeiro
+-_LOTE = "ELDORADO_PORTAO_LOTE"                    # o lote deste processo do pytest: <pasta>/<n>.json (as travas) e .jsonl (os resultados)
++_LOTE = "ELDORADO_PORTAO_LOTE"                    # o lote deste processo do pytest: <pasta>/<n>.json (as travas) e .jsonl (os casos e os resultados)
++ESPERADO = "esperado"                             # o caso que vai rodar: sem um resultado depois, a trava não foi conferida
+ 
+ 
+ # ------------------------------------------------------------------ dentro do pytest: cada resultado anotado na hora
+ def pytest_collection_modifyitems(items: list[Any]) -> None:
+     """Só as travas do lote. O pytest recebe os arquivos, e não cada trava: com uma trava pedida pelo nome num arquivo que não
+-    abre, ele não roda nenhuma das outras."""
++    abre, ele não roda nenhuma das outras. 25/12/2026: os casos de cada trava são anotados antes de rodar, para o portão saber qual ficou sem resultado."""
+     if lote := os.environ.get(_LOTE):
+         travas = set(json.loads(Path(f"{lote}.json").read_text(encoding="utf-8")))
+         items[:] = [i for i in items if {i.nodeid.split("[")[0], i.nodeid.split("::")[0]} & travas]
++        for i in items:
++            _anotar(i.nodeid, ESPERADO)
+ 
+ 
+-def _anotar(trava: str, estado: str, segundos: float, motivo: str) -> None:
++def _anotar(caso: str, estado: str, segundos: float = 0.0, motivo: str = "") -> None:
+     if lote := os.environ.get(_LOTE):
+         with open(f"{lote}.jsonl", "a", encoding="utf-8") as f:
+-            f.write(json.dumps({"trava": trava, "estado": estado, "s": round(segundos, 2), "motivo": motivo}, ensure_ascii=False) + "\n")
++            r = {"trava": caso.split("[")[0], "caso": caso, "estado": estado, "s": round(segundos, 2), "motivo": motivo}
++            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+ 
+ 
+ def _motivo(rel: Any) -> str:
+@@ -63,12 +67,12 @@ def _motivo(rel: Any) -> str:
+ 
+ def pytest_runtest_logreport(report: Any) -> None:
+     if report.when == "call" or report.outcome != "passed":      # a preparação e a limpeza só contam quando falham (ou pulam)
+-        _anotar(report.nodeid.split("[")[0], report.outcome, report.duration, "" if report.outcome == "passed" else _motivo(report))
++        _anotar(report.nodeid, report.outcome, report.duration, "" if report.outcome == "passed" else _motivo(report))
+ 
+ 
+ def pytest_collectreport(report: Any) -> None:
+     if report.outcome == "failed":                               # o arquivo de teste não abriu: vale para todas as travas dele
+-        _anotar(report.nodeid, "failed", 0.0, f"o arquivo de teste não abriu: {_motivo(report)}")
++        _anotar(report.nodeid, "failed", motivo=f"o arquivo de teste não abriu: {_motivo(report)}")
+ 
+ 
+ # ------------------------------------------------------------------ o portão
+@@ -159,11 +163,16 @@ def conferir(raiz: Path = Path("."), partes: int = 0, limite_s: float = LIMITE_S
+         partes = partes or min(PARTES, os.cpu_count() or 1)
+         anotados, porques = _rodar(repartir(existentes, partes, raiz), partes, limite_s, raiz)
+     for t in existentes:
+-        da_trava = [r for nome, rs in anotados.items() if nome == t or nome.startswith(f"{t}::") for r in rs]
++        anotacoes = [r for nome, rs in anotados.items() if nome == t or nome.startswith(f"{t}::") for r in rs]
++        da_trava = [r for r in anotacoes if r["estado"] != ESPERADO]
++        casos, com_resultado = {r["caso"] for r in anotacoes}, {r["caso"] for r in da_trava}
+         do_arquivo = anotados.get(t.split("::")[0], [])          # o arquivo de teste que não abriu
+         falhas = [r for r in da_trava + do_arquivo if r["estado"] == "failed"]
+         if falhas:
+             quebradas.append({"trava": t, "regras": regras[t], "motivo": falhas[0]["motivo"]})
++        elif com_resultado != casos:
++            # 25/12/2026: o processo que morre ou é cortado no meio da trava de vários casos (40 das 648): bastava um ter passado, e ela saía conferida
++            sem.append({"trava": t, "regras": regras[t], "motivo": f"{len(com_resultado)} de {len(casos)} casos com resultado: {porques.get(t, '')}"})
+         elif not any(r["estado"] == "passed" for r in da_trava):
+             sem.append({"trava": t, "regras": regras[t], "motivo": f"pulada: {da_trava[0]['motivo']}" if da_trava else porques.get(t, "sem resultado")})
+         lentas += [(r["s"], r["trava"]) for r in da_trava]
+diff --git a/testes/test_nucleo_revisada_2512.py b/testes/test_nucleo_revisada_2512.py
+index 251cd75..59ca198 100644
+--- a/testes/test_nucleo_revisada_2512.py
++++ b/testes/test_nucleo_revisada_2512.py
+@@ -6,7 +6,8 @@
+ 2. O disco cheio, ou o diário ainda sem nenhuma linha inteira, não tira do repositório as linhas dos outros ciclos, e a gravação não diz «gravado» do
+    que não gravou (R33).
+ 3. O Comandante decide só sobre o livro parado na preparação: o que a validação da mesma passagem moveu, ele decide na seguinte, com o banco em dia (R26,
+-   R37)."""
++   R37).
++4. O portão das regras só dá por conferida a trava de que todos os casos têm resultado (R18, R33)."""
+ import json
+ import os
+ import re
+@@ -34,12 +35,13 @@ from test_manutencao_fluxos_2412 import (  # noqa: F401 — a máquina limpa é
+     _rodar,
+     maquina_limpa,
+ )
++from test_portao_regras_2412 import sistema  # noqa: F401 — um cenário do pytest
+ 
+ from eldorado.base.cartorio.cartorio import no_cartorio
+ from eldorado.base.cerebro.retencao import reter
+ from eldorado.base.comandante.cartorio import no_comandar_cartorio
+ from eldorado.base.fluxo.definicao import carregar
+-from eldorado.base.nucleo import comandos
++from eldorado.base.nucleo import comandos, portao_regras
+ from eldorado.base.nucleo.eventos import criar, ler
+ 
+ SEM_FERRAMENTAS = pytest.mark.skipif(not all(map(shutil.which, ("git", "jq", "awk"))), reason="sem o git, o jq ou o awk nesta máquina")
+@@ -299,3 +301,36 @@ def test_o_comandante_nao_desfaz_a_validacao_da_mesma_passagem(linha):
+     seguinte = _passagem(linha)                                                                    # com o banco em dia, ele decide, e pede só o que falta
+     assert linha.fase("AINDA FALTA") == "analise externa" and [p.split("buscar no edital oficial: ")[1] for p in seguinte["AINDA FALTA"]] == ["Resultado"]
+     assert not {"ENCERROU", "COMPLETOU"} & set(seguinte)
++
++
++# --------------------------------------------------------------------------------- 4. o portão das regras e a trava de vários casos
++def test_a_trava_so_e_conferida_com_o_resultado_de_todos_os_casos(sistema):   # noqa: F811
++    """O processo que morre (sem memória) ou é cortado pelo tempo no meio de uma trava de vários casos (40 das 648): bastava um caso ter passado, e os que não
++    rodaram, e que quebrariam a regra, não apareciam. O portão diz, sem parar o sistema; o que já falhou continua quebrado, e o completo, conferido."""
++    casos = "import os, time, pytest\nvarios = pytest.mark.parametrize('n', range(4))\n"
++    raiz = sistema({"test_a.py": casos + """
++@varios
++def test_inteira(n): pass
++@varios
++def test_morre(n):
++    if n == 1: os._exit(137)
++    assert n < 1
++""", "test_b.py": casos + """
++@varios
++def test_cortada(n): time.sleep(120 * n)
++""", "test_c.py": casos + """
++@varios
++def test_quebra(n):
++    if n == 3: os._exit(137)
++    assert n != 1, "o segundo caso"
++""", "test_regras_titular.py": casos + """
++def test_o_registro(): pass
++def test_que_nao_chega_ao_fim(): os._exit(137)
++"""}, {"R01": ["test_a.py::test_inteira"], "R02": ["test_c.py::test_quebra"], "R03": ["test_a.py::test_morre"], "R04": ["test_b.py::test_cortada"]})
++    r = portao_regras.conferir(raiz, partes=4, limite_s=10)
++    falta = {x["regras"][0]: x["motivo"] for x in r["nao_conferidas"]}
++    assert [(q["regras"], "o segundo caso" in q["motivo"]) for q in r["quebradas"]] == [(["R02"], True)], r
++    assert set(falta) == {"R03", "R04", "o registro das regras"} and r["conferidas"] == 2, r
++    assert falta["R03"].startswith("1 de 4 casos") and "código 137" in falta["R03"] and "tempo do portão" in falta["R04"]
++    gravidade, texto = portao_regras.aviso({**r, "quebradas": []})
++    assert gravidade == "media" and "não conferiu" in texto and "R03, R04" in texto                 # vai à Sala, e o ciclo trabalha (R18)
+
+From 006560f5df938eefc2478cfbfa5da5e12dc016f5 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 10:49:15 +0000
+Subject: [PATCH 5/7] =?UTF-8?q?NUC3-5:=20o=20vigia=20mede=20o=20tempo=20do?=
+ =?UTF-8?q?=20trabalho=20em=20andamento,=20e=20n=C3=A3o=20o=20da=20espera?=
+ =?UTF-8?q?=20na=20fila?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O vigia tolera a remontagem dos bancos até 250 min e cancela o ciclo sem gravar há mais de 90 min, mas media desde a hora do PEDIDO da execução: depois
+de 160 min na fila, a remontagem sadia aos 95 min (ou o ciclo que acabou de começar depois de uma queda) era tida por travada, cancelada e recomeçada do
+zero. Agora vale o «started_at» do trabalho em andamento; se o GitHub não o disser, a hora do pedido, como antes. Sem caso real ainda (nenhuma
+remontagem em dezembro), mas 106 dos 167 ciclos de dezembro esperaram mais de 3 horas na fila (o maior, 283 min). O travado de verdade continua a ser
+cancelado e religado. (O número da espera no comentário do NUC3-1 passa a ser o do mês inteiro; o anterior era o de 10 a 25/12.)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ .github/workflows/eldorado.yml      |  2 +-
+ .github/workflows/vigia.yml         |  5 ++++-
+ testes/test_nucleo_revisada_2512.py | 26 ++++++++++++++++++++++++--
+ 3 files changed, 29 insertions(+), 4 deletions(-)
+
+diff --git a/.github/workflows/eldorado.yml b/.github/workflows/eldorado.yml
+index ce50d30..a816e35 100644
+--- a/.github/workflows/eldorado.yml
++++ b/.github/workflows/eldorado.yml
+@@ -31,7 +31,7 @@ jobs:
+       - name: A hora do começo do trabalho (o GitHub cancela aos 360 min; o ciclo para antes, sozinho)
+         run: echo "ELDORADO_INICIO_JOB=$(date +%s)" >> "$GITHUB_ENV"
+       # 25/12/2026 (R09, R42, R62): a main da hora em que o ciclo COMEÇA. Sem o «ref», o GitHub traz o commit da hora em que ele foi pedido, que é logo
+-      # depois do 1º bloco do ciclo anterior: 58 dos 113 ciclos de dezembro esperaram mais de 3 horas na fila e partiam sem o que o anterior gravou
++      # depois do 1º bloco do ciclo anterior: 106 dos 167 ciclos de dezembro esperaram mais de 3 horas na fila e partiam sem o que o anterior gravou
+       # nesse tempo (49 lotes do Claude tirados do repositório, 9.520 linhas de telemetria perdidas e, nas 3 quedas, até 3.319 eventos fora de ordem).
+       # O ciclo em andamento continua sem mudar de versão: a main só é lida aqui, uma vez
+       - uses: actions/checkout@v5
+diff --git a/.github/workflows/vigia.yml b/.github/workflows/vigia.yml
+index 2cf5dce..921b970 100644
+--- a/.github/workflows/vigia.yml
++++ b/.github/workflows/vigia.yml
+@@ -64,7 +64,10 @@ jobs:
+           passo=""; idade_ciclo=0
+           if [ -n "$run_id" ]; then
+             passo=$(gh api "repos/$R/actions/runs/$run_id/jobs" -q '[.jobs[].steps[]? | select(.status=="in_progress")][0].name // ""')
+-            ini=$(gh api "repos/$R/actions/runs/$run_id" -q '.run_started_at')
++            # 25/12/2026: a hora em que o trabalho começou, e não a da execução, que para o GitHub começa no pedido: depois da espera na fila (até
++            # 283 min em dezembro), a remontagem sadia passaria dos 250, e o ciclo recém-começado, dos 90: o vigia cancelaria os dois
++            ini=$(gh api "repos/$R/actions/runs/$run_id/jobs" -q '[.jobs[] | select(.status=="in_progress")][0].started_at // ""')
++            [ -n "$ini" ] || ini=$(gh api "repos/$R/actions/runs/$run_id" -q '.run_started_at')
+             idade_ciclo=$(( (agora - $(date -u -d "$ini" +%s)) / 60 ))
+             problemas_passo="o ciclo está no passo «${passo:-?}» há ${idade_ciclo} min de execução"
+             echo "$problemas_passo"
+diff --git a/testes/test_nucleo_revisada_2512.py b/testes/test_nucleo_revisada_2512.py
+index 59ca198..42e2543 100644
+--- a/testes/test_nucleo_revisada_2512.py
++++ b/testes/test_nucleo_revisada_2512.py
+@@ -1,13 +1,14 @@
+ """O que a revisão independente achou no núcleo e nos fluxos do GitHub (25/12/2026), cada defeito com a sua trava.
+ 
+-1. O ciclo parte da main da hora em que COMEÇA, e não do commit da hora em que foi pedido: 58 dos 113 ciclos de dezembro esperaram mais de 3 horas na
++1. O ciclo parte da main da hora em que COMEÇA, e não do commit da hora em que foi pedido: 106 dos 167 ciclos de dezembro esperaram mais de 3 horas na
+    fila e partiam sem o que o anterior gravou nesse tempo. E a implantação conta como «já com o código» o ciclo que começou depois da mudança (R09, R42,
+    R62).
+ 2. O disco cheio, ou o diário ainda sem nenhuma linha inteira, não tira do repositório as linhas dos outros ciclos, e a gravação não diz «gravado» do
+    que não gravou (R33).
+ 3. O Comandante decide só sobre o livro parado na preparação: o que a validação da mesma passagem moveu, ele decide na seguinte, com o banco em dia (R26,
+    R37).
+-4. O portão das regras só dá por conferida a trava de que todos os casos têm resultado (R18, R33)."""
++4. O portão das regras só dá por conferida a trava de que todos os casos têm resultado (R18, R33).
++5. O vigia mede o tempo do trabalho em andamento, e não o da espera na fila (R18)."""
+ import json
+ import os
+ import re
+@@ -24,6 +25,7 @@ import pytest
+ from test_edicao_nova_2512 import Linha, _fonte
+ from test_linha_cartorio import livro
+ from test_manutencao_fluxos_2412 import (  # noqa: F401 — a máquina limpa é um cenário do pytest
++    ESTE,
+     GIT,
+     _clonar_a_ponta,
+     _fluxo,
+@@ -33,6 +35,7 @@ from test_manutencao_fluxos_2412 import (  # noqa: F401 — a máquina limpa é
+     _passo,
+     _programas,
+     _rodar,
++    _vigiar,
+     maquina_limpa,
+ )
+ from test_portao_regras_2412 import sistema  # noqa: F401 — um cenário do pytest
+@@ -334,3 +337,22 @@ def test_que_nao_chega_ao_fim(): os._exit(137)
+     assert falta["R03"].startswith("1 de 4 casos") and "código 137" in falta["R03"] and "tempo do portão" in falta["R04"]
+     gravidade, texto = portao_regras.aviso({**r, "quebradas": []})
+     assert gravidade == "media" and "não conferiu" in texto and "R03, R04" in texto                 # vai à Sala, e o ciclo trabalha (R18)
++
++
++# --------------------------------------------------------------------------------- 5. o vigia e a espera na fila
++def test_o_vigia_nao_conta_a_espera_na_fila_como_execucao(tmp_path):
++    """O tempo vinha da execução, que para o GitHub começa na hora do pedido. Depois de 160 min na fila (106 dos 167 ciclos de dezembro esperaram mais
++    de 180), a remontagem sadia aos 95 min, ou o ciclo que acabava de começar depois de uma queda, seria cancelado e recomeçaria do zero."""
++    REMONTA, acabou = "Reaplicar os eventos pendentes", {"name": "passagem", "status": "completed", "started_at": "2026-12-24T08:00:00Z", "steps": []}
++
++    def cancela(passo: str, gravacao_ha: int, pedido_ha: int, trabalho_ha: int | None, antes: tuple = ()) -> bool:
++        comecou = f"{pedido_ha if trabalho_ha is None else trabalho_ha} minutes ago"
++        comecou = subprocess.check_output(["date", "-u", "-d", comecou, "+%Y-%m-%dT%H:%M:%SZ"], text=True).strip()          # o relógio do passo
++        trabalho = {"name": "passagem", "status": "in_progress", "started_at": comecou, "steps": [{"name": passo, "status": "in_progress"}]}
++        trabalhos = [*antes, {**trabalho, "started_at": None} if trabalho_ha is None else trabalho]
++        return "gh run cancel 777" in _vigiar(tmp_path, [ESTE], evento="schedule", parado_ha=gravacao_ha, ciclo_ha=pedido_ha, trabalhos=trabalhos)[1]
++    for caso in ((REMONTA, 96, 255, 95), (REMONTA, 246, 405, 245), ("Instalar", 120, 168, 8), ("Chamar o vigia", 120, 300, 1, (acabou,))):
++        assert not cancela(*caso), caso
++    for caso in (("Laço permanente", 96, 95, 95), (REMONTA, 256, 255, 255)):                         # o travado de verdade continua a ser visto
++        assert cancela(*caso), caso
++    assert cancela("Laço permanente", 120, 180, None) and not cancela("Laço permanente", 120, 30, None)   # sem a hora do trabalho, vale a do pedido
+
+From d0c7db26f5cd3fe80b813d9d886f396f3e706a24 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 10:57:12 +0000
+Subject: [PATCH 6/7] =?UTF-8?q?NUC3-6:=20a=20origem=20que=20chega=20antes?=
+ =?UTF-8?q?=20da=20ficha=20n=C3=A3o=20volta,=20no=20fim=20da=20remontagem,?=
+ =?UTF-8?q?=20por=20cima=20da=20mais=20nova?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+A ficha de 7 livros nasceu em passagens que a implantação cortou (20 a 22/12) e não chegou ao histórico. Os 9 registros da origem deles que vêm antes da
+ficha seguinte não cabiam: cada um abria um alarme (7 acesos na Sala) e era aplicado depois de tudo, no fim da remontagem ou na partida seguinte, por cima
+da origem mais nova; num dos livros, a que o Claude tinha confirmado virava «candidato». A origem entra na lista dos dados que a validação calcula de novo
+e grava junto da ficha (como o prazo, a esfera e o código): sem a ficha, é dispensada, sem alarme, e os 7 alarmes se fecham na próxima aplicação.
+
+A origem não se perde no livro ainda sem ficha: quem cria a ficha (livro.decupado) sempre a traz (0 dos 9 ficou sem uma ficha depois), e a confirmação do
+Claude, que só ele sabe, vem depois da validação na mesma passagem (0 das 1.233 chegou antes da ficha; 0 livros sem ficha no estado vivo). Com os 597
+eventos reais dos 7 livros, os bancos refeitos de uma vez e aos poucos dão a mesma ficha em todos os campos (antes: a origem de 1 livro diferente).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/nucleo/gravador.py    |  3 ++
+ testes/test_nucleo_revisada_2512.py | 53 +++++++++++++++++++++++++++--
+ 2 files changed, 54 insertions(+), 2 deletions(-)
+
+diff --git a/eldorado/base/nucleo/gravador.py b/eldorado/base/nucleo/gravador.py
+index 547e382..b5c9e1a 100644
+--- a/eldorado/base/nucleo/gravador.py
++++ b/eldorado/base/nucleo/gravador.py
+@@ -63,6 +63,9 @@ DISPENSAVEIS = {"livro.codigo", "livro.indice", "livro.base", "livro.esfera", "l
+                 # 10/11/2026 (parecer da Sala, passo 3): o prazo é recalculado pela auditoria e vai junto no livro.decupado, que
+                 # cria a ficha; o prazo que chega antes da ficha é dispensado (3 alarmes vermelhos de 09/11 ficavam acesos)
+                 "livro.prazo",
++                # 25/12/2026 (R62): a origem também vai junto no livro.decupado que cria a ficha. Recusada, ela só cabia no fim da remontagem, ou na
++                # partida seguinte, por cima da mais nova: 9 registros de 7 livros, e num deles sumia a origem que o Claude tinha confirmado
++                "livro.origem",
+                 # 26/11/2026 (manutenção da Sala): expirar a memória que já saiu (duas passagens leem a mesma fotografia e as
+                 # duas pedem a expiração) não é erro — o que se queria, a linha fora da memória, já aconteceu
+                 "memoria.expirada"}
+diff --git a/testes/test_nucleo_revisada_2512.py b/testes/test_nucleo_revisada_2512.py
+index 42e2543..f14b90d 100644
+--- a/testes/test_nucleo_revisada_2512.py
++++ b/testes/test_nucleo_revisada_2512.py
+@@ -8,7 +8,8 @@
+ 3. O Comandante decide só sobre o livro parado na preparação: o que a validação da mesma passagem moveu, ele decide na seguinte, com o banco em dia (R26,
+    R37).
+ 4. O portão das regras só dá por conferida a trava de que todos os casos têm resultado (R18, R33).
+-5. O vigia mede o tempo do trabalho em andamento, e não o da espera na fila (R18)."""
++5. O vigia mede o tempo do trabalho em andamento, e não o da espera na fila (R18).
++6. A origem que chega antes da ficha do livro não volta, no fim da remontagem, por cima da mais nova (R62)."""
+ import json
+ import os
+ import re
+@@ -22,6 +23,7 @@ from types import SimpleNamespace
+ 
+ import msgspec
+ import pytest
++import typer
+ from test_edicao_nova_2512 import Linha, _fonte
+ from test_linha_cartorio import livro
+ from test_manutencao_fluxos_2412 import (  # noqa: F401 — a máquina limpa é um cenário do pytest
+@@ -40,12 +42,13 @@ from test_manutencao_fluxos_2412 import (  # noqa: F401 — a máquina limpa é
+ )
+ from test_portao_regras_2412 import sistema  # noqa: F401 — um cenário do pytest
+ 
++from eldorado.base.cartorio import analise_externa, auditoria
+ from eldorado.base.cartorio.cartorio import no_cartorio
+ from eldorado.base.cerebro.retencao import reter
+ from eldorado.base.comandante.cartorio import no_comandar_cartorio
+ from eldorado.base.fluxo.definicao import carregar
+ from eldorado.base.nucleo import comandos, portao_regras
+-from eldorado.base.nucleo.eventos import criar, ler
++from eldorado.base.nucleo.eventos import _enc, criar, ler
+ 
+ SEM_FERRAMENTAS = pytest.mark.skipif(not all(map(shutil.which, ("git", "jq", "awk"))), reason="sem o git, o jq ou o awk nesta máquina")
+ 
+@@ -356,3 +359,49 @@ def test_o_vigia_nao_conta_a_espera_na_fila_como_execucao(tmp_path):
+     for caso in (("Laço permanente", 96, 95, 95), (REMONTA, 256, 255, 255)):                         # o travado de verdade continua a ser visto
+         assert cancela(*caso), caso
+     assert cancela("Laço permanente", 120, 180, None) and not cancela("Laço permanente", 120, 30, None)   # sem a hora do trabalho, vale a do pedido
++
++
++# --------------------------------------------------------------------------------- 6. a origem que chega antes da ficha do livro
++def test_os_bancos_refeitos_de_uma_vez_ou_aos_poucos_dao_a_mesma_origem(tmp_path, monkeypatch):
++    """A ficha de 7 livros nasceu em passagens que a implantação cortou (20 a 22/12) e não chegou ao histórico. Os 9 registros da origem deles, anteriores à
++    ficha seguinte, não cabiam: abriam alarme e eram aplicados no fim da remontagem, ou na partida seguinte, por cima da origem que o Claude confirmou."""
++    recusa = "evento recusado (livro.origem, 01797856713298917414-002836-15d1ee33): biblioteca.livro_dados: LinhaAusente: linha não encontrada"
++    historico = [[e for e in livro("L", "preparacao") if e.tipo != "livro.decupado"]
++                 + [criar("alarme.aberto", "gravador", {"gravidade": "alta", "modulo": "gravador", "mensagem": recusa, "aberto_em": "2026-12-24T09:19:58+00:00"})],
++                 [criar("livro.origem", "cartorio", {"livro_id": "L", "origem": "candidato", "origem_motivo": "sem evidência do órgão no link"})],
++                 [criar("livro.decupado", "auditoria", {"livro_id": "L", "validacao": "aprovado", "validado_em": "2026-12-21T12:46:26+00:00",
++                                                        "origem": "confirmado", "origem_motivo": "confirmado antes (análise externa)"})]]
++
++    def partida(pasta: Path, arquivos: int) -> tuple[int, tuple, list]:
++        """O «eldorado aplicar» da partida do ciclo, com o histórico até ali: o código de saída, a ficha do livro e os alarmes acesos."""
++        (pasta / "eventos").mkdir(parents=True, exist_ok=True)
++        for n, evs in enumerate(historico[:arquivos]):
++            (pasta / f"eventos/{n}.jsonl").write_bytes(b"".join(_enc.encode(e) + b"\n" for e in evs))
++        monkeypatch.setattr(comandos, "_cfg", lambda _config: (None, pasta / "dados", pasta / "eventos"))
++        with pytest.raises(typer.Exit) as fim:
++            comandos.aplicar(None)
++        ler_banco = lambda nome, sql: sqlite3.connect(f"file:{pasta}/dados/{nome}.db?mode=ro", uri=True).execute(sql).fetchall()   # noqa: E731
++        return fim.value.exit_code, ler_banco("biblioteca", "SELECT * FROM livro_dados"), ler_banco("cerebro", "SELECT mensagem FROM alarme WHERE fechado_em IS NULL")
++    aos_poucos = [partida(tmp_path / "aos poucos", n) for n in (1, 2, 3, 3)]                         # o arquivo de um recusado é relido na partida seguinte
++    de_uma_vez = partida(tmp_path / "de uma vez", 3)
++    assert de_uma_vez == aos_poucos[-1] and "confirmado" in de_uma_vez[1][0]
++    assert [(codigo, alarmes) for codigo, _, alarmes in (*aos_poucos, de_uma_vez)] == [(0, [])] * 5
++
++
++def test_o_livro_ainda_sem_ficha_nao_fica_sem_a_origem(linha):
++    """A origem que chega antes da ficha pode ser dispensada: a validação, que cria a ficha, a decide de novo pelo endereço do livro. E a confirmação do Claude,
++    que ninguém mais sabe, vem sempre depois da validação, na mesma passagem (nenhuma das 1.233 do histórico chegou antes da ficha)."""
++    nos = ["validar", "analise_externa", "aplicar_validacao"]
++    assert [n for n in carregar("workflows/passagem.toml").ordem() if n in nos] == nos
++    origens = lambda: dict(linha.b.execute("SELECT livro_id, origem FROM livro_dados").fetchall())   # noqa: E731
++    linha.gravar([e for lid in ("PROVADO", "LIDO") for e in livro(lid, "preparacao") if e.tipo != "livro.decupado"])
++    linha.gravar([criar("livro.links", "t", {"id": "PROVADO", "link_oficial": "https://www.gov.br/cultura/edital.pdf", "atualizado_em": "2026-12-21T12:00:00+00:00"}),
++                  *(criar("livro.origem", "cartorio", {"livro_id": lid, "origem": "candidato", "origem_motivo": "t"}) for lid in ("PROVADO", "LIDO"))])
++    assert origens() == {}
++    diario = linha.diario()
++    auditoria.no_auditar([], {"dados": str(linha.pasta)}, SimpleNamespace(diario=diario))
++    assert analise_externa.gravar_origem("LIDO", "https://fundoalfa.org.br/edital-2026.pdf", linha.b, diario)
++    linha.gravar(list(ler(diario.pasta)))
++    assert origens() == {"PROVADO": "confirmado", "LIDO": "confirmado"}
++    linha.gravar([criar("livro.situacao", "t", {"id": "LIDO", "situacao": "em trabalho", "atualizado_em": "2099-01-01T00:00:00+00:00"})])
++    assert linha.no(auditoria.no_auditar)[0]["auditados"] and origens()["LIDO"] == "confirmado"      # e a validação seguinte a mantém
+
+From 927e4af9a9b2bf22530386290b2003dd490fdd0c Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 11:01:12 +0000
+Subject: [PATCH 7/7] =?UTF-8?q?N4:=20o=20documento=20que=20o=20Claude=20ma?=
+ =?UTF-8?q?nda=20vincular=20vai=20ao=20livro=20da=20=C3=BAltima=20uni?=
+ =?UTF-8?q?=C3=A3o?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+A manutenção dos documentos lia as uniões sem ordem em dois lugares (a importação do veredito e a decisão por endereço): o banco devolve os pares pelo
+código do que ficou, e em 84 dos 178 livros unidos mais de uma vez valia uma união antiga. As duas leituras passam a ser uma só, na ordem da união (como
+no Cartório, no índice e na volta dos livros).
+
+No estado vivo: 26 livros unidos levavam a um livro morto em vez do vivo (o documento vinculado saía em 6 e era recusado em 20). Dos 884 vereditos
+«vincular» já dados, 15 mudam de destino, e 2 deles, antes recusados, chegam ao livro vivo (194 → 196); 12 endereços de livros vivos deixam de ser
+tratados como de ninguém (4.812 → 4.824).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/cartorio/manutencao_expurgo.py | 16 +++++++++--
+ testes/test_nucleo_revisada_2512.py          | 29 ++++++++++++++++++--
+ 2 files changed, 40 insertions(+), 5 deletions(-)
+
+diff --git a/eldorado/base/cartorio/manutencao_expurgo.py b/eldorado/base/cartorio/manutencao_expurgo.py
+index 17ce5cf..b11a97d 100644
+--- a/eldorado/base/cartorio/manutencao_expurgo.py
++++ b/eldorado/base/cartorio/manutencao_expurgo.py
+@@ -122,15 +122,25 @@ def fila_de_documentos(pasta: Path) -> dict[str, Any]:
+     return {"lotes": len(espera), "grupos": len({g for x in espera for g in x["grupos"]}), "desde": min((x["criado_em"] for x in espera), default=None)}
+ 
+ 
++def _unioes(bib: sqlite3.Connection) -> dict[str, str]:
++    """O livro unido → o que ficou com ele. 25/12/2026: unido mais de uma vez, vale a última união. Sem a ordem, o banco devolve os pares pelo código do que
++    ficou: em 84 dos 178 livros unidos mais de uma vez valia uma antiga, e 26 livros levavam a um morto em vez do vivo (o documento saía ou era recusado)."""
++    try:
++        return dict(bib.execute("SELECT livro_unido, livro_que_fica FROM uniao ORDER BY em, rowid").fetchall())
++    except sqlite3.OperationalError as e:
++        if "no such" not in str(e):
++            raise
++        return {}                                                                          # o banco dos ensaios não tem todas as tabelas
++
++
+ def _por_endereco(bib: sqlite3.Connection, lotes: list[dict[str, Any]]) -> tuple[set[str], dict[str, tuple[str, str, str]]]:
+     """24/12/2026: os endereços dos livros ativos (com os dos livros unidos a eles) e, dos outros, a última decisão sobre cada um: a hora, a
+     decisão e o livro a vincular. Vale a do lote de documentos e a do livro que tinha esse endereço, do Claude ou da titular."""
+     situacao = dict(bib.execute("SELECT id, situacao FROM livro"))
+     vivos = {i for i, s in situacao.items() if s not in ("excluido", "unido")}
+-    uniao: dict[str, str] = {}
++    uniao = _unioes(bib)
+     vereditos: dict[str, tuple[str, str]] = {}
+     try:
+-        uniao = {u: f for f, u in bib.execute("SELECT livro_que_fica, livro_unido FROM uniao")}
+         vereditos = {i: (em, dec) for i, dec, em in bib.execute("SELECT livro_id, decisao, em FROM veredito WHERE origem IN ('chrome', 'titular') ORDER BY em")}
+     except sqlite3.OperationalError:                                                       # banco sem essas tabelas
+         pass
+@@ -330,7 +340,7 @@ def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, e
+     livros = {r[0] for r in bib.execute(f"SELECT id FROM livro WHERE {ATIVOS}")}
+     # 05/11/2026: o livro que o Chrome indicou pode ter sido unido ou expurgado entre a leitura e a importação — o vínculo
+     # segue a união até o livro que ficou; o documento de um livro expurgado sai junto (antes: 583 vereditos recusados)
+-    uniao = {u: f for f, u in bib.execute("SELECT livro_que_fica, livro_unido FROM uniao")}
++    uniao = _unioes(bib)
+     expurgados = {r[0] for r in bib.execute("SELECT id FROM livro WHERE situacao = 'excluido'")}
+ 
+     def _destino(lid):
+diff --git a/testes/test_nucleo_revisada_2512.py b/testes/test_nucleo_revisada_2512.py
+index f14b90d..3854c42 100644
+--- a/testes/test_nucleo_revisada_2512.py
++++ b/testes/test_nucleo_revisada_2512.py
+@@ -9,7 +9,8 @@
+    R37).
+ 4. O portão das regras só dá por conferida a trava de que todos os casos têm resultado (R18, R33).
+ 5. O vigia mede o tempo do trabalho em andamento, e não o da espera na fila (R18).
+-6. A origem que chega antes da ficha do livro não volta, no fim da remontagem, por cima da mais nova (R62)."""
++6. A origem que chega antes da ficha do livro não volta, no fim da remontagem, por cima da mais nova (R62).
++7. O documento que o Claude manda vincular vai ao livro da última união, e o endereço dele conta como de livro vivo (R22, R36)."""
+ import json
+ import os
+ import re
+@@ -26,6 +27,7 @@ import pytest
+ import typer
+ from test_edicao_nova_2512 import Linha, _fonte
+ from test_linha_cartorio import livro
++from test_manutencao_chrome_2412 import _doc, _entrega, _executar, _grupos, _ha, _livro, _na_fila
+ from test_manutencao_fluxos_2412 import (  # noqa: F401 — a máquina limpa é um cenário do pytest
+     ESTE,
+     GIT,
+@@ -42,7 +44,7 @@ from test_manutencao_fluxos_2412 import (  # noqa: F401 — a máquina limpa é
+ )
+ from test_portao_regras_2412 import sistema  # noqa: F401 — um cenário do pytest
+ 
+-from eldorado.base.cartorio import analise_externa, auditoria
++from eldorado.base.cartorio import analise_externa, auditoria, expurgo_claude
+ from eldorado.base.cartorio.cartorio import no_cartorio
+ from eldorado.base.cerebro.retencao import reter
+ from eldorado.base.comandante.cartorio import no_comandar_cartorio
+@@ -405,3 +407,26 @@ def test_o_livro_ainda_sem_ficha_nao_fica_sem_a_origem(linha):
+     assert origens() == {"PROVADO": "confirmado", "LIDO": "confirmado"}
+     linha.gravar([criar("livro.situacao", "t", {"id": "LIDO", "situacao": "em trabalho", "atualizado_em": "2099-01-01T00:00:00+00:00"})])
+     assert linha.no(auditoria.no_auditar)[0]["auditados"] and origens()["LIDO"] == "confirmado"      # e a validação seguinte a mantém
++
++
++# --------------------------------------------------------------------------------- 7. o livro unido mais de uma vez
++@pytest.mark.parametrize("antes, situacao, vale", [("Z", "excluido", "A"), ("Z", "unido", "A"), ("Z", "em trabalho", "A"), ("A", "excluido", "Z")])
++def test_o_documento_vai_ao_livro_da_ultima_uniao(antes, situacao, vale, bancos, tmp_path, monkeypatch):
++    """178 livros foram unidos mais de uma vez. Sem a ordem, o banco devolve as uniões pelo código do que ficou, e em 84 valia uma antiga: 26 livros levavam a
++    um expurgado ou a outro unido em vez do vivo. O documento que o Claude mandou vincular saía ou era recusado, e o endereço dele voltava ao Claude como
++    se não fosse de ninguém."""
++    monkeypatch.setattr(expurgo_claude, "PASTA", tmp_path / "expurgos")
++    b, pasta, lote = bancos["biblioteca"], tmp_path / "expurgo", "lote-chrome-documentos-2026-12-14-auto"
++    (pasta / "vereditos").mkdir(parents=True)
++    for lid, url, sit in ((antes, "https://x.org/antes", situacao), (vale, "https://x.org/vale", "em trabalho"), ("UNIDO", "https://x.org/edital-9", "unido")):
++        _livro(b, lid, url, sit)
++    b.executemany("INSERT INTO uniao (livro_que_fica, livro_unido, em, motivo) VALUES (?, 'UNIDO', ?, 't')",
++                  sorted([(antes, "2026-11-02T10:00:00+00:00"), (vale, "2026-12-02T10:00:00+00:00")]))   # numa remontagem, a antiga pode entrar por último
++    _grupos(pasta, lote, 1, criado=_ha(days=1))
++    _entrega(pasta, lote, corpo=json.dumps({"lote": lote, "vereditos": [{"grupo": "G-1", "decisao": "vincular", "livro_id": "UNIDO"}]}).encode())
++    _doc(b, 1)
++    _doc(b, 9)
++    r, saiu, vinculos = _executar(bancos, pasta)                                                    # a passagem que importa o veredito
++    assert r[f"veredito-{lote}.json"] == {"vincular": 1} and vinculos == {"s1": vale} and not saiu
++    _, saiu, vinculos = _executar(bancos, pasta)                                                    # e as seguintes, pelo endereço que ele já decidiu
++    assert vinculos == {"s1": vale} and not saiu and "https://x.org/edital-9" not in _na_fila(pasta)

@@ -1,0 +1,262 @@
+From 045d6e6f3cb41d5ff9f319abc7f21b5b8eb6749e Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 11:38:40 +0000
+Subject: [PATCH 1/2] =?UTF-8?q?P1:=20o=20leitor=20do=20prazo=20j=C3=A1=20n?=
+ =?UTF-8?q?=C3=A3o=20cala=20a=20data=20certa=20seguida=20da=20hora,=20depo?=
+ =?UTF-8?q?is=20dos=20dois-pontos,=20em=20=C2=ABrealizadas=C2=BB=20e=20na?=
+ =?UTF-8?q?=20f=C3=B3rmula=20de=20abertura?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/cartorio/datas_da_inscricao.py |  26 +++--
+ testes/test_prazo_revisada_2512.py           | 108 +++++++++++++++++++
+ 2 files changed, 128 insertions(+), 6 deletions(-)
+ create mode 100644 testes/test_prazo_revisada_2512.py
+
+diff --git a/eldorado/base/cartorio/datas_da_inscricao.py b/eldorado/base/cartorio/datas_da_inscricao.py
+index 9e3b205..12bfc33 100644
+--- a/eldorado/base/cartorio/datas_da_inscricao.py
++++ b/eldorado/base/cartorio/datas_da_inscricao.py
+@@ -65,12 +65,13 @@ _OUTRA = re.compile(
+     r"capta[çc]|conclus|conclu[íi]|sorteio|premia[çc][ãa]o|cerim[ôo]nia|pitch|visita|complementa|dilig[êe]ncia|vencedor|contemplad|classifica|convoca|"
+     r"comprova|confirma|elabora|estread|filmad|produzid|finalizad|exibid|valid(?:ade|a[çc])|posse|elei[çc]|vota[çc]|audi[êe]ncia|festival|exposi[çc]|contrarraz|emendas?\b|"
+     r"ano-base|exerc[íi]cio|contrato|relat[óo]rio|deferi|lista\b|ouvinte|reconsidera|anteced|"
+-    r"(?<!\bser )(?<!ser[ãa]o )(?<!ser[áa] )(?<!\bforam )(?<!\bfoi )(?<!\bs[ãa]o )(?<![õo]es )(?<![ãa]o )realizad", re.I)
++    r"(?<!\bser )(?<!ser[ãa]o )(?<!ser[áa] )(?<!\bforam )(?<!\bfoi )(?<!\bs[ãa]o )(?<![õo]es )(?<![ãa]o )(?<!gratuitas, )(?<!gratuitas e )realizad", re.I)
+ # «as propostas selecionadas devem ser enviadas», «apresentação e avaliação dos projetos»: não é a entrega da inscrição
+ _QUALIFICA = re.compile(r"selecionad|aprovad|habilitad|classificad|contemplad|vencedor|premiad|convocad|deferid|homologa|avalia|an[áa]lise|julga|divulga|"
+                         r"\bemendas?\b", re.I)                             # «apresentação de emendas a projeto»: a lei em votação, não o edital
+-# «análise das propostas», «divulgação e homologação das inscrições»: quem manda é a primeira palavra
+-_DE_OUTRA = re.compile(r"\s*(?:[^\s\d]+\s+){0,3}?(?:d[aeo]s?|e|para|sobre|contra|[àa]s?)\s*", re.I)
++# «análise das propostas», «divulgação e homologação das inscrições»: quem manda é a primeira palavra. Os dois-pontos fecham o rótulo («Não
++# divulgada Quando ocorre: Período de Inscrição: Até 05/01/2027»)
++_DE_OUTRA = re.compile(r"\s*(?:[^\s\d:]+\s+){0,3}?(?:d[aeo]s?|e|para|sobre|contra|[àa]s?)\s*", re.I)
+ # «as inscrições para o festival X foram prorrogadas até»: o verbo é das inscrições, qualquer que seja o nome da chamada
+ _NOME_DA_CHAMADA = re.compile(r"inscri[çc][õo]es\s+(?:para|d[aeo]s?|n[ao]s?|à|às|aos?)\s", re.I)
+ _VERBO = re.compile(r"\b(?:est[ãa]o|estar[ãa]o|ficam|ficar[ãa]o|seguem|permanecem|continuam|foram|s[ãa]o|ser[ãa]o|dever[ãa]o\s+ser|devem\s+ser|podem\s+ser|"
+@@ -88,9 +89,21 @@ _SO_PRORROGA = re.compile(r"\W*(?:e\s+)?(?:foi\s+|foram\s+)?(?:prorrog\w+|estend
+ _ERRATA = re.compile(r"onde\s+se\s+l[êe]\b.{0,900}?(?=leia-?\s*se\b)", re.I | re.S)
+ _DA_PUBLICACAO = re.compile(r"\bd[ao]\s+(?:data\s+d[ae]\s+)?(?:sua\s+)?publica[çc][ãa]o(?:\s+d[eo](?:st[ea])?\s+\w+)?", re.I)      # o começo, por extenso
+ _AS_INSCRICOES = re.compile(r"\s*,?\s*(?:as\s+)?inscri[çc][õo]es\b", re.I)                         # «estão abertas, até 28 de agosto, as inscrições»
++# «no período de 10 de janeiro de 2027 a 27 de março de 2027, estarão abertas as inscrições»: a fórmula de abertura dos editais
++_ABREM_DEPOIS = re.compile(r"\s*,?\s*(?:est[ãa]o|estar[ãa]o|est[áa]|estar[áa]|ficam|ficar[ãa]o|ser[ãa]o)\s+(?:\w+\s+){0,2}?"
++                           r"(?:(?:abert|recebid)\w*\s+(?:(?:as?|os?|d[aeo]s?|para|prazo|per[íi]odo|novas?)\s+){0,5}(?:inscri|credenciamento|propostas|projetos)|"
++                           r"realizad\w*\s+(?:as?\s+|o\s+)?(?:inscri|credenciamento))", re.I)
+ _ABERTAS_ATE = re.compile(r"\b(?:abert[ao]s|prorrogad[ao]s)\s*,?\s*at[ée]\s+(?:o\s+)?(?:pr[óo]ximo\s+)?(?:dia\s+)?$", re.I)
+ _MAIS_UM = re.compile(r"\s*(?:,|;|\be\b|,\s*e\b)\s*(?:de|do\s+dia|entre(?:\s+os\s+dias)?)?\s*", re.I)    # «de 15 a 30 de abril, de 1º a 30 de junho»
+ 
++# a data sozinha é o começo de um período que não se fechou quando o texto segue para outra data ou para o que a encerra («até o preenchimento das
++# vagas»). A hora já saiu do texto («até as 17h») e a frase seguinte pode começar por «A»: isso não faz dela um começo. Colado nela, «até» diz o fim
++_NAO_FECHOU = re.compile(rf"\s*,?\s*(?:(?:at[ée]|à|às|a)\b(?:\s+[^\s\d]+){{0,4}}\s+(?:{_DATA}|definir)|(?:at[ée]|enquanto)\s+(?:[^\s\d,.;:]+\s+){{0,4}}?"
++                         r"(?:preench|esgot|complet|atingi|limite|final|fim\b|t[ée]rmin|encerra|houver|dur(?:ar|em)))", re.I)
++_ATE_O_DIA = re.compile(r"\bat[ée]\s+(?:(?:o|do|de)\s+)?(?:dia\s+)?$", re.I)
++_DO_DIA = re.compile(r"\b(?:de|desde|do\s+dia)\s+$", re.I)                                             # «de 16 de abril até as 23h do dia…»
++_ATE_ALGO = re.compile(r"\s*,?\s*(?:at[ée]|às?|(?-i:a))\b", re.I)                                       # o «A» maiúsculo começa outra frase
++
+ # a direção da tabela: a data antes da etapa («DATA ETAPA») ou depois dela («ETAPA DATA»)
+ _NOME = r"(?:etapas?|fases?|atividades?|eventos?|a[çc][õo]es|a[çc][ãa]o|descri[çc][ãa]o|marcos?|procedimentos?|ocorr[êe]ncias?)"
+ _QUANDO = r"(?:datas?|prazos?|per[íi]odos?|dias?)(?:\s*/\s*\w+)?"
+@@ -318,8 +331,9 @@ def _ler(e: str, marcas: list[int]) -> list[Prazo]:
+                 ultimo = i
+                 continue
+         if etapa is None:
+-            if _ABERTAS_ATE.search(rot) and _AS_INSCRICOES.match(e, x.fim):
+-                saida.append(Prazo(None, x.ate, max(antes, x.ini - 40), x.fim + 25, bool(_PRORROGA.search(rot[-40:]))))
++            if (_ABERTAS_ATE.search(rot) and _AS_INSCRICOES.match(e, x.fim)) or (
++                    (x.de or _ATE_O_DIA.search(rot)) and _ABREM_DEPOIS.match(e, x.fim) and not _OUTRA.search(rot[-60:])):
++                saida.append(Prazo(x.de, x.ate, max(antes, x.ini - 40), x.fim + 25, bool(_PRORROGA.search(rot[-40:]))))
+                 ultimo = i
+             continue
+         comeca = x.ini - len(rot) + etapa.start()
+@@ -332,7 +346,7 @@ def _ler(e: str, marcas: list[int]) -> list[Prazo]:
+             saida.append(Prazo(x.de, x.ate, comeca, x.fim, prorrogado))
+             ultimo = i
+             continue
+-        if re.match(r"\s*,?\s*(?:at[ée]|à|às|a)\b", e[x.fim:x.fim + 12], re.I):          # a data é o começo de um período que não se fechou
++        if not _ATE_O_DIA.search(rot) and (_NAO_FECHOU.match(e, x.fim) or (_DO_DIA.search(rot) and _ATE_ALGO.match(e, x.fim))):
+             continue
+         limite = _ATE.search(rot)
+         if (_COMECO.search(entre) or re.search(r"(?:in[íi]cio|abertura|come[çc]o)\s+d", prefixo, re.I)) and not re.search(
+diff --git a/testes/test_prazo_revisada_2512.py b/testes/test_prazo_revisada_2512.py
+new file mode 100644
+index 0000000..821f2a5
+--- /dev/null
++++ b/testes/test_prazo_revisada_2512.py
+@@ -0,0 +1,108 @@
++"""25/12/2026: o leitor do prazo revisado por dentro. O que ele ainda calava e o que ele lia da etapa errada, com as frases dos editais reais em
++que cada defeito apareceu. Uma data errada fecha um edital aberto (R10, R13); na dúvida, não se encerra (R70)."""
++from datetime import date, timedelta
++
++import pytest
++from test_edicao_nova_2512 import Linha
++from test_linha_cartorio import VALORES, livro
++
++from eldorado.base.cartorio import datas_da_inscricao as D
++from eldorado.base.nucleo.contratos import Achado
++from eldorado.motores.pilotos.extratores import extrair
++
++ITEM = "Prazo de inscrição"
++HOJE = date.today()
++MESES = "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split()
++
++
++def _br(d: date) -> str:
++    return f"{d:%d/%m/%Y}"
++
++
++def _extenso(d: date) -> str:
++    return f"{d.day} de {MESES[d.month - 1]} de {d.year}"
++
++
++def _le(texto: str) -> str | None:
++    r = D.prazo([(1, texto)])
++    return r and r[0]
++
++
++@pytest.fixture
++def linha(gravador, bancos, tmp_path):
++    return Linha(gravador, bancos, tmp_path)
++
++
++def _voo(linha, paginas: list[str], enderecos: list[str] | None = None) -> None:
++    """O livro sem o prazo e o voo do Interceptador com estas páginas, uma por endereço; depois, a passagem seguinte."""
++    linha.gravar([e for e in livro("P", "preparacao", itens=tuple(VALORES)) if e.dados.get("item") != ITEM])
++    linha.passagem(Achado(id="interceptador-P-12", motor="interceptador", encontrado_em=HOJE.isoformat(), titulo="Edital de fomento cultural P",
++                          link_divulgacao="https://goias.gov.br/cultura/edital-P.pdf", dados={"livro_id": "P", "itens": extrair(paginas, [ITEM])}))
++    linha.passagem()
++
++
++# --------------------------------------------------------------------------------- P1. a data certa que o leitor calava
++@pytest.mark.parametrize(("texto", "prazo"), [
++    # a hora sai do texto, e «até» ou «a» ficava sozinho depois da data: parecia o começo de um período que não se fechou
++    ("Propostas podem ser de R$ 5 a 23 milhões e poderão ser enviadas até o dia 29 de janeiro de 2027 A Chamada Pública de Projetos Estruturantes",
++     "até 29 de janeiro de 2027"),
++    ("1 Publicação do Edital de Chamamento Público 09/12/2026 2 Prazo final para envio das propostas 13/01/2027, até as 17h 3 Etapa competitiva de "
++     "avaliação das propostas 14/01/2027 a 05/02/2027", "até 13/01/2027"),
++    ("Faz renovação? Não Período de Inscrição: Até 09/11/2026, até 17h (horário de Brasília) Disponi", "até 09/11/2026"),
++    ("Fim do período de inscrições – PRORROGADO: 19/06/2026 até às 18h00 (Horário de Brasília).", "até 19/06/2026"),
++    ("Início do Recebimento dos Envelopes: 09/11/2026 a partir das 09h e Término do Recebimento dos Envelopes: 09/11/2027 até as 16h. O presente",
++     "até 09/11/2027"),
++    ("A data limite para o envio das propostas até às 23h59min do dia 02/11/2026, a qual deverá ser encaminhada através do SEI.", "até 02/11/2026"),
++    ("O prazo para envio das propostas se encerra às 18h do dia 16 de julho de 2026 A Fundação publicou a chamada no site.", "até 16 de julho de 2026"),
++    # os dois-pontos fecham o rótulo: a palavra do rótulo anterior não é a etapa desta data
++    ("Carga horária Não divulgada Quando ocorre: Período de Inscrição: Até 05/01/2027 Disponibilidade: Temporária", "até 05/01/2027"),
++    # «gratuitas, realizadas exclusivamente»: quem se realiza é a inscrição
++    ("O edital corre em fluxo e as inscrições são gratuitas, realizadas exclusivamente por meio da plataforma Prosas até o dia 31 de agosto de 2027, "
++     "ou até o esgotamento total da verba.", "até 31 de agosto de 2027"),
++    ("As inscrições serão gratuitas e realizadas exclusivamente pelas coordenações dos cursos, no período de 24/11/2026 a 22/02/2027.",
++     "24/11/2026 a 22/02/2027"),
++    # a fórmula de abertura dos editais: a etapa vem depois da data
++    ("torna público que, no período de 10 de janeiro de 2027 a 27 de março de 2027, estarão abertas as inscrições para a seleção de três (3) projetos",
++     "10 de janeiro de 2027 a 27 de março de 2027"),
++    ("Até o dia 05 de fevereiro de 2027, está aberto o período de inscrições para arquitetos e urbanistas.", "até 05 de fevereiro de 2027"),
++    ("torna público que no período de 22/03/2024 à 01/04/2024 estará aberto prazo para o Credenciamento de Propostas de Organizações da Sociedade Civil",
++     "22/03/2024 a 01/04/2024"),
++    # «até» colado na data diz que ela é o fim, venha o que vier
++    ("As inscrições vão até 10/10/2026, enquanto houver recursos.", "até 10/10/2026"),
++])
++def test_a_data_da_inscricao_que_o_leitor_calava(texto, prazo):
++    assert _le(texto) == prazo
++
++
++@pytest.mark.parametrize("texto", [
++    "Prazo de inscrição: 10/10/2026 até as vagas se esgotarem.",
++    "Prazo de inscrição: 10/10/2026 até que as vagas sejam preenchidas.",
++    "Prazo para envio de propostas: 30/07/2026, enquanto durarem os recursos disponíveis.",
++    "O período de inscrição é de 16 de abril de 2018 até as 23 horas e 59 minutos do dia 11 disso, para aqueles que desejarem o apoio",
++    "As inscrições são para projetos realizados por coletivos entre 01/01/2021 e 31/12/2025.",
++    "No período de 01/04/2027 a 30/04/2027 serão realizados os projetos selecionados.",
++    "No período de 01/04/2027 a 30/04/2027 serão recebidos os documentos dos projetos selecionados.",
++    "Nos seminários regionais, de 10/02/2027 a 12/02/2027, estarão abertas as inscrições para as rodas de conversa.",
++])
++def test_o_comeco_e_a_execucao_continuam_fora_do_prazo(texto):
++    assert _le(texto) is None
++
++
++def test_a_noticia_da_edicao_passada_nao_encerra_o_premio_aberto(linha):
++    """Prêmio Isabel Salgado (no Farol, encerra em 05/01/2027): o leitor calava a data certa, e a da notícia de fevereiro ficava sozinha."""
++    fim, passada = HOJE + timedelta(days=11), HOJE - timedelta(days=305)
++    _voo(linha, [f"Prêmio Isabel Salgado – Formação em Gestão de Projetos Sociais\nCarga horária\nNão divulgada\nQuando ocorre:\nPeríodo de Inscrição:\n"
++                 f"Até {_br(fim)}\nDisponibilidade:\nTemporária\nInvestimento\nGratuito",
++                 "Galeria de fotos - 2ª Edição do Prêmio\nVeja todas as fotos\n" + "O esporte transforma comunidades inteiras. " * 12,
++                 f"Prêmio Isabel Salgado\n{_br(passada)}\nO Prêmio Isabel Salgado está com inscrições abertas até {_extenso(passada)} para projetos sociais."])
++    assert linha.fase() != "arquivo" and linha.ficha()[1:3] == ("aberta", fim.isoformat())
++
++
++def test_a_eleicao_de_chapas_nao_da_o_prazo_do_edital(linha):
++    """ABIY, 3º Edital (inscrições de 10/01 a 27/03/2027): valia o «até» da inscrição de chapas para a diretoria, de 2020."""
++    abre, fim = HOJE + timedelta(days=16), HOJE + timedelta(days=92)
++    _voo(linha, [f"ABIY lança o 3o Edital de Projetos Sociais\nInscrições começam no dia {_extenso(abre)}!\nO 3° Edital de Projetos Sociais apoia projetos.",
++                 "Todos os associados que quiserem concorrer à Diretoria poderão inscrever suas chapas até às 23h59 do dia 09 de Setembro de 2020, por e-mail.",
++                 "1. APRESENTAÇÃO\nA Associação, por intermédio do Comitê Especial de Projetos Sociais (CEPS), torna público que, no período de "
++                 f"{_extenso(abre)}\na {_extenso(fim)}, estarão abertas as inscrições para a seleção de três (3) projetos sociais."])
++    assert linha.fase() != "arquivo" and linha.ficha()[1:3] == ("aberta", fim.isoformat())
+
+From ca930f3e47dc1ee2c2e65a925c489a46259d8578 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 11:41:26 +0000
+Subject: [PATCH 2/2] =?UTF-8?q?P-novo=202:=20=C2=ABdas=208h=20de=2011=20de?=
+ =?UTF-8?q?=20novembro=20=C3=A0s=2017h59=20de=2025=20de=20novembro=C2=BB?=
+ =?UTF-8?q?=20=C3=A9=20o=20per=C3=ADodo,=20e=20n=C3=A3o=20o=20dia=20em=20q?=
+ =?UTF-8?q?ue=20as=20inscri=C3=A7=C3=B5es=20abrem?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/cartorio/datas_da_inscricao.py |  4 ++++
+ testes/test_prazo_revisada_2512.py           | 16 ++++++++++++++++
+ 2 files changed, 20 insertions(+)
+
+diff --git a/eldorado/base/cartorio/datas_da_inscricao.py b/eldorado/base/cartorio/datas_da_inscricao.py
+index 12bfc33..35a80c6 100644
+--- a/eldorado/base/cartorio/datas_da_inscricao.py
++++ b/eldorado/base/cartorio/datas_da_inscricao.py
+@@ -35,6 +35,9 @@ _FUSO = r",?\s*\b(?:no\s+)?hor[áa]rio(?:\s+oficial)?\s+d[eo]\s+(?:Bras[íi]lia|
+ _APARTE = r"\((?![^()]{0,80}\d\s*(?:/|de\s+[a-z]))[^()]{0,70}\)"
+ _SOBRA = re.compile(rf"(?:{_HORA}|{_SEMANA}|{_FUSO}|{_APARTE}|\bmeia[- ]noite\b|[\s\u200b\"“”'‘’*_|·•●▪\[\]]+)", re.I)
+ 
++# «das 8h de 11 de novembro às 17h59 de 25 de novembro»: sem a hora sobrava «11 de novembro de 25 de novembro», e o começo saía como fim
++_HORA_DE = re.compile(rf"({_DATA}\s*,?\s*(?:at[ée]\s+)?(?=[àáa]s?\s*\d){_HORA}\s*(?:(?:{_FUSO}|{_APARTE})\s*)?)de(?=\s+{_DATA})", re.I)
++
+ _LIGA = r"(?:[\s,:;.–-]|\b(?:o|a|em|no|na|de|do|da|dia|dias|data|dos|os|este|esta|as|às?|pr[óo]xim[oa]|impreterivelmente|limite)\b)*"
+ _FECHA = r"(?:se\s+)?(?:encerr\w+|t[ée]rmin\w+|finaliz\w+|fecha\w*|estende\w*|segue\w*|vai|v[ãa]o|vigora\w*|fim|final)(?:-se)?"
+ _PERIODO = re.compile(
+@@ -362,6 +365,7 @@ def _ler(e: str, marcas: list[int]) -> list[Prazo]:
+ def prazos(texto: str) -> list[Prazo]:
+     """Todos os prazos de inscrição do texto, na ordem, com a posição da prova no texto recebido."""
+     limpo = _ERRATA.sub(lambda m: re.sub(r"\S", " ", m.group(0)), texto)      # o que a errata riscou; as posições continuam as mesmas
++    limpo = _HORA_DE.sub(lambda m: m.group(1) + "a ", limpo)
+     e, onde, marcas = enxuto(limpo)
+     return [Prazo(p.inicio, p.fim, onde(p.ini), onde(min(p.ate, len(e)) - 1) + 1, p.prorrogado) for p in _ler(e, marcas)]
+ 
+diff --git a/testes/test_prazo_revisada_2512.py b/testes/test_prazo_revisada_2512.py
+index 821f2a5..818393c 100644
+--- a/testes/test_prazo_revisada_2512.py
++++ b/testes/test_prazo_revisada_2512.py
+@@ -106,3 +106,19 @@ def test_a_eleicao_de_chapas_nao_da_o_prazo_do_edital(linha):
+                  "1. APRESENTAÇÃO\nA Associação, por intermédio do Comitê Especial de Projetos Sociais (CEPS), torna público que, no período de "
+                  f"{_extenso(abre)}\na {_extenso(fim)}, estarão abertas as inscrições para a seleção de três (3) projetos sociais."])
+     assert linha.fase() != "arquivo" and linha.ficha()[1:3] == ("aberta", fim.isoformat())
++
++
++# --------------------------------------------------------------------------------- 2. a hora e o «de» entre as duas datas do período
++@pytest.mark.parametrize(("texto", "prazo"), [
++    # Transpetro em Movimento: lia «até 11 de novembro», o dia em que as inscrições abrem
++    ("O período de inscrição será das 8h de 11 de novembro às 17h59 de 25 de novembro de 2026, no horário de Brasília.",
++     "11 de novembro a 25 de novembro de 2026"),
++    ("As inscrições vão das 10h de 14 de dezembro de 2026 às 23h59 de 29 de janeiro de 2027, e as provas estão previstas para 4 de abril.",
++     "14 de dezembro de 2026 a 29 de janeiro de 2027"),
++    ("Data Inscrições 12h00 de 27/03/2025 a 18h00 de 30/04/2025 (horários de Brasília) Resultado do credenciamento Até 11/07/2025", "27/03/2025 a 30/04/2025"),
++    ("5.1. A inscrição deverá ser efetuada, das 10 horas de 04/08/2025 às 23h59min (horário oficial de Brasília) de 15/09/2025, pela internet.",
++     "04/08/2025 a 15/09/2025"),
++])
++def test_a_hora_entre_as_datas_nao_parte_o_periodo(texto, prazo):
++    [p] = D.prazos(texto)
++    assert _le(texto) == prazo and texto[p.ini:p.ate].endswith(p.fim)                              # a prova continua no lugar dela

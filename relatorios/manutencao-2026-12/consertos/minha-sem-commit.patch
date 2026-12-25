@@ -1,0 +1,535 @@
+diff --git a/eldorado/base/cartorio/identidade.py b/eldorado/base/cartorio/identidade.py
+index 74e64a1..5f534e0 100644
+--- a/eldorado/base/cartorio/identidade.py
++++ b/eldorado/base/cartorio/identidade.py
+@@ -18,8 +18,12 @@ import unicodedata
+ from collections import defaultdict
+ from collections.abc import Container
+ from datetime import date, datetime, timezone
++from functools import lru_cache
+ from typing import Any
+ 
++from ..missao.itens import melhor
++from ..missao.territorio import cidade_citada, nome_de_cidade
++
+ PALAVRAS_VAZIAS = {"de", "da", "do", "das", "dos", "e", "a", "o", "as", "os", "para", "em", "no", "na", "nos", "nas", "por", "com",
+                    "edital", "editais", "chamamento", "chamada", "publico", "publica", "processo", "selecao", "n", "numero",
+                    "abre", "abertas", "inscricoes", "inscricao", "aviso", "como", "uma", "um", "sobre", "programa"}
+@@ -100,6 +104,11 @@ def _link(u: str | None) -> str:
+ NUMERO_DO_ATO = re.compile(r"\b\d{1,4}\s*/\s*20\d\d\b")
+ 
+ 
++def lugar_normal(t: str | None) -> str:
++    """«Três Ranchos - Go» e «Três Ranchos» são o mesmo lugar."""
++    return titulo_normal(t).removesuffix(" go")
++
++
+ def ato_do_generico(titulo: str | None, link: str | None, lugar: str | None = None) -> str | None:
+     """O que identifica o título genérico: o próprio título com o número, o lugar e o link (R22). Os vários atos do MESMO edital na mesma edição do
+     Diário (o aviso, o edital, os envelopes: `…pdf#ato-390`, `#ato-391`) têm o mesmo número e o mesmo lugar, e ficam num livro só; sem número, vale
+@@ -110,7 +119,7 @@ def ato_do_generico(titulo: str | None, link: str | None, lugar: str | None = No
+     u = _link(link)
+     if NUMERO_DO_ATO.search(titulo or ""):
+         u = re.sub(r"#ato-\d+$", "", u)
+-    return f"{t}|{titulo_normal(lugar)}|{u}"
++    return f"{t}|{lugar_normal(lugar)}|{u}"
+ 
+ 
+ def indice(lv: dict[str, Any]) -> str | None:
+@@ -135,8 +144,8 @@ def mesma_oportunidade(a: dict[str, Any], b: dict[str, Any]) -> str | None:
+         return None                                                  # prazos diferentes: edições diferentes
+     if a.get("municipio") and b.get("municipio") and a["municipio"] != b["municipio"]:
+         return None
+-    if a.get("uf") and b.get("uf") and a["uf"] != b["uf"]:
+-        return None                                                  # UFs diferentes nunca se unem
++    if a.get("uf") and b.get("uf") and a["uf"] != b["uf"] and "BR" not in (a["uf"], b["uf"]):
++        return None                                                  # UFs diferentes nunca se unem («BR» é a fonte que não disse o estado)
+     links_a = {x for x in (_link(a.get("oficial")), _link(a.get("divulgacao"))) if x}
+     links_b = {x for x in (_link(b.get("oficial")), _link(b.get("divulgacao"))) if x}
+     if links_a & links_b:
+@@ -165,13 +174,38 @@ def _palavras(t: str | None) -> set[str]:
+     return {w for w in titulo_normal(t).split() if w not in VAZIAS_CAR and len(w) > 2 and not w.isdigit()}
+ 
+ 
++_LEI_CITADA = re.compile(r"\b(?:lei|lc|decreto)(?:[\s-]+(?:complementar|federal|estadual|municipal|distrital|lei))*\s*(?:n[º°o.]*)?\s*\d[\d.]*"
++                         r"(?:\s\d{3}\b)?(?:\s*/\s*\d{2,4})?")
++
++
++def sem_a_lei(t: str | None) -> str:
++    """O título em minúsculas e sem acento, sem a lei que ele cita. 25/12/2026: «… PNAB (Lei nº 14.399/2022)» dava os números 14 e 399 a todo edital
++    da PNAB, e dois editais de números diferentes pareciam ter um em comum. «nº 09.004/2026» é um número só."""
++    return re.sub(r"\b(\d{1,3})\.(\d{3})(?=\s*/\s*20\d\d\b)", r"\1\2", _LEI_CITADA.sub(" ", _sem_acento(t or "")))
++
++
+ def _numeros(t: str | None) -> set[str]:
+     """Os números do edital no título ("nº 09/2026", "Edital 10", "02/2026", "Chamamento 001/2026")."""
+-    bruto = (t or "").lower()
+-    achados = {m.lstrip("0") or "0" for m in re.findall(r"\b(\d{1,4})\s*/\s*20\d{2}\b", bruto)}
++    bruto = sem_a_lei(t)
++    achados = {m.lstrip("0") or "0" for m in re.findall(r"\b(\d{1,6})\s*/\s*20\d{2}\b", bruto)}
+     rx = r"(?:\bn[º°o.]?\s*|\bnumero\s+|\bedital\s+|\bchamada\s+|\bchamamento\s+)(\d{1,4})\b"
+-    achados |= {m.lstrip("0") or "0" for m in re.findall(rx, _sem_acento(bruto))}
+-    return achados
++    return achados | {m.lstrip("0") or "0" for m in re.findall(rx, bruto)}
++
++
++@lru_cache(maxsize=16384)
++def _do_edital(titulo: str | None, gravado: str | None, *links: str | None) -> frozenset[str]:
++    from ..comandante.organizar import numero_no_arquivo
++    if do_titulo := {n for n in _numeros(titulo) if not re.fullmatch(r"20\d\d", n)}:      # «Edital 2026»: o ano não é o número
++        return frozenset(do_titulo)
++    if m := re.match(r"\s*0*(\d{1,4})\b", gravado or ""):
++        return frozenset({m[1]})
++    return frozenset(n.split("/")[0] for n in map(numero_no_arquivo, links) if n)
++
++
++def numeros_do_edital(lv: dict[str, Any]) -> frozenset[str]:
++    """O número do edital: o do título; na falta, o que a ficha guarda; na falta, o do nome do arquivo. 25/12/2026: dois editais ABERTOS (o 005/2026 de
++    Sergipe e o 05/2026 do Espírito Santo) sumiram no livro de outro porque o título não traz o número, e o endereço do documento traz."""
++    return _do_edital(lv.get("titulo"), lv.get("edital_numero"), lv.get("oficial"), lv.get("divulgacao"))
+ 
+ 
+ def _host(u: str | None) -> str:
+@@ -200,19 +234,28 @@ def outra_comarca(a: str | None, b: str | None) -> bool:
+     return bool(ca and cb) and ca[:len(cb)] != cb[:len(ca)]
+ 
+ 
+-def conflito(a: dict[str, Any], b: dict[str, Any]) -> bool:
+-    """Prova de que são oportunidades DIFERENTES (nunca se unem, nem em cadeia)."""
+-    if a.get("fim") and b.get("fim") and a["fim"] != b["fim"]:
+-        return True
+-    if outra_comarca(a.get("titulo"), b.get("titulo")):
++def outro_municipio(a: str | None, b: str | None) -> bool:
++    """«Cachoeira» e «Cachoeira Dourada» não se contradizem: a ficha antiga guardava só o começo do nome."""
++    ma, mb = titulo_normal(a), titulo_normal(b)
++    return bool(ma and mb) and not (f"{ma} ".startswith(f"{mb} ") or f"{mb} ".startswith(f"{ma} "))
++
++
++def _prova_de_outro(a: dict[str, Any], b: dict[str, Any]) -> bool:
++    """O que separa em toda regra: o prazo, a abertura, a comarca, o município, o número do edital, e a linguagem ou o público dos editais irmãos."""
++    from .localizador import irmaos
++    if any(a.get(k) and b.get(k) and a[k] != b[k] for k in ("fim", "ini")):
+         return True
+-    if a.get("ini") and b.get("ini") and a["ini"] != b["ini"]:
++    ta, tb = a.get("titulo"), b.get("titulo")
++    if outra_comarca(ta, tb) or irmaos(ta, tb) or outro_municipio(a.get("municipio"), b.get("municipio")):
+         return True
+-    if a.get("municipio") and b.get("municipio") and titulo_normal(a["municipio"]) != titulo_normal(b["municipio"]):
++    na, nb = numeros_do_edital(a), numeros_do_edital(b)
++    return bool(na and nb and not na & nb)
++
++
++def conflito(a: dict[str, Any], b: dict[str, Any]) -> bool:
++    """Prova de que são oportunidades DIFERENTES (nunca se unem, nem em cadeia)."""
++    if _prova_de_outro(a, b):
+         return True
+-    na, nb = _numeros(a.get("titulo")), _numeros(b.get("titulo"))
+-    if na and nb and not (na & nb):
+-        return True                                                  # números de edital diferentes
+     pa, pb = _palavras(a.get("titulo")), _palavras(b.get("titulo"))
+     jt = len(pa & pb) / max(1, len(pa | pb))
+     return .3 <= jt < .85 and bool(pa - pb) and bool(pb - pa) and _irmaos(a.get("titulo"), b.get("titulo"))
+@@ -342,7 +385,9 @@ PALAVRAS_DE_NOTICIA = {"abre", "abertas", "abertos", "aberto", "recebe", "recebe
+                        "fortalece", "fortalecem", "geram", "gera", "estados", "geral", "cronograma", "vagas", "taxas", "finalistas",
+                        "selecionados", "selecionadas", "resultado", "resultados", "legenda", "aberta", "encerra", "encerram", "lancada",
+                        "janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro",
+-                       "dezembro", "semana", "hoje", "amanha", "ultimos", "ultimas", "dias", "brasileiros", "brasileiras", "brasileira"}
++                       "dezembro", "semana", "hoje", "amanha", "ultimos", "ultimas", "dias", "brasileiros", "brasileiras", "brasileira",
++                       # 25/12/2026: as palavras do modelo dos editais da PNAB e dos fundos da infância, iguais em toda cidade
++                       "ambientes", "espacos", "continuada", "continuadas", "continuado", "continuados", "manutencao", "infancia", "adolescencia"}
+ RARA_ATE, RARAS_EM_COMUM = 20, 2          # a palavra é rara em até 20 livros vivos; 2 raras em comum com o mesmo prazo final
+ FASES_VIVAS = {"recepcao", "preparacao", "validacao", "analise externa", "farol"}
+ VEREDITO_VALIDO, VEREDITO_FORA = {"valido"}, {"descartar", "arquivar", "encerrada"}
+@@ -375,25 +420,22 @@ def palavras_raras(t: str | None) -> set[str]:
+ 
+ 
+ def conflito_firme(a: dict[str, Any], b: dict[str, Any]) -> bool:
+-    """O conflito que separa pelo prazo final e o nome próprio: datas, município, número do edital, estados diferentes
+-    (o nacional convive com qualquer estado), comarcas diferentes e os irmãos do mesmo órgão (o mesmo site, documentos oficiais diferentes)."""
+-    if a.get("fim") and b.get("fim") and a["fim"] != b["fim"]:
+-        return True
+-    if outra_comarca(a.get("titulo"), b.get("titulo")):
+-        return True
+-    if a.get("ini") and b.get("ini") and a["ini"] != b["ini"]:
+-        return True
+-    if a.get("municipio") and b.get("municipio") and titulo_normal(a["municipio"]) != titulo_normal(b["municipio"]):
++    """O conflito que separa pelo prazo final e o nome próprio: as provas de sempre, estados diferentes (o nacional convive com qualquer estado) e
++    os irmãos do mesmo órgão (o mesmo site, documentos oficiais diferentes)."""
++    if _prova_de_outro(a, b):
+         return True
+     ua, ub = (a.get("uf") or "").upper(), (b.get("uf") or "").upper()
+-    if ua and ub and ua != ub and "BR" not in (ua, ub):
+-        return True
+-    na, nb = _numeros(a.get("titulo")), _numeros(b.get("titulo"))
+-    if na and nb and not (na & nb):
+-        return True
++    return bool(ua and ub and ua != ub and "BR" not in (ua, ub)) or dois_documentos(a, b)
++
++
++def dois_documentos(a: dict[str, Any], b: dict[str, Any]) -> bool:
++    """O mesmo site com dois documentos oficiais diferentes: costumam ser editais irmãos (Funarte Aberta: um por espaço). 25/12/2026: menos quando a
++    página oficial de um é a de divulgação do outro (o regulamento em PDF e a página do Labora 2027, um no Farol e o outro parado)."""
+     oa, ob = a.get("oficial"), b.get("oficial")
+-    return bool(link_especifico(oa) and link_especifico(ob) and _host(oa) == _host(ob) and _link_normal(oa) != _link_normal(ob)
+-                and not any(g in _host(oa) for g in HOSTS_GERAIS + HOSTS_DE_ARQUIVO))
++    if not (link_especifico(oa) and link_especifico(ob)) or _host(oa) != _host(ob) or any(g in _host(oa) for g in HOSTS_GERAIS + HOSTS_DE_ARQUIVO):
++        return False
++    na, nb = _link_normal(oa), _link_normal(ob)
++    return na != nb and na != _link_normal(b.get("divulgacao")) and nb != _link_normal(a.get("divulgacao"))
+ 
+ 
+ def _contexto(con: sqlite3.Connection) -> tuple[dict[str, str], dict[str, str]]:
+@@ -467,6 +509,34 @@ def pelo_nome_proprio(livros: list[dict[str, Any]], fase: dict[str, str], veredi
+     return saida
+ 
+ 
++def numeros_gravados(con: sqlite3.Connection) -> dict[str, str]:
++    """O número do edital que a ficha guarda (o banco dos ensaios não tem a coluna)."""
++    try:
++        return dict(con.execute("SELECT livro_id, edital_numero FROM livro_dados WHERE edital_numero IS NOT NULL").fetchall())
++    except sqlite3.OperationalError as e:
++        if "no such" not in str(e):
++            raise
++        return {}
++
++
++def _municipios(con: sqlite3.Connection, da_ficha: dict[str, str | None]) -> dict[str, str]:
++    """O município de cada livro, pelo nome inteiro: o da ficha, quando é uma cidade de verdade; senão, o do Território certificado. 25/12/2026: a ficha
++    dizia «nacional», e o chamamento de Manaus tinha engolido o de Aparecida de Goiânia, com o mesmo texto de modelo e o mesmo prazo."""
++    certificado: dict[str, list[dict[str, Any]]] = defaultdict(list)
++    cur = con.execute("SELECT * FROM certidao WHERE item = 'Território' AND situacao = 'comprovado'")
++    nomes = [c[0] for c in cur.description]
++    for r in cur:
++        certificado[r[nomes.index("livro_id")]].append(dict(zip(nomes, r, strict=True)))
++    saida = {}
++    for lid, ficha in da_ficha.items():
++        cidade = nome_de_cidade((ficha or "").split())
++        if not cidade and lid in certificado:
++            cidade = cidade_citada(melhor(certificado[lid])["Território"]["valor"])
++        if cidade:
++            saida[lid] = cidade[0]
++    return saida
++
++
+ def _livros(con: sqlite3.Connection) -> list[dict[str, Any]]:
+     con.row_factory = sqlite3.Row
+     linhas = con.execute(
+@@ -478,8 +548,9 @@ def _livros(con: sqlite3.Connection) -> list[dict[str, Any]]:
+         "FROM livro l LEFT JOIN livro_dados d ON d.livro_id = l.id WHERE l.situacao NOT IN ('excluido', 'unido')").fetchall()
+     con.row_factory = None
+     saida = [{**dict(r), "t": titulo_normal(r["titulo"])} for r in linhas]
++    numeros, municipios = numeros_gravados(con), _municipios(con, {lv["id"]: lv["municipio"] for lv in saida})
+     for lv in saida:
+-        lv["codigo"] = codigo(lv)
++        lv |= {"municipio": municipios.get(lv["id"]), "edital_numero": numeros.get(lv["id"]), "codigo": codigo(lv)}
+     return saida
+ 
+ 
+@@ -609,11 +680,15 @@ def unir(con: sqlite3.Connection, diario, fica: str, unido: str, motivo: str) ->
+     """A união completa (por eventos; nada se apaga). 24/12/2026 (R22): três passos da mesma passagem unem livros, cada um com o seu critério
+     de quem fica, e o banco só mostra as uniões depois de aplicadas: o mesmo par era unido nos dois sentidos, e a oportunidade ficava sem
+     livro vivo (11 grupos, um com a inscrição aberta). O que já se uniu nesta passagem não se une de novo; quem ficou é seguido até o fim. E dois
+-    do catálogo não se reúnem, nem um por passo (`com_o_catalogo`)."""
++    do catálogo não se reúnem, nem um por passo (`com_o_catalogo`). O livro que a validação vai tirar nesta mesma passagem não é o que fica: a
++    oportunidade sairia com ele (`resgate.vai_sair`)."""
++    from .resgate import vai_sair
+     feitas = vars(diario).setdefault("unioes_da_passagem", {})
+     fica = quem_ficou(fica, feitas, ())
+     if fica == unido or unido in feitas:
+         return False
++    if vai_sair(con, fica, date.today()) and not vai_sair(con, unido, date.today()):
++        fica, unido = unido, fica
+     if "com_o_catalogo" not in vars(diario):
+         vars(diario)["com_o_catalogo"] = com_o_catalogo(con)
+     catalogo = vars(diario)["com_o_catalogo"]
+diff --git a/eldorado/base/cartorio/indice.py b/eldorado/base/cartorio/indice.py
+index 804533c..a7c4252 100644
+--- a/eldorado/base/cartorio/indice.py
++++ b/eldorado/base/cartorio/indice.py
+@@ -15,7 +15,7 @@ from ..missao.chave import chave as chave_sem_link
+ from ..missao.chave import normalizar
+ from ..nucleo.contratos import Achado, Missao
+ from ..nucleo.eventos import Diario, agora
+-from .identidade import _link, generico, quem_ficou, sem_codigo_de_pagina, titulo_normal
++from .identidade import _link, _numeros, generico, lugar_normal, quem_ficou, sem_codigo_de_pagina, titulo_normal
+ from .resgate import SEM_DADOS
+ 
+ LIMIAR = 0.8
+@@ -25,13 +25,19 @@ LIDO_E_DESCARTADO = re.compile(r"(?i)an[áa]lise externa|pelo Claude|pelo Chrome
+ 
+ def _leu_e_descartou(porque: str | None) -> bool:
+     """Quem tirou o livro tinha lido a página? 25/12/2026: a regra automática dos «sem dados para o selo» assina «(regra da titular, 26/10/2026)» e
+-    passava por leitura. O anúncio novo, na mesma página, era recusado e apagado: 87 achados em 60 dias, 67 deles sem livro nenhum."""
++    passava por leitura. O anúncio novo, na mesma página, era recusado e apagado: em 60 dias, quatro programas reais (o Criança Esperança 2027, o
++    PPCAAM 01/2026, a EDP e o BB Mãos Dadas) só voltaram por outro endereço."""
+     return not (porque or "").startswith(SEM_DADOS) and bool(LIDO_E_DESCARTADO.search(porque or ""))
+ 
+ 
+ def _mesma_uf(a: str | None, b: str | None) -> bool:
+-    """UFs diferentes nunca se unem; a que falta não separa."""
+-    return not (a and b and a != b)
++    """UFs diferentes nunca se unem; a que falta não separa, nem a «BR» da fonte nacional, que não diz o estado (só com o mesmo título e o mesmo link)."""
++    return not (a and b and a != b and "BR" not in (a, b))
++
++
++def _edicao(link: str | None) -> str | None:
++    """A edição do Diário do ato (`…pdf#ato-390` → `…pdf`)."""
++    return re.sub(r"#ato-\d+$", "", _link(link)) if "#ato-" in (link or "") else None
+ 
+ 
+ def _minhash(texto: str) -> MinHash:
+@@ -54,6 +60,7 @@ class Indice:
+         from .localizador import Fichario
+         self._fichario = Fichario(biblioteca)                             # R69 (24/12/2026): o índice prazo · local · objeto · valor
+         self._uniao: dict[str, str] = {}                                  # o livro unido → o livro que ficou
++        self._por_edicao: dict[tuple[str, str], list[tuple[str, str, str]]] = {}   # (a edição do Diário, o nº do edital): [(livro, órgão, lugar)]
+         if biblioteca is not None:
+             for lid, t, lo, ld, uf in biblioteca.execute("SELECT id, titulo, link_oficial, link_divulgacao, uf FROM livro WHERE missao=? "
+                                                          "AND situacao NOT IN ('excluido', 'unido')", (missao_id,)):
+@@ -62,6 +69,11 @@ class Indice:
+                         self._por_titulo_link.setdefault((titulo_normal(t), _link(u)), (lid, uf))
+             for r in biblioteca.execute("SELECT id, chave, titulo, uf FROM livro WHERE missao=? AND situacao NOT IN ('excluido', 'unido')", (missao_id,)):
+                 self._lembrar(r[0], r[1], r[2] or "", r[3])
++            for lid, t, orgao, lo, ld, lugar in biblioteca.execute(
++                    "SELECT l.id, l.titulo, l.orgao, l.link_oficial, l.link_divulgacao, (SELECT json_extract(a.dados, '$.localidade') FROM achado a "
++                    "WHERE a.livro_id = l.id AND json_valid(a.dados) ORDER BY a.rowid LIMIT 1) FROM livro l WHERE l.missao=? "
++                    "AND l.situacao NOT IN ('excluido', 'unido') AND (l.link_oficial LIKE '%#ato-%' OR l.link_divulgacao LIKE '%#ato-%')", (missao_id,)):
++                self._lembrar_edicao(lid, t, orgao, lugar, lo, ld)
+             # 10/11/2026 (parecer da Sala, passo 2): as chaves dos livros EXCLUÍDOS e UNIDOS também são lembradas. O banco
+             # exige a chave única entre TODOS os livros (UNIQUE (missao, chave)); o índice só olhava os vivos e criava de
+             # novo o livro com a chave de um excluído: o livro.criado era recusado e os 11 eventos seguintes caíam em cascata
+@@ -86,6 +98,20 @@ class Indice:
+         if titulo and livro not in self._lsh:
+             self._lsh.insert(livro, _minhash(titulo))
+ 
++    def _lembrar_edicao(self, livro: str, titulo: str | None, orgao: str | None, lugar: str | None, *links: str | None) -> None:
++        for e in {_edicao(u) for u in links} - {None}:
++            for n in _numeros(titulo):
++                self._por_edicao.setdefault((e, n), []).append((livro, titulo_normal(orgao), lugar_normal(lugar)))
++
++    def _da_mesma_edicao(self, titulo: str | None, orgao: str | None, lugar: str | None, *links: str | None) -> str | None:
++        """O livro vivo que já guarda este edital: a mesma edição do Diário, o mesmo número, e o lugar e o órgão que não se contradigam (um deles, ao
++        menos, dito nos dois). 25/12/2026: o aviso, o edital e os envelopes do 001/2026 de Alto Horizonte abriam dois livros. Só o número ou só o prazo
++        não bastam: a UPA e a Central de Libras de Goiânia saíram na mesma edição, as duas com o nº 002/2026."""
++        o, onde = titulo_normal(orgao), lugar_normal(lugar)
++        achou = {lid for e in {_edicao(u) for u in links} - {None} for n in _numeros(titulo) for lid, o2, onde2 in self._por_edicao.get((e, n), ())
++                 if (onde == onde2 or not (onde and onde2)) and (not (o and o2) or o.startswith(o2) or o2.startswith(o)) and ((onde and onde2) or (o and o2))}
++        return next(iter(achou)) if len(achou) == 1 else None
++
+     def _saiu_pelo_link(self, titulo: str, links: list[str], uf: str | None) -> tuple[str, str] | None:
+         for u in links:
+             livro, situacao = self._fora_link.get((titulo, u), (None, ""))
+@@ -112,6 +138,9 @@ class Indice:
+                 if self._uf.get(candidato) and self._uf.get(candidato) == d.get("uf"):
+                     livro, como = candidato, "mesmo edital em outro canal (título semelhante, mesma UF)"
+                     break
++        do_diario = (achado.titulo, d.get("orgao"), d.get("localidade"), achado.link_oficial, achado.link_divulgacao)
++        if livro is None and (lid := self._da_mesma_edicao(*do_diario)):
++            livro, como = lid, "o mesmo edital (a mesma edição do Diário, o mesmo número e o mesmo órgão ou lugar)"
+         fora = self._fora.get(chave) or self._saiu_pelo_link(t, links, d.get("uf"))
+         if livro is None and fora is None and achado.titulo and (existe := self._fichario.achar(achado)):   # R69
+             livro, como = existe
+@@ -131,6 +160,7 @@ class Indice:
+                 "estrela": "sem", "selo_livro": "sem", "informacoes_validadas": 0, "situacao": "em trabalho", "criado_em": agora(), "atualizado_em": agora()})
+             self._lembrar(livro, chave, achado.titulo or "", d.get("uf"))
+             self._fichario.lembrar(livro, achado)
++            self._lembrar_edicao(livro, *do_diario)
+             for u in links:
+                 self._por_titulo_link.setdefault((t, u), (livro, d.get("uf")))
+         self.diario.emitir("livro.vinculado", "indice", {"achado_id": achado.id, "livro_id": livro})
+diff --git a/eldorado/base/cartorio/localizador.py b/eldorado/base/cartorio/localizador.py
+index e8fd6d7..a1f7f4f 100644
+--- a/eldorado/base/cartorio/localizador.py
++++ b/eldorado/base/cartorio/localizador.py
+@@ -214,6 +214,7 @@ def carregar(con: sqlite3.Connection, classificados: list[dict[str, Any]] | None
+     """Os livros que não estão excluídos nem unidos, com as partes do índice e o que confirma (os valores, as palavras)."""
+     from ..comandante.organizar import classificar
+     from .edicao import aberturas
++    from .identidade import numeros_gravados
+     formato = con.row_factory                                        # a conexão é do Cartório: o formato volta ao fim
+     try:
+         do_comandante = {x["id"]: x for x in (classificar(con) if classificados is None else classificados)}
+@@ -230,8 +231,9 @@ def carregar(con: sqlite3.Connection, classificados: list[dict[str, Any]] | None
+             "WHERE l.situacao NOT IN ('excluido', 'unido') ORDER BY l.criado_em, l.id")]
+     finally:
+         con.row_factory = formato
+-    abertas = aberturas(con)
++    abertas, numeros = aberturas(con), numeros_gravados(con)
+     for lv in linhas:
++        lv["edital_numero"] = numeros.get(lv["id"])
+         if lv["veredito"] and lv["id"] in abertas:                   # 25/12/2026: o veredito da edição passada não separa nem une a atual
+             ultimo = con.execute("SELECT decisao FROM veredito WHERE livro_id = ? AND origem = 'chrome' AND em >= ? ORDER BY em DESC, id DESC LIMIT 1",
+                                  (lv["id"], abertas[lv["id"]])).fetchone()
+@@ -273,10 +275,19 @@ RARA_ATE, NOME_RARO, VALOR_DE_PESO = 12, 0.25, 10_000                        # a
+ OBJETO = 0.40                                                                # com as quatro partes iguais, quanto do objeto é comum
+ # a parte que distingue os editais irmãos (a mesma data e o mesmo órgão, cada um com a sua linguagem ou o seu espaço)
+ IRMAOS = frozenset("""teatro teatros circo danca musica audiovisual cinema literatura livro fotografia artesanato capoeira museus museu biblioteca
+-bibliotecas pontos pontoes telefilme longa curta documentario games opera carnaval natal esporte saude educacao idoso crianca""".split())
++bibliotecas pontos pontoes telefilme longa curta documentario games opera carnaval natal esporte saude educacao idoso crianca fomento premiacao""".split())
++# 25/12/2026: o conselho diz o público do edital (o 01/2026 do Conselho do Idoso de Sergipe engoliu o 01/2026 do Conselho da Criança)
++_CONSELHO = {"cmdca": "crianca", "cedca": "crianca", "cmi": "idoso", "cmdpi": "idoso", "cedipi": "idoso", "cedpi": "idoso", "idosa": "idoso", "idosos": "idoso",
++             "idosas": "idoso", "criancas": "crianca"}
+ _ANO = re.compile(r"\b(20[12]\d)\b")
+ 
+ 
++def irmaos(a: str | None, b: str | None) -> bool:
++    """Cada título tem a sua palavra das que distinguem os editais irmãos: «teatro» × «dança», «fomento» × «premiação», «idoso» × «criança»."""
++    ta, tb = ({x for w in re.findall(r"[a-z]+", normal(t)) if (x := _CONSELHO.get(w, w)) in IRMAOS} for t in (a, b))
++    return bool(ta - tb and tb - ta)
++
++
+ def pesos(livros: list[dict[str, Any]]) -> dict[str, float]:
+     """A palavra rara vale mais: ln(livros / livros que a têm)."""
+     df = Counter(w for lv in livros for w in lv["nome"])
+@@ -286,7 +297,7 @@ def pesos(livros: list[dict[str, Any]]) -> dict[str, float]:
+ def separa(a: dict[str, Any], b: dict[str, Any], abertura: bool = True) -> str | None:
+     """A prova de que são livros DIFERENTES, mesmo com o nome parecido (o motivo), ou None. A data de abertura só separa quando
+     o resto não é certo (`abertura`): é a data mais mal lida (o dia da notícia, o da prorrogação)."""
+-    from .identidade import VEREDITO_FORA, VEREDITO_VALIDO, _numeros, outra_comarca
++    from .identidade import VEREDITO_FORA, VEREDITO_VALIDO, numeros_do_edital, outra_comarca
+     pa, pb = a["partes"], b["partes"]
+     if pa["prazo"] != pb["prazo"]:
+         return "o prazo"
+@@ -300,14 +311,13 @@ def separa(a: dict[str, Any], b: dict[str, Any], abertura: bool = True) -> str |
+     va, vb = a["valores"], b["valores"]
+     if va and vb and not va & vb:
+         return "o valor"
+-    na, nb = _numeros(a.get("titulo")), _numeros(b.get("titulo"))
++    na, nb = numeros_do_edital(a), numeros_do_edital(b)
+     if na and nb and not na & nb:
+         return "o número do edital"
+     anos = [set(_ANO.findall(x.get("titulo") or "")) for x in (a, b)]
+     if anos[0] and anos[1] and not anos[0] & anos[1]:
+         return "a edição"
+-    ta, tb = ({w for w in re.findall(r"[a-z]+", normal(x.get("titulo"))) if w in IRMAOS} for x in (a, b))
+-    if ta - tb and tb - ta:
++    if irmaos(a.get("titulo"), b.get("titulo")):
+         return "o objeto"
+     da, db = a.get("veredito"), b.get("veredito")
+     if (da in VEREDITO_VALIDO and db in VEREDITO_FORA) or (db in VEREDITO_VALIDO and da in VEREDITO_FORA):
+@@ -320,7 +330,7 @@ def separa(a: dict[str, Any], b: dict[str, Any], abertura: bool = True) -> str |
+ def mesmo_livro(a: dict[str, Any], b: dict[str, Any], peso: dict[str, float]) -> tuple[float, str] | None:
+     """(a semelhança, o motivo), se o índice mostra que b é o livro a: o prazo é o mesmo, o local e o valor são compatíveis e o
+     objeto (o nome) confirma. Sem prazo, o índice não prova."""
+-    from .identidade import toponimos
++    from .identidade import dois_documentos, toponimos
+     pa, pb = a["partes"], b["partes"]
+     if pa["prazo"] == SEM or pa["prazo"] != pb["prazo"]:
+         return None
+@@ -343,9 +353,9 @@ def mesmo_livro(a: dict[str, Any], b: dict[str, Any], peso: dict[str, float]) ->
+                   and len(oa & ob) >= OBJETO * min(len(oa), len(ob)) and any(v >= VALOR_DE_PESO for _m, v in valor))
+         if quatro and not (nome or certo):
+             comum, s = oa & ob, max(s, OBJETO)
+-        if not (nome or certo or quatro) or (s < NOME_SITES and not continuo and _dois_documentos(a, b)):
++        if not (nome or certo or quatro) or (s < NOME_SITES and not continuo and dois_documentos(a, b)):
+             return None
+-    elif continuo or p < PESO_SEM_VALOR or s < NOME_SEM_VALOR or not comum - toponimos() or _dois_documentos(a, b):
++    elif continuo or p < PESO_SEM_VALOR or s < NOME_SEM_VALOR or not comum - toponimos() or dois_documentos(a, b):
+         return None
+     if separa(a, b, abertura=not (valor and s >= NOME_SITES)):
+         return None
+@@ -357,14 +367,6 @@ def mesmo_livro(a: dict[str, Any], b: dict[str, Any], peso: dict[str, float]) ->
+     return s, f"o mesmo índice: o mesmo prazo ({pa['prazo']}), local compatível{quanto} e o mesmo objeto ({nomes})"
+ 
+ 
+-def _dois_documentos(a: dict[str, Any], b: dict[str, Any]) -> bool:
+-    """O mesmo site com dois documentos oficiais diferentes: costumam ser editais irmãos (Funarte Aberta: um por espaço)."""
+-    from .identidade import HOSTS_DE_ARQUIVO, HOSTS_GERAIS, _host, _link_normal, link_especifico
+-    oa, ob = a.get("oficial"), b.get("oficial")
+-    return bool(link_especifico(oa) and link_especifico(ob) and _host(oa) == _host(ob) and _link_normal(oa) != _link_normal(ob)
+-                and not any(g in _host(oa) for g in HOSTS_GERAIS + HOSTS_DE_ARQUIVO))
+-
+-
+ def repetidos(livros: list[dict[str, Any]]) -> list[tuple[str, str, float, str]]:
+     """Os pares do mesmo livro pelo índice, do mais certo ao menos: [(a, b, semelhança, motivo)]. O catálogo (R44) e os
+     mecanismos (R60: «nada é unido sem ela») ficam de fora."""
+diff --git a/eldorado/base/cartorio/resgate.py b/eldorado/base/cartorio/resgate.py
+index c97e037..d300a51 100644
+--- a/eldorado/base/cartorio/resgate.py
++++ b/eldorado/base/cartorio/resgate.py
+@@ -110,6 +110,24 @@ def _barrado(lv: dict[str, Any], hoje: date) -> bool:
+     return bool(m) and m != "sem título" and not HISTORICO.search(m)
+ 
+ 
++def vai_sair(con: sqlite3.Connection, livro: str, hoje: date) -> bool:
++    """A validação tira este livro? O Claude o descartou (o do Farol espera a titular), ou o portão de hoje o barra e ninguém leu o edital. 25/12/2026:
++    o do Movimento Bem Maior, com selo, foi reunido na mesma passagem ao livro da notícia do resultado, que o portão tirou logo depois."""
++    if do_catalogo(livro):
++        return False
++    try:
++        cur = con.execute("SELECT * FROM livro WHERE id = ?", (livro,))
++        lv = dict(zip([c[0] for c in cur.description], cur.fetchone(), strict=True))
++        fase = con.execute("SELECT fase FROM passaporte WHERE livro_id = ?", (livro,)).fetchone()
++        dec = con.execute("SELECT lower(trim(decisao)) FROM veredito WHERE livro_id = ? AND origem LIKE '%chrome%' ORDER BY id DESC LIMIT 1",
++                          (livro,)).fetchone()
++    except sqlite3.OperationalError as e:
++        return bool(_sem_a_tabela(e))
++    if dec and dec[0] == "descartar":
++        return not fase or fase[0] != "farol"
++    return not (dec and dec[0] in REAIS) and _barrado(lv, hoje)
++
++
+ def _porques(con: sqlite3.Connection, fora: dict[str, dict[str, Any]], decisao: dict[str, str], hoje: date) -> dict[str, str]:
+     """{livro: por que ele volta}, só com a prova do próprio livro: a mesma que impede as duas regras de o tirarem de novo."""
+     from ..missao.portao import DE_OUTRO_ESTADO
+diff --git a/eldorado/base/comandante/organizar.py b/eldorado/base/comandante/organizar.py
+index 8380851..c36eca5 100644
+--- a/eldorado/base/comandante/organizar.py
++++ b/eldorado/base/comandante/organizar.py
+@@ -68,7 +68,7 @@ MODALIDADES = [   # a forma do recurso; a parceria (termo de fomento ou colabora
+ ]
+ AREA_CERT = {"saude": "SAU", "assistencia": "ASS", "cultura": "CUL", "esporte": "ESP", "educacao": "EDU", "meio ambiente": "AMB", "idoso": "IDO",
+              "crianca": "CRI", "deficiencia": "PCD", "direitos humanos": "DHU", "ciencia": "CTI", "tecnologia": "CTI", "inclusao": "DHU"}
+-NUMERO = re.compile(r"\b(?:n[ºo°.]?|numero|edital)\s*(\d{1,4})(?:\s*/\s*(20\d\d))?", re.I)
++NUMERO = re.compile(r"\b(?:n[ºo°.]?|numero|edital)\s*(\d{1,6})(?:\s*/\s*(20\d\d))?", re.I)
+ ANO = re.compile(r"\b(20[12]\d|2030)\b")
+ VAZIAS = re.compile(r"\b(edital|chamada|chamamento|publica|publico|selecao|processo|seletivo|n[ºo°]|numero|de|da|do|das|dos|e|para|a|o|em|"
+                     r"\d+|20\d\d|brasil|nacional|inscricoes?|abertas?|aberto|edicao|\d+a|\d+o|segunda|terceira|primeira)\b")
+@@ -212,7 +212,7 @@ def host(*links: str | None) -> str:
+ def classificar(con: sqlite3.Connection) -> list[dict[str, Any]]:
+     """Todos os livros vivos, com o código, o nome, o ano, o número, o site e o prazo."""
+     from ..cartorio.auditoria import territorio
+-    from ..cartorio.identidade import com_o_catalogo
++    from ..cartorio.identidade import com_o_catalogo, sem_a_lei
+     con.row_factory = sqlite3.Row
+     catalogo = com_o_catalogo(con)
+     certs: dict[str, dict[str, dict]] = defaultdict(dict)
+@@ -239,7 +239,8 @@ def classificar(con: sqlite3.Connection) -> list[dict[str, Any]]:
+         mod = modalidade(texto, mod_cert or lv["d_modalidade"])
+         obj, base_obj = objeto(f"{lv['titulo'] or ''} {lv['tema'] or ''}", (cs.get("Objeto") or {}).get("valor"))
+         tit = lv["titulo"] or ""
+-        num = NUMERO.search(sem_acento(tit)) or re.search(r"(?<![\d/])\b0*(\d{1,4})\s*/\s*(20[12]\d)\b", sem_acento(tit))   # também "001/2026" (não a data "25/09/2026")
++        sem_lei = sem_a_lei(tit)
++        num = NUMERO.search(sem_lei) or re.search(r"(?<![\d/])\b0*(\d{1,4})\s*/\s*(20[12]\d)\b", sem_lei)   # também "001/2026" (não a data "25/09/2026")
+         anos = [int(a) for a in ANO.findall(f"{tit} {lv['inscricao_fim'] or ''}")]
+         saida.append({"id": lv["id"], "titulo": tit, "abrangencia": abr, "municipio": municipio, "local": loc, "area": ar, "natureza": nat,
+                       "modalidade": mod, "objeto": obj, "codigo": f"{loc}·{ar}·{nat}·{mod}·{obj}" if loc else None, "validacao": validar(tit),
+@@ -349,7 +350,7 @@ def um_so_edital(doc: str) -> bool:
+ 
+ 
+ # 24/12/2026: o número do edital no nome do arquivo, que o título nem sempre traz («edital-de-circo-no-09-2026.pdf», «…no-082026.pdf»)
+-NUMERO_NO_ARQUIVO = re.compile(r"(?:(?<![a-z])n[o°º]?|edital|chamamento|chamada|publico|publica)[-_. ]*0*(\d{1,3})[-_./ ]?(20[12]\d)(?!\d)")
++NUMERO_NO_ARQUIVO = re.compile(r"(?:(?<![a-z])n(?:[-_. ]?[o°º])?|edital|chamamento|chamada|publico|publica)[-_. ]*0*(\d{1,3})[-_./ ]?(20[12]\d)(?!\d)")
+ 
+ 
+ def numero_no_arquivo(link: str | None) -> str:
+@@ -374,6 +375,7 @@ def _parecidos(a: str, b: str) -> bool:
+ def _mesma_oportunidade(livros: list[dict[str, Any]]) -> list[tuple[str, str, str]]:
+     """Três reconhecimentos, sem depender do título: (1) o mesmo documento oficial; (2) o mesmo número e ano de edital, no
+     mesmo lugar, com o mesmo prazo; (3) a notícia genérica com o mesmo código e o mesmo prazo de UM único edital com nome."""
++    from ..cartorio.localizador import irmaos
+     gen = {"BR", "?", "UF?"}
+     pai: dict[str, str] = {x["id"]: x["id"] for x in livros}
+     por = {x["id"]: x for x in livros}
+@@ -419,7 +421,10 @@ def _mesma_oportunidade(livros: list[dict[str, Any]]) -> list[tuple[str, str, st
+     for (loc, num, ano, pz), g in g2.items():
+         cidade = "-" in loc and "?" not in loc
+         for x in g[1:]:   # 24/12/2026 (R25, o site desempata): sem a cidade, o nº 1/2026 pode ser o de Itajá e o do Tribunal de Justiça
+-            if cidade or _mesma_casa(x["site"], g[0]["site"], rep):
++            # 25/12/2026: na mesma cidade também (o 01/26 de um vereador de Goiânia engoliu o 001/2026 da prefeitura, com o mesmo prazo); ou o nome
++            # confirma, ou um dos dois é o do Diário Oficial, que publica os atos de todos. O conselho do idoso e o da criança numeram cada um o seu
++            na_cidade = cidade and (_parecidos(x["nome"], g[0]["nome"]) or DIARIO.search(f"{x['site']} {g[0]['site']}"))
++            if (na_cidade or _mesma_casa(x["site"], g[0]["site"], rep)) and not irmaos(x["titulo"], g[0]["titulo"]):
+                 juntar([g[0], x], f"o mesmo edital nº {num}/{ano} em {loc}, com o mesmo prazo ({pz})")
+     g3: dict[tuple, list] = defaultdict(list)                     # (3) a notícia genérica junta-se ao único edital com nome
+     for x in livros:
