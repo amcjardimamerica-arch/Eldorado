@@ -5,6 +5,7 @@ sistema abria alarmes e nada os fechava). A cada passagem, cada alarme aberto é
   a carga acima de 85%      → as leituras do servidor depois do alarme estão abaixo de 85%
   o veredito recusado (R41) → o veredito daquele lote foi importado (08/11/2026: o de 05/11 ficava aceso para sempre)
   a entrega parcial (R41)   → os livros dela, os que faltavam e os que vieram, tiveram o veredito ou saíram da verificação (24/12/2026)
+  o veredito fora do formato → foi entregue de novo e entrou, ou os livros do lote dele tiveram resposta (24/12/2026)
   10/11/2026 (parecer da Sala, passo 4): a carga do Comandante (comandante:carga), o motor preso além do orçamento que voltou
   a ler, o voo do Interceptador que caiu e o piloto voltou a voar, e a triagem aprendida recusada pela R41
 O que não se resolveu continua aberto (e aceso na sala)."""
@@ -33,12 +34,19 @@ def revisar(cer: sqlite3.Connection, expurgo: Path | None = None, bib: sqlite3.C
         elif modulo == "gravador" and "UNIQUE constraint failed" in msg:
             fechar.append((aid, "duplicata: aquilo já estava no banco"))
         elif expurgo is not None and (lt := re.search(r"recusado \(R41[^)]*\).*?do (lote-chrome-documentos-[\w-]+)", msg)) and \
-                (expurgo / "vereditos" / "importados" / f"veredito-{lt.group(1)}.json").exists():
+                _voltou_inteiro(expurgo, f"veredito-{lt.group(1)}"):
             fechar.append((aid, f"o veredito do {lt.group(1)} foi importado"))
+        elif expurgo is not None and (fora := re.match(r"veredito (\S+?)(?:--[0-9a-f]{8})?\.json fora do formato", msg)) and \
+                (_voltou_inteiro(expurgo if "documentos" in fora.group(1) else expurgo.parent, fora.group(1))):
+            fechar.append((aid, f"o {fora.group(1)} foi entregue de novo, no formato, e entrou"))
         elif bib is not None and (cobrados := _da_entrega_recusada(cer, aid, msg)):
             # 24/12/2026 (R41): nada dela entrou. Só a parte que faltava não resolve: os que vieram na entrega recusada seguem à espera
             if not any(_ainda_devido(bib, x, aberto) for x in cobrados):
                 fechar.append((aid, "os livros da entrega recusada do Chrome já tiveram resposta"))
+        elif re.match(r"veredito (\S+ fora do formato: |de documentos recusado \(R41\): sem o 'lote')", msg) and \
+                datetime.fromisoformat(aberto) < datetime.now(timezone.utc) - timedelta(days=3):
+            # 24/12/2026: sem saber de quem ele tratava, não há resposta a esperar; o que ficou sem veredito já voltou ao Claude (R34: em 3 dias)
+            fechar.append((aid, "o aviso ficou 3 dias à vista, e o que ficou sem resposta voltou ao Claude no Chrome"))
         elif modulo in ("governador", "comandante:carga") and "acima de 85%" in msg:
             # 10/11/2026 (parecer, passo 4): também o alarme do Comandante (o mesmo aviso, outro módulo): 12 abertos desde 28/10
             depois = [c for em, c in leituras if (em or "") > aberto]
@@ -76,13 +84,21 @@ def revisar(cer: sqlite3.Connection, expurgo: Path | None = None, bib: sqlite3.C
     return fechar
 
 
+def _voltou_inteiro(pasta: Path, veredito: str) -> bool:
+    """Há em importados/ uma entrega desse veredito que valeu. 24/12/2026: o recusado também vai a importados/, com a marca ao lado: o aviso
+    da recusa se fechava com o próprio arquivo recusado, e o lote ficava sem resposta."""
+    from ..cartorio.analise_externa import entrou, lote_do_veredito
+    return any(entrou(p) and lote_do_veredito(p) == veredito.removeprefix("veredito-") for p in (pasta / "vereditos" / "importados").glob(f"{veredito}*.json"))
+
+
 def _da_entrega_recusada(cer: sqlite3.Connection, aid: int, msg: str) -> list[str]:
-    """Os livros da entrega parcial recusada: os que faltavam e os que vieram, guardados no alarme; no de antes de 24/12/2026, os 12 da mensagem."""
+    """Os livros da entrega parcial recusada: os que faltavam e os que vieram, guardados no alarme; no de antes de 24/12/2026, os 12 da mensagem.
+    No veredito que não deu para ler, os livros do lote dele."""
     lista = re.search(r"entrega parcial do .*?faltam \d+ livro\(s\): (.+)", msg)
-    if not lista:
+    if not lista and " fora do formato: " not in msg:
         return []
     guardados = cer.execute("SELECT rastro FROM alarme WHERE id = ?", (aid,)).fetchone()[0]
-    return (guardados or "").split() or [x.strip(" …") for x in lista.group(1).split(",")]
+    return (guardados or "").split() or ([x.strip(" …") for x in lista.group(1).split(",")] if lista else [])
 
 
 def _ainda_devido(bib: sqlite3.Connection, livro: str, desde: str) -> bool:

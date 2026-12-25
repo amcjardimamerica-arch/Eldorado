@@ -190,6 +190,19 @@ def _sai(d: dict) -> dict:
     return {"documento_id": d["id"], **({"documento_sha256": d["sha256"]} if d.get("sha256") else {})}
 
 
+def ler_veredito(texto: str) -> dict:
+    """24/12/2026: o veredito de documentos lido e conferido no formato antes de qualquer decisão valer: o defeito achado no meio da importação
+    deixaria metade dela feita (R41)."""
+    d = json.loads(texto)
+    if not isinstance(d, dict) or not isinstance(d.get("vereditos"), list) or not all(isinstance(v, dict) for v in d["vereditos"]):
+        raise ValueError("esperava {'lote': …, 'vereditos': [{'grupo': …, 'decisao': …}]}")
+    for v in d["vereditos"]:
+        for k, x in v.items():
+            if x is not None and not isinstance(x, str):
+                v[k] = str(x)
+    return d
+
+
 def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, exigir_completo: bool = True) -> dict[str, int]:
     """O veredito do Chrome sobre os grupos de documentos: oportunidade → achado novo; vincular → achado do livro; descartar → sai."""
     # R41 (titular, 03/11/2026): o veredito cobre TODOS os grupos do lote que diz ser, ou nada entra
@@ -273,17 +286,33 @@ def executar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, diario, pa
     if importar and entrada.exists():
         (entrada / "importados").mkdir(exist_ok=True)
         for arq in sorted(entrada.glob("*.json")):
+            from .analise_externa import assinar_se_repetido, guardar_recusado
             try:
-                res[arq.name] = importar_veredito(json.loads(arq.read_text(encoding="utf-8")), bib, pasta, diario)
-                from .analise_externa import assinar_se_repetido
-
-                arq = assinar_se_repetido(entrada / "importados", arq)   # 12/12/2026: o nome repetido não apaga o registro
-                arq.rename(entrada / "importados" / arq.name)
-                # 11/12/2026: o arquivo movido ganha a hora da importação (a gravação só leva o que mudou desde o início do
-                # ciclo; com a data antiga, o registro em importados/ não chegava ao repositório), como na análise externa
-                os.utime(entrada / "importados" / arq.name)
+                ret = ler_veredito(arq.read_text(encoding="utf-8"))
+            except OSError as e:
+                res[arq.name] = {"erro": str(e)[:200]}
+                continue
+            except ValueError as e:
+                # 24/12/2026: o arquivo que não dá para ler ficava na caixa sem aviso nenhum (ou, com outra estrutura, derrubava a etapa)
+                motivo = f"fora do formato: {str(e)[:200]}"
+                diario.emitir("alarme.aberto", "expurgo-sistema", {"gravidade": "media", "modulo": "expurgo", "mensagem": f"veredito {arq.name} {motivo}",
+                                                                   "aberto_em": datetime.now(timezone.utc).isoformat()})
+                res[arq.name] = {"recusado": motivo}
+                guardar_recusado(arq, entrada / "importados", motivo)
+                continue
+            try:
+                conta = res[arq.name] = importar_veredito(ret, bib, pasta, diario)
             except (OSError, ValueError) as e:
                 res[arq.name] = {"erro": str(e)[:200]}
+                continue
+            if recusa := next((k for k in conta if k.startswith("recusado (R41)")), None):   # nada dele entrou: a marca ao lado, e o lote segue pendente
+                guardar_recusado(arq, entrada / "importados", f"{recusa} · {conta[recusa]}")
+                continue
+            arq = assinar_se_repetido(entrada / "importados", arq)   # 12/12/2026: o nome repetido não apaga o registro
+            arq.rename(entrada / "importados" / arq.name)
+            # 11/12/2026: o arquivo movido ganha a hora da importação (a gravação só leva o que mudou desde o início do
+            # ciclo; com a data antiga, o registro em importados/ não chegava ao repositório), como na análise externa
+            os.utime(entrada / "importados" / arq.name)
     a = avaliar(bib, cer, pasta)
     agora = datetime.now(timezone.utc).isoformat()
     for i, m, enc, dec, mot, link in a["achados"]:

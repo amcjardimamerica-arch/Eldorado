@@ -286,9 +286,10 @@ def gerar_lote(con: sqlite3.Connection, hoje: date, maximo: int | None = None,
     # 13/12/2026 (R42: "os lotes de documentos do expurgo pendentes"): o lote que já tem veredito (na caixa ou em importados/)
     # não volta à lista — antes iam todos os 785, inclusive os 661 já decididos
     exp = Path("verificacao/expurgo")
-    decididos = {f.name[len("veredito-"):] for d in (exp / "vereditos", exp / "vereditos" / "importados") if d.exists()
-                 for f in d.glob("veredito-*.json")}
-    junto = sorted(f.name for f in exp.glob("lote-chrome-documentos-*.json") if f.name not in decididos)
+    # 24/12/2026: o recusado por inteiro não respondeu nada (o lote segue pendente), e o reenviado responde com a assinatura no nome
+    decididos = {lote_do_veredito(f) for d in (exp / "vereditos", exp / "vereditos" / "importados") if d.exists()
+                 for f in d.glob("veredito-*.json") if entrou(f)}
+    junto = sorted(f.name for f in exp.glob("lote-chrome-documentos-*.json") if f.stem not in decididos)
     return {"lote": f"lote-{hoje.isoformat()}", "gerado_em": agora(), "total_livros": len(livros),
             # R42 (titular, 03/11/2026): a verificação externa leva o expurgo junto — os lotes de documentos do expurgo
             # pendentes, cada um entregue completo (R41), num veredito próprio em verificacao/expurgo/vereditos/
@@ -632,6 +633,17 @@ def normalizar_retorno(retorno: bytes | str) -> bytes:
     return json.dumps(d, ensure_ascii=False).encode("utf-8")
 
 
+def ler_retorno(retorno: bytes | str) -> "Retorno":
+    """24/12/2026: o arquivo vazio, cortado no meio ou com outra estrutura derrubava a etapa inteira, a cada passagem: nenhum veredito
+    depois dele entrava, e o lote do dia não saía. Todo defeito do arquivo vira «fora do formato», que só diz respeito a ele."""
+    try:
+        return msgspec.json.decode(normalizar_retorno(retorno), type=Retorno)
+    except msgspec.ValidationError:
+        raise
+    except (ValueError, AttributeError, TypeError, KeyError) as e:
+        raise msgspec.ValidationError(f"não deu para ler ({type(e).__name__}): {e}") from e
+
+
 def conferir_completo(r: "Retorno", con: sqlite3.Connection, pasta_lotes: Path = Path("verificacao/lotes")) -> list[str] | str:
     """R41: os livros do lote que ficaram sem veredito decisivo ([] = completo), ou o motivo da recusa. Não contam como falta
     o livro que entrou no lote depois de o Chrome o receber nem o que já saiu da análise externa."""
@@ -761,7 +773,7 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
     etapa 5 é recusado com o motivo (nada entra sem prova)."""
     from .cartorio import Cartorio
     from .passaporte import Passaporte
-    r = msgspec.json.decode(normalizar_retorno(retorno), type=Retorno)
+    r = ler_retorno(retorno)
     if exigir_completo:                                         # R41: nada parcial — ou o lote inteiro, ou nada entra
         falta = conferir_completo(r, con)
         if falta:
@@ -892,6 +904,40 @@ def assinar_se_repetido(importados: Path, arq: Path) -> Path:
     return arq
 
 
+RECUSA = ".RECUSADO.txt"     # a marca, ao lado do veredito em importados/, de que NADA dele entrou, com o motivo (23/12/2026)
+
+
+def entrou(arq: Path) -> bool:
+    """O veredito valeu: o recusado por inteiro (R41) e o fora do formato têm a marca da recusa ao lado."""
+    return not arq.with_name(arq.stem + RECUSA).exists()
+
+
+def lote_do_veredito(arq: Path) -> str:
+    """O lote que o veredito responde, pelo nome do arquivo (sem a assinatura do nome repetido)."""
+    return re.sub(r"--[0-9a-f]{8}$", "", arq.stem).removeprefix("veredito-")
+
+
+def guardar_recusado(arq: Path, importados: Path, motivo: str) -> Path:
+    """24/12/2026: o veredito de que nada entrou também sai da caixa, com a marca ao lado. Na caixa, ele abria um alarme por passagem e
+    segurava a entrega corrigida: ela vem com o mesmo nome, e o ciclo não troca o arquivo que já está na caixa."""
+    import os
+
+    arq = assinar_se_repetido(importados, arq)
+    destino = arq.rename(importados / arq.name)
+    os.utime(destino)                             # a gravação só leva o que mudou desde o início do ciclo
+    destino.with_name(destino.stem + RECUSA).write_text(motivo + "\n", encoding="utf-8")
+    return destino
+
+
+def livros_do_lote(pasta_lotes: Path, lote: str) -> str | None:
+    """Os livros de um lote, para o alarme do veredito que não deu para ler: ele se fecha quando todos tiverem resposta (revisao_alarmes)."""
+    try:
+        livros = json.loads((pasta_lotes / f"{lote}.json").read_text(encoding="utf-8")).get("livros") or []
+        return " ".join(str(x["livro_id"]) for x in livros if x.get("livro_id")) or None
+    except (OSError, ValueError, AttributeError, TypeError):
+        return None
+
+
 def trazer_vereditos_novos(pasta: Path) -> list[str]:
     """29/10/2026: o ciclo em andamento não via os vereditos enviados ao repositório depois que ele partiu (só os importava
     ao ser religado, e a implantação agora pula o religamento quando o ciclo já tem o código). A cada passagem, os
@@ -967,8 +1013,12 @@ def no_analise_externa(itens: list[dict[str, Any]], parametros: dict[str, Any], 
                     resultado["importados"] -= 1
                     (pasta / "vereditos" / "importados" / f"{arq.stem}.RECUSADO.txt").write_text(res[0]["recusado"] + "\n", encoding="utf-8")
             except msgspec.ValidationError as e:
+                motivo = f"fora do formato: {str(e)[:200]}"
                 contexto.diario.emitir("alarme.aberto", "analise externa", {"gravidade": "media", "modulo": "analise externa", "aberto_em": agora(),
-                                                                            "mensagem": f"veredito {arq.name} fora do formato: {str(e)[:200]}"})
+                                                                            "mensagem": f"veredito {arq.name} {motivo}",
+                                                                            "rastro": livros_do_lote(pasta / "lotes", lote_do_veredito(arq))})
+                guardar_recusado(arq, pasta / "vereditos" / "importados", motivo)
+                resultado["recusados"] = resultado.get("recusados", 0) + 1
         # 16/11/2026 (titular): os livros de ouro validados no edital pelos agentes do Claude no Chrome (verificacao/ouro/)
         from .importar_ouro import importar_pasta
         ouro = importar_pasta(con, contexto.diario, pasta / "ouro")

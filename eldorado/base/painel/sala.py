@@ -69,11 +69,13 @@ def _ultima_importacao_com_descarte(pasta: Path | None = None) -> dict | None:
     """R56 (S14): a importação mais recente de veredito do Chrome que trouxe descartes (verificacao/vereditos/importados)."""
     import json as _json
     import re as _re
+
+    from ..cartorio.analise_externa import entrou
     pasta = pasta or Path("verificacao/vereditos/importados")
     melhor = None
     for f in pasta.glob("veredito-*.json") if pasta.exists() else []:
         m = _re.search(r"(20\d\d-\d\d-\d\d)", f.name)
-        if not m or (melhor and m.group(1) <= melhor["em"][:10]):
+        if not m or (melhor and m.group(1) <= melhor["em"][:10]) or not entrou(f):      # 24/12/2026: do recusado nada foi descartado
             continue
         try:
             n = sum(1 for v in _json.loads(f.read_text(encoding="utf-8")).get("vereditos", []) if v.get("decisao") == "descartar")
