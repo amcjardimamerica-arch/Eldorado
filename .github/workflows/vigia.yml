@@ -46,7 +46,9 @@ jobs:
           fim=; if [ "$GITHUB_EVENT_NAME" = "workflow_run" ] || [ -n "$CICLO" ]; then fim=1; sleep 60; fi      # a lista do GitHub demora a mostrar o que terminou e o que entrou
           religar() { for n in 1 2 3; do gh workflow run eldorado.yml -R "$R" --ref main -f gravar_banco=false -f acionar_todos=false && return 0; sleep 10; done; return 1; }
           agora=$(date -u +%s)
-          ult=$(gh api "repos/$R/commits?per_page=60" -q '[.[] | select(.commit.message | startswith("Eldorado: trabalho até"))][0].commit.committer.date')
+          # 25/12/2026: só os commits de quem grava o ciclo: com o Farol e a leitura dupla gravando quase todo minuto, os 60 últimos de todos cobriam 52
+          # minutos; a gravação de antes disso sumia da lista, a idade era contada desde 1970 e um ciclo saudável seria cancelado
+          ult=$(gh api "repos/$R/commits?author=eldorado@users.noreply.github.com&per_page=60" -q '[.[] | select(.commit.message | startswith("Eldorado: trabalho até"))][0].commit.committer.date')
           idade=$(( (agora - $(date -u -d "${ult:-1970-01-01T00:00:00Z}" +%s)) / 60 ))
           ciclos=$(gh run list -R "$R" -w eldorado.yml --json databaseId,status -q '[.[] | select(.status!="completed" and (.databaseId|tostring)!=env.CICLO)] | length')
           impl=$(gh run list -R "$R" -w implantar.yml --json status,createdAt -q '[.[] | select(.status=="in_progress")][0].createdAt // ""')

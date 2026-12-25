@@ -62,7 +62,8 @@ GH = """echo "gh $*" >> "$REGISTRO"
 [ -n "$FALHA" ] && [[ "$*" == $FALHA ]] && { echo "HTTP 500" >&2; exit 1; }
 filtro=.; for ((i = 1; i <= $#; i++)); do [ "${!i}" = "-q" ] && { j=$((i + 1)); filtro="${!j}"; }; done
 case "$*" in
-  *"/commits?"*) f=commits ;;
+  *"/commits?"*) t="$*"; autor=; [[ "$t" != *author=* ]] || { autor="${t#*author=}"; autor="${autor%%[& ]*}"; }; n="${t#*per_page=}"; n="${n%%[!0-9]*}"
+    jq --arg a "$autor" --argjson n "$n" '[.[] | select($a == "" or .commit.author.email == $a)][:$n]' "$DADOS/commits.json" | jq -r "$filtro // empty"; exit ;;
   "run list"*eldorado.yml*) f=ciclos ;;
   "run list"*implantar.yml*) f=implantacoes ;;
   *"/jobs"*) f=trabalhos ;;
@@ -73,15 +74,19 @@ jq -r "$filtro" "$DADOS/$f.json" """
 
 
 def _vigiar(tmp_path: Path, ciclos: list, implantacoes: list = (), evento: str = "workflow_dispatch", falha: str = "", entradas: dict | None = None,
-            trabalhos: list = (), parado_ha: int = 5) -> tuple[int, str]:
+            trabalhos: list = (), parado_ha: int = 5, ciclo_ha: int | None = None, outros: int = 0) -> tuple[int, str]:
     """O passo do vigia com as listas dadas: o código de saída e, em ordem, o que ele pediu ao GitHub (as esperas também)."""
     if not shutil.which("jq"):
         pytest.skip("sem o jq nesta máquina")
-    desde = subprocess.check_output(["date", "-u", "-d", f"{parado_ha} minutes ago", "+%Y-%m-%dT%H:%M:%SZ"], text=True).strip()   # o relógio do passo
+    ha = lambda n: subprocess.check_output(["date", "-u", "-d", f"{n} minutes ago", "+%Y-%m-%dT%H:%M:%SZ"], text=True).strip()   # noqa: E731 — o relógio do passo
+    commit = lambda texto, quando, email: {"commit": {"message": texto, "committer": {"date": quando}, "author": {"email": email}}}      # noqa: E731
+    do_ciclo = re.search(r'user\.email "([^"]+)"', Path("scripts/gravar.sh").read_text(encoding="utf-8"))[1]
     registro = tmp_path / "registro.txt"
     registro.write_text("")
-    for nome, dado in {"ciclos": ciclos, "implantacoes": list(implantacoes), "trabalhos": {"jobs": list(trabalhos)}, "execucao": {"run_started_at": desde},
-                       "commits": [{"commit": {"message": "Eldorado: trabalho até 17:00", "committer": {"date": desde}}}]}.items():
+    for nome, dado in {"ciclos": ciclos, "implantacoes": list(implantacoes), "trabalhos": {"jobs": list(trabalhos)},
+                       "execucao": {"run_started_at": ha(parado_ha if ciclo_ha is None else ciclo_ha)},
+                       "commits": [commit("Farol: planos escritos", ha(1), "eldorado-farol@users.noreply.github.com")] * outros
+                       + [commit("Eldorado: trabalho até 17:00", ha(parado_ha), do_ciclo)]}.items():
         (tmp_path / f"{nome}.json").write_text(json.dumps(dado))
     passo = _passo("vigia", "vigiar", "Conferir")
     amb = {"R": "x/y", "GITHUB_SERVER_URL": "https://github.com", "GITHUB_RUN_ID": "9"}
@@ -157,6 +162,15 @@ def test_um_vigia_nao_corta_o_outro_e_o_ciclo_travado_e_achado_entre_dois_trabal
     assert codigo == 1 and pedidos.index("gh run cancel 777") < pedidos.index("gh workflow run eldorado.yml") and "Laço permanente" in pedidos
     codigo, pedidos = _vigiar(tmp_path, [ESTE], evento="schedule", parado_ha=180, trabalhos=[na_fila, no_passo("Reaplicar os eventos pendentes")])
     assert codigo == 1 and "run cancel" not in pedidos                                  # a remontagem dos bancos não é travamento
+
+
+def test_o_vigia_acha_a_gravacao_do_ciclo_entre_as_dos_outros_robos(tmp_path):
+    """25/12: o Farol e a leitura dupla passaram a gravar quase todo minuto, e os 60 últimos commits cobriam 52 minutos. Com a gravação do ciclo fora
+    da lista, a idade dela era contada desde 1970, e o ciclo com mais de 90 minutos de execução seria cancelado em pleno trabalho."""
+    codigo, pedidos = _vigiar(tmp_path, [ESTE], evento="schedule", parado_ha=5, ciclo_ha=180, outros=100)
+    assert codigo == 0 and "run cancel" not in pedidos and "issue create" not in pedidos
+    codigo, pedidos = _vigiar(tmp_path, [ESTE], evento="schedule", parado_ha=180, ciclo_ha=180, outros=100)      # o ciclo travado continua a ser visto
+    assert codigo == 1 and "gh run cancel 777" in pedidos
 
 
 def test_a_continuacao_que_o_github_recusou_aparece_como_falha(tmp_path):
