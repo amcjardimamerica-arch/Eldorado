@@ -373,7 +373,7 @@ def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, e
 
 
 def executar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, diario, pasta: Path = Path("verificacao/expurgo"),
-             registrar_em: Path | None = None, importar: bool = True) -> dict[str, Any]:
+             importar: bool = True) -> dict[str, Any]:
     """Uma passagem da manutenção: importa os vereditos, libera o invalidado, vincula e manda o sinal ao Chrome."""
     res: dict[str, Any] = {}
     importados: list[str] = []

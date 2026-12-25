@@ -541,12 +541,6 @@ def grupos(con: sqlite3.Connection) -> list[tuple[str, list[tuple[str, str]]]]:
     return [g for g in saida if g[1]]
 
 
-def codigos_a_gravar(con: sqlite3.Connection) -> list[tuple[str, str]]:
-    """Os livros cujo código mudou (o índice novo, gravado no livro)."""
-    atuais = dict(con.execute("SELECT livro_id, codigo FROM livro_dados"))
-    return [(lv["id"], lv["codigo"]) for lv in _livros(con) if lv["id"] in atuais and atuais[lv["id"]] != lv["codigo"]]
-
-
 def quem_ficou(livro: str, uniao: dict[str, str], vivos: Container[str]) -> str:
     """O livro vivo a que as uniões levam. Para no primeiro vivo: o par unido nos dois sentidos dava voltas e nunca chegava."""
     vistos = {livro}
@@ -664,11 +658,7 @@ def no_unir_repetidos(itens: list[dict[str, Any]], parametros: dict[str, Any], c
         return [{"unidos": 0}]
     con = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
     try:
-        cods = 0
-        if False:   # 25/10/2026: o código de cada livro é o do Comandante (LOCAL·ÁREA·NATUREZA·OBJETO), no nó organizar_livros
-            for lid, cod in codigos_a_gravar(con):
-                contexto.diario.emitir("livro.codigo", "identidade", {"livro_id": lid, "codigo": cod})
-                cods += 1
+        # 25/10/2026: o código de cada livro é o do Comandante (LOCAL·ÁREA·NATUREZA·OBJETO), gravado no nó organizar_livros
         # 01/11/2026 (titular): a localização conferida pelas provas antes da busca (a UF, o município e a esfera errados
         # da importação separavam duplicados e escondiam outros); o que muda é aplicado e a próxima passagem já compara certo
         from .localizacao import correcoes
@@ -694,4 +684,4 @@ def no_unir_repetidos(itens: list[dict[str, Any]], parametros: dict[str, Any], c
         separados = separar_os_da_mesma_edicao(con, contexto.diario, date.today().isoformat())
     finally:
         con.close()
-    return [{"unidos": n, "codigos": cods, "localizados": loc, "voltaram_a_vida": len(voltam), "separados": separados}]
+    return [{"unidos": n, "localizados": loc, "voltaram_a_vida": len(voltam), "separados": separados}]

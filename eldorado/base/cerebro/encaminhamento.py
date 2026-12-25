@@ -128,18 +128,16 @@ class Encaminhamento:
             abordagens.sort(key=lambda n: (-round(self.rede.nota_acao(f"abordagem {n}", vivo), 2), pos[n]))
             if motores and abordagens and self.rede.nota_acao("motor", vivo) < self.rede.nota_acao(f"abordagem {abordagens[0]}", vivo) - 0.1:
                 motores = []                                        # a rede prefere o Interceptador agora (o motor fica para depois)
-        for motor in motores:
-            if True:
-                m = self.registro.obter(motor)
-                a = m.pesquisar({"id": lv.id, "titulo": lv.titulo, "link_oficial": lv.link_oficial, "link_divulgacao": lv.link_divulgacao}) \
-                    if hasattr(m, "pesquisar") else None
-                numero = _numero_tentativa(self.con, lv.id, f"motor {motor}")
-                if numero <= 3:                                         # C-04: o banco aceita de 1 a 3 (a quarta seria recusada)
-                    self.diario.emitir("tentativa.registrada", "rede", {"livro_id": lv.id, "fase": "preparacao", "ferramenta": f"motor {motor}",
-                                                                        "numero": numero,
-                                                                        "em": agora(), "resultado": json.dumps({"trouxe": bool(a), "faltam": lv.faltam}),
-                                                                        "proxima_em": None})
-                return f"motor {motor}", (self._entregar(a, motor) if a else None)
+        for motor in motores[:1]:
+            m = self.registro.obter(motor)
+            a = m.pesquisar({"id": lv.id, "titulo": lv.titulo, "link_oficial": lv.link_oficial, "link_divulgacao": lv.link_divulgacao}) \
+                if hasattr(m, "pesquisar") else None
+            numero = _numero_tentativa(self.con, lv.id, f"motor {motor}")
+            if numero <= 3:                                             # C-04: o banco aceita de 1 a 3 (a quarta seria recusada)
+                self.diario.emitir("tentativa.registrada", "rede", {"livro_id": lv.id, "fase": "preparacao", "ferramenta": f"motor {motor}", "numero": numero,
+                                                                    "em": agora(), "resultado": json.dumps({"trouxe": bool(a), "faltam": lv.faltam}),
+                                                                    "proxima_em": None})
+            return f"motor {motor}", (self._entregar(a, motor) if a else None)
         pref = abordagens if self.rede is not None else _preferencia_do_ciclo(abordagens)   # 06/11: sem a rede, a ordem do ciclo dos 100
         r = self.interceptador.voar(lv, ate, preferencia=pref)   # o plano de voo
         entregues = [self._entregar(a, "interceptador") for a in r["achados"]]
