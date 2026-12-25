@@ -105,7 +105,8 @@ G.FarolCena=function(cv,op){
     const V=(x,y,r,k,a)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,cor(k,a));q.addColorStop(.5,cor(k,a*.35));q.addColorStop(1,cor(k,0));g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r);};
     V(W*.5,hy*.42,W*.36,[92,110,220],.16);V(W*.2,hy*.8,W*.3,[70,150,220],.14);V(W*.95,hy,W*.35,[133,193,234],.2);
     for(const p of VIA){g.fillStyle=`rgba(200,218,255,${p.o})`;g.fillRect(p.x*W,p.y*hy*1.02,1.1,1.1);}
-    const lx=W*.845,ly=Math.max(HC*.27,mede.alto+46),lr=Math.min(38,HC*.055);V(lx,ly,lr*7,[190,215,255],.3);V(lx,ly,lr*2.4,[225,236,255],.42);g.save();g.beginPath();g.arc(lx,ly,lr,0,2*PI);g.clip();
+    /* a lua fica fora da barra de botões: ao lado dela na tela larga, nascendo no mar na estreita */
+    const lr=Math.min(38,HC*.055),lx=W*(W>1750||W<900?.845:.945),ly=W>=900&&W<1250?hy-lr*1.7:Math.max(HC*.27,mede.alto+46);V(lx,ly,lr*7,[190,215,255],.3);V(lx,ly,lr*2.4,[225,236,255],.42);g.save();g.beginPath();g.arc(lx,ly,lr,0,2*PI);g.clip();
     const sl=semente(9),N=9,pt=Array.from({length:N*N},(_,i)=>[lx-lr*1.3+(i%N+(sl()-.5)*.7)*lr*2.6/(N-1),ly-lr*1.3+((i/N|0)+(sl()-.5)*.7)*lr*2.6/(N-1)]);for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){const a=pt[j*N+i],b=pt[j*N+i+1],d=pt[j*N+N+i],e=pt[j*N+N+i+1];for(const q of [[a,b,d],[b,e,d]]){const x=(q[0][0]+q[1][0]+q[2][0])/3-lx,y=(q[0][1]+q[1][1]+q[2][1])/3-ly,v=lim(.93-x/lr*.16+y/lr*-.1+(sl()-.5)*.16,.55,1);g.fillStyle=g.strokeStyle=cor([238*v,243*v,255*v]);g.beginPath();q.forEach((z,k)=>k?g.lineTo(z[0],z[1]):g.moveTo(z[0],z[1]));g.closePath();g.fill();g.stroke();}}g.restore();
     mede.lua=[lx,ly,lr];
     /* a serra do outro lado do mar */
