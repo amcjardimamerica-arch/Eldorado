@@ -396,7 +396,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   function contagens(){
     fetch('dados/abas.json?'+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(c){ if(!c) return;
       var n=function(v){return Number(v||0).toLocaleString('pt-BR')};
-      var T={em_andamento:' oportunidades abertas',encerrado:' inscritas, encerradas e descartadas',ranking_empresas:' empresas que destinam recursos',legislativo:' atos em três casas'};
+      var T={em_andamento:' oportunidades abertas',encerrado:' inscritas, encerradas e descartadas',ranking_empresas:' empresas que destinam recursos',legislativo:' atos em três casas',oscs:' entidades e quem financia projetos'};
       Object.keys(T).forEach(function(k){var e=document.querySelector('[data-pv-n="'+k+'"]'); if(e&&c[k]!=null) e.textContent=n(c[k])+T[k];});
     }).catch(function(){});
   }

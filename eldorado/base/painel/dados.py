@@ -936,7 +936,7 @@ def _tabelas(sis: Sistema, status: list[dict], descricao: dict, agora: str) -> d
 # código novo, mas a página carregava amc-menu.css e amc-menu.js SEM marcador de versão, e o navegador (e o GitHub Pages,
 # que guarda por 10 minutos) seguia servindo a cópia antiga. Agora cada arquivo leva a impressão digital do conteúdo:
 # mudou o arquivo, mudou o endereço, e o navegador busca a versão nova.
-VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "pergaminho.css", "pergaminho.js", "farol.css", "farol.js",
+VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "pergaminho.css", "pergaminho.js", "oscs.css", "oscs.js", "farol.css", "farol.js",
                "giroscopio/giroscopio.html", "farol-documentos.js", "farol-plano.js", "farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js")
 
 
@@ -1090,6 +1090,9 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     # o ranking de empresas (titular, 25/10/2026: a aba estava zerada; montado das empresas e incentivos da Biblioteca)
     from .ranking import montar as ranking_montar
     arquivos["ranking_apoiadores.json"] = ranking_montar(sis.bib, _molde)
+    # R83 (titular, 24/12/2026): as OSCs de Goiás e os financiadores de projetos, do levantamento em verificacao/oscs/
+    from .oscs import montar as oscs_montar
+    arquivos.update(oscs_montar(raiz))
     for st in status_pilotos.values():                            # a hora no mesmo campo dos motores (os quadros leem ultima_leitura)
         st["ultima_leitura"] = st.get("ultima")
     # os arquivos herdados do painel que nunca eram preenchidos (25/10/2026): os dos motores e dos pilotos
@@ -1151,7 +1154,8 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     _f, _r = arquivos["fluxo_oportunidades.json"], arquivos.get("ranking_apoiadores.json") or {}
     arquivos["abas.json"] = {"em_andamento": sum(len(v) for v in (_f.get("itens_por_uf") or {}).values()), "encerrado": len(_f.get("arquivados") or []),
                              "ranking_empresas": sum((v or {}).get("total", 0) for v in (_r.get("listas") or {}).values()),
-                             "legislativo": arquivos["legislativo.json"].get("total", 0)}
+                             "legislativo": arquivos["legislativo.json"].get("total", 0),
+                             "oscs": arquivos["oscs_goias.json"]["total"], "financiadores": arquivos["financiadores.json"]["total"]}
     arquivos["mapa_arquivos.json"] = mapa_vivo                        # R53: o mapa medido pela produção, como está
     arquivos.update(_tabelas(sis, status, descricao, agora))
     for p in MOLDE.glob("*.json"):  # os demais arquivos: a estrutura, vazia (sem dado do Eldorado0)
