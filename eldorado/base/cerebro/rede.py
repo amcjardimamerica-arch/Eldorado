@@ -312,7 +312,7 @@ class RedeNeural:
             x_ = caracteristicas_livro(livros[lid])
             casos.append((primeiro[lid] or "", "oportunidade", x_, y))
             casos.append((primeiro[lid] or "", "aberta", x_, aberta[lid]))
-        # ação: cada tentativa na etapa 3, e se o Cartório certificou algo novo para o livro depois dela
+        # ação: cada tentativa na etapa 3, e se ela trouxe algo novo para o livro
         certs: dict[str, list[str]] = {}
         for r in biblioteca.execute("SELECT livro_id, em FROM certidao WHERE situacao IN ('comprovado','dispensado') ORDER BY em"):
             certs.setdefault(r["livro_id"], []).append(r["em"])
@@ -327,7 +327,13 @@ class RedeNeural:
                 res = json.loads(r["resultado"] or "{}")
             except ValueError:
                 res = {}
-            trouxe = any(em > r["em"] for em in certs.get(r["livro_id"], [])) and (res.get("trouxe", True) or res.get("documentos", 1))
+            # 24/12/2026: o passo do Interceptador responde pelos itens que ele mesmo trouxe. Valia qualquer certidão posterior do livro, de
+            # qualquer origem: 44% dos acertos eram de passos sem item. O motor e os passos antigos seguem pela certidão que veio depois
+            if "ia" in res or res.get("sem material"):
+                ia = res.get("ia") or {}
+                trouxe = ia.get("aceitas") or ia.get("extratores")
+            else:
+                trouxe = any(em > r["em"] for em in certs.get(r["livro_id"], [])) and (res.get("trouxe", True) or res.get("documentos", 1))
             acao = r["ferramenta"].split(" ")[0] if r["ferramenta"].startswith("motor") else r["ferramenta"]
             casos.append((r["em"], "acao", car_acao(acao, {**lv, "estrela": estrela.get(r["livro_id"]), "faltam": res.get("faltam") or [],
                                                            "tentativas_n": n_tent.get(r["livro_id"], 0), "fim": fim.get(r["livro_id"]),

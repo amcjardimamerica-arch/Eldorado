@@ -1,6 +1,6 @@
 ---
 name: aprendizado-avaliar-decisoes
-description: "Avalia cada decisão do Comandante quando o resultado aparece (o motor trouxe achado aceito, a missão achou, o voo trouxe material) e alimenta a política dele."
+description: "Avalia cada decisão do Comandante quando o resultado aparece, pelo destino dos livros do motor, da missão ou do voo (R57), e alimenta a política dele."
 version: 1.0.0
 license: MIT
 metadata:
@@ -15,7 +15,7 @@ metadata:
 
 # aprendizado-avaliar-decisoes
 
-Avalia cada decisão do Comandante quando o resultado aparece (o motor trouxe achado aceito, a missão achou, o voo trouxe material) e alimenta a política dele.
+Avalia cada decisão do Comandante quando o resultado aparece, pelo destino dos livros do motor, da missão ou do voo (R57), e alimenta a política dele.
 
 O uso e o resultado desta skill são contados pela evidência no Arquivo do Cérebro (`passo:avaliar`); o curador do Aprendizado a
 mantém ativa, parada ou arquivada (nunca apaga). Formato aberto SKILL.md (o mesmo das skills do Hermes Agent e da Anthropic).

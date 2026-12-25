@@ -1,16 +1,18 @@
 """O Aprendizado avalia as decisões do Comandante (a etapa A4): quando o resultado aparece, cada decisão recebe a sua
 recompensa, e a política do Comandante reaprende com ela na passagem seguinte.
   coleta: o motor escolhido trouxe achado aceito naquele dia (todo motor lê todo dia, então o resultado sempre aparece);
-  interceptador: o voo autorizado registrou passos do plano de voo com material para o livro;
+  interceptador: o destino do livro, se o voo autorizado (os passos das 2 h seguintes, até a próxima decisão do mesmo livro) trouxe
+          algum item; sem item, 0 (R57, 24/12/2026);
   espiao: R48 (08/11/2026) — a família trouxe achado ACEITO na Biblioteca nas 24 h seguintes (a família que não voou em
           24 h não é avaliada: a recompensa fica vazia, com o motivo)."""
 
 from __future__ import annotations
 
 import sqlite3
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +80,46 @@ def _missoes(cer: sqlite3.Connection) -> dict[str, tuple[list[str], list[int]]]:
     return por
 
 
+class Voos:
+    """24/12/2026 (R57): a autorização do Interceptador vale o destino do livro, se o voo trouxe item. Valia 1 quando o voo abria uma
+    página, mesmo sem item nenhum. Os passos e as decisões de todos os livros vêm numa leitura só, na primeira decisão de voo."""
+
+    def __init__(self, bib: sqlite3.Connection, cer: sqlite3.Connection):
+        self._bib, self._cer = bib, cer
+
+    @cached_property
+    def _passos(self) -> dict[str, tuple[list[str], list[int]]]:
+        por: dict[str, tuple[list[str], list[int]]] = defaultdict(lambda: ([], []))
+        for livro, em, itens in self._bib.execute(
+                "SELECT livro_id, em, COALESCE(json_extract(resultado, '$.ia.aceitas'), 0) + COALESCE(json_array_length(resultado, '$.ia.extratores'), 0) "
+                "FROM tentativa WHERE ferramenta LIKE '%abordagem %' AND json_valid(resultado) ORDER BY em"):
+            por[livro][0].append(em)
+            por[livro][1].append(itens)
+        return por
+
+    @cached_property
+    def _decisoes(self) -> dict[str, list[str]]:
+        por: dict[str, list[str]] = defaultdict(list)
+        for livro, em in self._cer.execute("SELECT alvo, em FROM comandante_decisao WHERE etapa = 'interceptador' ORDER BY em"):
+            por[livro].append(em)
+        return por
+
+    def valor(self, livro: str, em: str, dest: dict, agora: datetime) -> tuple[float | None, str | None] | None:
+        """A recompensa e o motivo pelos passos do voo: os das 2 h seguintes, até a próxima decisão do mesmo livro (dali em diante são do voo
+        seguinte). (None, None) enquanto o livro não tem destino; None sem passo nenhum."""
+        horas, itens = self._passos.get(livro, ([], []))
+        decisoes = self._decisoes.get(livro, [])
+        i = bisect_right(decisoes, em)
+        ate = min([(datetime.fromisoformat(em) + timedelta(hours=2)).isoformat(), *decisoes[i:i + 1]])
+        voo = itens[bisect_left(horas, em):bisect_left(horas, ate)]
+        if not voo:
+            return None
+        if not sum(voo):
+            return 0.0, f"{len(voo)} passo(s) do plano de voo, nenhum item"
+        rec, motivo = pelo_destino([livro], dest, em, agora)
+        return rec, motivo and f"{len(voo)} passo(s) do plano de voo, {sum(voo)} item(ns); {motivo}"
+
+
 def avaliar(dados: Path, diario, agora: datetime | None = None) -> dict[str, int]:
     agora = agora or datetime.now(timezone.utc)
     bib = sqlite3.connect(f"file:{dados / 'biblioteca.db'}?mode=ro", uri=True)
@@ -89,7 +131,7 @@ def avaliar(dados: Path, diario, agora: datetime | None = None) -> dict[str, int
         maduras = (agora - timedelta(hours=2)).isoformat()
         from ..comandante.destino import destinos
         dest = destinos(bib)                                # C-06 (R57): o destino final de cada livro
-        aceitos, missoes = Aceitos(bib), None
+        aceitos, voos, missoes = Aceitos(bib), Voos(bib, cer), None
         for did, etapa, alvo, em in cer.execute(
             "SELECT id, etapa, alvo, em FROM comandante_decisao WHERE avaliada_em IS NULL AND em < ?", (maduras,)
         ):
@@ -130,14 +172,10 @@ def avaliar(dados: Path, diario, agora: datetime | None = None) -> dict[str, int
                         if rec is None and resultado is None:
                             continue
                         resultado = f"a missão autorizada trouxe {m[1]} achado(s); {resultado}"
-            elif etapa == "interceptador":  # o voo autorizado trouxe material para o livro?
-                t = bib.execute(
-                    "SELECT COUNT(*), SUM(CASE WHEN resultado NOT LIKE '%sem material%' THEN 1 ELSE 0 END) FROM tentativa "
-                    "WHERE livro_id = ? AND em >= ? AND ferramenta LIKE 'abordagem%'",
-                    (alvo, em),
-                ).fetchone()
-                if t[0]:
-                    rec, resultado = (1.0 if (t[1] or 0) > 0 else 0.0), f"{t[0]} passo(s) do plano de voo, {t[1] or 0} com material"
+            elif etapa == "interceptador":
+                valor = voos.valor(alvo, em, dest, agora)
+                if valor is not None:
+                    rec, resultado = valor
                 elif em < (agora - timedelta(hours=24)).isoformat():
                     resultado = "o voo não registrou passos em 24 h: sem avaliação"
                     conta["sem_execucao"] += 1
@@ -170,7 +208,7 @@ def avaliar(dados: Path, diario, agora: datetime | None = None) -> dict[str, int
             )
             conta["avaliadas"] += 1
             conta["acertos"] += int(rec == 1.0)
-        conta["reavaliadas"] = reavaliar(cer, bib, dest, diario, agora, aceitos=aceitos)     # C-06: o destino mudou, a recompensa muda
+        conta["reavaliadas"] = reavaliar(cer, bib, dest, diario, agora, aceitos=aceitos, voos=voos)     # C-06: o destino mudou, a recompensa muda
     finally:
         bib.close()
         cer.close()
@@ -263,28 +301,30 @@ def no_avaliar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
 
 
 def reavaliar(cer: sqlite3.Connection, bib: sqlite3.Connection, dest: dict, diario, agora: datetime, dias: int = 30,
-              aceitos: Aceitos | None = None) -> int:
-    """17/11/2026 (C-06, R57: «a recompensa de um livro é revista quando o destino muda»): as decisões de coleta e do Espião
+              aceitos: Aceitos | None = None, voos: Voos | None = None) -> int:
+    """17/11/2026 (C-06, R57: «a recompensa de um livro é revista quando o destino muda»): as decisões de coleta e dos pilotos
     avaliadas nos últimos `dias` dias são recalculadas pelo destino atual dos livros e regravadas quando o valor mudou."""
     desde = (agora - timedelta(days=dias)).isoformat()
     n = 0
     try:
         decisoes = cer.execute(
-            "SELECT id, etapa, alvo, em, recompensa FROM comandante_decisao WHERE etapa IN ('coleta', 'espiao') AND avaliada_em >= ? "
+            "SELECT id, etapa, alvo, em, recompensa FROM comandante_decisao WHERE etapa IN ('coleta', 'espiao', 'interceptador') AND avaliada_em >= ? "
             "AND recompensa IS NOT NULL", (desde,)).fetchall()
     except sqlite3.Error:                            # o Cérebro sem as colunas da avaliação: nada a rever
         return 0
-    aceitos = aceitos or Aceitos(bib)
+    aceitos, voos = aceitos or Aceitos(bib), voos or Voos(bib, cer)
     for did, etapa, alvo, em, rec in decisoes:
         dia = em[:10]
         try:
-            if etapa == "coleta":
-                livros = aceitos.do_motor(alvo, dia)
+            if etapa == "interceptador":
+                novo, motivo = voos.valor(alvo, em, dest, agora) or (None, None)
+            elif etapa == "coleta":
+                novo, motivo = pelo_destino(aceitos.do_motor(alvo, dia), dest, em, agora)
             else:
                 livros = aceitos.da_familia(alvo, dia, (datetime.fromisoformat(em) + timedelta(hours=24)).date().isoformat())
+                novo, motivo = pelo_destino(livros, dest, em, agora)
         except sqlite3.Error:
             continue
-        novo, motivo = pelo_destino(livros, dest, em, agora)
         if novo is None or abs(novo - float(rec)) < 1e-9:
             continue
         diario.emitir("comandante.avaliada", "aprendizado", {"id": did, "em": em, "etapa": etapa, "alvo": alvo, "recompensa": novo,

@@ -53,9 +53,9 @@ def evidencia(cer: sqlite3.Connection, bib: sqlite3.Connection, ev: str) -> tupl
     """(usos, sucessos, falhas, último uso) pela evidência no Cérebro e na Biblioteca."""
     tipo, _, alvo = ev.partition(":")
     try:
-        if tipo == "decisoes":
+        if tipo == "decisoes":                  # 24/12/2026: a recompensa é o destino do livro (R57): do arquivo (0,5) para cima, a decisão serviu
             r = cer.execute(
-                "SELECT COUNT(*), SUM(recompensa = 1), SUM(recompensa = 0), MAX(em) FROM comandante_decisao WHERE etapa = ?", (alvo,)
+                "SELECT COUNT(*), SUM(recompensa >= 0.5), SUM(recompensa < 0.5), MAX(em) FROM comandante_decisao WHERE etapa = ?", (alvo,)
             ).fetchone()
         elif tipo == "passo":
             r = cer.execute(
@@ -139,7 +139,7 @@ def curar(dados: Path, diario, pasta: Path = Path("skills"), agora: datetime | N
             # a proposta de melhoria (o aprendizado temporário)
             if usos >= POUCO_RENDIMENTO[0] and (suc + fal) and suc / (suc + fal) < POUCO_RENDIMENTO[1]:
                 o_que = f"a skill {n} rende pouco ({suc} sucessos em {suc + fal} usos avaliados): rever a rotina"
-                if o_que not in propostas:
+                if not any(p.startswith(o_que.split(" (")[0]) for p in propostas):      # uma por skill (30 dias): a contagem muda a cada passagem
                     diario.emitir(
                         "aprendizado.registrado",
                         "curador",

@@ -13,7 +13,10 @@
    página, até no menu («Secretaria de Cultura»), e fechava o item: contra o Claude no Chrome, acertou 7 de 37 áreas, 7 de 17 esferas e 9 de 38
    modalidades. Sem a resposta da IA, o Cartório lê os três no mesmo documento. A área e a esfera estão entre os 5 dados que todo livro tem de ter (R26).
 6. A vaga de leitura do Espião é da página aberta (R55). Em 7 dias, 53% das pistas das 8 vagas eram recusadas sem ler (governo, domínio já vigiado,
-   livro que já existe), e o Brave, desde 07/12, devolve endereço que não abre («/…»): ele enchia a busca e a rota seguinte nem era consultada."""
+   livro que já existe), e o Brave, desde 07/12, devolve endereço que não abre («/…»): ele enchia a busca e a rota seguinte nem era consultada.
+7. O aprendizado conta o que aconteceu. A rede dava por acerto o passo do Interceptador sem item nenhum, se qualquer certidão do livro viesse depois
+   (44% dos acertos; R47); a autorização do voo valia 1 quando ele abria uma página, e não o destino do livro (R57); e o curador das skills só via
+   sucesso na recompensa 1, e gravou 1.246 vezes em 30 dias a mesma proposta falsa, com o número mudado (R24)."""
 
 import json
 import random
@@ -21,7 +24,7 @@ import sqlite3
 import sys
 import threading
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -30,16 +33,19 @@ import pytest
 from conftest import AGORA, ev
 from test_linha_cartorio import livro
 
+from eldorado.base.aprendizado.avaliar import avaliar
+from eldorado.base.aprendizado.curador import curar, evidencia
 from eldorado.base.cartorio import auditoria
 from eldorado.base.cartorio.analise_externa import gerar_lote
 from eldorado.base.cartorio.cartorio import Cartorio
 from eldorado.base.cerebro import pilotos_permanentes as PP
 from eldorado.base.cerebro.encaminhamento import Encaminhamento
+from eldorado.base.cerebro.rede import RedeNeural
 from eldorado.base.missao import itens as I
 from eldorado.base.missao.oportunidades import MissaoOportunidades
 from eldorado.base.nucleo import ia
 from eldorado.base.nucleo.contratos import Achado
-from eldorado.base.nucleo.eventos import ler
+from eldorado.base.nucleo.eventos import Diario, ler
 from eldorado.base.painel import sala
 from eldorado.motores.descoberta.metabusca import Metabusca
 from eldorado.motores.descoberta.pistas import Pista
@@ -380,3 +386,71 @@ def test_a_pista_recusada_sem_ler_nao_gasta_a_vaga_do_espiao(tmp_path):
     pistas = [Pista(titulo="Edital", link=u, origem="busca") for u in recusadas + boas]
     m = Espiao(tmp_path / "cerebro.db", lambda q: (pistas, ["ddgs-yahoo: 20 pista(s), 20 nova(s)"]), ler_pagina, rnd=random.Random(1)).missao()
     assert abertas == boas[:8] and [a.link_oficial for a in m["achados"]] == [u for u in boas[:8] if u != boas[2]]   # o teto segue de 8 páginas por missão
+
+
+# --------------------------------------------------------------------------------- 7. o aprendizado conta o que aconteceu (R47, R57 e R24)
+def _passo(livro_id, abordagem, em, pendente="", **resultado):
+    return ev("tentativa.registrada", livro_id=livro_id, fase="preparacao", ferramenta=f"{pendente}abordagem {abordagem}", numero=1, em=em,
+              resultado=json.dumps({"faltam": ["Valor"], **resultado}))
+
+
+def test_a_rede_aprende_a_acao_pelo_item_que_o_proprio_passo_trouxe(gravador, bancos):
+    com_item = {12: {"documentos": 3, "ia": {"aceitas": 2}}, 1: {"documentos": 1, "ia": {"indisponivel": "ReadTimeout", "extratores": ["Valor"]}}}
+    sem_item = {3: {"documentos": 2, "ia": {"aceitas": 0, "recusas": ["Valor: fora do texto"]}}, 6: {"documentos": 0, "ia": None}, 4: {"sem material": True}}
+    evs = []
+    for i in range(40):
+        evs += livro(f"L-{i}", "preparacao", itens=[])
+        evs += [_passo(f"L-{i}", n, "2026-10-15T10:00:00+00:00", **r) for n, r in (com_item | sem_item).items()]
+        evs.append(ev("certidao.gravada", livro_id=f"L-{i}", item="Valor", valor="R$ 10.000,00", trecho="R$ 10.000,00", pagina=1, fase="certificacao",
+                      situacao="comprovado", em="2026-10-20T12:00:00+00:00"))                          # veio depois, e não se sabe de quem
+        evs.append(ev("veredito.gravado", livro_id=f"L-{i}", origem="chrome", decisao="valido", em=AGORA))
+    assert gravador.aplicar(evs).ok
+    rede = RedeNeural.treinar(bancos["biblioteca"], bancos["cerebro"])
+    notas = {n: rede.nota_acao(f"abordagem {n}", {"link_oficial": "https://x.org/e", "estrela": "sem", "faltam": ["Valor"]}) for n in com_item | sem_item}
+    assert min(notas[n] for n in com_item) > 0.6 and max(notas[n] for n in sem_item) < 0.4, notas
+
+
+def test_a_autorizacao_do_voo_vale_o_destino_do_livro_e_so_se_ele_trouxe_item(gravador, bancos, tmp_path):
+    agora, item, nada = datetime.now(timezone.utc), {"documentos": 1, "ia": {"aceitas": 1}}, {"documentos": 1, "ia": {"aceitas": 0}}
+    do_extrator = {"pendente": "ia pendente · ", "documentos": 1, "ia": {"indisponivel": "ReadTimeout", "extratores": ["Valor"]}}
+    voos = [("L-item", 5, 4.8, item), ("L-nada", 5, 4.8, nada), ("L-esteira", 30, 29.8, item), ("L-tarde", 30, 25, item),      # a decisão e o passo, em
+            ("L-tres-voos", 5, 4.8, nada), ("L-tres-voos", 4.2, 4, do_extrator), ("L-tres-voos", 3.4, 3.2, nada)]              # horas atrás
+    horas = {(agora - timedelta(hours=decidiu)).isoformat(): decidiu for _, decidiu, *_ in voos}
+    evs = [e for lid in {v[0] for v in voos} for e in livro(lid, "preparacao" if lid == "L-esteira" else "arquivo")]
+    for n, (lid, decidiu, passou, resultado) in enumerate(voos):
+        evs += [_passo(lid, n + 1, (agora - timedelta(hours=passou)).isoformat(), **resultado),
+                ev("comandante.decidiu", em=(agora - timedelta(hours=decidiu)).isoformat(), etapa="interceptador", acao="investigar o livro", alvo=lid, motivo="t")]
+    assert gravador.aplicar(evs).ok
+
+    def recompensas(volta):
+        pasta = tmp_path / f"avaliar-{volta}"
+        avaliar(tmp_path, Diario(pasta, "a"), agora)
+        evs = [e for e in ler(pasta) if e.tipo == "comandante.avaliada"]
+        assert gravador.aplicar(evs).ok
+        return {(e.dados["alvo"], horas[e.dados["em"]]): e.dados["recompensa"] for e in evs}
+    # o arquivo vale 0,5; o livro ainda na esteira espera o destino; o passo de outro voo não avalia a decisão, mesmo 48 minutos depois
+    assert recompensas(1) == {("L-item", 5): 0.5, ("L-nada", 5): 0.0, ("L-tarde", 30): None,
+                              ("L-tres-voos", 5): 0.0, ("L-tres-voos", 4.2): 0.5, ("L-tres-voos", 3.4): 0.0}
+    assert recompensas(2) == {}
+    assert gravador.aplicar([ev("livro.passagem", livro_id="L-item", de="arquivo", para="farol", em=AGORA, autorizado_por="regencia")]).ok
+    assert recompensas(3) == {("L-item", 5): 1.0}                              # o destino mudou, a recompensa muda
+
+
+def test_o_curador_conta_a_recompensa_fracionada_e_propoe_uma_vez_por_skill(gravador, bancos, tmp_path):
+    c, agora = bancos["cerebro"], datetime.now(timezone.utc)
+
+    def decisoes(quais, etapa="coleta"):
+        c.executemany("INSERT INTO comandante_decisao(em, etapa, acao, alvo, motivo, recompensa) VALUES (?, ?, 'decidir', ?, 't', ?)",
+                      [(agora.isoformat(), etapa, alvo, rec) for alvo, rec in quais])
+        c.commit()
+    decisoes([(f"m{i}", (0.7, 0.5, 0.2, 0.0)[i % 4]) for i in range(100)])
+    assert evidencia(c, bancos["biblioteca"], "decisoes:coleta")[:3] == (100, 50, 50)     # o arquivo é sucesso; o unido e o descartado, não
+    c.execute("UPDATE comandante_decisao SET recompensa = 0")
+    for volta in range(3):                                                     # agora rende pouco de verdade, e a contagem muda a cada passagem
+        decisoes([(f"n{volta}", 0.0)])
+        decisoes([(f"L-{volta}-{i}", 0.0) for i in range(30 * volta)], "interceptador")                                    # esta, só da segunda em diante
+        curar(tmp_path, Diario(tmp_path / f"curar-{volta}", "a"), Path("skills"), agora=agora)
+        assert gravador.aplicar(list(ler(tmp_path / f"curar-{volta}"))).ok
+    propostas = [r[0] for r in c.execute("SELECT o_que FROM aprendizado_temporario WHERE modulo = 'curador'")]
+    assert sorted(propostas) == ["a skill comandante-autorizar-interceptador rende pouco (0 sucessos em 30 usos avaliados): rever a rotina",
+                                 "a skill comandante-decidir-coleta rende pouco (0 sucessos em 101 usos avaliados): rever a rotina"]

@@ -6246,7 +6246,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1356,
+   "linhas": 1359,
    "situacao": "em funcionamento",
    "ordem": 165
   },
@@ -6265,6 +6265,7 @@
     "test_comparacao_motor_dia.py",
     "test_manutencao_1611.py",
     "test_manutencao_2412.py",
+    "test_manutencao_comando_2412.py",
     "test_pilotos_aprendizado.py",
     "test_r48_comandante.py",
     "test_sala_da_producao_1011.py"
@@ -6280,7 +6281,7 @@
   },
   {
    "arquivo": "eldorado/base/aprendizado/avaliar.py",
-   "linhas": 294,
+   "linhas": 334,
    "finalidade": "O Aprendizado avalia as decisões do Comandante (a etapa A4): quando o resultado aparece, cada decisão recebe a sua",
    "depende_de": [
     "eldorado/base/comandante/destino.py",
@@ -6300,6 +6301,7 @@
     "test_comparacao_motor_dia.py",
     "test_manutencao_1611.py",
     "test_manutencao_2412.py",
+    "test_manutencao_comando_2412.py",
     "test_r48_comandante.py",
     "test_sala_da_producao_1011.py"
    ],
@@ -6333,7 +6335,8 @@
    ],
    "usado_por": [],
    "testes": [
-    "test_comandante_fase5.py"
+    "test_comandante_fase5.py",
+    "test_manutencao_comando_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "13 Aprendizado: pertinência, auditoria, completude, avaliação, curador, memória e skills",
@@ -6650,7 +6653,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "o sistema roda sem intervenção",
-   "finalidade": "A skill aprendizado-avaliar-decisoes: Avalia cada decisão do Comandante quando o resultado aparece (o motor trouxe achado aceito, a missão achou, o voo trouxe material) e alimenta a política dele.",
+   "finalidade": "A skill aprendizado-avaliar-decisoes: Avalia cada decisão do Comandante quando o resultado aparece, pelo destino dos livros do motor, da missão ou do voo (R57), e alimenta a política dele.",
    "depende_de": [],
    "usado_por": [
     "eldorado/base/aprendizado/curador.py"
@@ -6974,7 +6977,7 @@
   },
   {
    "arquivo": "eldorado/base/cerebro/rede.py",
-   "linhas": 451,
+   "linhas": 457,
    "finalidade": "A rede neural única, de aprendizado contínuo (River): aprende a cada veredito e dá as notas.",
    "depende_de": [
     "eldorado/base/cerebro/lote.py",
@@ -7001,6 +7004,7 @@
     "test_comandante_memoria.py",
     "test_fumaca_dados_reais.py",
     "test_lote.py",
+    "test_manutencao_comando_2412.py",
     "test_r48_comandante.py",
     "test_rede_neural.py",
     "test_rede_parametros.py",
