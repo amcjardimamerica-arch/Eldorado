@@ -1214,7 +1214,7 @@
    "onde": "eldorado/base/painel/pagina/amc-menu.js e amc-menu.css (o topo das duas páginas), farol.html (mesa e gaveta), farol-gestao.js (daAssoc, trilho, linhaDoTempo, linhaProjeto, consoleHtml, mesa, janelaPasso, cabecalho, navega) e farol-gestao.css",
    "travas": [
     "testes/test_farol_gestao_2412.py::test_a_gestao_tem_pagina_propria_e_esta_no_menu",
-    "testes/test_farol_gestao_2412.py::test_o_farol_e_uma_tela_so_com_a_fase_de_cada_projeto"
+    "testes/test_farol_gestao_2412.py::test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira"
    ]
   },
   {
@@ -1279,6 +1279,22 @@
     "testes/test_farol_autonomia_2412.py::test_o_preco_publico_so_vale_com_a_mesma_coisa_e_compras_bastantes",
     "testes/test_farol_autonomia_2412.py::test_o_texto_escrito_fica_em_arquivo_proprio_e_sai_com_o_edital",
     "testes/test_farol_autonomia_2412.py::test_a_estrutura_de_cada_evento_tem_o_seu_preco_e_a_ideia_cara_diminui_em_vez_de_passar_do_teto"
+   ]
+  },
+  {
+   "id": "R79",
+   "data": "2026-12-24",
+   "tema": "as telas do Farol na largura toda, com um menu só",
+   "regra": "Nenhuma tela do Farol se divide ao meio. A tela inicial é a mesa: a linha do tempo de cada associação e uma linha por projeto com as cinco fases. A parte que se abre ocupa a largura toda, no lugar da mesa, e o Voltar leva de novo à linha do tempo, no ponto em que ela estava. Dentro de cada parte, uma coisa fica embaixo da outra; só o que é outra etapa fica em aba (a ficha de uma inscrição tem O que juntar, Passo a passo, Andamento e Regras). O menu é um só: os sub-botões do topo (Projetos, Associação, Editais, Agenda, Inscrições, Captação e Biblioteca), sempre abertos sob a logomarca, que é o botão central; nenhum ícone nem botão de navegação se repete abaixo dele, e a parte em uso fica marcada. No projeto, o número de pontos que ainda impedem o envio aparece em cada etapa, sem uma segunda fila de botões. A cópia de segurança fica ao lado de Novo projeto.",
+   "porque": "titular, 24/12/2026, 23h12: «O farol tem diversas telas divididas ao meio. Este design está ruim e dificulta a navegação. os icones do topo do farol está se repetindo abaixo e deve ser corrigido. Refaça todas paginas com separação ao meio. O design deve ser inteligente e com UX fácil. Deve ser visualmente intuitivo e so criando abas diferentes ou paginas de navegação caso necessário para a etapa»",
+   "revoga": {
+    "R75": "a gaveta ao lado da mesa e o segundo botão central com seis sub-botões; continuam a linha do tempo, as cinco fases, o topo do painel e o botão central, que é a logomarca",
+    "R78": "os botões por lugar na conferência; o número foi para as etapas"
+   },
+   "onde": "eldorado/base/painel/pagina/farol.html, farol-gestao.js (mostra, cabecalho, consoleHtml, cabProjeto, poeSelos) e farol-gestao.css; farol.css (a Biblioteca em uma coluna)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira",
+    "testes/test_farol_gestao_2412.py::test_nenhuma_tela_do_farol_se_divide_ao_meio"
    ]
   }
  ]

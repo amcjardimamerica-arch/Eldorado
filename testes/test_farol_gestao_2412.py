@@ -178,26 +178,39 @@ def test_a_gestao_tem_pagina_propria_e_esta_no_menu():
     assert {"farol-motor.js", "farol-gestao.css", "farol-gestao.js"} <= set(dados.VERSIONADOS)
 
 
-def test_o_farol_e_uma_tela_so_com_a_fase_de_cada_projeto():
-    """R75 (titular, 24/12, 17h59): «ficou muito complexo com páginas separadas […] Este CRM deve ser intuitivo e mostrar em qual fase
-    cada projeto de cada associação está». Substitui a trava dos quatro modelos de tela, da ordem das 14h34, que esta ordem mudou."""
+def test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira():
+    """R79 (titular, 24/12, 23h12): «O farol tem diversas telas divididas ao meio […] os icones do topo do farol está se repetindo abaixo».
+    Muda a trava da R75 (24/12, 17h59) só na gaveta e no segundo botão central; a linha do tempo e as cinco fases continuam na tela inicial."""
     p, menu, html, js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html", "farol-gestao.js", "farol-gestao.css"))
     assert all(f'id="{i}"' in html and f'id="{i}"' in p for i in ("amc-topo", "amc-stage", "pv-titulo")) and "arte/cabecalho-sem-logo.png" in css    # o topo é o mesmo do painel
     nomes = re.findall(r'\["(\w+)","([^"]+)"\]', re.search(r'const AREAS=\[(.+?)\];', js).group(1))
     assert [n for _, n in nomes] == ["Projetos", "Associação", "Editais", "Agenda", "Inscrições", "Captação"]
     assert all(f'"{n}":"{k}"' in menu for k, n in nomes)                                       # o sub-botão leva à parte de mesmo nome
-    # a mesa fica no corpo da página e as ferramentas, na gaveta ao lado
-    corpo, gaveta = html.index('id="fg-corpo"'), html.index('id="fg-gaveta"')
-    assert corpo < html.index('id="fg-console"') < html.index('id="fg-mesa"') < html.index("</main>") < gaveta < html.index('id="fg-pagina"') < html.index('id="farol-caso"') < html.index("</aside>")
+    # um menu só, com os mesmos nomes do topo do painel; a lista que cairia do topo não se repete
+    assert 'const MENU=[...AREAS,["biblioteca","Biblioteca"]]' in js and "#amc-sub-1{display:none!important}" in css and "birdSVG" not in js and js.count('class="co"') == 1
+    # a mesa e a parte em uso ficam no mesmo lugar, uma de cada vez
+    ordem = [html.index(f'id="{i}"') for i in ("fg-corpo", "fg-console", "pv-titulo", "fg-mesa", "fg-parte", "fg-pagina", "farol-caso")]
+    assert ordem == sorted(ordem) and ordem[-1] < html.index("</main>") and "<aside" not in html
+    assert 'B.hidden=abre;$("fg-parte").hidden=!abre;' in js
     fases = re.findall(r'\["([^"]+)",\[((?:"\w+",?)+)\],"', re.search(r"const FASES5=\[(.+?)\];\n", js).group(1))
     assert [n for n, _ in fases] == ["Inscrição", "Resultado", "Aprovado", "Execução", "Contas"]
     estados = {e for _, nomes_ in fases for e in re.findall(r"\w+", nomes_)} | {"encerrada"}
     assert {f[0] for f in gestao.para_a_pagina()["questionario"]["fases"]} - {"dispensada"} <= estados   # nenhum projeto fica sem fase na tela
     assert "TD=T.map(daAssoc)" in js and "function linhaDoTempo(A)" in js and "sem prova" in js           # todas as associações, com o histórico e a prova de cada evento
-    assert 'class="co-m"' in js and "Próximo passo" in js and 'class="fg-volta"' in js and "Voltar<em> para" in js and "Fechar ✕" in js and "tela.todas=true" in js
+    assert "Próximo passo" in js and 'class="fg-volta"' in html and "Voltar<em> para" in html and "tela.todas=true" in js
     assert "amcPeloEndereco" in p and "amcPeloEndereco" in menu                                 # quem volta ao painel cai na página que escolheu
     for fonte in re.findall(r"url\((arte/[^)]+)\)", css):
         assert (PAGINA / fonte).exists(), fonte
+
+
+def test_nenhuma_tela_do_farol_se_divide_ao_meio():
+    """R79: nada abre ao lado, e dentro de cada parte uma coisa fica embaixo da outra."""
+    js, css, farol, base = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-gestao.css", "farol.js", "farol.css"))
+    assert not re.search(r'class="[^"]*\bc[3-8]\b', js) and "<aside" not in js + farol
+    assert "gaveta" not in js + css and "position:fixed;right:0" not in css
+    assert not re.search(r"\.fx-duas\{[^}]*grid-template-columns", base) and not re.search(r"\.qz\{[^}]*grid-template-columns", css)
+    assert re.findall(r'\["(\w+)","(O que juntar|Passo a passo|Andamento|Regras e base legal)"', js) == [("juntar", "O que juntar"), ("passos", "Passo a passo"), ("andamento", "Andamento"), ("regras", "Regras e base legal")]
+    assert "function poeSelos(" in js                                                           # os pontos em aberto aparecem nas etapas
 
 
 def test_as_emendas_se_ligam_ao_farol_sem_mandar_nada_da_associacao():
