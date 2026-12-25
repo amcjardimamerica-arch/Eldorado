@@ -89,6 +89,10 @@ class Metabusca:
                 relato.append(f"{rota}: falhou ({type(e).__name__}: {msg}); descansa {int(self._descansando[rota] - self.relogio()) // 60} min")
                 continue
             self._falhas.pop(rota, None)                         # respondeu: o descanso volta ao começo
+            # 24/12/2026: o Brave, desde 07/12, devolve endereço relativo («/…»), que não abre: a pista sem endereço não conta,
+            # senão enche o limite e a rota seguinte nem é consultada; o relato guarda um exemplo, para a manutenção
+            soltas = [p.link for p in pistas if not p.link.startswith("http")]
+            pistas = [p for p in pistas if p.link.startswith("http")]
             novas = 0
             for p in pistas:
                 k = p.link.split("#")[0].rstrip("/")
@@ -96,7 +100,8 @@ class Metabusca:
                     vistas[k] = p
                     novas += 1
             mudos = self._sem_resposta if rota == "searxng" else ""
-            relato.append(f"{rota}: {len(pistas)} pista(s), {novas} nova(s)" + (f"; sem resposta de {mudos}" if mudos else ""))
+            relato.append(f"{rota}: {len(pistas)} pista(s), {novas} nova(s)" + (f"; {len(soltas)} sem endereço (ex.: {soltas[0][:60]})" if soltas else "")
+                          + (f"; sem resposta de {mudos}" if mudos else ""))
         return list(vistas.values())[:limite], relato
 
     def _searxng(self, termos: str, limite: int) -> list[Pista]:

@@ -11,10 +11,14 @@
    itens pedidos já tinham sido achados no mesmo voo ou são os que o regime do livro dispensa (R60). A Sala contava 6 dos 52 esgotados do dia.
 5. A área, a esfera e a modalidade são perguntadas à IA. O extrator do Interceptador aceitava a primeira palavra da lista dele em qualquer parte da
    página, até no menu («Secretaria de Cultura»), e fechava o item: contra o Claude no Chrome, acertou 7 de 37 áreas, 7 de 17 esferas e 9 de 38
-   modalidades. Sem a resposta da IA, o Cartório lê os três no mesmo documento. A área e a esfera estão entre os 5 dados que todo livro tem de ter (R26)."""
+   modalidades. Sem a resposta da IA, o Cartório lê os três no mesmo documento. A área e a esfera estão entre os 5 dados que todo livro tem de ter (R26).
+6. A vaga de leitura do Espião é da página aberta (R55). Em 7 dias, 53% das pistas das 8 vagas eram recusadas sem ler (governo, domínio já vigiado,
+   livro que já existe), e o Brave, desde 07/12, devolve endereço que não abre («/…»): ele enchia a busca e a rota seguinte nem era consultada."""
 
 import json
+import random
 import sqlite3
+import sys
 import threading
 import time
 from datetime import date, datetime, timezone
@@ -37,7 +41,10 @@ from eldorado.base.nucleo import ia
 from eldorado.base.nucleo.contratos import Achado
 from eldorado.base.nucleo.eventos import ler
 from eldorado.base.painel import sala
+from eldorado.motores.descoberta.metabusca import Metabusca
+from eldorado.motores.descoberta.pistas import Pista
 from eldorado.motores.pilotos import interceptador as M
+from eldorado.motores.pilotos.espiao import Espiao
 
 
 # --------------------------------------------------------------------------------- 1. o livro voado espera 30 minutos (R26)
@@ -348,3 +355,28 @@ def test_a_area_a_esfera_e_a_modalidade_sao_da_ia_e_na_falta_dela_do_cartorio(a_
     assert set(valem) <= set(pedidos[0]) and set(valem) & set(achado.dados["itens"]) == set(lidos)          # a IA é perguntada pelos três, e só ela os dá no voo
     _ao_cartorio(achado, gravador, bancos, diario, tmp_path)
     assert dict(bancos["biblioteca"].execute("SELECT item, valor FROM certidao WHERE item IN ('Área de atuação', 'Esfera', 'Modalidade')")) == valem
+
+
+# --------------------------------------------------------------------------------- 6. a vaga de leitura do Espião é da página aberta (R55)
+def test_a_pista_sem_endereco_nao_toma_o_lugar_da_rota_seguinte(monkeypatch):
+    por_rota = {"yahoo": [], "brave": [f"/url?q=edital&n={i}" for i in range(10)], "duckduckgo": ["https://instituto.org.br/edital"], "auto": []}
+    buscador = SimpleNamespace(text=lambda termos, region, max_results, backend: [{"title": "Edital", "href": u} for u in por_rota[backend]])
+    monkeypatch.setitem(sys.modules, "ddgs", SimpleNamespace(DDGS=lambda: buscador))
+    pistas, relato = Metabusca(buscar=None, marginalia=None, tematicas=False).consultar("edital para associações", 10)
+    assert [p.link for p in pistas] == ["https://instituto.org.br/edital"], relato
+    assert "ddgs-brave: 0 pista(s), 0 nova(s); 10 sem endereço (ex.: /url?q=edital&n=0)" in relato        # o turno conta zero e mostra o que veio
+
+
+def test_a_pista_recusada_sem_ler_nao_gasta_a_vaga_do_espiao(tmp_path):
+    abertas = []
+
+    def ler_pagina(url):
+        abertas.append(url)
+        if url == boas[2]:
+            return None                                                                                   # a página que não abre gasta a vaga: foi pedida
+        return "Edital de apoio", "Edital de seleção de projetos: inscrições abertas para organizações da sociedade civil sem fins lucrativos."
+    recusadas = [f"https://www.cidade{i}.go.gov.br/edital" for i in range(8)]                            # governo: território dos motores
+    boas = [f"https://instituto{i}.org.br/edital" for i in range(12)]
+    pistas = [Pista(titulo="Edital", link=u, origem="busca") for u in recusadas + boas]
+    m = Espiao(tmp_path / "cerebro.db", lambda q: (pistas, ["ddgs-yahoo: 20 pista(s), 20 nova(s)"]), ler_pagina, rnd=random.Random(1)).missao()
+    assert abertas == boas[:8] and [a.link_oficial for a in m["achados"]] == [u for u in boas[:8] if u != boas[2]]   # o teto segue de 8 páginas por missão

@@ -534,8 +534,10 @@ class Espiao:
                              (m_falha.group(1), ate))
         motivos: dict[str, int] = {}
         achados: list[Achado] = []
-        candidatos = 0
-        for p in pistas[:8]:
+        candidatos = lidas = 0
+        for p in pistas:
+            if lidas >= 8:                              # 24/12/2026: a vaga é da página aberta; a pista recusada sem ler não a gasta
+                break
             ok, porque = self.fora_dos_motores(p.link)
             if not ok:
                 motivos[porque] = motivos.get(porque, 0) + 1
@@ -543,6 +545,7 @@ class Espiao:
             if f"espiao-{__import__('hashlib').sha1(p.link.encode()).hexdigest()[:12]}" in self.barrados:   # C6
                 motivos["barrada pela Pertinência nos últimos 30 dias"] = motivos.get("barrada pela Pertinência nos últimos 30 dias", 0) + 1
                 continue
+            lidas += 1
             lido = self.ler(p.link)
             if not lido:
                 motivos["página não lida"] = motivos.get("página não lida", 0) + 1
