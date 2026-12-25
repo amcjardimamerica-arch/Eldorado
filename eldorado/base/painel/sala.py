@@ -628,7 +628,9 @@ def montar(
     # 01/11/2026 (titular): a causa, não só a média — o que aconteceu com cada tentativa das últimas 24 h
     causa = {"sem material": 0, "sem a vez da IA": 0, "IA com tempo estourado": 0, "IA rodou": 0, "itens pelos extratores": 0}
     try:
-        for (res,) in bib.execute("SELECT resultado FROM tentativa WHERE ferramenta LIKE 'abordagem %' AND em >= ?", (h24,)):
+        # 24/12/2026: a que esgotou o tempo da IA fica «ia pendente · abordagem N»: sem ela, a Sala contava 6 das 52 do dia
+        for (res,) in bib.execute("SELECT resultado FROM tentativa WHERE (ferramenta LIKE 'abordagem %' OR ferramenta LIKE 'ia pendente%') "
+                                  "AND em >= ?", (h24,)):
             try:
                 r = json.loads(res or "{}")
             except ValueError:

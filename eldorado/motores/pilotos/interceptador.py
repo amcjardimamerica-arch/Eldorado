@@ -31,6 +31,7 @@ from urllib.parse import quote, urlsplit
 import zstandard
 
 from ...base.cartorio import origem
+from ...base.cartorio.auditoria import conferir_certidao
 from ...base.especial.ativas import ativas as _ativas
 from ...base.missao import itens as I
 from ...base.nucleo.contratos import Achado
@@ -145,9 +146,11 @@ class Livro:
     @property
     def faltam(self) -> list[str]:
         """Os itens a buscar: os que faltam, sem os que o regime não tem (a matriz de dispensas: o Interceptador não gasta
-        voo procurando prazo de inscrição num fluxo contínuo; o item continua sem certidão até o edital declarar)."""
+        voo procurando prazo de recurso num patrocínio; o item continua sem certidão até o edital declarar). O prazo de inscrição é
+        buscado sempre (R26), salvo no mecanismo (R60: é a vigência da lei): 29 dos 79 livros de credenciamento e fluxo contínuo de
+        dezembro tinham um (24/12/2026)."""
         f = I.faltando({k: v for k, v in self.certidoes.items() if I.resolvido(v)})
-        fora = _dispensaveis(self.regime)
+        fora = _dispensaveis(self.regime) - (set() if self.regime == "mecanismo" else {"Prazo de inscrição"})
         return [i for i in f if i not in fora]
 
     vp_rodadas: int = 0                   # 01/11/2026: as rodadas da verificação prévia já feitas (no máximo 2)
@@ -189,6 +192,12 @@ def _col_tipo(con) -> str:
         return "d.tipo_livro" if "tipo_livro" in {r[1] for r in con.execute("PRAGMA table_info(livro_dados)")} else "NULL"
     except Exception:  # noqa: BLE001
         return "NULL"
+
+
+def _regime(r: sqlite3.Row) -> str:
+    """R60: o regime do livro, que diz os itens que a lei ou o costume dispensa."""
+    return "mecanismo" if r["tipo_livro"] == "mecanismo" else regime_de(r["titulo"], r["modalidade"])
+
 
 # 14/12/2026 (R26, parecer de certificação P2): no máximo 2 TENTATIVAS (voos) do Interceptador por livro, com pelo menos 30
 # minutos entre elas; depois da 2ª sem completar, o livro sai da fila e o Comandante o leva ao Claude no Chrome com a lista do
@@ -254,8 +263,7 @@ def fila(con: sqlite3.Connection, hoje: str) -> list[Livro]:
                          # 01/11/2026 (titular): os migrados do Eldorado0 são histórico, sem nova avaliação (salvo os abertos)
                          f"AND NOT ({sql_migrado()} AND COALESCE(d.inscricao_fim, '') < ?)", (hoje,)):
         lv = Livro(r["id"], r["titulo"] or "", r["orgao"], r["link_oficial"], r["link_divulgacao"], r["estrela"] or "sem", r["inscricao_fim"],
-                   I.melhor(certs.get(r["id"], [])), tentadas.get(r["id"], set()), r["municipio"], r["uf"],
-                   "mecanismo" if r["tipo_livro"] == "mecanismo" else regime_de(r["titulo"], r["modalidade"]))   # R60: as dispensas da lei
+                   I.melhor(certs.get(r["id"], [])), tentadas.get(r["id"], set()), r["municipio"], r["uf"], regime=_regime(r))
         rodadas = vp.get(r["id"], [])
         lv.vp_rodadas, lv.vp_ultima = len(rodadas), (max(rodadas) if rodadas else None)
         # 02/11/2026 (titular, R38): o Comandante ordena — completo, a escada não busca. 14/11/2026 (R55, I8, que revoga a R38
@@ -306,10 +314,10 @@ def carregar(con: sqlite3.Connection, ids: list[str]) -> list[Livro]:
     for c in con.execute(f"SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado') AND livro_id IN ({marc})", ids):
         certs.setdefault(c["livro_id"], []).append(dict(c))
     por_id = {}
-    for r in con.execute(f"SELECT l.id, l.titulo, l.orgao, l.link_oficial, l.link_divulgacao, l.estrela, d.inscricao_fim, d.municipio, l.uf FROM livro l "
-                         f"JOIN livro_dados d ON d.livro_id = l.id WHERE l.id IN ({marc})", ids):
+    for r in con.execute(f"SELECT l.id, l.titulo, l.orgao, l.link_oficial, l.link_divulgacao, l.estrela, d.inscricao_fim, d.municipio, l.uf, "
+                         f"d.modalidade, {_col_tipo(con)} AS tipo_livro FROM livro l JOIN livro_dados d ON d.livro_id = l.id WHERE l.id IN ({marc})", ids):
         por_id[r["id"]] = Livro(r["id"], r["titulo"] or "", r["orgao"], r["link_oficial"], r["link_divulgacao"], r["estrela"] or "sem", r["inscricao_fim"],
-                                I.melhor(certs.get(r["id"], [])), tentadas.get(r["id"], set()), r["municipio"], r["uf"])
+                                I.melhor(certs.get(r["id"], [])), tentadas.get(r["id"], set()), r["municipio"], r["uf"], regime=_regime(r))
     return [por_id[i] for i in ids if i in por_id]
 
 
@@ -643,9 +651,17 @@ class Interceptador:
         for n, itens in plano:
             if _t.monotonic() > limite:
                 return {"livro": lv.id, "achados": achados, "esgotado": False, "adiado": True, "plano": plano}
+            itens = [i for i in itens if i in lv.faltam]
+            if not itens:
+                continue
             r = self.investigar(lv, [n], limite, para=itens)
             if r.get("achado") is not None:
                 achados.append(r["achado"])
+                # 24/12/2026: o que o passo trouxe sai do que falta (a IA local relia o mesmo item a cada passo e 26% dos pedidos esgotavam o
+                # tempo); o valor que a auditoria vai recusar continua a ser buscado
+                for i, x in (r["achado"].dados.get("itens") or {}).items():
+                    if i in lv.faltam and not conferir_certidao(i, x.get("valor")):
+                        lv.certidoes[i] = {"item": i, "valor": x["valor"], "situacao": "comprovado"}
                 if len(achados) >= maximo_achados:
                     break
         restante = [n for n, _ in self.plano_de_voo(lv)]

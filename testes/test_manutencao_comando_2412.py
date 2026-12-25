@@ -6,12 +6,15 @@
 2. O trecho tem de falar do item (R31). A IA copiava «as inscrições seguem até 31 de agosto» como «Prazo de recurso»: o item parecia cumprido e
    saía da lista do que o Claude no Chrome deve buscar. As já gravadas são contestadas, uma vez; a leitura do Claude vale sempre.
 3. A certidão diz de onde saiu (R62): 39% das de dezembro não tinham documento, e o documento do Interceptador junta as páginas de até 8
-   endereços com um endereço só. A certidão leva a assinatura do documento e o endereço da página."""
+   endereços com um endereço só. A certidão leva a assinatura do documento e o endereço da página.
+4. A IA local só lê o que ainda falta. 26% dos pedidos dela (436 de 1.655 em 7 dias) esgotavam o tempo, mais quanto mais itens pediam, e 15% dos
+   itens pedidos já tinham sido achados no mesmo voo ou são os que o regime do livro dispensa (R60). A Sala contava 6 dos 52 esgotados do dia."""
 
+import json
 import sqlite3
 import threading
 import time
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -28,7 +31,9 @@ from eldorado.base.cerebro.encaminhamento import Encaminhamento
 from eldorado.base.missao import itens as I
 from eldorado.base.missao.oportunidades import MissaoOportunidades
 from eldorado.base.nucleo import ia
+from eldorado.base.nucleo.contratos import Achado
 from eldorado.base.nucleo.eventos import ler
+from eldorado.base.painel import sala
 from eldorado.motores.pilotos import interceptador as M
 
 
@@ -272,3 +277,48 @@ def test_o_documento_que_nao_esta_no_banco_nao_derruba_a_certidao(gravador, banc
     Cartorio(bancos["biblioteca"], MissaoOportunidades(), diario).processar([msgspec.to_builtins(achado)])
     aplicado = gravador.aplicar([e for e in ler(tmp_path / "eventos") if e.tipo == "certidao.gravada"])
     assert not aplicado.recusados and bancos["biblioteca"].execute("SELECT COUNT(*) FROM certidao WHERE item = 'Valor'").fetchone()[0] == 1
+
+
+# --------------------------------------------------------------------------------- 4. a IA só lê o que ainda falta
+def test_o_item_ja_achado_no_voo_nao_e_pedido_de_novo():
+    passos = {12: {"Valor": "R$ 10.000,00", "Resultado": "no site da secretaria"}, 1: {"Resultado": "15/12/2099"}, 9: {}, 6: {}}
+    it, pedidos = M.Interceptador.__new__(M.Interceptador), []
+    it.plano_de_voo = lambda lv, pref=None: [(12, ["Valor", "Resultado"]), (1, ["Valor", "Resultado"]), (9, ["Valor", "Resultado"]), (6, ["Anexos"])]
+
+    def investigar(lv, ordem, ate=None, para=None):
+        pedidos.append((ordem[0], para, {"Valor", "Resultado"} & set(lv.faltam)))
+        itens = {i: {"valor": v, "trecho": v, "pagina": 1} for i, v in passos[ordem[0]].items()}
+        return {"achado": Achado(id=f"a{ordem[0]}", motor="interceptador", encontrado_em="2026-12-24", link_divulgacao="https://x", titulo="t", dados={"itens": itens})}
+
+    it.investigar = investigar
+    it.voar(_livro_do_voo())
+    assert pedidos == [(12, ["Valor", "Resultado"], {"Valor", "Resultado"}),
+                       (1, ["Resultado"], {"Resultado"}),                                         # a auditoria recusa o resultado sem data: segue faltando
+                       (6, ["Anexos"], set())]                                                    # o 9 só buscava o que o voo já trouxe
+
+
+@pytest.mark.parametrize("titulo, tipo, regime, fora", [
+    ("Patrocínio do Instituto Exemplo a projetos sociais", None, "patrocinio_privado", {"Prazo de recurso"}),
+    ("Lei estadual de incentivo à cultura", "mecanismo", "mecanismo", {"Prazo de inscrição", "Resultado", "Prazo de recurso", "Valor"}),
+    ("Edital de credenciamento de oficineiros", None, "fluxo_continuo", set())])                 # 29 dos 79 de dezembro tinham prazo: é buscado (R26)
+def test_o_item_que_o_regime_dispensa_nao_e_buscado(gravador, bancos, titulo, tipo, regime, fora):
+    evs = [ev("livro.criado", id="L-P", missao="oportunidades", chave="k-p", titulo=titulo, orgao="Instituto Exemplo", uf="GO",
+              link_oficial="https://instituto.org.br/edital", estrela="sem", selo_livro="sem", informacoes_validadas=0, situacao="em trabalho",
+              criado_em=AGORA, atualizado_em=AGORA),
+           ev("livro.decupado", livro_id="L-P", inscricao_fim="2099-01-01", validacao="aprovado", origem="confirmado", validado_em=AGORA, tipo_livro=tipo),
+           ev("livro.passagem", livro_id="L-P", de=None, para="preparacao", em=AGORA, autorizado_por="regencia", motivo="t")]
+    assert gravador.aplicar(evs).ok
+    na_fila, no_voo = M.fila(bancos["biblioteca"], "2026-12-24"), M.carregar(bancos["biblioteca"], ["L-P"])
+    assert [(lv.id, lv.regime, lv.recente) for lv in (*na_fila, *no_voo)] == [("L-P", regime, False)] * 2
+    assert all(set(I.DOZE) - set(lv.faltam) == fora for lv in (*na_fila, *no_voo))
+
+
+def test_a_sala_conta_todo_o_tempo_esgotado_da_ia(gravador, bancos, tmp_path):
+    em = datetime.now(timezone.utc).isoformat()
+    esgotou = json.dumps({"ia": {"indisponivel": "ReadTimeout", "extratores": ["Valor"]}})
+    assert gravador.aplicar([*livro("L-1", "preparacao"),
+                             ev("tentativa.registrada", livro_id="L-1", fase="preparacao", ferramenta="ia pendente · abordagem 1", numero=1, em=em, resultado=esgotou),
+                             ev("tentativa.registrada", livro_id="L-1", fase="preparacao", ferramenta="abordagem 1", numero=1, em=em, resultado=esgotou),
+                             ev("medicao.registrada", marcador="missao:interceptador", nivel="componente", em=em, valor=1, motivo="{}")]).ok
+    m = next(x for x in sala.montar(bancos["biblioteca"], bancos["cerebro"], tmp_path, [])["instrumentos"] if x["id"] == "pi_missoes")
+    assert "IA com tempo estourado 2" in m["motivo"] and "itens pelos extratores 2" in m["motivo"], m["motivo"]

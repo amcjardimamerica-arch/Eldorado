@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13368,
+   "linhas": 13372,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -966,6 +966,7 @@
     "test_manutencao_2312.py",
     "test_manutencao_2412.py",
     "test_manutencao_cartorio_2412.py",
+    "test_manutencao_comando_2412.py",
     "test_missao.py",
     "test_motor_canal.py",
     "test_motor_gife.py",
@@ -5790,9 +5791,10 @@
   },
   {
    "arquivo": "eldorado/motores/pilotos/interceptador.py",
-   "linhas": 777,
+   "linhas": 793,
    "finalidade": "O PILOTO INTERCEPTADOR (do Eldorado0, titular, 26/09/2026): \"o Espião descobre; o Interceptador comprova\".",
    "depende_de": [
+    "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/cartorio/migrados.py",
     "eldorado/base/cartorio/origem.py",
     "eldorado/base/cerebro/pilotos_permanentes.py",
@@ -5844,6 +5846,7 @@
    "parte": "MOTORES",
    "componente": "Pilotos: motores livres com IA",
    "ligacoes": [
+    "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/cartorio/migrados.py",
     "eldorado/base/cartorio/origem.py",
     "eldorado/base/cerebro/pilotos_permanentes.py",
@@ -6232,7 +6235,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1340,
+   "linhas": 1343,
    "situacao": "em funcionamento",
    "ordem": 165
   },
@@ -6892,7 +6895,8 @@
     "eldorado/base/comandante/solucao.py",
     "eldorado/base/missao/fora_de_goias.py",
     "eldorado/base/nucleo/ia.py",
-    "eldorado/motores/pilotos/extratores.py"
+    "eldorado/motores/pilotos/extratores.py",
+    "eldorado/motores/pilotos/interceptador.py"
    ],
    "testes": [
     "test_auditoria.py",
@@ -7076,6 +7080,7 @@
     "test_leitura_dupla_2412.py",
     "test_manutencao_cartorio_2412.py",
     "test_manutencao_chrome_2412.py",
+    "test_manutencao_comando_2412.py",
     "test_manutencao_sala_2412.py",
     "test_nota_social_2412.py",
     "test_painel_site.py",
@@ -7209,7 +7214,7 @@
   },
   {
    "arquivo": "eldorado/base/painel/sala.py",
-   "linhas": 1562,
+   "linhas": 1564,
    "finalidade": "A sala de controle (o plano: base/painel/sala.py): cada mostrador ligado ao dado MEDIDO pelo sistema (titular,",
    "depende_de": [
     "eldorado/base/aprendizado/avaliar.py",
