@@ -706,6 +706,10 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         motivo_portao = portao.motivo({"titulo": lv["titulo"], "orgao": lv["orgao"], "uf": lv["uf"],
                                        "url": lv["link_oficial"] or lv.get("link_divulgacao")}, hoje.isoformat())
         sem_titulo = not lv["titulo"] or lv["titulo"] == lv["id"]
+        certa = esfera(_primeiro(validas, "Esfera")) or esfera((esfera_pelo_orgao(lv["orgao"] or "") or (None,))[0])
+        # 25/12/2026 (R27, «as privadas ficam»): a validação expulsava também a empresa. Só com a esfera certificada, e quem se diz prefeitura,
+        # município ou fundação cultural de uma cidade é público
+        privada = certa == "privada" and not any(rx.search(f"{lv['titulo'] or ''} {lv['orgao'] or ''}") for rx in (MUNICIPAL, ORGAO_MUNICIPAL))
         # 25/12/2026 (R31, R39, R44): o portão conhece a oportunidade pelo título e pelo endereço; quem leu o edital sabe mais do que ele
         guardado = resgate.do_catalogo(lv["id"]) or vereditos.get(lv["id"], ("",))[0] in resgate.REAIS
         if lv["situacao"] == "excluido":
@@ -714,7 +718,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         elif motivo_portao and motivo_portao != "sem título" and not HISTORICO.search(motivo_portao) and not guardado:
             validacao = "expurgado"
             motivos.append(f"não é oportunidade da missão: {motivo_portao}")
-        elif abr == "municipal_fora_go":
+        elif abr == "municipal_fora_go" and not privada:
             validacao = "expurgado"
             motivos.append(provado or "município de outro estado, fora das capitais")
         else:
@@ -754,7 +758,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         org_cert = _primeiro(validas, "Órgão / financiador") or lv["orgao"]
         cls_origem, motivo_origem = origem.classificar(link, org_cert, municipio, confirmado_antes=bool(antes and antes[0] == origem.CONFIRMADO))
         dados = {"livro_id": lv["id"], "abrangencia": abr, "municipio": municipio, "uf": lv["uf"],
-                 "esfera": esfera(_primeiro(validas, "Esfera")) or esfera((esfera_pelo_orgao(lv["orgao"] or "") or (None,))[0]),
+                 "esfera": certa,
                  "inscricao_inicio": inicio.isoformat() if inicio else None, "inscricao_fim": fim.isoformat() if fim else None,
                  "resultado_em": max(res).isoformat() if res else None, "recurso_dias": int(rec.group(1)) if rec else None,
                  "valor_min": min(vals) if vals else None, "valor_max": max(vals) if vals else None,

@@ -318,12 +318,17 @@ def municipio_pelo_endereco(url: str) -> bool:
 def uf_por_municipio(texto: str) -> str | None:
     """15/10 (ciclo 4): UF pelo NOME do município (lista do IBGE) quando o texto diz 'Prefeitura/Município/Câmara/Diário
     Oficial de X' ou 'X (UF)'; homônimos em mais de um estado não decidem (fica sem UF)."""
+    return _municipio_citado(texto)[0]
+
+
+def _municipio_citado(texto: str) -> tuple[str | None, str]:
+    """A UF e o nome do município que o texto cita (o nome fica vazio quando a prova é a sigla entre parênteses)."""
     import unicodedata
     sem = lambda s: "".join(c for c in unicodedata.normalize("NFD", str(s or "").lower()) if unicodedata.category(c) != "Mn")
     t = sem(texto)
     m = re.search(r"\(([a-z]{2})\)", t)
     if m and m.group(1).upper() in UFS and re.search(r"(?i)prefeitura|munic[íi]pio|di[áa]rio oficial de|c[âa]mara", texto):
-        return m.group(1).upper()
+        return m.group(1).upper(), ""
     if not _MUN_BR:
         _MUN_BR.update((_j(ROOT / "config/missao/municipios_brasil.json", {}) or {}).get("municipios") or {"-": []})
     _ed = re.match(r"\s*edital (?:de |do |da )?([a-z' -]{3,40}?) 20\d\d\b", t)          # 15/10 (ciclo 7): "Edital Itagibá 2026"
@@ -332,15 +337,15 @@ def uf_por_municipio(texto: str) -> str | None:
             _MUN_BR.update((_j(ROOT / "config/missao/municipios_brasil.json", {}) or {}).get("municipios") or {"-": []})
         _u = _MUN_BR.get(_ed.group(1).strip())
         if _u and len(_u) == 1:
-            return _u[0]
+            return _u[0], _ed.group(1).strip()
     for mm in re.finditer(r"(?:prefeitura(?: municipal)?|municipio|camara municipal|diario oficial|fundo municipal de [a-z ]{3,30}?) de ([a-z' -]{3,40})", t):
         nome = mm.group(1).strip()
         for k in range(len(nome.split()), 0, -1):          # o nome mais longo que existir na lista
             cand = " ".join(nome.split()[:k])
             ufs = _MUN_BR.get(cand)
             if ufs:
-                return ufs[0] if len(ufs) == 1 else None
-    return None
+                return (ufs[0] if len(ufs) == 1 else None), cand
+    return None, ""
 
 
 # 10/11/2026 (titular): o município nos TÍTULOS E ENDEREÇOS dos mapas de site — «tupaciguara mg edital 01 2026…»,
@@ -355,9 +360,29 @@ def _sem_acento(s: str) -> str:
     return unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode().lower()
 
 
+# 25/12/2026 (R52): o nome que abre o título só prova a cidade quando não pode ser outra coisa. «Saúde abre credenciamento» (Anápolis),
+# «Patrocínio de projetos» (Instituto Unimed) e «Valparaíso lança editais da PNAB» (a de Goiás) saíam como cidades da Bahia, de Minas e de São Paulo
+_SITE_DE_GOIAS = re.compile(r"(?i)https?://(?:[\w-]+\.)*(?:goias\.gov|go\.(?:gov|leg|jus|mp|def|tc)|mpgo\.mp|tjgo\.jus)\.br(?![\w.-])")
+
+
+@lru_cache(maxsize=1)
+def _nomes_que_nao_provam() -> frozenset[str]:
+    """As palavras comuns, as pessoas e as empresas com nome de cidade (config/missao/municipios_brasil.json)."""
+    listas = _j(ROOT / "config/missao/municipios_brasil.json")["nomes_que_nao_provam"]
+    return frozenset(n.strip() for k, v in listas.items() if k != "o_que_e" for n in v.split(","))
+
+
+@lru_cache(maxsize=1)
+def _nomes_curtos_de_goias() -> frozenset[str]:
+    """O começo do nome dos municípios goianos: «Valparaíso», «Corumbá» e «Divinópolis» são também o nome inteiro de uma cidade de outro estado."""
+    goianos = [n.split() for n, ufs in _j(ROOT / "config/missao/municipios_brasil.json")["municipios"].items() if "GO" in ufs]
+    return frozenset(" ".join(g[:k]) for g in goianos for k in range(1, len(g)))
+
+
 def cidade_no_slug(titulo: str, url: str | None = None) -> tuple[str, str] | None:
     """O município (e a UF) num título de endereço ou no caminho do endereço: «cidade uf …» ou, no título todo em minúsculas
-    (o endereço feito título), o nome que abre o título — só quando o nome existe numa única UF. None se não houver."""
+    (o endereço feito título), o nome que abre o título — só quando o nome existe numa única UF e não é palavra comum, nome de
+    pessoa ou empresa, nem o nome curto de um município goiano. None se não houver."""
     if not _MUN_BR:
         _MUN_BR.update((_j(ROOT / "config/missao/municipios_brasil.json", {}) or {}).get("municipios") or {"-": []})
     ufs_min = {u.lower() for u in UFS}
@@ -384,6 +409,8 @@ def cidade_no_slug(titulo: str, url: str | None = None) -> tuple[str, str] | Non
             nome = " ".join(tok[:k])
             ufs = _MUN_BR.get(nome) or []
             if len(nome) >= 5 and len(ufs) == 1:
+                if nome in _nomes_que_nao_provam() or nome in _nomes_curtos_de_goias():
+                    break
                 return nome, ufs[0]
     return None
 
@@ -408,7 +435,7 @@ def municipal_fora_de_goias(r: dict, uf_agregador: str | None = None) -> str | N
         return None
     if str(r.get("nivel") or r.get("abrangencia") or "").lower() not in ("estadual", "federal", "nacional", "internacional"):
         _sl = cidade_no_slug(str(r.get("titulo") or ""), r.get("url") or r.get("link_divulgacao"))
-        if _sl:
+        if _sl and not any(_SITE_DE_GOIAS.match(str(r.get(k) or "")) for k in ("url", "link_oficial", "link_divulgacao")):
             _nome, _uf = _sl
             _texto = f"{r.get('orgao') or ''} {r.get('titulo') or ''} {r.get('url') or ''}"
             # fica: Goiás, o DF, a capital de outro estado e o ato de vários municípios com a capital incluída
@@ -430,14 +457,16 @@ def municipal_fora_de_goias(r: dict, uf_agregador: str | None = None) -> str | N
     uf = str(r.get("uf") or uf_agregador or "").upper()
     if uf == "BR":                                     # 17/10: "BR" é nacional, não é estado
         uf = ""
+    _citada, _nome = _municipio_citado(f"{r.get('titulo') or ''} {r.get('orgao') or ''}")
+    if _nome in _nomes_curtos_de_goias():              # 25/12/2026: «Prefeitura de Valparaíso», sem outra prova, pode ser a de Goiás
+        _citada = None
     if uf == "GO":
         # 10/11/2026 (titular): a UF «GO» que vem do replicador não vale contra o município nomeado — «Município de Gouveia»
         # (MG), «Município de São Caitano» (PE): o texto nomeia uma cidade de outro estado (e nenhuma de Goiás, já conferido)
-        _u = uf_por_municipio(f"{r.get('titulo') or ''} {r.get('orgao') or ''}")
-        if _u and _u != "GO":
-            uf = _u
+        if _citada and _citada != "GO":
+            uf = _citada
     if uf not in UFS:
-        uf = uf_por_municipio(f"{r.get('titulo') or ''} {r.get('orgao') or ''}") or uf
+        uf = _citada or uf
     if uf not in UFS:
         m = _DOM_UF.search(f"{r.get('link_oficial') or ''} {r.get('url') or ''}")
         uf = m.group(1).upper() if m and m.group(1).upper() in UFS else ""
