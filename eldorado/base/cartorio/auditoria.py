@@ -42,7 +42,9 @@ SEM_VALOR = re.compile(r"(?i)n[ãa]o h[áa] valor|sem valor|vari[áa]vel|conform
 CONTINUO = re.compile(r"(?i)fluxo cont[íi]nuo|\bcont[íi]nu[oa]s?\b|perman(?:ente|entemente)|sem prazo de encerramento|em aberto|"
                       r"o ano (?:todo|inteiro)|ao longo de todo|a qualquer (?:tempo|momento)|aberto o ano|any ?time|at any time|"
                       r"rolling(?: basis)?|year[- ]round|on an ongoing basis|"
-                      r"\babert[oa]s? (?:[^.;,]{0,30} )?por (?:prazo|tempo) indeterminado")    # 24/12/2026: a suspensão «por tempo indeterminado», não
+                      r"\babert[oa]s? (?:[^.;,]{0,30} )?por (?:prazo|tempo) indeterminado|"    # 24/12/2026: a suspensão «por tempo indeterminado», não
+                      # 25/12/2026: a leitura já trazia esta frase e a conferência a recusava («não tem data»); com data escrita, vale a data
+                      r"^\D*\benquanto houver\b[^.;\d]{0,40}(?:disponibilidade|recursos?|verbas?|saldo|or[çc]amento)")
 ENCERRADO = re.compile(r"(?i)sem reabertura de prazo|n[ãa]o implica reabertura|inscri[çc][õo]es encerradas|prazo encerrado|recursos? esgotad|limites? esgotad")
 RELATIVO = re.compile(r"(?i)\d+\s*(?:\([a-zç ]+\))?\s*dias")
 ESFERAS = [(re.compile(r"(?i)internac"), "internacional"), (re.compile(r"(?i)feder|uni[ãa]o|nacional"), "federal"),

@@ -75,6 +75,7 @@ def datas_com_posicao(texto: str, referencia: date | None = None, so_com_ano: bo
     de 2025 lida em dezembro de 2026 virava prazo de 2027). Sem âncora e sem referência, a data sem ano fica de fora: o ano
     não se inventa. `so_com_ano`: só as datas escritas com o ano (a data do próprio documento)."""
     lidas: list[tuple[int, int, int, int | None]] = []      # (posição, dia, mês, ano ou None)
+    termina: dict[int, int] = {}                            # onde acaba cada data, pela posição em que começa
     for m in DATA.finditer(texto):
         g = m.groupdict()
         if g["d1"]:
@@ -90,6 +91,7 @@ def datas_com_posicao(texto: str, referencia: date | None = None, so_com_ano: bo
             n = int(a)
             ano = n + 2000 if n < 100 else n
         lidas.append((m.start(), d, mes, ano))
+        termina[m.start()] = m.end()
     ancoras = []
     for pos, d, mes, ano in lidas:
         if ano is not None:
@@ -120,7 +122,16 @@ def datas_com_posicao(texto: str, referencia: date | None = None, so_com_ano: bo
             saida.append((pos, date(ano, mes, d)))
         except ValueError:
             continue
+    sem_ano = {pos for pos, _, _, ano in lidas if ano is None}
+    for i, ((p1, d1), (p2, d2)) in enumerate(zip(saida, saida[1:], strict=False)):
+        # 25/12/2026: num período («1º de fevereiro a 31 de outubro»), o começo não passa do fim: cada ponta recebia o seu ano, e o edital
+        # lido em dezembro saía aberto até 1º de fevereiro do ano seguinte
+        if d1 > d2 and {p1, p2} <= sem_ano and _ATE_O_FIM.fullmatch(texto, termina[p1], p2) and (d1.month, d1.day) != (2, 29):
+            saida[i] = (p1, d1.replace(year=d2.year if (d1.month, d1.day) <= (d2.month, d2.day) else d2.year - 1))
     return saida
+
+
+_ATE_O_FIM = re.compile(r"\s*(?:a|à|ao|até|ate|–|-)\s+(?:o\s+)?(?:dia\s+)?|\s*[–-]\s*", re.I)      # o que liga as duas pontas do período
 
 
 def extenso(texto: str) -> int | None:

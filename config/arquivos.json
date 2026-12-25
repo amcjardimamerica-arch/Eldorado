@@ -136,6 +136,7 @@
     "test_contrato_eventos.py",
     "test_contratos.py",
     "test_correcoes_2311.py",
+    "test_datas_da_inscricao_2512.py",
     "test_decisao.py",
     "test_definicao.py",
     "test_depois_da_passagem.py",
@@ -358,6 +359,7 @@
     "test_contrato_eventos.py",
     "test_contratos.py",
     "test_correcoes_2311.py",
+    "test_datas_da_inscricao_2512.py",
     "test_decisao.py",
     "test_definicao.py",
     "test_depois_da_passagem.py",
@@ -3429,6 +3431,7 @@
     "test_comandante_cartorio.py",
     "test_comandante_memoria.py",
     "test_correcoes_2311.py",
+    "test_datas_da_inscricao_2512.py",
     "test_descoberta.py",
     "test_edicao_nova_2512.py",
     "test_encaminhamento_isolado.py",
@@ -3737,6 +3740,7 @@
    "usado_por": [],
    "testes": [
     "test_canivete.py",
+    "test_datas_da_inscricao_2512.py",
     "test_farol_casos_2312.py",
     "test_indice_localizacao_2412.py",
     "test_leitor_universal.py",
@@ -3826,7 +3830,7 @@
   },
   {
    "arquivo": "eldorado/motores/leitura/normalizar.py",
-   "linhas": 171,
+   "linhas": 182,
    "finalidade": "A normalização: datas, valores, números por extenso e CNPJ, a partir do texto literal.",
    "depende_de": [
     "eldorado/base/missao/valor.py"
@@ -3840,6 +3844,7 @@
     "eldorado/motores/pilotos/pagina_passada.py"
    ],
    "testes": [
+    "test_datas_da_inscricao_2512.py",
     "test_indice_localizacao_2412.py",
     "test_leitura.py",
     "test_manutencao_cartorio_2412.py",
@@ -5422,6 +5427,7 @@
     "test_comandante_biblioteca.py",
     "test_comandante_expurgo.py",
     "test_correcoes_2311.py",
+    "test_datas_da_inscricao_2512.py",
     "test_edicao_nova_2512.py",
     "test_entrega_completa.py",
     "test_entrega_completa_excluidos_2212.py",
@@ -5487,10 +5493,11 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/certificacao.py",
-   "linhas": 199,
+   "linhas": 222,
    "finalidade": "A certificação: cada item no texto oficial, com o valor, o trecho e a página.",
    "depende_de": [
     "eldorado/base/cartorio/auditoria.py",
+    "eldorado/base/cartorio/datas_da_inscricao.py",
     "eldorado/base/cartorio/janela.py",
     "eldorado/base/cartorio/leitura_corrida.py",
     "eldorado/base/missao/itens.py",
@@ -5509,6 +5516,7 @@
    ],
    "testes": [
     "test_cartorio.py",
+    "test_datas_da_inscricao_2512.py",
     "test_indice_localizacao_2412.py",
     "test_leitura_corrida_2412.py",
     "test_manutencao_cartorio_2412.py",
@@ -5522,6 +5530,7 @@
    "componente": "Cartório: base de passagem",
    "ligacoes": [
     "eldorado/base/cartorio/auditoria.py",
+    "eldorado/base/cartorio/datas_da_inscricao.py",
     "eldorado/base/cartorio/janela.py",
     "eldorado/base/cartorio/leitura_corrida.py",
     "eldorado/base/missao/itens.py",
@@ -5888,6 +5897,7 @@
     "test_comandante_cartorio.py",
     "test_comandante_memoria.py",
     "test_correcoes_2311.py",
+    "test_datas_da_inscricao_2512.py",
     "test_edicao_nova_2512.py",
     "test_espiao.py",
     "test_governador_recursos.py",
@@ -5924,10 +5934,11 @@
   },
   {
    "arquivo": "eldorado/motores/pilotos/extratores.py",
-   "linhas": 141,
+   "linhas": 146,
    "finalidade": "Os extratores determinísticos do Interceptador (titular, 01/11/2026: a melhoria 1 do diagnóstico).",
    "depende_de": [
     "eldorado/base/cartorio/auditoria.py",
+    "eldorado/base/cartorio/datas_da_inscricao.py",
     "eldorado/base/missao/valor.py"
    ],
    "eventos": [],
@@ -5936,6 +5947,7 @@
     "eldorado/motores/pilotos/interceptador.py"
    ],
    "testes": [
+    "test_datas_da_inscricao_2512.py",
     "test_indice_localizacao_2412.py",
     "test_interceptador_melhorias.py",
     "test_manutencao_cartorio_2412.py"
@@ -5946,6 +5958,7 @@
    "componente": "Pilotos: o Espião e o Interceptador (comandados pelo Comandante)",
    "ligacoes": [
     "eldorado/base/cartorio/auditoria.py",
+    "eldorado/base/cartorio/datas_da_inscricao.py",
     "eldorado/base/missao/valor.py"
    ],
    "critico": false,
@@ -6549,7 +6562,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1445,
+   "linhas": 1461,
    "situacao": "em funcionamento",
    "ordem": 165
   },
@@ -7180,7 +7193,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/auditoria.py",
-   "linhas": 1135,
+   "linhas": 1137,
    "finalidade": "A auditoria de cada livro: a validação individual e a decupagem dos dados em colunas (livro_dados).",
    "depende_de": [
     "eldorado/base/cartorio/certificacao.py",
@@ -7235,6 +7248,7 @@
     "test_c10_recepcao_parada_2511.py",
     "test_catalogo_inteiro_2512.py",
     "test_comandante_expurgo.py",
+    "test_datas_da_inscricao_2512.py",
     "test_edicao_nova_2512.py",
     "test_escopo_geografico_1011.py",
     "test_farol_sem_prazo_1412.py",
@@ -8499,6 +8513,29 @@
    "ordem": 233
   },
   {
+   "arquivo": "eldorado/base/cartorio/datas_da_inscricao.py",
+   "linhas": 405,
+   "finalidade": "O prazo de inscrição, data por data: cada data do texto com a etapa de que ela é (25/12/2026).",
+   "depende_de": [],
+   "eventos": [],
+   "acionado_por": [],
+   "usado_por": [
+    "eldorado/base/cartorio/certificacao.py",
+    "eldorado/motores/pilotos/extratores.py"
+   ],
+   "testes": [
+    "test_datas_da_inscricao_2512.py"
+   ],
+   "situacao": "em funcionamento",
+   "etapa": "18 Outros",
+   "parte": "BASE",
+   "componente": "Outros",
+   "ligacoes": [],
+   "critico": false,
+   "metrica": "testes verdes e uso registrado",
+   "ordem": 234
+  },
+  {
    "arquivo": "eldorado/base/cartorio/importar_ouro.py",
    "linhas": 159,
    "finalidade": "16/11/2026 (titular): a importação dos LIVROS DE OURO — o resultado da validação de todos os livros no edital, pelos 20",
@@ -8529,7 +8566,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 234
+   "ordem": 235
   },
   {
    "arquivo": "eldorado/base/cartorio/janela.py",
@@ -8555,7 +8592,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 235
+   "ordem": 236
   },
   {
    "arquivo": "eldorado/base/cartorio/leis.py",
@@ -8586,7 +8623,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 236
+   "ordem": 237
   },
   {
    "arquivo": "eldorado/base/cartorio/leitura_corrida.py",
@@ -8608,7 +8645,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 237
+   "ordem": 238
   },
   {
    "arquivo": "eldorado/base/cartorio/leitura_efemera.py",
@@ -8639,7 +8676,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 238
+   "ordem": 239
   },
   {
    "arquivo": "eldorado/base/cartorio/localizacao.py",
@@ -8662,7 +8699,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 239
+   "ordem": 240
   },
   {
    "arquivo": "eldorado/base/cartorio/mecanismo.py",
@@ -8686,7 +8723,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 240
+   "ordem": 241
   },
   {
    "arquivo": "eldorado/base/cartorio/migrados.py",
@@ -8709,7 +8746,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 241
+   "ordem": 242
   },
   {
    "arquivo": "eldorado/base/cartorio/prazo_da_fonte.py",
@@ -8748,7 +8785,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 242
+   "ordem": 243
   },
   {
    "arquivo": "eldorado/base/cartorio/regua.py",
@@ -8783,7 +8820,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 243
+   "ordem": 244
   },
   {
    "arquivo": "eldorado/base/cartorio/vinculo_empresa.py",
@@ -8814,7 +8851,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 244
+   "ordem": 245
   },
   {
    "arquivo": "eldorado/base/cerebro/relatorio_turno.py",
@@ -8837,7 +8874,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 245
+   "ordem": 246
   },
   {
    "arquivo": "eldorado/base/cerebro/retencao.py",
@@ -8866,7 +8903,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 246
+   "ordem": 247
   },
   {
    "arquivo": "eldorado/base/cerebro/sinais_motores.py",
@@ -8896,7 +8933,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 247
+   "ordem": 248
   },
   {
    "arquivo": "eldorado/base/cartorio/edicao.py",
@@ -8940,7 +8977,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 248
+   "ordem": 249
   },
   {
    "arquivo": "eldorado/base/cartorio/expurgo_claude.py",
@@ -8972,7 +9009,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 249
+   "ordem": 250
   },
   {
    "arquivo": "eldorado/base/cartorio/resgate.py",
@@ -9023,7 +9060,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 250
+   "ordem": 251
   },
   {
    "arquivo": "eldorado/base/cerebro/pontuacao_motores.py",
@@ -9053,7 +9090,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 251
+   "ordem": 252
   },
   {
    "arquivo": "eldorado/base/cartorio/historia.py",
@@ -9087,7 +9124,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 252
+   "ordem": 253
   },
   {
    "arquivo": "eldorado/base/cartorio/localizador.py",
@@ -9125,7 +9162,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 253
+   "ordem": 254
   },
   {
    "arquivo": "eldorado/base/cartorio/manutencao_expurgo.py",
@@ -9166,7 +9203,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 254
+   "ordem": 255
   },
   {
    "arquivo": "eldorado/base/cerebro/ciclo_pilotos.py",
@@ -9210,7 +9247,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 255
+   "ordem": 256
   }
  ],
  "motores": [

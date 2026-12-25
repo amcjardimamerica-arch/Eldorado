@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from ..missao import itens as I
 from ..missao.valor import ESCALA
 from ..nucleo.eventos import Diario, agora
-from . import janela, leitura_corrida
+from . import datas_da_inscricao, janela, leitura_corrida
 
 MES = r"(?:janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)"
 DATA = (r"(\d{1,2}/\d{1,2}(?:/\d{2,4})?|\d{4}-\d{2}-\d{2}|\d{1,2}º?\s+de\s+" + MES + r"(?:\s+de\s+\d{4})?)")
@@ -95,14 +95,36 @@ def endereco_da_pagina(enderecos: list[str], pagina: int | None) -> dict:
     return {"justificativa": ("lido em " + enderecos[pagina - 1].strip().replace(" ", "%20"))[:500]}
 
 
+def _a_data_da_inscricao_vale(a: tuple[str, str, int], r: dict | None) -> bool:
+    """25/12/2026: a leitura data por data no lugar da que pega a primeira data depois de uma palavra. Vale quando a outra não achou nada, só
+    achou o começo ou trouxe uma data diferente (a do resultado, a da portaria, a de antes da prorrogação). O contínuo continua contínuo,
+    salvo o que diz até quando («fluxo contínuo até 30/06/2028», R70); e, com o mesmo fim nas duas, fica a que diz mais."""
+    if r is None:
+        return True
+    datas, novas = datas_da_inscricao.escritas(r["valor"]), datas_da_inscricao.escritas(a[0])
+    if _CONTINUO_PERTO.search(r["valor"]) or not datas:
+        return bool(_CONTINUO_ATE.search(a[1]))
+    fim, novo = datas[-1], novas[-1]
+    if fim[1:] != novo[1:] or (fim[0] and novo[0] and fim[0] != novo[0]):
+        return True
+    return bool(novo[0]) >= bool(fim[0]) and (bool(novo[0]), len(novas)) > (bool(fim[0]), len(datas))
+
+
 def localizar(item: str, paginas: list[Pagina]) -> dict | None:
     """O primeiro trecho, na ordem das páginas, que comprova o item."""
+    from .auditoria import conferir_certidao
     r = _localizar(item, paginas)
-    if r is None and item == "Prazo de inscrição":        # 24/12/2026: a tabela do cronograma, com a etapa numa linha e a data na outra
-        a = leitura_corrida.prazo((p.numero, para_busca(p.texto)) for p in paginas)
-        if a:
-            de = next(p for p in paginas if p.numero == a[2])
-            return {"valor": a[0], "trecho": a[1], "pagina": a[2], **ref_documento(de.documento_id)}
+    if item == "Prazo de inscrição":
+        textos = [(p.numero, para_busca(p.texto)) for p in paginas]
+
+        def certidao(a: tuple[str, str, int]) -> dict:
+            return {"valor": a[0], "trecho": a[1], "pagina": a[2], **ref_documento(next(p for p in paginas if p.numero == a[2]).documento_id)}
+        if r is None:                                            # 24/12/2026: a tabela do cronograma, com a etapa numa linha e a data na outra
+            a = leitura_corrida.prazo(textos)
+            r = certidao(a) if a and conferir_certidao(item, a[0]) is None else None
+        a = datas_da_inscricao.prazo(textos)                     # 25/12/2026: data por data, cada uma com a etapa de que ela é
+        if a and conferir_certidao(item, a[0]) is None and _a_data_da_inscricao_vale(a, r):
+            return certidao((a[0], " ".join(a[1].split()), a[2]))
     if item in ("Requisitos", "Anexos"):                  # 24/12/2026: o que elimina e os documentos pedidos ficam longe da primeira frase
         ler = leitura_corrida.condicoes if item == "Requisitos" else leitura_corrida.documentos
         mais = ler([(p.numero, para_busca(p.texto)) for p in paginas], r["valor"] if r else "")
@@ -130,6 +152,7 @@ def para_busca(texto: str) -> str:
 
 
 _CONTINUO_PERTO = re.compile(r"(?i)fluxo cont[íi]nuo|prazo indeterminado|a qualquer tempo|cadastro permanente")
+_CONTINUO_ATE = re.compile(r"(?i)cont[íi]nu\w*[^.;!?]{0,80}\bat[ée]\b")               # «fluxo contínuo até 30/06/2028», na mesma frase
 
 
 def _so_o_comeco(m: re.Match, busca: str) -> bool:

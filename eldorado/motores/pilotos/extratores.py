@@ -12,6 +12,7 @@ import re
 import unicodedata
 from typing import Any, Callable
 
+from ...base.cartorio import datas_da_inscricao
 from ...base.cartorio.auditoria import conferir_certidao
 from ...base.missao.valor import VALOR as REAIS
 
@@ -83,6 +84,10 @@ def extrair(paginas: list[str], faltam: list[str], orgao: str | None = None, mun
         # 24/12/2026: a régua da certidão vale já na procura: a data que não existe («14/2016 a 16.597», o número de duas leis) e o
         # valor que não é o do edital («para cada R$ 1 solicitado») ficavam com o lugar do prazo e do valor que vinham logo depois
         com_data = lambda m: conferir_certidao("Prazo de inscrição", _periodo(m)) is None  # noqa: E731
+        # 25/12/2026: primeiro data por data, cada uma com a etapa de que ela é; na dúvida, a primeira data perto de «inscrição», como antes
+        a = datas_da_inscricao.prazo(list(enumerate(paginas, 1)))
+        if a and conferir_certidao("Prazo de inscrição", a[0]) is None:
+            poe("Prazo de inscrição", a[0], a[2], a[1])
         r = _primeiro(paginas, INTERVALO, inscr, serve=com_data) or _primeiro(paginas, DATA_SOLTA, inscr, serve=com_data)
         if r:
             n, t, m = r
