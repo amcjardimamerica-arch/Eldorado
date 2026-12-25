@@ -161,6 +161,7 @@ def receita():
     gravar("receita_go_dirigentes", ["cnpj_basico", "nome", "qualificacao", "entrada"], so, True)
 
 def transferegov():
+    VIVOS = []   # segura o leitor do zip aberto
     B = "https://api-publica.transferegov.gestao.gov.br/downloads/dadosgov/"
     def tab(n):
         a = None
@@ -168,7 +169,7 @@ def transferegov():
             a = baixar(u, n + ".zip", n=3)
             if a: break
         if not a: return None, []
-        g = abre_zip(a, "utf-8"); _, r = next(g); cab = [c.strip().strip("\ufeff").upper() for c in next(r)]; log(n, cab); return cab, r
+        g = abre_zip(a, "utf-8"); VIVOS.append(g); _, r = next(g); cab = [c.strip().strip("\ufeff").upper() for c in next(r)]; log(n, cab); return cab, r
     cab, r = tab("siconv_proponentes") ; prop = {}
     if cab:
         am = 0; sai = []
