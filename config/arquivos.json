@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13388,
+   "linhas": 13392,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -3527,6 +3527,7 @@
     "test_manutencao_1611.py",
     "test_manutencao_2312.py",
     "test_manutencao_cartorio_2412.py",
+    "test_manutencao_coleta_2412.py",
     "test_manutencao_comando_2412.py",
     "test_mapa_original.py",
     "test_motores_bussola_1411.py",
@@ -3586,7 +3587,7 @@
   },
   {
    "arquivo": "eldorado/motores/descoberta/vigilancia.py",
-   "linhas": 28,
+   "linhas": 30,
    "finalidade": "Forma 5: a vigilância: só segue quando a página mudou.",
    "depende_de": [],
    "eventos": [],
@@ -3851,7 +3852,7 @@
   },
   {
    "arquivo": "eldorado/motores/descoberta/estrutura_site.py",
-   "linhas": 458,
+   "linhas": 467,
    "finalidade": "Forma 3: a estrutura do site: o mapa do site, os feeds (RSS e Atom), a API do WordPress e os links da página.",
    "depende_de": [
     "eldorado/motores/descoberta/pistas.py"
@@ -4076,7 +4077,7 @@
   },
   {
    "arquivo": "eldorado/motores/acesso/escada.py",
-   "linhas": 367,
+   "linhas": 383,
    "finalidade": "A escada de acesso: do degrau mais leve ao mais forte, aprendendo por domínio qual degrau funciona.",
    "depende_de": [
     "eldorado/base/nucleo/eventos.py",
@@ -4165,7 +4166,7 @@
   },
   {
    "arquivo": "eldorado/motores/acesso/navegador.py",
-   "linhas": 85,
+   "linhas": 86,
    "finalidade": "Degraus 3 a 5: os navegadores, para páginas que só existem depois do JavaScript.",
    "depende_de": [
     "eldorado/motores/acesso/escada.py"
@@ -4178,7 +4179,8 @@
     "eldorado/motores/canal/motor.py"
    ],
    "testes": [
-    "test_acesso.py"
+    "test_acesso.py",
+    "test_manutencao_coleta_2412.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
@@ -4309,7 +4311,7 @@
   },
   {
    "arquivo": "eldorado/motores/canal/motor.py",
-   "linhas": 1546,
+   "linhas": 1552,
    "finalidade": "O motor genérico de canal: um motor é uma CONFIGURAÇÃO (um arquivo TOML), sem código próprio.",
    "depende_de": [
     "eldorado/base/missao/fora_de_goias.py",

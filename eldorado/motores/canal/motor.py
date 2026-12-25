@@ -904,7 +904,13 @@ class MotorCanal(Motor):
             ass = vigilancia.assinatura(r.conteudo, f.seletor)
             if not vigilancia.mudou(self.estado.assinatura(f.nome), ass):
                 return None
+            chave, regiao = (f.url, f.seletor or ""), f"região · {f.nome}"
+            guardada = self.estado.assinatura(regiao) if f.seletor else None
+            if guardada:
+                estrutura_site.REGIOES[chave] = guardada
             pistas = estrutura_site.links(lambda _u, r=r: r, f.url, seletor=f.seletor)
+            if (aprendida := estrutura_site.REGIOES.get(chave)) and aprendida != guardada:
+                self.estado.gravar_assinatura(regiao, aprendida, _agora())
             if f.blocos_sem_link:
                 pistas = estrutura_site.blocos_sem_link(r.conteudo, f.url) + pistas
             if not pistas:
@@ -1286,7 +1292,7 @@ class MotorCanal(Motor):
 
         def ler(url: str) -> bytes | None:
             try:
-                return self.escada.buscar(url).conteudo
+                return self.escada.buscar(url, mapa=True).conteudo
             except Exception:  # noqa: BLE001 — o mapa ou o feed que não abre só não dá a segunda etapa
                 return None
 

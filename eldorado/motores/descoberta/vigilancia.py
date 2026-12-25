@@ -18,8 +18,10 @@ def assinatura(html: bytes, seletor: str | None = None) -> str:
     arvore = LexborHTMLParser(html.decode("utf-8", errors="replace"))
     for no in arvore.css("script, style, noscript"):
         no.decompose()
-    alvo = arvore.css_first(seletor) if seletor else arvore.body
+    alvo = arvore.css_first(seletor) if seletor and not seletor.startswith("xpath:") else arvore.body
     texto = (alvo.text(separator=" ") if alvo else "") or ""
+    if not texto.strip() and arvore.body:           # 24/12/2026: a região sumiu ou ficou vazia (a assinatura do vazio é sempre igual)
+        texto = arvore.body.text(separator=" ") or ""
     texto = VOLATIL.sub("#", re.sub(r"\s+", " ", texto)).strip().lower()
     return hashlib.sha256(texto.encode()).hexdigest()
 

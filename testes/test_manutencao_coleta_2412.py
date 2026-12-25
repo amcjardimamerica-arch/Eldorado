@@ -8,7 +8,9 @@
 3. A busca de texto completo do Diário Oficial de Goiás pede os seus quatro termos (pedia o texto literal «{termo}»: 45 leituras, nenhum
    achado), e as duas fontes com filtro próprio leem a edição da véspera (a do dia ainda não saiu quando o motor lê, à meia-noite).
 4. A lista que só responde a um formulário (os editais do Ministério Público do Trabalho em Goiás) é pedida pelo degrau que envia o
-   formulário, na sessão que a página abre. O site aprendeu a ponte em 21/12, e desde então a lista vinha vazia, sem falha acusada."""
+   formulário, na sessão que a página abre. O site aprendeu a ponte em 21/12, e desde então a lista vinha vazia, sem falha acusada.
+5. A página que abre sem nada para ler não passa por «sem mudança»: a casca do site em JavaScript, a página de erro do navegador leve e a
+   região do conteúdo que sumiu (22 fontes e 3 alvos cegos em 24/12). A região aprendida vai ao Cérebro por evento (R17)."""
 
 import json
 import re
@@ -24,6 +26,7 @@ import pytest
 from eldorado.motores.acesso.escada import Bloqueado, Escada, Indisponivel, Pendente, Resposta
 from eldorado.motores.canal import motor as M
 from eldorado.motores.canal.motor import MotorCanal
+from eldorado.motores.descoberta import estrutura_site
 
 CONFIG = Path("eldorado/motores/canal/config")
 BASE = '''
@@ -803,3 +806,164 @@ def test_a_cadeia_sem_formulario_comeca_pelo_degrau_aprendido(tmp_path, calendar
     m = em_producao(tmp_path, "novo-diarios-municipais-go", [AGM], api, ponte)
     m.escada.semear({"diariomunicipal.com.br": 10, "www-storage.voxtecnologia.com.br": 10})
     assert len(links(m)) == 1 and api.pedidos == [] and len(ponte.pedidos) == 2
+
+
+# --------------------------------------------------- 5. a página que abre sem nada para ler não é página «sem mudança»
+EDITAIS = '''
+[[fonte]]
+nome = "Editais"
+url = "https://www.exemplo.go.gov.br/editais"
+tipo = "pagina"
+'''
+NAVEGADOR = "4 · navegador não detectável (Patchright)"
+TITULO = "<title>Diário Oficial Eletrônico do Município de Aparecida de Goiânia</title>"
+CASCAS = {
+    "o título da aba é comprido": f'<head>{TITULO}</head><body><div id="root"></div></body>',
+    "só o botão de entrar": """<head><title>Mapa</title></head><body><a x="() => abrir('a sessão de quem já tem o cadastro no mapa')">Entrar</a></body>""",
+    "os dados do programa": '<body><div id="__next"></div><script type="application/json">{"pagina": "/editais", "montagem": "a0b1c2d3e4f5a6b7"}</script></body>',
+}
+
+
+def pagina(corpo: str):
+    return lambda u: Resposta(u, 200, f"<!doctype html><html>{corpo}</html>".encode(), "text/html")
+
+
+def lista(*numeros: int, antes: str = "", regiao: str = '<div id="content-core">%s</div>', depois: str = "") -> str:
+    """O corpo de uma página de editais: o menu (com um link que também fala de edital), a região do conteúdo e o que vem depois dela."""
+    itens = "".join(f'<li><a href="/e{n}">Edital de chamamento público nº {n}</a></li>' for n in numeros)
+    return f'<body><nav><a href="/menu">Edital de chamamento público de outro órgão</a></nav>{antes}{regiao % f"<ul>{itens}</ul>"}{depois}</body>'
+
+
+def ao_computador_local(_u):
+    raise Pendente("entregue ao computador local")
+
+
+@pytest.mark.parametrize("casca", CASCAS.values(), ids=CASCAS)
+def test_a_pagina_que_abre_sem_texto_sobe_para_o_navegador(tmp_path, calendario, casca):
+    """O site montado em JavaScript entrega, fora do navegador, só a casca. Quem a fazia passar por página do site era o título da aba,
+    o miolo de um atributo ou o bloco de dados do programa: nada que o motor leia."""
+    api, navegador = Degrau("1 · API", pagina(casca)), Degrau(NAVEGADOR, pagina(lista(7)))
+    m = motor(tmp_path, EDITAIS, api, navegador)
+    assert "https://www.exemplo.go.gov.br/e7" in links(m) and m.escada.aprendido == {"exemplo.go.gov.br": 1}
+
+
+def test_a_pagina_que_nenhum_degrau_abre_nao_passa_por_sem_mudanca(tmp_path, calendario):
+    for _ in range(2):
+        m = motor(tmp_path, EDITAIS, Degrau("1 · API", pagina(CASCAS["o título da aba é comprido"])), Degrau("9 · computador da titular", ao_computador_local))
+        assert links(m) == [] and situacao(m, "Editais") == "erro" and m.estado.assinatura("Editais") is None
+        calendario.dia += timedelta(days=1)
+
+
+@pytest.mark.parametrize("quem_abre", ["P · ponte BR", NAVEGADOR])
+def test_o_mapa_que_falta_no_site_nao_manda_a_pagina_ao_computador_da_titular(tmp_path, calendario, quem_abre):
+    """A segunda etapa pede o robots, os mapas e o feed do domínio. No site que um só degrau abre eles não existem: ela subia a escada
+    inteira e marcava o domínio como coleta local, e a página que tinha acabado de abrir ficava uma semana sem leitura (desde 14/11, 19
+    sites). O site em JavaScript, que agora só o navegador abre, cairia nisso no primeiro dia."""
+    def site(u: str) -> Resposta:
+        return pagina(lista(calendario.dia.day) if u.endswith("/editais") else "<body>404</body>")(u)
+    api, ponte, navegador = (Degrau(n, site if n == quem_abre else fora_do_ar) for n in ("1 · API", "P · ponte BR", NAVEGADOR))
+    local, aprendido, pendente = Degrau("9 · computador da titular", ao_computador_local), {}, {}
+    for _ in range(3):                                                   # três dias, com a memória que o Cérebro guarda entre eles
+        m = motor(tmp_path, EDITAIS, api, ponte, navegador, local)
+        m.cfg.canivete.subpaginas, m.escada.aprendido, m.escada.pendente_desde = True, aprendido, pendente
+        assert f"https://www.exemplo.go.gov.br/e{calendario.dia.day}" in links(m)
+        calendario.dia += timedelta(days=1)
+    assert local.pedidos == [] and not pendente and len(api.pedidos) == 1        # nem o degrau que já falhou na página é pedido por eles
+    assert any(u.endswith("/robots.txt") for u in (navegador if quem_abre == NAVEGADOR else ponte).pedidos)      # pelo degrau que abre o site
+    assert quem_abre == NAVEGADOR or navegador.pedidos == []
+
+
+def test_o_mapa_do_site_pode_vir_por_outro_degrau_simples(tmp_path, calendario):
+    def mapa(u: str) -> Resposta:
+        novo = f"<url><loc>https://www.exemplo.go.gov.br/edital-de-chamamento-novo</loc><lastmod>{calendario.dia}</lastmod></url>"
+        return Resposta(u, 200, f"<urlset>{novo}</urlset>".encode(), "application/xml") if u.endswith("/sitemap.xml") else nao_existe(u)
+    m = motor(tmp_path, EDITAIS, Degrau("1 · API", lambda u: pagina(lista(1))(u) if u.endswith("/editais") else fora_do_ar(u)), Degrau("P · ponte BR", mapa))
+    m.cfg.canivete.subpaginas = True
+    assert "https://www.exemplo.go.gov.br/edital-de-chamamento-novo" in links(m)
+
+
+@pytest.mark.parametrize("saida", [0, 1])
+def test_a_pagina_de_erro_do_navegador_leve_nao_e_a_pagina_do_site(tmp_path, saida):
+    """O que o Lightpanda imprime quando não abre o endereço. SUAP, DOFEM e o CMDCA de Caldas Novas ficaram «sem mudança» com ela."""
+    from eldorado.motores.acesso.navegador import DegrauLightpanda
+
+    leve, site = tmp_path / "lightpanda", Degrau(NAVEGADOR, pagina(lista(7)))
+    leve.write_text("#!/bin/sh\nprintf '%s' '<html><head><title>Navigation failed</title></head><body><h1>Navigation failed</h1>"
+                    f"<p>Reason: CouldntResolveHost</p></body></html>'\nexit {saida}\n", encoding="utf-8")
+    leve.chmod(0o755)
+    e = escada(DegrauLightpanda(binario=str(leve)), site)
+    e.dormir = lambda _s: None
+    assert e.buscar("https://suap.exemplo.go.gov.br/").degrau == NAVEGADOR and e.aprendido == {"suap.exemplo.go.gov.br": 1}
+
+
+@pytest.mark.parametrize("nova", ['<div id="content-core"></div><main>%s</main>', "<main>%s</main>"], ids=["a região ficou vazia", "a região sumiu"])
+def test_a_lista_que_saiu_da_regiao_continua_a_ser_lida(tmp_path, calendario, nova):
+    """O site muda de desenho e a lista sai da região que o motor lê: a página inteira passa a valer. Antes a assinatura era a do vazio,
+    sempre igual, e a fonte ficava «sem mudança» para sempre (oito fontes, entre elas os editais do Ministério da Cultura)."""
+    fonte = EDITAIS + 'seletor = "#content-core"\n'
+    trouxe = links(motor(tmp_path, fonte, Degrau("1 · API", pagina(lista(1)))))
+    assert trouxe == ["https://www.exemplo.go.gov.br/e1"]                # o menu fica de fora enquanto a região existe
+    for n in (2, 3):
+        calendario.dia += timedelta(days=1)
+        assert f"https://www.exemplo.go.gov.br/e{n}" in links(motor(tmp_path, fonte, Degrau("1 · API", pagina(lista(*range(1, n + 1), regiao=nova)))))
+
+
+def test_a_regiao_com_aviso_e_sem_link_continua_valendo(tmp_path, calendario):
+    corpo = lista(regiao='<div id="content-core"><p>Não há edital de chamamento aberto neste momento.</p>%s</div>')
+    m = motor(tmp_path, EDITAIS + 'seletor = "#content-core"\n', Degrau("1 · API", pagina(corpo)))
+    assert links(m) == [] and situacao(m, "Editais") != "erro"
+
+
+def test_a_regiao_aprendida_vai_ao_cerebro_por_evento_e_vale_no_processo_seguinte(tmp_path, calendario, monkeypatch):
+    """O seletor adaptável guarda a impressão digital da região e a reencontra quando o site troca o nome dela. O Scrapling a escrevia
+    direto no Cérebro (a tabela storage, sem evento, uma por domínio): agora quem escreve é o gravador (R17), e só quando ela muda."""
+    pytest.importorskip("scrapling")
+    vivo, fonte = tmp_path / "vivo", EDITAIS + 'seletor = "#content-core"\n'
+    vivo.mkdir()
+    monkeypatch.setenv("ELDORADO_DADOS", str(vivo))
+
+    def um_dia(corpo: str) -> tuple[list[str], str]:
+        monkeypatch.setattr(estrutura_site, "REGIOES", {}, raising=False)       # outro processo: só vale o que está no Cérebro
+        m = motor(tmp_path, fonte, Degrau("1 · API", pagina(corpo)))
+        trouxe = [x.rsplit("/", 1)[1] for x in links(m)]
+        calendario.dia += timedelta(days=1)
+        return trouxe, dict(m.estado.con.execute("SELECT fonte, substr(em, 1, 10) FROM motor_assinatura")).get("região · Editais", "nenhum evento")
+    assert um_dia(lista(1)) == (["e1"], "2026-11-25") and list(vivo.iterdir()) == []
+    assert um_dia(lista(1, 2)) == (["e2"], "2026-11-25")                 # a lista mudou, a região é a mesma: nenhum evento a mais
+    assert um_dia(lista(1, 2, 3, regiao='<div id="conteudo">%s</div>')) == (["e3"], "2026-11-25")        # reencontrada, sem o menu
+    assert list(vivo.iterdir()) == []
+
+
+@pytest.mark.parametrize("arquivo,seletor,mudanca,vale", [
+    ("site-funarte/1c23ee0c4cd5", "#content-core", "trocou de nome", "a região"),
+    ("ministerios-publicos/9f28ac412f48", "#content", "trocou de nome", "a região"),
+    ("site-funarte/1c23ee0c4cd5", "#content-core", "trocou de nome e perdeu os links", "a página inteira"),
+    ("ministerios-publicos/9f28ac412f48", ".col-md-9", "sumiu", "a página inteira")])
+def test_a_regiao_reencontrada_e_a_mesma_ou_vale_a_pagina_inteira(tmp_path, monkeypatch, arquivo, seletor, mudanca, vale):
+    """Em páginas reais guardadas: a região que só trocou de nome fica a 85 a 92 de semelhança; quando ela some, a vizinha mais parecida
+    chega a 84,7 (a coluna lateral do portal da Procuradoria), e ler a vizinha seria ficar cego de novo."""
+    pytest.importorskip("scrapling")
+    from selectolax.lexbor import LexborHTMLParser
+
+    monkeypatch.setenv("ELDORADO_DADOS", str(tmp_path))
+    monkeypatch.setattr(estrutura_site, "REGIOES", {}, raising=False)
+    html, url = Path(f"testes/paginas/{arquivo}.html").read_text(encoding="utf-8", errors="replace"), "https://www.exemplo.gov.br/editais"
+
+    def enderecos(h: str, s: str | None = seletor) -> list[str]:
+        return [p.link for p in estrutura_site.links(lambda u: Resposta(u, 200, h.encode(), "text/html"), url, mesmo_dominio=False, seletor=s)]
+    da_regiao, nova = enderecos(html), LexborHTMLParser(html)
+    no = nova.css_first(seletor)
+    if mudanca == "sumiu":
+        no.decompose()
+    else:
+        no.attrs["id"] = "conteudo-novo"
+        if "perdeu" in mudanca:
+            no.inner_html = "<p>Compartilhe esta página</p>"
+    assert 0 < len(da_regiao) < len(enderecos(html, None))
+    assert enderecos(nova.html) == (da_regiao if vale == "a região" else enderecos(nova.html, None))
+
+
+def test_o_seletor_em_xpath_le_a_sua_regiao(tmp_path, calendario):
+    """O motor modelo oferece o seletor em XPath; a assinatura não o entendia, e a leitura terminava em erro."""
+    m = motor(tmp_path, EDITAIS + '''seletor = "xpath://div[@id='content-core']"\n''', Degrau("1 · API", pagina(lista(1))))
+    assert links(m) == ["https://www.exemplo.go.gov.br/e1"]

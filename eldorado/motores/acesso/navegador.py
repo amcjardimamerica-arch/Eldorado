@@ -35,7 +35,8 @@ class DegrauLightpanda:
             p = subprocess.run(cmd + [url], capture_output=True, timeout=tempo_limite)
         except subprocess.TimeoutExpired as e:
             raise Passageiro("Lightpanda: tempo esgotado") from e
-        if p.returncode != 0 and not p.stdout:
+        # 24/12/2026: o endereço que não abre sai como página, com 41 a 45 letras: a escada a tomava pela página do site
+        if (p.returncode != 0 and not p.stdout) or b"<h1>Navigation failed</h1>" in p.stdout[:2000]:
             raise Passageiro(f"Lightpanda saiu com {p.returncode}: {p.stderr[-200:].decode(errors='ignore')}")
         return Resposta(url, 200, p.stdout, "text/html")
 

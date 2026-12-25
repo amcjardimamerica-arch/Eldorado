@@ -63,8 +63,19 @@ def dominio(url: str) -> str:
     return (urlsplit(url).hostname or "").lower().removeprefix("www.")
 
 
-def avaliar(r: Resposta) -> None:
-    """Levanta Bloqueado ou Passageiro conforme a resposta; nada, se a resposta serve."""
+def _letras_visiveis(html: bytes, dados: bool) -> int:
+    """Quanto a página tem para ler (em bytes), sem o código e sem o título da aba; com `dados`, os blocos de JSON também contam."""
+    from selectolax.lexbor import LexborHTMLParser
+    arvore = LexborHTMLParser(html.decode("utf-8", errors="replace"))
+    texto = " ".join(no.text() or "" for no in arvore.css('script[type="application/json"], script[type="application/ld+json"]')) if dados else ""
+    for no in arvore.css("script, style, noscript"):
+        no.decompose()
+    return len("".join(f"{texto} {arvore.body.text(separator=' ') if arvore.body else ''}".split()).encode())
+
+
+def avaliar(r: Resposta, dados: bool = True) -> None:
+    """Levanta Bloqueado ou Passageiro conforme a resposta; nada, se a resposta serve. dados=False: quem pede lê o texto e os links, e os
+    blocos de JSON da página não contam como conteúdo."""
     if r.status in STATUS_BLOQUEIO:
         raise Bloqueado(f"status {r.status}")
     if r.status == 503 and SINAIS_BLOQUEIO.search(r.conteudo[:20000]):
@@ -81,10 +92,10 @@ def avaliar(r: Resposta) -> None:
     eh_json = "json" in (r.tipo or "").lower() or amostra.lstrip()[:1] in (b"{", b"[")
     if not eh_json and SINAIS_BLOQUEIO.search(amostra) and len(r.conteudo) < 200_000:
         raise Bloqueado("página de desafio ou captcha")
-    # o código executável não conta como conteúdo; os blocos de DADOS (JSON, JSON-LD) contam (lição do DOU, 22/10)
-    sem_codigo = re.sub(rb"(?is)<script\b(?![^>]*type=[\"']application/(?:ld\+)?json)[^>]*>.*?</script>|<(style|noscript)\b.*?</\1>", b"", amostra)
+    # o código executável não conta como conteúdo; os blocos de DADOS (JSON, JSON-LD) contam (lição do DOU, 22/10). 24/12/2026: o título
+    # da aba e o miolo dos atributos também não: a casca do site em JavaScript passava por página, e a fonte ficava «sem mudança»
     eh_html = "html" in r.tipo or amostra.lstrip()[:15].lower().startswith((b"<!doctype", b"<html"))
-    if eh_html and len(re.sub(rb"<[^>]+>|\s+", b"", sem_codigo)) < 40:
+    if eh_html and _letras_visiveis(r.conteudo, dados) < 40:
         raise Bloqueado("página HTML quase vazia (provável bloqueio ou conteúdo só com JavaScript)")
 
 
@@ -202,12 +213,15 @@ class Escada:
             self._ultimo[dom] = time.monotonic()
 
     def buscar(self, url: str, corpo: dict[str, str] | None = None, leves: bool = False,
-               serve: Callable[[Resposta], bool] | None = None, sessao: bool = False) -> Resposta:
+               serve: Callable[[Resposta], bool] | None = None, sessao: bool = False, mapa: bool = False) -> Resposta:
         """corpo: os campos de um formulário (POST); sessao: a página que abre a sessão dele. Os dois vão só pela API, a única que envia
         formulário e guarda a sessão entre um pedido e outro (24/12/2026: o MPT-GO aprendeu a ponte, e a lista passou a vir vazia).
         serve (24/12/2026, o Diário Oficial da União): diz se a resposta traz os dados que a fonte lê. Por 26 dias a ponte, o degrau
         aprendido, respondeu 404 ou a página inicial do site, e nenhum outro degrau teve a vez. A resposta que não serve passa ao
         degrau seguinte, inclusive aos que o aprendizado pulou; se algum deles abriu o site, o computador da titular não é pedido.
+        mapa (24/12/2026, a segunda etapa de cada local): o robots, o mapa do site ou o feed, pedidos depois da página. Vão pelo degrau
+        que já abre o site e pelos simples, sem subir aos outros e sem pedir ao computador da titular: o arquivo que falta não diz que o
+        site não abre, e marcava o domínio como coleta local (as fontes dele ficavam uma semana sem leitura).
         leves (22/12/2026, a volta aos sites oficiais): só a API, a requisição leve e a ponte BR — ou o degrau que o domínio já
         aprendeu —, uma tentativa de TEMPO_LEVE_S cada, sem pedir ao computador da titular. Um site fora do ar subia a escada
         inteira por um único mapa e gastava sozinho os 120 s da volta."""
@@ -239,6 +253,8 @@ class Escada:
             simples = [i for i in range(limite) if codigo(self.degraus[i]) in (1, 2, 10)]
             ordem = simples if inicio in simples or inicio >= limite or codigo(self.degraus[inicio]) == 9 else [inicio]
             atalho = False
+        if mapa:
+            ordem = [i for i in ordem if i != local and (i == inicio or codigo(self.degraus[i]) in (1, 2, 10))]
         if corpo is not None or sessao:
             ordem = [i for i in range(limite) if codigo(self.degraus[i]) == 1]
         if serve is not None and not atalho and inicio in ordem:
@@ -259,7 +275,7 @@ class Escada:
                     with tentativa:
                         self._esperar(dom)
                         r = d.buscar(url, tempo_limite, corpo=corpo) if corpo is not None else d.buscar(url, tempo_limite)
-                        avaliar(r)
+                        avaliar(r, dados=serve is not None)
                 if serve is not None and not serve(r):
                     abriu = True
                     raise Bloqueado("respondeu sem os dados que a fonte lê")

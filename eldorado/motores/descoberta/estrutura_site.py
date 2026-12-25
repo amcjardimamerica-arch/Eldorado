@@ -147,6 +147,14 @@ def wordpress(buscar: Buscar, api: str, busca: str | None = None, por_pagina: in
                   resumo=_texto(i.get("excerpt"))[:500]) for i in itens if i.get("link")]
 
 
+# 24/12/2026 (R17): a impressão digital da região do conteúdo de cada página, em (endereço, seletor). A biblioteca a escrevia direto no
+# Cérebro, sem evento, e uma por domínio (as páginas do gov.br dividiam a mesma); agora o motor a guarda por evento, como a assinatura.
+# A semelhança mínima foi medida em 27 páginas guardadas: a região que só trocou de nome fica a 85 a 92; quando ela some, a vizinha mais
+# parecida chega a 84,7. Sem a região, vale a página inteira.
+REGIOES: dict[tuple[str, str], str] = {}
+SEMELHANCA_DA_REGIAO = 85
+
+
 def _regiao(html: str, url: str, seletor: str) -> str | None:
     """A região do conteúdo: CSS (selectolax), XPath ('xpath:...', lxml) ou, quando o seletor configurado sumiu (o site
     mudou), o seletor adaptável (Scrapling), que reencontra a região pela impressão digital guardada da última vez."""
@@ -157,15 +165,15 @@ def _regiao(html: str, url: str, seletor: str) -> str | None:
     from selectolax.lexbor import LexborHTMLParser
     no = LexborHTMLParser(html).css_first(seletor)
     try:
-        import os
-
         from scrapling import Selector
-        pasta = os.environ.get("ELDORADO_DADOS", "dados")
-        sel = Selector(html, url=url, adaptive=True, storage_args={"storage_file": os.path.join(pasta, "cerebro.db"), "url": url})   # no Cérebro
-        achados = sel.css(seletor, auto_save=no is not None, adaptive=no is None)
-        if no is None and achados:
-            return achados[0].html_content                  # o site mudou: a região reencontrada
-    except Exception:  # noqa: BLE001 — sem o Scrapling (ou sem impressão guardada), só o CSS
+        from scrapling.core.utils import _StorageTools
+        if no is None and (url, seletor) in REGIOES:
+            achados = Selector(html, url=url).relocate(json.loads(REGIOES[(url, seletor)]), SEMELHANCA_DA_REGIAO, True)
+            if achados and achados[0].css("a[href]"):
+                return achados[0].html_content              # o site mudou: a região reencontrada
+        elif no is not None and no.css_first("a[href]"):
+            REGIOES[(url, seletor)] = json.dumps(_StorageTools.element_to_dict(Selector(html, url=url).css(seletor)[0]._root), ensure_ascii=False)
+    except Exception:  # noqa: BLE001 — sem o Scrapling, só o CSS
         pass
     return no.html if no is not None else None
 
@@ -190,9 +198,10 @@ def links(buscar: Buscar, url: str, mesmo_dominio: bool = True, seletor: str | N
     html = r.conteudo.decode("utf-8", errors="replace")
     arvore = LexborHTMLParser(html)
     if seletor:
-        regiao = _regiao(html, url, seletor)
-        if regiao is not None:
-            arvore = LexborHTMLParser(regiao)
+        regiao = _regiao(html, url, seletor) or ""
+        da_regiao = LexborHTMLParser(regiao)
+        if da_regiao.css_first("a[href]") or texto_visivel(regiao):      # 24/12/2026: a região vazia vale como a que sumiu
+            arvore = da_regiao
     dom = urlsplit(url).hostname
     saida: list[Pista] = []
     posicao: dict[str, int] = {}
