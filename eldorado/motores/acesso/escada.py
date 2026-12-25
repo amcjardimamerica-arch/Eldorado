@@ -13,7 +13,7 @@ import re
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Callable, Protocol
 from urllib.parse import urlsplit
 
 from tenacity import Retrying, retry_if_exception_type, stop_after_attempt, wait_exponential
@@ -201,8 +201,12 @@ class Escada:
                 self.dormir(falta)
             self._ultimo[dom] = time.monotonic()
 
-    def buscar(self, url: str, corpo: dict[str, str] | None = None, leves: bool = False) -> Resposta:
+    def buscar(self, url: str, corpo: dict[str, str] | None = None, leves: bool = False,
+               serve: Callable[[Resposta], bool] | None = None) -> Resposta:
         """corpo: os campos de um formulário (POST); os degraus que não fazem POST são pulados.
+        serve (24/12/2026, o Diário Oficial da União): diz se a resposta traz os dados que a fonte lê. Por 26 dias a ponte, o degrau
+        aprendido, respondeu 404 ou a página inicial do site, e nenhum outro degrau teve a vez. A resposta que não serve passa ao
+        degrau seguinte, inclusive aos que o aprendizado pulou; se algum deles abriu o site, o computador da titular não é pedido.
         leves (22/12/2026, a volta aos sites oficiais): só a API, a requisição leve e a ponte BR — ou o degrau que o domínio já
         aprendeu —, uma tentativa de TEMPO_LEVE_S cada, sem pedir ao computador da titular. Um site fora do ar subia a escada
         inteira por um único mapa e gastava sozinho os 120 s da volta."""
@@ -234,8 +238,14 @@ class Escada:
             simples = [i for i in range(limite) if codigo(self.degraus[i]) in (1, 2, 10)]
             ordem = simples if inicio in simples or inicio >= limite or codigo(self.degraus[inicio]) == 9 else [inicio]
             atalho = False
+        if serve is not None and not atalho and inicio in ordem:
+            k = ordem.index(inicio) + 1
+            ordem = ordem[:k] + [i for i in range(inicio) if i not in ordem] + ordem[k:]
         tentativas, tempo_limite = (1, min(self.tempo_limite, TEMPO_LEVE_S)) if leves else (self.tentativas, self.tempo_limite)
+        abriu = False
         for i in ordem:
+            if abriu and i == local:
+                break
             d = self.degraus[i]
             if d.pesado and self.governador is not None and not self.governador.pode_iniciar(f"degrau:{d.nome}", "pesado"):
                 motivos.append(f"{d.nome}: adiado pelo governador")
@@ -247,13 +257,18 @@ class Escada:
                         self._esperar(dom)
                         r = d.buscar(url, tempo_limite, corpo=corpo) if corpo is not None else d.buscar(url, tempo_limite)
                         avaliar(r)
+                if serve is not None and not serve(r):
+                    abriu = True
+                    raise Bloqueado("respondeu sem os dados que a fonte lê")
             except Bloqueado as e:
                 self.bloqueios[dom] = self.bloqueios.get(dom, 0) + 1
                 motivos.append(f"{d.nome}: bloqueado ({e})")
                 continue
             except Indisponivel as e:
                 if "não existe" in str(e):              # sem subir degraus e sem aprender nada sobre o domínio
-                    raise Indisponivel(f"{dom}: {e}") from e
+                    if serve is None:
+                        raise Indisponivel(f"{dom}: {e}") from e
+                    abriu = True
                 motivos.append(f"{d.nome}: indisponivel ({e})")
                 continue
             except Passageiro as e:

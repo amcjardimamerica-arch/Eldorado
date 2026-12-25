@@ -50,6 +50,7 @@ class EstadoMotor:
         self._mapa: dict[str, set[str]] = {}
         self._retornos: set[str] = set()
         self._entregue_fonte: dict[str, str] = {}
+        self._por_ler: dict[str, dict[str, dict[str, Any]]] = {}
 
     # ---- a entrega ao Cérebro ----
     def _entregar(self, tipo: str, dados: dict[str, Any]) -> None:
@@ -101,6 +102,14 @@ class EstadoMotor:
 
     def guardar_rodada(self, fonte: str, marcas: set[str], em: str) -> None:
         self.gravar_assinatura(f"rodada · {fonte}", " ".join(sorted(marcas)), em)
+
+    # ---- o que não abriu (24/12/2026): o endereço que falhou é pedido de novo nos dias seguintes, até abrir ----
+    def abrir_fila(self, fonte: str, novos: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        """A fila desta leitura (endereço → de que dia é): o que esta leitura vai pedir (novos) e o que ficou das anteriores. O motor
+        tira o que abre, e a leitura terminada (leitura()) a grava, se mudou. A cortada pelo tempo não grava: o que abriu sem chegar a
+        ser entregue continua na fila."""
+        self._por_ler[fonte] = {**novos, **json.loads(self.assinatura(f"por ler · {fonte}") or "{}")}
+        return self._por_ler[fonte]
 
     # ---- o mapa do site original (domínios e URLs, nunca livros) ----
     def mapa_visto(self, dominio: str) -> set[str]:
@@ -177,6 +186,9 @@ class EstadoMotor:
                  falhas=f["falhas"] + int(bool(erro)), ultimo_erro=erro or f["ultimo_erro"], ultima=em,
                  situacao="erro" if erro else ("sem mudança" if sem_mudanca else (detalhe or "lida")))   # R70: a fonte muda com o motivo
         self._entregar("motor.fonte", {k: v for k, v in f.items() if k != "motor"})
+        fila = self._por_ler.pop(fonte, None)
+        if fila is not None and (valor := json.dumps(fila, ensure_ascii=False)) != (self.assinatura(f"por ler · {fonte}") or "{}"):
+            self.gravar_assinatura(f"por ler · {fonte}", valor, em)
 
     def retorno(self, achado: str, fonte: str | None, decisao: str, motivo: str | None, em: str) -> None:
         if achado in self._retornos or self._um("SELECT 1 FROM motor_retorno WHERE motor=? AND achado=?", (achado,)):

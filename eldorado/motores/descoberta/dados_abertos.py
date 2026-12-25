@@ -86,7 +86,19 @@ def lista_js(texto: str, nome: str) -> Any:
 def carregar_json(buscar: Buscar, url: str, json_em: str | None = None) -> Any:
     """A resposta da API como dados. json_em: o seletor EXATO do bloco de JSON dentro de uma página HTML (lição do DOU:
     a mesma página tem outro bloco, o da busca, com uma lista vazia que enganava a versão antiga)."""
-    conteudo = buscar(url).conteudo
+    return ler_json(buscar(url).conteudo, json_em)
+
+
+def traz_os_dados(conteudo: bytes, json_em: str) -> bool:
+    """A página tem o bloco de dados que a fonte lê? (a página inicial do site, no lugar da pedida, não tem)"""
+    try:
+        ler_json(conteudo, json_em)
+    except ValueError:
+        return False
+    return True
+
+
+def ler_json(conteudo: bytes, json_em: str | None = None) -> Any:
     if not json_em:
         if conteudo.lstrip()[:1] == b"<":                 # a API que responde em XML (xmltodict): os mesmos caminhos jmespath
             import xmltodict

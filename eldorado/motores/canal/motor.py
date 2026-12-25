@@ -7,6 +7,7 @@ entrega o achado; e aprende com o retorno da Pertinência. Uma fonte com problem
 from __future__ import annotations
 
 import hashlib
+import itertools
 import re
 import tomllib
 import unicodedata
@@ -338,6 +339,22 @@ def preencher(modelo: str, hoje: date, valores: dict[str, Any] | None = None) ->
     return t
 
 
+def combinacoes(valores: dict[str, list], hoje: date) -> list[dict[str, str]]:
+    """Cada combinação de `valores`, com os modelos de data preenchidos; sem valores, uma combinação vazia."""
+    return [dict(zip(valores, (preencher(str(v), hoje) for v in c), strict=True)) for c in itertools.product(*valores.values())]
+
+
+# 24/12/2026: a fonte que pede a edição de ontem pelo endereço só a pede dois dias: a que não abriu nesse prazo se perdia (18 edições do
+# Diário Oficial da União, de 26/11 a 21/12). O endereço que não abriu fica na fila da fonte (estado.abrir_fila), por até 45 dias, e a cada
+# dia a leitura pede mais POR_LER_POR_VEZ deles, depois de ler a edição do dia: a volta não vira uma centena de pedidos ao mesmo site.
+# Com o site lento (em 23/11 duas consultas levaram 13 min), a fila espera o dia seguinte: senão os 20 min do motor iam só em listas, sem
+# entregar um ato, e as mesmas listas eram pedidas de novo a cada passagem.
+EDICAO_DE_ONTEM = re.compile(r"\{hoje-1:[^}]*%d")
+POR_LER_POR_VEZ = 6
+POR_LER_ATE_S = 120                          # a leitura da fonte, com as listas do dia, que já passou disto não pede mais nada da fila
+POR_LER_DIAS = 45
+
+
 ANO_NO_CAMINHO = re.compile(r"(?<!\d)20\d\d(?!\d)")
 SO_O_ANO = re.compile(r"\{hoje(?:[+-]\d+)?:%Y\}")
 PAGINA_AUSENTE = re.compile("(?is)<(title|h1)\\b[^>]*>[^<]{0,120}(?:p[áa]gina n[ãa]o (?:foi )?(?:encontrada|localizada)|page not found|\\b404\\b)")
@@ -362,6 +379,14 @@ def enderecos_do_ano(modelo: str, hoje: date) -> list[str]:
 
 def _agora() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def _dia_local(quando: Any) -> date | None:
+    """O dia de Brasília de uma hora gravada; sem hora: None."""
+    try:
+        return datetime.fromisoformat(str(quando)).astimezone(ZoneInfo("America/Sao_Paulo")).date()
+    except ValueError:
+        return None
 
 
 def _para_data(data: Any) -> date | None:
@@ -950,36 +975,84 @@ class MotorCanal(Motor):
         self.estado.gravar_assinatura(f.nome, ass, _agora())
         return pistas
 
+    def _fila(self, f: CfgFonte, hoje: date) -> dict[str, dict[str, Any]]:
+        """O que falta ler desta fonte (24/12/2026): o que não abriu nos outros dias e, na fonte que pede a edição de ontem, a leitura de
+        hoje e a dos dias em que o motor não rodou. Quem lê tira da fila o endereço que abre."""
+        novos: dict[str, dict[str, Any]] = {}
+        if f.paginacao is None and EDICAO_DE_ONTEM.search(f"{f.url} {f.valores}"):
+            ultima = _dia_local(self.estado._fonte(f.nome).get("ultima")) or hoje
+            for n in range(min(max((hoje - ultima).days, 1), POR_LER_DIAS)):
+                dia = hoje - timedelta(days=n)
+                for vals in combinacoes(f.valores, dia):
+                    novos.setdefault(preencher(f.url, dia, vals), {"em": dia.isoformat()})
+        fila = self.estado.abrir_fila(f.nome, novos)
+        for url in [u for u, x in fila.items() if (hoje - date.fromisoformat(x["em"])).days > POR_LER_DIAS]:
+            del fila[url]
+        return fila
+
+    def _da_vez(self, fonte: str, fila: dict[str, dict[str, Any]], pedidos: set[str], inicio: float) -> Iterable[str]:
+        """Os endereços da fila que esta leitura (começada em inicio) pede, um a um, enquanto o site responde depressa."""
+        import time
+        da_vez = [u for u in fila if u not in pedidos][:POR_LER_POR_VEZ]
+        for n, url in enumerate(da_vez):
+            if time.monotonic() - inicio > POR_LER_ATE_S:
+                self.relatorio.append(f"{fonte}: o site está lento; {len(da_vez) - n} endereço(s) da fila ficam para o dia seguinte")
+                return
+            yield url
+
     def _api(self, f: CfgFonte) -> list[Pista]:
         """Uma consulta por combinação de valores, com paginação; a primeira falha de uma combinação não derruba as outras."""
-        import itertools
+        import functools
+        import time
 
         import jmespath
-        hoje = hoje_local()
-        chaves = list(f.valores)
+        hoje, inicio = hoje_local(), time.monotonic()
         pistas: list[Pista] = []
         erros: list[str] = []
-        for combinacao in itertools.product(*(f.valores[k] for k in chaves)) if chaves else [()]:
-            vals = {k: preencher(str(v), hoje) for k, v in zip(chaves, combinacao, strict=True)}
+        fila, pedidos, abriu = self._fila(f, hoje), set(), False
+        buscar = functools.partial(self.escada.buscar, serve=lambda r: dados_abertos.traz_os_dados(r.conteudo, f.json_em)) if f.json_em \
+            else self.escada.buscar
+
+        def ler(url: str, qual: Any) -> Any:
+            """O que a consulta trouxe; None se ela não abriu (o motivo fica em erros)."""
+            nonlocal abriu
+            pedidos.add(url)
+            try:
+                doc = dados_abertos.carregar_json(buscar, url, f.json_em)
+            except (Bloqueado, Indisponivel, Pendente, ValueError) as e:
+                if isinstance(e, Pendente) and not abriu:
+                    raise
+                erros.append(f"{type(e).__name__}: {str(e)[:220]} · {url.split('?')[0]} {qual}")   # o motivo primeiro
+                return None
+            abriu = True
+            fila.pop(url, None)
+            return doc
+        for vals in combinacoes(f.valores, hoje):
             paginas = range(f.paginacao.inicio, f.paginacao.inicio + f.paginacao.maximo) if f.paginacao else [None]
             for pg in paginas:
                 url = preencher(f.url, hoje, {**vals, **({"pagina": pg, "deslocamento": (pg - f.paginacao.inicio) * f.paginacao.passo}
                                                           if pg is not None else {})})
-                try:
-                    doc = dados_abertos.carregar_json(self.escada.buscar, url, f.json_em)
-                except (Bloqueado, ValueError) as e:
-                    curtos = {k: (str(v)[:30] + "…" if len(str(v)) > 30 else v) for k, v in vals.items()}
-                    erros.append(f"{type(e).__name__}: {str(e)[:220]} · {url.split('?')[0]} {curtos}")   # o motivo primeiro
+                doc = ler(url, {k: (v[:30] + "…" if len(v) > 30 else v) for k, v in vals.items()})
+                if doc is None:
                     break
                 novas = dados_abertos.pistas_da_api(doc, f.caminhos, f"{f.nome}")
                 pistas += novas
                 total = jmespath.search(f.paginacao.total, doc) if f.paginacao and f.paginacao.total else None
                 if not novas or pg is None or (total is not None and pg >= int(total)):
                     break
+            if f.json_em and not abriu:                              # nenhum degrau trouxe os dados: uma subida da escada por leitura
+                break
         if erros:
             self.relatorio.extend(f"{f.nome}: {e}" for e in erros[:10])
         if erros and not pistas:
             raise Bloqueado("; ".join(erros[:3]))
+        for url in self._da_vez(f.nome, fila, pedidos, inicio):
+            doc = ler(url, "(da fila)")
+            if doc is None:                                          # falhou de novo: vai para o fim da fila, até o dia seguinte
+                fila[url] = fila.pop(url)
+                self.relatorio.append(f"{f.nome}: {erros[-1]}")
+                break
+            pistas += dados_abertos.pistas_da_api(doc, f.caminhos, f"{f.nome}")
         return pistas
 
     @staticmethod
@@ -1129,14 +1202,7 @@ class MotorCanal(Motor):
         if os.environ.get("ELDORADO_FORCAR") == "1":                # o acionamento à mão (a titular força a leitura) vale sempre
             return False
         f = self.estado._fonte(nome)
-        ultima = f.get("ultima")
-        if not ultima or f.get("situacao") == "erro":
-            return False
-        try:
-            dia = datetime.fromisoformat(str(ultima)).astimezone(ZoneInfo("America/Sao_Paulo")).date()
-        except ValueError:
-            return False
-        return dia == hoje_local()
+        return f.get("situacao") != "erro" and _dia_local(f.get("ultima")) == hoje_local()
 
     def _subpaginas(self) -> Iterable[Achado]:
         """R49: a segunda etapa de cada local — as subpáginas novas do domínio de cada fonte e de cada alvo, uma vez por dia
