@@ -26,12 +26,8 @@
   const abr = a => ({ nacional: "Nacional", estadual_go: "Estadual (GO)", municipal_go: "Municipal (GO)", estadual_outro_estado: "Estadual (outro estado)",
     capital_outro_estado: "Capital de outro estado", municipal_fora_go: "Municipal (fora de GO)", internacional: "Internacional", indeterminado: "Indeterminada" }[a] || a || "—");
 
-  // ---- os 12 itens: a melhor certidão de cada um (comprovado > dispensado > contestado)
-  function itens(certs) {
-    const peso = { comprovado: 3, dispensado: 2, contestado: 1 }, m = {};
-    (certs || []).forEach(c => { const a = m[c.item]; if (!a || (peso[c.situacao] || 0) > (peso[a.situacao] || 0)) m[c.item] = c; });
-    return m;
-  }
+  // ---- os 12 itens, já escolhidos pela régua do sistema (historia.py; 25/12/2026): a página não decide qual certidão vale
+  const itens = H => H.itens || {};
   const est = c => !c ? ["nr", "○", "não encontrado"] : c.situacao === "comprovado" ? ["ok", "✓", c.valor] : c.situacao === "dispensado" ? ["di", "⊘", "dispensado"] : ["ab", "!", "em aberto"];
 
   // o título da capa cabe sempre acima do valor e da data (o tamanho cai com o comprimento; acima de 120 letras, corta)
@@ -53,7 +49,7 @@
 
   // ---- página 1 (e a 4, com a paleta laranja): faixa, ficha 3×3 e mosaico 3×4
   function ficha(H, opc) {
-    const L = H.livro || {}, D = H.dados || {}, it = itens(H.certidoes), docs = H.documentos || [];
+    const L = H.livro || {}, D = H.dados || {}, it = itens(H), docs = H.documentos || [];
     const motores = (H.motores || []).slice().sort((a, b) => (a === H.motor_que_gerou ? -1 : b === H.motor_que_gerou ? 1 : 0));
     const edital = D.link_oficial_tipo === "fonte" || docs.some(x => x.oficial) ? "encontrado" : "não encontrado";
     const drive = docs.some(x => x.drive_id) ? "no Drive" : "não enviado";
@@ -94,7 +90,7 @@
     return out.sort((a, b) => String(a.em).localeCompare(String(b.em)));
   }
   function etapas(H, f) {
-    const P = H.passaporte || {}, t = tempos(H), it = itens(H.certidoes), D = H.dados || {};
+    const P = H.passaporte || {}, t = tempos(H), it = itens(H), D = H.dados || {};
     const chrome = (H.vereditos || []).filter(v => /chrome|externa/.test(v.origem || "")).length, nt = (H.tentativas || []).length;
     const resol = DOZE.filter(k => it[k] && it[k].situacao !== "contestado").length;
     const fase = (FASES.find(x => x[0] === P.fase) || [P.fase, P.fase || "—"])[1];
@@ -146,16 +142,16 @@
   // ---- página 4: a oportunidade anterior (mesmo padrão da 1, em laranja) com o parecer
   function anterior(H) {
     const A = (H.anteriores || [])[0];
-    if (!A) return ficha({ livro: { id: "", titulo: "Sem oportunidade anterior registrada" }, dados: {}, certidoes: [], documentos: [], motores: [] },
+    if (!A) return ficha({ livro: { id: "", titulo: "Sem oportunidade anterior registrada" }, dados: {}, documentos: [], motores: [] },
       { passada: true, parecer: "Este livro não tem oportunidade anterior registrada. Quando uma edição for arquivada, os dados dela aparecem aqui e a análise preditiva passa a prever a próxima abertura." });
-    const u = A.uniao || {}, it = itens(A.certidoes), n = DOZE.filter(k => it[k] && it[k].situacao !== "contestado").length;
+    const u = A.uniao || {}, it = itens(A), n = DOZE.filter(k => it[k] && it[k].situacao !== "contestado").length;
     const par = `Registro anterior «${E(A.livro.titulo)}», criado em ${E(dmy(A.livro.criado_em))}, com estrela ${E(A.livro.estrela || "sem")} e ${n} de 12 itens resolvidos. ` +
       (u.em ? `Unido a este livro em ${E(dmy(u.em))}: ${E(String(u.motivo || "").slice(0, 160))}.` : "");
     // 25/12/2026: a edição passada do próprio livro (a nova abriu nele mesmo)
-    if (A.edicao) return ficha({ livro: A.livro, dados: A.dados || {}, certidoes: A.certidoes, documentos: [], motores: [] }, { passada: true,
+    if (A.edicao) return ficha({ livro: A.livro, dados: A.dados || {}, itens: A.itens, documentos: [], motores: [] }, { passada: true,
       parecer: `Edição anterior «${E(A.livro.titulo)}»: as inscrições foram até ${E(dmy((A.dados || {}).inscricao_fim) || "data não registrada")}, com ${n} de 12 itens resolvidos. ` +
         `A edição atual abriu neste mesmo livro em ${E(dmy(A.edicao.abriu_a_atual_em))}.` });
-    return ficha({ livro: A.livro, dados: A.dados || {}, certidoes: A.certidoes, documentos: [], motores: [] }, { passada: true, parecer: par });
+    return ficha({ livro: A.livro, dados: A.dados || {}, itens: A.itens, documentos: [], motores: [] }, { passada: true, parecer: par });
   }
 
   // ---- o livro 3D com os textos reais por cima (titular, 02/11/2026): nada é desenhado nas texturas; a capa e as páginas

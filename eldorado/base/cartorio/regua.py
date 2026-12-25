@@ -54,14 +54,15 @@ def estado(uf: str | None, abrangencia: str | None) -> str:
     return {"municipal_go": "GO", "estadual_go": "GO", "nacional": "BR"}.get(abrangencia or "") or str(uf or "").strip().upper()
 
 
-def orgaos_lidos(bib: sqlite3.Connection) -> dict[str, str]:
+def orgaos_lidos(bib: sqlite3.Connection, livro: str | None = None) -> dict[str, str]:
     """24/12/2026 (R31, R40): {livro: o órgão que quem leu o edital certificou}, para toda tela que mostra o órgão. O nome gravado no
     livro é o da página em que o motor o achou: não existia em 53 dos livros lidos do Farol e era outro em 39 («Conanda» no Fundo
-    Municipal do Idoso de Goiânia)."""
+    Municipal do Idoso de Goiânia). `livro`: só o dele."""
     item, por = "Órgão / financiador", defaultdict(list)
     for lid, valor, fase, trecho, pagina, just, cid in bib.execute(
-            "SELECT livro_id, valor, fase, trecho, pagina, justificativa, id FROM certidao WHERE item = ? AND situacao = 'comprovado' "
-            f"AND fase IN ({','.join('?' * len(I.LEU_O_EDITAL))})", (item, *I.LEU_O_EDITAL)):
+            "SELECT livro_id, valor, fase, trecho, pagina, justificativa, rowid FROM certidao WHERE item = ? AND situacao = 'comprovado' "
+            f"AND fase IN ({','.join('?' * len(I.LEU_O_EDITAL))})" + (" AND livro_id = ?" if livro else ""),
+            (item, *I.LEU_O_EDITAL, *([livro] if livro else []))):
         por[lid].append({"item": item, "valor": valor, "fase": fase, "trecho": trecho, "pagina": pagina, "justificativa": just, "id": cid,
                          "situacao": "comprovado"})
     vale = {lid: I.melhor(cs)[item] for lid, cs in por.items()}

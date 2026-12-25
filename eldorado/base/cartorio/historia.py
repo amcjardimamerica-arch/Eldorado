@@ -9,10 +9,13 @@ import json
 import sqlite3
 from typing import Any
 
+from ..missao import itens as I
+from .regua import estado, orgaos_lidos
+
 # tabela: (colunas, ordem) — tudo o que a Biblioteca guarda de um livro. O rowid: no mesmo segundo vale a ordem de chegada, e
 # não a do índice por livro (24/12/2026)
 TABELAS = {
-    "certidoes": ("certidao", "item, valor, situacao, fase, trecho, pagina, documento_id, justificativa, em", "item, em"),
+    "certidoes": ("certidao", "item, valor, situacao, fase, trecho, pagina, documento_id, justificativa, em, rowid AS id", "item, em"),
     "achados": ("achado", "id, motor, encontrado_em, publicado_em, link_divulgacao, link_oficial, titulo, decisao, motivo, documento_id, pista, "
                           "veio_de_copia_arquivada", "encontrado_em"),
     "vereditos": ("veredito", "origem, decisao, motivo, como_encontrou, em", "em, rowid"),
@@ -69,7 +72,23 @@ def historia_completa(con: sqlite3.Connection, livro: str) -> dict[str, Any]:
         con.row_factory = antes
 
 
-def _edicoes_passadas(h: dict[str, Any]) -> list[dict[str, Any]]:
+def _itens(certidoes: list[dict[str, Any]], tipos: dict[int, str | None]) -> dict[str, dict[str, Any]]:
+    """25/12/2026 (R31, R40, R46): o que o livro diz de cada um dos 12 itens, pela régua única. A página escolhia sozinha e ficava com a certidão
+    mais antiga: em 2.858 itens, 591 deles no Farol, mostrava a herdada do Eldorado0 no lugar da que o Claude leu no edital."""
+    copias = [dict(c) for c in certidoes]
+    I.do_edital(copias, tipos)
+    return {item: {"situacao": c["situacao"] if I.resolvido(c) else "contestado", "valor": c["valor"]} for item, c in I.melhor(copias).items()}
+
+
+def _na_tela(con: sqlite3.Connection, livro: dict[str, Any] | None, dados: dict[str, Any] | None) -> None:
+    """O órgão e o estado do livro como as outras telas os mostram (R40): o que o edital diz, não o da página em que o motor o achou."""
+    if livro:
+        livro["orgao"] = orgaos_lidos(con, livro["id"]).get(livro["id"]) or livro.get("orgao")
+        if dados:
+            dados["uf"] = estado(dados.get("uf") or livro.get("uf"), dados.get("abrangencia"))
+
+
+def _edicoes_passadas(h: dict[str, Any], tipos: dict[int, str | None]) -> list[dict[str, Any]]:
     """25/12/2026: as edições que ESTE livro guardou antes da atual (`edicao.py`), a mais recente primeiro. As certidões do que muda a cada edição
     saem da ficha da atual e vão, com as do programa que já existiam, para a página «Oportunidade anterior»."""
     from . import edicao
@@ -91,7 +110,8 @@ def _edicoes_passadas(h: dict[str, Any]) -> list[dict[str, Any]]:
         saida.append({"livro": {**(h["livro"] or {}), "titulo": titulo, "link_oficial": link if link and link.startswith("http") else None, "estrela": "sem"},
                       "dados": {**(h["dados"] or {}), "inscricao_inicio": None, "inscricao_fim": fim and fim.isoformat(), "situacao_prazo": "encerrada",
                                 "valor_min": None, "valor_max": None},
-                      "certidoes": dela, "uniao": None, "edicao": {"abriu_a_atual_em": em}})
+                      "certidoes": dela, "itens": _itens([c for c in dela if not c.get("de_livro")], tipos), "uniao": None,
+                      "edicao": {"abriu_a_atual_em": em}})
     return saida[::-1]
 
 
@@ -100,21 +120,24 @@ def _montar(con, livro, ids, lv, dd, pp, un) -> dict[str, Any]:
                          "familia": ids, "unioes": un}
     for chave, (tab, cols, ordem) in TABELAS.items():
         h[chave] = _linhas(con, tab, cols, ordem, ids)
+    _na_tela(con, h["livro"], h["dados"])
     # as certidões dos unidos que já foram copiadas na união não se repetem
-    vistos, cert = set(), []
-    for c in h["certidoes"]:
+    vistos, cert, todas = set(), [], h["certidoes"]
+    for c in todas:
         k = (c["item"], c["valor"])
         if c.get("de_livro") and k in vistos:
             continue
         vistos.add(k)
         cert.append(c)
     h["certidoes"] = cert
-    docs = {c["documento_id"] for c in cert if c.get("documento_id")} | {a["documento_id"] for a in h["achados"] if a.get("documento_id")}
-    h["documentos"] = []
-    if docs:
-        marcas = ",".join("?" * len(docs))
-        cur = con.execute(f"SELECT id, url, tipo, paginas, oficial, drive_id, leitor, obtido_em FROM documento WHERE id IN ({marcas})", list(docs))
+    docs = {x["documento_id"] for x in (*cert, *h["achados"]) if x.get("documento_id")}
+    lidos, h["documentos"], tipos = docs | {c["documento_id"] for c in todas if c.get("documento_id")}, [], {}
+    if lidos:
+        marcas = ",".join("?" * len(lidos))
+        cur = con.execute(f"SELECT id, url, tipo, paginas, oficial, drive_id, leitor, obtido_em FROM documento WHERE id IN ({marcas})", list(lidos))
         h["documentos"] = [dict(zip([d[0] for d in cur.description], r, strict=False)) for r in cur.fetchall()]
+        tipos = {x["id"]: x["tipo"] for x in h["documentos"]}
+        h["documentos"] = [x for x in h["documentos"] if x["id"] in docs]
     # a escada de cada achado (o degrau que conseguiu, o motor e a fonte), para a página das etapas do livro
     if h["achados"]:
         ids_a = [a["id"] for a in h["achados"]]
@@ -136,7 +159,8 @@ def _montar(con, livro, ids, lv, dd, pp, un) -> dict[str, Any]:
                 a["escada"] = esc[a["id"]]
     # a oportunidade anterior: a edição passada do próprio livro e os livros unidos a este (o mais recente primeiro), com os dados e as
     # certidões de cada um
-    h["anteriores"] = _edicoes_passadas(h)
+    h["anteriores"] = _edicoes_passadas(h, tipos)
+    h["itens"] = _itens([c for c in h["certidoes"] if not c.get("de_livro")], tipos)      # as do próprio livro, como a régua da estrela
     for outro in reversed(ids[1:]):
         try:
             cur = con.execute("SELECT * FROM livro WHERE id = ?", (outro,))
@@ -149,9 +173,13 @@ def _montar(con, livro, ids, lv, dd, pp, un) -> dict[str, Any]:
             dd2 = dict(zip([c[0] for c in cur.description], dd2, strict=False)) if dd2 else None
         except sqlite3.Error:
             continue
+        _na_tela(con, lv2, dd2)
         h["anteriores"].append({"livro": lv2, "dados": dd2, "certidoes": [c for c in h["certidoes"] if c.get("de_livro") == outro],
+                                "itens": _itens([c for c in todas if c.get("de_livro") == outro], tipos),
                                 "uniao": next((u for u in h["unioes"] if u.get("livro_unido") == outro), None)})
     primeiro = h["achados"][0] if h["achados"] else None
     h["motor_que_gerou"] = primeiro["motor"] if primeiro else None
     h["motores"] = sorted({a["motor"] for a in h["achados"]})
+    for c in (*h["certidoes"], *(c for a in h["anteriores"] for c in a["certidoes"])):
+        c.pop("id", None)                    # o número da linha só serve à régua
     return json.loads(json.dumps(h, default=str))
