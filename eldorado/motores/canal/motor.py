@@ -131,6 +131,8 @@ class CfgFonte(_Base):
     # 24/12/2026 (Mapa das OSC): o edital publicado num bloco que abre na própria página, sem link (o da LBV foi lido 44 vezes
     # sem o motor perceber); cada bloco com título de edital e inscrição no texto vira uma pista da própria página
     blocos_sem_link: bool = False
+    # 25/12/2026: mudar este texto manda reler a página uma vez, mesmo sem mudança nela (quando o leitor do sistema melhora)
+    releitura: str = ""
 
 
 class CfgAcesso(_Base):
@@ -822,6 +824,26 @@ class MotorCanal(Motor):
             barradas["filtro da fonte"] = barradas.get("filtro da fonte", 0) + len(pistas) - len(ficam)
         return ficam
 
+    # 25/12/2026 (validação diária): a página sem mudança não era relida nem quando a REGRA de leitura mudava. O filtro ou o
+    # leitor corrigido só valia no dia em que o site mudasse (a lista pública do Prosas ficou «sem mudança» em 45 de 46
+    # leituras, também depois da correção de 24/12). A assinatura passa a levar a regra: mudou a regra, a página é relida
+    def _regra_da_fonte(self, f: CfgFonte) -> str:
+        import hashlib
+        partes = [str(f.seletor), str(f.blocos_sem_link), repr(sorted(f.filtro.items())), f.releitura,
+                  (f.lexico or self.cfg.lexico).model_dump_json(exclude_defaults=True), self.cfg.leitura.model_dump_json(exclude_defaults=True)]
+        return hashlib.sha256("|".join(partes).encode()).hexdigest()[:12]
+
+    def _assinatura_com_a_regra(self, f: CfgFonte, conteudo: str) -> str:
+        return f"{conteudo} {self._regra_da_fonte(f)}"
+
+    def _pagina_ja_lida(self, f: CfgFonte, conteudo: str) -> bool:
+        antes = self.estado.assinatura(f.nome)
+        nova = self._assinatura_com_a_regra(f, conteudo)
+        if antes == conteudo and not f.releitura:      # a assinatura de antes de 25/12 não diz a regra: vale, e passa a dizer
+            self.estado.gravar_assinatura(f.nome, nova, _agora())
+            return True
+        return not vigilancia.mudou(antes, nova)
+
     def _descobrir_bruto(self, f: CfgFonte) -> list[Pista] | None:
         buscar = self.escada.buscar
         if f.tipo in ("pagina", "feed", "mapa", "wordpress", "ckan") and "{hoje" in f.url:     # os modelos de data no endereço
@@ -829,14 +851,14 @@ class MotorCanal(Motor):
         if f.tipo == "pagina":
             r = buscar(f.url)
             ass = vigilancia.assinatura(r.conteudo, f.seletor)
-            if not vigilancia.mudou(self.estado.assinatura(f.nome), ass):
+            if self._pagina_ja_lida(f, ass):
                 return None
             pistas = estrutura_site.links(lambda _u, r=r: r, f.url, seletor=f.seletor)
             if f.blocos_sem_link:
                 pistas = estrutura_site.blocos_sem_link(r.conteudo, f.url) + pistas
             if not pistas:
                 self._texto_da_ultima_pagina = estrutura_site.texto_visivel(r.conteudo)
-            self.estado.gravar_assinatura(f.nome, ass, _agora())
+            self.estado.gravar_assinatura(f.nome, self._assinatura_com_a_regra(f, ass), _agora())
             return pistas
         if f.tipo == "feed":
             return estrutura_site.feed(buscar, f.url)
@@ -898,9 +920,9 @@ class MotorCanal(Motor):
                   for i in itens]
         pistas = [p for p in pistas if p.titulo.strip() and p.link.startswith("http")]
         ass = hashlib.sha256("\n".join(sorted(p.link for p in pistas)).encode()).hexdigest()
-        if pistas and ass == self.estado.assinatura(f.nome):
+        if pistas and self._pagina_ja_lida(f, ass):
             return None
-        self.estado.gravar_assinatura(f.nome, ass, _agora())
+        self.estado.gravar_assinatura(f.nome, self._assinatura_com_a_regra(f, ass), _agora())
         return pistas
 
     def _api(self, f: CfgFonte) -> list[Pista]:

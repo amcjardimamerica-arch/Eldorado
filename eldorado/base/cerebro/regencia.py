@@ -355,4 +355,8 @@ def no_acionar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
         _fechar_adiamentos(Path(parametros.get("dados", "dados")), rodaram, contexto.diario)
     if especial is not None:
         especial.close()
+    # 25/12/2026: a coleta longa (os PDFs e o OCR das prefeituras, 20 min) deixava o processo com 5.100 MB, contra 1.750 MB antes
+    # dela, e essa memória só voltava ao sistema no fim da passagem, 45 min depois: a parte já livre volta aqui
+    from .governador import liberar_memoria
+    liberar_memoria()
     return achados

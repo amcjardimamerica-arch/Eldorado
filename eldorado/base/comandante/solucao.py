@@ -119,7 +119,7 @@ def avaliar(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
     """A solução de cada livro vivo na preparação e na análise externa, sem mover nada."""
     from ...motores.pilotos.interceptador import no_teto
     from ..cartorio import origem
-    from ..cartorio.auditoria import ler_prazo, publicacoes, referencia_do_prazo
+    from ..cartorio.auditoria import identidade, ler_prazo, publicacoes, referencia_do_prazo
     con.row_factory = sqlite3.Row
     livros = [dict(r) for r in con.execute(
         "SELECT l.*, p.fase, d.origem, d.situacao_prazo AS ficha_prazo, d.inscricao_fim AS ficha_fim FROM livro l "
@@ -149,7 +149,7 @@ def avaliar(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
         saida.append({"id": lv["id"], "fase": lv["fase"], "solucao": sol, "estrela": estrela, "prazo": prazo,
                       "inicio": inicio.isoformat() if inicio else None, "fim": fim.isoformat() if fim else None,
                       "ficha": (lv.get("ficha_prazo"), lv.get("ficha_fim")), "faltou": I.faltando(validas),
-                      "reabilitar": [c["id"] for c in certs if c.get("id") in reab]})
+                      "reabilitar": [(c["id"], identidade(c)) for c in certs if c.get("id") in reab]})
     return saida
 
 
@@ -214,8 +214,8 @@ def resolver_fila(con: sqlite3.Connection, diario, hoje: date | None = None, ens
             continue
         if x["solucao"] == "chrome":       # da preparação ao Chrome quem leva é o Comandante (comandar), com a lista do que buscar
             continue
-        for cid in x["reabilitar"]:          # a certidão do Chrome que a régua de hoje aceita volta a valer
-            diario.emitir("certidao.contestada", "comandante", {"id": cid, "situacao": "comprovado"})
+        for cid, quem in x["reabilitar"]:          # a certidão do Chrome que a régua de hoje aceita volta a valer
+            diario.emitir("certidao.contestada", "comandante", {"id": cid, "situacao": "comprovado", **quem})
             conta["certidoes_reabilitadas"] += 1
         if (x["prazo"], x["fim"]) != tuple(x["ficha"]):   # a ficha do livro passa a dizer o prazo lido hoje (sem laço no Farol)
             diario.emitir("livro.datas", "comandante", {"livro_id": x["id"], "inscricao_inicio": x["inicio"], "inscricao_fim": x["fim"],

@@ -91,7 +91,7 @@ RUIDO_TITULO_1012 = [
                 r"de impacto|dos auditores)\b|\bannual report\b|\bfato relevante\b"),
      "relatório, balanço ou fato relevante — não é edital"),
     (re.compile(r"(?i)\b(?:oficializa|divulga|homologa|publica)(?: o)? resultado\b|\bresultado final\b|\bdivulga \d+ projetos\b|"
-                r"\bforam selecionad[oa]s\b|\bseleciona \d+ projetos\b"),
+                r"\bforam selecionad[oa]s\b|(?<!\bque )\bseleciona \d+ projetos\b"),   # 25/12/2026: «edital que seleciona 7 projetos» é a chamada
      "resultado de seleção já feita — a inscrição terminou"),
     (re.compile(r"(?i)\bcadastro de fornecedores\b|\bcredenciamento (?:de )?imprensa\b|^\s*cartilha\b(?!.*\b(?:pr[êe]mio|edital)\b)|\be-?book\b"),
      "cadastro de fornecedor, credenciamento de imprensa, cartilha ou e-book — não é edital"),
@@ -116,7 +116,14 @@ RUIDO_TITULO_1012 = [
     (re.compile(r"(?i)\bprospecto[- ](?:preliminar|definitivo)\b|\bp[áa]gina n[ãa]o encontrada|\bcampanha de arrecada[çc][ãa]o\b|"
                 r"\breceber[ãa]o (?:apoio|recursos?|patroc[íi]nio)\b"),
      "prospecto de oferta, página que não existe, campanha de arrecadação ou apoio já decidido — não é seleção aberta"),
+    # 25/12/2026: os atos de concurso para servidor e juiz que a página «editais publicados» do TJ-GO traz («12 - Edital Preliminar
+    # PCD Indeferido», «reprocessamento das notas») e a chamada de concursados. O concurso de projetos ou cultural não casa aqui
+    (re.compile(r"(?i)\bedital (?:preliminar|definitivo)\b.{0,20}\b(?:pcd|pne)\b.{0,20}\b(?:in)?deferid|\breprocessamento d[ae]s? notas?\b|"
+                r"\bchamamento\s*de \d+ (?:concursad|aprovad|servidor|professor)|\bconcurso (?:eags|eear|esa|espcex|afa)\b"),
+     "ato de concurso para servidor — não é recurso para a associação"),
 ]
+# o arquivo guardado na pasta de concurso de servidor ou de juiz: vale mesmo quando o título diz «edital»
+CONCURSO_DE_SERVIDOR = re.compile(r"(?i)/concursos/(?:servidor|serventuari|juiz|magistrad|estagi|cartorio|notari)")
 # o ENDEREÇO de página que não é edital (vale só quando o título não diz edital, chamada, prêmio ou PDF)
 RUIDO_ENDERECO_1012 = [
     (re.compile(r"(?i)https?://[^/]+/(?:[^?#]*/)?(?:trabalhe-conosco|carreiras|careers|jobs|vagas)(?:/|$|[?#])"), "página de carreiras — não é edital"),
@@ -278,6 +285,8 @@ def nao_e_oportunidade(r: dict) -> str | None:
     for rx, motivo in RUIDO_TITULO_1012:
         if rx.search(tit):
             return motivo
+    if any(CONCURSO_DE_SERVIDOR.search(str(r.get(k) or "")) for k in ("url", "link_oficial", "link_divulgacao")):
+        return "ato de concurso para servidor — não é recurso para a associação"
     for rx, motivo in RUIDO_ENDERECO_1012:
         if rx.search(_u) and not TITULO_DE_EDITAL.search(tit):
             return motivo

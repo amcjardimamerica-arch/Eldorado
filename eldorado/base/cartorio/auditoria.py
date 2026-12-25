@@ -422,7 +422,7 @@ def completar_valores(con: sqlite3.Connection, diario: Diario, limite: int = VAL
         inteiro = N.valor_inteiro(valor, trecho)
         if inteiro == (valor or "").strip():
             continue
-        diario.emitir("certidao.contestada", "auditoria", {"id": cid, "situacao": "contestado"})
+        diario.emitir("certidao.contestada", "auditoria", {"id": cid, "situacao": "contestado", "livro_id": lid, "item": "Valor", "valor": valor})
         diario.emitir("certidao.gravada", "auditoria", {
             "livro_id": lid, "item": "Valor", "valor": inteiro, **({"documento_sha256": sha} if sha else {"documento_id": doc}), "pagina": pagina,
             "trecho": trecho, "fase": fase, "situacao": "comprovado", "justificativa": justificativa, "em": agora()})
@@ -494,6 +494,17 @@ def publicacoes(con: sqlite3.Connection) -> dict[str, str]:
         return {}
 
 
+def oportunidades_lidas_pelo_chrome(con: sqlite3.Connection) -> set[str]:
+    """25/12/2026 (validação diária): os livros cujo último veredito do Claude no Chrome reconheceu a oportunidade («valido»,
+    «encerrada» ou «arquivar»). A regra do título não os tira do sistema: em 24/12 ela excluiu 3 encerradas lidas no edital (entre
+    elas a Ocupa Goiás, da Secult, por «seleciona 7 projetos»), e a edição passada é a base da previsão. O Chrome só exclui com «descartar»."""
+    try:
+        ultimo = dict(con.execute("SELECT livro_id, decisao FROM veredito WHERE origem LIKE '%chrome%' ORDER BY rowid").fetchall())
+    except sqlite3.Error:
+        return set()
+    return {lid for lid, dec in ultimo.items() if str(dec or "").strip().lower() in ("valido", "encerrada", "arquivar")}
+
+
 def validos_pelo_chrome(con: sqlite3.Connection) -> set[str]:
     """Os livros cujo ÚLTIMO veredito do Claude no Chrome os deu por válidos e que a titular não arquivou depois disso."""
     try:
@@ -517,6 +528,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
     publicado = publicacoes(con)                     # 14/12/2026 (P1): a data do documento, para o ano da data sem ano
     provas = _provas_da_fila(con)
     validos = validos_pelo_chrome(con)
+    reais = oportunidades_lidas_pelo_chrome(con)
     reabrir = prazos_a_reabrir(con)
     for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado') OR (situacao = 'contestado' AND item = 'Prazo de inscrição') "
                          "ORDER BY id"):
@@ -566,7 +578,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         if lv["situacao"] == "excluido":
             validacao = "expurgado"
             motivos.append(f"já excluído na migração: {lv['justificativa_exclusao']}")
-        elif motivo_portao and motivo_portao != "sem título" and not HISTORICO.search(motivo_portao):
+        elif motivo_portao and motivo_portao != "sem título" and not HISTORICO.search(motivo_portao) and lv["id"] not in reais:
             validacao = "expurgado"
             motivos.append(f"não é oportunidade da missão: {motivo_portao}")
         elif abr == "municipal_fora_go":
@@ -621,10 +633,16 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         resolvidas = {k: v for k, v in validas.items() if I.resolvido(v)}
         estrela_regua = I.nivel(resolvidas, cls_origem == origem.CONFIRMADO) if dados["situacao_prazo"] != "encerrada" else "sem"
         r = Resultado(lv["id"], lv["titulo"], validacao, abr, motivos, contestadas, lv["estrela"], estrela_regua, dados)
-        r.dados["_contestar"] = [(c["id"], c["_contestar"]) for c in todas.get(lv["id"], []) if c.get("_contestar")]
-        r.dados["_reabrir"] = reabrir.get(lv["id"])
+        r.dados["_contestar"] = [(c["id"], c["_contestar"], identidade(c)) for c in todas.get(lv["id"], []) if c.get("_contestar")]
+        r.dados["_reabrir"] = next(((c["id"], identidade(c)) for c in todas.get(lv["id"], []) if c["id"] == reabrir.get(lv["id"])),
+                                   (reabrir[lv["id"]], {}) if lv["id"] in reabrir else None)
         r.dados["_ja_excluido"] = lv["situacao"] == "excluido"
         yield r
+
+
+def identidade(c: dict[str, Any]) -> dict[str, Any]:
+    """25/12/2026: o que identifica a certidão em qualquer banco (o número só vale no banco que a gravou)."""
+    return {"livro_id": c["livro_id"], "item": c["item"], "valor": c["valor"]}
 
 
 def aplicar(resultados: list[Resultado], diario: Diario) -> None:
@@ -633,9 +651,9 @@ def aplicar(resultados: list[Resultado], diario: Diario) -> None:
         ja_excluido = r.dados.pop("_ja_excluido")
         reaberta = r.dados.pop("_reabrir", None)                    # R70: o prazo contínuo que a régua antiga contestou
         if reaberta:
-            diario.emitir("certidao.contestada", "auditoria", {"id": reaberta, "situacao": "comprovado"})
-        for cid, _ in contestar:
-            diario.emitir("certidao.contestada", "auditoria", {"id": cid, "situacao": "contestado"})
+            diario.emitir("certidao.contestada", "auditoria", {"id": reaberta[0], "situacao": "comprovado", **reaberta[1]})
+        for cid, _, quem in contestar:
+            diario.emitir("certidao.contestada", "auditoria", {"id": cid, "situacao": "contestado", **quem})
         # a mesma hora na validação e nas mudanças que ela causa: senão o livro parece alterado depois de validado e é
         # auditado de novo a cada ciclo (o defeito intermitente de 23/10/2026)
         t = r.dados.get("validado_em") or agora()

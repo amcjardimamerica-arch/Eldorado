@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13385,
+   "linhas": 13400,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -131,6 +131,7 @@
     "test_comandos.py",
     "test_comparacao_motor_dia.py",
     "test_config.py",
+    "test_contestacao_pela_identidade_2512.py",
     "test_contrato_eventos.py",
     "test_contratos.py",
     "test_correcoes_2311.py",
@@ -139,6 +140,7 @@
     "test_depois_da_passagem.py",
     "test_descoberta.py",
     "test_encaminhamento_isolado.py",
+    "test_encerrada_lida_nao_e_excluida_2512.py",
     "test_entrega_completa.py",
     "test_entrega_completa_excluidos_2212.py",
     "test_enxugamento_0511.py",
@@ -199,6 +201,7 @@
     "test_mapa_oportunidades.py",
     "test_mapa_original.py",
     "test_mapa_sem_falso_verde.py",
+    "test_memoria_devolvida_na_coleta_2512.py",
     "test_missao.py",
     "test_motor_canal.py",
     "test_motor_diarios_municipais.py",
@@ -256,12 +259,14 @@
     "test_reanalise_sala_1111.py",
     "test_rede_neural.py",
     "test_rede_parametros.py",
+    "test_regra_nova_rele_a_pagina_2512.py",
     "test_regra_r09.py",
     "test_regras_tabela_unica.py",
     "test_regua_unica.py",
     "test_releitura.py",
     "test_remontagem_sem_estourar_memoria_2412.py",
     "test_revisao_alarmes.py",
+    "test_ruido_concurso_2512.py",
     "test_sala_alertas_claude.py",
     "test_sala_ceu_estrelado.py",
     "test_sala_coleta_local_1411.py",
@@ -346,6 +351,7 @@
     "test_definicao.py",
     "test_depois_da_passagem.py",
     "test_encaminhamento_isolado.py",
+    "test_encerrada_lida_nao_e_excluida_2512.py",
     "test_entrega_completa.py",
     "test_entrega_completa_excluidos_2212.py",
     "test_enxugamento_0511.py",
@@ -398,6 +404,7 @@
     "test_mapa_completo.py",
     "test_mapa_oportunidades.py",
     "test_mapa_original.py",
+    "test_memoria_devolvida_na_coleta_2512.py",
     "test_missao.py",
     "test_motor_canal.py",
     "test_motor_gife.py",
@@ -444,6 +451,7 @@
     "test_releitura.py",
     "test_remontagem_sem_estourar_memoria_2412.py",
     "test_revisao_alarmes.py",
+    "test_ruido_concurso_2512.py",
     "test_sala_alertas_claude.py",
     "test_sala_coleta_local_1411.py",
     "test_sala_controle_2611.py",
@@ -1072,7 +1080,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/eventos.py",
-   "linhas": 608,
+   "linhas": 609,
    "finalidade": "Os eventos: a única forma de escrita do Eldorado.",
    "depende_de": [
     "eldorado/base/nucleo/contrato_eventos.py",
@@ -1184,7 +1192,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/gravador.py",
-   "linhas": 358,
+   "linhas": 380,
    "finalidade": "O gravador único: o único que escreve nos bancos.",
    "depende_de": [
     "eldorado/banco/_sqlite.py",
@@ -2105,6 +2113,7 @@
     "test_mapa_completo.py",
     "test_mapa_oportunidades.py",
     "test_mapa_original.py",
+    "test_memoria_devolvida_na_coleta_2512.py",
     "test_motor_canal.py",
     "test_motor_gife.py",
     "test_motores_api.py",
@@ -2549,7 +2558,7 @@
   },
   {
    "arquivo": "eldorado/base/cerebro/regencia.py",
-   "linhas": 358,
+   "linhas": 362,
    "finalidade": "A Regência: planeja a passagem, aciona os motores e autoriza cada passagem de livro.",
    "depende_de": [
     "eldorado/base/cerebro/decisao.py",
@@ -3247,6 +3256,7 @@
     "test_previsao_programas_2312.py",
     "test_reanalise_sala_1111.py",
     "test_rede_neural.py",
+    "test_regra_nova_rele_a_pagina_2512.py",
     "test_sala_coleta_local_1411.py",
     "test_sala_da_producao_1011.py",
     "test_seguranca.py",
@@ -3407,6 +3417,7 @@
     "test_pilotos_no_painel.py",
     "test_pilotos_rotas_1411.py",
     "test_reanalise_sala_1111.py",
+    "test_regra_nova_rele_a_pagina_2512.py",
     "test_sala_da_producao_1011.py",
     "test_subpaginas_diaria.py"
    ],
@@ -4178,7 +4189,7 @@
   },
   {
    "arquivo": "eldorado/motores/canal/motor.py",
-   "linhas": 1386,
+   "linhas": 1408,
    "finalidade": "O motor genérico de canal: um motor é uma CONFIGURAÇÃO (um arquivo TOML), sem código próprio.",
    "depende_de": [
     "eldorado/base/missao/fora_de_goias.py",
@@ -4744,6 +4755,7 @@
     "test_comandante_cartorio.py",
     "test_comandante_expurgo.py",
     "test_correcoes_2311.py",
+    "test_encerrada_lida_nao_e_excluida_2512.py",
     "test_escopo_geografico_1011.py",
     "test_espiao.py",
     "test_gravacao_uniao_0312.py",
@@ -4761,6 +4773,7 @@
     "test_painel_site.py",
     "test_parecer_motores_2412.py",
     "test_portao_aprendizado_0511.py",
+    "test_ruido_concurso_2512.py",
     "test_sala_da_producao_1011.py",
     "test_seguranca.py",
     "test_teto_interceptador_1412.py"
@@ -4831,7 +4844,7 @@
   },
   {
    "arquivo": "eldorado/base/missao/regras_portao.py",
-   "linhas": 616,
+   "linhas": 625,
    "finalidade": "As regras do portão da missão das oportunidades — aproveitadas do Eldorado0, com fidelidade.",
    "depende_de": [],
    "eventos": [],
@@ -4845,10 +4858,12 @@
    ],
    "testes": [
     "test_aprendizado_chrome_1012.py",
+    "test_encerrada_lida_nao_e_excluida_2512.py",
     "test_escopo_geografico_1011.py",
     "test_manutencao_1611.py",
     "test_municipio_no_meio_do_titulo_2412.py",
-    "test_portao_aprendizado_0511.py"
+    "test_portao_aprendizado_0511.py",
+    "test_ruido_concurso_2512.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "07 Missão: o perfil do que se procura",
@@ -5066,6 +5081,7 @@
     "test_comandante_biblioteca.py",
     "test_comandante_expurgo.py",
     "test_correcoes_2311.py",
+    "test_encerrada_lida_nao_e_excluida_2512.py",
     "test_entrega_completa.py",
     "test_entrega_completa_excluidos_2212.py",
     "test_escopo_geografico_1011.py",
@@ -6205,7 +6221,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1285,
+   "linhas": 1316,
    "situacao": "em funcionamento",
    "ordem": 171
   },
@@ -6809,7 +6825,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/auditoria.py",
-   "linhas": 937,
+   "linhas": 955,
    "finalidade": "A auditoria de cada livro: a validação individual e a decupagem dos dados em colunas (livro_dados).",
    "depende_de": [
     "eldorado/base/cartorio/certificacao.py",
