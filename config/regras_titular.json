@@ -1354,6 +1354,22 @@
     "testes/test_oscs_goias_2512.py::test_o_motor_do_financiador_e_medido_na_configuracao",
     "testes/test_oscs_goias_2512.py::test_a_aba_fica_ao_lado_do_ranking_de_empresas"
    ]
+  },
+  {
+   "id": "R84",
+   "data": "2026-12-25",
+   "tema": "o Farol com o vidro do Eldorado, o título com o fio e as empresas só no Eldorado",
+   "regra": "Os quadros do Farol têm o fundo de vidro dos quadros do Eldorado, com as mesmas medidas. O nome da página fica embaixo do botão central, com o fio colorido, como no painel; o Voltar fica à esquerda e as ações à direita. Os botões e as abas seguem as abas de Oportunidades Abertas: vidro, ícone, nome e conta, com o fio azul e amarelo na escolhida. Só o Eldorado acompanha empresas: as de Goiás, que estavam no Farol, entraram no Ranking de empresas, com a afinidade, o argumento, as empresas perto e o contato. Toda empresa, de qualquer lista, tem Pedir recursos. O pedido é o que abre um processo no Farol, com as fases de pedido, resposta, aprovação, execução e contas, o acompanhamento, a visita, o pedido de visita e a proposta em Word. O pedido fica só no navegador de quem usa e nada é enviado à empresa. O pássaro no alto do farol da agenda é o da logomarca, com os mesmos movimentos, e vira para onde está o cursor.",
+   "porque": "titular, 25/12/2026, 9h10: «Os dashboards estão no eldorado com fundo estilo vidro. Copie este design nos dashboards do Farol. Abaixo do botão central do eldorado tem o nome da pagina com uma linha colorida. Faça este estilo no Farol também. Use como exemplo para os botões a aba de oportunidades abertas. As empresas do Farol devem ser transferidas para o Eldorado. Apenas o eldorado faz monitoramento de empresas e tendo a possibilidade de criar um pedido de destinação de recursos, apenas a partir dai gera um processo o Farol em que a empresa terá um pedido em andamento. O passaro no topo do farol na parte Agenda deve ter o mesmo movimento do ícone superior central, sem o icone e letras. Ao mover o mouse ele vai virar para onde está o cursor»",
+   "revoga": {
+    "R82": "o nome da parte à esquerda do botão central, a lista de empresas dentro da Captação e o pássaro parado no alto do farol; o resto continua"
+   },
+   "onde": "eldorado/base/painel/pagina/empresas-pedido.js (as empresas de Goiás, o pedido e a lista de pedidos no Ranking de empresas), dashboard.html (o botão na linha, na ficha e no pergaminho), farol.html e farol-gestao.css (o título e o vidro), farol-gestao.js (recebePedidos, tPedidos, pEmpresa), farol-cena.js (FarolAve), farol-motor.js (as datas do pedido na agenda)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_o_farol_usa_o_vidro_o_titulo_e_as_abas_do_eldorado",
+    "testes/test_farol_gestao_2412.py::test_as_empresas_ficam_no_eldorado_e_o_pedido_abre_o_processo_no_farol",
+    "testes/test_farol_gestao_2412.py::test_o_passaro_do_farol_olha_para_o_cursor"
+   ]
   }
  ]
 }

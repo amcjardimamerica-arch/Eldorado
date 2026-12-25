@@ -5,6 +5,25 @@
    A cena só anima quando está à vista; quem pede menos movimento no sistema recebe o quadro parado. */
 (function(G){
 "use strict";
+/* ---------- O PÁSSARO NO ALTO DO FAROL (titular, 25/12/2026, 9h10, R84: «deve ter o mesmo movimento do ícone superior central, sem o icone e letras. Ao
+   mover o mouse ele vai virar para onde está o cursor»). É o mesmo pássaro da logomarca, com as mesmas peças de amc-menu.js (AMCVivo.Bird): respira, canta,
+   ajeita a asa, dá o pulinho e às vezes voa em volta do farol. O que muda: ele olha para o cursor em qualquer ponto da página, com o corpo e com a cabeça ---------- */
+G.FarolAve=function(raiz){
+  const V=G.AMCVivo,A=G.AMCMenu;if(!V||!V.Bird||!G.AMC_BIRD)return null;
+  const cx=document.createElement("div");cx.className="fg-ave";raiz.appendChild(cx);const b=new V.Bird(cx,60);b.rest=1;
+  let X=0,Y=0,ang=0,alvo=0,mx=null,my=0,ult=Date.now(),anda=0;const lim=(v,a,c)=>v<a?a:v>c?c:v,fora=()=>raiz.hidden||document.hidden||!cx.isConnected;
+  function olha(){if(mx==null||raiz.hidden)return;const r=raiz.getBoundingClientRect(),dx=mx-r.left-X,dy=my-r.top-(Y-b.h*.6);
+    if(!b.flying&&Math.abs(dx)>b.w*.16){const f=dx<0?-1:1;if(f!==b.face){b.face=f;b.apply(b);if(!A.reduced()){b.ruffle();b.anim("hop",560);}}}
+    alvo=lim(Math.atan2(dy,Math.max(Math.abs(dx),b.w))*180/Math.PI*.42,-17,24)*b.face;if(A.reduced()&&!b.flying){b.ob=ang=alvo;b.apply(b);}else if(!anda){anda=1;requestAnimationFrame(vira);}}
+  /* o corpo acompanha a altura do cursor aos poucos */
+  function vira(){const d=alvo-ang;ang+=d*.14;if(Math.abs(d)<.15){ang=alvo;anda=0;}b.ob=b.flying?0:ang;if(!b.flying)b.apply(b);if(anda&&!fora())requestAnimationFrame(vira);else anda=0;}
+  G.addEventListener("pointermove",e=>{mx=e.clientX;my=e.clientY;olha();},{passive:true});G.addEventListener("scroll",olha,{passive:true});
+  setInterval(async()=>{if(fora()||b.flying||A.reduced()){ult=Date.now();return;}const r=Math.random();
+    if(Date.now()-ult>9000&&r<.35){ult=Date.now();b.chirp();b.ob=0;const R=Math.min(190,Math.max(90,b.w*2.6)),x=X,y=Y;
+      await b.path(t=>[x+(X-x)*t+R*Math.sin(2*Math.PI*t),y+(Y-y)*t-46*Math.sin(Math.PI*t)-22*Math.sin(4*Math.PI*t)],3000);b.s=1;b.flapOn(false);b.at(X,Y);olha();return;}
+    if(r<.4)b.chirp();else if(r<.7)b.ruffle();else b.anim("hop",600);},3800);
+  return {ave:b,olha,pousa:(x,y,w)=>{if(Math.abs(w-b.w)>.6)b.size(w);X=x;Y=y+b.h*.05;if(!b.flying){b.s=1;b.at(X,Y);}}};};
+
 const R=Math.random,sen=Math.sin,cos=Math.cos,PI=Math.PI,lim=(v,a,b)=>v<a?a:v>b?b:v,mis=(a,b,t)=>a+(b-a)*t;
 const cor=(c,a)=>a==null?`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`:`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`,mix=(a,b,t)=>[mis(a[0],b[0],t),mis(a[1],b[1],t),mis(a[2],b[2],t)],hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 /* sorteio com semente: a cena nasce igual todas as vezes */
@@ -80,7 +99,7 @@ G.FarolCena=function(cv,op){
   const P=(x,y,z)=>{const k=f/(CZ-z);return [cxs+(x-X0)*k,hy-(y-CY)*k,k];};
   const EST=Array.from({length:430},()=>({x:s(),y:Math.pow(s(),1.25),r:.35+s()*s()*1.35,f:s()*7,v:.5+s()*1.6,c:s()<.14?[255,236,170]:s()<.3?[160,205,255]:[235,242,255]}));
   const VIA=Array.from({length:520},()=>{const t=s(),d=(s()+s()+s()-1.5)*.17;return {x:t,y:.62-t*.62+d,o:.05+.22*s()*(1-Math.abs(d)*4)};});
-  function mede(w,h,pe,alto){W=w;H=h;HC=h-(pe||0);mede.alto=alto||0;const base=HC*.855;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const estreita=w<900;u=Math.max(24,Math.min((base-Math.max(mede.alto,HC*.1))/8.95,w*.05));f=u*CZ;hy=base-u*CY;Lx=w*(estreita?.25:.235);cxs=w/2;X0=(cxs-Lx)/u;ALTO=P(0,8.6,0)[1];
+  function mede(w,h,pe,alto){W=w;H=h;HC=h-(pe||0);mede.alto=alto||0;const base=HC*.855;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const estreita=w<900;u=Math.max(24,Math.min((base-Math.max(mede.alto,HC*.1))/(op.ave?9.36:8.95),w*.05));f=u*CZ;hy=base-u*CY;Lx=w*(estreita?.25:.235);cxs=w/2;X0=(cxs-Lx)/u;ALTO=P(0,8.6,0)[1];
     /* o céu e a lua são pintados uma vez só */
     ceu=op.tela?op.tela(cv.width,cv.height):Object.assign(document.createElement("canvas"),{width:cv.width,height:cv.height});const g=ceu.getContext("2d");g.scale(dpr,dpr);const S=g.createLinearGradient(0,0,0,hy+4);[[0,"#040818"],[.3,"#070F33"],[.62,"#0E2160"],[.86,"#1D4593"],[1,"#4A7CC4"]].forEach(([p,k])=>S.addColorStop(p,k));g.fillStyle=S;g.fillRect(0,0,W,H);
     const V=(x,y,r,k,a)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,cor(k,a));q.addColorStop(.5,cor(k,a*.35));q.addColorStop(1,cor(k,0));g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r);};
@@ -129,9 +148,8 @@ G.FarolCena=function(cv,op){
     /* o fogo */
     for(const [w,h,cx] of [[.2,.62,"#FF9A2E"],[.14,.46,"#FFCB47"],[.075,.28,"#FFFBE0"]]){const b=P(0,7.08,0),v=sen(t*8+w*30)*.035*k;c.fillStyle=cx;c.beginPath();c.moveTo(b[0]-w*k,b[1]);c.quadraticCurveTo(b[0]-w*k*1.15,b[1]-h*k*.55,b[0]+v,b[1]-h*k*(1+.07*sen(t*9+w*12)));c.quadraticCurveTo(b[0]+w*k*1.15,b[1]-h*k*.55,b[0]+w*k,b[1]);c.fill();}
     fr.forEach(p=>coluna(p,"#F0D9A0"));
-    /* a cúpula, em facetas, e o pássaro da associação no lugar da estátua */
-    pinta(M.CUP);
-    const av=op.passaro;if(av){const b=P(0,8.44,0),e=k*.86/1000;c.save();c.translate(b[0]-av.vb[0]*e*.47,b[1]-av.vb[1]*e+sen(t*1.4)*.6);c.scale(e,e);for(const F_ of av.f){c.fillStyle=c.strokeStyle=F_.c==="#001D7E"?"#2B53C4":F_.c;c.lineWidth=5;c.beginPath();F_.p.forEach((z,i)=>i?c.lineTo(z[0],z[1]):c.moveTo(z[0],z[1]));c.closePath();c.fill();c.stroke();}c.restore();}}
+    /* a cúpula, em facetas; o pássaro no alto dela é vivo e fica por cima do desenho (FarolAve) */
+    pinta(M.CUP);if(op.ave){const b=P(0,8.44,0);op.ave.pousa(b[0],b[1],k*1.24);}}
   /* ---------- as datas: o tempo em círculos na água e um barco para cada uma ---------- */
   const RMIN=4.7;let RMAX=17;const raioDe=d=>RMIN+d*(RMAX-RMIN);
   function arruma(){const k=f/(CZ-4.4);RMAX=Math.max(8,Math.min(30,Math.hypot(X0+(W*.945-cxs)/k,4.4)));

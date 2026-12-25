@@ -5870,6 +5870,7 @@ function _filtra(e){ const F=window.EMPV, c=e.cadastro||{}, pt=e.potencial||{};
 
 window.desenhaApoiadores=function(){
   const el=$("rank-apoiadores"); if(!el)return;
+  if(window.AMCPedidos&&window.AMCPedidos.tela(el,window.EMPV.lista))return;   // 25/12/2026 (R84): as empresas que eram do Farol e os pedidos de recursos
   if(!window.EMP){ el.innerHTML='<p class="ep-carrega">Carregando as empresas mapeadas…</p>';
     window.carregaEmpresas().then(()=>window.desenhaApoiadores()); return; }
   const R=window.EMP;
@@ -5895,7 +5896,7 @@ window.desenhaApoiadores=function(){
     <div class="ep-abas" role="tablist">
       ${Object.entries(LISTAS).map(([k,v])=>{const n=(R.empresas||[]).filter(e=>e.origem===v.origem).length;
         return `<button role="tab" aria-selected="${k===F.lista}" class="ep-aba ${k===F.lista?"on":""}"
-          style="--ac:${v.cor}" onclick="empLista('${k}')"><span>${esc(v.rot)}</span><b>${n}</b></button>`;}).join("")}
+          style="--ac:${v.cor}" onclick="empLista('${k}')"><span>${esc(v.rot)}</span><b>${n}</b></button>`;}).join("")}${window.AMCPedidos?window.AMCPedidos.abas(F.lista):""}
     </div>
     <p class="ep-sub">${esc(L.sub)}</p>
 
@@ -5928,7 +5929,7 @@ window.desenhaApoiadores=function(){
 
     <div class="ep-cab" aria-hidden="true">
       <span>#</span><span>Empresa</span><span>${F.lista==="tributaria"?"Já destinou por":"Como apoia"}</span>
-      <span class="ep-meio">ESG</span><span class="ep-meio">Nota social</span><span>${F.lista==="tributaria"?"Pode direcionar":"Levantado"}</span><span>Contato</span></div>
+      <span class="ep-meio">ESG</span><span class="ep-meio">Nota social</span><span>${F.lista==="tributaria"?"Pode direcionar":"Levantado"}</span><span>Contato</span>${window.AMCPedidos?'<span class="ep-pedc">Pedido</span>':""}</div>
 
 
     <ol class="ep-lista" start="${pg.de}">
@@ -5937,7 +5938,7 @@ window.desenhaApoiadores=function(){
         :c.email?{h:"mailto:"+c.email,t:c.email,e:false}
         :c.telefone?{h:"tel:"+String(c.telefone).replace(/\D/g,""),t:String(c.telefone),e:false}:null;
       return `<li class="ep-l" tabindex="0" role="button" aria-label="abrir ficha de ${esc(e.nome)}, ${e.n_na_lista}ª da lista"
-        onclick="fichaEmpresa('${esc(e.uid)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();fichaEmpresa('${esc(e.uid)}')}">
+        onclick="fichaEmpresa('${esc(e.uid)}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();fichaEmpresa('${esc(e.uid)}')}">
         <span class="ep-pos">${e.n_na_lista||e.posicao}</span>
         <span class="ep-nome"><b>${esc(e.nome)}</b>${e.nivel?`<i class="ep-nivel n${e.nivel_ordem||5}" title="${esc((e.pontuacao||{}).porque||"")}">${esc(e.nivel)}</i>`:""}${c.cnpj?`<small>${esc(c.cnpj)}</small>`:`<small class="ep-falta">CNPJ a levantar</small>`}</span>
         <span class="ep-prog">${(()=>{const C=(e.pontuacao||{}).componentes||{};
@@ -5964,6 +5965,7 @@ window.desenhaApoiadores=function(){
         <span class="ep-ct">${contato
           ? `<a href="${esc(contato.h)}"${contato.e?' target="_blank" rel="noopener noreferrer"':""} onclick="event.stopPropagation()">${esc(contato.t)}</a>`
           : `<em>a levantar</em>`}</span>
+        ${window.AMCPedidos?`<span class="ep-ped">${window.AMCPedidos.botao(e)}</span>`:""}
       </li>`;}).join("")}
     </ol>
     ${paginas.length>1?(()=>{const atual=F.pagina, ult=paginas.length-1;   /* 01/11/2026: a paginação compacta, abaixo da lista */
@@ -6035,7 +6037,7 @@ window.fichaEmpresa=async function(uid,opc){
   abreModal(
    `<h3 style="margin:0">${esc(e.nome)}</h3>
     <div class=meta><span class="ep-selo" style="background:${L.cor}">${esc(L.rot)}</span>posição ${e.posicao}${c.uf?" · "+esc(c.uf):""}${_tagEsg(e)}</div>`,
-   `<div class="rel-janela">${dossHtml}
+   `<div class="rel-janela">${window.AMCPedidos?window.AMCPedidos.bloco(e):""}${dossHtml}
       ${pt.apurou?`<div class="ep-conta">
         <span class="ep-rot">Pode direcionar por ano</span>
         <div class="ep-conta-v">${_fx(ir.direcionavel_min,ir.direcionavel_max)}</div>
@@ -8069,7 +8071,11 @@ function lista(){
         // 24/12/2026 (titular): a opção do site da empresa, ao lado da ficha completa
         const s=document.createElement("button"); s.type="button"; s.className="pg-btn pg-site"; s.textContent="Abrir o site"; s.hidden=true;
         s.onclick=()=>{ if(s.dataset.u) window.open(s.dataset.u,"_blank","noopener,noreferrer"); };
-        bar.appendChild(s); }
+        bar.appendChild(s);
+        // 25/12/2026 (titular, R84): o pedido de destinação de recursos nasce aqui e vira processo no Farol
+        if(window.AMCPedidos){ const p=document.createElement("button"); p.type="button"; p.className="pg-btn pg-pedido"; p.textContent="Pedir recursos";
+          p.onclick=()=>{ const u=ultimo; window.PergaminhoPopup.fechar(); setTimeout(()=>{ const x=((window.EMP||{}).empresas||[]).find(y=>y.uid===u); if(x) window.AMCPedidos.pedirDoRanking(x); },520); };
+          bar.insertBefore(p,bar.firstChild); } }
       return true;
     })().catch(e=>{carga=null;console.warn("pergaminho indisponível:",e&&e.message);return false;});
     return carga;
@@ -8090,6 +8096,7 @@ function lista(){
   window._pergaminhoConteudo=conteudo;
 })();
 </script>
+<script src="empresas-pedido.js"></script>
 <script src="amc-menu.js"></script><script src="oscs.js"></script>
 <!-- 02/11/2026 (titular): o livro da oportunidade (capa e 4 páginas) no lugar do livro 3D -->
 <script src="livro-paginas.js"></script>

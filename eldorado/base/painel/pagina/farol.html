@@ -19,7 +19,10 @@
 <!-- o topo é só o botão central do painel: a logomarca, o Eldorado à esquerda e o Farol à direita, com os sub-botões, que são o único menu (R80, R82, amc-menu.js) -->
 <header class="fg-arte"><div id="amc-topo" data-theme="light"><div class="stage" id="amc-stage"></div><p class="amc-sr" id="status" aria-live="polite"></p></div></header>
 <main id="fg-corpo" tabindex="-1">
-  <div id="pv-titulo"><a class="fg-volta" id="fg-volta" href="dashboard.html"><i aria-hidden="true">‹</i><span>Voltar<em> para o painel</em></span></a><h1 id="fg-tit" tabindex="-1">Projetos e editais</h1><div class="fg-bts" id="fg-dir"></div></div>
+  <!-- o Voltar e as ações, nos lados do botão central; com a página rolada, a barra leva também o nome da parte -->
+  <div id="fg-topo"><a class="fg-volta" id="fg-volta" href="dashboard.html"><i aria-hidden="true">‹</i><span>Voltar<em> para o painel</em></span></a><b id="fg-tit2" aria-hidden="true"></b><div class="fg-bts" id="fg-dir"></div></div>
+  <!-- o nome da página com o fio colorido, abaixo do botão central: as mesmas peças do painel (R84) -->
+  <div id="pv-titulo"><h1 id="fg-tit" tabindex="-1">Projetos e editais</h1><span class="pv-fio" aria-hidden="true"></span></div>
   <!-- a mesa: a linha do tempo e a fase de cada projeto, de todas as associações -->
   <div id="fg-mesa"><p class="fg-carregando">Acendendo o farol…</p></div>
   <!-- a parte em uso ocupa a tela inteira, no lugar da mesa -->
