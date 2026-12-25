@@ -307,6 +307,7 @@ function conferir(e,caso,av,est,c,prontos,hoje,precos){
     const tudo=JSON.stringify(pj),ab=[...tudo.matchAll(/\[(?:completar|preencher): ([^\]]{3,160})/g)].map(m=>m[1]);
     if(/simula[çc]|exemplo de simula/i.test(tudo))poe(barra,"Projeto de verdade","o texto do projeto diz que é uma simulação","Troque pelo projeto real antes de enviar.");
     ab.forEach(x=>poe(barra,"Trecho por completar no projeto",x));
+    if(pj.texto_ia==="sim")poe(aviso,"Texto escrito pela inteligência do sistema","parte da justificativa, da metodologia e das respostas aos critérios","Leia e ajuste antes de enviar: ele escreve rascunho, não conhece a associação.");
     if(!o.linhas.length||o.incompletas)poe(barra,"Orçamento",o.linhas.length?`${o.incompletas} linha(s) sem quantidade ou valor`:"sem itens");
     const br_=vp&&(!vp.moeda||vp.moeda==="BRL"),T=numero(c.valor_pedido)||(br_&&vp.max)||null,min=(br_&&vp.min)||null;
     if(T&&o.total>T+.5)poe(barra,"Valor acima do limite",`o orçamento soma ${reais(o.total)} e o limite por projeto é ${reais(T)}`,"Corte itens ou reduza as quantidades.");

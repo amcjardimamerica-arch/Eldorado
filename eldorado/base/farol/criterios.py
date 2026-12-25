@@ -805,6 +805,18 @@ def _escolhe(ts: list[dict[str, Any]], ls: list[Linha]) -> dict[str, Any] | None
     return next((t for t in inteiras if t["nota"] >= 3), max(inteiras, key=lambda t: t["nota"], default=None))
 
 
+_TABELA_ALHEIA = re.compile(r"\d{1,3}\.\d{3}\b\D+\d|\b\d{3,}\b\D*\b\d{3,}\b|r\$\s?\d")
+
+
+def _so_criterio(itens: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Sem peso, a lista só vale se é de critérios: a tabela de preços ou de medidas («2.100 3.200») sai inteira, e o cabeçalho grudado sai do nome."""
+    if itens and sum(1 for c in itens if c.get("peso") is None and _TABELA_ALHEIA.search(_norm(c["nome"]))) * 3 > len(itens):
+        return []
+    for c in itens:
+        c["nome"] = re.sub(r"^(?:(?:Perguntas?|Pontos|Pontuação|Quesitos?)\s+){1,3}(?=[A-ZÀ-Ú])", "", c["nome"])
+    return itens
+
+
 def ler(paginas: list[tuple[int, str]]) -> dict[str, Any]:
     """O que a pontuação usa, de um documento: os critérios e os pesos, a nota de corte, as vagas, o valor por projeto e o recurso."""
     ls = _linhas(paginas)
@@ -817,7 +829,7 @@ def ler(paginas: list[tuple[int, str]]) -> dict[str, Any]:
         # os pesos multiplicam a nota: o total em pontos é o escrito que é múltiplo da soma deles, se houver
         total = min((x for x in t["prosa"] if x >= max(corte or 0, t["total"]) and _igual(x % t["total"], 0)), default=None)
     dias, uteis, trecho = _recurso(tx)
-    return {"criterios": itens, "total": total, "corte": corte, "corte_trecho": corte_trecho, "vagas": _vagas(tx), "valor_projeto": _valor(tx),
+    return {"criterios": _so_criterio(itens), "total": total, "corte": corte, "corte_trecho": corte_trecho, "vagas": _vagas(tx), "valor_projeto": _valor(tx),
             "recurso_dias": dias, "recurso_uteis": uteis, "recurso_trecho": trecho}
 
 

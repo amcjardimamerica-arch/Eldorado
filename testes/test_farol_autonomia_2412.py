@@ -199,6 +199,7 @@ def test_a_trava_da_escrita_tira_numero_nome_e_experiencia_que_nao_estao_no_edit
     bom = "O projeto vai reunir moradores de [BAIRRO] em atividades gratuitas na praça."
     assert W.limpar(bom + " A associação possui ampla experiência na área.", base) == bom
     assert W.limpar("O orçamento do projeto é adequado e coerente com o que o edital pede. " + bom, base) == bom       # elogio ao próprio plano não responde critério
+    assert W.limpar("A [ASSOCIACAO] possui presença digital com divulgação das atividades. " + bom, base) == bom               # sobre a associação, só o cadastro fala
     assert W.DO_CADASTRO.search("local de realizacao do projeto") and not W.DO_CADASTRO.search("impacto social")
 
 

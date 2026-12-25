@@ -222,7 +222,7 @@ function montar(x,e,caso,est,c,G,hoje,T){
     sustentabilidade:`${m.continua} Parceiros a procurar: ${m.parceiros}.`,metodologia:ia&&ia.metodologia?diz(ia.metodologia):"",
     _meses:meses,_pessoas:g,_valor:valor,_origem:T.origem,_inicio:ini,_fim:fimP,_hipotese:valor?"":"O edital lido não diz o valor por projeto. O orçamento usa R$ 50 mil só como exemplo de divisão.",
     _levantar:num?m.levantar:"",_precos:orc.comPreco,_passa:orc.passa};
-  const K=criteriosDo(e.id,c,caso,G).criterios;if(K.length)pj.respostas=PL.respostas(K,{...X,pj});
+  if(ia)pj.texto_ia="sim";const K=criteriosDo(e.id,c,caso,G).criterios;if(K.length)pj.respostas=PL.respostas(K,{...X,pj});
   return pj;
 }
 /* o rascunho vira um projeto da associação */
