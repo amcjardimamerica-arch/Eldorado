@@ -12,6 +12,8 @@ import sqlite3
 import unicodedata
 from typing import Any
 
+from ..missao.territorio import cidade_citada, nome_de_cidade
+
 UFS = {"ac": "acre", "al": "alagoas", "ap": "amapa", "am": "amazonas", "ba": "bahia", "ce": "ceara", "df": "distrito federal",
        "es": "espirito santo", "go": "goias", "ma": "maranhao", "mt": "mato grosso", "ms": "mato grosso do sul", "mg": "minas gerais",
        "pa": "para", "pb": "paraiba", "pr": "parana", "pe": "pernambuco", "pi": "piaui", "rj": "rio de janeiro", "rn": "rio grande do norte",
@@ -32,7 +34,7 @@ def _n(t: str | None) -> str:
 
 # 24/12/2026: sem o acento, a preposição «para» é o nome do estado: «Fundo Baobá para Equidade Racial» e «vagas exclusivas para idosos» viravam
 # PA, e o livro de Goiânia saía do lote do Claude no Chrome como de outro estado (R70). O estado se escreve «Pará» ou «do Para»
-PARA_ESTADO = re.compile(r"(?i)\bpará\b|\bdo para\b|^\s*para\s*$")
+PARA_ESTADO = re.compile(r"(?i)(?<!-)\bpará\b(?! de minas)|\bdo para\b|^\s*para\s*$")       # Grão-Pará é de Santa Catarina
 
 
 def _uf_de(texto: str | None) -> str | None:
@@ -42,6 +44,10 @@ def _uf_de(texto: str | None) -> str | None:
         return m.group(1).upper()
     if t in UFS:
         return t.upper()
+    # «Região da AMUREL/SC (Armazém, … Grão-Pará, …)»; «Bacia do Rio Doce (MG/ES)» são dois, e não provam nenhum
+    escritas = {s for par in re.findall(r"(?:\b([a-z]{2})\s?)?/\s?([a-z]{2})\b", t) for s in par if s in UFS}
+    if len(escritas) == 1:
+        return escritas.pop().upper()
     for nome, sigla in sorted(NOME_UF.items(), key=lambda kv: -len(kv[0])):
         if re.search(rf"\b{nome}\b", t) and (nome != "para" or PARA_ESTADO.search(unicodedata.normalize("NFC", texto or ""))):
             return sigla.upper()
@@ -59,6 +65,12 @@ def _host(u: str | None) -> str:
     return m.group(2) if m else ""
 
 
+def _escrito(cidade: str) -> str:
+    """O nome da cidade como se escreve: «MUNICÍPIO DE PADRE BERNARDO» → «Padre Bernardo»."""
+    nome = re.sub(r"(?i)^\s*(?:munic[ií]pio|cidade) d[aeo]s? ", "", cidade).split()
+    return " ".join(w if not w.isupper() else w.lower() if w in ("DE", "DO", "DA", "DOS", "DAS") else w.capitalize() for w in nome)
+
+
 def provas(lv: dict[str, Any]) -> dict[str, Any]:
     """O que as provas do livro dizem: {uf, municipio, esfera, motivo} (só o que é sustentado)."""
     out: dict[str, Any] = {}
@@ -68,8 +80,10 @@ def provas(lv: dict[str, Any]) -> dict[str, Any]:
             out.update(uf="BR", motivo="a certidão de Território (nacional)")
         else:
             m = re.match(r"^(?:municipio de |cidade de )?([a-z' -]{3,60}?)\s*(?:/|\s-\s|,)\s*([a-z]{2})\b", ter)
-            if m and m.group(2) in UFS and m.group(1).strip() not in NOME_UF:
-                out.update(uf=m.group(2).upper(), municipio=(lv.get("territorio") or "").split("/")[0].split(" - ")[0].split(",")[0].strip(),
+            # «Nordeste, PE» (o AltEditais) é a região: 45 livros de outros estados tinham a região no lugar da cidade, e a esfera municipal
+            cidade = nome_de_cidade(m.group(1).split()) if m and m.group(2) in UFS else None
+            if cidade and cidade[0] == m.group(1).strip() and m.group(2).upper() in cidade[1]:
+                out.update(uf=m.group(2).upper(), municipio=_escrito(re.split(r"/|\s-\s|,", lv["territorio"])[0]),
                            esfera_mun=True, motivo=f"a certidão de Território ({lv.get('territorio')})")
             elif uf := _uf_de(lv.get("territorio")):
                 out.update(uf=uf, motivo=f"a certidão de Território ({lv.get('territorio')})")
@@ -83,10 +97,10 @@ def provas(lv: dict[str, Any]) -> dict[str, Any]:
         if m2 and m2.group(1) in NOME_UF and "uf" not in out:
             out.update(uf=NOME_UF[m2.group(1)].upper(), esfera_est=True, motivo=f"o portal do estado ({h})")
     org = _n(lv.get("orgao"))
-    m = re.search(r"\b(?:prefeitura(?: municipal)?|fundo municipal[a-z ]*?|camara municipal|secretaria municipal[a-z ]*?) de ([a-z' ]{3,40})", org)
-    if m:
+    if re.search(r"\b(?:prefeitura(?: municipal)?|fundo municipal[a-z ]*?|camara municipal|secretaria municipal[a-z ]*?) de [a-z' ]{3,40}", org):
         out["esfera_mun"] = True
-        out.setdefault("municipio", " ".join(w.capitalize() if w not in ("de", "do", "da", "dos", "das") else w for w in m.group(1).strip().split()))
+        if cidade := cidade_citada(lv.get("orgao")):
+            out.setdefault("municipio", _escrito(cidade[0]))
         out.setdefault("motivo", f"o órgão ({lv.get('orgao')})")
     elif re.search(r"\b(governo (do estado )?de|secretaria de estado|estado de)\b", org):
         out["esfera_est"] = True

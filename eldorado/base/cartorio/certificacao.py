@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass
 
 from ..missao import itens as I
+from ..missao.territorio import lugar_inteiro
 from ..missao.valor import ESCALA
 from ..nucleo.eventos import Diario, agora
 from . import datas_da_inscricao, janela, leitura_corrida
@@ -39,7 +40,7 @@ PADROES: dict[str, list[re.Pattern]] = {
     "Valor": [re.compile(rf"(R\$ ?(?:\d{{1,3}}(?:\.\d{{3}})+|\d+)(?:,\d{{1,2}})?(?: ?{ESCALA})?)", re.I)],
     "Órgão / financiador": [re.compile(r"((?:Secretaria|Prefeitura|Funda[çc][ãa]o|Minist[ée]rio|Instituto|Fundo|Governo|Ag[êe]ncia|Banco)"
                                        r"(?: (?:de|do|da|dos|das|Municipal|Estadual|Nacional|[A-ZÀ-Ú][\wÀ-ú-]+)){1,8})")],
-    "Território": [re.compile(r"((?:Estado|Munic[íi]pio) d[eoa] [A-ZÀ-Ú][\wÀ-ú]+(?: [A-ZÀ-Ú][\wÀ-ú]+){0,3}|todo (?:o )?territ[óo]rio (?:nacional|brasileiro)|"
+    "Território": [re.compile(r"(\b(?:Estado|Munic[íi]pio) d[eoa]s?\s|todo (?:o )?territ[óo]rio (?:nacional|brasileiro)|"      # o nome: `lugar_inteiro`
                               r"em todo o (?:pa[íi]s|Brasil)|\bGoi[áa]s\b|\bGoiânia\b)", re.I)],
     "Esfera": [re.compile(r"\b(municipal|estadual|federal|nacional|internacional|privada)\b", re.I)],
     "Requisitos": [re.compile(r"(?:poder[ãa]o participar|quem pode participar\??|requisitos?(?: para| de)? (?:participa|inscri|habilita)[^:]{0,30}|s[ãa]o eleg[íi]veis|"
@@ -184,6 +185,8 @@ def _localizar(item: str, paginas: list[Pagina]) -> dict | None:
                 valor = re.sub(r"\s+", " ", m.group(m.lastindex or 0)).strip(" .;:–-")
                 if item == "Órgão / financiador":
                     valor = re.sub(r"(?: (?:de|do|da|dos|das))+$", "", valor)
+                if item == "Território" and valor[0] in "eEmM" and not valor.lower().startswith("em "):
+                    valor = lugar_inteiro(busca[m.start():m.start() + 120]) or ""
                 # 24/12/2026: o que a régua da certidão recusa («01/20», cortado de «01/2026»; «R$ 1», de «cada R$ 1 investido»; a
                 # propaganda do agregador) não fica com o lugar do item: vale a ocorrência seguinte
                 if conferir_certidao(item, valor):

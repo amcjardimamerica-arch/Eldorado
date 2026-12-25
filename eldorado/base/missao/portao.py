@@ -37,6 +37,7 @@ PARCERIA = re.compile(r"(?i)sociedade civil|\boscs?\b|sem fins (?:lucrativos|eco
                       r"associa[çc]|entidades? (?:benefic|assist|privadas? sem)|catador|doa[çc][ãa]o|desfazimento|aldir blanc|\bpnab\b|14\.399|"
                       r"\bcultura(?:l|is)?\b")
 CONTINUO = re.compile(r"(?i)\bcont[íi]nu[oa]s?\b|permanente|a qualquer (?:tempo|momento)")
+DE_OUTRO_ESTADO = "município de outro estado (não capital)"
 VIRADA_DIAS = 120                 # o ano só «passou» 120 dias depois da virada (a mesma folga do Espião, em pagina_passada.py)
 
 
@@ -51,7 +52,7 @@ def motivo(a: dict, hoje: str | None = None) -> str | None:
     if m:
         return m
     if R.municipal_fora_de_goias(item) and _publica(item):  # 26/10/2026 (titular): só as públicas; as privadas ficam
-        return "município de outro estado (não capital)"
+        return DE_OUTRO_ESTADO
     if SERVICO.search(titulo):  # 22/10/2026: carta de serviços não é oportunidade
         return "serviço público ao cidadão (carta de serviços) — não é oportunidade"
     url = f"{a.get('url') or a.get('link_divulgacao') or ''} {a.get('link_oficial') or ''}"

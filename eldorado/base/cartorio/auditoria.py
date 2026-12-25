@@ -21,7 +21,7 @@ from ..missao import itens as I
 from ..missao import portao
 from ..missao import regras_portao as R
 from ..missao.aptidao import alcance
-from ..missao.territorio import UF_DE, _municipios, _norm
+from ..missao.territorio import UF_DE, _municipios, _norm, cidade_citada, lugar_inteiro, nome_de_cidade
 from ..nucleo.correcoes import identidade_da_certidao
 from ..nucleo.eventos import Diario, agora
 from . import janela, origem, resgate
@@ -31,7 +31,6 @@ from .selos import RANK
 MUNICIPAL = re.compile(r"(?i)prefeitura|munic[íi]pio|\bmunicipal\b|c[âa]mara (?:municipal|de vereadores)|secretaria municipal")
 NACIONAL = re.compile(r"(?i)\bnacional\b|todo o (?:brasil|pa[íi]s|territ[óo]rio nacional)|minist[ée]rio|governo federal|\bfederal\b")
 INTERNACIONAL = re.compile(r"(?i)internacional|international|\bglobal\b|embaixada|\bonu\b|unesco|unicef|\bpnud\b|\bbid\b|banco mundial")
-CIDADE = re.compile(r"(?i)(?:prefeitura|munic[íi]pio|c[âa]mara municipal)(?: municipal)? (?:de |do |da )([A-ZÀ-Ú][\wÀ-ú' ]{2,40}?)(?=[\s,.;:/()—–-]|$)")
 HISTORICO = re.compile(r"(?i)edital de ano anterior|fase de resultado")   # temporal: num LIVRO (o programa), é histórico, não expurgo
 SEM_VALOR = re.compile(r"(?i)n[ãa]o h[áa] valor|sem valor|vari[áa]vel|conforme|a definir|n[ãa]o se aplica|isen|sem repasse|sem contrapartida|"
                        r"n[ãa]o onerosa|US\$|U\$|€|EUR\b|USD\b|libras?|ienes?|euros?|d[óo]lares")
@@ -139,18 +138,33 @@ def restricao_de_participacao(certidoes: dict[str, dict]) -> tuple[str, str] | N
     m = _municipios()
     for item in ("Requisitos", "Objeto", "Território"):
         valor = str((certidoes.get(item) or {}).get("valor") or "")
-        for nome, uf_txt in RESTRICAO.findall(valor):
+        for nome, resto in RESTRICAO.findall(valor):
             nome = nome.strip(" -")
-            uf = (uf_txt or "").strip()
-            uf = uf.upper() if len(uf) == 2 else UF_DE.get(_norm(uf), "") if uf else ""
+            uf = resto.strip().upper() if resto.strip().upper() in UF_DE.values() else UF_DE.get(_norm(resto.strip()), "")
             partes = nome.split()
-            for j in range(len(partes), 0, -1):                     # "Mauriti de Artes" → "Mauriti"
-                ufs = m.get(_norm(" ".join(partes[:j])), [])
-                if uf and uf in ufs:
+            for j in range(len(partes), 0, -1) if uf else ():       # "Mauriti de Artes/CE" → "Mauriti": a UF escrita confirma
+                if uf in m.get(_norm(" ".join(partes[:j])), []):
                     return " ".join(partes[:j]), uf
-                if not uf and len(ufs) == 1:
-                    return " ".join(partes[:j]), ufs[0]
+            # sem a UF, o que vem depois é o resto do nome: «Pedra Branca» não é Pedra, e «São José dos Campos» não era lida
+            if not uf and (cidade := _de_que_estado(nome_de_cidade(f"{nome} {resto}".split()), valor)):
+                return cidade
     return None
+
+
+def _de_que_estado(cidade: tuple[str, list[str]] | None, texto: str) -> tuple[str, str] | None:
+    """(a cidade, a UF) do nome citado sem a sigla: a capital; a que só existe em Goiás; e a que é com certeza de fora, na UF que o texto diz.
+    O nome que também é o de uma cidade goiana, inteiro ou no começo («Barro Alto», «Lagoa Santa», «Valparaíso»), sozinho não prova nada."""
+    if not cidade:
+        return None
+    (nome, ufs), chave = cidade, _norm(cidade[0])
+    if capital := _municipios.capitais.get(chave):
+        return nome, capital
+    if ufs == ["GO"]:
+        return nome, "GO"
+    if "GO" in ufs or chave in R._nomes_curtos_de_goias():
+        return None
+    ditas = [uf for estado, uf in UF_DE.items() if uf in ufs and (re.search(rf"\b{uf}\b", texto) or re.search(rf"\b{estado}\b", _norm(texto)))]
+    return nome, (ditas or ufs)[0]
 
 
 def cidade_e_uf(texto: str) -> tuple[str, str] | None:
@@ -167,12 +181,29 @@ def cidade_e_uf(texto: str) -> tuple[str, str] | None:
             cand = _norm(" ".join(partes[i:]))
             if uf in m.get(cand, []):
                 return " ".join(partes[i:]), uf
-    for nome in ORGAO_MUNICIPAL.findall(texto or ""):
-        partes = nome.split()
-        for j in range(len(partes), 0, -1):
-            ufs = m.get(_norm(" ".join(partes[:j])), [])
-            if len(ufs) == 1:
-                return " ".join(partes[:j]), ufs[0]
+    return _de_que_estado(cidade_citada(texto), texto)
+
+
+_DA_PREFEITURA = re.compile(r"(?i)\b(?:prefeitura|munic[íi]pio|municipal|secult\w*|segov|cmdca|comdica|fmdca|funda[çc][ãa]o cultural|"
+                            r"secretaria d[eao]s? (?!estado))\b|\bpnab\s*$")
+_SO_PARTICIPA = re.compile(r"(?i)\b(?:restrit\w+|organiza[çc][õo]es|entidades|oscs?|grupos|agentes|proponentes|sediad\w+|residentes?|sede|domiciliad\w+|"
+                           r"execut\w+|atua\w*|para o)\b[^.;:]{0,40}$")
+
+
+def prefeitura_de_fora(texto: str | None) -> tuple[str, str] | None:
+    """(a cidade, a UF) da prefeitura do interior de outro estado que o texto dá por autora do edital: «Chamamento 01/SAS/2026 da Prefeitura de Mogi
+    Guaçu/SP». A cidade a que a participação se restringe não conta: o edital de empresa, de fundação ou do estado também se restringe a um lugar."""
+    m = _municipios()
+    for x in CIDADE_UF.finditer(texto or ""):
+        partes, uf = x.group(1).split(), x.group(2)
+        i = next((i for i in range(len(partes)) if uf in m.get(_norm(" ".join(partes[i:])), [])), None)
+        if i is None or uf in ("GO", "DF") or _municipios.capitais.get(_norm(" ".join(partes[i:]))) == uf:
+            continue
+        frase = max(texto.rfind(". ", 0, x.start()), texto.rfind("; ", 0, x.start()), x.start() - 110, 0)
+        antes = texto[frase:x.start()] + " ".join(partes[:i])
+        if not _SO_PARTICIPA.search(antes) and (_DA_PREFEITURA.search(antes) or re.match(
+                r"(?i)\s*\(?[^.;]{0,60}?(?:secretaria|prefeitura|edital municipal|chamamento)", texto[x.end():x.end() + 70])):
+            return " ".join(partes[i:]), uf
     return None
 
 
@@ -221,8 +252,8 @@ def _territorio_do_livro(livro: dict[str, Any], certidoes: dict[str, dict]) -> t
     texto = f"{livro.get('titulo') or ''} {livro.get('orgao') or ''} {terr}"
     item = {"titulo": livro.get("titulo"), "orgao": livro.get("orgao"), "uf": uf if len(uf) == 2 and uf not in ("BR", "IN") else None,
             "url": livro.get("link_oficial"), "link_oficial": livro.get("link_oficial")}
-    cidade = CIDADE.search(texto)
-    municipio = cidade.group(1).strip() if cidade else None
+    cidade = cidade_citada(texto)
+    municipio = cidade[0] if cidade else None
     # a evidência do município vence a UF de origem, e vem de QUEM PUBLICA (título e órgão), nunca da descrição do território
     nomeada = cidade_e_uf(f"{livro.get('titulo') or ''} {livro.get('orgao') or ''}")
     if nomeada:
@@ -310,6 +341,9 @@ def conferir_certidao(item: str, valor: str | None, fase: str | None = None) -> 
         return "não tem prazo"
     if item == "Esfera" and esfera(v) is None:
         return "esfera não reconhecida"
+    if item == "Território" and fase not in (*LEU_O_EDITAL, *I.FASES_VALIDADAS) and re.match(r"(?i)(?:estado|munic[íi]pio) d[eoa]s? ", v) \
+            and not lugar_inteiro(v):
+        return "não é o nome de um estado nem de uma cidade"
     return None
 
 
@@ -658,7 +692,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
     tipos_doc = dict(con.execute("SELECT id, tipo FROM documento").fetchall())   # o tipo do documento de cada certidão (o edital)
     publicado = publicacoes(con)                     # 14/12/2026 (P1): a data do documento, para o ano da data sem ano
     provas = _provas_da_fila(con)
-    validos, vereditos = validos_pelo_chrome(con), resgate.ultimos(con)
+    validos, vereditos, lidos = validos_pelo_chrome(con), resgate.ultimos(con), resgate.reais(con)
     reabrir = a_reabrir(con)
     for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado') OR (situacao = 'contestado' "
                          "AND item IN ('Prazo de inscrição', 'Resultado', 'Valor', 'Prazo de recurso')) ORDER BY id"):
@@ -713,14 +747,16 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         # município ou fundação cultural de uma cidade é público
         privada = certa == "privada" and not any(rx.search(f"{lv['titulo'] or ''} {lv['orgao'] or ''}") for rx in (MUNICIPAL, ORGAO_MUNICIPAL))
         # 25/12/2026 (R31, R39, R44): o portão conhece a oportunidade pelo título e pelo endereço; quem leu o edital sabe mais do que ele
-        guardado = resgate.do_catalogo(lv["id"]) or vereditos.get(lv["id"], ("",))[0] in resgate.REAIS
+        # do edital, menos do lugar: a prefeitura do interior de outro estado sai mesmo lida, e mesmo do Farol (R30, R52); do catálogo, nunca
+        catalogo = resgate.do_catalogo(lv["id"])
+        guardado = catalogo or (lv["id"] in lidos and motivo_portao != portao.DE_OUTRO_ESTADO)
         if lv["situacao"] == "excluido":
             validacao = "expurgado"
             motivos.append(f"já excluído na migração: {lv['justificativa_exclusao']}")
         elif motivo_portao and motivo_portao != "sem título" and not HISTORICO.search(motivo_portao) and not guardado:
             validacao = "expurgado"
             motivos.append(f"não é oportunidade da missão: {motivo_portao}")
-        elif abr == "municipal_fora_go" and not privada:
+        elif abr == "municipal_fora_go" and not privada and not catalogo:
             validacao = "expurgado"
             motivos.append(provado or "município de outro estado, fora das capitais")
         else:
@@ -894,7 +930,8 @@ def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date, fre
 
 def devolver_ao_descarte(con: sqlite3.Connection, diario: Diario) -> int:
     """24/12/2026 (R11, R39): o livro que o Claude no Chrome descartou, ou que a titular mandou retirar, e que o arquivamento pelo prazo
-    trouxe de volta à vida, volta a ser o que a decisão disse. O catálogo (R44) e o que teve outra decisão depois não mudam."""
+    trouxe de volta à vida, volta a ser o que a decisão disse. O catálogo (R44) e o que teve outra decisão depois não mudam. 25/12/2026: por
+    qualquer dos três arquivamentos automáticos (o pedido novo do livro já arquivado e a saída do Farol sem o prazo traziam mais quatro)."""
     from .passaporte import SITUACAO
     n = 0
     for (lid,) in con.execute(
@@ -902,8 +939,8 @@ def devolver_ao_descarte(con: sqlite3.Connection, diario: Diario) -> int:
             "AND l.justificativa_exclusao IS NOT NULL AND l.id NOT LIKE 'captacao-%' "
             "AND ((SELECT lower(trim(v.decisao)) FROM veredito v WHERE v.livro_id = l.id ORDER BY v.id DESC LIMIT 1) = 'descartar' "
             "OR l.justificativa_exclusao LIKE '%autorização da titular%') "
-            "AND (SELECT x.motivo FROM passagem x WHERE x.livro_id = l.id AND x.para = 'arquivo' ORDER BY x.em DESC LIMIT 1) = ?",
-            (SITUACAO["arquivo"], PRAZO_ENCERROU)).fetchall():
+            "AND (SELECT x.motivo IN (?, ?) OR x.motivo LIKE 'oportunidade arquivada:%' FROM passagem x WHERE x.livro_id = l.id AND x.para = 'arquivo' "
+            "ORDER BY x.em DESC LIMIT 1)", (SITUACAO["arquivo"], PRAZO_ENCERROU, SEM_PRAZO_ABERTO)).fetchall():
         diario.emitir("livro.situacao", "auditoria", {"id": lid, "situacao": "excluido", "atualizado_em": agora()})
         n += 1
     return n
@@ -1017,6 +1054,7 @@ def devolver_abertas_do_arquivo(con: sqlite3.Connection, diario: Diario, frescos
         fora = {r[0] for r in con.execute("SELECT id FROM livro WHERE situacao IN ('excluido', 'unido')")}
     except sqlite3.Error:
         fora = set()
+    fora |= set(getattr(diario, "__dict__", {}).get("unioes_da_passagem", {}))     # 25/12/2026: o reunido nesta passagem o banco ainda não mostra
     # 05/11/2026 (titular: "essas 46 não deveriam estar para confirmar; já corrigi este erro pelo menos 4 vezes"): só volta
     # o livro arquivado AUTOMATICAMENTE (o prazo encerrou) cujo prazo reabriu com data vigente. O arquivado por DECISÃO (o
     # veredito do Claude no Chrome, a titular) fica no arquivo — antes, todo livro com «situacao_prazo = aberta» voltava,
@@ -1045,7 +1083,7 @@ def devolver_abertas_do_arquivo(con: sqlite3.Connection, diario: Diario, frescos
                 passaporte.mover(lid, "preparacao", "a devolução do arquivo: o livro segue à preparação (o Comandante o processa)",
                                  {"gerou": "o livro devolvido do arquivo não ficou parado na recepção"})
         n += int(bool(ok))
-    return n + resgatar_validos_do_arquivo(con, passaporte, lidos_agora, hoje_iso)
+    return n + resgatar_validos_do_arquivo(con, passaporte, lidos_agora, hoje_iso, fora)
 
 
 RESGATE = "o Claude no Chrome deu o edital por válido e a inscrição está aberta: volta ao Farol (o arquivo é só para encerradas)"
@@ -1055,7 +1093,7 @@ SO_A_LEI = re.compile(r"(?i)permanente por lei|ciclo anual da loa")
 
 
 def resgatar_validos_do_arquivo(con: sqlite3.Connection, passaporte, lidos_agora: dict[str, tuple[str | None, str | None]],
-                                hoje_iso: str) -> int:
+                                hoje_iso: str, fora: set[str] = frozenset()) -> int:
     """24/12/2026 (titular: «Aplicar assim», o parecer dos motores): o livro que o Chrome deu por VÁLIDO, com a inscrição aberta
     ou contínua, não fica no arquivo. Vai direto ao Farol, sem voltar à fila de conferência — a regra de 05/11/2026 («essas 46
     não deveriam estar para confirmar») continua: o arquivado por «encerrada», «arquivar» ou pela titular não volta. O programa
@@ -1069,7 +1107,7 @@ def resgatar_validos_do_arquivo(con: sqlite3.Connection, passaporte, lidos_agora
             "JOIN livro l ON l.id = p.livro_id JOIN livro_dados d ON d.livro_id = p.livro_id "
             "WHERE p.fase = 'arquivo' AND l.situacao NOT IN ('excluido', 'unido')").fetchall():
         sit, fim = lidos_agora.get(lid, (sit, fim))
-        if lid not in validos or sit != "aberta" or (fim and fim < hoje_iso) or SO_A_LEI.search(valor or ""):
+        if lid not in validos or lid in fora or sit != "aberta" or (fim and fim < hoje_iso) or SO_A_LEI.search(valor or ""):
             continue
         ok = all(passaporte.mover(lid, passo, RESGATE if passo == "farol" else f"{RESGATE} (caminho autorizado)",
                                   {"gerou": "o edital aberto saiu do arquivo e seguiu ao Farol na mesma passagem"})[0]

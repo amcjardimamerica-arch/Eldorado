@@ -169,7 +169,9 @@ def nova(con: sqlite3.Connection | None, livro: str, a: Achado, hoje: date, pagi
         x = F.do_achado(a.dados or {}, a.publicado_em, hoje, paginas)
         if not x or x["como"] == "campo" or not outra_edicao(x["fim"], anterior, a.titulo, r[0], x["trecho"]):
             return None
-        if con.execute("SELECT 1 FROM passagem WHERE livro_id = ? AND para = 'recepcao' AND motivo LIKE ?",
+        # a abertura só conta como feita com o prazo que ela certifica logo depois: interrompida entre os dois, recomeça
+        if con.execute("SELECT 1 FROM passagem p JOIN certidao c ON c.livro_id = p.livro_id AND c.item = 'Prazo de inscrição' AND c.em >= p.em "
+                       "WHERE p.livro_id = ? AND p.para = 'recepcao' AND p.motivo LIKE ?",
                        (livro, f"{MARCA}, com inscrições até {_br(x['fim'])}%")).fetchone():
             return None
         numeros = [n for n, in con.execute(f"SELECT id FROM certidao WHERE livro_id = ? AND situacao IN ('comprovado', 'dispensado') "

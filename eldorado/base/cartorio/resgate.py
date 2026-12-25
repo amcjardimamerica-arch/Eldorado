@@ -33,6 +33,7 @@ REAIS = ("valido", "encerrada", "arquivar")            # a tabela das quatro dec
 ENCERRAM = ("encerrada", "arquivar")
 # as leituras de antes dessa tabela diziam o mesmo com outras palavras: contam junto com o prazo certificado
 LIDAS_ANTES = frozenset({"aberta", "valida_aberta", "itens_do_edital", "ouro", "edicao_unica", "fluxo_continuo", "manter", "arquivada_encerrada"})
+COM_OS_ITENS = LIDAS_ANTES - {"manter", "arquivada_encerrada"}        # destas, as que leram o edital: valem também contra o portão
 SEM_DADOS = "sem dados para o selo"
 PELO_PORTAO = "validação de 22/10/2026: não é oportunidade da missão"
 DE_CASA = ("", "GO", "BR", "IN")
@@ -59,8 +60,15 @@ def ultimos(con: sqlite3.Connection) -> dict[str, tuple[str, str]]:
 
 
 def reais(con: sqlite3.Connection) -> set[str]:
-    """Os livros cujo último veredito do Claude diz que a oportunidade existe e é do terceiro setor, aberta ou não."""
-    return {lid for lid, (dec, _) in ultimos(con).items() if dec in REAIS}
+    """Os livros que a leitura do Claude guarda: o último veredito diz que a oportunidade existe e é do terceiro setor, aberta ou não. Menos quando
+    o próprio veredito a dá como edital de prefeitura do interior de outro estado: esse sai do sistema (R52, de 10/11/2026, depois da tabela)."""
+    from .auditoria import prefeitura_de_fora
+    try:
+        return {lid for lid, dec, motivo in con.execute(
+            "SELECT livro_id, lower(trim(decisao)), motivo FROM veredito WHERE id IN "
+            "(SELECT MAX(id) FROM veredito WHERE origem LIKE '%chrome%' GROUP BY livro_id)") if dec in REAIS and not prefeitura_de_fora(motivo)}
+    except sqlite3.OperationalError as e:
+        return set(_sem_a_tabela(e))
 
 
 def encerrou_no_arquivo(con: sqlite3.Connection, livro: str, ultimo: tuple[str, str] | None) -> bool:
@@ -90,30 +98,38 @@ def _ja_tiveram_estrela(con: sqlite3.Connection, livros: set[str]) -> set[str]:
         "OR gerou LIKE '%estrela prata%' OR gerou LIKE '%estrela ouro%')", sorted(livros))}
 
 
+def _portao(lv: dict[str, Any], hoje: date) -> str | None:
+    from ..missao import portao
+    return portao.motivo({"titulo": lv["titulo"], "orgao": lv["orgao"], "uf": lv["uf"], "url": lv["link_oficial"] or lv["link_divulgacao"]}, hoje.isoformat())
+
+
 def _barrado(lv: dict[str, Any], hoje: date) -> bool:
     """O portão de hoje barraria este livro, que ninguém leu: a validação o tiraria de novo na passagem seguinte."""
-    from ..missao import portao
     from .auditoria import HISTORICO
-    m = portao.motivo({"titulo": lv["titulo"], "orgao": lv["orgao"], "uf": lv["uf"], "url": lv["link_oficial"] or lv["link_divulgacao"]}, hoje.isoformat())
+    m = _portao(lv, hoje)
     return bool(m) and m != "sem título" and not HISTORICO.search(m)
 
 
 def _porques(con: sqlite3.Connection, fora: dict[str, dict[str, Any]], decisao: dict[str, str], hoje: date) -> dict[str, str]:
     """{livro: por que ele volta}, só com a prova do próprio livro: a mesma que impede as duas regras de o tirarem de novo."""
+    from ..missao.portao import DE_OUTRO_ESTADO
+    from ..missao.regras_portao import _SITE_DE_GOIAS
     from . import prazo_da_fonte
     saida: dict[str, str] = {}
     nao_lidos: list[str] = []
+    lidos = reais(con)
     for lid, lv in fora.items():
         sem_dados = (lv["justificativa_exclusao"] or "").startswith(SEM_DADOS)
+        # o portão tirou também 17 credenciamentos de catadores de órgãos de outros estados: o defeito dele já foi corrigido, e trazê-los
+        # de volta ao Farol é decisão da titular. O edital no site de um órgão de Goiás é de casa com qualquer UF gravada («Ocupa Goiás» tinha «RJ»)
+        de_casa = ((lv["uf"] or "") in DE_CASA or bool(_SITE_DE_GOIAS.match(lv["link_oficial"] or ""))) \
+            and (lv["abrangencia"] or "") not in ("estadual_outro_estado", "capital_outro_estado")
         if do_catalogo(lid):
             saida[lid] = "o catálogo das oportunidades conhecidas nunca sai do sistema (R44)"
         elif decisao[lid] in REAIS:
-            # o portão tirou também 17 credenciamentos de catadores de órgãos de outros estados: o defeito dele já foi corrigido, e trazê-los
-            # de volta ao Farol é decisão da titular
-            de_casa = (lv["uf"] or "") in DE_CASA and (lv["abrangencia"] or "") not in ("estadual_outro_estado", "capital_outro_estado")
-            if sem_dados or de_casa:
+            if lid in lidos and (sem_dados or de_casa) and _portao(lv, hoje) != DE_OUTRO_ESTADO:
                 saida[lid] = f"o Claude no Chrome leu o edital e deu a oportunidade por real («{decisao[lid]}»)"
-        elif sem_dados and decisao[lid] not in prazo_da_fonte.FORA_DO_PERFIL:
+        elif (sem_dados and decisao[lid] not in prazo_da_fonte.FORA_DO_PERFIL) or (de_casa and decisao[lid] in COM_OS_ITENS):
             nao_lidos.append(lid)
     com_prazo = {r[0] for r in con.execute("SELECT DISTINCT c.livro_id FROM certidao c JOIN livro l ON l.id = c.livro_id WHERE l.situacao = 'excluido' "
                                            "AND c.item = 'Prazo de inscrição' AND c.situacao = 'comprovado'")}.intersection(nao_lidos)

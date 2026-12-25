@@ -15,6 +15,9 @@ import re
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import unquote
+
+from .territorio import nome_de_cidade
 
 # — repositorio_unico.py · ROOT
 ROOT = Path(__file__).resolve().parents[3]          # a raiz do repositório
@@ -225,9 +228,26 @@ def _municipio_goiano(texto: str) -> bool:
 # 05/11/2026 (verificação externa, grupos 2 e 3: ~250 livros eram páginas institucionais do gov.br, menus do PNCP e do
 # BNDES; dezenas eram chamadas para pesquisador): barrados na entrada, salvo quando o título traz o edital
 INSTITUCIONAL_GOV = re.compile(r"(?i)https?://[^/]*(?:\.gov\.br|bndes\.gov\.br|pncp\.gov\.br)/(?:[^?#]*/)?(?:navegue-por-temas|assuntos|"
-                               r"acoes-e-programas|composicao|acesso-a-informacao|noticias?|orgaos(?:-do-governo)?|comunicacao|servicos|"
-                               r"temas|canais_atendimento|por-dentro-do-govbr|transparencia|pncp/pt-br|app(?!/editais/\d))(?:/|$|\?)")   # 24/12: /app/editais/… é o edital
+                               r"acoes-e-programas|composicao|acesso-a-informacao|noticias?|orgaos(?!/\d{14}/compras/)(?:-do-governo)?|comunicacao|servicos|"
+                               r"temas|canais_atendimento|por-dentro-do-govbr|transparencia|pncp/pt-br|app(?!/editais/\d))(?:/|$|\?)")
+# 24/12: no PNCP, /app/editais/… é o edital; 25/12: e /orgaos/<cnpj>/compras/… é o documento dele (o da FUNDAJ, ouro no Farol, saiu por «página institucional»)
 TITULO_DE_EDITAL = re.compile(r"(?i)\bedital\b|chamamento|chamada p[úu]blica|sele[çc][ãa]o p[úu]blica|\bpr[êe]mio\b|\.pdf\b")
+# 25/12/2026 (R31): a página do governo que ANUNCIA a abertura não é menu, tema nem notícia comum («BNDES, BNB e MMA abrem 2º ciclo de apoio a
+# projetos», «Funarte lança editais»). O verbo vale no título ou no último pedaço do endereço; o plural, só no título (a lista «…/editais»
+# continua fora); vale também o edital dentro da pasta das inscrições abertas, e o programa de patrocínio (o do BNDES recebe o ano todo)
+ANUNCIA = re.compile(r"(?i)\babr(?:e|em|iu|iram)\b.{0,80}(?:inscri|sele[çc]|ciclo|cadastr|chamad|edita)|\babertas?\b.{0,20}(?:inscri|chamad|sele[çc])|"
+                     r"inscri[çc][õo]es (?:abertas|prorrogadas|seguem|v[ãa]o)|(?:prazo|prorrog).{0,60}(?:inscri|propostas?|projetos)|"
+                     r"recebem? (?:inscri|propostas|projetos)")
+SO_NO_TITULO = re.compile(r"(?i)^(?=(?:\W*\b\w+\b){3}).*(?:\beditais\b|chamadas p[úu]blicas|sele[çc][õo]es p[úu]blicas|\bpr[êe]mios\b)|"
+                          r"\bprograma\b.{0,40}\bpatroc[íi]nios?\b")
+PASTA_DE_ABERTOS = re.compile(r"(?i)/(?:editais|chamadas?-publicas?)[^/]*/[^/]*(?:abert|andamento)[^/]*/[^/]")
+
+
+def _anuncia_abertura(titulo: str, url: str) -> bool:
+    fim = re.sub(r"[-_+]+", " ", unquote(unquote(re.sub(r"[?#].*", "", url).rstrip("/").rsplit("/", 1)[-1])))
+    return bool(ANUNCIA.search(titulo) or SO_NO_TITULO.search(titulo) or ANUNCIA.search(fim) or PASTA_DE_ABERTOS.search(url))
+
+
 PESQUISADOR = re.compile(r"(?i)\bbolsas? (?:de|para)\b|\bbolsistas?\b|\bpesquisador(?:a|es)?\b|\bdoutorad|p[óo]s-?doutorad|\bICTs?\b|"
                          r"inicia[çc][ãa]o cient[íi]fica|\bmestrad")
 
@@ -240,7 +260,8 @@ def nao_e_oportunidade(r: dict) -> str | None:
                         r"verificar|declarar)\b", str(r.get("titulo") or ""))
     if _servico:
         pass
-    elif INSTITUCIONAL_GOV.search(_u) and not TITULO_DE_EDITAL.search(f"{r.get('titulo') or ''} {_u}"):
+    elif INSTITUCIONAL_GOV.search(_u) and not TITULO_DE_EDITAL.search(f"{r.get('titulo') or ''} {_u}") \
+            and not _anuncia_abertura(str(r.get("titulo") or ""), _u):
         return "página institucional do governo (menu, tema, notícia ou transparência) — não é edital"
     if not _servico and PESQUISADOR.search(t) and not re.search(r"(?i)sociedade civil|\boscs?\b|\bongs?\b|associa[çc][õo]es|entidades? sem fins|terceiro setor|"
                                                                 r"coletivos|movimentos sociais|iniciativas (?:do sul global|comunit|sociais|locais|culturais)", t):
@@ -340,6 +361,8 @@ def _municipio_citado(texto: str) -> tuple[str | None, str]:
             return _u[0], _ed.group(1).strip()
     for mm in re.finditer(r"(?:prefeitura(?: municipal)?|municipio|camara municipal|diario oficial|fundo municipal de [a-z ]{3,30}?) de ([a-z' -]{3,40})", t):
         nome = mm.group(1).strip()
+        if mm.group(0).startswith("fundo"):                 # 25/12/2026: «O Fundo Municipal de | Fundo Municipal de Saúde de Posse», o título
+            nome = re.sub(r"^saude(?: de |$)", "", nome)    # cortado: Saúde é o assunto do fundo, e não a cidade da Bahia
         for k in range(len(nome.split()), 0, -1):          # o nome mais longo que existir na lista
             cand = " ".join(nome.split()[:k])
             ufs = _MUN_BR.get(cand)
@@ -527,10 +550,9 @@ def cidade_do_titulo_provada(titulo: str, prova: str) -> tuple[str, str] | None:
 def cidade_verificada(r: dict) -> str | None:
     """O nome do município, quando o texto ou o endereço do site oficial o NOMEIA; senão None (não se elimina)."""
     t = f"{r.get('titulo') or ''} {r.get('orgao') or ''}"
-    m = _CIDADE_NOMEADA.search(t)
-    if m:
+    for m in _CIDADE_NOMEADA.finditer(t):
         nome = re.split(r"\s+[-—–(|:,]|\s+-\s+|\s{2,}", m.group(1).strip())[0].strip()
-        if len(re.sub(r"[^A-Za-zÀ-ú]", "", nome)) >= 3 and not re.match(r"(?i)(?:estado|uni[ãa]o|governo|munic|prefeitura)\b", nome):
+        if nome_de_cidade(nome.split()):                # 25/12/2026: «Fundo Municipal dos Direitos da Criança» não nomeia cidade nenhuma
             return nome
     if uf_por_municipio(t):                            # cita pelo nome um município conhecido
         return "nomeado no texto"

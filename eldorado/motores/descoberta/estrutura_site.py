@@ -218,16 +218,21 @@ def links(buscar: Buscar, url: str, mesmo_dominio: bool = True, seletor: str | N
             if texto and u in sem_texto:
                 # 24/12/2026: a situação, o fim e a data do cartão ficam (o link do logotipo vem antes e guardava o que se leu)
                 velha = saida[posicao[u]]
-                saida[posicao[u]] = Pista(titulo=texto, link=u, origem="links da página", data=velha.data, extra=velha.extra)
+                nome = velha.titulo if TEXTO_GENERICO.search(texto) else texto      # o botão não apaga o título que o cartão já deu
+                saida[posicao[u]] = Pista(titulo=nome, link=u, origem="links da página", data=velha.data, extra=velha.extra)
                 sem_texto.discard(u)
             continue
         posicao[u] = len(saida)
         if not texto:
             sem_texto.add(u)
-        titulo = texto or u.rstrip("/").rsplit("/", 1)[-1]
+        titulo, extra = texto or u.rstrip("/").rsplit("/", 1)[-1], {}
         if not texto or TEXTO_GENERICO.search(texto):           # 08/11/2026 (passada no Chrome): "abrir/salvar", "Saiba mais"
             titulo = titulo_do_bloco(a) or titulo
-        extra = {}
+            # 25/12/2026 (R22): o cartão de formato desconhecido dava a cada edital o nome do botão. Vale o do endereço, até se ler a página dele
+            if re.fullmatch(r"(?i)\W*p[aá]gina do edital\W*", titulo):
+                from .subpaginas import titulo_do_endereco
+                if len(re.findall(r"[^\W\d]{3,}", nome := titulo_do_endereco(u))) > 1:
+                    titulo, extra["titulo_do_endereco"] = nome, True
         situ = situacao_do_bloco(a)
         if situ:
             extra["situacao"] = situ

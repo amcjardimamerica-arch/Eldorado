@@ -313,7 +313,8 @@ def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> 
     - as oportunidades de EMPRESAS (privadas) ficam todas; a tabela das empresas nunca é tocada; nunca um livro do Farol.
     A exclusão é lógica (nada se apaga), com a justificativa. 25/12/2026: «o prazo não aberto» é também o que a própria fonte informa: enquanto
     ela disser que a inscrição está aberta, o livro não sai por «sem dados»; ele espera o Claude no Chrome (R39). E o livro que o Claude leu e deu
-    por real (válido, encerrada ou fora do perfil) fica no banco (titular, 04/11/2026): a regra é para o livro de que nada se sabe."""
+    por real (válido, encerrada ou fora do perfil) fica no banco (titular, 04/11/2026): a regra é para o livro de que nada se sabe. Nem o que tem
+    o prazo certificado: esta regra corre antes da validação, que lhe dá o selo na mesma passagem (R10, R13)."""
     from ..cartorio import prazo_da_fonte, resgate
     from ..cartorio.identidade import unir
     from .organizar import RANK_SELO, classificar, proprio
@@ -363,7 +364,8 @@ def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> 
             continue  # a carência do livro recém-criado
         if x["abrangencia"] == "municipal_fora_go":  # só as públicas (as privadas já ficaram acima)
             motivo, chave = f"município de outro estado, fora das capitais ({x['municipio'] or '?'})", "excluidos_municipio"
-        elif s_ == "sem" and e_ == "sem" and p_ != "aberta" and x["id"] not in abertos_na_fonte and x["id"] not in lidos:
+        elif s_ == "sem" and e_ == "sem" and p_ != "aberta" and x["id"] not in abertos_na_fonte and x["id"] not in lidos \
+                and "Prazo de inscrição" not in resgate.certidoes_em_pe(con, x["id"]):
             motivo, chave = "sem dados para o selo (nenhuma edição conhecida), sem estrela e sem prazo aberto", "excluidos_sem_dados"
         else:
             continue
