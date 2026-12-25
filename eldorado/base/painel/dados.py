@@ -938,7 +938,7 @@ def _tabelas(sis: Sistema, status: list[dict], descricao: dict, agora: str) -> d
 # mudou o arquivo, mudou o endereço, e o navegador busca a versão nova.
 VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "pergaminho.css", "pergaminho.js", "oscs.css", "oscs.js", "farol.css", "farol.js",
                "giroscopio/giroscopio.html", "farol-documentos.js", "farol-plano.js", "farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js",
-               "empresas-pedido.js")
+               "farol-drive.js", "empresas-pedido.js")
 
 
 def _versionar(saida: Path) -> dict[str, str]:

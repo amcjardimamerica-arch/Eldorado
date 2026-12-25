@@ -37,6 +37,14 @@ def _roda(*faz):
     return json.loads(r.stdout)
 
 
+def _node(js):
+    if not shutil.which("node"):
+        pytest.skip("sem o Node nesta máquina")
+    r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr[:900]
+    return json.loads(r.stdout)
+
+
 def test_dez_ideias_de_plano_para_cada_area_e_para_cada_edital_lido():
     areas = [a for a in gestao.para_a_pagina()["areas"] if a != "qualquer"]
     lidos = list(gestao.para_a_pagina()["leituras"]["leituras"])
@@ -168,14 +176,14 @@ def test_a_gestao_tem_pagina_propria_e_esta_no_menu():
     p, menu, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html"))
     # R75 (titular, 24/12/2026, 14h34): os sub-botões do Farol são as telas da gestão, os mesmos no painel e na página do Farol
     assert p.count("farol.html") >= 4 and '"opcoes": ["Projetos e editais", "Agenda", "Associação", "Biblioteca"]' in menu and "location.href='farol.html'" in menu
-    assert all(f'<script src="{n}"></script>' in html for n in ("amc-menu.js", "farol.js", "farol-motor.js", "farol-cena.js", "farol-gestao.js")) and 'href="farol-gestao.css"' in html
+    assert all(f'<script src="{n}"></script>' in html for n in ("amc-menu.js", "farol.js", "farol-motor.js", "farol-cena.js", "farol-drive.js", "farol-gestao.js")) and 'href="farol-gestao.css"' in html
     js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-gestao.css"))
-    assert all(f"function {t}(" in js for t in ("mesa", "tAgenda", "tEditais", "tEdital", "tAssociacao", "tInscricoes", "tCaptacao", "tConta", "horizonte"))
+    assert all(f"function {t}(" in js for t in ("mesa", "tAgenda", "tEditais", "tEdital", "tAssociacao", "tInscricoes", "tCaptacao", "pGuardado", "horizonte"))
     painel = re.search(r"/Android\|[^/]+/i\.test", p).group(0)
     assert painel in js and "O Farol abre só no computador, como o painel." in js                # a decisão de 24/09 vale para a página nova
     assert "#fg-mar" in css and ".ag-fita" in css and "@media(max-width:760px)" in css and "@container (max-width:600px)" in css                               # a agenda tem desenho próprio e serve em janela estreita
     from eldorado.base.painel import dados
-    assert {"farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js"} <= set(dados.VERSIONADOS)
+    assert {"farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js", "farol-drive.js"} <= set(dados.VERSIONADOS)
 
 
 def test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira():
@@ -221,8 +229,8 @@ def test_sete_partes_viraram_quatro_sem_perder_ferramenta():
     telas = re.search(r"const TELAS=\{(.+?)\};", js).group(1)
     assert set(re.findall(r"(\w+):", telas)) == {"hoje", "agenda", "editais", "edital", "caso", "associacao", "inscricoes", "captacao", "biblioteca", "conta"}   # os endereços antigos continuam abrindo
     assert "${faixa(fa,todos)}" in js
-    assert '["conta","Cópia de segurança"' in js and all(f'F.biblioteca("{x}")' in js for x in ("leis", "oportunidades", "prazos"))
-    assert all(f'["{k}","{n}"]' in js for k, n in (("farol", "Farol"), ("semana", "Semana"), ("mes", "Mês"), ("lista", "Lista")))
+    assert "<h3>Cópia de segurança</h3>" in js and all(f'F.biblioteca("{x}")' in js for x in ("leis", "oportunidades", "prazos"))
+    assert all(f'["{k}","{n}"]' in js for k, n in (("semana", "Semana"), ("mes", "Mês"), ("farol", "Tudo"), ("lista", "Lista")))
     painel = Path("eldorado/base/painel/dados.py").read_text(encoding="utf-8")
     assert '"aberturas": [' in painel and '"situacao": x.get("situacao")' in painel                # a Biblioteca chega ao Farol com a situação de cada lei
 
@@ -235,7 +243,7 @@ def test_a_agenda_e_o_farol_a_noite_e_as_datas_tem_botao_de_verdade():
     for proibido in ("fetch(", "XMLHttpRequest", "import(", "http://", "https://", "THREE"):
         assert proibido not in cena, proibido                                                     # nada de fora
     assert 'data-b="${esc(chaveB(e))}"' in js and "cena.aponta(" in js and 'aria-hidden="true" hidden></div>' in html   # o desenho é enfeite; a data é botão
-    assert 'if(t.v==="farol"&&!CENA_)t.v="lista"' in js                                            # sem o desenho, a agenda abre em lista
+    assert 'if(!CENA_)t.v="lista"' in js                                            # sem o desenho, a agenda abre em lista
 
 
 def test_nenhuma_tela_do_farol_se_divide_ao_meio():
@@ -306,9 +314,9 @@ def test_o_farol_usa_o_vidro_o_titulo_e_as_abas_do_eldorado():
     for medida in ("rgba(255,255,255,.045)", "rgba(255,255,255,.12)", "rgba(255,255,255,.15)", "linear-gradient(90deg,#85C1EA,#F6EA07)"):
         assert medida in menu and medida in css, medida
     assert '<span class="pv-ic"><svg viewBox="0 0 48 48"' in js and 'class="pv-tx"' in js
-    abas = set(re.findall(r'\["((?:captacao|associacao)/\w+|inscricoes|agenda|conta|servem|conferir|continuos|posso|chance|ideias|juntar|passos|andamento|regras)","', js))
+    abas = set(re.findall(r'\["((?:captacao|associacao)/\w+|inscricoes|agenda|servem|conferir|continuos|posso|chance|ideias|juntar|passos|andamento|regras)","', js))
     icones = re.search(r"const IC=\{(.+?)\};IC\.inscricoes", js, re.S).group(1)
-    assert len(abas) >= 18
+    assert len(abas) >= 13                                                                      # as cinco da Associação viraram uma ficha só (R90)
     for k in abas - {"inscricoes"}:
         assert re.search(rf"(?<![\w-]){k.split('/')[-1]}:", icones), k
 
@@ -374,8 +382,8 @@ def test_os_dois_feixes_brilham_na_agua_e_a_base_e_a_ilha_sao_detalhadas():
     """R87 (titular, 25/12, 19h02): «Um dos feixes do farol está sem apresentar brilho na agua» e «Corrija a base do farol e a ilha dele»."""
     js = (PAGINA / "farol-cena.js").read_text(encoding="utf-8")
     m = js[js.index("function mar(t){"):js.index("const TOPO=")]
-    assert "Math.abs(d)>PI/2?1:0" in m and "Math.tan(tau2())" in m                        # o rastro vale para a frente e para as costas da luz
-    assert "raio(sg,sg>0?1:.72,sg>0?tau:tau2())" in js                                    # e o segundo feixe desce até o mar
+    assert "Math.abs(d)>PI/2?1:0" in m and "(k?1-.35*mira:1)" in m                        # o rastro vale para a frente e para as costas da luz
+    assert "raio(sg,sg>0?1:1-.3*mira)" in js                                              # e o segundo feixe tem a mesma força (R89)
     assert "m(B[k],B[i],t0)].reverse()" not in js                                         # as paredes não ficam mais do avesso
     for peca in ("torreao(FRENTE,0)", "BEIRA=[]", "function raso(t)", "function espuma(t)", "k.fora([a,b,c],C,w)"):
         assert peca in js, peca
@@ -400,3 +408,48 @@ def test_projetos_e_editais_reune_a_captacao_e_o_ultimo_botao_e_so_a_biblioteca(
     assert '(a==="biblioteca"||a==="ajuda")' in js                                                 # os endereços antigos levam à Biblioteca
     g = gestao.para_a_pagina()
     assert all(f.get("passos") for f in g["inscricoes"]) and len(g["incentivos"]) >= 18            # todo procedimento mapeado tem o seu passo a passo
+
+
+def test_os_feixes_formam_uma_linha_so_e_o_periodo_muda_so_os_barcos():
+    """R89 (titular, 25/12, 19h52): «entenda o angulo deles para corrigir», «Remova o efeito paralaxe» e «Os icones de semana e mês devem apenas mudar os barcos»."""
+    cena, js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-cena.js", "farol-gestao.js", "farol-gestao.css"))
+    assert "dx=v.x*sg,dy=v.y*sg" in cena and "tau" not in cena                                      # os dois feixes usam a mesma direção, um em cada sentido
+    assert "mxA" not in cena and "X0=(cxs-Lx)/u;" in cena                                           # a câmera não anda com o mouse
+    prova = _node("""
+      const c=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),measureText:t=>({width:7*String(t).length})},{get:(o,k)=>k in o?o[k]:()=>{},set:(o,k,v)=>(o[k]=v,true)});
+      globalThis.document={hidden:false};const tela=()=>({getContext:()=>c,isConnected:true,width:0,height:0});
+      new Function(require("fs").readFileSync("eldorado/base/painel/pagina/farol-cena.js","utf8")).call(globalThis);
+      const F=globalThis.FarolCena(tela(),{dpr:1,tela});F.mede(1440,868,160,206);const l=(n,v)=>Array.from({length:n},(_,i)=>({id:"b"+(i+v),d:(i+1)/(n+1),cor:"#FF6B5A",data:"01/01",titulo:"x"}));
+      F.barcos(l(5,0),[]);let pior=0;for(let k=0;k<200;k++){F.gira(.05);const v=F.estado().linha;pior=Math.max(pior,Math.abs(v.y*v.ate)/1440);}
+      F.aponta("b3");for(let k=0;k<200;k++)F.gira(.05);const e=F.estado(),b=e.B.find(x=>x.id==="b3");
+      const antes=e.B.map(x=>[x.id,x.x]);F.barcos(l(5,2),[]);const j=F.estado().B.find(x=>x.id==="b3"),sai=j.x;for(let k=0;k<60;k++)F.gira(.05);
+      process.stdout.write(JSON.stringify({pior,mira:e.mira,foco:Math.hypot(e.foco[0]-b.x,e.foco[1]-b.z),sai:Math.abs(sai-antes.find(x=>x[0]==="b3")[1]),chega:Math.abs(F.estado().B.find(x=>x.id==="b3").x-sai)}));""")
+    assert prova["pior"] < .12 and prova["mira"] > .98 and prova["foco"] < .05                       # varrendo, a ponta da luz quase não sobe nem desce; com data escolhida, vai ao barco
+    assert prova["sai"] < .01 and prova["chega"] > .5                                               # o barco parte de onde estava e navega até o lugar novo
+    assert "semana:[7," in js and "mes:[30," in js and 'if(t.v!=="lista")return `<div class="ag">' in js
+    assert 'class="sem"' not in js and 'class="mes"' not in js and ".mes{" not in css                # a semana e o mês não têm mais janela própria
+    assert "a.data.localeCompare(b.data)" in js and "Inscrições e visitas" in js
+
+
+def test_a_associacao_e_uma_ficha_so_e_o_drive_guarda_sem_expor_nada():
+    """R90 (titular, 25/12, 19h52): «Organize as informaçoes da associação para aparecer em um único local» e «envie para o Google Drive»."""
+    js, drive, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-drive.js", "farol.html"))
+    t = js[js.index("function tAssociacao("):js.index("/* ---------- onde os dados ficam")]
+    assert re.findall(r'\$\{parte\("(\w+)"', t) == ["questionario", "linha", "documentos", "projetos", "guardado"] and "abas(" not in t
+    # o repositório é público: nenhum endereço do Drive, chave ou página do cadastro no código
+    for texto in (js, drive, html):
+        assert not re.search(r"macros/s/[\w-]{20,}/exec|AKfyc|AMC1\.[\w-]{20,}|advogadogoiano", texto)
+    assert "api.github.com" not in js + drive and 'credentials:"omit"' in drive
+    prova = _node("""
+      const m=new Map();globalThis.localStorage={getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};const pedidos=[];
+      globalThis.fetch=async(u,o)=>{const d=JSON.parse(o.body);pedidos.push(d.acao);return {json:async()=>d.acao==="guarda"?{ok:true,url:"https://drive.google.com/x",tem:["f1"]}:{ok:true,pagina:"https://exemplo.test/c/"}};};
+      new Function(require("fs").readFileSync("eldorado/base/painel/pagina/farol-drive.js","utf8")).call(globalThis);const D=globalThis.FarolDrive,M=require("./eldorado/base/painel/pagina/farol-motor.js");
+      const cod=o=>"AMC1."+Buffer.from(JSON.stringify(o)).toString("base64url"),k="k".repeat(40),bom="https://script.google.com/macros/s/"+"a".repeat(30)+"/exec",nega=x=>{try{D.abreCodigo(x);return false;}catch(e){return true;}};
+      (async()=>{await D.liga(cod({u:bom,k}));const A=[{id:"f1",nome:"a",tamanho:3,dados:new ArrayBuffer(3)},{id:"f2",nome:"b",tamanho:3,dados:new ArrayBuffer(3)}],E={perfil:{razao_social:"X"}};pedidos.length=0;await D.guarda("a",E,A);const um=pedidos.slice();await D.guarda("a",E,A);
+      const P=[{id:"representante",tipo:"texto",onde:"perfil.representante"},{id:"cnpj",tipo:"texto",onde:"perfil.cnpj"},{id:"contador",tipo:"sim",onde:"resp.contador"}],Y={perfil:{representante:"Ana"}};
+      D.junta(Y,{respostas:{representante:"Outra",cnpj:"1",contador:"<b>"},eventos:[{titulo:"Festa",ano:"2024"}]},P,M.responder,(e,q)=>M.resposta(e,q,{},"2026-12-25"),p=>p+"1","2026-12-25");
+      process.stdout.write(JSON.stringify({um,total:pedidos.length,ruins:[nega("oi"),nega(cod({u:"https://outro.com/exec",k})),nega(cod({u:bom,k:"curta"}))],Y}));})();""")
+    assert prova["um"] == ["guarda", "arquivo"] and prova["total"] == 2                             # só o arquivo que falta sobe, e o que não mudou não vai de novo
+    assert prova["ruins"] == [True, True, True]
+    assert prova["Y"]["perfil"]["representante"] == "Ana" and prova["Y"]["perfil"]["cnpj"] == "1"   # o cadastro completa e não troca o que já estava escrito
+    assert "contador" not in prova["Y"].get("respostas", {}) and prova["Y"]["perfil"]["experiencias"][0]["titulo"] == "Festa"
