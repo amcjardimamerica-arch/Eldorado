@@ -207,14 +207,19 @@ TETO_VOOS, INTERVALO_VOOS_MIN = 2, 30
 
 
 def voos_por_livro(con: sqlite3.Connection) -> dict[str, tuple[int, str | None]]:
-    """Os voos de cada livro na preparação desde a última volta do Claude no Chrome (o veredito reabre a busca): as
-    tentativas registradas, agrupadas — um voo novo começa depois de 30 minutos sem tentativa. Livro → (voos, a última)."""
+    """Os voos de cada livro na preparação desde a última volta do Claude no Chrome (o veredito reabre a busca), ou desde que a edição nova
+    abriu (25/12/2026: os da edição passada não gastam o teto): as tentativas registradas, agrupadas — um voo novo começa depois de 30 minutos
+    sem tentativa. Livro → (voos, a última)."""
     from datetime import datetime, timedelta
+
+    from ...base.cartorio import edicao
     try:
         volta = dict(con.execute("SELECT livro_id, MAX(em) FROM passagem WHERE de = 'analise externa' GROUP BY livro_id").fetchall())
         linhas = con.execute("SELECT livro_id, em FROM tentativa WHERE fase = 'preparacao' AND em IS NOT NULL ORDER BY livro_id, em").fetchall()
     except sqlite3.Error:
         return {}
+    for lid, em in edicao.aberturas(con).items():
+        volta[lid] = max(volta.get(lid) or "", em)
     saida: dict[str, tuple[int, str | None]] = {}
     ultimo: dict[str, datetime] = {}
     for lid, em in linhas:
@@ -240,9 +245,13 @@ def no_teto(con: sqlite3.Connection) -> set[str]:
 def fila(con: sqlite3.Connection, hoje: str) -> list[Livro]:
     """Os livros na fase 3 (preparação), na ordem do Cartório: as abertas que fecham antes; depois os mais perto do ouro."""
     con.row_factory = sqlite3.Row
+    from ...base.cartorio import edicao
     tentadas: dict[str, set[int]] = {}
     vp: dict[str, list[str]] = {}
+    abertas = edicao.aberturas(con)
     for r in con.execute("SELECT livro_id, ferramenta, em FROM tentativa WHERE fase='preparacao' AND ferramenta LIKE 'abordagem %'"):
+        if (r["em"] or "") < abertas.get(r["livro_id"], ""):      # 25/12/2026: a tentativa foi da edição passada
+            continue
         n = int(r["ferramenta"].split()[1])
         if n == VERIFICACAO_PREVIA:                      # a verificação prévia repete (2 rodadas): conta as rodadas e a última
             vp.setdefault(r["livro_id"], []).append(r["em"] or "")
@@ -306,10 +315,12 @@ def carregar(con: sqlite3.Connection, ids: list[str]) -> list[Livro]:
     if not ids:
         return []
     con.row_factory = sqlite3.Row
-    marc = ",".join("?" * len(ids))
+    from ...base.cartorio.edicao import aberturas
+    abertas, marc = aberturas(con), ",".join("?" * len(ids))
     tentadas: dict[str, set[int]] = {}
-    for r in con.execute(f"SELECT livro_id, ferramenta FROM tentativa WHERE ferramenta LIKE 'abordagem %' AND livro_id IN ({marc})", ids):
-        tentadas.setdefault(r["livro_id"], set()).add(int(r["ferramenta"].split()[1]))
+    for r in con.execute(f"SELECT livro_id, ferramenta, em FROM tentativa WHERE ferramenta LIKE 'abordagem %' AND livro_id IN ({marc})", ids):
+        if (r["em"] or "") >= abertas.get(r["livro_id"], ""):     # 25/12/2026: a tentativa da edição passada não conta para a atual
+            tentadas.setdefault(r["livro_id"], set()).add(int(r["ferramenta"].split()[1]))
     certs: dict[str, list[dict]] = {}
     for c in con.execute(f"SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado') AND livro_id IN ({marc})", ids):
         certs.setdefault(c["livro_id"], []).append(dict(c))

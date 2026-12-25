@@ -61,8 +61,10 @@ def decidir(fase: str, estrela: str, prazo: str, eh_catalogo: bool, esgotado: bo
 
 
 def _certidoes(con: sqlite3.Connection, lids: set[str]) -> tuple[dict[str, list[dict]], list[int]]:
-    """As certidões que valem para a régua de hoje; e as do Chrome que a régua antiga contestou e a de hoje aceita."""
+    """As certidões que valem para a régua de hoje; e as do Chrome que a régua antiga contestou e a de hoje aceita (só as da edição atual)."""
+    from ..cartorio import edicao
     from ..cartorio.auditoria import conferir_certidao
+    abertas = edicao.aberturas(con)
     con.row_factory = sqlite3.Row
     todas: dict[str, list[dict]] = {}
     reabilitar: list[int] = []
@@ -71,7 +73,7 @@ def _certidoes(con: sqlite3.Connection, lids: set[str]) -> tuple[dict[str, list[
         if c["livro_id"] not in lids:
             continue
         if c["situacao"] == "contestado":
-            if c.get("fase") not in I.FASES_VALIDADAS or conferir_certidao(c["item"], c.get("valor"), c.get("fase")):
+            if c.get("fase") not in I.FASES_VALIDADAS or conferir_certidao(c["item"], c.get("valor"), c.get("fase")) or edicao.da_passada(c, abertas):
                 continue
             c["situacao"] = "comprovado"
             reabilitar.append(c["id"])
@@ -86,11 +88,14 @@ LEITURA_DO_CHROME = ("verificacao externa", "titular")
 
 
 def _ultimo_veredito_do_chrome(con: sqlite3.Connection) -> dict[str, str]:
+    """O último veredito de cada livro. 25/12/2026: o da edição passada não vale para a que abriu depois dele."""
+    from ..cartorio import edicao
     try:
-        linhas = con.execute("SELECT livro_id, decisao FROM veredito WHERE origem LIKE '%chrome%' ORDER BY rowid").fetchall()
+        linhas = con.execute("SELECT livro_id, decisao, em FROM veredito WHERE origem LIKE '%chrome%' ORDER BY rowid").fetchall()
     except sqlite3.Error:
         return {}
-    return {lid: str(dec or "").strip().lower() for lid, dec in linhas}
+    abertas = edicao.aberturas(con)
+    return {lid: str(dec or "").strip().lower() for lid, dec, em in linhas if (em or "") >= abertas.get(lid, "")}
 
 
 def lidos_pelo_chrome(con: sqlite3.Connection) -> set[str]:
@@ -118,8 +123,9 @@ def ja_nesta_passagem(diario) -> set[str]:
 def avaliar(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
     """A solução de cada livro vivo na preparação e na análise externa, sem mover nada."""
     from ...motores.pilotos.interceptador import no_teto
-    from ..cartorio import origem
+    from ..cartorio import edicao, origem
     from ..cartorio.auditoria import ler_prazo, publicacoes, referencia_do_prazo
+    abertas = edicao.aberturas(con)
     con.row_factory = sqlite3.Row
     livros = [dict(r) for r in con.execute(
         "SELECT l.*, p.fase, d.origem, d.situacao_prazo AS ficha_prazo, d.inscricao_fim AS ficha_fim FROM livro l "
@@ -144,7 +150,8 @@ def avaliar(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
         prazo, inicio, fim = ler_prazo((cert_prazo or {}).get("valor") or "", False, ref, hoje)
         estrela = I.nivel(validas, lv.get("origem") == origem.CONFIRMADO) if prazo != "encerrada" else "sem"
         esgotado = lv["fase"] == "analise externa" or lv["id"] in teto
-        lido = lv["id"] not in negados and (lv["id"] in lidos or any(c.get("fase") in LEITURA_DO_CHROME for c in certs))
+        lido = lv["id"] not in negados and (lv["id"] in lidos or any(c.get("fase") in LEITURA_DO_CHROME and (c.get("em") or "") >= abertas.get(lv["id"], "")
+                                                                     for c in certs))
         sol = decidir(lv["fase"], estrela, prazo, catalogo(lv["id"]), esgotado, lido)
         saida.append({"id": lv["id"], "fase": lv["fase"], "solucao": sol, "estrela": estrela, "prazo": prazo,
                       "inicio": inicio.isoformat() if inicio else None, "fim": fim.isoformat() if fim else None,
@@ -172,6 +179,7 @@ def bronze_sem_leitura_no_farol(con: sqlite3.Connection, excluir: set[str] | Non
     antes dela. 22/12/2026 (auditoria): a volta ao Chrome só olhava o motivo de 20/12, e 82 bronzes que entraram entre
     29/10 e 07/12 («estrela de ouro», pela régua daquele tempo) ficavam no Farol sem leitura nenhuma, contados como
     validados. O catálogo (R44) fica de fora: sem edital aberto ele espera no arquivo."""
+    from ..cartorio import edicao
     try:
         linhas = con.execute(
             "SELECT p.livro_id FROM passaporte p JOIN livro l ON l.id = p.livro_id "
@@ -179,7 +187,9 @@ def bronze_sem_leitura_no_farol(con: sqlite3.Connection, excluir: set[str] | Non
             "WHERE p.fase = 'farol' AND l.situacao NOT IN ('excluido', 'unido') AND g.para = 'farol' "
             "AND (g.motivo LIKE ? OR (l.estrela = 'bronze' AND l.id NOT LIKE 'captacao-%'))",
             (BRONZE_NO_FAROL + "%",)).fetchall()
-        lidas = {r[0] for r in con.execute("SELECT DISTINCT livro_id FROM certidao WHERE fase IN (?, ?)", LEITURA_DO_CHROME)}
+        abertas = edicao.aberturas(con)
+        lidas = {r[0] for r in con.execute("SELECT livro_id, MAX(em) FROM certidao WHERE fase IN (?, ?) GROUP BY livro_id", LEITURA_DO_CHROME)
+                 if (r[1] or "") >= abertas.get(r[0], "")}
     except sqlite3.Error:
         return []
     lidos = (lidos_pelo_chrome(con) | lidas) - negados_pelo_chrome(con)

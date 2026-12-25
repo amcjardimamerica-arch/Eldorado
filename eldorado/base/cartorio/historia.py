@@ -69,6 +69,32 @@ def historia_completa(con: sqlite3.Connection, livro: str) -> dict[str, Any]:
         con.row_factory = antes
 
 
+def _edicoes_passadas(h: dict[str, Any]) -> list[dict[str, Any]]:
+    """25/12/2026: as edições que ESTE livro guardou antes da atual (`edicao.py`), a mais recente primeiro. As certidões do que muda a cada edição
+    saem da ficha da atual e vão, com as do programa que já existiam, para a página «Oportunidade anterior»."""
+    from . import edicao
+    motivos = {p["em"]: p["motivo"] for p in h["passagens"] if not p.get("de_livro") and p.get("para") == "recepcao"
+               and str(p.get("motivo") or "").startswith(edicao.MARCA)}                 # as outras passagens do livro são da mesma hora
+    abriu = sorted(motivos)
+    if not abriu:
+        return []
+    passadas = [c for c in h["certidoes"] if c["situacao"] == edicao.PASSADA]
+    h["certidoes"] = [c for c in h["certidoes"] if c["situacao"] != edicao.PASSADA]
+    saida = []
+    for desde, em in zip(["", *abriu], abriu, strict=False):
+        dela = [{**c, "situacao": "comprovado" if c["valor"] else "dispensado"} for c in passadas if desde <= (c["em"] or "") < em]
+        dela += [c for c in h["certidoes"] if c["item"] not in edicao.ITENS and (c["em"] or "") < em]
+        ficha = max((r for r in h["relatorios"] if r["fase"] == "arquivo" and r["em"] <= em and edicao.FICHA.search(r["gerou"] or "")),
+                    key=lambda r: r["em"], default=None)
+        titulo, link = edicao.FICHA.search(ficha["gerou"]).groups() if ficha else ((h["livro"] or {}).get("titulo"), None)
+        fim = edicao.fim_da_anterior(motivos[em])
+        saida.append({"livro": {**(h["livro"] or {}), "titulo": titulo, "link_oficial": link if link and link.startswith("http") else None, "estrela": "sem"},
+                      "dados": {**(h["dados"] or {}), "inscricao_inicio": None, "inscricao_fim": fim and fim.isoformat(), "situacao_prazo": "encerrada",
+                                "valor_min": None, "valor_max": None},
+                      "certidoes": dela, "uniao": None, "edicao": {"abriu_a_atual_em": em}})
+    return saida[::-1]
+
+
 def _montar(con, livro, ids, lv, dd, pp, un) -> dict[str, Any]:
     h: dict[str, Any] = {"livro": dict(lv) if lv else None, "dados": dict(dd) if dd else None, "passaporte": dict(pp) if pp else None,
                          "familia": ids, "unioes": un}
@@ -108,8 +134,9 @@ def _montar(con, livro, ids, lv, dd, pp, un) -> dict[str, Any]:
         for a in h["achados"]:
             if a["id"] in esc:
                 a["escada"] = esc[a["id"]]
-    # a oportunidade anterior: os livros unidos a este (o mais recente primeiro), com os dados e as certidões de cada um
-    h["anteriores"] = []
+    # a oportunidade anterior: a edição passada do próprio livro e os livros unidos a este (o mais recente primeiro), com os dados e as
+    # certidões de cada um
+    h["anteriores"] = _edicoes_passadas(h)
     for outro in reversed(ids[1:]):
         try:
             cur = con.execute("SELECT * FROM livro WHERE id = ?", (outro,))

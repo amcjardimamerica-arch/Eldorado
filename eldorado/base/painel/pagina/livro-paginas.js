@@ -151,6 +151,10 @@
     const u = A.uniao || {}, it = itens(A.certidoes), n = DOZE.filter(k => it[k] && it[k].situacao !== "contestado").length;
     const par = `Registro anterior «${E(A.livro.titulo)}», criado em ${E(dmy(A.livro.criado_em))}, com estrela ${E(A.livro.estrela || "sem")} e ${n} de 12 itens resolvidos. ` +
       (u.em ? `Unido a este livro em ${E(dmy(u.em))}: ${E(String(u.motivo || "").slice(0, 160))}.` : "");
+    // 25/12/2026: a edição passada do próprio livro (a nova abriu nele mesmo)
+    if (A.edicao) return ficha({ livro: A.livro, dados: A.dados || {}, certidoes: A.certidoes, documentos: [], motores: [] }, { passada: true,
+      parecer: `Edição anterior «${E(A.livro.titulo)}»: as inscrições foram até ${E(dmy((A.dados || {}).inscricao_fim) || "data não registrada")}, com ${n} de 12 itens resolvidos. ` +
+        `A edição atual abriu neste mesmo livro em ${E(dmy(A.edicao.abriu_a_atual_em))}.` });
     return ficha({ livro: A.livro, dados: A.dados || {}, certidoes: A.certidoes, documentos: [], motores: [] }, { passada: true, parecer: par });
   }
 

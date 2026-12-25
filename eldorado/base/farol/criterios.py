@@ -837,8 +837,10 @@ def dos_livros(bib: sqlite3.Connection, ids: list[str]) -> dict[str, dict[str, A
     dz = zstandard.ZstdDecompressor()
     saida: dict[str, dict[str, Any]] = {}
     lidos: dict[int, dict[str, Any]] = {}
+    atuais = "AND situacao <> 'pendente' " if "situacao" in {r[1] for r in bib.execute("PRAGMA table_info(certidao)")} else ""
     for livro in dict.fromkeys(ids):
-        docs = [r[0] for r in bib.execute("SELECT DISTINCT documento_id FROM certidao WHERE livro_id = ? AND documento_id IS NOT NULL "
+        # 25/12/2026: o documento que só provou a edição passada (a certidão «pendente») não dá os critérios da atual
+        docs = [r[0] for r in bib.execute(f"SELECT DISTINCT documento_id FROM certidao WHERE livro_id = ? AND documento_id IS NOT NULL {atuais}"
                                           "ORDER BY documento_id DESC", (livro,))]
         for d in docs:
             if d not in lidos:

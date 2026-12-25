@@ -33,8 +33,18 @@ FALA_DO_ITEM = {
                             r"winner|award|select|notif|announc", re.I)}
 
 
+# 25/12/2026 (R70): a data da publicação, a da atualização e a do resultado não são o prazo de inscrição, se o trecho não fala dela: por «Publicado
+# em: 13/04/2026 10:00» encerrou o chamamento 01/2026 de um CMDCA, com inscrições até 05/11/2027
+DATA_DA_PUBLICACAO = re.compile(r"\b(?:publicad|postad|atualizad|disponibilizad)[oa]s?\s*(?:em\b|[àa]s\b|:|n[oa]\b)|\bpublica[çc][ãa]o\s*(?::|em\b|d[oe]\s+resultado)|"
+                                r"\b[úu]ltima\s+(?:atualiza|modifica)", re.I)
+FALA_DA_INSCRICAO = re.compile(r"inscri|submiss|propost|candidat|envi[oa]|entrega|prazo|\bat[ée]\b|per[íi]odo|abert|cadastr|receb|protocol|habilita|encerr|"
+                               r"limite|cont[íi]nu|permanente|\ba partir\b", re.I)
+
+
 def fala_do_item(item: str, trecho: str | None) -> bool:
-    """O trecho que comprova o item tem de falar dele (só para os itens de FALA_DO_ITEM)."""
+    """O trecho que comprova o item tem de falar dele (só para os itens de FALA_DO_ITEM e para a data que é a da publicação)."""
+    if item == "Prazo de inscrição":
+        return not DATA_DA_PUBLICACAO.search(trecho or "") or bool(FALA_DA_INSCRICAO.search(trecho or ""))
     return item not in FALA_DO_ITEM or bool(FALA_DO_ITEM[item].search(trecho or ""))
 
 
@@ -107,11 +117,12 @@ def _leu_o_edital(c: dict) -> int:
 def melhor(certidoes: list[dict]) -> dict[str, dict]:
     """A certidão que vale para cada item: a de quem leu o edital; depois, a validada antes da automática; entre as do mesmo
     tipo, a que tem prova literal (o trecho e a página da fonte); depois, a mais recente. Uma automática nunca supera uma
-    validada (22/10/2026)."""
+    validada (22/10/2026). 25/12/2026: a contestada e a da edição passada só aparecem quando não há outra em pé; as telas passavam todas, e
+    a contestada mais nova escondia a que vale (73 itens de 53 livros, 20 deles no Farol)."""
     out: dict[str, dict] = {}
     # 27/10/2026 (titular): cada oportunidade é certificada NO EDITAL; o anúncio ou o site só valem sem edital
-    for c in sorted(certidoes, key=lambda c: (_leu_o_edital(c), bool(c.get("_edital")), c.get("fase") in FASES_VALIDADAS,
-                                               bool(c.get("trecho")) and c.get("pagina") is not None, c.get("id") or 0)):
+    for c in sorted(certidoes, key=lambda c: (c.get("situacao") not in ("contestado", "pendente"), _leu_o_edital(c), bool(c.get("_edital")),
+                                               c.get("fase") in FASES_VALIDADAS, bool(c.get("trecho")) and c.get("pagina") is not None, c.get("id") or 0)):
         out[c["item"]] = c
     return out
 

@@ -213,6 +213,7 @@ def gravados(con: sqlite3.Connection) -> dict[str, str | None]:
 def carregar(con: sqlite3.Connection, classificados: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Os livros que não estão excluídos nem unidos, com as partes do índice e o que confirma (os valores, as palavras)."""
     from ..comandante.organizar import classificar
+    from .edicao import aberturas
     formato = con.row_factory                                        # a conexão é do Cartório: o formato volta ao fim
     try:
         do_comandante = {x["id"]: x for x in (classificar(con) if classificados is None else classificados)}
@@ -229,7 +230,12 @@ def carregar(con: sqlite3.Connection, classificados: list[dict[str, Any]] | None
             "WHERE l.situacao NOT IN ('excluido', 'unido') ORDER BY l.criado_em, l.id")]
     finally:
         con.row_factory = formato
+    abertas = aberturas(con)
     for lv in linhas:
+        if lv["veredito"] and lv["id"] in abertas:                   # 25/12/2026: o veredito da edição passada não separa nem une a atual
+            ultimo = con.execute("SELECT decisao FROM veredito WHERE livro_id = ? AND origem = 'chrome' AND em >= ? ORDER BY em DESC, id DESC LIMIT 1",
+                                 (lv["id"], abertas[lv["id"]])).fetchone()
+            lv["veredito"] = ultimo[0] if ultimo else None
         c, q = do_comandante.get(lv["id"], {}), provas.get(lv["id"], {})
         lv.update(local=c.get("local"), area=c.get("area"), beneficio=c.get("objeto"), objeto_texto=q.get("Objeto"), valor_texto=q.get("Valor"),
                   prazo_texto=q.get("Prazo de inscrição"), territorio=q.get("Território"))

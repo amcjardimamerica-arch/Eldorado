@@ -22,7 +22,7 @@ import msgspec
 
 from ..missao import itens as I
 from ..nucleo.eventos import Diario, agora
-from . import origem
+from . import edicao, origem, prazo_da_fonte
 
 # R41 (titular, 03/11/2026): nada parcial — a verificação é completa e total, ou não é entregue
 ENTREGA_COMPLETA = ("ENTREGA COMPLETA E TOTAL (R41): conte os livros deste lote antes de começar (o total está em 'total_livros'). "
@@ -37,6 +37,10 @@ INSTRUCOES_LEI = ("Persiga o edital oficial, com todas as regras da oportunidade
 INSTRUCOES = (
     "FLUXO CONTÍNUO: o livro com 'reconferir_fluxo_continuo': true já está no Farol; confirme se o edital continua aberto hoje "
     "(decida 'valido' com o Prazo de inscrição) ou, se fechou, decida 'encerrada' com o motivo. "
+    "PRAZO EM DÚVIDA: o livro com 'reconferir_prazo' está no arquivo como encerrado, mas a própria fonte diz que a inscrição vai até 'ate' "
+    "(o endereço e o trecho vêm junto). Abra o endereço e o edital: se a inscrição está aberta hoje, decida 'valido' com o Prazo de inscrição "
+    "e os itens desta edição; se a data é de outra coisa ou já passou, decida 'encerrada' com o motivo. "
+    "EDIÇÃO NOVA: o livro com 'edicao_anterior' abriu outra edição do mesmo programa; traga o endereço e os itens da edição atual, não os da anterior. "
     "EXPURGO JUNTO (R42): esta verificação externa leva o expurgo junto — faça também os lotes de documentos listados em "
     "'expurgo_junto' (pasta verificacao/expurgo; o que não estiver mais lá já foi resolvido ou voltou em outro lote), cada um completo, "
     "num veredito próprio por arquivo. Os livros SEM DADOS (sem site "
@@ -248,20 +252,24 @@ PENDENTES = ("analise externa", "recepcao", "certificacao", "preparacao", "valid
 
 def gerar_lote(con: sqlite3.Connection, hoje: date, maximo: int | None = None,
                fases: tuple[str, ...] = ("analise externa",), reconferir: tuple[str, ...] = (),
-               paginas: tuple[dict[str, Any], ...] = ()) -> dict[str, Any]:   # maximo None = todos (titular, 29/10/2026)
+               paginas: tuple[dict[str, Any], ...] = (),
+               prazos: dict[str, dict[str, str]] | None = None) -> dict[str, Any]:   # maximo None = todos (titular, 29/10/2026)
     con.row_factory = sqlite3.Row
     livros, guardados = [], 0
     from ..missao.fora_de_goias import so_guardado
+    # 25/12/2026: `prazos`, os do arquivo que a fonte diz abertos (prazo_da_fonte.em_duvida); e os que abriram uma edição nova
+    prazos, abertas = prazos or {}, edicao.aberturas(con)
+    a_conferir = (*reconferir, *prazos)
     colunas = {r[1] for r in con.execute("PRAGMA table_info(livro_dados)")}
     tem_base = "base_buscar" in colunas
     extra = (", d.base_buscar, d.base_classe" if tem_base else "") + (", d.esfera AS esfera_ficha" if "esfera" in colunas else ", NULL AS esfera_ficha")
     marcas = ",".join("?" * len(fases))
     for lv in con.execute(f"SELECT l.*, p.fase AS etapa, d.inscricao_fim, d.situacao_prazo, d.abrangencia{extra} FROM livro l "
                           "JOIN passaporte p ON p.livro_id = l.id LEFT JOIN livro_dados d ON d.livro_id = l.id "
-                          f"WHERE (p.fase IN ({marcas}) OR l.id IN ({','.join('?' * len(reconferir))})) AND l.situacao NOT IN ('excluido', 'unido') "
-                          "ORDER BY (d.situacao_prazo = 'aberta') DESC, d.inscricao_fim", (*fases, *reconferir)):
+                          f"WHERE (p.fase IN ({marcas}) OR l.id IN ({','.join('?' * len(a_conferir))})) AND l.situacao NOT IN ('excluido', 'unido') "
+                          "ORDER BY (d.situacao_prazo = 'aberta') DESC, d.inscricao_fim", (*fases, *a_conferir)):
         # 24/12/2026 (R70): o edital de governo de outro estado ou capital continua guardado (R52), sem ocupar a leitura do Claude
-        if lv["etapa"] == "analise externa" and lv["id"] not in reconferir and \
+        if lv["etapa"] == "analise externa" and lv["id"] not in a_conferir and \
                 so_guardado(lv["id"], lv["abrangencia"], lv["esfera_ficha"], _texto_do_livro(lv)):
             guardados += 1
             continue
@@ -272,18 +280,21 @@ def gerar_lote(con: sqlite3.Connection, hoje: date, maximo: int | None = None,
                        "link_divulgacao": lv["link_divulgacao"], "estrela": lv["estrela"], "selo_livro": lv["selo_livro"],
                        "prazo": lv["situacao_prazo"], "fim_inscricao": lv["inscricao_fim"],
                        # R39: sem nenhuma estrela depois das 5 etapas do Cartório → o Chrome valida a oportunidade ou o expurgo
-                       "verificacao_para_expurgo": (lv["estrela"] or "sem") in ("sem", ""),
+                       "verificacao_para_expurgo": (lv["estrela"] or "sem") in ("sem", "") and lv["id"] not in prazos,
                        "certidoes": [{"item": k, "valor": v["valor"], "trecho": v.get("trecho"), "pagina": v.get("pagina")}
                                      for k, v in sorted(validas.items())],
                        "faltam": I.faltando(validas),
                        # a base do livro (25/10/2026): os dados que o Interceptador não achou em 2 tentativas
                        "buscar": json.loads(lv["base_buscar"] or "[]") if tem_base else [], "classe": lv["base_classe"] if tem_base else None,
-                       "_abr": lv["abrangencia"]} | ({"reconferir_fluxo_continuo": True} if lv["id"] in reconferir else {}))
+                       "_abr": lv["abrangencia"]} | ({"reconferir_fluxo_continuo": True} if lv["id"] in reconferir else {})
+                      | ({"reconferir_prazo": prazos[lv["id"]]} if lv["id"] in prazos else {})
+                      | ({"edicao_anterior": edicao.passada(con, lv["id"], abertas[lv["id"]])} if lv["id"] in abertas else {}))
         if maximo and len(livros) >= maximo:
             break
     # 02/11/2026 (titular, R38): a ordem do Comandante — Goiás → Brasil → internacional → outras capitais e estados
     from ..comandante.cartorio import chave_de_busca
-    livros.sort(key=lambda x: chave_de_busca(x.pop("_abr", None), x.get("uf"), x.get("fim_inscricao"), hoje.isoformat(), len(x.get("faltam") or [])))
+    livros.sort(key=lambda x: chave_de_busca(x.pop("_abr", None), x.get("uf"), (x.get("reconferir_prazo") or {}).get("ate") or x.get("fim_inscricao"),
+                                             hoje.isoformat(), len(x.get("faltam") or [])))
     # 13/12/2026 (R42: "os lotes de documentos do expurgo pendentes"): o lote que já tem veredito (na caixa ou em importados/)
     # não volta à lista — antes iam todos os 785, inclusive os 661 já decididos
     exp = Path("verificacao/expurgo")
@@ -331,9 +342,11 @@ def atualizar_lote_do_dia(con: sqlite3.Connection, pasta_lotes: Path, hoje: date
     ordem, mantendo o arquivo completo. Etapa vazia: apaga o arquivo do dia e as partes. `saiu`: os livros que a importação
     desta passagem tirou da etapa (o banco só os mostra fora na aplicação seguinte)."""
     cfg = cfg or config_analise_externa()
-    lote = gerar_lote(con, hoje, cfg["maximo_lote"], reconferir=tuple(continuos_a_reconferir(con, hoje)), paginas=paginas)
-    saiu = saiu or set()
-    vered = {r[0] for r in con.execute("SELECT DISTINCT livro_id FROM veredito WHERE origem LIKE '%chrome%' OR origem LIKE '%externa%'")}
+    lote = gerar_lote(con, hoje, cfg["maximo_lote"], reconferir=tuple(continuos_a_reconferir(con, hoje)), paginas=paginas,
+                      prazos=prazo_da_fonte.em_duvida(con, hoje))
+    saiu, abertas = saiu or set(), edicao.aberturas(con)
+    vered = {r[0] for r in con.execute("SELECT livro_id, MAX(em) FROM veredito WHERE origem LIKE '%chrome%' OR origem LIKE '%externa%' GROUP BY livro_id")
+             if (r[1] or "") >= abertas.get(r[0], "")}        # 25/12/2026: o veredito da edição passada não faz do livro um retorno
     fila = [x for x in lote["livros"] if x["livro_id"] not in saiu]
     novos = [x for x in fila if x["livro_id"] not in vered]
     retornos = [{**x, "retorno": True} for x in fila if x["livro_id"] in vered]
@@ -1000,7 +1013,8 @@ def no_analise_externa(itens: list[dict[str, Any]], parametros: dict[str, Any], 
             try:
                 res = importar(arq.read_bytes(), con, contexto.diario)
                 resultado["importados"] += len(res)
-                saiu |= {x["livro"] for x in res if x.get("descartado") or (x.get("etapa") and x.get("etapa") != "analise externa")}
+                saiu |= {x["livro"] for x in res if x.get("descartado") or x.get("arquivado")
+                         or (x.get("etapa") and x.get("etapa") != "analise externa")}
                 arq = assinar_se_repetido(pasta / "vereditos" / "importados", arq)   # 12/12/2026: o nome repetido não apaga o registro
                 arq.rename(pasta / "vereditos" / "importados" / arq.name)
                 # 29/10/2026: o arquivo movido ganha a hora da importação (a gravação só leva o que mudou desde o início do

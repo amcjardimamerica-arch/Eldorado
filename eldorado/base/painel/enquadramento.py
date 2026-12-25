@@ -12,6 +12,7 @@ from datetime import date
 from typing import Any
 from urllib.parse import urlsplit
 
+from ..cartorio.edicao import aberturas
 from ..missao import aptidao as A
 from ..missao.territorio import _norm
 
@@ -41,9 +42,11 @@ def leituras_do_chrome(bib: sqlite3.Connection) -> dict[str, tuple[str, str]]:
     """{livro: (a decisão, o parecer)} da última leitura do Chrome de cada livro."""
     try:
         cols = {r[1] for r in bib.execute("PRAGMA table_info(veredito)")}
-        campo = "motivo" if "motivo" in cols else "NULL"
+        campo, hora = "motivo" if "motivo" in cols else "NULL", "em" if "em" in cols else "NULL"
+        abertas = aberturas(bib)                       # 25/12/2026: o que o Claude leu da edição passada não descreve a que abriu depois
         return {r[0]: (r[1], r[2] or "") for r in
-                bib.execute(f"SELECT livro_id, decisao, {campo} FROM veredito WHERE origem LIKE '%chrome%' ORDER BY rowid")}
+                bib.execute(f"SELECT livro_id, decisao, {campo}, {hora} FROM veredito WHERE origem LIKE '%chrome%' ORDER BY rowid")
+                if (r[3] or "") >= abertas.get(r[0], "")}
     except sqlite3.Error:
         return {}
 

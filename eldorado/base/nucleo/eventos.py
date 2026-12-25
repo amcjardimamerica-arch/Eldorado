@@ -187,6 +187,7 @@ CATALOGO: dict[str, tuple[Alvo, ...]] = {
     "livro.unido": (Alvo(B, "uniao", "inserir_se_novo"),),  # idempotente: o mesmo par unido de novo não é erro (25/10/2026)
     "livro.situacao": (Alvo(B, "livro", "atualizar", ("id",), _so("id", "situacao", "atualizado_em")),),
     "livro.links": (Alvo(B, "livro", "atualizar", ("id",), _so("id", "link_divulgacao", "link_oficial", "atualizado_em")),),
+    "livro.titulo": (Alvo(B, "livro", "atualizar", ("id",), _so("id", "titulo", "atualizado_em")),),   # 25/12/2026: a edição nova no nome do programa
     "livro.passagem": (Alvo(B, "passagem", "inserir"), Alvo(B, "passaporte", "inserir_ou_atualizar", ("livro_id",), _passaporte)),
     "livro.excluido_logicamente": (
         Alvo(

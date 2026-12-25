@@ -503,7 +503,8 @@ def respostas_a_reabrir(con: sqlite3.Connection) -> dict[str, set[int]]:
 def a_reabrir(con: sqlite3.Connection) -> dict[str, set[int]]:
     """{livro: as certidões que uma régua errada contestou e que voltam a valer}: o prazo contínuo que o Claude leu (`prazos_a_reabrir`) e,
     desde 24/12/2026, a data sem ano que a conferência deixou de ver como data («27 de fevereiro») e a resposta por extenso de quem leu o
-    edital (`respostas_a_reabrir`). Só a do livro vivo e só a que a régua de hoje aceita; reaberta, não volta à lista."""
+    edital (`respostas_a_reabrir`). Só a do livro vivo e só a que a régua de hoje aceita; reaberta, não volta à lista. 25/12/2026: a da edição
+    passada não volta para a atual."""
     todas: dict[str, set[int]] = {lid: {cid} for lid, cid in prazos_a_reabrir(con).items()}
     try:
         for lid, cids in respostas_a_reabrir(con).items():
@@ -524,6 +525,13 @@ def a_reabrir(con: sqlite3.Connection) -> dict[str, set[int]]:
                 todas.setdefault(lid, set()).add(cid)
     except sqlite3.Error:
         pass
+    from .edicao import aberturas, da_passada
+    abertas = aberturas(con) if todas else {}
+    for lid in [x for x in todas if x in abertas]:
+        todas[lid] = {cid for cid in todas[lid] if not da_passada(dict(zip(
+            ("livro_id", "item", "em"), con.execute("SELECT livro_id, item, em FROM certidao WHERE id = ?", (cid,)).fetchone(), strict=True)), abertas)}
+        if not todas[lid]:
+            del todas[lid]
     return todas
 
 

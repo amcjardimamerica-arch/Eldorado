@@ -311,7 +311,9 @@ def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> 
     - EXCLUIR o município de outro estado fora das capitais (o público);
     - UNIR os livros com o mesmo código e o mesmo nome (fica o de melhor selo, estrela e prazo);
     - as oportunidades de EMPRESAS (privadas) ficam todas; a tabela das empresas nunca é tocada; nunca um livro do Farol.
-    A exclusão é lógica (nada se apaga), com a justificativa."""
+    A exclusão é lógica (nada se apaga), com a justificativa. 25/12/2026: «o prazo não aberto» é também o que a própria fonte informa: enquanto
+    ela disser que a inscrição está aberta, o livro não sai por «sem dados»; ele espera o Claude no Chrome (R39)."""
+    from ..cartorio import prazo_da_fonte
     from ..cartorio.identidade import unir
     from .organizar import RANK_SELO, classificar, proprio
 
@@ -346,6 +348,8 @@ def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> 
                 unidos.add(y["id"])
     iso = agora.isoformat(timespec="seconds")
     unidos |= set(vars(diario).get("unioes_da_passagem", {}))        # os reunidos por outro passo desta passagem: o banco ainda não mostra
+    sem_nada = [i for i, (s_, e_, p_, _c) in info.items() if (s_ or "sem") == "sem" and (e_ or "sem") == "sem" and p_ != "aberta"]
+    abertos_na_fonte = prazo_da_fonte.abertos(con, agora.date(), {x["id"] for x in livros}.intersection(sem_nada))
     for x in livros:
         if x["id"] in unidos or x["natureza"] == "PRI" or str(x["id"]).startswith("captacao-"):
             continue  # as oportunidades de empresas ficam todas; R44: o catálogo das oportunidades conhecidas também
@@ -356,7 +360,7 @@ def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> 
             continue  # a carência do livro recém-criado
         if x["abrangencia"] == "municipal_fora_go":  # só as públicas (as privadas já ficaram acima)
             motivo, chave = f"município de outro estado, fora das capitais ({x['municipio'] or '?'})", "excluidos_municipio"
-        elif s_ == "sem" and e_ == "sem" and p_ != "aberta":
+        elif s_ == "sem" and e_ == "sem" and p_ != "aberta" and x["id"] not in abertos_na_fonte:
             motivo, chave = "sem dados para o selo (nenhuma edição conhecida), sem estrela e sem prazo aberto", "excluidos_sem_dados"
         else:
             continue

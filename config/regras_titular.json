@@ -174,7 +174,9 @@
    "onde": "eldorado/base/cartorio/auditoria.py (devolver_abertas_do_arquivo)",
    "travas": [
     "testes/test_linha_cartorio.py::test_o_arquivo_e_so_para_encerradas",
-    "testes/test_linha_cartorio.py::test_a_aberta_com_o_prazo_vencido_e_arquivada"
+    "testes/test_linha_cartorio.py::test_a_aberta_com_o_prazo_vencido_e_arquivada",
+    "testes/test_edicao_nova_2512.py::test_a_edicao_nova_abre_o_livro_que_esperava_no_arquivo",
+    "testes/test_edicao_nova_2512.py::test_a_edicao_que_chegou_antes_de_o_livro_esperar_por_ela_abre_depois"
    ],
    "tema": "oportunidades encerradas"
   },
@@ -316,7 +318,8 @@
     "testes/test_manutencao_cartorio_2412.py::test_o_mesmo_titulo_e_o_mesmo_link_sao_o_mesmo_livro",
     "testes/test_manutencao_cartorio_2412.py::test_o_ato_preso_no_livro_de_outro_volta_uma_vez_a_decisao",
     "testes/test_manutencao_cartorio_2412.py::test_dois_passos_da_passagem_nao_unem_o_par_nos_dois_sentidos",
-    "testes/test_manutencao_cartorio_2412.py::test_o_codigo_da_pagina_no_titulo_nao_muda_o_livro"
+    "testes/test_manutencao_cartorio_2412.py::test_o_codigo_da_pagina_no_titulo_nao_muda_o_livro",
+    "testes/test_edicao_nova_2512.py::test_so_a_fonte_com_o_prazo_e_o_trecho_abre_o_livro"
    ],
    "tema": "identidade das oportunidades"
   },
@@ -367,7 +370,9 @@
     "testes/test_manutencao_cartorio_2412.py::test_a_mesma_edicao_do_diario_nao_une_dois_editais",
     "testes/test_manutencao_cartorio_2412.py::test_o_edital_engolido_pela_edicao_do_diario_volta_a_ser_livro",
     "testes/test_manutencao_cartorio_2412.py::test_o_codigo_do_livro_usa_a_mesma_certidao_das_telas",
-    "testes/test_manutencao_cartorio_2412.py::test_o_edital_com_numero_proprio_nao_e_a_noticia_de_outro"
+    "testes/test_manutencao_cartorio_2412.py::test_o_edital_com_numero_proprio_nao_e_a_noticia_de_outro",
+    "testes/test_edicao_nova_2512.py::test_a_mesma_edicao_nao_e_outra",
+    "testes/test_edicao_nova_2512.py::test_o_titulo_ganha_a_edicao_nova_e_guarda_o_nome"
    ]
   },
   {
@@ -391,7 +396,8 @@
     "testes/test_teto_interceptador_1412.py::test_a_fila_tira_o_livro_no_teto_e_espera_30_minutos",
     "testes/test_interceptador_nao_repete_2312.py::test_o_livro_esgotado_vai_ao_chrome_mesmo_com_a_fase_velha_na_memoria_da_vaga",
     "testes/test_interceptador_nao_repete_2312.py::test_o_livro_enviado_ao_chrome_nao_volta_a_voar_por_30_minutos",
-    "testes/test_manutencao_sala_2412.py::test_a_espera_de_30_minutos_entre_os_voos_nao_acende_as_vagas"
+    "testes/test_manutencao_sala_2412.py::test_a_espera_de_30_minutos_entre_os_voos_nao_acende_as_vagas",
+    "testes/test_edicao_nova_2512.py::test_o_que_se_fez_na_edicao_passada_nao_conta_para_a_atual"
    ]
   },
   {
@@ -402,7 +408,8 @@
    "onde": "eldorado/base/comandante/biblioteca.py (expurgar)",
    "travas": [
     "testes/test_comandante_expurgo.py::test_a_regra_do_expurgo",
-    "testes/test_comandante_expurgo.py::test_a_regra_territorial_no_portao_vale_so_para_as_publicas"
+    "testes/test_comandante_expurgo.py::test_a_regra_territorial_no_portao_vale_so_para_as_publicas",
+    "testes/test_edicao_nova_2512.py::test_o_livro_aberto_na_fonte_nao_sai_por_sem_dados"
    ]
   },
   {
@@ -412,7 +419,8 @@
    "regra": "O livro na Preparação (ou na Análise externa) só vai à Validação quando a informação traz item novo, o prazo encerra ou o livro fica completo; a informação repetida (o motor que relê a mesma fonte) não o move. Corrige o vai e volta medido pela esteira (1.288 idas à Validação e 1.264 voltas por semana).",
    "onde": "eldorado/base/cartorio/cartorio.py",
    "travas": [
-    "testes/test_linha_cartorio.py::test_a_informacao_repetida_nao_faz_o_vai_e_volta"
+    "testes/test_linha_cartorio.py::test_a_informacao_repetida_nao_faz_o_vai_e_volta",
+    "testes/test_edicao_nova_2512.py::test_nenhum_prazo_abre_o_livro_duas_vezes"
    ]
   },
   {
@@ -444,7 +452,8 @@
     "testes/test_manutencao_cartorio_2412.py::test_a_leitura_do_edital_vale_mais_que_a_certidao_antiga",
     "testes/test_manutencao_cartorio_2412.py::test_o_edital_aberto_que_a_certidao_antiga_escondia_volta_ao_farol",
     "testes/test_manutencao_cartorio_2412.py::test_o_territorio_lido_no_edital_vence_o_estado_da_pagina",
-    "testes/test_manutencao_cartorio_2412.py::test_a_lista_de_estados_conta_o_primeiro"
+    "testes/test_manutencao_cartorio_2412.py::test_a_lista_de_estados_conta_o_primeiro",
+    "testes/test_edicao_nova_2512.py::test_o_que_o_claude_confirma_sai_do_arquivo_para_o_farol"
    ]
   },
   {
@@ -550,7 +559,9 @@
     "testes/test_lote.py::test_f_g_h_a_triagem_aprendida",
     "testes/test_lote.py::test_i_os_lotes_de_dias_anteriores_saem",
     "testes/test_manutencao_chrome_2412.py::test_o_lote_sem_resposta_volta_em_3_dias_so_com_o_que_segue_devido",
-    "testes/test_manutencao_chrome_2412.py::test_o_lote_sai_cheio_ou_depois_de_6_horas_com_goias_primeiro"
+    "testes/test_manutencao_chrome_2412.py::test_o_lote_sai_cheio_ou_depois_de_6_horas_com_goias_primeiro",
+    "testes/test_edicao_nova_2512.py::test_o_prazo_em_duvida_vai_a_lista_do_claude_uma_vez_por_data",
+    "testes/test_edicao_nova_2512.py::test_o_edital_novo_vai_ao_claude_com_o_da_edicao_anterior"
    ]
   },
   {
@@ -631,7 +642,8 @@
    "travas": [
     "testes/test_expurgo_r39.py::test_so_o_livro_sem_estrela_na_verificacao_externa_alerta",
     "testes/test_expurgo_r39.py::test_preparacao_e_leitura_sem_livro_nao_alertam",
-    "testes/test_expurgo_r39.py::test_o_lote_marca_o_livro_para_expurgo"
+    "testes/test_expurgo_r39.py::test_o_lote_marca_o_livro_para_expurgo",
+    "testes/test_edicao_nova_2512.py::test_o_livro_fechado_por_decisao_nao_abre_sozinho"
    ]
   },
   {
@@ -647,7 +659,8 @@
     "testes/test_manutencao_cartorio_2412.py::test_a_tela_mostra_o_orgao_que_o_edital_diz",
     "testes/test_manutencao_cartorio_2412.py::test_toda_tela_mostra_o_estado_em_que_a_oportunidade_vale",
     "testes/test_manutencao_cartorio_2412.py::test_o_titulo_lido_na_pagina_vem_com_as_letras_dela",
-    "testes/test_manutencao_cartorio_2412.py::test_a_tela_mostra_as_letras_e_nenhum_texto_de_fora_vira_codigo"
+    "testes/test_manutencao_cartorio_2412.py::test_a_tela_mostra_as_letras_e_nenhum_texto_de_fora_vira_codigo",
+    "testes/test_edicao_nova_2512.py::test_a_certidao_contestada_nao_esconde_a_que_vale"
    ]
   },
   {
@@ -740,7 +753,9 @@
     "testes/test_parecer_certificacao_1412.py::test_a_leitura_do_prazo_e_uma_so",
     "testes/test_parecer_certificacao_1412.py::test_o_livro_nao_e_arquivado_e_devolvido_pela_mesma_informacao",
     "testes/test_parecer_certificacao_1412.py::test_a_data_sem_ano_nunca_ganha_o_ano_de_hoje",
-    "testes/test_manutencao_cartorio_2412.py::test_a_data_sem_ano_e_data_em_qualquer_dia_do_ano"
+    "testes/test_manutencao_cartorio_2412.py::test_a_data_sem_ano_e_data_em_qualquer_dia_do_ano",
+    "testes/test_edicao_nova_2512.py::test_a_certidao_contestada_nao_esconde_a_que_vale",
+    "testes/test_edicao_nova_2512.py::test_a_certidao_da_edicao_passada_nao_e_reaberta"
    ]
   },
   {
@@ -971,7 +986,8 @@
     "testes/test_previsao_programas_2312.py::test_a_previsao_sem_data_de_edicao_e_esvaziada",
     "testes/test_previsao_programas_2312.py::test_uma_edicao_so_nao_vira_previsao",
     "testes/test_previsao_programas_2312.py::test_a_busca_nasce_na_epoca_uma_vez_por_semana",
-    "testes/test_previsao_programas_2312.py::test_o_espiao_atende_primeiro_o_que_esta_na_epoca"
+    "testes/test_previsao_programas_2312.py::test_o_espiao_atende_primeiro_o_que_esta_na_epoca",
+    "testes/test_edicao_nova_2512.py::test_a_edicao_passada_fica_na_pagina_do_livro_e_na_previsao"
    ]
   },
   {
@@ -1106,7 +1122,8 @@
     "testes/test_bronze_so_depois_do_chrome_2212.py::test_o_bronze_vai_ao_farol_so_com_a_leitura_do_chrome",
     "testes/test_bronze_so_depois_do_chrome_2212.py::test_o_bronze_que_foi_ao_farol_sem_o_chrome_volta_ao_chrome",
     "testes/test_bronze_so_depois_do_chrome_2212.py::test_o_veredito_que_arquiva_nao_libera_o_bronze_e_a_passagem_nao_move_de_novo",
-    "testes/test_bronze_so_depois_do_chrome_2212.py::test_o_bronze_antigo_do_farol_sem_leitura_tambem_volta"
+    "testes/test_bronze_so_depois_do_chrome_2212.py::test_o_bronze_antigo_do_farol_sem_leitura_tambem_volta",
+    "testes/test_edicao_nova_2512.py::test_o_que_se_fez_na_edicao_passada_nao_conta_para_a_atual"
    ]
   },
   {
@@ -1244,7 +1261,8 @@
     "testes/test_organizacao_43.py::test_a_fonte_reunida_leva_o_filtro_do_motor_de_origem",
     "testes/test_portao_entrada_2412.py::test_ato_de_execucao_e_barrado_pelo_comeco_do_ato",
     "testes/test_portao_entrada_2412.py::test_o_chamamento_para_a_associacao_passa",
-    "testes/test_portao_entrada_2412.py::test_alvo_vigiado_programa_em_lei_e_pagina_com_inscricao_aberta_passam"
+    "testes/test_portao_entrada_2412.py::test_alvo_vigiado_programa_em_lei_e_pagina_com_inscricao_aberta_passam",
+    "testes/test_edicao_nova_2512.py::test_a_data_da_publicacao_nao_e_o_prazo_de_inscricao"
    ]
   },
   {

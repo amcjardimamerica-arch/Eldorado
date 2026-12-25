@@ -380,8 +380,11 @@ def _contexto(con: sqlite3.Connection) -> tuple[dict[str, str], dict[str, str]]:
     except sqlite3.Error:
         pass
     try:
-        for lid, dec in con.execute("SELECT livro_id, decisao FROM veredito WHERE origem = 'chrome' ORDER BY em, id"):
-            ultimo[lid] = dec
+        from .edicao import aberturas
+        abertas = aberturas(con)                       # 25/12/2026: o veredito da edição passada não discorda do da atual
+        for lid, dec, em in con.execute("SELECT livro_id, decisao, em FROM veredito WHERE origem = 'chrome' ORDER BY em, id"):
+            if (em or "") >= abertas.get(lid, ""):
+                ultimo[lid] = dec
     except sqlite3.Error:
         pass
     return fase, ultimo

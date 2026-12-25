@@ -21,10 +21,10 @@ from datetime import date, timedelta
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
+from ..cartorio.edicao import INTERVALO_MIN, anteriores
 from ..cartorio.identidade import titulo_normal, toponimos
 
 ANOS_ATRAS = 6             # a edição mais velha que isso não diz quando o programa abre hoje
-INTERVALO_MIN = 200        # dias entre duas edições: menos que isso é a mesma edição (a abertura, a notícia e a prorrogação)
 JANELA_TIPICA = 35         # sem a data de abertura, ela é estimada pelo encerramento (a mediana dos livros com as duas datas)
 SEMELHANCA, PESO_MIN = 0.62, 13.0
 
@@ -169,13 +169,15 @@ def programas(con: sqlite3.Connection, hoje: date | None = None) -> list[dict[st
     que não se parece com nenhum outro é um programa de um livro só. Com duas edições, há base para prever (R57)."""
     hoje = hoje or date.today()
     pub, chrome, reais = _publicacoes(con), edicoes_do_chrome(con), _reais(con)
+    # 25/12/2026: as edições que o próprio livro já guardou (a nova abre no mesmo livro), pela data em que cada uma encerrou
+    passadas = {lid: [f - timedelta(days=JANELA_TIPICA) for f in fins] for lid, fins in anteriores(con).items()}
     livros = _livros(con)
     # a ficha do catálogo da titular (R44) é um tema de projeto, não uma edição: não se junta às outras pelo nome
     grupos = agrupar([lv for lv in livros if not lv["id"].startswith("captacao-")])
     juntos = {lv["id"] for g in grupos for lv in g}
     saida = []
     for g in grupos + [[lv] for lv in livros if lv["id"] not in juntos]:
-        datas = [d for lv in g for d in [abertura_do_livro(lv, pub.get(lv["id"])), *chrome.get(lv["id"], [])] if d]
+        datas = [d for lv in g for d in [abertura_do_livro(lv, pub.get(lv["id"])), *chrome.get(lv["id"], []), *passadas.get(lv["id"], [])] if d]
         ed = edicoes(datas, hoje)
         if not ed:
             continue

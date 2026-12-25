@@ -20,9 +20,10 @@ import zstandard
 
 from ..missao import itens as I
 from ..nucleo.contratos import Achado, Missao
+from ..nucleo.correcoes import identidade_da_certidao
 from ..nucleo.eventos import Diario, agora
 from ..nucleo.registro import instanciar
-from . import auditoria, origem, selos
+from . import auditoria, edicao, origem, selos
 from .certificacao import Certificacao, Pagina, endereco_da_pagina
 from .indice import FORA, Indice
 from .passaporte import Passaporte
@@ -40,23 +41,41 @@ class Cartorio:
         self.passaporte = Passaporte(biblioteca, diario)
         self.certificacao = Certificacao(diario)
         self.ano = ano_atual or datetime.now(timezone.utc).year
+        # os livros que abriram uma edição nova nesta passagem: o banco só a mostra na próxima, e dois achados do livro podem vir juntos
+        self._aberta: dict[str, dict[str, dict[str, Any]]] = {}
 
     def _do_motor(self, livro: str, a: Achado, resolvidos: set[str], sha: str | None, enderecos: list[str]) -> dict[str, dict]:
         """Os itens que o motor extraiu com as suas próprias regras (com o valor, o trecho e a página)."""
         novas: dict[str, dict] = {}
-        # 24/12/2026 (R62): 39% das certidões de dezembro não diziam de que documento saíram; o gravador recusa a assinatura não registrada
-        registrado = sha and self.con is not None and self.con.execute("SELECT 1 FROM documento WHERE sha256=?", (sha,)).fetchone()
-        prova = {"documento_sha256": sha} if registrado else {}
         for item, x in ((a.dados or {}).get("itens") or {}).items():
             # 24/12/2026: a mesma régua da auditoria, na entrada: a certidão sem o dado («Resultado» = «Resultado», «Não informado»)
             # era gravada como prova e contestada depois (20% das que vieram por aqui desde novembro)
             if item in resolvidos or item not in I.DOZE or auditoria.conferir_certidao(item, str(x.get("valor") or "")):
                 continue
-            c = {"livro_id": livro, "item": item, "valor": str(x["valor"])[:300], "trecho": str(x.get("trecho") or "")[:500], "pagina": x.get("pagina"),
-                 "fase": "certificacao", "situacao": "comprovado", "em": agora(), **prova, **endereco_da_pagina(enderecos, x.get("pagina"))}
-            self.diario.emitir("certidao.gravada", "cartorio", c)
-            novas[item] = c
+            novas[item] = self._certificar(livro, item, x, sha, enderecos)
         return novas
+
+    def _certificar(self, livro: str, item: str, x: dict[str, Any], sha: str | None, enderecos: list[str]) -> dict[str, Any]:
+        # 24/12/2026 (R62): 39% das certidões de dezembro não diziam de que documento saíram; o gravador recusa a assinatura não registrada
+        registrado = sha and self.con is not None and self.con.execute("SELECT 1 FROM documento WHERE sha256=?", (sha,)).fetchone()
+        c = {"livro_id": livro, "item": item, "valor": str(x["valor"])[:300], "trecho": str(x.get("trecho") or "")[:500], "pagina": x.get("pagina"),
+             "fase": "certificacao", "situacao": "comprovado", "em": agora(), **({"documento_sha256": sha} if registrado else {}),
+             **endereco_da_pagina(enderecos, x.get("pagina"))}
+        self.diario.emitir("certidao.gravada", "cartorio", c)
+        return c
+
+    def _abrir_edicao(self, livro: str, nova: dict[str, Any], sha: str | None, enderecos: list[str]) -> None:
+        """25/12/2026 (R13, R25): a edição nova entra no livro que esperava por ela. As certidões do que muda a cada edição ficam como as da
+        passada; o prazo que a provou é a primeira da nova; o link confirmado era o da outra; e as buscas recomeçam (R26)."""
+        for numero in nova["certidoes"]:
+            self.diario.emitir("certidao.contestada", "cartorio", identidade_da_certidao(self.con, numero) | {"situacao": edicao.PASSADA})
+        if nova["titulo"]:
+            self.diario.emitir("livro.titulo", "cartorio", {"id": livro, "titulo": nova["titulo"], "atualizado_em": agora()})
+        self.diario.emitir("livro.datas", "cartorio", {"livro_id": livro, "inscricao_inicio": None, "inscricao_fim": nova["fim"].isoformat(),
+                                                       "situacao_prazo": "aberta"})
+        self.diario.emitir("livro.base", "cartorio", {"livro_id": livro, "base_tentativas": 0, "base_ultima": None})
+        self._aberta[livro] = {"certidoes": {"Prazo de inscrição": self._certificar(livro, "Prazo de inscrição", nova["prazo"], sha, enderecos)},
+                               "ficha": {"titulo": nova["titulo"] or nova["titulo_anterior"], "link_oficial": None}}
 
     def _paginas(self, sha256: str | None) -> list[Pagina]:
         if not sha256 or self.con is None:
@@ -72,7 +91,10 @@ class Cartorio:
         if self.con is None:
             return {}
         self.con.row_factory = sqlite3.Row
-        return I.melhor([dict(c) for c in self.con.execute("SELECT * FROM certidao WHERE livro_id=? AND situacao IN ('comprovado','dispensado')", (livro,))])
+        certs = I.melhor([dict(c) for c in self.con.execute("SELECT * FROM certidao WHERE livro_id=? AND situacao IN ('comprovado','dispensado')", (livro,))])
+        if livro in self._aberta:
+            return {k: c for k, c in certs.items() if k not in edicao.ITENS} | self._aberta[livro]["certidoes"]
+        return certs
 
     def _edicoes(self, livro: str, atual: Achado | None) -> list[selos.Edicao]:
         anos: dict[int, selos.Edicao] = {}
@@ -92,7 +114,7 @@ class Cartorio:
 
     def _origem_confirmada(self, livro: str) -> bool:
         """O link original da oportunidade está confirmado no livro (a origem decidida por livro)?"""
-        if self.con is None:
+        if self.con is None or livro in self._aberta:
             return False
         r = self.con.execute("SELECT origem FROM livro_dados WHERE livro_id = ?", (livro,)).fetchone()
         return bool(r and r[0] == origem.CONFIRMADO)
@@ -106,7 +128,12 @@ class Cartorio:
                                  (livro,)).fetchone()
             if r:
                 atual_link, atual_origem, validado = r[0], r[1], r[2] is not None
+        aberta = self._aberta.get(livro)
+        if aberta:
+            atual_link, atual_origem = aberta["ficha"]["link_oficial"], None
         link = atual_link if (atual_origem == origem.CONFIRMADO and atual_link) else (a.link_oficial or atual_link)
+        if aberta:
+            aberta["ficha"]["link_oficial"] = link
         self.diario.emitir("livro.links", "cartorio", {"id": livro, "link_divulgacao": a.link_divulgacao, "link_oficial": link, "atualizado_em": agora()})
         certs = self._certidoes(livro)
         orgao = (certs.get("Órgão / financiador") or {}).get("valor") or self._livro(livro, a).get("orgao") or (a.dados or {}).get("orgao")
@@ -127,7 +154,8 @@ class Cartorio:
             r = self.con.execute("SELECT titulo, orgao, uf, link_oficial, selo_livro FROM livro WHERE id=?", (livro,)).fetchone()
         publicado = max([x for x in (self._publicado(livro), getattr(a, "publicado_em", None) if a is not None else None) if x], default=None)
         if r:
-            return {**dict(r), "publicado_em": publicado}   # 14/12/2026 (P1): a data do documento, para o ano da data sem ano
+            # 14/12/2026 (P1): a data do documento, para o ano da data sem ano
+            return {**dict(r), **self._aberta.get(livro, {}).get("ficha", {}), "publicado_em": publicado}
         if a is None:
             return {"titulo": None, "orgao": None, "uf": None, "link_oficial": None, "selo_livro": None}
         return {"titulo": a.titulo, "orgao": (a.dados or {}).get("orgao"), "uf": (a.dados or {}).get("uf"), "link_oficial": a.link_oficial, "selo_livro": None,
@@ -153,7 +181,7 @@ class Cartorio:
             # ETAPA 1 · recepção: liga a informação a um livro (a pedida pela rede para um livro vai direto a ele)
             pedido = (a.dados or {}).get("livro_id")
             if pedido and self.passaporte.fase(pedido) is not None:
-                livro, novo, como = pedido, False, f"informação adicional pedida pela rede ({a.motor})"
+                livro, novo, como = pedido, False, bruto.get("_como") or f"informação adicional pedida pela rede ({a.motor})"
                 self.diario.emitir("livro.vinculado", "cartorio", {"achado_id": a.id, "livro_id": livro})
             else:
                 livro, novo, como = self.indice.resolver(a)
@@ -168,10 +196,16 @@ class Cartorio:
             # 23/12/2026: a página que a volta aos sites oficiais trouxe a um livro arquivado (a possível próxima edição)
             da_volta = fase == "arquivo" and (a.dados or {}).get("origem") == "mapa do site original"
             antes = I.faltando({k: v for k, v in self._certidoes(livro).items() if I.resolvido(v)})
+            sha = (a.dados or {}).get("documento_sha256") or a.documento_sha256 or (a.documento or {}).get("sha256")
+            enderecos = (a.documento or {}).get("enderecos") or []
+            nova = edicao.nova(self.con, livro, a, date.fromisoformat(agora()[:10]), self._paginas(sha)) if fase == "arquivo" else None
             if fase in (None, "arquivo"):                          # livro novo, ou nova oportunidade de um livro arquivado
-                self.passaporte.mover(livro, "recepcao", "livro novo" if fase is None else "nova oportunidade para o livro arquivado",
-                                      {"gerou": f"nova oportunidade recebida de {a.motor}: {a.titulo[:120]}"} if fase else None)
+                porque = "livro novo" if fase is None else edicao.motivo(nova) if nova else "nova oportunidade para o livro arquivado"
+                recebida = f"nova oportunidade recebida de {a.motor}: {a.titulo[:120]}" + (edicao.ficha_da_anterior(nova, livro) if nova else "")
+                self.passaporte.mover(livro, "recepcao", porque, {"gerou": recebida} if fase else None)
                 fase = "recepcao"
+            if nova:
+                self._abrir_edicao(livro, nova, sha, enderecos)
             if fase == "recepcao":
                 self.passaporte.mover(livro, "certificacao", "etapa 2: certificar e classificar",
                                       {"gerou": f"informação de {a.motor} ligada ao livro ({como})",
@@ -190,13 +224,13 @@ class Cartorio:
                 self.diario.emitir("livro.legislacao", "cartorio", {"livro_id": livro, "lei_id": lei, "papel": "rege o programa", "em": agora()})
             # ETAPA 2 (ou 4) · certificar e classificar: a estrela é da oportunidade aberta; o selo do livro, do histórico
             certidoes = self._certidoes(livro)
-            sha = (a.dados or {}).get("documento_sha256") or a.documento_sha256 or (a.documento or {}).get("sha256")
             resolvidos = {k for k, c in certidoes.items() if I.resolvido(c)}
-            enderecos = (a.documento or {}).get("enderecos") or []
             novas = self._do_motor(livro, a, resolvidos, sha, enderecos)           # a extração própria do motor, primeiro
             pular = resolvidos | set(novas) | set((a.dados or {}).get("nao_certificar") or [])
             novas.update(self.certificacao.certificar(livro, self._paginas(sha), pular, enderecos))
             certidoes.update(novas)
+            if livro in self._aberta:
+                self._aberta[livro]["certidoes"].update(novas)
             dados_livro = self._livro(livro, a)
             situacao = auditoria.prazo({k: v for k, v in certidoes.items() if I.resolvido(v)}, dados_livro, date.fromisoformat(agora()[:10]))
             estrela, selo = selos.calcular(self.diario, livro, certidoes, self._edicoes(livro, a), self.ano, situacao, dados_livro.get("selo_livro"),
@@ -262,7 +296,8 @@ def no_cartorio(itens: list[dict[str, Any]], parametros: dict[str, Any], context
     con = sqlite3.connect(f"file:{p}?mode=ro", uri=True) if p.exists() else None
     try:
         missao = instanciar(parametros.get("missao", "eldorado.base.missao.oportunidades:MissaoOportunidades"), parametros.get("missao_parametros"))
-        return Cartorio(con, missao, contexto.diario).processar(itens)
+        guardadas = edicao.guardadas(con, date.fromisoformat(agora()[:10])) if con is not None else []
+        return Cartorio(con, missao, contexto.diario).processar([*itens, *guardadas])
     finally:
         if con is not None:
             con.close()

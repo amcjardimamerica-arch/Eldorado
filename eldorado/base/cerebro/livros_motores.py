@@ -21,5 +21,9 @@ def motores_do_livro(con: sqlite3.Connection, livro: str) -> list[str]:
     return list(dict.fromkeys(nomes))
 
 
-def ja_pesquisado(con: sqlite3.Connection, livro: str, motor: str) -> bool:  # noqa: D103
-    return con.execute("SELECT 1 FROM tentativa WHERE livro_id=? AND fase='preparacao' AND ferramenta=?", (livro, f"motor {motor}")).fetchone() is not None
+def ja_pesquisado(con: sqlite3.Connection, livro: str, motor: str) -> bool:
+    """O motor já procurou o que falta a este livro? 25/12/2026: a procura da edição passada não conta para a que abriu depois."""
+    from ..cartorio.edicao import abertura
+    ultima = con.execute("SELECT MAX(COALESCE(em, '')) FROM tentativa WHERE livro_id=? AND fase='preparacao' AND ferramenta=?",
+                         (livro, f"motor {motor}")).fetchone()[0]
+    return ultima is not None and ultima >= abertura(con, livro)

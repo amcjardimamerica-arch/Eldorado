@@ -585,7 +585,11 @@ def montar(
         conteudo = {p.stem: {x.get("livro_id") for x in json.loads(p.read_text(encoding="utf-8")).get("livros", [])} for p in lotes}
         # 29/10/2026: pelos DADOS, não pelo nome do arquivo: o livro com veredito do Chrome já teve retorno (o arquivo dos
         # remanescentes de 23 a 28/10 não tem as datas no nome, e os lotes seguiam "sem retorno" depois de importados)
-        vereditados = {r[0] for r in bib.execute("SELECT DISTINCT livro_id FROM veredito WHERE origem LIKE '%chrome%' OR origem LIKE '%externa%'")}
+        # 25/12/2026: o veredito da edição passada não é o retorno do livro que abriu outra
+        from ..cartorio.edicao import aberturas
+        _abertas = aberturas(bib)
+        vereditados = {r[0] for r in bib.execute("SELECT livro_id, MAX(em) FROM veredito WHERE origem LIKE '%chrome%' OR origem LIKE '%externa%' "
+                                                 "GROUP BY livro_id") if (r[1] or "") >= _abertas.get(r[0], "")}
         esperam -= vereditados | _guardados          # R70: o guardado de outro estado não vai ao lote: não espera o Claude
         mais_novos: set = set()
         pendentes = []
