@@ -17,13 +17,14 @@ from datetime import date, timedelta
 from typing import Callable
 from urllib.parse import unquote, urljoin, urlsplit
 
+from .estrutura_site import ler_mapa
 from .pistas import Pista
 
+SEM_ROTA = "sem mapa do site nem feed"
 CANDIDATOS = ("/sitemap_index.xml", "/sitemap.xml", "/wp-sitemap.xml")
 PREFERIDOS = re.compile(r"(?i)post|edita|chamad|noticia|oportun|aviso|publica|page")
 SINAL = re.compile(r"(?i)edita|chamad|chamament|selec|premi|inscri|fomento|credenc|concurso-cultural|oportunidad|call|grant")
-INDICE = re.compile(r"<sitemap>.*?<loc>\s*(.*?)\s*</loc>(?:.*?<lastmod>\s*(.*?)\s*</lastmod>)?.*?</sitemap>", re.S)
-URL = re.compile(r"<url>.*?<loc>\s*(.*?)\s*</loc>(?:.*?<lastmod>\s*(.*?)\s*</lastmod>)?.*?</url>", re.S)
+NUMERO = re.compile(r"(\d+)\.xml")
 SEM_DOMINIO = re.compile(r"(?i)(^api[.-]|dadosabertos|queridodiario|wp-json|\.json\b|legisla\.|pncp\.gov\.br$|in\.gov\.br$)")
 
 
@@ -56,7 +57,10 @@ def mapas_declarados(robots: str, raiz: str) -> list[str]:
 
 def mapa_do_dominio(ler: Callable[[str], bytes | None], host: str) -> tuple[str | None, list[tuple[str, str]]]:
     """O mapa do site do domínio: (endereço do mapa, [(url, lastmod)]). Do índice, só os sub-mapas mais recentes (até 3).
-    host: o domínio ("site.org.br") ou a base com o esquema ("http://127.0.0.1:8000")."""
+    host: o domínio ("site.org.br") ou a base com o esquema ("http://127.0.0.1:8000").
+    25/12/2026: a leitura é a mesma dos outros mapas (ler_mapa). A expressão que havia aqui passava de uma página à seguinte: a página sem data
+    levava a data da próxima, e a próxima, que era a nova, sumia; e o mapa sem datas custava tempo ao quadrado (8.000 páginas, 23 s; as 50.000 que
+    um mapa pode ter, cerca de 15 min, sem que o relógio do motor pudesse parar a conta)."""
     base = _base(host)
     candidatos: list[str] = []
     robots = ler(base + "/robots.txt")
@@ -64,19 +68,14 @@ def mapa_do_dominio(ler: Callable[[str], bytes | None], host: str) -> tuple[str 
         candidatos += mapas_declarados(_texto(robots), base)
     candidatos += [base + c for c in CANDIDATOS]
     for c in dict.fromkeys(candidatos):
-        bruto = ler(c)
-        t = _texto(bruto) if bruto else ""
-        if "<urlset" not in t and "<sitemapindex" not in t:
+        tipo, itens = ler_mapa(ler(c) or b"")
+        if tipo is None:
             continue
-        filhos = [(u.replace("&amp;", "&"), m or "") for u, m in INDICE.findall(t)]
-        if filhos:
-            filhos.sort(key=lambda x: (bool(PREFERIDOS.search(x[0])), x[1]), reverse=True)
-            urls: list[tuple[str, str]] = []
-            for u, _m in filhos[:3]:
-                b = ler(u)
-                urls += [(x.replace("&amp;", "&"), m or "") for x, m in URL.findall(_texto(b) if b else "")]
-            return c, urls
-        return c, [(x.replace("&amp;", "&"), m or "") for x, m in URL.findall(t)]
+        if tipo == "indice":
+            # sem a data, o de número maior: o WordPress numera os mapas do mais velho para o mais novo
+            itens = sorted(itens, key=lambda x: (bool(PREFERIDOS.search(x[0])), x[1] or "", int((NUMERO.findall(x[0]) or ["0"])[-1])), reverse=True)
+            itens = [i for u, _m in itens[:3] for i in ler_mapa(ler(u) or b"")[1]]
+        return c, [(u, m or "") for u, m in itens]
     return None, []
 
 
@@ -96,18 +95,14 @@ def novas(ler: Callable[[str], bytes | None], host: str, hoje: date, vistas: set
     mapa, urls = mapa_do_dominio(ler, host)
     corte = (hoje - timedelta(days=janela_dias)).isoformat()
     if mapa and urls:
-        com_data = [(u, m) for u, m in urls if m]
-        if com_data:
-            recentes = [(u, m) for u, m in com_data if m[:10] >= corte]
-            return ([Pista(titulo=titulo_do_endereco(u), link=u, origem=f"subpáginas novas (mapa do site {host})", data=m[:10],
-                           extra={"titulo_do_endereco": True}) for u, m in recentes], [], "mapa do site (com data)")
-        candidatas = sorted({u for u, _ in urls if SINAL.search(u)})
-        if not vistas:
-            return [], candidatas, "mapa do site (sem data): a primeira leitura é a base"
-        return ([Pista(titulo=titulo_do_endereco(u), link=u, origem=f"subpáginas novas (mapa do site {host})",
-                       extra={"titulo_do_endereco": True}) for u in candidatas if u not in vistas], candidatas, "mapa do site (sem data)")
+        com_data = [(u, m[:10]) for u, m in urls if m]
+        candidatas = sorted({u for u, m in urls if not m and SINAL.search(u)})       # também as que faltam num mapa com datas
+        achadas = [(u, m) for u, m in com_data if m >= corte] + [(u, None) for u in candidatas if vistas and u not in vistas]
+        rota = "mapa do site (com data)" if com_data else "mapa do site (sem data)" + ("" if vistas else ": a primeira leitura é a base")
+        return ([Pista(titulo=titulo_do_endereco(u), link=u, origem=f"subpáginas novas (mapa do site {host})", data=m,
+                       extra={"titulo_do_endereco": True}) for u, m in achadas], candidatas, rota)
     itens = feed_do_dominio(ler, host)
     if itens:
         return ([Pista(titulo=t or titulo_do_endereco(u), link=u, origem=f"subpáginas novas (feed {host})", data=d or None) for u, t, d in itens],
                 [], "feed do domínio")
-    return [], [], "sem mapa do site nem feed"
+    return [], [], SEM_ROTA

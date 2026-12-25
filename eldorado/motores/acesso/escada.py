@@ -21,8 +21,13 @@ from tenacity import Retrying, retry_if_exception_type, stop_after_attempt, wait
 from ...base.nucleo.eventos import Diario, agora
 
 STATUS_BLOQUEIO = {401, 403, 407, 429, 451}
-SINAIS_BLOQUEIO = re.compile(rb"(?i)captcha|cf-chl|challenge-platform|just a moment\.\.\.|access denied|acesso negado|attention required|"
-                             rb"are you a robot|verify you are human|ddos-guard|incapsula|perimeterx|datadome")
+SINAIS_BLOQUEIO = re.compile(rb"(?i)captcha|cf-chl|challenge-platform(?!/scripts/jsd)|just a moment\.\.\.|access denied|acesso negado|attention required|"
+                             rb"are you a robot|verify you are human|ddos-guard|incapsula|perimeterx|datadome|checking your browser|"
+                             rb"request could not be satisfied|requested url was rejected|you have been blocked|pardon our interruption|unusual traffic")
+# 25/12/2026: a palavra só não basta. O formulário com «reCAPTCHA», o aviso de cookies e o programa que o Cloudflare põe nas páginas boas faziam a
+# página inteira passar por desafio em todos os degraus, até no do computador da titular (duas prefeituras, com 7 e 8 mil letras de texto). A página
+# de desafio não tem o que ler: a mais longa das conhecidas não chega a 900 letras
+LETRAS_DE_PAGINA = 1500
 
 
 @dataclass
@@ -90,7 +95,7 @@ def avaliar(r: Resposta, dados: bool = True) -> None:
     # 14/11/2026 (R55, C2): a resposta JSON (a busca do SearXNG próprio, as APIs) é dado — a palavra «captcha» no texto de um
     # resultado não é página de desafio (o «Bloqueado» falso cegava o Espião); a página de desafio é HTML
     eh_json = "json" in (r.tipo or "").lower() or amostra.lstrip()[:1] in (b"{", b"[")
-    if not eh_json and SINAIS_BLOQUEIO.search(amostra) and len(r.conteudo) < 200_000:
+    if not eh_json and SINAIS_BLOQUEIO.search(amostra) and len(r.conteudo) < 200_000 and _letras_visiveis(r.conteudo, dados) < LETRAS_DE_PAGINA:
         raise Bloqueado("página de desafio ou captcha")
     # o código executável não conta como conteúdo; os blocos de DADOS (JSON, JSON-LD) contam (lição do DOU, 22/10). 24/12/2026: o título
     # da aba e o miolo dos atributos também não: a casca do site em JavaScript passava por página, e a fonte ficava «sem mudança»
@@ -272,9 +277,16 @@ class Escada:
             # tinha aprendido a cópia num dia ruim ia dela ao computador da titular sem que nada fosse pedido ao próprio site
             k = next(n for n, i in enumerate(ordem) if i == local or (codigo(self.degraus[i]) == 6 and i != inicio))
             ordem = ordem[:k] + [i for i in range(inicio) if i not in ordem] + ordem[k:]
-        tentativas, tempo_limite = (1, min(self.tempo_limite, TEMPO_LEVE_S)) if leves else (self.tentativas, self.tempo_limite)
+        # 25/12/2026: a cópia arquivada não é o site, é o que ele era. Quem a aprendeu num dia ruim passava a lê-la todo dia, sem que nada fosse
+        # pedido ao site, que já tinha voltado (a Fundação Grupo Volkswagen, a Avina, o CJRF). Os degraus simples pedem o site antes dela
+        antes_da_copia: list[int] = []
+        if corpo is None and not sessao and not atalho and inicio in ordem and codigo(self.degraus[inicio]) == 6:
+            antes_da_copia = [i for i in range(inicio) if codigo(self.degraus[i]) in (1, 2, 10)]
+            ordem = antes_da_copia + [i for i in ordem if i not in antes_da_copia]
         abriu = False
         for i in ordem:
+            rapido = leves or i in antes_da_copia
+            tentativas, tempo_limite = (1, min(self.tempo_limite, TEMPO_LEVE_S)) if rapido else (self.tentativas, self.tempo_limite)
             if abriu and i == local:
                 break
             d = self.degraus[i]

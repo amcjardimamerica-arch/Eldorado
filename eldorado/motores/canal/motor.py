@@ -570,6 +570,31 @@ def _sem_acento(t: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", t.lower()) if not unicodedata.combining(c))
 
 
+class _SiteCalado(Exception):
+    """O site não respondeu a nenhum degrau, nem ao primeiro pedido da segunda etapa."""
+
+
+# o site respondeu, ainda que recusando ou sem o arquivo: os outros pedidos da segunda etapa custam pouco
+RESPONDEU = re.compile(r"não existe|status \d|desafio|quase vazia|em laço")
+
+
+def _titulo_da_pagina(titulo: str | None, endereco: str) -> str | None:
+    """25/12/2026: o título que a própria página declara, sem o nome do site, para a página achada pelo endereço (a segunda etapa). Só vale
+    quando fala do mesmo assunto do endereço: o de muitos portais é só o nome do site. A primeira linha do texto com «edital» ou «cadastro»
+    podia ser uma frase do meio: a formação da 42 São Paulo entrou com o título «Não há prova teórica. Os exames são práticos…»."""
+    def palavras(t: str) -> set[str]:
+        return set(re.findall(r"[a-z]{4,}|\d+", _sem_acento(t)))
+
+    assunto = palavras(endereco)
+    partes = re.split(r"(\s*[|»]\s*|\s[-–—]\s)", re.sub(r"\s+", " ", titulo or "").strip())
+    while len(partes) > 1 and not palavras(partes[-1]) & assunto:              # «… - Rede Filantropia»
+        del partes[-2:]
+    while len(partes) > 1 and not palavras(partes[0]) & assunto:               # «Prefeitura de X | …»
+        del partes[:2]
+    t = "".join(partes)
+    return t[:300] if len(t.split()) >= 3 and len(palavras(t) & assunto) >= max(2, len(assunto) // 2) else None
+
+
 class MotorCanal(Motor):
     def __init__(self, configuracao: str | Path, dados: str | Path = "dados/motores", ponte: str | Path = "dados/ponte",
                  lightpanda: str | None = None, mirror_wayback: str | None = None):
@@ -1305,11 +1330,19 @@ class MotorCanal(Motor):
                 unicas.append(b)
         bases = sorted(unicas, key=lambda b: self._ultima(f"subpáginas · {urlsplit(b).netloc}"))
 
+        abriu: list[str] = []
+
         def ler(url: str) -> bytes | None:
+            """O mapa ou o feed que não existe só não dá a segunda etapa. O site que não respondeu nem ao robots.txt não recebe os outros
+            quatro pedidos (25/12/2026): cada um esperava o tempo inteiro, até 4 minutos por site e por dia."""
             try:
-                return self.escada.buscar(url, mapa=True).conteudo
-            except Exception:  # noqa: BLE001 — o mapa ou o feed que não abre só não dá a segunda etapa
-                return None
+                conteudo = self.escada.buscar(url, mapa=True).conteudo
+            except Exception as e:  # noqa: BLE001
+                if not abriu and not RESPONDEU.search(str(e)):
+                    raise _SiteCalado(str(e)[:160]) from e
+                conteudo = None
+            abriu.append(url)
+            return conteudo
 
         for raiz in bases:
             host = urlsplit(raiz).netloc
@@ -1318,9 +1351,13 @@ class MotorCanal(Motor):
                 continue
             if self._acabou_o_tempo("as subpáginas dos domínios restantes"):
                 return
+            abriu.clear()
             try:
                 vistas = self.estado.mapa_visto(host)
                 pistas, memorizar, rota = S.novas(ler, raiz, hoje_local(), vistas, cv.subpaginas_janela_dias)
+            except _SiteCalado as e:                                # não é falha a repetir em cada acionamento: volta amanhã, com o motivo
+                pistas, memorizar, rota = [], [], "o site não respondeu à segunda etapa"
+                self.relatorio.append(f"{nome}: {rota} ({e})")
             except Exception as e:  # noqa: BLE001 — a segunda etapa nunca derruba o motor
                 self.estado.leitura(nome, _agora(), erro=f"{type(e).__name__}: {str(e)[:200]}")
                 continue
@@ -1345,7 +1382,9 @@ class MotorCanal(Motor):
                     entregues += 1
                     self.estado.marcar_entregue(pista.link, _agora(), a.id, nome)
                     yield a
-            self.estado.leitura(nome, _agora(), achados=entregues, sem_mudanca=not pistas)
+            # 25/12/2026 (R70, o motivo de a fonte não trazer nada): 173 dos 275 domínios sem mapa nem feed apareciam como «sem mudança»
+            sem_rota = rota if rota == S.SEM_ROTA or not abriu else None
+            self.estado.leitura(nome, _agora(), achados=entregues, sem_mudanca=not pistas and not sem_rota, detalhe=sem_rota)
             self.relatorio.append(f"{nome}: {rota}; {len(pistas)} página(s) nova(s), {entregues} achado(s)")
 
     def _ja_entregue(self, link: str) -> bool:
@@ -1438,7 +1477,7 @@ class MotorCanal(Motor):
         doc_link = VISTA_PLONE.sub(r"\1", pista.link)
         ler = (self.cfg.leitura.documentos and DOCUMENTO.search(doc_link)) or (self.cfg.leitura.paginas_dos_achados and not DOCUMENTO.search(doc_link))
         texto_do_ato = (pista.extra or {}).get("documento_texto")
-        html_bruto = None
+        html_bruto = titulo_da_pagina = None
         if texto_do_ato:                                            # o ato já recortado do documento oficial: é o próprio documento
             from ...base.nucleo.seguranca import injecao
             documento = {"url": pista.link, "sha256": hashlib.sha256(texto_do_ato.encode()).hexdigest(), "tipo": "ato", "leitor": "atos",
@@ -1458,6 +1497,7 @@ class MotorCanal(Motor):
                 self.relatorio.append(f"{fonte.nome}: documento não lido, achado entregue sem ele ({pista.link}: {str(e)[:200]})")
                 r = lido = None
             if lido is not None:
+                titulo_da_pagina = lido.dados.get("titulo") if lido.tipo == "html" else None       # o do PDF é o nome do arquivo de quem o fez
                 documento = {"url": doc_link, "sha256": lido.sha256, "tipo": lido.tipo, "leitor": lido.leitor, "oficial": False,
                              "paginas": [p.texto for p in lido.paginas], "alertas": lido.alertas, "injecao": lido.dados.get("injecao")}
                 if lido.tipo in ("html", "pagina") and r is not None:
@@ -1489,8 +1529,9 @@ class MotorCanal(Motor):
         m = self.cfg.motor
         chave = hashlib.sha256(pista.link.encode()).hexdigest()[:16]
         titulo = pista.titulo
-        if TITULO_GENERICO.search(titulo or "") or (pista.extra or {}).get("titulo_do_endereco"):   # 08/11: do próprio documento
-            titulo = _titulo_do_documento(documento) or titulo
+        do_endereco = (pista.extra or {}).get("titulo_do_endereco")
+        if TITULO_GENERICO.search(titulo or "") or do_endereco:   # 08/11: do próprio documento
+            titulo = (_titulo_da_pagina(titulo_da_pagina, titulo) if do_endereco else None) or _titulo_do_documento(documento) or titulo
         org = orgao_real(m.orgao, self.cfg.motor.nome)   # C-11: o órgão nunca é o próprio motor
         return Achado(id=f"{m.id}-{chave}", motor=m.id, encontrado_em=_agora()[:10], link_divulgacao=divulgacao, link_oficial=oficial,
                       titulo=titulo[:300], publicado_em=_data_iso(pista.data),
