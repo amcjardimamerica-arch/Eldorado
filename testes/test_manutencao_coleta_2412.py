@@ -17,7 +17,10 @@
    seguinte, e só a segunda falha o põe na espera de uma semana da R56 (26 vezes em 40 dias ele ficou uma semana sem leitura à toa).
 8. O endereço sem o site, que a busca devolve pela metade, não é pedido a ninguém: o navegador respondia com a própria página de erro.
 9. A busca por «chamamento» no site das prefeituras é pedida à API do WordPress: em 44 de 46 cidades a página «/?s=chamamento» não acompanha o
-   que o site publica (2.159 leituras, nenhum achado). Ficam as duas que mudam a cada leitura, a de Aparecida de Goiânia e a de Jataí."""
+   que o site publica (2.159 leituras, nenhum achado). Ficam as duas que mudam a cada leitura, a de Aparecida de Goiânia e a de Jataí.
+10. As plataformas de cultura de Goiás são lidas pela API, que traz o edital e o prazo: a página delas é uma casca com a palavra «Entrar», e
+    os sete editais da PNAB de Aparecida de Goiânia chegaram por um agregador, de 8 a 23 dias depois de abertos. A resposta que o navegador
+    leve mostra dentro de uma moldura volta como a plataforma a mandou, e a recusa aparece como falha."""
 
 import concurrent.futures
 import json
@@ -28,6 +31,7 @@ import time
 import tomllib
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
+from html import escape
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
@@ -1253,3 +1257,75 @@ def test_a_busca_que_acompanha_o_site_continua_a_ser_lida(tmp_path):
                                                     "Prefeitura de Aparecida de Goiânia — publicações com \"edital\"",
                                                     "Aparecida de Goiânia — Busca do WordPress por"], site)
     assert links(m) == [f"https://aparecida.go.gov.br{abertura}"]
+
+
+# ------------------------------------------ 10. as plataformas de cultura de Goiás são lidas pela API, que traz o edital e o prazo
+PLATAFORMAS = {"editaisgoias.com.br": "Secult", "mapa.culturagoias.com.br": "Secult", "portaldacultura.aparecida.go.gov.br": "Prefeitura de Aparecida de Goiânia"}
+
+
+def oportunidades(u) -> str:
+    """A resposta tem a forma da que foi gravada do Mapa Cultural do Ceará em 23/10/2026 (o mesmo programa, os «Mapas Culturais»)."""
+    hoje, casa = M.hoje_local(), f"https://{urlsplit(u).hostname}"
+
+    def quando(dias):
+        return {"date": f"{hoje + timedelta(days=dias)} 23:59:00.000000", "timezone_type": 3, "timezone": "America/Sao_Paulo"}
+    return json.dumps([{"id": n, "name": nome, "shortDescription": "PNAB, <b>ciclo 2</b>", "registrationFrom": quando(-20), "registrationTo": quando(15),
+                        "singleUrl": f"{casa}/oportunidade/{n}/", "owner": {"id": 9, "name": "Secult"}} for n, nome in (
+        (278, "Edital nº 06/2026 - Fomento a Pontos de Cultura & Memória"), (279, "Teste Recurso"),
+        (280, "Recurso - Edital nº 06/2026 - Fomento a Pontos de Cultura"))])                                # como o MinC cadastra os recursos
+
+
+def navegador_leve(tmp_path, corpo: str):
+    """O Lightpanda diante de uma resposta que não é página, como o de verdade a imprime (medido em 25/12/2026)."""
+    from eldorado.motores.acesso.navegador import DegrauLightpanda
+
+    (tmp_path / "saida").write_text(corpo, encoding="utf-8")
+    (tmp_path / "lightpanda").write_text(f"#!/bin/sh\ncat '{tmp_path / 'saida'}'\n", encoding="utf-8")
+    (tmp_path / "lightpanda").chmod(0o755)
+    return DegrauLightpanda(binario=str(tmp_path / "lightpanda"))
+
+
+def moldura(corpo: str) -> str:
+    return f'<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><pre>{escape(corpo, quote=False)}</pre></body></html>'
+
+
+def test_as_plataformas_de_cultura_de_goias_sao_lidas_pela_api(tmp_path):
+    hoje = M.hoje_local()
+
+    def plataforma(u):
+        if "/api/opportunity/find?@select=" in u and f"registrationTo=GTE({hoje})" in u:
+            return Resposta(u, 200, oportunidades(u).encode(), "application/json")
+        return pagina("<body><header><a href='/autenticacao/'>Entrar</a></header></body>")(u)
+    m = em_producao(tmp_path, "plataforma-mapas-culturais", ["Aparecida — Plataforma", "Mapa Cultura Goiás", "Editais Goiás"], Degrau("1 · API", plataforma))
+    assert {(a.link_divulgacao, a.dados["fim"][:10], a.dados["uf"], a.dados["orgao"]) for a in m.buscar(None)} == {
+        (f"https://{casa}/oportunidade/278/", f"{hoje + timedelta(days=15)}", "GO", orgao) for casa, orgao in PLATAFORMAS.items()}
+
+
+def test_a_consulta_lida_pelo_navegador_leve_volta_como_a_plataforma_mandou(tmp_path):
+    """O Editais Goiás aprendeu o navegador leve em 08/11/2026: sem desfazer a moldura, a fonte seria «erro» todos os dias."""
+    lista_dela = oportunidades("https://editaisgoias.com.br/")
+    m = em_producao(tmp_path, "plataforma-mapas-culturais", ["Editais Goiás"], Degrau("1 · API", fora_do_ar), navegador_leve(tmp_path, moldura(lista_dela)))
+    m.escada.aprendido = {"editaisgoias.com.br": 1}
+    assert [a.titulo for a in m.buscar(None)] == ["Edital nº 06/2026 - Fomento a Pontos de Cultura & Memória"]
+    escrita = '<!DOCTYPE html><html><head></head><body><pre>[1]</pre><p>a página que só mostra um exemplo</p></body></html>'
+    for corpo in (escrita, moldura("um texto simples, que não é resposta de consulta")):
+        assert navegador_leve(tmp_path, corpo).buscar("https://a.go.gov.br/", 9).conteudo.decode() == corpo
+
+
+@pytest.mark.parametrize("resposta", ['{"error": true, "data": "Permission denied"}', "<html><body><p>" + "Portal em manutenção. " * 9 + "</p></body></html>"],
+                         ids=["a recusa", "a página do portal"])
+@pytest.mark.parametrize("pelo_navegador", [False, True])
+def test_a_plataforma_que_nao_manda_a_lista_aparece_como_falha(tmp_path, resposta, pelo_navegador):
+    impresso = moldura(resposta) if resposta.startswith("{") else resposta
+    degrau = navegador_leve(tmp_path, impresso) if pelo_navegador else Degrau("1 · API", lambda u: Resposta(u, 200, resposta.encode(), "application/json"))
+    m = em_producao(tmp_path, "plataforma-mapas-culturais", ["Editais Goiás"], degrau)
+    assert list(m.buscar(None)) == [] and situacao(m, m.cfg.fonte[0].nome) == "erro"
+
+
+def test_a_lista_de_oportunidades_que_a_api_traz_nao_e_lida_tambem_como_pagina():
+    """O mesmo endereço de Aparecida era lido por dois motores, e o do Mapa Goiano, que já tem a API, também como página (R49)."""
+    for nome, casa in (("plataforma-mapas-culturais", "mapagoiano.cultura.go.gov.br"), ("prefeituras-50-go", "portaldacultura.aparecida.go.gov.br")):
+        cfg = tomllib.loads((CONFIG / f"{nome}.toml").read_text(encoding="utf-8"))
+        lista_dela = f"https://{casa}/oportunidades/"
+        assert lista_dela not in [f.get("url") for f in cfg["fonte"]]
+        assert any(r.startswith(lista_dela) for r in cfg["aprendizado"]["rotas_que_falharam"])                    # para ninguém recolocar (R54)

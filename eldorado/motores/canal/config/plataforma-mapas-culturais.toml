@@ -66,32 +66,31 @@ tipo = "pagina"
 papel = "alternativa"
 
 # 09/11/2026: local novo (proposto (v2)) — fonte
+# 24/12/2026 (MOT-4, R54): as três plataformas de Goiás abaixo passam de página a API, como as duas do Mapa Goiano: a página delas é montada
+# em JavaScript e só traz a palavra «Entrar» (o endereço desta já era o da API, lido como página); 152 leituras, nenhum achado
 [[fonte]]
 nome = "Editais Goiás — editais dos municípios goianos (API do Mapas Culturais, sem www)"
-url = "https://editaisgoias.com.br/api/opportunity/find"
-tipo = "pagina"
+url = "https://editaisgoias.com.br/api/opportunity/find?@select=id,name,shortDescription,registrationFrom,registrationTo,singleUrl,owner.name&registrationTo=GTE({hoje:%Y-%m-%d})&@order=registrationTo%20ASC&@limit=200"
+tipo = "api"
 papel = "alternativa"
-
-# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
-[[fonte]]
-nome = "Mapa Goiano — oportunidades"
-url = "https://mapagoiano.cultura.go.gov.br/oportunidades/"
-tipo = "pagina"
-papel = "alternativa"
+caminhos = { itens = "@", titulo = "name", link = "singleUrl", resumo = "shortDescription", data = "registrationFrom.date || registrationFrom", inicio = "registrationFrom.date || registrationFrom", fim = "registrationTo.date || registrationTo", orgao = "owner.name", uf = "'GO'" }
 
 # 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
 [[fonte]]
 nome = "Mapa Cultura Goiás (instância nova)"
-url = "https://mapa.culturagoias.com.br/"
-tipo = "pagina"
+url = "https://mapa.culturagoias.com.br/api/opportunity/find?@select=id,name,shortDescription,registrationFrom,registrationTo,singleUrl,owner.name&registrationTo=GTE({hoje:%Y-%m-%d})&@order=registrationTo%20ASC&@limit=200"
+tipo = "api"
 papel = "alternativa"
+caminhos = { itens = "@", titulo = "name", link = "singleUrl", resumo = "shortDescription", data = "registrationFrom.date || registrationFrom", inicio = "registrationFrom.date || registrationFrom", fim = "registrationTo.date || registrationTo", orgao = "owner.name", uf = "'GO'" }
 
 # 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
 [[fonte]]
 nome = "Aparecida — Plataforma de Cultura (Mapas)"
-url = "https://portaldacultura.aparecida.go.gov.br/oportunidades/"
-tipo = "pagina"
+url = "https://portaldacultura.aparecida.go.gov.br/api/opportunity/find?@select=id,name,shortDescription,registrationFrom,registrationTo,singleUrl,owner.name&registrationTo=GTE({hoje:%Y-%m-%d})&@order=registrationTo%20ASC&@limit=200"
+tipo = "api"
 papel = "alternativa"
+# o órgão é o da casa: o título do edital não diz a cidade, e o dono do cadastro pode ser uma pessoa ou só «Secult» (o livro saía estadual)
+caminhos = { itens = "@", titulo = "name", link = "singleUrl", resumo = "shortDescription", data = "registrationFrom.date || registrationFrom", inicio = "registrationFrom.date || registrationFrom", fim = "registrationTo.date || registrationTo", orgao = "'Prefeitura de Aparecida de Goiânia'", uf = "'GO'" }
 
 # 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
 [[fonte]]
@@ -113,7 +112,7 @@ exige_prazo = true   # 10/11/2026 (titular): só vira livro a página com prazo 
 # O Mapa da Cultura mistura editais com chamadas para artistas, vagas, cursos e oficinas: só passa o que é seleção
 # de projetos, prêmio, fomento ou edital.
 termos = ["re:edital|chamamento|chamada publica|premio|premiacao|fomento|selecao de (projetos|propostas|iniciativas)|subsidio|bolsa|pnab|aldir blanc|paulo gustavo|cultura viva|pontos? de cultura|pontos e pontoes|termo de execucao cultural"]
-vetos = ["re:^(editais|oportunidades|editais abertos|editais em curso|editais e projetos|nossos editais|central de editais|veja os editais abertos|grants and fellowships|grants|fellowship|financiamento e entrega|apply for funding|processo de sele[çc][ãa]o|projetos e editais|chamadas|chamadas p[úu]blicas|editais do ano|portal de chamadas|our grants|grant-making)$|presta[çc][ãa]o de contas?|\\bvagas?\\b|\\bcurso\\b|\\boficinas?\\b|arte-?educador|contratacao|processo seletivo para|resultado|homologa|\\bteste\\b|ficha de avaliacao|prestacao de informac|\\bguia\\b|mapeamento|formulario|escuta"]
+vetos = ["re:^(editais|oportunidades|editais abertos|editais em curso|editais e projetos|nossos editais|central de editais|veja os editais abertos|grants and fellowships|grants|fellowship|financiamento e entrega|apply for funding|processo de sele[çc][ãa]o|projetos e editais|chamadas|chamadas p[úu]blicas|editais do ano|portal de chamadas|our grants|grant-making)$|presta[çc][ãa]o de contas?|\\bvagas?\\b|\\bcurso\\b|\\boficinas?\\b|arte-?educador|contratacao|processo seletivo para|resultado|homologa|\\bteste\\b|ficha de avaliacao|prestacao de informac|\\bguia\\b|mapeamento|formulario|escuta", "re:^((fase|interposi[çc][ãa]o) de )?(recursos?|contrarraz[ãa]o|contrarraz[õo]es)\\s*[-–:]"]
 termos_em = "titulo"
 # 08/11/2026: a oportunidade municipal de outro estado (Macarani-BA, Morro do Chapéu-BA) sai na entrada (R27)
 territorio = "goias_nacional"   # 24/12/2026 (R70): só Goiás e nacional; o governo de outro estado não entra
@@ -122,4 +121,4 @@ territorio = "goias_nacional"   # 24/12/2026 (R70): só Goiás e nacional; o gov
 licoes = ["24/12/2026 (titular, «Aplicar assim», R70): só Goiás e nacional: o edital de governo de outro estado ou de capital de fora não entra", "09/11/2026: organização dos 43 motores (titular) — motor 39, grupo «Sites de divulgação — cultura»; reúne site-mapas-culturais", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): a lista \"Editais abertos\" do MinC tem 4 (Ciclo de Saberes, 2º Cultura Viva Pontões, Biblioteca Comunitária é Cultura Viva, Rouanet nas Favelas 2), sem data: estar na lista é o sinal de aberto.", "08/11/2026 (estudo Claude × motores): a página \"editais\" do MinC deu 0 pista em 126 leituras; navegando, a rota certa é a subpágina \"inscrições abertas\" — trocada.", "08/11/2026 (parecer): 130 execuções para dois livros da Bahia; das 62 oportunidades abertas na API, a maioria é de pessoas (oficina, consultoria, show, \"TESTE EDITAL\"). Agora só seguem as de dono institucional (o filtro da fonte sobre owner.name e ownerEntity.name) e a municipal de outro estado sai na entrada.", "23/10/2026: o Mapa da Cultura não tem WordPress nem mapa do site (404); a única rota conhecida é a API; a segunda rota fica pendente.", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): Mapa Goiano: ZERO oportunidades criadas em 30 d (a Secult GO passou para o Baru 2.0, com login); Mapa CE: 40 novas, quase todas municipais do Ceará (R27 barra) e 2 estaduais (Frei Tito, Artista Presente!).", "08/11/2026 (parecer): o motor lia só o Ceará (57 livros, 1 acerto). Localizado o Mapa Goiano da Cultura (mapagoiano.cultura.go.gov.br, Mapas Culturais, API pública): rota principal pelas inscrições abertas e alternativa pelas mais recentes; o Ceará virou alternativa, com a regra territorial e a idade na entrada.", "Outras redes estaduais do Mapas Culturais entram aqui quando o endereço for confirmado na sondagem.", "Ler primeiro pela API do Mapas Culturais (20 de 20); as páginas ficam como reserva.", "robots_proibe: None", "ponte_brasil_aprendida: None", "alternativas_conhecidas: None", "rotas_quebradas: []", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 4 livros: 0 válidos, 0 encerradas, 4 descartes — sem mudança no léxico: os vetos propostos não barravam nenhum descarte deste lote (só risco)"]
 bloqueios_conhecidos = []
 alternativas_para_bloqueio = []
-rotas_que_falharam = ["mapa.cultura.go.gov.br, mapacultural.go.gov.br e mapadacultura.go.gov.br (não existem, 23/10/2026); localizado em 08/11/2026: mapagoiano.cultura.go.gov.br"]
+rotas_que_falharam = ["mapa.cultura.go.gov.br, mapacultural.go.gov.br e mapadacultura.go.gov.br (não existem, 23/10/2026); localizado em 08/11/2026: mapagoiano.cultura.go.gov.br", "https://mapagoiano.cultura.go.gov.br/oportunidades/ (como página) — retirada em 24/12/2026 (a página só traz a palavra «Entrar»: 45 leituras, nenhum achado; as duas fontes da API do mesmo endereço ficam)"]

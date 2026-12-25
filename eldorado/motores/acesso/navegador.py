@@ -8,12 +8,31 @@ Todos são pesados: só começam com a permissão do governador. Sem o binário 
 """
 from __future__ import annotations
 
+import html
+import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
 
 from .escada import Indisponivel, Passageiro, Resposta
+
+MOLDURA = re.compile(rb"<!doctype html><html><head><meta[^>]*></head><body><pre[^>]*>(.*)</pre></body></html>", re.S | re.I)
+
+
+def _dados_da_moldura(saida: bytes) -> bytes | None:
+    """25/12/2026: a resposta de uma API o Lightpanda mostra como página, dentro de uma moldura dele e com o «&» e o «<» trocados. Volta o JSON como
+    a API o mandou (os degraus 4 e 5 já faziam isso); None quando a saída é mesmo uma página."""
+    m = MOLDURA.fullmatch(saida.strip())
+    texto = html.unescape(m.group(1).decode("utf-8", errors="replace")).strip() if m else ""
+    if texto[:1] not in ("{", "["):
+        return None
+    try:
+        json.loads(texto)
+    except ValueError:
+        return None
+    return texto.encode()
 
 
 class DegrauLightpanda:
@@ -38,7 +57,8 @@ class DegrauLightpanda:
         # 24/12/2026: o endereço que não abre sai como página, com 41 a 45 letras: a escada a tomava pela página do site
         if (p.returncode != 0 and not p.stdout) or b"<h1>Navigation failed</h1>" in p.stdout[:2000]:
             raise Passageiro(f"Lightpanda saiu com {p.returncode}: {p.stderr[-200:].decode(errors='ignore')}")
-        return Resposta(url, 200, p.stdout, "text/html")
+        dados = _dados_da_moldura(p.stdout)
+        return Resposta(url, 200, dados, "application/json") if dados else Resposta(url, 200, p.stdout, "text/html")
 
 
 class DegrauNavegador:

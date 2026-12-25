@@ -83,6 +83,9 @@ def lista_js(texto: str, nome: str) -> Any:
     return json.loads(js)
 
 
+PAGINA_HTML = re.compile(rb"\s*(?:<\?xml[^>]*>\s*)?(?:<!doctype[^>]*>\s*)?<html[\s>]", re.I)
+
+
 def carregar_json(buscar: Buscar, url: str, json_em: str | None = None) -> Any:
     """A resposta da API como dados. json_em: o seletor EXATO do bloco de JSON dentro de uma página HTML (lição do DOU:
     a mesma página tem outro bloco, o da busca, com uma lista vazia que enganava a versão antiga)."""
@@ -100,10 +103,16 @@ def traz_os_dados(conteudo: bytes, json_em: str) -> bool:
 
 def ler_json(conteudo: bytes, json_em: str | None = None) -> Any:
     if not json_em:
+        # 25/12/2026: a página do site ou o objeto de erro no lugar dos dados era «nenhum item na resposta», e a fonte não aparecia como falha
+        if PAGINA_HTML.match(conteudo[:2000]):
+            raise ValueError("a API respondeu uma página, e não os dados")
         if conteudo.lstrip()[:1] == b"<":                 # a API que responde em XML (xmltodict): os mesmos caminhos jmespath
             import xmltodict
             return xmltodict.parse(conteudo, attr_prefix="", cdata_key="texto")
-        return json.loads(conteudo)
+        doc = json.loads(conteudo)
+        if isinstance(doc, dict) and doc.get("error"):
+            raise ValueError(f"a API respondeu com erro: {str(doc.get('data') or doc.get('message') or doc['error'])[:120]}")
+        return doc
     if json_em.startswith("js:"):                          # 14/11/2026: a lista JavaScript «const NOME = [...]» da página
         return lista_js(conteudo.decode("utf-8", errors="replace"), json_em[3:].strip())
     from selectolax.lexbor import LexborHTMLParser
