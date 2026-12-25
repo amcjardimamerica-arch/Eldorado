@@ -3,8 +3,8 @@ recompensa, e a política do Comandante reaprende com ela na passagem seguinte.
   coleta: o motor escolhido trouxe achado aceito naquele dia (todo motor lê todo dia, então o resultado sempre aparece);
   interceptador: o destino do livro, se o voo autorizado (os passos das 2 h seguintes, até a próxima decisão do mesmo livro) trouxe
           algum item; sem item, 0 (R57, 24/12/2026);
-  espiao: R48 (08/11/2026) — a família trouxe achado ACEITO na Biblioteca nas 24 h seguintes (a família que não voou em
-          24 h não é avaliada: a recompensa fica vazia, com o motivo)."""
+  espiao: R48 (08/11/2026) — a missão autorizada achou algo e a família trouxe achado ACEITO na Biblioteca nas 24 h seguintes (a família
+          que não voou nas 2 h seguintes não é avaliada: a recompensa fica vazia, com o motivo)."""
 
 from __future__ import annotations
 
@@ -71,13 +71,39 @@ class Aceitos:
         return [x for d in dias for x in self._familia.get((familia, d), [])]
 
 
-def _missoes(cer: sqlite3.Connection) -> dict[str, tuple[list[str], list[int]]]:
-    """As missões do Espião por família, na ordem da hora (24/12/2026: cada decisão pendente lia as 47 mil missões)."""
-    por: dict[str, tuple[list[str], list[int]]] = defaultdict(lambda: ([], []))
-    for familia, em, achados in cer.execute("SELECT familia, em, achados FROM espiao_missao ORDER BY em"):
-        por[familia][0].append(em)
-        por[familia][1].append(achados or 0)
-    return por
+class Missoes:
+    """As missões do Espião por família, na ordem da hora, numa leitura só (24/12/2026: cada decisão pendente lia as 47 mil). A decisão vale pela
+    missão que ela autorizou: a primeira da família nas 2 h seguintes (08/11/2026)."""
+
+    def __init__(self, cer: sqlite3.Connection, aceitos: Aceitos):
+        self._cer, self._aceitos = cer, aceitos
+
+    @cached_property
+    def _por_familia(self) -> dict[str, tuple[list[str], list[int]]]:
+        por: dict[str, tuple[list[str], list[int]]] = defaultdict(lambda: ([], []))
+        for familia, em, achados in self._cer.execute("SELECT familia, em, achados FROM espiao_missao ORDER BY em"):
+            por[familia][0].append(em)
+            por[familia][1].append(achados or 0)
+        return por
+
+    def valor(self, familia: str, em: str, dest: dict, agora: datetime) -> tuple[float | None, str | None] | None:
+        """A recompensa e o motivo (R48): sem achado na missão, 0; com achado, o destino dos livros que a família trouxe nas 24 h da decisão (R57).
+        (None, None) enquanto eles não têm destino; None se a família não voou. 25/12/2026: a revisão do destino esquecia a missão, e todo «0» de
+        ontem virava acerto pelos achados das outras missões da família: 99,9% no mês, onde eram 11%. E o dia é o de Brasília, que é o do achado:
+        pelo de Greenwich, a missão das 21h à meia-noite procurava os achados no dia seguinte ao deles."""
+        horas, achados = self._por_familia.get(familia, ([], []))
+        i, decidiu = bisect_right(horas, em), datetime.fromisoformat(em)
+        if i == len(horas) or horas[i] > (decidiu + timedelta(hours=2)).isoformat():
+            return None
+        if not achados[i]:
+            return 0.0, "a missão autorizada trouxe 0 achado(s)"
+        de, ate = ((quando - timedelta(hours=3)).date().isoformat() for quando in (decidiu, decidiu + timedelta(hours=24)))
+        try:
+            livros = self._aceitos.da_familia(familia, de, ate)
+        except sqlite3.Error:
+            livros = []
+        rec, motivo = pelo_destino(livros, dest, em, agora)
+        return rec, motivo and f"a missão autorizada trouxe {achados[i]} achado(s); {motivo}"
 
 
 class Voos:
@@ -131,7 +157,8 @@ def avaliar(dados: Path, diario, agora: datetime | None = None) -> dict[str, int
         maduras = (agora - timedelta(hours=2)).isoformat()
         from ..comandante.destino import destinos
         dest = destinos(bib)                                # C-06 (R57): o destino final de cada livro
-        aceitos, voos, missoes = Aceitos(bib), Voos(bib, cer), None
+        aceitos, voos = Aceitos(bib), Voos(bib, cer)
+        missoes = Missoes(cer, aceitos)
         for did, etapa, alvo, em in cer.execute(
             "SELECT id, etapa, alvo, em FROM comandante_decisao WHERE avaliada_em IS NULL AND em < ?", (maduras,)
         ):
@@ -147,31 +174,13 @@ def avaliar(dados: Path, diario, agora: datetime | None = None) -> dict[str, int
                 # R48 (titular, 08/11/2026): a recompensa é o ACHADO ACEITO NOVO da família nas 24 h depois da decisão (o dia
                 # da decisão e o seguinte), não «alguma missão, a qualquer tempo depois, achou algo» (mediana de 114 missões
                 # por avaliação: 0,736 de «acerto» sem significado). Avalia só depois de passadas as 24 h.
-                # 08/11/2026 (a correção dos motores unificada à R48): a decisão vale pela MISSÃO QUE ELA AUTORIZOU — a primeira
-                # da família nas 2 h seguintes (antes contava qualquer missão posterior, e a família mais usada sempre tinha
-                # alguma com achado) — e acerta se essa missão trouxe ACHADO ACEITO na Biblioteca nas 24 h (R48), não só
-                # candidato no crivo do Espião. Avalia só depois de passadas as 24 h.
-                fim_ = (datetime.fromisoformat(em) + timedelta(hours=24))
-                if fim_ <= agora:
-                    lim2 = (datetime.fromisoformat(em) + timedelta(hours=2)).isoformat()
-                    missoes = _missoes(cer) if missoes is None else missoes
-                    horas, achou = missoes.get(alvo, ([], []))
-                    i = bisect_right(horas, em)                          # a primeira missão da família depois da decisão
-                    m = (horas[i], achou[i]) if i < len(horas) and horas[i] <= lim2 else None
-                    if m is None:
+                if datetime.fromisoformat(em) + timedelta(hours=24) <= agora:
+                    valor = missoes.valor(alvo, em, dest, agora)
+                    if valor is None:
                         resultado = "a família não voou nas 2 h depois da decisão: sem avaliação"
                         conta["sem_execucao"] += 1
-                    elif not m[1]:
-                        rec, resultado = 0.0, "a missão autorizada trouxe 0 achado(s)"
                     else:
-                        try:
-                            livros = aceitos.da_familia(alvo, m[0][:10], fim_.date().isoformat())
-                        except sqlite3.Error:
-                            livros = []
-                        rec, resultado = pelo_destino(livros, dest, em, agora)    # C-06 (R57): pelo destino dos livros
-                        if rec is None and resultado is None:
-                            continue
-                        resultado = f"a missão autorizada trouxe {m[1]} achado(s); {resultado}"
+                        rec, resultado = valor
             elif etapa == "interceptador":
                 valor = voos.valor(alvo, em, dest, agora)
                 if valor is not None:
@@ -208,7 +217,7 @@ def avaliar(dados: Path, diario, agora: datetime | None = None) -> dict[str, int
             )
             conta["avaliadas"] += 1
             conta["acertos"] += int(rec == 1.0)
-        conta["reavaliadas"] = reavaliar(cer, bib, dest, diario, agora, aceitos=aceitos, voos=voos)     # C-06: o destino mudou, a recompensa muda
+        conta["reavaliadas"] = reavaliar(cer, bib, dest, diario, agora, aceitos=aceitos, voos=voos, missoes=missoes)     # C-06: o destino mudou
     finally:
         bib.close()
         cer.close()
@@ -301,7 +310,7 @@ def no_avaliar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
 
 
 def reavaliar(cer: sqlite3.Connection, bib: sqlite3.Connection, dest: dict, diario, agora: datetime, dias: int = 30,
-              aceitos: Aceitos | None = None, voos: Voos | None = None) -> int:
+              aceitos: Aceitos | None = None, voos: Voos | None = None, missoes: Missoes | None = None) -> int:
     """17/11/2026 (C-06, R57: «a recompensa de um livro é revista quando o destino muda»): as decisões de coleta e dos pilotos
     avaliadas nos últimos `dias` dias são recalculadas pelo destino atual dos livros e regravadas quando o valor mudou."""
     desde = (agora - timedelta(days=dias)).isoformat()
@@ -313,16 +322,13 @@ def reavaliar(cer: sqlite3.Connection, bib: sqlite3.Connection, dest: dict, diar
     except sqlite3.Error:                            # o Cérebro sem as colunas da avaliação: nada a rever
         return 0
     aceitos, voos = aceitos or Aceitos(bib), voos or Voos(bib, cer)
+    missoes = missoes or Missoes(cer, aceitos)
     for did, etapa, alvo, em, rec in decisoes:
-        dia = em[:10]
         try:
-            if etapa == "interceptador":
-                novo, motivo = voos.valor(alvo, em, dest, agora) or (None, None)
-            elif etapa == "coleta":
-                novo, motivo = pelo_destino(aceitos.do_motor(alvo, dia), dest, em, agora)
+            if etapa == "coleta":
+                novo, motivo = pelo_destino(aceitos.do_motor(alvo, em[:10]), dest, em, agora)
             else:
-                livros = aceitos.da_familia(alvo, dia, (datetime.fromisoformat(em) + timedelta(hours=24)).date().isoformat())
-                novo, motivo = pelo_destino(livros, dest, em, agora)
+                novo, motivo = (voos if etapa == "interceptador" else missoes).valor(alvo, em, dest, agora) or (None, None)
         except sqlite3.Error:
             continue
         if novo is None or abs(novo - float(rec)) < 1e-9:

@@ -436,6 +436,38 @@ def test_a_autorizacao_do_voo_vale_o_destino_do_livro_e_so_se_ele_trouxe_item(gr
     assert recompensas(3) == {("L-item", 5): 1.0}                              # o destino mudou, a recompensa muda
 
 
+def test_a_revisao_da_decisao_do_espiao_nao_esquece_a_missao_e_conta_o_dia_de_brasilia(gravador, bancos, tmp_path):
+    """R48 e R57 (25/12/2026): a missão sem achado virava acerto na revisão do dia seguinte, pelos achados das outras missões da família (99,9%
+    de acerto no mês, onde eram 11%); e a missão das 21h à meia-noite de Brasília procurava os achados no dia seguinte ao deles."""
+    casos = {  # (família, decisão): (missão, achados dela, a nota)
+        ("trouxe", "2026-12-10T01:00:00+00:00"): ("2026-12-10T01:20:00+00:00", 2, 1.0),                 # 22h do dia 9 em Brasília
+        ("trouxe", "2026-12-10T05:00:00+00:00"): ("2026-12-10T05:10:00+00:00", 0, 0.0),                 # a missão não achou nada
+        ("no dia 11", "2026-12-10T01:00:00+00:00"): ("2026-12-10T01:20:00+00:00", 1, 0.0),              # as 24 h acabam às 22h do dia 10
+        ("não voou", "2026-12-10T05:00:00+00:00"): ("2026-12-10T08:00:00+00:00", 1, None)}
+    b, c = bancos["biblioteca"], bancos["cerebro"]
+    assert gravador.aplicar([*livro("L-farol", "analise externa"), ev("livro.passagem", livro_id="L-farol", de="analise externa", para="farol", em=AGORA,
+                                                                      autorizado_por="regencia")]).ok
+    b.executemany("INSERT INTO achado(id, motor, encontrado_em, link_divulgacao, titulo, dados, decisao, livro_id) VALUES (?, 'espiao', ?, 'https://x', 't', ?, "
+                  "'aceito', 'L-farol')", [("a1", "2026-12-09", '{"familia": "trouxe"}'), ("a2", "2026-12-11", '{"familia": "no dia 11"}'),
+                                           ("a3", "2026-12-10", '{"familia": "não voou"}')])
+    c.executemany("INSERT INTO espiao_missao(em, familia, achados) VALUES (?, ?, ?)", [(em, familia, n) for (familia, _), (em, n, _) in casos.items()])
+    b.commit()
+    c.commit()
+    assert gravador.aplicar([ev("comandante.decidiu", em=em, etapa="espiao", acao="voar", alvo=familia, motivo="t") for familia, em in casos]).ok
+
+    def recompensas(volta):
+        pasta = tmp_path / f"avaliar-{volta}"
+        avaliar(tmp_path, Diario(pasta, "a"), datetime(2026, 12, 13, 12, tzinfo=timezone.utc))
+        evs = [e for e in ler(pasta) if e.tipo == "comandante.avaliada"]
+        assert gravador.aplicar(evs).ok
+        return {(e.dados["alvo"], e.dados["em"]): e.dados["recompensa"] for e in evs}
+    assert recompensas(1) == {k: nota for k, (*_, nota) in casos.items()}
+    assert recompensas(2) == {}                                                # a revisão usa a mesma régua: nada muda
+    b.execute("UPDATE passaporte SET fase = 'arquivo' WHERE livro_id = 'L-farol'")
+    b.commit()
+    assert recompensas(3) == {("trouxe", "2026-12-10T01:00:00+00:00"): 0.5}     # só a que trouxe acompanha o destino do livro
+
+
 def test_o_curador_conta_a_recompensa_fracionada_e_propoe_uma_vez_por_skill(gravador, bancos, tmp_path):
     c, agora = bancos["cerebro"], datetime.now(timezone.utc)
 
