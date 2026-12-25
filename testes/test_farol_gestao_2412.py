@@ -167,7 +167,7 @@ def test_nada_da_gestao_sai_do_navegador():
 def test_a_gestao_tem_pagina_propria_e_esta_no_menu():
     p, menu, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html"))
     # R75 (titular, 24/12/2026, 14h34): os sub-botões do Farol são as telas da gestão, os mesmos no painel e na página do Farol
-    assert p.count("farol.html") >= 4 and '"opcoes": ["Projetos e editais", "Agenda e inscrições", "Associação", "Captação e biblioteca"]' in menu and "location.href='farol.html'" in menu
+    assert p.count("farol.html") >= 4 and '"opcoes": ["Projetos e editais", "Agenda", "Associação", "Biblioteca"]' in menu and "location.href='farol.html'" in menu
     assert all(f'<script src="{n}"></script>' in html for n in ("amc-menu.js", "farol.js", "farol-motor.js", "farol-cena.js", "farol-gestao.js")) and 'href="farol-gestao.css"' in html
     js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-gestao.css"))
     assert all(f"function {t}(" in js for t in ("mesa", "tAgenda", "tEditais", "tEdital", "tAssociacao", "tInscricoes", "tCaptacao", "tConta", "horizonte"))
@@ -184,7 +184,7 @@ def test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira():
     p, menu, html, js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html", "farol-gestao.js", "farol-gestao.css"))
     assert all(f'id="{i}"' in html and f'id="{i}"' in p for i in ("amc-topo", "amc-stage", "pv-titulo"))                     # o botão central é o mesmo do painel
     nomes = re.findall(r'\["(\w+)","([^"]+)"\]', re.search(r'const AREAS=\[(.+?)\];', js).group(1))
-    assert [n for _, n in nomes] == ["Projetos e editais", "Agenda e inscrições", "Associação", "Captação e biblioteca"]     # R82: quatro partes
+    assert [n for _, n in nomes] == ["Projetos e editais", "Agenda", "Associação", "Biblioteca"]     # R82: quatro partes; R88: o que cada uma reúne
     assert all(f'"{n}":"{k}"' in menu for k, n in nomes)                                       # o sub-botão leva à parte de mesmo nome
     # R80 (24/12, 23h52): «os botões replicam ainda os mesmos botões do botão central no topo padrão». O menu é só o do topo; nenhuma faixa repete os nomes
     assert "fg-console" not in html + js + css and "<nav" not in html + js and "amc-sub-1{display:none" not in css and "birdSVG" not in js
@@ -217,12 +217,11 @@ def test_sete_partes_viraram_quatro_sem_perder_ferramenta():
     """R82 (titular, 25/12): «Veja quais abas podem ser reunidas […] sem perder nenhuma ferramenta […] Projetos e editais podem ser unificados.
     Agenda e inscrições podem ser unificados»."""
     js = (PAGINA / "farol-gestao.js").read_text(encoding="utf-8")
-    assert 'const MORA={edital:"hoje",editais:"hoje",caso:"hoje",inscricoes:"agenda",conta:"associacao"}' in js
+    assert 'const MORA={edital:"hoje",editais:"hoje",caso:"hoje",inscricoes:"hoje",captacao:"hoje",conta:"associacao"}' in js
     telas = re.search(r"const TELAS=\{(.+?)\};", js).group(1)
-    assert set(re.findall(r"(\w+):", telas)) == {"hoje", "agenda", "editais", "edital", "caso", "associacao", "inscricoes", "captacao", "conta"}   # os endereços antigos continuam abrindo
-    assert js.count('${faixa("editais")}') == 2 and "${faixa(fa,todos)}" in js                     # a mesma faixa, do edital às contas, nas duas telas
-    assert '["inscricoes","Abertas o ano todo"' in js and '["inscricoes/roteiro-mp","Roteiro do Ministério Público"' in js and '["conta","Cópia de segurança"' in js
-    assert '["captacao/biblioteca","Biblioteca"' in js and "F.biblioteca(tela.bib)" in js
+    assert set(re.findall(r"(\w+):", telas)) == {"hoje", "agenda", "editais", "edital", "caso", "associacao", "inscricoes", "captacao", "biblioteca", "conta"}   # os endereços antigos continuam abrindo
+    assert "${faixa(fa,todos)}" in js
+    assert '["conta","Cópia de segurança"' in js and all(f'F.biblioteca("{x}")' in js for x in ("leis", "oportunidades", "prazos"))
     assert all(f'["{k}","{n}"]' in js for k, n in (("farol", "Farol"), ("semana", "Semana"), ("mes", "Mês"), ("lista", "Lista")))
     painel = Path("eldorado/base/painel/dados.py").read_text(encoding="utf-8")
     assert '"aberturas": [' in painel and '"situacao": x.get("situacao")' in painel                # a Biblioteca chega ao Farol com a situação de cada lei
@@ -369,3 +368,35 @@ def test_excluir_a_associacao_tem_arquivo_e_volta_e_nao_ha_exemplo_inventado():
     assert js.count('doArquivo("Recuperar de um arquivo"') == 3 and 'd.m==="volta"' in js
     t = js[js.index("async function trazerCopia(f){"):js.index("const kLixo=")]
     assert t.index("guardaNoLixo(") < t.index("F.trazer(")                                # a cópia por cima guarda antes o que havia
+
+
+def test_os_dois_feixes_brilham_na_agua_e_a_base_e_a_ilha_sao_detalhadas():
+    """R87 (titular, 25/12, 19h02): «Um dos feixes do farol está sem apresentar brilho na agua» e «Corrija a base do farol e a ilha dele»."""
+    js = (PAGINA / "farol-cena.js").read_text(encoding="utf-8")
+    m = js[js.index("function mar(t){"):js.index("const TOPO=")]
+    assert "Math.abs(d)>PI/2?1:0" in m and "Math.tan(tau2())" in m                        # o rastro vale para a frente e para as costas da luz
+    assert "raio(sg,sg>0?1:.72,sg>0?tau:tau2())" in js                                    # e o segundo feixe desce até o mar
+    assert "m(B[k],B[i],t0)].reverse()" not in js                                         # as paredes não ficam mais do avesso
+    for peca in ("torreao(FRENTE,0)", "BEIRA=[]", "function raso(t)", "function espuma(t)", "k.fora([a,b,c],C,w)"):
+        assert peca in js, peca
+    q = js[js.index("function quadro(t){"):]
+    assert q.index("raso(t);") < q.index("pinta(M.ILHA);espuma(t);") < q.index("pinta(M.TORRE)") < q.index("pinta(M.FRENTE)")
+
+
+def test_projetos_e_editais_reune_a_captacao_e_o_ultimo_botao_e_so_a_biblioteca():
+    """R88 (titular, 25/12, 19h05): «Roteiro do Ministerio Publico deve estar dentro do botão abertas o ano todo», «O botão abertas o ano todo deve estar dentro de
+    projetos e editais», emendas, pedidos e leis «devem estar na parte Projetos e editais» e «O último botão deve ser somente Biblioteca»."""
+    js = (PAGINA / "farol-gestao.js").read_text(encoding="utf-8")
+    p = js[js.index("const grupoPr=at=>"):js.index("const grupoAb=at=>")]
+    assert re.findall(r'\["([\w/]+)","([^"]+)"', p) == [("hoje", "Projetos"), ("editais", "Editais abertos"), ("inscricoes", "Abertas o ano todo"),
+        ("captacao/emendas", "Emendas parlamentares"), ("captacao/pedidos", "Pedidos a empresas"), ("captacao/leis", "Leis de incentivo")]
+    b = js[js.index("const grupoAb=at=>"):js.index("function verEvento(")]
+    assert 'grupoPr("inscricoes")' in b and '["inscricoes/roteiro-mp","Roteiro do Ministério Público"]' in b and '"editais/continuos"' in b
+    assert all(f'${{{x}}}' in js for x in ('grupoPr("hoje")', 'grupoPr("editais")', 'grupoAb("inscricoes")', 'grupoAb("inscricoes/roteiro-mp")', 'grupoAb("editais/continuos")'))
+    assert "grupoAg" not in js and "Partes da agenda" not in js and "Partes da captação" not in js
+    # a Biblioteca: as leis, os parâmetros e o passo a passo saem dos arquivos que o Farol usa, e a busca olha todas as partes
+    t = js[js.index("function bPassos("):js.index("function tBiblioteca(")]
+    assert all(x in t for x in ("G.inscricoes", "G.roteiro_mp", "DOCS()", "PRM.marcos", "G.incentivos", "G.fases", "PRM.pesos", "PRM.cores", "G.feriados", "G.ferramentas"))
+    assert '(a==="biblioteca"||a==="ajuda")' in js                                                 # os endereços antigos levam à Biblioteca
+    g = gestao.para_a_pagina()
+    assert all(f.get("passos") for f in g["inscricoes"]) and len(g["incentivos"]) >= 18            # todo procedimento mapeado tem o seu passo a passo
