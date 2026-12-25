@@ -9,7 +9,8 @@
 4. O processo que morre no meio de uma escrita deixa meia linha no diário do dia: o evento seguinte não é emendado nela (uma linha
    corrompida no meio do arquivo impede a aplicação de todos os eventos).
 5. O relatório à titular sai na hora, pela regra; a passagem não espera a IA, que o completa em segundo plano quando responde.
-6. A manutenção dos bancos junta os pedaços do índice de busca (o da memória do Cérebro ocupava 402 MB e cabe em 163) sem perder nada."""
+6. A manutenção dos bancos junta os pedaços do índice de busca (o da memória do Cérebro ocupava 402 MB e cabe em 163) sem perder nada.
+7. O Painel não guarda uma cópia dos bancos (1,1 GB) a cada publicação quando a guarda do ciclo está lá: a dele é só a reserva."""
 
 import fcntl
 import gzip
@@ -23,7 +24,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -572,3 +573,30 @@ def test_a_manutencao_junta_os_pedacos_do_indice_de_busca(tmp_path, bancos):
         assert agora[:2] == (todos, um) and todos == list(range(501, 901)) and 777 in um
         assert pedacos > 1 and agora[2] == 1 and agora[3] < tamanho, f"{tabela}: {pedacos} pedaços e {tamanho} bytes → {agora[2:]}"
     assert estado("memoria")[3] < antes["memoria"][3] / 2
+
+
+# --------------------------------------------------------------------------------- 7. a cópia dos bancos no Painel
+def test_o_painel_so_guarda_a_reserva_de_seis_em_seis_horas_quando_ha_a_guarda_do_ciclo(tmp_path):
+    """24/12: 45 de 60 publicações salvavam os bancos (cerca de 159 cópias de 1,1 GB por dia num espaço de 10 GB), e a restaurada era sempre a do
+    ciclo. A do Painel serve se a do ciclo sumir: com ela presente, basta uma no começo de cada 6 horas. Sem ela, a cada 30 min, como era."""
+    passo = _passo("painel", "publicar", "A guarda é renovada?")
+    (tmp_path / "dados").mkdir()
+    (tmp_path / "verificacao" / "vereditos").mkdir(parents=True)
+    (tmp_path / "datetime.py").write_text(                                                             # o relógio do passo, na hora do ensaio
+        "import os\nfrom _datetime import *\nimport _datetime\nclass datetime(_datetime.datetime):\n"
+        "    @classmethod\n    def now(cls, tz=None):\n        return cls.fromisoformat(os.environ['AGORA'])\n", encoding="utf-8")
+
+    def renovar(hora: str, guarda: str, idade_min: int = 45) -> bool:
+        agora = datetime.fromisoformat(f"2026-12-24T{hora}:00+00:00")
+        (tmp_path / "dados" / "aplicados.json").write_text(json.dumps({"em": (agora - timedelta(minutes=idade_min)).isoformat()}), encoding="utf-8")
+        (tmp_path / "saida").write_text("", encoding="utf-8")
+        _rodar(passo["run"], tmp_path, GITHUB_OUTPUT=str(tmp_path / "saida"), AGORA=agora.isoformat(), GUARDA=guarda)
+        return {"renovar=true": True, "renovar=false": False}[(tmp_path / "saida").read_text(encoding="utf-8").strip()]
+    do_ciclo = "eldorado-bancos-51504251474-h2"
+    assert [h for h in range(24) if renovar(f"{h:02d}:05", do_ciclo)] == [0, 6, 12, 18]
+    assert not renovar("09:40", do_ciclo) and not renovar("06:12", do_ciclo) and renovar("06:05", do_ciclo, idade_min=3)
+    for outra in ("", "painel-bancos-51555194193"):
+        assert renovar("09:40", outra) and not renovar("09:40", outra, idade_min=5), outra
+    (tmp_path / "verificacao" / "vereditos" / "novo.json").write_text("{}", encoding="utf-8")
+    assert not renovar("06:05", do_ciclo) and not renovar("09:40", "")                                    # o veredito só desta publicação não entra
+    assert passo["id"] == "guarda" and passo["env"] == {"GUARDA": "${{ steps.guarda_restaurada.outputs.cache-matched-key }}"}

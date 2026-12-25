@@ -67,17 +67,23 @@ jobs:
           [ -f dados/aplicados.json ] && cp dados/aplicados.json /tmp/guarda_antes/ || true
       - name: A guarda é renovada? (a cada 30 min, e nunca com um veredito que o ciclo ainda não importou)
         # a guarda só tem o que veio dos eventos do repositório: o veredito importado só nesta publicação não entra nela
+        # 24/12/2026: com a guarda do ciclo presente, a do Painel é só a reserva para quando ela sumir (nunca é a restaurada): uma no começo de
+        # cada 6 horas. Eram cerca de 159 cópias de 1,1 GB por dia, num espaço de 10 GB em que também fica o modelo da IA
         id: guarda
+        env:
+          GUARDA: ${{ steps.guarda_restaurada.outputs.cache-matched-key }}
         run: |
           python - <<'PY' >> "$GITHUB_OUTPUT"
-          import datetime, glob, json
+          import datetime, glob, json, os
+          agora = datetime.datetime.now(datetime.timezone.utc)
           try:
               em = datetime.datetime.fromisoformat(json.load(open("dados/aplicados.json", encoding="utf-8"))["em"])
-              idade = (datetime.datetime.now(datetime.timezone.utc) - em).total_seconds() / 60
+              idade = (agora - em).total_seconds() / 60
           except Exception:
               idade = 1e9
+          na_hora = agora.hour % 6 == 0 and agora.minute < 10 if os.environ.get("GUARDA", "").startswith("eldorado-bancos-") else idade >= 30
           pendente = bool(glob.glob("verificacao/vereditos/*.json"))
-          print("renovar=" + ("true" if idade >= 30 and not pendente else "false"))
+          print("renovar=" + ("true" if na_hora and not pendente else "false"))
           PY
       - name: Os vereditos que chegaram e ainda não foram importados (R40)
         # o veredito do Chrome enviado agora entra no banco desta publicação; o ciclo da máquina de casa o importa de vez
