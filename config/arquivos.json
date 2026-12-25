@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13352,
+   "linhas": 13360,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -868,6 +868,7 @@
     "test_manutencao_cartorio_2412.py",
     "test_manutencao_chrome_2412.py",
     "test_manutencao_coleta_2412.py",
+    "test_manutencao_comando_2412.py",
     "test_manutencao_fluxos_2412.py",
     "test_manutencao_sala_2412.py",
     "test_missao.py",
@@ -1183,6 +1184,7 @@
     "test_manutencao_cartorio_2412.py",
     "test_manutencao_chrome_2412.py",
     "test_manutencao_coleta_2412.py",
+    "test_manutencao_comando_2412.py",
     "test_manutencao_fluxos_2412.py",
     "test_manutencao_sala_2412.py",
     "test_motor_gife.py",
@@ -2578,11 +2580,12 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/ia.py",
-   "linhas": 289,
+   "linhas": 294,
    "finalidade": "O serviço único de IA dos pilotos (do Eldorado0, titular, 26/09 e 02/10/2026).",
    "depende_de": [
     "eldorado/base/aprendizado/memoria.py",
     "eldorado/base/cartorio/auditoria.py",
+    "eldorado/base/missao/itens.py",
     "eldorado/motores/pilotos/otimizacao.py"
    ],
    "eventos": [],
@@ -2610,6 +2613,7 @@
    "ligacoes": [
     "eldorado/base/aprendizado/memoria.py",
     "eldorado/base/cartorio/auditoria.py",
+    "eldorado/base/missao/itens.py",
     "eldorado/motores/pilotos/otimizacao.py"
    ],
    "critico": false,
@@ -4874,6 +4878,7 @@
     "test_manutencao_2312.py",
     "test_manutencao_2412.py",
     "test_manutencao_cartorio_2412.py",
+    "test_manutencao_comando_2412.py",
     "test_missao.py",
     "test_municipio_no_meio_do_titulo_2412.py",
     "test_ouro_sem_origem_2112.py",
@@ -4919,7 +4924,7 @@
   },
   {
    "arquivo": "eldorado/base/missao/itens.py",
-   "linhas": 105,
+   "linhas": 119,
    "finalidade": "Os 12 itens do livro e o critério único da estrela (titular, 04/10/2026), aproveitado do Eldorado0.",
    "depende_de": [],
    "eventos": [],
@@ -4935,6 +4940,7 @@
     "eldorado/base/comandante/organizar.py",
     "eldorado/base/comandante/solucao.py",
     "eldorado/base/missao/oportunidades.py",
+    "eldorado/base/nucleo/ia.py",
     "eldorado/base/painel/cartorio.py",
     "eldorado/base/painel/dados.py",
     "eldorado/base/painel/pilotos.py",
@@ -5219,6 +5225,7 @@
     "test_manutencao_2412.py",
     "test_manutencao_cartorio_2412.py",
     "test_manutencao_chrome_2412.py",
+    "test_manutencao_comando_2412.py",
     "test_manutencao_expurgo.py",
     "test_manutencao_fluxos_2412.py",
     "test_manutencao_sala_2412.py",
@@ -5902,6 +5909,7 @@
     "test_linha_cartorio.py",
     "test_lote.py",
     "test_manutencao_cartorio_2412.py",
+    "test_manutencao_comando_2412.py",
     "test_manutencao_fluxos_2412.py",
     "test_manutencao_sala_2412.py",
     "test_veredito_nome_repetido_1212.py"
@@ -6220,7 +6228,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1335,
+   "linhas": 1338,
    "situacao": "em funcionamento",
    "ordem": 165
   },
@@ -6840,7 +6848,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/auditoria.py",
-   "linhas": 1092,
+   "linhas": 1103,
    "finalidade": "A auditoria de cada livro: a validação individual e a decupagem dos dados em colunas (livro_dados).",
    "depende_de": [
     "eldorado/base/cartorio/certificacao.py",

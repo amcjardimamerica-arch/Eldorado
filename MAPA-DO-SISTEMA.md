@@ -36,14 +36,14 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 15 | `eldorado/base/nucleo/__init__.py` |  | pacote |  |  | 79 |
+| 15 | `eldorado/base/nucleo/__init__.py` |  | pacote |  |  | 80 |
 | 16 | `eldorado/base/nucleo/config.py` | A configuração da plataforma, validada na carga. | em funcionamento |  | comandos | 1 |
 | 17 | `eldorado/base/nucleo/contratos.py` | Os contratos do Eldorado. | em funcionamento |  | cartorio, indice, pertinencia, regencia, oportunidades, eventos, gravador, registro, motor, espiao, interceptador | 23 |
 | 18 | `eldorado/base/nucleo/correcoes.py` | N-02 (manutenção de 25/11/2026; titular autorizou a regravação única em 25/11/2026): a certidão apontava para  | em funcionamento |  | auditoria, identidade, solucao, alarmes, comandos, gravador | 0 |
 | 19 | `eldorado/base/nucleo/seguranca.py` | A segurança dos textos lidos: os padrões de injeção de instruções (prompt injection). | em funcionamento |  | motor, leitores | 1 |
 | 20 | `eldorado/base/nucleo/alarmes.py` | Nenhum erro é engolido: todo erro vira um evento de alarme, e o erro continua subindo. | em funcionamento | correcoes, eventos | regencia, revisao_alarmes, organizar, executor, portao_regras | 1 |
 | 21 | `eldorado/base/nucleo/contrato_eventos.py` | O CONTRATO DOS EVENTOS (07/11/2026) — o evento que o banco recusaria é barrado ONDE NASCE, não no gravador. | em funcionamento | esquema, esquema, eventos | eventos | 0 |
-| 22 | `eldorado/base/nucleo/eventos.py` | Os eventos: a única forma de escrita do Eldorado. | em funcionamento | contrato_eventos, contratos | memoria, analise_externa, auditoria, cartorio, certificacao, indice, leitura_efemera, passaporte, selos, aprendizado, ci | 58 |
+| 22 | `eldorado/base/nucleo/eventos.py` | Os eventos: a única forma de escrita do Eldorado. | em funcionamento | contrato_eventos, contratos | memoria, analise_externa, auditoria, cartorio, certificacao, indice, leitura_efemera, passaporte, selos, aprendizado, ci | 59 |
 | 23 | `eldorado/base/nucleo/gravador.py` | O gravador único: o único que escreve nos bancos. | em funcionamento | _sqlite, contratos, correcoes, eventos | nos, comandos, estado | 11 |
 | 24 | `eldorado/base/nucleo/portao_regras.py` | O portão das regras da titular: confere todas as travas do registro (config/regras_titular.json) antes de o ci | em funcionamento | alarmes, eventos | comandos | 0 |
 | 25 | `eldorado/base/nucleo/recibo.py` | A medição de uma chamada: tempo, processador e memória de pico, e se deu certo. | em funcionamento | eventos | regencia, executor | 0 |
@@ -99,7 +99,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 60 | `eldorado/base/comandante/organizar.py` | O Comandante organiza os livros do Cartório (a etapa C6; titular, 25/10/2026: "não existem 5 mil livros e nem  | em funcionamento | auditoria, identidade, localizador, itens, alarmes | passagem, nó 31 «organizar_livros» | 4 |
 | 61 | `eldorado/base/comandante/parametros.py` | Os parâmetros do Comandante (as etapas C7 e C9; titular, 25/10/2026). Cada parâmetro de cada etapa vive no Arq | em funcionamento |  | passagem, nó 37 «conferir» | 1 |
 | 62 | `eldorado/base/comandante/solucao.py` | A SOLUÇÃO DE CADA LIVRO DA FILA (titular, 20/12/2026 — R65). | em funcionamento | auditoria, origem, passaporte, itens, correcoes, eventos, interceptador | cartorio, comandos | 0 |
-| 63 | `eldorado/base/nucleo/ia.py` | O serviço único de IA dos pilotos (do Eldorado0, titular, 26/09 e 02/10/2026). | em funcionamento | memoria, auditoria, otimizacao | encaminhamento, pilotos_permanentes, apresentar, comandos, interceptador, otimizacao | 6 |
+| 63 | `eldorado/base/nucleo/ia.py` | O serviço único de IA dos pilotos (do Eldorado0, titular, 26/09 e 02/10/2026). | em funcionamento | memoria, auditoria, itens, otimizacao | encaminhamento, pilotos_permanentes, apresentar, comandos, interceptador, otimizacao | 6 |
 | 64 | `eldorado/base/cerebro/originais.py` | A rede neural vigia os sites ORIGINAIS dos livros (titular, 23/10/2026): com o histórico do livro, ele tem um  | em funcionamento | livros_motores | encaminhamento | 3 |
 | 65 | `eldorado/base/cerebro/regencia.py` | A Regência: planeja a passagem, aciona os motores e autoriza cada passagem de livro. | em funcionamento | decisao, governador, rede, registro, agenda, alarmes, contratos, eventos, recibo, registro, sala, escada, motor | passagem, nó 4 «planejar»; passagem, nó 5 «acionar» | 15 |
 | 66 | `eldorado/base/comandante/apresentar.py` | O Comandante apresenta à titular (a etapa C10; a fase 6 do desenho, titular, 25/10/2026): o que foi encontrado | em funcionamento | regua, ia | passagem, nó 39 «apresentar» | 3 |
@@ -174,9 +174,9 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 125 | `config/missao/municipios_brasil.json` | Os 5.291 municípios do Brasil (IBGE), para localizar o órgão de cada oportunidade. | em funcionamento |  | mapa_arquivos, biblioteca, regras_portao, territorio, interceptador | 0 |
 | 126 | `config/missao/republicadores.json` | Sites que REPUBLICAM oportunidades para divulgação: são INDÍCIO e insumo de busca do Piloto - Interceptador, n | em funcionamento |  | origem, organizar, dados | 3 |
 | 127 | `config/missao/territorio_goias.json` | O território de Goiás: os 246 municípios (IBGE, código UF 52), para a regra de abrangência. | em funcionamento |  | identidade, localizador, mapa_arquivos, regras_portao, territorio | 1 |
-| 128 | `eldorado/base/missao/__init__.py` |  | pacote |  |  | 32 |
+| 128 | `eldorado/base/missao/__init__.py` |  | pacote |  |  | 33 |
 | 129 | `eldorado/base/missao/chave.py` | A chave do livro nesta missão: o livro é o PROGRAMA, não a edição. | em funcionamento |  | indice, oportunidades | 1 |
-| 130 | `eldorado/base/missao/itens.py` | Os 12 itens do livro e o critério único da estrela (titular, 04/10/2026), aproveitado do Eldorado0. | em funcionamento |  | analise_externa, auditoria, cartorio, certificacao, regua, selos, cartorio, organizar, solucao, oportunidades, cartorio, | 1 |
+| 130 | `eldorado/base/missao/itens.py` | Os 12 itens do livro e o critério único da estrela (titular, 04/10/2026), aproveitado do Eldorado0. | em funcionamento |  | analise_externa, auditoria, cartorio, certificacao, regua, selos, cartorio, organizar, solucao, oportunidades, ia, carto | 1 |
 | 131 | `eldorado/base/missao/regras_portao.py` | As regras do portão da missão das oportunidades — aproveitadas do Eldorado0, com fidelidade. | em funcionamento |  | auditoria, fora_de_goias, portao, motor, interceptador | 6 |
 | 132 | `eldorado/base/missao/territorio.py` | O território, sem biblioteca extra: os estados, os municípios e o texto sem acento. O painel é gerado só com a | em funcionamento |  | auditoria, casos, criterios, resultados, aptidao, enquadramento | 0 |
 | 133 | `eldorado/base/missao/valor.py` | O valor em reais como está escrito no texto, sem nenhuma biblioteca de leitura: a tela e o cartório também o u | em funcionamento |  | certificacao, localizador, normalizar, extratores | 0 |
@@ -189,7 +189,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 138 | `eldorado/base/cartorio/__init__.py` |  | pacote |  |  | 57 |
+| 138 | `eldorado/base/cartorio/__init__.py` |  | pacote |  |  | 58 |
 | 139 | `eldorado/base/cartorio/certificacao.py` | A certificação: cada item no texto oficial, com o valor, o trecho e a página. | em funcionamento | auditoria, janela, leitura_corrida, itens, valor, eventos | auditoria, cartorio, pagina_passada | 5 |
 | 140 | `eldorado/base/cartorio/origem.py` | A origem da oportunidade, decidida POR LIVRO, com evidência (titular, 23/10/2026). | em funcionamento |  | analise_externa, auditoria, cartorio, identidade, solucao, interceptador | 1 |
 | 141 | `eldorado/base/cartorio/passaporte.py` | O passaporte: move o livro entre as fases só com a autorização da Regência, e registra as tentativas (até 3). | em funcionamento | regencia, eventos | analise_externa, auditoria, cartorio, identidade, encaminhamento, biblioteca, solucao | 3 |
@@ -214,7 +214,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 153 | `eldorado/base/cartorio/analise_externa.py` | A etapa 5 do Cartório: a ANÁLISE EXTERNA pelo Claude no Chrome (titular, 22/10/2026). | em funcionamento | previsao, cartorio, identidade, importar_ouro, mecanismo, origem, passaporte, vinculo_empresa, cartorio, pesquisa_empresas, fora_de_goias, itens, eventos | passagem, nó 19 «analise_externa» | 8 |
+| 153 | `eldorado/base/cartorio/analise_externa.py` | A etapa 5 do Cartório: a ANÁLISE EXTERNA pelo Claude no Chrome (titular, 22/10/2026). | em funcionamento | previsao, cartorio, identidade, importar_ouro, mecanismo, origem, passaporte, vinculo_empresa, cartorio, pesquisa_empresas, fora_de_goias, itens, eventos | passagem, nó 19 «analise_externa» | 9 |
 
 ## 12 Farol e transferência
 

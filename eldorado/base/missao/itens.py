@@ -24,6 +24,20 @@ def sem_o_dado(item: str, valor: str | None) -> bool:
     return bool(FALTA.search(v)) or re.sub(r"\W+", " ", v).strip().lower() == re.sub(r"\W+", " ", item).strip().lower()
 
 
+# 24/12/2026: a IA copiava o prazo de INSCRIÇÃO como «Prazo de recurso» (506 dos 784 trechos dela desde outubro) e o item saía da lista do que buscar
+FALA_DO_ITEM = {
+    # também o prazo contado do resultado, da decisão ou da ciência («Prazo de 05 (cinco) dias úteis após a divulgação do resultado»)
+    "Prazo de recurso": re.compile(r"recurs|recorrer|irrecorr|impugn|interpo|contesta|reconsidera|apela|appeal|\bprazo\b[^.;]{0,40}\bdias?\b[^.;]{0,40}\b"
+                                   r"(?:ap[óo]s|contad[oa]s?|a contar|a partir)\b[^.;]{0,40}\b(?:resultados?|decis[ãa]o|ci[êe]ncia)\b", re.I),
+    "Resultado": re.compile(r"result|homolog|julga|sele[çc]|vencedor|classific|aprovad|contemplad|divulga|publica|anunci|premi|ganhador|finalist|devolutiv|"
+                            r"winner|award|select|notif|announc", re.I)}
+
+
+def fala_do_item(item: str, trecho: str | None) -> bool:
+    """O trecho que comprova o item tem de falar dele (só para os itens de FALA_DO_ITEM)."""
+    return item not in FALA_DO_ITEM or bool(FALA_DO_ITEM[item].search(trecho or ""))
+
+
 def dispensa_valida(item: str, justificativa: str | None) -> bool:
     """Dispensa só com a justificativa de que o item não se aplica, e nunca para o núcleo."""
     j = str(justificativa or "").strip()

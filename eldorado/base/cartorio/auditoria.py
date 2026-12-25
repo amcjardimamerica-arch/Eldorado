@@ -308,6 +308,15 @@ def conferir_certidao(item: str, valor: str | None, fase: str | None = None) -> 
     return None
 
 
+def trecho_de_outro_assunto(item: str, valor: str | None, trecho: str | None, fase: str | None) -> str | None:
+    """24/12/2026 (R31): o motivo de contestar a certidão automática cujo trecho não fala do item: a IA gravava o prazo de inscrição como
+    «Prazo de recurso», e o item saía da lista do que buscar. Sem trecho, ou com o trecho igual ao valor, não há o que conferir; a de quem
+    leu o edital e a validada valem sempre: contestada aqui, a resposta do Claude seria reaberta (`respostas_a_reabrir`) a cada passagem."""
+    if fase in (*LEU_O_EDITAL, *I.FASES_VALIDADAS) or not trecho or I.fala_do_item(item, trecho) or _norm(trecho) == _norm(str(valor)):
+        return None
+    return "o trecho não fala do item"
+
+
 def _situacao(historico: bool, continuo: bool, fim: date | None, hoje: date) -> str:
     if historico and (not fim or fim < hoje):
         return "encerrada"
@@ -443,14 +452,14 @@ def pendentes(con: sqlite3.Connection) -> set[str]:
 
 
 def a_recusar(con: sqlite3.Connection) -> set[str]:
-    """24/12/2026: os livros vivos com uma certidão automática em pé que a régua recusa. O Interceptador grava a certidão sem mexer
-    na data do livro, e a validação não voltava a ele: «Resultado» = «Resultado» ficava como prova em 32 livros do Farol e em 149 da
-    fila do Chrome. Contestada, a certidão deixa a lista."""
+    """24/12/2026: os livros vivos com uma certidão automática em pé que a régua recusa, ou cujo trecho não fala do item. O Interceptador
+    grava a certidão sem mexer na data do livro, e a validação não voltava a ele: «Resultado» = «Resultado» ficava como prova em 32
+    livros do Farol e em 149 da fila do Chrome. Contestada, a certidão deixa a lista."""
     try:
-        return {lid for lid, item, valor in con.execute(
-            "SELECT c.livro_id, c.item, c.valor FROM certidao c JOIN livro l ON l.id = c.livro_id JOIN livro_dados d ON d.livro_id = l.id "
+        return {lid for lid, item, valor, trecho in con.execute(
+            "SELECT c.livro_id, c.item, c.valor, c.trecho FROM certidao c JOIN livro l ON l.id = c.livro_id JOIN livro_dados d ON d.livro_id = l.id "
             "WHERE c.situacao = 'comprovado' AND c.fase = 'certificacao' AND l.situacao NOT IN ('excluido', 'unido')")
-            if conferir_certidao(item, valor)}
+            if conferir_certidao(item, valor) or trecho_de_outro_assunto(item, valor, trecho, "certificacao")}
     except sqlite3.Error:
         return set()
 
@@ -502,10 +511,12 @@ def a_reabrir(con: sqlite3.Connection) -> dict[str, set[int]]:
     except sqlite3.Error:
         pass
     try:
-        linhas = con.execute("SELECT c.id, c.livro_id, c.item, c.valor FROM certidao c JOIN livro l ON l.id = c.livro_id WHERE c.situacao = 'contestado' "
-                             "AND c.item IN ('Prazo de inscrição', 'Resultado') AND l.situacao NOT IN ('excluido', 'unido')").fetchall()
-        for cid, lid, item, valor in linhas:
-            if N.datas(valor or "", REGUA_ERRADA) or not N.datas(valor or "", MEIO_DO_ANO) or conferir_certidao(item, valor):
+        linhas = con.execute("SELECT c.id, c.livro_id, c.item, c.valor, c.trecho, c.fase FROM certidao c JOIN livro l ON l.id = c.livro_id "
+                             "WHERE c.situacao = 'contestado' AND c.item IN ('Prazo de inscrição', 'Resultado') "
+                             "AND l.situacao NOT IN ('excluido', 'unido')").fetchall()
+        for cid, lid, item, valor, trecho, fase in linhas:
+            if N.datas(valor or "", REGUA_ERRADA) or not N.datas(valor or "", MEIO_DO_ANO) or conferir_certidao(item, valor) \
+                    or trecho_de_outro_assunto(item, valor, trecho, fase):
                 continue
             validada = [r for r in con.execute("SELECT valor, fase FROM certidao WHERE livro_id = ? AND item = ? AND situacao IN ('comprovado', "
                                                "'dispensado')", (lid, item)) if r[1] in I.FASES_VALIDADAS]
@@ -646,7 +657,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         boas = []
         for c in todas.get(lv["id"], []):
             if c["situacao"] == "comprovado":
-                m = conferir_certidao(c["item"], c["valor"], c.get("fase"))
+                m = conferir_certidao(c["item"], c["valor"], c.get("fase")) or trecho_de_outro_assunto(c["item"], c["valor"], c["trecho"], c["fase"])
                 v = validadas.get(c["item"])
                 if not m and v is not None and c.get("fase") not in I.FASES_VALIDADAS and _norm(str(v.get("valor"))) != _norm(str(c.get("valor"))):
                     m = "conflita com a certidão validada"                 # a automática nunca supera a validada

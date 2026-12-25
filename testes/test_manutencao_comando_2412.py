@@ -2,16 +2,26 @@
 
 1. O livro voado espera 30 minutos (R26). Em 7 dias, 54% dos 1.867 voos voltavam ao mesmo livro em menos de 30 minutos: só o livro esgotado era
    segurado, e a volta seguinte começava pelos que tinham acabado de pousar. A vaga fica para os outros livros da fila e, sem eles, o tempo é do
-   Espião (R55)."""
+   Espião (R55).
+2. O trecho tem de falar do item (R31). A IA copiava «as inscrições seguem até 31 de agosto» como «Prazo de recurso»: o item parecia cumprido e
+   saía da lista do que o Claude no Chrome deve buscar. As já gravadas são contestadas, uma vez; a leitura do Claude vale sempre."""
 
 import sqlite3
 import threading
 import time
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
+from conftest import AGORA, ev
+from test_linha_cartorio import livro
 
+from eldorado.base.cartorio import auditoria
+from eldorado.base.cartorio.analise_externa import gerar_lote
 from eldorado.base.cerebro import pilotos_permanentes as PP
+from eldorado.base.missao import itens as I
+from eldorado.base.nucleo import ia
+from eldorado.base.nucleo.eventos import ler
 
 
 # --------------------------------------------------------------------------------- 1. o livro voado espera 30 minutos (R26)
@@ -111,9 +121,6 @@ def test_a_hora_adiante_do_relogio_nao_segura_o_livro(gravador, bancos):
     """A tentativa gravada por uma máquina com o relógio adiantado: o livro ficaria sem voo até essa hora chegar."""
     from datetime import datetime, timedelta, timezone
 
-    from conftest import ev
-    from test_linha_cartorio import livro
-
     from eldorado.motores.pilotos.interceptador import fila
     agora, evs = datetime.now(timezone.utc), []
     for lid, minutos in (("L-agora-ha-pouco", -10), ("L-antes", -40), ("L-adiante", 90 * 24 * 60)):
@@ -145,3 +152,71 @@ def test_o_reabastecimento_nao_traz_o_livro_voado_ha_pouco(monkeypatch, tmp_path
         assert sorted(voados) == ["L-longo", "L-novo"]                           # as duas vagas correm juntas: a ordem não importa
     finally:
         solta.set()
+
+
+# --------------------------------------------------------------------------------- 2. o trecho tem de falar do item
+HOJE = date(2026, 12, 24)
+INSCRICAO = "As inscrições já estão abertas e seguem até 31 de agosto de 2027"
+RECURSO = "O prazo para interposição de recurso é de 5 (cinco) dias úteis"
+MOSTRA = "A mostra fica aberta ao público até 3 de março"
+
+
+def test_a_ia_nao_certifica_o_prazo_de_inscricao_como_prazo_de_recurso():
+    propostas = [("Prazo de recurso", "31 de agosto de 2027", INSCRICAO, False), ("Prazo de recurso", "5 dias úteis", RECURSO, True),
+                 ("Prazo de recurso", "3 dias", "Os interessados poderão recorrer em até 3 dias", True),
+                 ("Prazo de recurso", "5 dias úteis", "Prazo de 05 (cinco) dias úteis após a divulgação do resultado preliminar", True),
+                 ("Prazo de recurso", "7 dias", "Os selecionados terão 7 dias após a divulgação dos resultados para assinar o termo", False),
+                 ("Resultado", "30/11/2027", "A mostra termina em 30/11/2027", False),
+                 ("Resultado", "30/09/2027", "Divulgação do resultado final: 30/09/2027", True),
+                 ("Resultado", "20 de novembro", "O julgamento das propostas será nos dias 19 e 20 de novembro", True)]
+    pagina = "Do resultado e dos recursos. " + ". ".join(p[2] for p in propostas)
+    for item, valor, trecho, aceita in propostas:
+        resposta = {"itens": [{"item": item, "valor": valor, "trecho": trecho, "pagina": 1}]}
+        modelo = SimpleNamespace(url="", disponivel=lambda: True, pedir=lambda *a, r=resposta, **k: (r, ia.Uso("comprovar")))
+        aceitos, uso = ia.comprovar(modelo, [item], [pagina], "Edital", I.DOZE)
+        assert (list(aceitos), uso.recusas) == (([item], []) if aceita else ([], [f"{item}: o trecho não fala do item"])), trecho
+
+
+def test_so_a_certidao_automatica_cai_pelo_trecho():
+    caem = {f: auditoria.trecho_de_outro_assunto("Prazo de recurso", "31 de agosto de 2027", INSCRICAO, f) for f in ("certificacao", *I.LEU_O_EDITAL, *I.FASES_VALIDADAS)}
+    assert [f for f, motivo in caem.items() if motivo] == ["certificacao"]
+
+
+@pytest.mark.parametrize("fase", I.LEU_O_EDITAL)
+def test_a_resposta_de_quem_leu_o_edital_e_reaberta_uma_vez_so(gravador, bancos, diario, tmp_path, fase):
+    """A resposta por extenso que a régua de formato contestou volta a valer (CAR-11). Contestada em seguida pelo trecho, ela seria reaberta e
+    contestada em toda passagem."""
+    b, resposta = bancos["biblioteca"], "conforme o cronograma do edital"
+    evs = [e for e in livro("L", "analise externa") if e.dados.get("item") != "Prazo de recurso"]
+    evs += [ev("certidao.gravada", livro_id="L", item="Prazo de recurso", valor=resposta, trecho=INSCRICAO, pagina=1, fase=fase, situacao="contestado", em=AGORA),
+            ev("livro.decupado", livro_id="L", validacao="aprovado", validado_em="2099-01-01T00:00:00+00:00")]
+    assert gravador.aplicar(evs).ok
+    emitidos = []
+    for _ in range(2):
+        auditoria.aplicar(list(auditoria.auditar(b, HOJE, auditoria.pendentes(b))), diario)
+        lidos = [e for e in ler(tmp_path / "eventos") if e.tipo == "certidao.contestada"]
+        emitidos.append(len(lidos) - sum(emitidos))
+        assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+        assert b.execute("SELECT situacao FROM certidao WHERE valor = ?", (resposta,)).fetchone()[0] == "comprovado"
+    assert emitidos == [1, 0]                                                                      # reaberta na primeira passagem, e pronto
+
+
+def test_o_prazo_de_recurso_gravado_do_prazo_de_inscricao_volta_a_faltar(gravador, bancos, diario, tmp_path):
+    b, evs = bancos["biblioteca"], []
+    casos = {"IA": ("Prazo de recurso", "31 de agosto de 2027", INSCRICAO, "certificacao"),
+             "MOSTRA": ("Resultado", "3 de março", MOSTRA, "certificacao"),                       # a data sem ano não é reaberta em seguida
+             "CERTA": ("Prazo de recurso", "5 dias úteis", RECURSO, "certificacao"),
+             "CHROME": ("Prazo de recurso", "31 de agosto de 2027", INSCRICAO, "verificacao externa")}
+    for lid, (item, valor, trecho, fase) in casos.items():
+        evs += [e for e in livro(lid, "analise externa") if e.dados.get("item") != item]
+        evs += [ev("certidao.gravada", livro_id=lid, item=item, valor=valor, trecho=trecho, pagina=1, fase=fase, situacao="comprovado", em=AGORA),
+                ev("livro.decupado", livro_id=lid, validacao="aprovado", validado_em="2099-01-01T00:00:00+00:00")]        # todos já conferidos
+    assert gravador.aplicar(evs).ok
+    assert auditoria.pendentes(b) == {"IA", "MOSTRA"}                                             # só eles são conferidos de novo
+    res = list(auditoria.auditar(b, HOJE))
+    assert {r.livro for r in res if r.contestadas} == {"IA", "MOSTRA"}
+    auditoria.aplicar(res, diario)
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    assert {x["livro_id"]: x["faltam"] for x in gerar_lote(b, HOJE)["livros"]} == {
+        "IA": ["Prazo de recurso"], "MOSTRA": ["Resultado"], "CERTA": [], "CHROME": []}            # o Claude volta a buscar o item
+    assert auditoria.pendentes(b) == set()                                                        # uma vez só
