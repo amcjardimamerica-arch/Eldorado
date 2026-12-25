@@ -229,3 +229,13 @@ def test_do_farol_se_chega_a_pagina_escolhida_do_painel():
     """O painel abre antes de amc-menu.js: sem o pedido no fim do arquivo, «Biblioteca» caía no início (24/12)."""
     menu = (PAGINA / "amc-menu.js").read_text(encoding="utf-8")
     assert "if(!NO_FAROL()) window.amcPeloEndereco(); };" in menu and "document.addEventListener('DOMContentLoaded',abre); else abre();" in menu
+
+
+def test_conferencia_e_rascunho_da_ia_aparecem_na_tela():
+    """R78 na tela: o que impede o envio fica no alto do projeto, o Word do órgão entra em Papéis e o rascunho da IA é dito onde aparece."""
+    js, farol, html, doc = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol.js", "farol.html", "farol-documentos.js"))
+    assert html.index('id="fg-fase"') < html.index('id="fg-conf"') < html.index('id="fg-tela"')      # antes das partes do projeto
+    assert "Ainda não envie" in js and "arquivos:pPapeis" in js and "Trazer o Word do órgão" in js and "M.preencherDoOrgao(" in js
+    assert js.count("rascunho da IA") >= 1 and "rascunho da IA, leia antes de enviar" in farol and 'case "li-ia"' in farol
+    assert "_passa?" in js and "_precos?" in js and "_levantar?" in js
+    assert "na parte Decisão" not in doc and "na parte Decisão" not in farol                          # a tela se chama «Posso participar?»
