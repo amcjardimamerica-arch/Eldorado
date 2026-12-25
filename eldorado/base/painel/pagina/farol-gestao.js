@@ -469,7 +469,7 @@ function abasDoCaso(P,at){const E=etapasDe(P),n=E[0][1][0]==="decisao",g=E.find(
 function depoisDoCaso(at){const v=document.querySelector('#farol-caso [data-fx="fechar"]'),b=$("fx-parte"),c=casoAb();if(v)v.remove();const q=document.querySelector("#farol-caso .fx-topo");if(q&&at!=="decisao")q.remove();if(!b||!c||c.estado!=="em_preparacao")return;const l=ETAPAS.flatMap(x=>x[1]),k=l[l.indexOf(at)+1];if(k)b.insertAdjacentHTML("beforeend",`<p class="fg-segue"><button type="button" class="fg-bt forte" data-fx="parte" data-k="${k}">Seguir: ${NP[k].toLowerCase()} ›</button></p>`);}
 /* ---- a conferência no alto do projeto e os papéis no modelo do órgão (R78): a lógica é de farol-documentos.js, aqui é só a tela ---- */
 const pecasDe=id=>{const e=F.edital(id),f=F.fatos(id),av=F.calcula(id),c=est().casos[id];return e&&f&&av&&c?L.pecas(e,f,av,L.conselho(e,f,av,est(),hoje()),est(),c,PRM,hoje()):[];};
-const LUGAR=[["decisao","Exigências que eliminam"],["ideias","Escolher o plano"],["projeto","Meu plano"],["documentos","Documentos"],["arquivos","Papéis em Word"],["cadastro","Cadastro da associação"]];
+const LUGAR=[["decisao","Exigências"],["ideias","Escolher plano"],["projeto","Meu plano"],["documentos","Documentos"],["arquivos","Papéis"],["cadastro","Cadastro"]];
 /* em que tela se resolve cada ponto da conferência */
 function lugarDe(x,av){const n=x.nome;if(n==="CNPJ")return "cadastro";if(n==="Prazo"||av.portao.itens.some(y=>y.nome===n))return "decisao";if(av.documentos.some(d=>d.nome===n))return "documentos";if(n==="Projeto")return "ideias";
   return /^(?:Trecho por completar|Projeto de verdade|Orçamento|Valor|Limite de valor|Duração|Cronograma|Metas?\b|Texto escrito|Preço|Pesquisa|Critério)/.test(n)?"projeto":"arquivos";}
@@ -489,7 +489,7 @@ function pPapeis(e,f,c){
    <p class="meta">Baixou o modelo no site do órgão? Traga o arquivo: o Farol preenche o que já está cadastrado e devolve no mesmo formato. Nada sai deste computador. Assinar é só seu.</p>
    ${o?`<div class="fg-nota ${o.erro?"ur":"azul"}" role="status">${o.erro?esc(o.erro):`<b>${esc(o.nome)}</b>: ${plural(o.postos,"campo preenchido","campos preenchidos")}. O arquivo foi baixado.${o.faltas.length?` Falta você completar no Word: ${esc(o.faltas.slice(0,8).join("; "))}${o.faltas.length>8?` e mais ${o.faltas.length-8}`:""}.`:" Confira antes de assinar."}`}</div>`:""}
    ${pj&&pj.texto_ia==="sim"?`<div class="fg-nota"><b>O plano destes papéis tem trechos escritos pela IA.</b> Leia em <button type="button" class="fg-bt mini" data-fx="parte" data-k="projeto">Meu plano</button> antes de enviar.</div>`:""}
-   ${grupo("No modelo do órgão","os anexos do próprio edital, já preenchidos",seu)}${grupo("Feitos pelo Farol",seu.length?"o que o edital não traz em modelo":"este edital não tem modelo próprio que o Farol tenha encontrado",geral)}${grupo("Conferência","para imprimir e riscar",conf)}
+   ${grupo("No modelo do órgão","os anexos do edital, com o que está cadastrado",seu)}${grupo("Feitos pelo Farol",seu.length?"o que o edital não traz em modelo":"este edital não tem modelo próprio que o Farol tenha encontrado",geral)}${grupo("Conferência","para imprimir e riscar",conf)}
    <label class="fx-campo" style="margin-top:18px"><span>Nome e número do edital, como ele se chama <small>entra nas declarações, por exemplo Edital de Chamamento Público nº 6/2026</small></span><input type="text" data-caso="nome_edital" value="${esc(c.nome_edital||"")}"></label>`;
 }
 async function trazOrgao(f){const id=F.aberto(),c=est().casos[id],nome=f.name.replace(/\.docx$/i,"");let r;
@@ -721,6 +721,8 @@ function ligar(){
   document.addEventListener("click",ev=>{document.querySelectorAll("details.fg-mais[open]").forEach(d=>{if(!d.contains(ev.target)||ev.target.closest("a,button"))d.open=false;});});
   document.addEventListener("keydown",ev=>{if(ev.key==="Escape"){const l=[...document.querySelectorAll("details.fg-mais[open]")];if(l.length)l.forEach(d=>{d.open=false;d.querySelector("summary").focus();});else if(rota.p!=="hoje"&&!$("fg-dialogo").open&&!ligar.dl)vai("hoje");}
     if(ev.key==="Enter"&&ev.target.matches&&ev.target.matches(".qg input[data-q]")){ev.preventDefault();ev.target.dispatchEvent(new Event("change",{bubbles:true}));proximaQ();}});
+  /* o botão da conferência leva até a parte aberta, que fica mais abaixo */
+  $("fg-conf").addEventListener("click",ev=>{if(ev.target.closest("[data-fx=parte]"))setTimeout(()=>{const p=document.querySelector("#farol-caso .fx-abas");if(p)p.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});},30);});
   document.addEventListener("submit",ev=>{ev.preventDefault();const b=document.querySelector("#fg-dialogo footer .forte");if(b)b.click();});
   document.addEventListener("input",ev=>{const t=ev.target,d=t.dataset||{};if(d.g&&t.type!=="checkbox"&&t.type!=="date"&&t.tagName!=="SELECT"){poe(d.g,t.value);F.depois();}
     else if(d.q){const q=G.questionario.perguntas.find(x=>x.id===d.q);M.responder(est(),q,t.value);F.depois();}
