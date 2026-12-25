@@ -340,3 +340,16 @@ def test_o_passaro_do_farol_olha_para_o_cursor():
     assert "V.Bird = class" in menu and "new V.Bird(cx,60)" in cena and "window.FarolAve(X)" in js      # é o mesmo pássaro, não uma cópia
     assert 'G.addEventListener("pointermove"' in cena and "b.face=f" in cena
     assert all(x in cena for x in ("b.chirp()", "b.ruffle()", 'b.anim("hop"', "b.path(")) and "A.reduced()" in cena
+
+
+def test_a_cena_do_farol_e_aberta_sem_casas_e_o_passaro_fica_reto():
+    """R85 (titular, 25/12, 14h11 e 14h13): «remova as casas do farol», «Diminua os icones de opções entre a lua e o farol», «Diminua os icones dos
+    barcos», o pássaro «está torto e fora do design original de angulo» e «deixe na perspectiva que tinha antes a imagem»."""
+    cena, js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-cena.js", "farol-gestao.js", "farol-gestao.css"))
+    assert "CASA" not in cena and "a cidade" not in cena                                # nem as casas da ilha nem as da costa
+    ave = cena[cena.index("G.FarolAve="):cena.index("const R=Math.random")]
+    assert "b.ob" not in ave and "atan2" not in ave and "b.face=f" in ave                # parado, só vira de lado: nunca inclina
+    assert "X=x-w*PE" in ave and ".fg-ave .face{transform-origin:64.7% 50%" in css       # os pés ficam na ponta da cúpula, dos dois lados
+    assert "alto=W_>900?206:" in js and "/8.95,w*.05)" in cena                           # o enquadramento aberto, com céu acima do farol
+    assert float(re.search(r"const BARCO=([.\d]+);", cena)[1]) <= .5
+    assert ".mar .ag .ag-barra .pv-ic{width:26px" in css and ".fg-abas .pv-ic{display:grid;place-items:center;width:46px" in css

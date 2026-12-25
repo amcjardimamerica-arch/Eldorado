@@ -136,13 +136,16 @@ button.fg-passo{border:0;background:none;width:calc(100% + 20px);text-align:left
 .fg-num{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px}.fg-num div b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--tit)}.fg-num div span{font-size:13.5px;color:var(--suave)}
 /* ---- a agenda: o farol à noite ---- */
 /* o pássaro no alto da torre: o mesmo da logomarca, vivo (FarolAve, em farol-cena.js) */
-.fg-ave{position:absolute;inset:0;pointer-events:none}.fg-ave .amc-bird{filter:drop-shadow(0 0 10px rgba(255,214,120,.45))!important}.fg-ave path[fill="#001D7E"]{fill:#2B53C4;stroke:#2B53C4}.fg-ave .vnote{color:#F6EA07}.fg-ave .face{transition:transform .16s ease-in-out}
+.fg-ave{position:absolute;inset:0;pointer-events:none}.fg-ave .amc-bird{filter:drop-shadow(0 0 10px rgba(255,214,120,.45))!important}.fg-ave path[fill="#001D7E"]{fill:#2B53C4;stroke:#2B53C4}.fg-ave .vnote{color:#F6EA07}.fg-ave .face{transform-origin:64.7% 50%;transition:transform .16s ease-in-out}
 #fg-mar{position:absolute;top:0;left:0;right:0;overflow:hidden;background:#071033}#fg-mar[hidden]{display:none}#fg-mar canvas{display:block;width:100%;height:100%}
 #fg-mar::after{content:"";position:absolute;inset:auto 0 0;height:46px;background:linear-gradient(transparent,var(--fundo))}
 /* sobre o mar, só os controles recebem o mouse: o resto deixa passar para os barcos */
 .mar :is(main,#fg-parte,#fg-tela,#fg-pagina,.ag){pointer-events:none}.mar :is(#fg-topo>*,.ag-barra,.ag-fita,.ag-pe,.fg-cx,.fg-nota){pointer-events:auto}
 .ag{display:flex;flex-direction:column;justify-content:space-between}
 .ag-barra{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center}.ag-barra>.fg-abas{margin:0;flex:1 0 100%}.ag .ag-barra{margin-left:27%}.ag .ag-barra :is(.fg-bt,.grupo,select,.fg-abas button){background-color:rgba(9,20,56,.42)}
+/* entre o farol e a lua, os botões são pequenos (titular, 25/12/2026, 14h11: «Diminua os icones de opções entre a lua e o farol») */
+.mar .ag .ag-barra{gap:8px}.mar .ag .ag-barra .fg-abas{gap:7px}.mar .ag .ag-barra .fg-abas button{min-width:0;gap:7px;padding:5px 12px 6px 6px;border-radius:11px}.mar .ag .ag-barra .pv-ic{width:26px;height:26px;border-radius:8px}.mar .ag .ag-barra .pv-ic svg{width:19px;height:19px}.mar .ag .ag-barra .fg-abas b{font-size:13px;line-height:1.2}.mar .ag .ag-barra .fg-abas small{font-size:11.5px;line-height:1.2}
+.mar .ag .ag-barra .fg-bts{gap:7px}.mar .ag .ag-barra .grupo{gap:2px;padding:2px;border-radius:11px}.mar .ag .ag-barra .grupo button{min-height:28px;padding:4px 10px;font-size:13px;border-radius:9px}.mar .ag .ag-barra select{width:104px;min-height:34px;padding:4px 8px;font-size:13px;border-radius:11px}.mar .ag .ag-barra .fg-bts .fg-bt{min-height:34px;padding:5px 12px;font-size:13px;border-radius:11px}.mar .ag .ag-barra .fg-mais>div .fg-bt{min-height:38px;font-size:13.5px}
 .grupo{display:inline-flex;gap:4px;padding:4px;border-radius:16px;background:var(--vb);border:1px solid var(--vb-l);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);max-width:100%;flex-wrap:wrap}
 .grupo button{position:relative;border:0;background:none;border-radius:12px;min-height:40px;padding:7px 15px;font-weight:700;font-size:14.5px;color:var(--vb-t);cursor:pointer;display:inline-flex;gap:8px;align-items:center;white-space:nowrap}.grupo button:hover{color:var(--tit);background:var(--vb-h)}.grupo button[aria-pressed=true]{background:var(--vb-on);color:var(--tit)}.grupo small{font-weight:700;font-size:12.5px;opacity:.85}
 .fg-grupos{margin:0 0 18px;display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;justify-content:space-between}
@@ -222,7 +225,6 @@ button.fg-passo{border:0;background:none;width:calc(100% + 20px);text-align:left
 /* sem largura para o Voltar e as ações ao lado do botão central, eles descem para a linha do nome da página */
 @media(max-width:1400px){#fg-topo{margin-top:150px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.fg #pv-titulo{margin-top:-46px}.fg-volta em{display:none}#fg-dir select{max-width:220px}
  .fg-abas:not(.passo):not(.fx-abas) button{min-width:0;gap:10px;padding:8px 14px 10px 10px}.fg-abas:not(.passo) .pv-ic{width:38px;height:38px}.fg-abas:not(.passo) .pv-ic svg{width:28px;height:28px}.fg-abas:not(.passo){gap:8px}}
-@media(min-width:901px) and (max-width:1200px){.ag .ag-barra{gap:9px}.ag .ag-barra .grupo button{padding-left:11px;padding-right:11px}.ag .ag-barra select{width:112px}.ag .ag-barra .fg-bt{padding-left:13px;padding-right:13px}}
 /* ao lado do botão central, a caixa da associação só vai até onde ele começa */
 @media(min-width:1401px){#fg-dir select{max-width:min(280px,calc(50vw - 490px))}}
 @media(max-width:900px){.ag .ag-barra{margin-left:0}}
