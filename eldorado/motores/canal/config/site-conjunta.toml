@@ -10,6 +10,8 @@ finalidade = "os editais divulgados pela Plataforma Conjunta"
 canal = "api"
 uf = "BR"
 destino = "biblioteca"
+papel = "claude"   # 24/12/2026 (titular, R76)
+papel_motivo = "o site recusa o robô e só abre no navegador; a lista completa fica em «recursos financeiros»"
 nomes_anteriores = []
 
 [[fonte]]
@@ -49,4 +51,15 @@ idade_maxima_dias = 120
 vetos_endereco = ["re:/conteudo/(?!editais)"]
 
 [aprendizado]
-licoes = ["09/11/2026: criado pela decisão da titular (R51) — motor 51, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 6 livros: 2 válidos, 0 encerradas, 4 descartes — vetos_endereco +1"]
+licoes = ["24/12/2026 (titular, «Passar os dois», R76): lido pelo Claude na verificação externa: o site recusa o robô e só abre no navegador; a lista completa fica em «recursos financeiros»", "09/11/2026: criado pela decisão da titular (R51) — motor 51, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 6 livros: 2 válidos, 0 encerradas, 4 descartes — vetos_endereco +1"]
+
+[metrica]
+esporadica = true
+
+# 24/12/2026 (R76): a página que o Claude lê na verificação externa
+[claude]
+criterio = "Os editais nacionais e os de Goiás com inscrição aberta ou contínua. A lista mostra só o título e a data da publicação: abra cada um para ver o prazo e o endereço de quem lança, das páginas 1 e 2 (os mais novos primeiro)."
+
+[[claude.pagina]]
+nome = "Plataforma Conjunta — todas as oportunidades"
+url = "https://conjunta.org/recurso-financeiro/"
