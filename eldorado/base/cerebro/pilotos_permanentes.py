@@ -203,6 +203,8 @@ class _Vaga:
 # Claude no Chrome continua na fila lida da Biblioteca até a passagem ser gravada (de 2 a 10 minutos); nesse meio-tempo as
 # vagas voavam nele de novo, sem nada a tentar (29 das 30 últimas missões de 23/12 no mesmo livro, todas sem item). O livro
 # enviado ao Chrome não volta a voar por 30 minutos; se a validação o devolver à preparação, ele volta depois desse prazo.
+# 24/12/2026 (R26): todo livro voado entra aqui, não só o esgotado — em 7 dias, 1.006 dos 1.867 voos voltaram ao mesmo livro em
+# menos de 30 minutos (até 79 voos num livro), e juntos contavam como uma tentativa só: o teto de 2 não chegava
 ENVIADOS_AO_CHROME: dict[str, float] = {}
 _ENVIADOS_LOCK = threading.Lock()
 
@@ -213,7 +215,7 @@ def _marcar_enviado(lv_id: str, agora_s: float | None = None) -> None:
 
 
 def _aguardando_chrome(agora_s: float | None = None) -> set[str]:
-    """Os livros que um voo mandou ao Chrome há menos de 30 minutos (não voltam à fila do Interceptador nesse prazo)."""
+    """Os livros voados há menos de 30 minutos, mandados ao Chrome ou não (não voltam à fila do Interceptador nesse prazo)."""
     from ...motores.pilotos.interceptador import INTERVALO_VOOS_MIN
     t = time.monotonic() if agora_s is None else agora_s
     with _ENVIADOS_LOCK:
@@ -251,6 +253,7 @@ def _voo_interceptador(vaga: _Vaga, parar: threading.Event, lv_id: str, base: di
             obtidos |= _itens_do_achado(a)
     finally:
         EM_VOO["n"] = max(0, EM_VOO["n"] - 1)
+        _marcar_enviado(lv_id)
         _registrar_missao(c["diario"], lv_id, livros[0].titulo, faltavam, obtidos)
         vaga.feitos += 1
         if base:
@@ -421,8 +424,10 @@ def voar_interceptador(dados: Path, diario, parar: threading.Event, tempo_livro_
                 # 04/11/2026 (titular): o Interceptador só voa na missão que o Comandante direciona — a fila do Comandante
                 # (R38: com link oficial e item faltando, na ordem Goiás → Brasil → internacional → outras); a fila de
                 # completar a base só vale para os livros que estão nela
-                fora = _aguardando_chrome()                       # 23/12/2026: os enviados ao Chrome há menos de 30 min
-                ordem = [lv.id for lv in fila(con, date.today().isoformat()) if lv.id not in fora]
+                # R26: fora os voados há menos de 30 min — os deste processo, que a Biblioteca só mostra depois da passagem, e os que
+                # ela já mostra. A fila os mantém no fim: o Comandante leva ao Chrome o livro que sai dela
+                fora, na_fila = _aguardando_chrome(), fila(con, date.today().isoformat())
+                ordem = [lv.id for lv in na_fila if lv.id not in fora and not getattr(lv, "recente", False)]
                 do_comandante = set(ordem)
                 base = [x for x in fila_base(avaliar(con)) if x["id"] in do_comandante] if tem_base else []
                 ids_base = {x["id"] for x in base}
@@ -432,7 +437,8 @@ def voar_interceptador(dados: Path, diario, parar: threading.Event, tempo_livro_
             voos = [(x["id"], x) for x in base] + [(i, None) for i in comuns]
             if not voos:
                 INTERCEPTADOR_COM_FILA.clear()
-                sinal(diario, "interceptador", "aguardando: a fila de livros está vazia")
+                sinal(diario, "interceptador", "aguardando: " + (f"{len(na_fila)} livro(s) na fila, todos voados há menos de 30 minutos" if na_fila
+                                                                 else "a fila de livros está vazia"))
                 parar.wait(300)
                 continue
             for v in voos:
@@ -453,7 +459,8 @@ def voar_interceptador(dados: Path, diario, parar: threading.Event, tempo_livro_
                     c2 = _sq.connect(f"file:{Path(dados) / 'biblioteca.db'}?mode=ro", uri=True)   # só a leitura da fila
                     try:
                         fora = _aguardando_chrome()
-                        mais = [lv.id for lv in fila(c2, date.today().isoformat()) if lv.id not in na_rodada and lv.id not in fora][:livres]
+                        mais = [lv.id for lv in fila(c2, date.today().isoformat())
+                                if lv.id not in na_rodada and lv.id not in fora and not getattr(lv, "recente", False)][:livres]
                     finally:
                         c2.close()
                     for i in mais:

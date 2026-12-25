@@ -265,7 +265,8 @@ def fila(con: sqlite3.Connection, hoje: str) -> list[Livro]:
             continue
         if lv.faltam and (lv.link_oficial or (lv.link_divulgacao and lv.vp_rodadas == 0)):
             lv.abrangencia = r["abrangencia"]
-            lv.recente = bool(voos.get(lv.id, (0, None))[1] and voos[lv.id][1] > recente)   # R26: 30 minutos entre as tentativas
+            # R26: 30 minutos entre as tentativas; a hora adiante do relógio (o da máquina que a gravou estava errado) não segura o livro
+            lv.recente = recente < (voos.get(lv.id, (0, None))[1] or "") <= datetime.now(timezone.utc).isoformat()
             saida.append(lv)
     # a ordem do Comandante: Goiás → Brasil → internacional → outras capitais e estados; dentro de cada um, as abertas que
     # fecham antes; depois as que ainda não passaram pela verificação prévia
