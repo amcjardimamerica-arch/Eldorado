@@ -445,7 +445,7 @@ function desenhaCaso(){
   const partes=P.partes?P.partes(c,av):PARTES,extra=P.extra||{};if(!partes.some(x=>x[0]===parte))parte=partes[0][0];
   box.innerHTML=`<div class="cartao faixa-total fx-caso">
     <button type="button" class="fdoc-bt" data-fx="fechar">‹ Todas as oportunidades</button>
-    <h3 tabindex="-1">${esc(e.titulo)}</h3>
+    <h3 tabindex="-1" title="${esc(e.titulo)}">${esc(e.titulo)}</h3>
     <div class=meta>${[e.orgao,["","em_preparacao"].includes(c.estado||"")?e.fim?`até ${br(e.fim)}`:"sem data de encerramento":"",e.valor&&String(e.valor).slice(0,90)].filter(Boolean).map(esc).join(" · ")}</div>
     <div class="fx-topo">
       <div class="fx-quadro" style="--c:${COR[av.cor]}"><b>${semPerfil()?"—":av.nota}</b><span>${P.rotuloNota||"nota comprovada"}<br><small>${semPerfil()?"preencha o perfil":`possível: ${av.possivel}`}</small></span></div>
