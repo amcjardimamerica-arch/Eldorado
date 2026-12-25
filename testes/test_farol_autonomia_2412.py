@@ -333,6 +333,10 @@ def test_o_preco_publico_so_vale_com_a_mesma_coisa_e_compras_bastantes():
     r = V.resumir(u, 12)
     assert r and r["q1"] < r["mediana"] < r["q3"] and r["de"] == "01/2026" and r["ate"] == "09/2026"
     assert V.resumir(u[:5], 12) is None and V.resumir([{"precoUnitario": x} for x in (1, 1, 1, 90, 90, 90)], 3) is None
+    agora = datetime(2026, 12, 25, tzinfo=timezone.utc)                    # a compra velha que a fonte devolve não entra; com poucas, até 24 meses
+    velha = [{"precoUnitario": 9, "dataResultado": "2021-12-10"}]
+    ano = [{"precoUnitario": 9, "dataResultado": "2025-06-10"}] * 6
+    assert V.recentes(velha + u, agora, 12) == u and len(V.recentes(velha + ano + u[:8], agora, 12)) == 14
     c = V.compor({"lanche": r}, {"lanche": "lanche individual"}, {"Lanche": [["lanche", 12]], "Van": [["van", 1]]})
     assert list(c) == ["lanche"] and c["lanche"]["mediana"] == round(r["mediana"] * 12, 2) and "12 × lanche individual" in c["lanche"]["descricao"]
     cfg = json.loads(Path("config/farol_gestao/precos.json").read_text(encoding="utf-8"))

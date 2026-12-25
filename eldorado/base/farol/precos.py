@@ -2,8 +2,8 @@
 
 A fonte é a pesquisa de preços do Compras.gov.br, dados abertos do governo federal. O que buscar e de que se compõe cada item dos planos está
 em config/farol_gestao/precos.json. De cada referência fica a mediana e a faixa central (do primeiro ao terceiro quarto) das compras dos últimos
-12 meses, em verificacao/farol_precos.json. Só entra a compra cuja descrição diz o que é e cujo preço cabe na faixa de uma unidade; com poucas
-compras, ou com preços espalhados demais, a referência fica de fora e o item do plano segue pedindo cotação.
+12 meses (ou 24, quando são poucas), em verificacao/farol_precos.json. Só entra a compra cuja descrição diz o que é e cujo preço cabe na faixa
+de uma unidade; com poucas compras, ou com preços espalhados demais, a referência fica de fora e o item do plano segue pedindo cotação.
 
     python -m eldorado.base.farol.precos --raiz .
 """
@@ -58,6 +58,22 @@ def escolher(compras: list[dict[str, Any]], ref: dict[str, Any]) -> list[dict[st
     return saida
 
 
+def _dia(x: dict[str, Any]) -> str:
+    """O dia do preço: o do resultado, que é quando ele foi fechado; na falta dele, o da compra."""
+    return str(x.get("dataResultado") or x.get("dataCompra") or "")[:10]
+
+
+def recentes(compras: list[dict[str, Any]], agora: datetime, minimo: int) -> list[dict[str, Any]]:
+    """O filtro de data da fonte deixa passar compra antiga: valem as dos últimos 12 meses; com poucas, as dos últimos 24; nunca mais velhas."""
+    fica: list[dict[str, Any]] = []
+    for dias in (365, 730):
+        desde = (agora - timedelta(days=dias)).date().isoformat()
+        fica = [x for x in compras if _dia(x) >= desde]
+        if len(fica) >= minimo:
+            break
+    return fica
+
+
 def resumir(compras: list[dict[str, Any]], minimo: int) -> dict[str, Any] | None:
     v = sorted(float(x["precoUnitario"]) for x in compras)
     if len(v) < minimo:
@@ -65,7 +81,7 @@ def resumir(compras: list[dict[str, Any]], minimo: int) -> dict[str, Any] | None
     q1, med, q3 = quantiles(v, n=4, method="inclusive")
     if q1 <= 0 or q3 / q1 > ESPALHADO:
         return None
-    dias = sorted(str(x.get("dataCompra") or x.get("dataResultado") or "")[:10] for x in compras)
+    dias = sorted(_dia(x) for x in compras)
     return {"mediana": round(med, 2), "q1": round(q1, 2), "q3": round(q3, 2), "n": len(v), "de": _mes(dias[0]), "ate": _mes(dias[-1])}
 
 
@@ -102,7 +118,7 @@ def baixar(url: str, vezes: int = 4) -> dict[str, Any]:
     return {}
 
 
-def do_servico(codigo: int, desde: str, abrir: Callable[[str], dict[str, Any]] = baixar, paginas: int = 16) -> list[dict[str, Any]]:
+def do_servico(codigo: int, desde: str, abrir: Callable[[str], dict[str, Any]] = baixar, paginas: int = 24) -> list[dict[str, Any]]:
     url = f"{BASE}?codigoItemCatalogo={codigo}&dataCompraInicio={desde}&tamanhoPagina=500&pagina="
     r = abrir(url + "1")
     lista = list(r.get("resultado") or [])
@@ -117,7 +133,7 @@ def montar(cfg: dict[str, Any], buscar: Callable[[int], list[dict[str, Any]]], a
         por = dict(zip(codigos, ex.map(buscar, codigos), strict=True))
     refs, usadas = {}, {}
     for k, r in cfg["referencias"].items():
-        usadas[k] = escolher([x for c in r["servicos"] for x in por[c]], r)
+        usadas[k] = recentes(escolher([x for c in r["servicos"] for x in por[c]], r), agora, cfg["minimo_de_compras"])
         s = resumir(usadas[k], cfg["minimo_de_compras"])
         if s:
             refs[k] = s
@@ -133,7 +149,7 @@ def principal(argv: list[str] | None = None) -> int:
     a = p.parse_args(argv)
     raiz, agora = Path(a.raiz), datetime.now(timezone.utc)
     cfg = json.loads((raiz / "config/farol_gestao/precos.json").read_text(encoding="utf-8"))
-    desde = (agora - timedelta(days=365)).date().isoformat()
+    desde = (agora - timedelta(days=730)).date().isoformat()
     x, usadas = montar(cfg, lambda c: do_servico(c, desde), agora)
     for k, u in usadas.items():
         r = x["referencias"].get(k)
