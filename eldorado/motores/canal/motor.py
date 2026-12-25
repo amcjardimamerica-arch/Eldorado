@@ -975,15 +975,19 @@ class MotorCanal(Motor):
                 if n and x.endereco and not elos[n].corpo:
                     fila.setdefault(x.endereco, {"em": hoje.isoformat(), "elo": n, "item": x.item})
             return itens, motivos
-        if f.paginacao is None:
-            itens, motivos = ler(preencher(f.url, hoje))
-        else:                                       # 17/11/2026 (C-20): a lista inteira, página após página, até vir vazia
-            itens, pg = [], f.paginacao.inicio
+        itens: list[dict[str, Any]] = []
+        motivos: list[Exception] = []
+        for vals in combinacoes(f.valores, hoje):   # 24/12/2026: a busca do Diário Oficial de Goiás pedia o texto literal «{termo}»
+            if f.paginacao is None:
+                novos, falhou = ler(preencher(f.url, hoje, vals))
+                itens, motivos = itens + novos, motivos + falhou
+                continue
+            pg = f.paginacao.inicio                 # 17/11/2026 (C-20): a lista inteira, página após página, até vir vazia
             for pg in range(f.paginacao.inicio, f.paginacao.inicio + f.paginacao.maximo):
-                novos, motivos = ler(preencher(f.url, hoje, {"pagina": pg, "deslocamento": (pg - f.paginacao.inicio) * f.paginacao.passo}))
+                novos, falhou = ler(preencher(f.url, hoje, {**vals, "pagina": pg, "deslocamento": (pg - f.paginacao.inicio) * f.paginacao.passo}))
+                itens, motivos = itens + novos, motivos + falhou
                 if not novos:
                     break
-                itens += novos
             relato.append(f"{pg - f.paginacao.inicio + 1} página(s) lida(s), {len(itens)} item(ns)")
         if motivos and not itens:
             self.relatorio.extend(f"{f.nome}: {x}" for x in relato[:10])

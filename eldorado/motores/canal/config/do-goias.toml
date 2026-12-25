@@ -19,7 +19,7 @@ nomes_anteriores = []
 
 [[fonte]]
 nome = "Diário Oficial do Estado — os atos legislativos do terceiro setor (leis de utilidade pública, subvenções, entidades)"
-url = "https://diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/{hoje:%Y-%m-%d}.json"
+url = "https://diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/{hoje-1:%Y-%m-%d}.json"   # 24/12/2026: à meia-noite a do dia ainda não saiu
 tipo = "cadeia"
 papel = "alternativa"
 lexico = { exige_na_pagina = ["re:inscricoes|periodo de inscric|prazo (de|para) (as? )?(inscric|envio|entrega|apresenta|receb)|edital de (chamamento|chamada|selecao|fomento|premia|credenciamento)|(aviso|abertura) (de|do) (edital|chamamento|credenciamento|chamada)|torna publico .{0,200}(chamamento|selecao|credenciamento|edital)|recebimento d(e|as) (propostas|projetos|envelopes)"], termos = ["re:terceiro setor|sociedade civil|(^| )oscs?( |$|,)|organiza[çc][õo]es? (da sociedade civil|sociais|n[ãa]o governamentais)|sem fins lucrativos|filantr[óo]p|cebas|13.019|mrosc|utilidade p[úu]blica|subven[çc]|termo de (fomento|colabora)|associa[çc][õo]es|entidades? (sociais|assistenciais|sem fins|beneficentes|filantr|culturais|esportivas)|voluntari|emendas? (parlamentar|impositiv|individua)|doa[çc][ãa]o (de|a) (bens|materiais|im[óo]veis|recursos)|chamamento p[úu]blico|cooperativas? (sociais|solid)|economia solid|organiza[çc][ãa]o social"], vetos = ["re:aquisicao de generos alimenticios|agricultura familiar e do empreendedor familiar rural|lei n?.? ?11\\.?947", "re:desapropria|imiss[ãa]o na posse|denomina|t[íi]tulo de cidad[ãa]o|honra ao m[ée]rito|medalha|comenda|sess[ãa]o solene|homenage|campanhas? de utilidade p|informa[çc][õo]es de utilidade p|emissoras de (r[áa]dio|televis)|decreto or[çc]ament|cr[ée]dito (suplementar|especial)|abre (ao|cr[ée]dito)|servid[ãa]o administrativa|nomea|exonera|f[ée]rias|aposentadoria|pens[ãa]o|licen[çc]a|dia (estadual|municipal) d", "re:novembro negro|banda marcial|apresenta[çc][ãa]o (de|da|do) banda|outubro rosa|novembro azul|calend[áa]rio c[íi]vico"], termos_em = "tudo" }   # 09/11/2026: o léxico do motor alego-pl (cada fonte reunida mantém o próprio filtro)
@@ -104,22 +104,23 @@ campos = { id = "_id", conteudo = "_source.conteudo" }
 limite = 50
 
 [[fonte.cadeia]]
-formato = "linhas"
-itens = '(?i)(?P<titulo>(?:aviso|edital) de chamamento p[uú]blico[^.]{0,220}|torna p[uú]blic[oa] (?:a abertura|o edital)[^.]{0,220})'
+formato = "linhas"   # 24/12/2026: o aviso inteiro, até o protocolo que o encerra (o link é a busca do site, que não traz texto); o ponto do milhar, do «N.º» e da data não corta o título
+itens = '(?is)(?=(?P<titulo>(?:(?:aviso|edital) de chamamento p[uú]blico|torna p[uú]blic[oa] (?:a abertura|o edital))(?:[^.]|\.(?=\s?[\dº°])){0,220}\b))(?P<texto>(?:(?!protocolo \d).){1,3300})(?:(?=.*?protocolo (?P<protocolo>\d+))|)'
 campos = { de = "conteudo" }
 filtro = { titulo = '^(?!.*(credenciamento (de|para) (pessoas|empresas|profissionais|cl[ií]nicas|restaurantes|fornec)|para o credenciamento|resultado|errata|suspens|retifica|lista de classificados|inexigibilidade))' }
 limite = 40
 
 [fonte.pista]
 titulo = "DOE-GO: {titulo}"
-link = "https://diariooficial.abc.go.gov.br/buscanova/#/p=1&q={id}"
+texto = "{texto}"
+link = "https://diariooficial.abc.go.gov.br/buscanova/?protocolo={protocolo}#/p=1&q={id}"   # 24/12/2026: dois avisos na mesma página são dois
 resumo = "Diário Oficial do Estado de Goiás — aviso achado pela busca de texto completo (página {id})"
 
 # 09/11/2026: veio do motor mpgo-destinacao (organização dos 43 motores)
 
 [[fonte]]
 nome = "Diário Oficial do Estado — as matérias do Ministério Público, da destinação e do TAC"
-url = "https://diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/{hoje:%Y-%m-%d}.json"
+url = "https://diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/{hoje-1:%Y-%m-%d}.json"   # 24/12/2026: à meia-noite a do dia ainda não saiu
 tipo = "cadeia"
 papel = "alternativa"
 lexico = { exige_na_pagina = ["re:inscricoes|periodo de inscric|prazo (de|para) (as? )?(inscric|envio|entrega|apresenta|receb)|edital de (chamamento|chamada|selecao|fomento|premia|credenciamento)|(aviso|abertura) (de|do) (edital|chamamento|credenciamento|chamada)|torna publico .{0,200}(chamamento|selecao|credenciamento|edital)|recebimento d(e|as) (propostas|projetos|envelopes)"], termos = ["re:destina|tac\\b|ajustamento de conduta|doa[çc][ãa]o|cadastr|chamamento|edital|entidade|compor|presta[çc][ãa]o pecuni"], vetos = ["re:aquisicao de generos alimenticios|agricultura familiar e do empreendedor familiar rural|lei n?.? ?11\\.?947", "re:concurso|est[áa]gio|licita|preg[ãa]o|resultado final|nomea|exonera", "re:credenciamento (p[úu]blico )?(para cadastro )?de bachar|bachar[ée]is|capacita[çc][ãa]o|\\bcursos?\\b|\\bpalestras?\\b|semin[áa]rio|\\breuni[ãa]o|\\bvisitas?\\b|\\bcampanhas?\\b|como atuar"], termos_em = "tudo" }   # 09/11/2026: o léxico do motor mpgo-destinacao (cada fonte reunida mantém o próprio filtro)

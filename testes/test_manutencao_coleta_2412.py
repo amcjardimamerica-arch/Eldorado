@@ -4,7 +4,9 @@
    sem leitura, e as 18 edições de 26/11 a 21/12 nunca mais seriam pedidas: a rota aprendida respondia sem os dados, nenhum outro
    degrau tinha a vez, e a fonte só pede ontem e hoje.
 2. A leitura em cadeia (a página, a edição, os atos) diz quando não abriu: eram 2.471 leituras e nenhuma falha registrada, com 235 listas
-   vazias dadas como boas. A edição cujo documento não abriu é lida nos dias seguintes (a de 18/12 do diário dos municípios se perdeu)."""
+   vazias dadas como boas. A edição cujo documento não abriu é lida nos dias seguintes (a de 18/12 do diário dos municípios se perdeu).
+3. A busca de texto completo do Diário Oficial de Goiás pede os seus quatro termos (pedia o texto literal «{termo}»: 45 leituras, nenhum
+   achado), e as duas fontes com filtro próprio leem a edição da véspera (a do dia ainda não saiu quando o motor lê, à meia-noite)."""
 
 import json
 import re
@@ -385,7 +387,8 @@ def test_so_a_fonte_que_pede_a_edicao_do_dia_guarda_o_que_nao_abriu(tmp_path, ca
             assert links(m) == []
             com_fila |= {(m.cfg.motor.id, re.split(" — |: ", f.nome)[1][:22]) for f in m.cfg.fonte if m.estado.assinatura(f"por ler · {f.nome}")}
     assert com_fila == {("dou", "Leitura do Jornal"), ("dou", "busca por termo (ontem"), ("congresso-nacional", "proposições do ano"),
-                        ("do-goias", "edições de ontem (os s"), ("do-goias", "busca de texto complet")}
+                        ("do-goias", "edições de ontem (os s"), ("do-goias", "busca de texto complet"),
+                        ("do-goias", "os atos legislativos d"), ("do-goias", "as matérias do Ministé")}
 
 
 # ------------------------------------------------- 2. a cadeia que não abriu é falha, e a edição cujo documento não abriu é lida depois
@@ -639,3 +642,101 @@ def test_as_edicoes_perdidas_dos_municipios_sao_lidas_uma_vez(tmp_path, calendar
     calendario.dia += timedelta(days=1)
     links(em_producao(tmp_path, "novo-diarios-municipais-go", [AGM], site))
     assert len(site.pedidos) == 2
+
+
+# ------------------------------------------------- 3. o Diário Oficial de Goiás: os termos da busca e a edição que já saiu
+AVISO = ("AVISO DE CHAMAMENTO PÚBLICO Nº 01/2026 O MUNICÍPIO DE SANTO ANTÔNIO DO DESCOBERTO convida as organizações da sociedade civil para o termo "
+         "de fomento de quatro projetos de Ponto de Cultura, com recursos da Política Nacional Aldir Blanc, nas modalidades de audiovisual, música e "
+         "teatro. Inscrições de 02/12/2026 a 30/01/2027. ")
+PAGINAS_DO_DOE = {"7430_62": f"extrato do contrato 9 Protocolo 1 {AVISO}Protocolo 2 EDITAL DE LEILÃO DE VEÍCULOS, prazo até 05/12/2026 Protocolo 3",
+                  "7431_44": "AVISO DE CHAMAMENTO PÚBLICO Nº 07/2026 DA SECRETARIA DE CULTURA. Inscrições até 15/01/2027. Protocolo 5"}
+POR_TERMO = {"chamamento público": ["7430_62", "7431_44"], "termo de fomento": ["7430_62"], "termo de colaboração": [],
+             "organização da sociedade civil": ["7430_62"]}
+
+
+def busca_do_doe(u):
+    from urllib.parse import unquote
+    termo = re.fullmatch(r'.*/di:2026-11-24/df:2026-11-25/\?1=1&q="(.*)"', unquote(u))[1]
+    achadas = [{"_id": i, "_source": {"conteudo": PAGINAS_DO_DOE[i]}} for i in POR_TERMO.get(termo, [])]
+    return Resposta(u, 200, json.dumps({"hits": {"hits": achadas}}).encode(), "application/json")
+
+
+def test_a_busca_do_diario_de_goias_pede_os_quatro_termos_e_traz_o_texto_do_aviso(tmp_path, calendario):
+    """Um pedido por termo; o aviso que volta em mais de um termo é entregue uma vez, com o texto inteiro dele e sem o do vizinho de página.
+    O link do aviso é a busca do próprio site, que não traz texto: ele não é pedido."""
+    diario = Degrau("1 · API", busca_do_doe)
+    m = em_producao(tmp_path, "do-goias", ["Diário Oficial de Goiás — busca de texto completo"], diario)
+    vieram = {a.link_divulgacao.rsplit("=", 1)[-1]: a for a in m.buscar(None)}
+    assert len(diario.pedidos) == 4 and not any("{" in u for u in diario.pedidos)
+    assert set(vieram) == {"7430_62", "7431_44"}
+    assert vieram["7430_62"].documento["paginas"][0].split() == AVISO.split()
+
+
+def test_os_avisos_da_mesma_pagina_do_diario_chegam_todos_e_como_publicados(tmp_path, calendario, monkeypatch):
+    """Os avisos das prefeituras saem juntos (em 08/12, um de Anicuns e dois de Cromínia na mesma edição): cada um é o do protocolo que o
+    encerra, e não o da página; o que continua na página seguinte chega sem protocolo. O valor, a data e o número com ponto não se partem:
+    «R$ 150.000,00» não vira «R$ 150»."""
+    anicuns = ("AVISO DE CHAMAMENTO PÚBLICO N.º 08/2026 O Município de Anicuns destina R$ 150.000,00 a organizações da sociedade civil, pelo termo de "
+               "fomento, e torna público o edital de chamamento público com inscrições de 02.12.2026 a 30.01.2027.")
+    crominia = "Edital de Chamamento Público nº 01/2026 da PNAB de Cromínia. Inscrições até 15/01/2027."
+    monkeypatch.setitem(PAGINAS_DO_DOE, "7430_62", f"extrato do contrato 9 Protocolo 668480 {anicuns} Protocolo 668685 {crominia} Protocolo 668688 leilão")
+    monkeypatch.setitem(PAGINAS_DO_DOE, "7431_44", "Protocolo 5 AVISO DE CHAMAMENTO PÚBLICO Nº 07/2026 DA SECRETARIA DE CULTURA. Inscrições até 15/01/2027, na")
+    vieram = {a.dados.get("protocolo"): a for a in em_producao(tmp_path, "do-goias", ["Diário Oficial de Goiás — busca de texto completo"],
+                                                               Degrau("1 · API", busca_do_doe)).buscar(None)}
+    assert set(vieram) == {"668685", "668688", None} and len({a.link_divulgacao for a in vieram.values()}) == 3
+    assert vieram["668685"].documento["paginas"] == [anicuns] and vieram["668688"].documento["paginas"] == [crominia]
+    assert "N.º 08/2026 O Município de Anicuns destina R$ 150.000,00" in vieram["668685"].titulo
+
+
+def test_a_cadeia_le_todas_as_paginas_de_cada_termo(tmp_path, calendario):
+    def site(u):
+        termo, pagina = re.search(r"q=(\w+)&p=(\d)", u).groups()
+        return Resposta(u, 200, json.dumps({"itens": [{"n": f"{termo}-{pagina}"}] if pagina < "3" else []}).encode(), "application/json")
+    busca = '''
+[[fonte]]
+nome = "Busca"
+url = "https://x.go.gov.br/busca?q={termo}&p={pagina}"
+tipo = "cadeia"
+valores = { termo = ["fomento", "cultura"] }
+paginacao = { inicio = 1, maximo = 5 }
+[[fonte.cadeia]]
+formato = "json"
+itens = "itens"
+campos = { n = "n" }
+[fonte.pista]
+titulo = "Edital {n}"
+link = "https://x.go.gov.br/{n}"
+'''
+    assert links(motor(tmp_path, busca, Degrau("1 · API", site))) == [f"https://x.go.gov.br/{n}" for n in ("cultura-1", "cultura-2", "fomento-1", "fomento-2")]
+    calendario.dia += timedelta(days=1)                                 # no dia seguinte, a primeira página não abre: é falha
+    m = motor(tmp_path, busca, Degrau("1 · API", nao_existe))
+    assert links(m) == [] and situacao(m, "Busca") == "erro"
+
+
+def test_as_fontes_com_filtro_proprio_leem_a_edicao_que_ja_saiu(tmp_path, calendario):
+    """A primeira leitura do dia sai entre 0h e 3h, e a edição do dia só depois: pedindo a do dia, as duas fontes vieram vazias em 41 de 41
+    leituras."""
+    pedidos = []
+
+    def diario(u):
+        pedidos.append(u)
+        return Resposta(u, 200, b'{"erro": false, "itens": []}', "application/json")
+    links(em_producao(tmp_path, "do-goias", ["Diário Oficial do Estado — os atos legislativos", "Diário Oficial do Estado — as matérias do Ministério"],
+                      Degrau("1 · API", diario)))
+    assert len(pedidos) == 2 and all(u.endswith("edicoes_from_data/2026-11-24.json") for u in pedidos)
+
+
+def test_nenhuma_fonte_pede_um_endereco_com_chave_por_preencher(tmp_path, calendario):
+    """Toda fonte cujo endereço tem chave ({hoje}, {pagina}, {termo}...), pela leitura de verdade: nenhum pedido sai com a chave literal."""
+    com_chave = 0
+    for arquivo in sorted(CONFIG.glob("*.toml")):
+        m = MotorCanal(arquivo, dados=tmp_path / "motores", ponte=tmp_path / "p")
+        m.cfg.fonte, m.cfg.alvo = [f for f in m.cfg.fonte if "{" in f.url], [a for a in m.cfg.alvo if "{" in str(a.enderecos)]
+        m.cfg.programa, m.cfg.canivete.subpaginas = None, False
+        com_chave += len(m.cfg.fonte + m.cfg.alvo)
+        site = Degrau("1 · API", lambda u: Resposta(u, 200, b"{}", "application/json"))
+        m.escada = escada(site)
+        links(m)
+        assert not [u for u in site.pedidos if re.search(r"[{}]|%7[BD]", u)], arquivo.name
+        assert bool(site.pedidos) == bool(m.cfg.fonte + m.cfg.alvo), arquivo.name
+    assert com_chave > 50
