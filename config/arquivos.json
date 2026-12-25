@@ -1849,7 +1849,6 @@
     ".github/workflows/eldorado.yml",
     ".github/workflows/estudo-interceptador-esg.yml",
     ".github/workflows/estudo-radar-esg.yml",
-    ".github/workflows/farol-planos.yml",
     ".github/workflows/implantar.yml",
     ".github/workflows/painel.yml",
     ".github/workflows/sombra-interceptador-esg.yml",
@@ -5872,7 +5871,7 @@
   },
   {
    "arquivo": "eldorado/base/farol/criterios.py",
-   "linhas": 861,
+   "linhas": 873,
    "finalidade": "Os critérios de julgamento do edital, lidos sem IA (titular, 24/12/2026: a chance de ganhar de cada associação).",
    "depende_de": [
     "eldorado/base/missao/territorio.py"
@@ -5882,7 +5881,9 @@
    "usado_por": [
     "eldorado/base/farol/gestao.py"
    ],
-   "testes": [],
+   "testes": [
+    "test_farol_criterios_2412.py"
+   ],
    "situacao": "em funcionamento",
    "etapa": "12 Farol e transferência",
    "parte": "BASE",
@@ -7718,14 +7719,13 @@
    "depende_de": [
     "config/ia_local.toml",
     "eldorado/base/farol/escrita.py",
-    "scripts/gravar_pasta.sh",
-    "workflows/passagem.toml"
+    "scripts/gravar_pasta.sh"
    ],
    "usado_por": [],
    "acionado_por": [],
    "eventos": [],
    "testes": [],
-   "linhas": 114,
+   "linhas": 109,
    "situacao": "em funcionamento",
    "ordem": 224
   },
