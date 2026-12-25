@@ -38,7 +38,8 @@ INSTRUCOES = (
     "FLUXO CONTÍNUO: o livro com 'reconferir_fluxo_continuo': true já está no Farol; confirme se o edital continua aberto hoje "
     "(decida 'valido' com o Prazo de inscrição) ou, se fechou, decida 'encerrada' com o motivo. "
     "EXPURGO JUNTO (R42): esta verificação externa leva o expurgo junto — faça também os lotes de documentos listados em "
-    "'expurgo_junto' (pasta verificacao/expurgo), cada um completo, num veredito próprio por arquivo. Os livros SEM DADOS (sem site "
+    "'expurgo_junto' (pasta verificacao/expurgo; o que não estiver mais lá já foi resolvido ou voltou em outro lote), cada um completo, "
+    "num veredito próprio por arquivo. Os livros SEM DADOS (sem site "
     "oficial e sem prazo, marcados com 'verificacao_para_expurgo') vieram do sistema sem nenhuma informação: ache a oportunidade "
     "oficial com os itens ou decida 'descartar' — é o expurgo deles. "
     "EXPURGO (R39): o livro com 'verificacao_para_expurgo': true não tem nenhuma estrela depois das 5 etapas do Cartório; confirme a "
@@ -352,10 +353,11 @@ def atualizar_lote_do_dia(con: sqlite3.Connection, pasta_lotes: Path, hoje: date
     if completo.exists():
         try:
             _velho = json.loads(completo.read_text(encoding="utf-8"))
-            antes = [x["livro_id"] for x in _velho.get("livros", [])] + [x.get("url") for x in _velho.get("paginas_para_ler", [])]
+            antes = [x["livro_id"] for x in _velho.get("livros", [])] + [x.get("url") for x in _velho.get("paginas_para_ler", [])] + \
+                _velho.get("expurgo_junto", [])
         except (ValueError, OSError):
             antes = None
-    ids = [x["livro_id"] for x in livros] + [x["url"] for x in paginas]
+    ids = [x["livro_id"] for x in livros] + [x["url"] for x in paginas] + lote["expurgo_junto"]     # 24/12/2026: os lotes do expurgo também mudam (R34, R42)
     tam = cfg["tamanho_parte"] or 0
     n_partes = -(-len(livros) // tam) if tam and len(livros) > tam else 0
     nomes_partes = [f"{nome}-parte-{k}" for k in range(1, n_partes + 1)]

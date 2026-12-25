@@ -141,6 +141,9 @@ for i in 1 2 3 4; do
   # 05/11/2026: a telemetria que o ciclo compactou (o .gz existe e o .jsonl não) sai do repositório como .jsonl — antes
   # ficava ao lado do .gz (667 arquivos, 156 MB) e era lida duas vezes
   git ls-files "operacao/*.jsonl" 2>/dev/null | while read -r f; do [ -e "$RAIZ/$f" ] || [ ! -e "$RAIZ/$f.gz" ] || git update-index --force-remove "$f"; done
+  # 24/12/2026 (R34, R42): o lote de documentos substituído (3 dias sem resposta, ou sem nada mais a pedir) foi guardado em substituidos/
+  git ls-files "verificacao/expurgo/lote-chrome-documentos-*.json" 2>/dev/null | while read -r f; do
+    [ -e "$RAIZ/$f" ] || [ ! -e "$RAIZ/verificacao/expurgo/substituidos/${f##*/}" ] || git update-index --force-remove "$f"; done
   # 11/12/2026: o mesmo para os vereditos do expurgo (a leitura sem livro, R36): o importado sai da pasta de entrada
   # 12/12/2026: «já importado» é o MESMO conteúdo em importados/ (o nome igual ou o nome com a assinatura); o arquivo novo
   # com o nome de um já importado saía sem ser lido (150 vereditos de 10/12 perdidos)

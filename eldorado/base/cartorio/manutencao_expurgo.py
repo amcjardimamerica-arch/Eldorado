@@ -7,8 +7,10 @@ investigada sem êxito é liberada pelo próprio sistema; ao menor sinal de opor
   - DOCUMENTO sem uso há mais de 2 h (sem certidão, sem achado, não é o endereço de livro ativo):
       vincular  — mesma oportunidade de UM livro ativo (mesmo número, processo, arquivo ou pasta do edital) → achado do livro;
       chrome    — sinal de oportunidade no endereço sem ano passado, ou do ano corrente → lote do Claude no Chrome
-                  (verificacao/expurgo/lote-chrome-documentos-<dia>-auto.json); nada sai sem o veredito;
+                  (verificacao/expurgo/lote-chrome-documentos-<dia>-<ordem e assinatura>-auto.json); nada sai sem o veredito;
       descartar — lixo comprovado (link já descartado, listagem, ato encerrado de ano passado) ou sem nenhum sinal → sai;
+  - 24/12/2026: o que o Claude já decidiu sobre o MESMO endereço depois da leitura (num lote de documentos ou no veredito do livro dele)
+    é o veredito do documento; o que esperou 3 dias sem resposta é reenviado (R34), num lote só com o que segue devido;
   - o veredito do Chrome sobre os documentos (verificacao/expurgo/vereditos/*.json) é importado aqui e vai a importados/;
   - cada passagem que liberar algo grava o registro em expurgos/ (por: sistema).
 """
@@ -25,10 +27,14 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from .identidade import quem_ficou
+from .identidade import _link_normal, quem_ficou
 from .leitura_efemera import MOTORES_LEGISLATIVOS
 
 MOTOR = "analise-externa"
+# 24/12/2026 (R34: "em partes de até 100", "o que não voltou em 3 dias é reenviado"): um lote por passagem, com o que houvesse, dava de 14 a
+# 44 lotes por dia, de poucos grupos cada um, e o lote sem resposta nunca mais saía da fila (269 à espera, com o mesmo grupo em vários)
+GRUPOS_POR_LOTE, ESPERA_DO_LOTE, PRAZO_DO_LOTE = 100, timedelta(hours=6), timedelta(days=3)
+SUBSTITUIDOS = "substituidos"
 GENERICO = re.compile(r"/(wp-content|sites/default/files|uploads|files|arquivos|documentos|downloads|media|storage|apifront|"
                       r"portal|edicoes|jsp|visualiza|publicacoes[_-]ver[_-]conteudo|wps|wcm|noticias|news|blog|tag|categoria|"
                       r"20\d\d|acesso-a-informacao|licitacoes-e-contratos)(/|$)", re.I)
@@ -39,6 +45,8 @@ CORRENTE = re.compile(r"(?<!\d)202[67](?!\d)")
 LISTAGEM = re.compile(r"/(tags?|categor(y|ia)s?|busca|search|page/\d+|arquivo|archive|noticias/?$|editais/?$)(/|\?|$)|[?&](s|q|page)=", re.I)
 ENCERRADO = re.compile(r"resultado|homologa|extrato|ratifica|dispensa|inexigibil|aditivo|termo-de-(fomento|colabora)|"
                        r"prorroga|errata|convoca[cç][aã]o-para-assinatura|habilitad", re.I)
+# Goiás pelo endereço: os órgãos do estado e dos municípios, o Querido Diário (o código do IBGE começa por 52) e o diário dos municípios goianos
+GOIAS = re.compile(r"[./]go\.(gov|leg|jus|mp|def)\.br|goias|goiania|mpgo\.|queridodiario[^/]*/52\d{5}/|voxtecnologia", re.I)
 ATIVOS = "situacao NOT IN ('excluido', 'unido')"
 
 
@@ -83,18 +91,74 @@ def destino(url: str, leitor: str | None, descartados: set[str], livros_da_chave
     return "descartar"
 
 
-def _ja_no_chrome(pasta: Path) -> set[int]:
-    ids: set[int] = set()
-    for p in pasta.glob("lote-chrome-documentos-*.json"):
+def lotes_de_documentos(pasta: Path) -> list[dict[str, Any]]:
+    """Os lotes de documentos do Claude, com os endereços de cada grupo e a resposta (None = à espera; os substituídos também, para o veredito
+    que chega depois). 24/12/2026: pelo ENDEREÇO, porque o número do documento só vale num banco (N-02): pelo número, o endereço lido de novo
+    voltava à fila, e o documento novo com o número de outro, de um lote antigo, nunca chegava a ela."""
+    from .analise_externa import entrou, lote_do_veredito
+    respostas: dict[str, list[dict]] = {}
+    for f in sorted((pasta / "vereditos" / "importados").glob("veredito-*.json")):
         try:
-            for g in json.loads(p.read_text(encoding="utf-8")).get("grupos", []):
-                ids |= {d["documento_id"] for d in g.get("documentos", [])}
-        except (OSError, ValueError, KeyError):
+            d = ler_veredito(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
             continue
-    return ids
+        if entrou(f):
+            respostas.setdefault(Path(str(d.get("lote") or lote_do_veredito(f))).stem, []).extend(d["vereditos"])
+    lotes = []
+    for f in sorted([*pasta.glob("lote-chrome-documentos-*.json"), *(pasta / SUBSTITUIDOS).glob("lote-chrome-documentos-*.json")]):
+        try:
+            lote = json.loads(f.read_text(encoding="utf-8"))
+            lotes.append({"arquivo": f, "criado_em": str(lote.get("criado_em") or lote.get("atualizado_em") or f.stem[23:33]),
+                          "grupos": {g["grupo"]: {_link_normal(d["url"]) for d in g["documentos"]} for g in lote["grupos"]},
+                          "resposta": respostas.get(f.stem), "na_fila": f.parent == pasta and f.stem not in respostas})
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return lotes
 
 
-def avaliar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, pasta: Path, horas: float = 2) -> dict[str, list]:
+def fila_de_documentos(pasta: Path) -> dict[str, Any]:
+    """O que espera o Claude: quantos lotes e grupos de documentos, e desde quando (para a Sala)."""
+    espera = [x for x in lotes_de_documentos(pasta) if x["na_fila"]]
+    return {"lotes": len(espera), "grupos": len({g for x in espera for g in x["grupos"]}), "desde": min((x["criado_em"] for x in espera), default=None)}
+
+
+def _por_endereco(bib: sqlite3.Connection, lotes: list[dict[str, Any]]) -> tuple[set[str], dict[str, tuple[str, str, str]]]:
+    """24/12/2026: os endereços dos livros ativos (com os dos livros unidos a eles) e, dos outros, a última decisão sobre cada um: a hora, a
+    decisão e o livro a vincular. Vale a do lote de documentos e a do livro que tinha esse endereço, do Claude ou da titular."""
+    situacao = dict(bib.execute("SELECT id, situacao FROM livro"))
+    vivos = {i for i, s in situacao.items() if s not in ("excluido", "unido")}
+    uniao: dict[str, str] = {}
+    vereditos: dict[str, tuple[str, str]] = {}
+    try:
+        uniao = {u: f for f, u in bib.execute("SELECT livro_que_fica, livro_unido FROM uniao")}
+        vereditos = {i: (em, dec) for i, dec, em in bib.execute("SELECT livro_id, decisao, em FROM veredito WHERE origem IN ('chrome', 'titular') ORDER BY em")}
+    except sqlite3.OperationalError:                                                       # banco sem essas tabelas
+        pass
+    ativos: set[str] = set()
+    decisoes: dict[str, tuple[str, str, str]] = {}
+
+    def decide(u: str, quando: str, dec: str, livro: str = "") -> None:
+        decisoes[u] = max(decisoes.get(u, ("", "", "")), (quando, dec, livro))
+    for i, *links in bib.execute("SELECT id, link_oficial, link_divulgacao FROM livro"):
+        fim = quem_ficou(i, uniao, vivos)
+        for u in {_link_normal(x) for x in links if x}:
+            if fim in vivos:
+                ativos.add(u)
+            for quando, dec in (vereditos[x] for x in {i, fim} if x in vereditos):
+                decide(u, quando, dec)
+    for x in lotes:
+        for v in x["resposta"] or []:
+            dec, livro = str(v.get("decisao") or "").lower(), quem_ficou(v.get("livro_id") or "", uniao, vivos)
+            if dec == "oportunidade" and not (v.get("link_oficial") and v.get("trecho")) or dec == "vincular" and situacao.get(livro) == "excluido":
+                dec = "descartar"                                                          # as mesmas contas da importação
+            if dec != "vincular" or livro in vivos:
+                for u in x["grupos"].get(v.get("grupo"), ()):
+                    decide(u, x["criado_em"], dec, livro if dec == "vincular" else "")
+    return ativos, decisoes
+
+
+def avaliar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, pasta: Path, horas: float = 2, importados: tuple[str, ...] = ()) -> dict[str, list]:
+    """`importados`: os lotes que a importação desta passagem já tratou (o banco só mostra o efeito na aplicação seguinte)."""
     agora = datetime.now(timezone.utc)
     corte = (agora - timedelta(hours=horas)).isoformat()
     leg = ",".join("?" * len(MOTORES_LEGISLATIVOS))
@@ -110,11 +174,8 @@ def avaliar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, pasta: Path
             pass
     descartados |= {a[5] for a in achados if a[5]}
     livros: dict[str, set[str]] = defaultdict(set)
-    enderecos: set[str] = set()
     for i, o, d in bib.execute(f"SELECT id, link_oficial, link_divulgacao FROM livro WHERE {ATIVOS}"):
         for u in (o, d):
-            if u:
-                enderecos.add(u)
             if (k := chave(u)):
                 livros[k].add(i)
     for i, u in bib.execute(f"SELECT a.livro_id, d.url FROM achado a JOIN documento d ON d.id = a.documento_id "
@@ -123,17 +184,43 @@ def avaliar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, pasta: Path
             livros[k].add(i)
     usados = {r[0] for r in bib.execute("SELECT documento_id FROM certidao WHERE documento_id IS NOT NULL UNION "
                                         "SELECT documento_id FROM achado WHERE documento_id IS NOT NULL")}
-    no_chrome = _ja_no_chrome(pasta)
-    out: dict[str, list] = {"achados": list(achados), "vincular": [], "chrome": [], "descartar": []}
-    for i, url, leitor, sha in bib.execute("SELECT id, url, leitor, sha256 FROM documento WHERE COALESCE(obtido_em, '') < ?", (corte,)):
-        if i in usados or url in enderecos or i in no_chrome:
+    lotes = lotes_de_documentos(pasta)
+    ativos, decisoes = _por_endereco(bib, lotes)
+    prazo = (agora - PRAZO_DO_LOTE).isoformat()
+    tratados = {u for x in lotes if x["arquivo"].stem in importados for us in x["grupos"].values() for u in us}
+    esperam = {u for x in lotes if x["na_fila"] and x["criado_em"] >= prazo for us in x["grupos"].values() for u in us}
+    pedidos: dict[str, str] = {}                                                           # sem resposta: a hora do último pedido de cada endereço
+    for x in lotes:
+        for u in {u for us in x["grupos"].values() for u in us} if x["resposta"] is None else ():
+            pedidos[u] = max(pedidos.get(u, ""), x["criado_em"])
+    devidos: set[str] = set()
+    out: dict[str, list] = {"achados": list(achados), "vincular": [], "chrome": [], "descartar": [], "decididos": []}
+    for i, url, leitor, sha, lido in bib.execute("SELECT id, url, leitor, sha256, COALESCE(obtido_em, '') FROM documento WHERE COALESCE(obtido_em, '') < ?",
+                                                 (corte,)):
+        u = _link_normal(url)
+        if i in usados or u in ativos or u in tratados:
             continue
-        k = chave(url)
+        k = chave(url)                                                                     # o ato de um diário é uma oportunidade própria: o seu grupo
+        doc = {"id": i, "url": url, "leitor": leitor, "sha256": sha, "lido_em": lido, "grupo": k or re.sub(r"#(?!ato-).*", "", url or "")}
+        # 24/12/2026: a decisão sobre este endereço dada DEPOIS desta leitura é o veredito dela: 69% do que ia ao Claude repetia o que ele já
+        # tinha decidido. A página lida de novo depois da decisão é uma leitura nova. O «valido» de um livro que saiu não libera nada
+        quando, dec, livro = decisoes.get(u, ("", "", ""))
+        if dec in ("descartar", "encerrada", "arquivar", "vincular", "oportunidade") and quando >= lido:
+            if dec == "vincular":
+                out["vincular"].append({**doc, "livro_id": livro})
+            elif dec != "oportunidade":                                                    # a oportunidade já foi entregue como achado
+                out["decididos"].append(doc)
+            continue
         dest = destino(url, leitor, descartados, livros.get(k, set()) if k else set())
-        doc = {"id": i, "url": url, "leitor": leitor, "sha256": sha, "grupo": k or re.sub(r"#.*", "", url or "")}
         if dest == "vincular":
             doc["livro_id"] = next(iter(livros[k]))
-        out[dest].append(doc)
+        elif pedidos.get(u, "") >= lido and u in pedidos:                                  # R36: o que já foi ao Claude só sai com o veredito
+            dest = "chrome"
+        if dest == "chrome" and u in esperam:
+            devidos.add(u)
+        else:
+            out[dest].append(doc)
+    out["lotes_a_sair"] = [x["arquivo"] for x in lotes if x["na_fila"] and (x["criado_em"] < prazo or not any(us & devidos for us in x["grupos"].values()))]
     return out
 
 
@@ -145,32 +232,38 @@ def _vinculo(diario, doc: dict, livro: str, como: str) -> None:
         "dados": {"livro_id": livro, "abordagem": "anexos completos"}})
 
 
-def _lote_chrome(pasta: Path, docs: list[dict]) -> Path | None:
-    if not docs:
-        return None
-    from ..cartorio import manutencao_expurgo as _m  # noqa: F401 (o mesmo módulo; as instruções ficam junto do lote)
-    dia = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+def _lote_chrome(pasta: Path, docs: list[dict]) -> Path:
     # 08/11/2026: o lote é IMUTÁVEL depois de criado — o documento novo vai para a parte seguinte do dia (-2, -3…). Antes, o
     # lote do dia recebia grupos novos depois de o Chrome já o ter lido: o veredito de 05/11 cobriu os 158 grupos que leu,
     # o lote passou a ter 172, e a R41 (nada parcial) o recusou para sempre (o alarme ×5; as 158 decisões perdidas)
-    arq, n = pasta / f"lote-chrome-documentos-{dia}-auto.json", 1
-    while arq.exists():
-        n += 1
-        arq = pasta / f"lote-chrome-documentos-{dia}-auto-{n}.json"
-    atual = {"lote": arq.stem, "instrucoes": INSTRUCOES, "formato_do_veredito": FORMATO, "grupos": [],
-             "criado_em": datetime.now(timezone.utc).isoformat()}
-    atual["instrucoes"], atual["lote"], atual["formato_do_veredito"] = INSTRUCOES, arq.stem, FORMATO   # R41: a instrução de agora
-    grupos = {g["grupo"]: g for g in atual["grupos"]}
+    # 24/12/2026: e o nome leva a assinatura do que ele pede (dois ciclos ao mesmo tempo davam o mesmo nome a lotes diferentes, e o veredito de
+    # um era conferido contra o outro: 13/12), depois da ordem no dia: a lista do Claude é por nome, e Goiás vem primeiro
+    grupos: dict[str, dict] = {}
     for d in docs:
         gid = "G-" + hashlib.sha1(d["grupo"].encode()).hexdigest()[:12]
         g = grupos.setdefault(gid, {"grupo": gid, "chave": d["grupo"], "documentos": []})
         if all(x["documento_id"] != d["id"] for x in g["documentos"]):
             g["documentos"].append({"documento_id": d["id"], "url": d["url"]})
-    atual["grupos"] = sorted(grupos.values(), key=lambda g: g["chave"])
-    atual["atualizado_em"] = datetime.now(timezone.utc).isoformat()
+    agora = datetime.now(timezone.utc)
+    dia, assinatura = agora.strftime("%Y-%m-%d"), hashlib.sha1("".join(sorted(grupos)).encode()).hexdigest()[:6]
+    n = 1 + sum(len(list(x.glob(f"lote-chrome-documentos-{dia}-*.json"))) for x in (pasta, pasta / SUBSTITUIDOS))
+    arq = pasta / f"lote-chrome-documentos-{dia}-{n:02d}{assinatura}-auto{f'-{n}' if n > 1 else ''}.json"
     pasta.mkdir(parents=True, exist_ok=True)
-    arq.write_text(json.dumps(atual, ensure_ascii=False, indent=1), encoding="utf-8")
+    arq.write_text(json.dumps({"lote": arq.stem, "instrucoes": INSTRUCOES, "formato_do_veredito": FORMATO, "grupos": list(grupos.values()),
+                               "criado_em": agora.isoformat()}, ensure_ascii=False, indent=1), encoding="utf-8")
     return arq
+
+
+def _lotes_do_chrome(pasta: Path, docs: list[dict]) -> list[Path]:
+    """24/12/2026: um lote só quando há o que encher (100 grupos) ou o mais antigo espera há 6 horas. Goiás primeiro (R38) e, dentro, o sinal no
+    endereço antes do ano corrente e do que só o Interceptador leu (em dezembro, 24 de 456 com sinal eram oportunidade; sem sinal, 2 de 320)."""
+    fila = sorted(docs, key=lambda d: d["lido_em"], reverse=True)
+    fila.sort(key=lambda d: (not GOIAS.search(d["url"]), not tem_sinal(d["url"]), not CORRENTE.search(d["url"])))
+    grupos = list(dict.fromkeys(d["grupo"] for d in fila))
+    if not fila or len(grupos) < GRUPOS_POR_LOTE and min(d["lido_em"] for d in fila) > (datetime.now(timezone.utc) - ESPERA_DO_LOTE).isoformat():
+        return []
+    partes = [set(grupos[i:i + GRUPOS_POR_LOTE]) for i in range(0, len(grupos), GRUPOS_POR_LOTE)]
+    return [_lote_chrome(pasta, [d for d in fila if d["grupo"] in parte]) for parte in partes]
 
 
 INSTRUCOES = (
@@ -207,8 +300,9 @@ def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, e
     """O veredito do Chrome sobre os grupos de documentos: oportunidade → achado novo; vincular → achado do livro; descartar → sai."""
     # R41 (titular, 03/11/2026): o veredito cobre TODOS os grupos do lote que diz ser, ou nada entra
     nome = str(ret.get("lote") or "")
-    arq_lote = pasta / f"{Path(nome).stem}.json" if nome else None
-    if not arq_lote or not arq_lote.exists():
+    # 24/12/2026: o lote substituído por falta de resposta ainda aceita a dele, que chega depois (R42)
+    arq_lote = next((p for p in (pasta / f"{Path(nome).stem}.json", pasta / SUBSTITUIDOS / f"{Path(nome).stem}.json") if nome and p.exists()), None)
+    if not arq_lote:
         diario.emitir("alarme.aberto", "expurgo-sistema", {"gravidade": "media", "modulo": "expurgo", "aberto_em": datetime.now(timezone.utc).isoformat(),
                                                           "mensagem": "veredito de documentos recusado (R41): sem o 'lote' do arquivo de origem"})
         return {"recusado (R41)": 1}
@@ -282,6 +376,7 @@ def executar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, diario, pa
              registrar_em: Path | None = None, importar: bool = True) -> dict[str, Any]:
     """Uma passagem da manutenção: importa os vereditos, libera o invalidado, vincula e manda o sinal ao Chrome."""
     res: dict[str, Any] = {}
+    importados: list[str] = []
     entrada = pasta / "vereditos"
     if importar and entrada.exists():
         (entrada / "importados").mkdir(exist_ok=True)
@@ -308,27 +403,35 @@ def executar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, diario, pa
             if recusa := next((k for k in conta if k.startswith("recusado (R41)")), None):   # nada dele entrou: a marca ao lado, e o lote segue pendente
                 guardar_recusado(arq, entrada / "importados", f"{recusa} · {conta[recusa]}")
                 continue
+            importados.append(Path(ret["lote"]).stem)
             arq = assinar_se_repetido(entrada / "importados", arq)   # 12/12/2026: o nome repetido não apaga o registro
             arq.rename(entrada / "importados" / arq.name)
             # 11/12/2026: o arquivo movido ganha a hora da importação (a gravação só leva o que mudou desde o início do
             # ciclo; com a data antiga, o registro em importados/ não chegava ao repositório), como na análise externa
             os.utime(entrada / "importados" / arq.name)
-    a = avaliar(bib, cer, pasta)
+    a = avaliar(bib, cer, pasta, importados=tuple(importados))
     agora = datetime.now(timezone.utc).isoformat()
     for i, m, enc, dec, mot, link in a["achados"]:
         diario.emitir("achado.descartado", "expurgo-sistema", {"id": i, "motor": m, "encontrado_em": enc, "decisao": dec,
                                                                "motivo": (mot or "")[:300], "link": link, "descartado_em": agora})
-    for d in a["descartar"]:
-        diario.emitir("documento.descartado", "expurgo-sistema", {"documento_id": d["id"]})
+    for d in a["descartar"] + a["decididos"]:
+        diario.emitir("documento.descartado", "expurgo-sistema", _sai(d))
     for d in a["vincular"]:
         _vinculo(diario, d, d["livro_id"], "manutenção (R36): documento da mesma oportunidade do livro")
-    lote = _lote_chrome(pasta, a["chrome"])
-    res.update(achados_descartados=len(a["achados"]), documentos_descartados=len(a["descartar"]),
-               documentos_vinculados=len(a["vincular"]), documentos_ao_chrome=len(a["chrome"]), lote=str(lote) if lote else None)
-    if a["achados"] or a["descartar"]:
+    lotes = _lotes_do_chrome(pasta, a["chrome"])
+    if importar:                                          # só com a caixa de entrada deste banco: nas travas, a pasta de verdade não é tocada
+        for velho in a["lotes_a_sair"]:
+            (pasta / SUBSTITUIDOS).mkdir(exist_ok=True)
+            os.utime(velho.rename(pasta / SUBSTITUIDOS / velho.name))                      # a hora de agora: a gravação leva o que mudou no ciclo
+    ao_chrome = len(a["chrome"]) if lotes else 0
+    res.update(achados_descartados=len(a["achados"]), documentos_descartados=len(a["descartar"]), documentos_ja_decididos=len(a["decididos"]),
+               documentos_vinculados=len(a["vincular"]), documentos_ao_chrome=ao_chrome, esperam_lote=len(a["chrome"]) - ao_chrome,
+               lotes=[x.name for x in lotes], lotes_substituidos=len(a["lotes_a_sair"]) if importar else 0)
+    if a["achados"] or a["descartar"] or a["decididos"]:
         from .expurgo_claude import registrar
         registrar({"achados_sem_livro": len(a["achados"]), "documentos_sem_uso": len(a["descartar"]),
-                   "documentos_vinculados_a_livro": len(a["vincular"]), "documentos_para_o_chrome": len(a["chrome"])},
+                   "documentos_que_o_claude_ja_decidiu": len(a["decididos"]),
+                   "documentos_vinculados_a_livro": len(a["vincular"]), "documentos_para_o_chrome": ao_chrome},
                   "manutenção do sistema (R36): leituras sem livro investigadas sem êxito liberadas; o sinal de oportunidade vai ao Chrome",
                   por="sistema")
     return res

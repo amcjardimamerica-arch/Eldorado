@@ -189,7 +189,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 138 | `eldorado/base/cartorio/__init__.py` |  | pacote |  | manutencao_expurgo | 56 |
+| 138 | `eldorado/base/cartorio/__init__.py` |  | pacote |  |  | 56 |
 | 139 | `eldorado/base/cartorio/certificacao.py` | A certificação: cada item no texto oficial, com o valor, o trecho e a página. | em funcionamento | auditoria, janela, leitura_corrida, itens, valor, eventos | auditoria, cartorio, pagina_passada | 5 |
 | 140 | `eldorado/base/cartorio/origem.py` | A origem da oportunidade, decidida POR LIVRO, com evidência (titular, 23/10/2026). | em funcionamento |  | analise_externa, auditoria, cartorio, identidade, solucao, interceptador | 1 |
 | 141 | `eldorado/base/cartorio/passaporte.py` | O passaporte: move o livro entre as fases só com a autorização da Regência, e registra as tentativas (até 3). | em funcionamento | regencia, eventos | analise_externa, auditoria, cartorio, identidade, encaminhamento, biblioteca, solucao | 3 |
@@ -275,13 +275,13 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 196 | `eldorado/base/painel/impacto_social.py` | A nota de impacto social da empresa (R74, titular, 24/12/2026: «Revise os critérios de nota para ser 100 apena | em funcionamento |  | ranking | 0 |
 | 197 | `eldorado/base/painel/pilotos.py` | Os pilotos no site, ligados aos dados (titular, 25/10/2026: sem leitura na página inicial e na sala de control | em funcionamento | itens | dados, vivo | 2 |
 | 198 | `eldorado/base/painel/porte_fiscal.py` | 24/12/2026 (titular: «envie para o Eldorado na parte de empresas e inclua no cadastro de contato de cada a opç | em funcionamento |  | ranking | 1 |
-| 199 | `eldorado/base/painel/sala.py` | A sala de controle (o plano: base/painel/sala.py): cada mostrador ligado ao dado MEDIDO pelo sistema (titular, | em funcionamento | avaliar, analise_externa, expurgo_claude, regua, ciclo_pilotos, mapa_arquivos, pontuacao_motores, sinais_motores, interceptador | passagem, nó 3 «medir_sala» | 8 |
+| 199 | `eldorado/base/painel/sala.py` | A sala de controle (o plano: base/painel/sala.py): cada mostrador ligado ao dado MEDIDO pelo sistema (titular, | em funcionamento | avaliar, analise_externa, expurgo_claude, manutencao_expurgo, regua, ciclo_pilotos, mapa_arquivos, pontuacao_motores, sinais_motores, interceptador | passagem, nó 3 «medir_sala» | 8 |
 | 200 | `eldorado/base/analise/previsao.py` | A análise (fase F9 do plano): a previsão da próxima abertura, o calendário e a história de cada livro. | em funcionamento | programas | passagem, nó 23 «analise» | 1 |
 | 201 | `eldorado/base/painel/cartorio.py` | O Cartório no site, ligado aos dados (titular, 25/10/2026: a página estava estática). | em funcionamento | programas, localizador, regua, itens | dados | 4 |
 | 202 | `eldorado/base/painel/ranking.py` | O ranking de empresas (titular, 25/10/2026: a aba "Ranking de empresas" estava zerada: o arquivo ranking_apoia | em funcionamento | ativas, impacto_social, porte_fiscal | dados | 6 |
 | 203 | `eldorado/base/painel/dados.py` | Os dados do painel, gerados do sistema novo (titular, 23/10/2026): o site é a imagem atual do sistema. | em funcionamento | previsao, historia, regua, pontuacao_motores, rede, sinais_motores, ativas, casos, gestao, normas, itens, cartorio, enquadramento, legado, pilotos, ranking, vivo, estado | comandos, legado, vivo | 16 |
 | 204 | `eldorado/base/painel/legado.py` | Os arquivos do painel que o gerador nunca preenchia (titular, 25/10/2026: "pedi para consertar diversas vezes  | em funcionamento | ativas, dados | dados | 1 |
-| 205 | `eldorado/base/painel/vivo.py` | A SALA DE CONTROLE DA PRODUÇÃO (titular, 10/11/2026 — R53). | em funcionamento | mapa_arquivos, dados, pilotos, sala | comandos, dados | 2 |
+| 205 | `eldorado/base/painel/vivo.py` | A SALA DE CONTROLE DA PRODUÇÃO (titular, 10/11/2026 — R53). | em funcionamento | mapa_arquivos, dados, pilotos, sala | comandos, dados | 3 |
 
 ## 16 Migração do Eldorado0 (temporária)
 
@@ -342,7 +342,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 248 | `eldorado/base/cerebro/sinais_motores.py` | Os SINAIS de cada motor (titular, 05/11/2026: «o sistema deve mostrar o que está ocorrendo além do resultado;  | em funcionamento |  | mapa_arquivos, pontuacao_motores, dados, sala | 5 |
 | 249 | `eldorado/base/cartorio/expurgo_claude.py` | O expurgo é do Claude, nunca do sistema (titular, 01/11/2026: "somente o Claude apaga livros e faz expurgos, o | em funcionamento | leitura_efemera, migrados | manutencao_expurgo, sala | 2 |
 | 250 | `eldorado/base/cerebro/pontuacao_motores.py` | A pontuação de cada motor (titular, 05/11/2026): os acertos parametrizados com os erros, para a melhoria do mo | em funcionamento | sinais_motores | ciclo_pilotos, livros_motores, dados, sala | 2 |
-| 251 | `eldorado/base/cartorio/manutencao_expurgo.py` | A MANUTENÇÃO DO EXPURGO a cada passagem (titular, 02/11/2026 — R36): a informação coletada que NÃO virou livro | em funcionamento | __init__, analise_externa, expurgo_claude, identidade, leitura_efemera | passagem, nó 21 «manutencao_expurgo» | 2 |
+| 251 | `eldorado/base/cartorio/manutencao_expurgo.py` | A MANUTENÇÃO DO EXPURGO a cada passagem (titular, 02/11/2026 — R36): a informação coletada que NÃO virou livro | em funcionamento | analise_externa, expurgo_claude, identidade, leitura_efemera | passagem, nó 21 «manutencao_expurgo» | 2 |
 | 252 | `eldorado/base/cerebro/ciclo_pilotos.py` | O ciclo de aprendizado dos pilotos a cada 100 (titular, 29/09/2026, no Eldorado0: «a cada 100 erros, parâmetro | em funcionamento | aprendizado, pontuacao_motores, relatorio_turno, destino, eventos | aprendizado, encaminhamento, pilotos, sala, espiao | 0 |
 
 ## Os 56 motores (a organização da titular de 09/11/2026: 54 regulares e 2 pilotos, em grupos)

@@ -88,7 +88,9 @@ def montar(raiz: Path = Path("."), com_mapa: bool = True) -> tuple[dict[str, Any
 
 
 def _estados(sc: dict | None) -> dict[str, tuple[str, str, Any]]:
-    return {i["id"]: (i.get("nome") or i["id"], i.get("estado") or "cinza", i.get("valor")) for i in (sc or {}).get("instrumentos") or []}
+    # 24/12/2026 (R59): a cor do instrumento de operação é a condição dele (a fila do Chrome, o prazo perto): não melhora nem piora
+    return {i["id"]: (i.get("nome") or i["id"], i.get("estado") or "cinza", i.get("valor")) for i in (sc or {}).get("instrumentos") or []
+            if i.get("classe") != "operacao"}
 
 
 def _alarmes(sc: dict | None) -> dict[str, str]:

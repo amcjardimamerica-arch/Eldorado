@@ -143,6 +143,18 @@ def test_a_cor_da_etapa_na_tela_e_a_que_o_sistema_calcula():
     assert estrelas == [x for x in um if sala.efetivo(x) in ("amarelo", "vermelho")]
 
 
+def test_o_que_mudou_nao_diz_que_a_operacao_piorou():
+    """R59: a fila do Chrome que passava do limite aparecia em «O que mudou» com a seta vermelha, «normal → alarme», ao lado das falhas."""
+    from eldorado.base.painel.vivo import mudancas
+    medida = lambda fila, falhas: {"em": "t", "indice_saude": 90, "instrumentos": [  # noqa: E731
+        {"id": "ve_para_o_chrome", "nome": "Fila do Chrome", "classe": "operacao", "estado": fila},
+        {"id": "pa_falhas", "nome": "Nós com falha", "classe": "falha", "estado": falhas}]}
+    antes, depois = medida("verde", "verde"), medida("vermelho", "amarelo")
+    m, volta = mudancas(antes, depois), mudancas(depois, antes)
+    assert [x["id"] for x in m["pioraram"]] == ["pa_falhas"] == [x["id"] for x in volta["melhoraram"]] and m["resumo"] == "1 pioraram"
+    assert mudancas(antes, medida("vermelho", "verde"))["resumo"].startswith("sem mudança")
+
+
 def test_a_operacao_tem_cor_propria_e_nao_e_contada_como_alarme(bancos, tmp_path):
     """A página inteira com uma medição da produção: as 9 etapas como publicadas, a operação na cor dela, e o título com a mesma conta da
     legenda (em 24/12, «11 de 43 fora do verde» no título e 6 na legenda)."""

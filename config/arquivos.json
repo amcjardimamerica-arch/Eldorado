@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13294,
+   "linhas": 13323,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -642,7 +642,7 @@
     "test_sala_da_producao_1011.py",
     "test_veredito_nome_repetido_1212.py"
    ],
-   "linhas": 179,
+   "linhas": 182,
    "situacao": "em funcionamento",
    "ordem": 8
   },
@@ -5152,9 +5152,7 @@
    "depende_de": [],
    "eventos": [],
    "acionado_por": [],
-   "usado_por": [
-    "eldorado/base/cartorio/manutencao_expurgo.py"
-   ],
+   "usado_por": [],
    "testes": [
     "test_aprendizado_chrome_1712.py",
     "test_aprendizado_chrome_2012b.py",
@@ -5826,7 +5824,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/analise_externa.py",
-   "linhas": 1044,
+   "linhas": 1046,
    "finalidade": "A etapa 5 do Cartório: a ANÁLISE EXTERNA pelo Claude no Chrome (titular, 22/10/2026).",
    "depende_de": [
     "eldorado/base/analise/previsao.py",
@@ -6188,7 +6186,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1316,
+   "linhas": 1329,
    "situacao": "em funcionamento",
    "ordem": 165
   },
@@ -6553,7 +6551,7 @@
   },
   {
    "arquivo": "eldorado/base/cerebro/revisao_alarmes.py",
-   "linhas": 153,
+   "linhas": 160,
    "finalidade": "O ciclo de vida dos alarmes (titular, 25/10/2026: a sala mostrava alarmes antigos, de causas já corrigidas, porque o",
    "depende_de": [
     "eldorado/base/cartorio/analise_externa.py",
@@ -7165,12 +7163,13 @@
   },
   {
    "arquivo": "eldorado/base/painel/sala.py",
-   "linhas": 1560,
+   "linhas": 1562,
    "finalidade": "A sala de controle (o plano: base/painel/sala.py): cada mostrador ligado ao dado MEDIDO pelo sistema (titular,",
    "depende_de": [
     "eldorado/base/aprendizado/avaliar.py",
     "eldorado/base/cartorio/analise_externa.py",
     "eldorado/base/cartorio/expurgo_claude.py",
+    "eldorado/base/cartorio/manutencao_expurgo.py",
     "eldorado/base/cartorio/regua.py",
     "eldorado/base/cerebro/ciclo_pilotos.py",
     "eldorado/base/cerebro/mapa_arquivos.py",
@@ -7208,6 +7207,7 @@
     "eldorado/base/aprendizado/avaliar.py",
     "eldorado/base/cartorio/analise_externa.py",
     "eldorado/base/cartorio/expurgo_claude.py",
+    "eldorado/base/cartorio/manutencao_expurgo.py",
     "eldorado/base/cartorio/regua.py",
     "eldorado/base/cerebro/ciclo_pilotos.py",
     "eldorado/base/cerebro/mapa_arquivos.py",
@@ -7428,7 +7428,7 @@
   },
   {
    "arquivo": "eldorado/base/painel/vivo.py",
-   "linhas": 240,
+   "linhas": 242,
    "finalidade": "A SALA DE CONTROLE DA PRODUÇÃO (titular, 10/11/2026 — R53).",
    "depende_de": [
     "eldorado/base/cerebro/mapa_arquivos.py",
@@ -7445,6 +7445,7 @@
     "eldorado/base/painel/dados.py"
    ],
    "testes": [
+    "test_manutencao_sala_2412.py",
     "test_sala_da_producao_1011.py",
     "test_site_sem_vazio.py"
    ],
@@ -8538,10 +8539,9 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/manutencao_expurgo.py",
-   "linhas": 363,
+   "linhas": 466,
    "finalidade": "A MANUTENÇÃO DO EXPURGO a cada passagem (titular, 02/11/2026 — R36): a informação coletada que NÃO virou livro e foi",
    "depende_de": [
-    "eldorado/base/cartorio/__init__.py",
     "eldorado/base/cartorio/analise_externa.py",
     "eldorado/base/cartorio/expurgo_claude.py",
     "eldorado/base/cartorio/identidade.py",
@@ -8556,7 +8556,9 @@
    "acionado_por": [
     "passagem, nó 21 «manutencao_expurgo»"
    ],
-   "usado_por": [],
+   "usado_por": [
+    "eldorado/base/painel/sala.py"
+   ],
    "testes": [
     "test_entrega_completa.py",
     "test_manutencao_expurgo.py"
@@ -8566,7 +8568,6 @@
    "parte": "BASE",
    "componente": "Outros",
    "ligacoes": [
-    "eldorado/base/cartorio/__init__.py",
     "eldorado/base/cartorio/analise_externa.py",
     "eldorado/base/cartorio/expurgo_claude.py",
     "eldorado/base/cartorio/identidade.py",

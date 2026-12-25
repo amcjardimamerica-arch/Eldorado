@@ -456,8 +456,9 @@ def montar(
     try:
         from ..cartorio.expurgo_claude import candidatos as _cand
         from ..cartorio.expurgo_claude import ultimo as _ult
+        from ..cartorio.manutencao_expurgo import fila_de_documentos as _docs
 
-        cd, ul = _cand(bib), _ult()
+        cd, ul, fd = _cand(bib), _ult(), _docs(raiz / "verificacao" / "expurgo")
         # 14/11/2026 (R56, S14): a importação dos vereditos do Chrome com descartes também é expurgo (a de 14/11 descartou 1.558)
         ul_chrome = _ultima_importacao_com_descarte()
         if ul_chrome and (not ul or ul_chrome["em"] > str(ul.get("em") or "")):
@@ -470,7 +471,8 @@ def montar(
             (f"o último: {ul['em'][:10]} ({ul.get('motivo', '')[:80]}) · " if ul else "nenhum expurgo registrado · ")
             + f"para o Claude no Chrome validar o expurgo (R39): {cd['livros_para_expurgo']} livro(s) sem estrela na verificação externa"
             f" e {cd['migrados_no_chrome']} migrados · sem alerta: {cd.get('na_preparacao', 0)} na preparação (coordenação do Comandante), "
-            f"{cd['documentos_sem_uso']} documentos e {cd['achados_sem_livro']} achados sem livro (manutenção do sistema, R36) · "
+            f"{cd['documentos_sem_uso']} documentos e {cd['achados_sem_livro']} achados sem livro (manutenção do sistema, R36)"
+            + (f", {fd['lotes']} lote(s) com {fd['grupos']} leituras à espera do Claude desde {fd['desde'][:10]}" if fd["lotes"] else "") + " · "
             f"alerta acima de {LIMITE_CLAUDE_ITENS} itens ou com o último expurgo há mais de {LIMITE_CLAUDE_HORAS} h",
             (ul or {}).get("em") or iso,
       faixa={"regra": "atenção acima de 50 itens ou com o mais antigo há mais de 168 h"},

@@ -34,8 +34,8 @@ def revisar(cer: sqlite3.Connection, expurgo: Path | None = None, bib: sqlite3.C
         elif modulo == "gravador" and "UNIQUE constraint failed" in msg:
             fechar.append((aid, "duplicata: aquilo já estava no banco"))
         elif expurgo is not None and (lt := re.search(r"recusado \(R41[^)]*\).*?do (lote-chrome-documentos-[\w-]+)", msg)) and \
-                _voltou_inteiro(expurgo, f"veredito-{lt.group(1)}"):
-            fechar.append((aid, f"o veredito do {lt.group(1)} foi importado"))
+                (como := _lote_resolvido(expurgo, lt.group(1))):
+            fechar.append((aid, como))
         elif expurgo is not None and (fora := re.match(r"veredito (\S+?)(?:--[0-9a-f]{8})?\.json fora do formato", msg)) and \
                 (_voltou_inteiro(expurgo if "documentos" in fora.group(1) else expurgo.parent, fora.group(1))):
             fechar.append((aid, f"o {fora.group(1)} foi entregue de novo, no formato, e entrou"))
@@ -82,6 +82,13 @@ def revisar(cer: sqlite3.Connection, expurgo: Path | None = None, bib: sqlite3.C
             # 10/11/2026 (parecer, passo 1; R53): a triagem do próprio sistema não passa mais pela conferência do Chrome (R41)
             fechar.append((aid, "a triagem aprendida é do sistema: a entrega completa do Chrome (R41) não se aplica a ela"))
     return fechar
+
+
+def _lote_resolvido(expurgo: Path, lote: str) -> str | None:
+    """O lote de documentos recusado que já se resolveu: a entrega inteira entrou ou, em 3 dias sem ela, ele foi substituído (24/12/2026, R34)."""
+    if _voltou_inteiro(expurgo, f"veredito-{lote}"):
+        return f"o veredito do {lote} foi importado"
+    return f"o que seguia devido do {lote} voltou ao Claude em outro lote" if (expurgo / "substituidos" / f"{lote}.json").exists() else None
 
 
 def _voltou_inteiro(pasta: Path, veredito: str) -> bool:
