@@ -2,7 +2,9 @@
 
 1. O ciclo que cai é religado em minutos: o GitHub não avisa o vigia do fim de uma execução iniciada pelo robô (0 vezes em 722 ciclos), e
    agora é o próprio ciclo que o chama, de outra máquina. E a falha de um passo (a continuação, o pedido de implantação, o motor da IA, a
-   fila da leitura dupla) aparece como falha."""
+   fila da leitura dupla) aparece como falha.
+2. A entrada de um ramo na main não faz o ciclo baixar a história inteira do repositório: as três buscas (a gravação, o pedido de implantação
+   e os vereditos) trazem só a ponta, uma de cada vez."""
 
 import json
 import os
@@ -10,10 +12,15 @@ import re
 import shutil
 import subprocess
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 import yaml
+
+from eldorado.base.cartorio.analise_externa import trazer_vereditos_novos
+from eldorado.base.nucleo import comandos
 
 
 # --------------------------------------------------------------------------------- 1. o vigia chamado pelo próprio ciclo
@@ -195,14 +202,14 @@ def _git(pasta: Path, *a: str) -> str:
     return subprocess.run(["git", *a], cwd=pasta, env={**os.environ, **GIT}, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def _gravar_e_enviar(pasta: Path, texto: str, arquivos: dict[str, str]) -> str:
+def _gravar_e_enviar(pasta: Path, texto: str, arquivos: dict[str, str], para: str = "main") -> str:
     for nome, conteudo in arquivos.items():
         a = pasta / nome
         a.parent.mkdir(parents=True, exist_ok=True)
         a.write_text(conteudo)
     _git(pasta, "add", "-A")
     _git(pasta, "commit", "-q", "-m", texto)
-    _git(pasta, "push", "-q", "origin", "HEAD:main")
+    _git(pasta, "push", "-q", "origin", f"HEAD:refs/heads/{para}")
     return _git(pasta, "rev-parse", "HEAD")
 
 
@@ -239,3 +246,153 @@ def test_o_pedido_de_implantacao_chega_ou_a_falha_aparece(tmp_path, caso):
     assert r.returncode == 0 and pedido.startswith(minha[:7]) and "gh run cancel 778" in registro.read_text()
     assert ("codigo.py" in _git(origem, "ls-tree", "--name-only", "main")) is (caso == "repetida")       # o que entrou depois continua lá
     assert _git(origem, "log", "--format=%s", "main").count("Pedido de implantação") == 1 and "sleep" not in registro.read_text()
+
+
+# --------------------------------------------------------------------------------- 2. a busca da main sem a história
+DIARIO = "eventos/2026/12/24/espiao.jsonl"
+
+
+def _commits(pasta: Path) -> int:
+    return int(_git(pasta, "rev-list", "--count", "origin/main"))
+
+
+@pytest.fixture
+def ciclo(tmp_path, monkeypatch):
+    """O clone de um commit só, como o da produção, com o ciclo já em andamento quando um ramo antigo entra na main (o código novo, um veredito e
+    o pedido de implantação): a origem, o clone de trabalho (com a história) e o do ciclo."""
+    for nome, valor in {**GIT, "PATH": _programas(tmp_path / "programas", eldorado="cat > /dev/null")}.items():
+        monkeypatch.setenv(nome, valor)
+    for nome in ("GITHUB_TOKEN", "GITHUB_REPOSITORY"):
+        monkeypatch.delenv(nome, raising=False)
+    origem, outro = _origem(tmp_path)
+    _gravar_e_enviar(outro, "o começo", {DIARIO: '{"id":"000","tipo":"espiao.missao"}\n'})
+    subprocess.run(["bash", "-e", "-c", """c=$(git rev-parse HEAD); a=$(git rev-parse 'HEAD^{tree}')
+        for n in $(seq 40); do c=$(git commit-tree "$a" -p "$c" -m "$n"); [ "$n" != 10 ] || git branch ramo "$c"; done; git reset -q --hard "$c" """], cwd=outro, check=True)
+    _git(outro, "push", "-q", "origin", "HEAD:main")
+    maquina = tmp_path / "ciclo"
+    _git(tmp_path, "clone", "-q", "--depth=1", f"file://{origem}", str(maquina))
+    (maquina / "scripts").mkdir()
+    shutil.copy("scripts/gravar.sh", maquina / "scripts")
+    _git(outro, "checkout", "-q", "ramo")
+    _gravar_e_enviar(outro, "o ramo", {"codigo.py": "x = 1\n", "verificacao/vereditos/v1.json": '{"v": 1}', "implantar/pedido.txt": "abc1234 2026-12-24T12:00:00Z\n"},
+                     "ramo")
+    _git(outro, "merge", "-q", "--no-edit", "origin/main")
+    _git(outro, "push", "-q", "origin", "HEAD:main")
+    assert _commits(outro) == 43 and _commits(maquina) == 1
+    return origem, outro, maquina
+
+
+def _acrescentar_e_gravar(maquina: Path, linha: str) -> subprocess.CompletedProcess:
+    with open(maquina / DIARIO, "a", encoding="utf-8") as f:
+        f.write(f'{{"id":"{linha}","tipo":"espiao.missao"}}\n')
+    return subprocess.run(["bash", "scripts/gravar.sh"], cwd=maquina, capture_output=True, text=True, timeout=120)
+
+
+def test_a_entrada_de_um_ramo_na_main_nao_traz_a_historia_ao_ciclo(ciclo, monkeypatch):
+    """24/12: em 10 das 25 implantações de 22 a 24/12, um ramo entrou na main durante o ciclo e cada busca baixava 26 mil commits; as de 60 s eram
+    cortadas e recomeçavam do zero, e o pedido de implantação era visto 9 a 17 min depois (nas outras 15, em 2 min)."""
+    origem, outro, maquina = ciclo
+    monkeypatch.chdir(maquina)
+    (maquina / "verificacao/vereditos").mkdir(parents=True)
+    assert trazer_vereditos_novos(Path("verificacao")) == ["v1.json"] and _commits(maquina) == 1
+    (maquina / DIARIO).write_text((maquina / DIARIO).read_text() + '{"id":"100","tipo":"espiao.missao"}\n')
+    assert comandos._pedido_de_implantacao() == "abc1234 2026-12-24T12:00:00Z" and _commits(maquina) == 1
+    _gravar_e_enviar(outro, "outro pedido", {"implantar/pedido.txt": "def5678 2026-12-24T13:00:00Z\n"})
+    assert comandos._pedido_de_implantacao() == "def5678 2026-12-24T13:00:00Z" and _commits(maquina) == 1      # olha a main do momento, e só a ponta
+    assert _git(origem, "rev-list", "--count", "main") == "44"          # a busca não grava nada
+    for n in (1, 2, 3):                                                 # a gravação sobre a ponta: o envio não depende da história
+        r = _acrescentar_e_gravar(maquina, f"10{n}")
+        assert r.returncode == 0 and _commits(maquina) == 2, r.stdout + r.stderr          # a ponta da main e o que o ciclo gravou nela
+        _git(outro, "fetch", "-q", "origin", "main")
+        assert _git(outro, "show", f"origin/main:{DIARIO}").count("\n") == n + 1 and _commits(outro) == 44 + 2 * n - 1   # nada se perdeu
+        _git(outro, "reset", "-q", "--hard", "origin/main")
+        _gravar_e_enviar(outro, "outra máquina", {"painel.txt": str(n)})
+    assert {"codigo.py", "painel.txt"} <= set(_git(origem, "ls-tree", "--name-only", "main").split())
+
+
+def test_so_o_clone_do_ciclo_busca_a_ponta(ciclo, tmp_path):
+    """No repositório de trabalho, com a história (inteira, ou uma parte dela), a busca rasa a cortaria."""
+    origem, outro, _ = ciclo
+    parte = tmp_path / "parte"
+    _git(tmp_path, "clone", "-q", "--depth=5", f"file://{origem}", str(parte))
+    antes = _commits(parte)
+    _git(outro, "commit", "-q", "--allow-empty", "-m", "mais um")
+    _git(outro, "push", "-q", "origin", "HEAD:main")
+    copia = tmp_path / "trabalho"
+    _git(tmp_path, "clone", "-q", str(tmp_path / "origem.git"), str(copia))
+    _git(copia, "update-ref", "refs/remotes/origin/main", "origin/main~1")
+    assert subprocess.run(["bash", str(Path("scripts/gravar.sh").resolve()), "buscar"], cwd=copia).returncode == 0
+    assert _commits(copia) == 44 and not (copia / ".git/shallow").exists()
+    assert subprocess.run(["bash", str(Path("scripts/gravar.sh").resolve()), "buscar"], cwd=parte).returncode == 0
+    assert _commits(parte) == antes + 1 > 5
+
+
+def test_as_buscas_ao_mesmo_tempo_nao_se_atrapalham(ciclo):
+    """Duas buscas rasas ao mesmo tempo disputam a lista dos commits cortados (69 falhas em 120, sem a vez); e a que foi morta no meio deixa as
+    travas dela (a dessa lista ou a da referência da main), com que toda busca seguinte falharia."""
+    origem, outro, maquina = ciclo
+    for trava in ("shallow.lock", "refs/remotes/origin/main.lock"):
+        (maquina / ".git" / trava).write_text("")
+
+    def buscar(_: int) -> str:
+        r = subprocess.run(["bash", "scripts/gravar.sh", "buscar"], cwd=maquina, capture_output=True, text=True, timeout=120)
+        return r.stderr.strip() or str(r.returncode)
+
+    def gravar(n: int) -> str:
+        r = _acrescentar_e_gravar(maquina, f"20{n}")
+        return "0" if r.returncode == 0 else r.stdout + r.stderr
+
+    def outra_maquina(n: int) -> str:
+        _git(outro, "commit", "-q", "--allow-empty", "-m", f"x{n}")
+        for _ in range(20):                                            # a gravação do ciclo pode ter entrado antes
+            if not subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=outro, capture_output=True).returncode:
+                return "0"
+            _git(outro, "pull", "-q", "--rebase", "origin", "main")
+        return "não enviou"
+
+    with ThreadPoolExecutor(4) as fios:
+        feitos = [fios.map(buscar, range(20)), fios.map(buscar, range(20))]
+        for n in range(5):
+            feitos.append(fios.map(outra_maquina, [n]))
+            feitos.append(fios.map(gravar, [n]))
+            feitos[-1] = list(feitos[-1])
+    resultados = [x for f in feitos for x in f]
+    assert set(resultados) == {"0"}, [x for x in resultados if x != "0"][:3]
+    linhas = _git(origem, "show", f"main:{DIARIO}").splitlines()
+    assert len(linhas) == len(set(linhas)) == 6 and _git(origem, "log", "--format=%s", "main").count("x") >= 5
+
+
+def test_a_busca_de_outro_processo_nao_tira_a_versao_de_que_a_gravacao_parte(ciclo, tmp_path):
+    """Toda busca começa esvaziando o FETCH_HEAD, de onde a gravação lia a versão."""
+    _programas(tmp_path / "programas", git=f"""{shutil.which("git")} "$@" || exit; [ "$1" != fetch ] || : > .git/FETCH_HEAD""")
+    r = _acrescentar_e_gravar(ciclo[2], "300")
+    assert r.returncode == 0 and "::error::" not in r.stdout, r.stdout + r.stderr
+
+
+def test_a_arrumacao_que_o_git_deixa_em_segundo_plano_nao_prende_a_vez(ciclo, tmp_path):
+    """No fim de uma busca, o git pode deixar a arrumação dele (gc) rodando por minutos: a busca seguinte não espera por ela."""
+    _programas(tmp_path / "programas", git=f"""if [ "$1" = fetch ]; then /bin/sleep 25 > /dev/null 2>&1 & fi
+exec {shutil.which("git")} "$@" """)
+    inicio = time.monotonic()
+    for _ in range(2):
+        assert subprocess.run(["bash", "scripts/gravar.sh", "buscar"], cwd=ciclo[2], timeout=120).returncode == 0
+    assert time.monotonic() - inicio < 20
+
+
+def test_a_busca_sem_resposta_devolve_a_vez(ciclo, tmp_path):
+    """A busca pendurada na rede é cortada em 60 s (aqui, 1) e diz que falhou; a seguinte não espera por ela."""
+    _programas(tmp_path / "programas", timeout=f"""[ "$1" = 60 ] || exit 125; shift; exec {shutil.which("timeout")} 1 "$@" """,
+               git=f"""[ "$1" = fetch ] && [ -e pendurada ] && exec /bin/sleep 90; exec {shutil.which("git")} "$@" """)
+    (ciclo[2] / "pendurada").write_text("")
+    inicio = time.monotonic()
+    assert subprocess.run(["bash", "scripts/gravar.sh", "buscar"], cwd=ciclo[2], timeout=60).returncode != 0
+    (ciclo[2] / "pendurada").unlink()
+    assert subprocess.run(["bash", "scripts/gravar.sh", "buscar"], cwd=ciclo[2], timeout=60).returncode == 0
+    assert time.monotonic() - inicio < 20
+
+
+def test_so_o_gravar_sh_busca_a_main():
+    """Uma busca comum em qualquer outro ponto do ciclo traria a história inteira de volta."""
+    assert not [str(a) for a in Path("eldorado").rglob("*.py") if re.search(r"""["']git["'],\s*["'](fetch|pull)["']""", a.read_text(encoding="utf-8"))]
+    script = "".join(x for x in Path("scripts/gravar.sh").read_text(encoding="utf-8").splitlines() if not x.strip().startswith("#"))
+    assert script.count("git fetch") == 1

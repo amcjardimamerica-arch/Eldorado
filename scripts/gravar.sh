@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Grava o trabalho no repositório: os eventos sempre (texto, pequeno); o banco uma vez por dia, ou quando pedido.
-# Uso: scripts/gravar.sh [forcar_banco: true|false]
+# Uso: scripts/gravar.sh [forcar_banco: true|false]  ou  scripts/gravar.sh buscar (só traz a versão da main)
 #
 # 29/10/2026 (titular): a gravação SEM CÓPIA DO REPOSITÓRIO. Antes, cada gravação (a cada 5 min) montava uma árvore de
 # trabalho separada com o repositório inteiro (mais de 1 GB) e tinha 10 min de prazo: com a máquina ocupada pela IA, não
@@ -16,6 +16,16 @@
 set -u
 RAIZ=$(pwd)
 LIMITE=$((95 * 1024 * 1024))
+# 24/12/2026: a busca da main, a mesma para a gravação, o pedido de implantação e os vereditos («gravar.sh buscar»). O clone do ciclo tem um
+# commit só: sem --depth=1, a entrada de um ramo na main trazia a história inteira (26 mil commits) e o pedido de implantação era visto 10 min
+# depois. Uma busca de cada vez: ao mesmo tempo, elas disputam o .git/shallow; e as duas travas que uma busca morta deixa (a dele e a da
+# referência da main), com que toda busca seguinte falharia, saem com a vez na mão
+buscar_main() {
+  local g ponta=""; g=$(git rev-parse --git-common-dir) || return 1
+  if grep -qsx "$(git rev-parse HEAD)" "$g/shallow"; then ponta=--depth=1; fi      # o repositório de trabalho, com a história, não é cortado
+  flock -o -w 60 "$g/busca.trava" sh -c 'rm -f "$0/shallow.lock" "$0/refs/remotes/origin/main.lock"; exec timeout 60 git fetch -q $1 origin main' "$g" "$ponta"
+}
+if [ "${1:-}" = "buscar" ]; then buscar_main; exit; fi
 git config user.name "Eldorado"
 git config user.email "eldorado@users.noreply.github.com"
 banco=false
@@ -78,8 +88,8 @@ if [ "$banco" = "true" ]; then
 fi
 
 for i in 1 2 3 4; do
-  if ! saida=$(git fetch -q origin main 2>&1); then avisar "a busca da versão do repositório falhou ($saida)"; sleep $((i * 5)); continue; fi
-  base=$(git rev-parse FETCH_HEAD)
+  if ! saida=$(buscar_main 2>&1); then avisar "a busca da versão do repositório falhou (${saida:-sem resposta em 60 s})"; sleep $((i * 5)); continue; fi
+  base=$(git rev-parse origin/main)      # 24/12/2026: era o FETCH_HEAD, que a busca seguinte de outro processo esvazia ao começar
   INDICE=$(mktemp); rm -f "$INDICE"
   export GIT_INDEX_FILE="$INDICE"
   git read-tree "$base" || { avisar "não leu a versão $base"; unset GIT_INDEX_FILE; sleep $((i * 5)); continue; }

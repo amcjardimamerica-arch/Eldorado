@@ -948,7 +948,7 @@ def trazer_vereditos_novos(pasta: Path) -> list[str]:
 
     trazidos: list[str] = []
     try:
-        if subprocess.run(["git", "fetch", "-q", "origin", "main"], capture_output=True, timeout=60).returncode != 0:
+        if subprocess.run(["bash", "scripts/gravar.sh", "buscar"], capture_output=True, timeout=130).returncode != 0:      # 24/12/2026: só a ponta
             return trazidos
         nomes = subprocess.run(["git", "ls-tree", "--name-only", "origin/main", f"{pasta.as_posix()}/vereditos/"],
                                capture_output=True, text=True, timeout=30).stdout.split()

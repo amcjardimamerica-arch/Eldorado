@@ -576,6 +576,18 @@ def motor_sondar(id: str, anotar: bool = typer.Option(False, "--anotar")):
     sondar(enderecos(id), anotar)
 
 
+def _pedido_de_implantacao() -> str:
+    """O pedido que está na main agora (vazio: não há, ou o repositório não respondeu)."""
+    import subprocess
+
+    try:
+        subprocess.run(["bash", "scripts/gravar.sh", "buscar"], capture_output=True, timeout=130)   # 24/12/2026: só a ponta, sem a história
+        r = subprocess.run(["git", "show", "origin/main:implantar/pedido.txt"], capture_output=True, text=True, timeout=30)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _pedido_mais_novo_que_o_codigo(pedido: str) -> bool:
     """O pedido ('<sha> <AAAA-MM-DDTHH:MM:SSZ>') foi escrito depois do commit que este ciclo roda?"""
     import subprocess
@@ -747,15 +759,7 @@ def permanente(
 
     implantar.clear()
 
-    def pedido_atual() -> str:
-        try:
-            subprocess.run(["git", "fetch", "-q", "origin", "main"], capture_output=True, timeout=60)
-            r = subprocess.run(["git", "show", "origin/main:implantar/pedido.txt"], capture_output=True, text=True, timeout=30)
-            return r.stdout.strip() if r.returncode == 0 else ""
-        except Exception:  # noqa: BLE001
-            return ""
-
-    pedido_inicial = pedido_atual() if gravar else ""
+    pedido_inicial = _pedido_de_implantacao() if gravar else ""
     # 29/10/2026: o pedido encontrado na partida só conta como "já atendido" se for mais antigo que o código deste ciclo;
     # o escrito enquanto o ciclo instalava (mais novo que o código) é atendido no fim da primeira passagem (antes era
     # ignorado e a implantação esperava os 45 min inteiros, parando o ciclo à força)
@@ -764,7 +768,7 @@ def permanente(
 
     def vigiar_pedido() -> None:
         while gravar and not parar.wait(120):
-            p_ = pedido_atual()
+            p_ = _pedido_de_implantacao()
             if p_ and p_ != pedido_inicial:
                 typer.echo(f"  pedido de implantação ({p_[:60]}): termina a passagem em andamento e para")
                 implantar.set()
