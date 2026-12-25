@@ -150,6 +150,10 @@ def ler_aprendido(dados) -> dict[str, int]:
 # pendente, em milissegundos). Passado o prazo, a escada inteira é tentada de novo (o site pode ter voltado a abrir) — o
 # computador da titular continua sem ser o ponto de partida permanente (29/10/2026). O acionamento à mão sobe sempre.
 RESUBIR_PENDENTE_H = 168.0   # 14/11/2026 (R56, S5): a escada inteira, para o site de coleta local, uma vez por semana (eram 6 h)
+# 24/12/2026 (COL-6): o site conhecido (um degrau já o leu) não é de coleta local por falhar um dia: 26 vezes em 40 dias ele ficou uma
+# semana sem leitura e abriu na primeira nova tentativa. É uma falha, a escada inteira volta no dia seguinte, e só a segunda o põe na espera
+# de uma semana; até lá ele guarda o degrau aprendido. O da lista da ponte já tem uma tentativa por leitura, pela ponte: fica como estava
+RESUBIR_NO_DIA_SEGUINTE_H = 20.0
 
 
 
@@ -175,8 +179,7 @@ def ler_pendentes(dados) -> dict[str, float]:
     try:
         c = sqlite3.connect(f"file:{arq}?mode=ro", uri=True)
         try:
-            for d, quando in c.execute("SELECT dominio, ultimo_bloqueio FROM dominio WHERE exige_local = 1 AND degrau_que_funciona IS NULL "
-                                       "AND ultimo_bloqueio IS NOT NULL"):
+            for d, quando in c.execute("SELECT dominio, ultimo_bloqueio FROM dominio WHERE exige_local = 1 AND ultimo_bloqueio IS NOT NULL"):
                 try:
                     saida[d] = datetime.fromisoformat(str(quando)).timestamp()
                 except ValueError:
@@ -243,7 +246,9 @@ class Escada:
         import os
         local = next((j for j, d in enumerate(self.degraus[:limite]) if codigo(d) == 9), None)
         desde = self.pendente_desde.get(dom)
-        atalho = (local is not None and desde is not None and corpo is None and 0 <= self.relogio() - desde < RESUBIR_PENDENTE_H * 3600
+        conhecido = local is not None and self.aprendido.get(dom, local) != local and not na_lista_da_ponte(url)
+        espera_h = RESUBIR_NO_DIA_SEGUINTE_H if conhecido else RESUBIR_PENDENTE_H
+        atalho = (local is not None and desde is not None and corpo is None and 0 <= self.relogio() - desde < espera_h * 3600
                   and os.environ.get("ELDORADO_FORCAR") != "1" and not servico_local(url))
         if atalho:
             # 17/11/2026 (C-09): o domínio pendente que está na lista da ponte tenta a ponte antes do degrau local (o atalho
@@ -259,6 +264,11 @@ class Escada:
             ordem = [i for i in range(limite) if codigo(self.degraus[i]) == 1]
         if serve is not None and not atalho and inicio in ordem:
             k = ordem.index(inicio) + 1
+            ordem = ordem[:k] + [i for i in range(inicio) if i not in ordem] + ordem[k:]
+        if conhecido and not atalho and local in ordem:
+            # 24/12/2026 (COL-6): os degraus que o aprendizado pulou têm a vez antes da cópia arquivada e do computador da titular. Quem
+            # tinha aprendido a cópia num dia ruim ia dela ao computador da titular sem que nada fosse pedido ao próprio site
+            k = next(n for n, i in enumerate(ordem) if i == local or (codigo(self.degraus[i]) == 6 and i != inicio))
             ordem = ordem[:k] + [i for i in range(inicio) if i not in ordem] + ordem[k:]
         tentativas, tempo_limite = (1, min(self.tempo_limite, TEMPO_LEVE_S)) if leves else (self.tentativas, self.tempo_limite)
         abriu = False
@@ -304,17 +314,24 @@ class Escada:
                 if atalho:                                          # 11/11/2026: sem subir a escada de novo (e sem renovar a hora)
                     from datetime import datetime, timezone
                     quando = datetime.fromtimestamp(desde, timezone.utc).strftime("%d/%m %H:%M UTC")
+                    if conhecido:
+                        raise Bloqueado(f"{dom}: nenhum degrau conseguiu em {quando}; a escada volta a ser tentada {espera_h:.0f} h depois") from e
                     raise Pendente(f"{e} — pedido já entregue: a escada inteira terminou pendente em {quando} e volta a ser "
-                                   f"tentada {RESUBIR_PENDENTE_H:.0f} h depois") from e
+                                   f"tentada {espera_h:.0f} h depois") from e
+                primeira = conhecido and (desde is None or self.relogio() - desde < espera_h * 3600)
+                if not primeira:
+                    self.aprendido.pop(dom, None)
                 self.pendente_desde[dom] = self.relogio()
                 self._registrar_exige_local(dom)
+                if primeira:
+                    break
                 # 05/11/2026 (R45): a pendência leva o motivo de cada degrau que falhou antes (antes só «pendente»)
                 raise Pendente(f"{e} — antes: {'; '.join(motivos)}" if motivos else str(e)) from e   # 14/11: sem o corte (os últimos degraus somiam)
             r.degrau = d.nome
             self.ultimo_degrau = d.nome                         # o degrau que serviu a última leitura (vai para o livro)
-            self.pendente_desde.pop(dom, None)                  # 11/11/2026: o domínio respondeu: deixa de ser pendente
             r.alertas = motivos + r.alertas
-            if self.aprendido.get(dom) != i:
+            # 11/11/2026: o domínio respondeu: deixa de ser pendente (24/12/2026: também no Cérebro, quando volta pelo mesmo degrau)
+            if self.pendente_desde.pop(dom, None) is not None or self.aprendido.get(dom) != i:
                 self._aprender(dom, i)
             return r
         raise Bloqueado(f"{dom}: nenhum degrau conseguiu ({'; '.join(motivos)})")
@@ -352,8 +369,9 @@ class Escada:
 
     def _registrar_exige_local(self, dom: str) -> None:
         if self.diario:
-            self.diario.emitir("dominio.aprendido", "escada", {"dominio": dom, "degrau_que_funciona": None, "bloqueios": self.bloqueios.get(dom, 0),
-                                                                 "exige_local": 1, "ultimo_bloqueio": agora()})
+            i = self.aprendido.get(dom)
+            self.diario.emitir("dominio.aprendido", "escada", {"dominio": dom, "degrau_que_funciona": None if i is None else codigo(self.degraus[i]),
+                                                                 "bloqueios": self.bloqueios.get(dom, 0), "exige_local": 1, "ultimo_bloqueio": agora()})
 
     def _aprender(self, dom: str, i: int, exige_local: bool = False) -> None:
         self.aprendido[dom] = i

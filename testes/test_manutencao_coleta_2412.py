@@ -12,7 +12,9 @@
 5. A página que abre sem nada para ler não passa por «sem mudança»: a casca do site em JavaScript, a página de erro do navegador leve e a
    região do conteúdo que sumiu (22 fontes e 3 alvos cegos em 24/12). A região aprendida vai ao Cérebro por evento (R17).
 6. O motor olha o relógio também nos alvos e nas subpáginas, para no tempo e continua na passagem seguinte; e a Regência entrega o que o
-   motor abandonado já tinha achado (o das 50 prefeituras era abandonado em 26 de 31 dias, com achados que ninguém recebia)."""
+   motor abandonado já tinha achado (o das 50 prefeituras era abandonado em 26 de 31 dias, com achados que ninguém recebia).
+7. O site que abria e falhou um dia não é de coleta local: a escada inteira, com os degraus que o aprendizado pulava, volta no dia
+   seguinte, e só a segunda falha o põe na espera de uma semana da R56 (26 vezes em 40 dias ele ficou uma semana sem leitura à toa)."""
 
 import concurrent.futures
 import json
@@ -21,16 +23,21 @@ import shutil
 import threading
 import time
 from collections import Counter
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from eldorado.banco.cerebro_db import esquema as cer
 from eldorado.base.cerebro import regencia
 from eldorado.base.cerebro.governador import Governador, Leitura
 from eldorado.base.nucleo.contratos import Achado
+from eldorado.base.nucleo.eventos import Diario
+from eldorado.base.nucleo.eventos import ler as ler_eventos
+from eldorado.base.nucleo.gravador import Gravador
 from eldorado.base.nucleo.registro import Registro
+from eldorado.motores.acesso import escada as ESC
 from eldorado.motores.acesso.escada import Bloqueado, Escada, Indisponivel, Pendente, Resposta
 from eldorado.motores.canal import motor as M
 from eldorado.motores.canal.motor import MotorCanal
@@ -98,15 +105,11 @@ def em_producao(tmp_path, arquivo: str, fontes: list[str], *degraus) -> MotorCan
 
 def semear(tmp_path, arquivo: str) -> None:
     """Aplica no Cérebro da prova um arquivo de eventos da manutenção, pelo mesmo gravador da produção."""
-    from eldorado.banco.cerebro_db import esquema as cer
-    from eldorado.base.nucleo.eventos import ler
-    from eldorado.base.nucleo.gravador import Gravador
-
     pasta = tmp_path / f"semente-{arquivo}"
     pasta.mkdir()
     shutil.copy(f"eventos/2026/12/24/{arquivo}", pasta)
     con = cer.abrir(tmp_path / "cerebro.db")
-    Gravador({"cerebro": con, "biblioteca": con, "especial": con}).aplicar(list(ler(pasta)))
+    Gravador({"cerebro": con, "biblioteca": con, "especial": con}).aplicar(list(ler_eventos(pasta)))
     con.close()
 
 
@@ -1098,3 +1101,92 @@ def test_o_que_o_motor_abandonado_acha_enquanto_os_outros_leem_entra_na_mesma_pa
 
 def test_o_motor_que_cai_no_meio_entrega_o_que_ja_tinha_achado(passagem):
     assert passagem(MotorQuePrende(cai=True)) == (["edital-1"], [])
+
+
+# ------------------------------------------- 7. o site que falhou um dia não é de coleta local: a escada inteira, e de novo no dia seguinte
+class Passagens:
+    """As leituras de um site por muitos dias. Cada uma é um processo novo: a escada começa do que o Cérebro guarda, e o que ela aprende
+    volta para ele pelos eventos."""
+
+    def __init__(self, tmp_path, monkeypatch, *degraus):
+        self.pasta, self.degraus, self.hora = tmp_path, degraus, datetime(2026, 12, 1, 7, tzinfo=timezone.utc)
+        monkeypatch.setattr(ESC, "agora", lambda: self.hora.isoformat())
+        cer.abrir(tmp_path / "cerebro.db").close()
+
+    def ler(self, horas: float = 0, url: str = "https://www.fundacao.org.br/editais") -> str:
+        """O degrau que leu o site, tantas horas depois da leitura anterior; ou «falhou»; ou «coleta local»."""
+        self.hora += timedelta(hours=horas)
+        eventos = self.pasta / f"eventos-{self.hora:%d-%H%M}"
+        e = Escada(list(self.degraus), diario=Diario(eventos, "t"), intervalo_padrao=0, tentativas=1)
+        e.relogio = self.hora.timestamp
+        e.semear(ESC.ler_aprendido(self.pasta))
+        e.semear_pendentes(ESC.ler_pendentes(self.pasta))
+        try:
+            return e.buscar(url).degrau
+        except Bloqueado:
+            return "falhou"
+        except Pendente:
+            return "coleta local"
+        finally:
+            con = cer.abrir(self.pasta / "cerebro.db")
+            Gravador({"cerebro": con, "biblioteca": con, "especial": con}).aplicar(list(ler_eventos(eventos)))
+            con.close()
+
+
+def abre_quando(chave: list[bool]):
+    return lambda u: pagina(lista(1))(u) if chave[0] else fora_do_ar(u)
+
+
+def test_o_site_que_abria_e_falhou_um_dia_e_pedido_no_dia_seguinte(tmp_path, monkeypatch):
+    """26 vezes em 40 dias um site ficou uma semana sem leitura por uma falha passageira, e abriu na primeira nova tentativa."""
+    no_ar = [True]
+    api = Degrau("1 · API", abre_quando(no_ar))
+    p = Passagens(tmp_path, monkeypatch, api, Degrau("9 · computador da titular", ao_computador_local))
+    for _ in range(2):                                                   # depois de voltar, uma falha nova é outra vez a primeira
+        assert p.ler(24 * 9) == "1 · API"
+        no_ar[0] = False
+        assert p.ler(24) == "falhou"
+        no_ar[0], pedidos = True, len(api.pedidos)
+        assert p.ler(3) == p.ler(3) == "falhou" and len(api.pedidos) == pedidos                # no mesmo dia a escada não sobe de novo
+        assert p.ler(17) == "1 · API"
+
+
+def test_o_site_que_falha_em_dois_dias_e_de_coleta_local_e_espera_uma_semana(tmp_path, monkeypatch):
+    no_ar = [True]
+    api = Degrau("1 · API", abre_quando(no_ar))
+    p = Passagens(tmp_path, monkeypatch, api, Degrau("9 · computador da titular", ao_computador_local))
+    p.ler()
+    no_ar[0], situacoes, subidas = False, [], []
+    for dia in range(1, 18):
+        antes = len(api.pedidos)
+        situacoes.append(p.ler(24))
+        subidas += [dia] * (len(api.pedidos) - antes)
+    assert situacoes == ["falhou"] + ["coleta local"] * 16
+    assert subidas == [1, 2, 9, 16]                                      # R56: a escada inteira uma vez por semana
+
+
+def test_antes_do_computador_local_a_escada_pede_o_proprio_site(tmp_path, monkeypatch):
+    """Em 20 das 36 condenações de fontes fora da lista da ponte, a escada começou pela cópia arquivada, aprendida num dia ruim, e entregou o
+    site ao computador local sem pedir nada a ele. E a cópia, que é velha, só entra depois dos degraus que abrem o próprio site."""
+    no_ar, navegador, copia = [False], [True], [True]
+    degraus = [Degrau("1 · API", abre_quando(no_ar)), Degrau("4 · Patchright", abre_quando(navegador)), Degrau("6 · Wayback", abre_quando(copia)),
+               Degrau("9 · computador da titular", ao_computador_local)]
+    p = Passagens(tmp_path, monkeypatch, *degraus)
+    assert p.ler() == "4 · Patchright"
+    no_ar[0], navegador[0] = True, False
+    assert p.ler(24) == "1 · API" and not degraus[2].pedidos
+    no_ar[0] = False
+    assert p.ler(24) == "6 · Wayback"
+    no_ar[0], copia[0] = True, False
+    assert p.ler(24) == "1 · API"
+
+
+def test_o_site_da_lista_da_ponte_segue_com_uma_tentativa_pela_ponte_a_cada_leitura(tmp_path, monkeypatch):
+    """O site que recusa a nuvem está na lista da ponte: ele não ganha subidas a mais, porque a ponte já o tenta em toda leitura."""
+    no_ar = [True]
+    api, ponte = Degrau("1 · API", fora_do_ar), Degrau("P · ponte BR (HostGator)", abre_quando(no_ar))
+    p = Passagens(tmp_path, monkeypatch, api, ponte, Degrau("9 · computador da titular", ao_computador_local))
+    tjgo = "https://www.tjgo.jus.br/editais"
+    assert p.ler(url=tjgo) == "P · ponte BR (HostGator)" and len(api.pedidos) == 1
+    no_ar[0] = False
+    assert [p.ler(24, tjgo) for _ in range(3)] == ["coleta local"] * 3 and (len(api.pedidos), len(ponte.pedidos)) == (1, 4)
