@@ -193,7 +193,7 @@ function conselho(e,caso,av,est,hoje){
   else{decisao="concorrer";porque="exigências atendidas e documentos reunidos";}
   const parametros=["Conferir cada documento com a lista escrita no edital antes do envio.","Certidão válida no dia do envio, não só no dia da emissão.","Projeto e orçamento no modelo do próprio edital, quando houver.","Campo sem informação fica em branco e vai para a lista de pendências. Nada é preenchido por suposição."];
   if(dias!=null&&dias<=15)parametros.push(`Com ${plural(dias,"dia","dias")}, começar pelo que depende de terceiros: cartório, contador e certidões.`);
-  const mitigacao=[...pt.conferir.slice(0,4).map(x=>({risco:x.porque,acao:"confirmar no texto do edital e marcar na parte Decisão"})),...falta.slice(0,8).map(x=>({risco:x.nome,acao:x.obter||x.porque}))];
+  const mitigacao=[...pt.conferir.slice(0,4).map(x=>({risco:x.porque,acao:"confirmar no texto do edital e marcar em «Posso participar?»"})),...falta.slice(0,8).map(x=>({risco:x.nome,acao:x.obter||x.porque}))];
   return {decisao,porque,parametros,mitigacao,posicoes:POSICOES.map((nome,i)=>({nome,cadeira:q[i],pontos:i===3?[`Decisão: ${decisao}. Motivo: ${porque}.`]:L[i]}))};
 }
 
@@ -482,9 +482,10 @@ function pDocs(e,f,c,av){
 const campo=(k,r,v,tipo,ajuda,grupo)=>`<label class="fx-campo"><span>${esc(r)}${ajuda?` <small>${esc(ajuda)}</small>`:""}</span>${tipo==="area"?`<textarea rows="4" data-${grupo}="${k}">${esc(v||"")}</textarea>`:`<input type="${tipo||"text"}" data-${grupo}="${k}" value="${esc(v||"")}">`}</label>`;
 function formProjeto(pj){
   const o=orcamento(pj.orcamento);
-  return `<div class="fx-form" data-projeto="${esc(pj.id)}">${campo("nome","Nome do projeto",pj.nome,"text","","pj")}
+  const daIA=pj.texto_ia==="sim"?Array.isArray(pj.ia)?pj.ia:["diagnostico","metodologia","respostas"].filter(k=>cheio(pj[k])):[];      // o rascunho da IA local é dito onde aparece
+  return `<div class="fx-form" data-projeto="${esc(pj.id)}">${daIA.length?`<div class="fx-aviso"><b>Parte deste texto é rascunho da IA do Farol.</b> Ela escreve a partir do edital e não conhece a associação. Leia e ajuste os campos marcados. <button type="button" class="fdoc-bt" data-fx="li-ia" data-k="${esc(pj.id)}">Já li e ajustei</button></div>`:""}${campo("nome","Nome do projeto",pj.nome,"text","","pj")}
     <label class="fx-campo"><span>Área</span><select data-pj="area"><option value="">escolher</option>${Object.entries(F0.parametros.areas||{}).filter(([k])=>k!=="qualquer").map(([k,r])=>`<option value="${esc(k)}" ${pj.area===k?"selected":""}>${esc(r)}</option>`).join("")}</select></label>
-    ${[...PROJETO,...PROJETO_MAIS].map(([k,r,a])=>campo(k,r,pj[k],"area",a,"pj")+(k==="orcamento"?`<div class=meta id="fx-total">${o.linhas.length?`Total: ${reais(o.total)}${o.incompletas?` · ${plural(o.incompletas,"linha sem quantidade ou valor","linhas sem quantidade ou valor")}`:""}`:""}</div>`:"")).join("")}</div>`;
+    ${[...PROJETO,...PROJETO_MAIS].map(([k,r,a])=>campo(k,r,pj[k],"area",daIA.includes(k)?`rascunho da IA, leia antes de enviar${a?`. ${a}`:""}`:a,"pj")+(k==="orcamento"?`<div class=meta id="fx-total">${o.linhas.length?`Total: ${reais(o.total)}${o.incompletas?` · ${plural(o.incompletas,"linha sem quantidade ou valor","linhas sem quantidade ou valor")}`:""}`:""}</div>`:"")).join("")}</div>`;
 }
 function pProjeto(e,f,c){
   const pj=EST.projetos.find(x=>x.id===c.projeto);
@@ -589,6 +590,7 @@ function acao(b){
     case "ir-documentos":P.irPara("documentos");documentos();return;
     case "novo-projeto-caso":c.projeto=novoProjeto().id;return refaz();
     case "copiar-projeto":{const o=EST.projetos.find(x=>x.id===c.projeto),n=novoProjeto();Object.assign(n,o,{id:n.id,nome:`${o.nome||"projeto"} (adaptado)`});c.projeto=n.id;return refaz();}
+    case "li-ia":{const x=EST.projetos.find(y=>y.id===k);if(!x)return;x.texto_ia="lido";delete x.ia;refaz();return documentos();}
     case "novo-projeto":projetoAberto=novoProjeto().id;agoraMesmo();documentos();return;
     case "ver-projeto":projetoAberto=projetoAberto===k?null:k;documentos();return;
     case "nova-exp":(EST.perfil.experiencias=EST.perfil.experiencias||[]).push({ano:"",texto:"",area:"",financiador:""});agoraMesmo();documentos();return;

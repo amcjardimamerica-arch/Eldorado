@@ -299,7 +299,7 @@ function conferir(e,caso,av,est,c,prontos,hoje,precos){
   const X=contexto(e,caso,est,c),{pj,o,pe,p}=X,barra=[],aviso=[],ok=[],poe=(l,nome,porque,acao)=>l.push({nome,porque,acao:acao||""}),pr=(caso||{}).preparo||{},lt=pr.leitura||{},vp=lt.valor_projeto||null;
   const nao=av.portao.itens.filter(x=>x.situacao==="nao"),conf=av.portao.conferir;
   nao.forEach(x=>poe(barra,x.nome,x.porque,"Sem isto a inscrição é eliminada."));
-  conf.forEach(x=>poe(barra,x.nome,x.porque,"Marque «atende» ou «não atende» na parte Decisão."));
+  conf.forEach(x=>poe(barra,x.nome,x.porque,"Marque «atende» ou «não atende» em «Posso participar?»."));
   if(!nao.length&&!conf.length)poe(ok,"Exigências que eliminam","todas conferidas");
   av.documentos.filter(d=>!d.ok&&!["plano_trabalho","orcamento"].includes(d.id)&&!d.gera).forEach(d=>poe(barra,d.nome,d.origem==="edital"?`o edital pede: ${d.base}`:d.porque||d.base,d.obter||""));
   if(!cheio(pj.id))poe(barra,"Projeto","nenhum projeto escolhido para este edital","Escolha uma das ideias de plano ou um projeto da associação.");
@@ -307,7 +307,7 @@ function conferir(e,caso,av,est,c,prontos,hoje,precos){
     const tudo=JSON.stringify(pj),ab=[...tudo.matchAll(/\[(?:completar|preencher): ([^\]]{3,160})/g)].map(m=>m[1]);
     if(/simula[çc]|exemplo de simula/i.test(tudo))poe(barra,"Projeto de verdade","o texto do projeto diz que é uma simulação","Troque pelo projeto real antes de enviar.");
     ab.forEach(x=>poe(barra,"Trecho por completar no projeto",x));
-    if(pj.texto_ia==="sim")poe(aviso,"Texto escrito pela inteligência do sistema","parte da justificativa, da metodologia e das respostas aos critérios","Leia e ajuste antes de enviar: ele escreve rascunho, não conhece a associação.");
+    if(pj.texto_ia==="sim")poe(aviso,"Texto escrito pela IA do Farol","parte da justificativa, da metodologia e das respostas aos critérios","Leia e ajuste antes de enviar: ele escreve rascunho, não conhece a associação.");
     if(!o.linhas.length||o.incompletas)poe(barra,"Orçamento",o.linhas.length?`${o.incompletas} linha(s) sem quantidade ou valor`:"sem itens");
     const br_=vp&&(!vp.moeda||vp.moeda==="BRL"),T=numero(c.valor_pedido)||(br_&&vp.max)||null,min=(br_&&vp.min)||null;
     if(T&&o.total>T+.5)poe(barra,"Valor acima do limite",`o orçamento soma ${reais(o.total)} e o limite por projeto é ${reais(T)}`,"Corte itens ou reduza as quantidades.");
@@ -332,7 +332,7 @@ function conferir(e,caso,av,est,c,prontos,hoje,precos){
   (prontos||[]).filter(x=>x.origem).forEach(x=>{const f=x.faltas.filter(y=>!/^dado (?:pessoal|bancário)/.test(y));if(f.length)poe(barra,x.nome,`falta: ${f.slice(0,6).join("; ")}${f.length>6?` e mais ${f.length-6}`:""}`);});
   const pess=(prontos||[]).filter(x=>(x.faltas||[]).some(y=>/^dado (?:pessoal|bancário)/.test(y)));if(pess.length)poe(aviso,"Dados pessoais e bancários",`para digitar no Word, em ${pess.length} documento(s): ${pess.map(x=>x.nome).slice(0,5).join("; ")}`);
   if(!cheio(p.cnpj))poe(barra,"CNPJ","não está no cadastro da associação");
-  if(!cheio(X.V.edital))poe(aviso,"Nome do edital","as declarações citam o edital pelo nome e número","Escreva na parte Arquivos.");
+  if(!cheio(X.V.edital))poe(aviso,"Nome do edital","as declarações citam o edital pelo nome e número","Escreva no fim da tela «Prontos em Word».");
   if(e.fim&&hoje&&e.fim<hoje)poe(barra,"Prazo",`as inscrições terminaram em ${br(e.fim)}`);
   const un=l=>{const s=new Set();return l.filter(x=>{const k=x.nome+"|"+x.porque;return s.has(k)?false:(s.add(k),true);});};
   return {pronta:!barra.length,barra:un(barra),avisos:un(aviso),certos:un(ok),em:hoje||""};
