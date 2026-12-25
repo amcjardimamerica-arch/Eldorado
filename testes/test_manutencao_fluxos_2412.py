@@ -5,8 +5,11 @@
    fila da leitura dupla) aparece como falha.
 2. A entrada de um ramo na main não faz o ciclo baixar a história inteira do repositório: as três buscas (a gravação, o pedido de implantação
    e os vereditos) trazem só a ponta, uma de cada vez.
-3. A telemetria com mais de 30 dias sai do repositório quando sai da máquina; a que guarda uma marca que não vence (R56) fica nos dois."""
+3. A telemetria com mais de 30 dias sai do repositório quando sai da máquina; a que guarda uma marca que não vence (R56) fica nos dois.
+4. O processo que morre no meio de uma escrita deixa meia linha no diário do dia: o evento seguinte não é emendado nela (uma linha
+   corrompida no meio do arquivo impede a aplicação de todos os eventos)."""
 
+import fcntl
 import gzip
 import json
 import os
@@ -25,6 +28,7 @@ import yaml
 from eldorado.base.cartorio.analise_externa import trazer_vereditos_novos
 from eldorado.base.cerebro.retencao import reter
 from eldorado.base.nucleo import comandos
+from eldorado.base.nucleo.eventos import Diario, ler
 
 
 # --------------------------------------------------------------------------------- 1. o vigia chamado pelo próprio ciclo
@@ -438,3 +442,45 @@ def test_a_telemetria_vencida_sai_do_repositorio_e_a_marca_que_nao_vence_fica(tm
     r = subprocess.run(["bash", "scripts/gravar.sh"], cwd=maquina, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
     assert sorted(_git(origem, "ls-tree", "-r", "--name-only", "main").split()) == sorted(ficam + do_outro)
+
+
+# --------------------------------------------------------------------------------- 4. a meia linha no fim do diário
+@pytest.mark.parametrize("tipo", ["maquina.leitura", "medicao.registrada", "pagina.gravada"])     # o histórico, a telemetria e a leitura efêmera
+def test_o_evento_depois_de_uma_escrita_cortada_nao_e_emendado_nela(tmp_path, tipo):
+    """24/12: os diários do dia (os pilotos, a máquina, o portão) são reabertos por cada bloco e cada comando. A metade da última linha, de um
+    processo morto, é tolerada na leitura; com o evento seguinte emendado nela, nenhum ciclo aplicava mais nenhum evento."""
+    pasta = tmp_path / "eventos"
+
+    def emitir(n: int) -> None:
+        extra = {"documento_id": n, "numero": 1, "texto": f"{n}"} if tipo == "pagina.gravada" else {"em": f"{n}"}
+        Diario(pasta, "interceptador-0").emitir(tipo, "teste", {**extra, **({"marcador": "x", "nivel": "sistema", "ponto": "v", "valor": n} if "medicao" in tipo else {})})
+
+    def lidos() -> list[str]:
+        return [e.dados.get("texto") or e.dados["em"] for e in ler(pasta)]
+    emitir(1)
+    emitir(2)
+    arquivo = next(tmp_path.rglob("interceptador-0.jsonl"))
+    primeira, segunda = arquivo.read_bytes().splitlines(keepends=True)
+    for deixou, ficam in ((primeira + segunda[:60], ["1", "3"]),            # a metade nunca foi confirmada a quem a emitiu: sai
+                          (primeira + segunda[:-1], ["1", "2", "3"]),       # o evento inteiro, só sem a quebra: fica
+                          (primeira[:60], ["3"]), (b"", ["3"])):
+        arquivo.write_bytes(deixou)
+        emitir(3)
+        assert lidos() == ficam and arquivo.read_bytes().endswith(b"\n")
+
+
+def test_a_linha_que_outro_ainda_esta_escrevendo_nao_e_cortada(tmp_path):
+    """Dois fios podem ter o mesmo arquivo do dia aberto: a linha que o outro ainda escreve não é uma metade abandonada, e quem chega espera."""
+    Diario(tmp_path / "eventos", "espiao").emitir("maquina.leitura", "teste", {"em": "1"})
+    arquivo = next(tmp_path.rglob("espiao.jsonl"))
+    linha = arquivo.read_bytes().replace(b'"em":"1"', b'"em":"2"')
+    with ThreadPoolExecutor(1) as fio, open(arquivo, "ab", buffering=0) as outro:
+        fcntl.flock(outro, fcntl.LOCK_EX)
+        outro.write(linha[:60])
+        depois = fio.submit(Diario(tmp_path / "eventos", "espiao").emitir, "maquina.leitura", "teste", {"em": "3"})
+        with pytest.raises(TimeoutError):
+            depois.result(timeout=0.5)
+        outro.write(linha[60:])
+        fcntl.flock(outro, fcntl.LOCK_UN)
+        depois.result(timeout=30)
+    assert [e.dados["em"] for e in ler(tmp_path / "eventos")] == ["1", "2", "3"]

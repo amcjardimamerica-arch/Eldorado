@@ -8,6 +8,7 @@ O diário guarda os eventos de cada execução num arquivo que só recebe acrés
 
 from __future__ import annotations
 
+import fcntl
 import gzip
 import heapq
 import json
@@ -303,6 +304,28 @@ PARTE_MAX = 60 * 1024 * 1024  # 29/10/2026: acima disso, o diário abre a parte 
 # recusa arquivo acima de 100 MB, e a gravação inteira caía (o Espião de 25/10 chegou a 99,9 MB)
 
 
+def _acrescentar(arquivo: Path, linha: bytes) -> None:
+    """24/12/2026: o processo que morre no meio de uma escrita deixa meia linha no fim do diário do dia, e o evento seguinte era emendado nela:
+    com uma linha corrompida no meio do arquivo, nenhum ciclo aplica mais nenhum evento. A metade sai (nunca foi confirmada a quem a emitiu); o
+    evento inteiro, só sem a quebra no fim, fica. A vez (flock) é porque dois fios podem ter o mesmo arquivo aberto: sem ela, a linha que o outro
+    ainda está escrevendo pareceria uma metade abandonada."""
+    with open(arquivo, "a+b") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        if fim := f.seek(0, os.SEEK_END):
+            f.seek(fim - 1)
+            if f.read(1) != b"\n":
+                f.seek(0)
+                ultima = f.read().rpartition(b"\n")[2]
+                try:
+                    _dec.decode(ultima)
+                    linha = b"\n" + linha
+                except msgspec.DecodeError:
+                    f.truncate(fim - len(ultima))
+        f.write(linha)
+        f.flush()
+        os.fsync(f.fileno())
+
+
 class Diario:
     """Os eventos de uma execução, num arquivo que só recebe acréscimos (dividido em partes de até 60 MB)."""
 
@@ -359,20 +382,16 @@ class Diario:
             if self.arquivo.exists() and self.arquivo.stat().st_size + len(linha) > PARTE_MAX:
                 n = len(self._partes()) + 1
                 self.arquivo = self.arquivo.parent / f"{self.execucao}-{n}.jsonl"
-        with self._trava, open(self.arquivo, "ab") as f:
-            f.write(linha)
-            f.flush()
-            os.fsync(f.fileno())
+        with self._trava:
+            _acrescentar(self.arquivo, linha)
         return evento
 
     def _gravar_efemero(self, evento: Evento, linha: bytes, pasta: Path | None = None) -> Evento:
         d = datetime.now(timezone.utc).date()
         arq = (pasta or pasta_efemera(self.pasta)) / f"{d:%Y}" / f"{d:%m}" / f"{d:%d}" / f"{self.execucao}.jsonl"
         arq.parent.mkdir(parents=True, exist_ok=True)
-        with self._trava, open(arq, "ab") as f:
-            f.write(linha)
-            f.flush()
-            os.fsync(f.fileno())
+        with self._trava:
+            _acrescentar(arq, linha)
         return evento
 
     def emitir(self, tipo: str, modulo: str, dados: dict[str, Any], linhagem: Linhagem | None = None) -> Evento:
