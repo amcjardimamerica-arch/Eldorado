@@ -179,9 +179,32 @@ def _host(u: str | None) -> str:
     return m.group(2) if m else ""
 
 
+def comarca(titulo: str | None) -> list[str]:
+    """O nome da comarca no título («Comarca de Caldas Novas divulga edital…» → caldas, novas): a primeira palavra e as que seguem, enquanto
+    forem de nome de lugar."""
+    m = re.search(r"\bcomarca d[aeo]s? (.+)", titulo_normal(titulo))
+    nome: list[str] = []
+    for w in (m.group(1).split() if m else ()):
+        if w in PALAVRAS_VAZIAS:
+            continue
+        if nome and w not in toponimos():
+            break
+        nome.append(w)
+    return nome
+
+
+def outra_comarca(a: str | None, b: str | None) -> bool:
+    """25/12/2026: o edital da Comarca de Vazante (MG) entrou no livro do da Comarca de Caldas Novas: o mesmo prazo, e «comarca» e «destinação» como
+    nome próprio. Cada comarca faz o seu edital das penas pecuniárias."""
+    ca, cb = comarca(a), comarca(b)
+    return bool(ca and cb) and ca[:len(cb)] != cb[:len(ca)]
+
+
 def conflito(a: dict[str, Any], b: dict[str, Any]) -> bool:
     """Prova de que são oportunidades DIFERENTES (nunca se unem, nem em cadeia)."""
     if a.get("fim") and b.get("fim") and a["fim"] != b["fim"]:
+        return True
+    if outra_comarca(a.get("titulo"), b.get("titulo")):
         return True
     if a.get("ini") and b.get("ini") and a["ini"] != b["ini"]:
         return True
@@ -353,8 +376,10 @@ def palavras_raras(t: str | None) -> set[str]:
 
 def conflito_firme(a: dict[str, Any], b: dict[str, Any]) -> bool:
     """O conflito que separa pelo prazo final e o nome próprio: datas, município, número do edital, estados diferentes
-    (o nacional convive com qualquer estado) e os irmãos do mesmo órgão (o mesmo site, documentos oficiais diferentes)."""
+    (o nacional convive com qualquer estado), comarcas diferentes e os irmãos do mesmo órgão (o mesmo site, documentos oficiais diferentes)."""
     if a.get("fim") and b.get("fim") and a["fim"] != b["fim"]:
+        return True
+    if outra_comarca(a.get("titulo"), b.get("titulo")):
         return True
     if a.get("ini") and b.get("ini") and a["ini"] != b["ini"]:
         return True
@@ -475,11 +500,15 @@ def grupos(con: sqlite3.Connection) -> list[tuple[str, list[tuple[str, str]]]]:
             baldes["oficial:" + _link_normal(lv["oficial"])].append(lv)
     pai: dict[str, str] = {}
     membros_de: dict[str, list[dict]] = {lv["id"]: [lv] for lv in livros}
+    catalogo = com_o_catalogo(con) if con is not None else {lv["id"] for lv in livros if do_catalogo(lv["id"])}
 
     def raiz(x: str) -> str:
         while pai.get(x, x) != x:
             x = pai.get(x, x)
         return x
+
+    def dois_do_catalogo(ra: str, rb: str) -> bool:
+        return all(any(x["id"] in catalogo for x in membros_de[r]) for r in (ra, rb))
     motivos: dict[str, str] = {}
     for lista in baldes.values():
         if len(lista) < 2:
@@ -496,7 +525,7 @@ def grupos(con: sqlite3.Connection) -> list[tuple[str, list[tuple[str, str]]]]:
                 m = mesma_oportunidade(a, b) or mesma_por_caracteristicas(a, b) or mesmo_link_especifico(a, b)
                 if m:
                     ra, rb = raiz(a["id"]), raiz(b["id"])
-                    if any(conflito(x, y) for x in membros_de[ra] for y in membros_de[rb]):
+                    if dois_do_catalogo(ra, rb) or any(conflito(x, y) for x in membros_de[ra] for y in membros_de[rb]):
                         continue                                     # 01/11/2026: nunca em cadeia sobre um conflito
                     pai[rb] = ra
                     membros_de[ra] = membros_de[ra] + membros_de.pop(rb)
@@ -509,7 +538,7 @@ def grupos(con: sqlite3.Connection) -> list[tuple[str, list[tuple[str, str]]]]:
             ra, rb = raiz(ids[0]), raiz(b)
             if ra == rb:
                 continue
-            if any(conflito_firme(x, y) for x in membros_de[ra] for y in membros_de[rb]):
+            if dois_do_catalogo(ra, rb) or any(conflito_firme(x, y) for x in membros_de[ra] for y in membros_de[rb]):
                 continue                                             # nunca em cadeia sobre um conflito
             pai[rb] = ra
             membros_de[ra] = membros_de[ra] + membros_de.pop(rb)
@@ -522,8 +551,8 @@ def grupos(con: sqlite3.Connection) -> list[tuple[str, list[tuple[str, str]]]]:
         ra, rb = raiz(ia), raiz(ib)
         if ra == rb or ia not in por_id or ib not in por_id:
             continue
-        if any(localizador.separa(do_indice[x["id"]], do_indice[y["id"]], abertura=False) for x in membros_de[ra] for y in membros_de[rb]
-               if x["id"] in do_indice and y["id"] in do_indice):
+        if dois_do_catalogo(ra, rb) or any(localizador.separa(do_indice[x["id"]], do_indice[y["id"]], abertura=False) for x in membros_de[ra]
+                                           for y in membros_de[rb] if x["id"] in do_indice and y["id"] in do_indice):
             continue                                                 # nunca em cadeia sobre um conflito
         pai[rb] = ra
         membros_de[ra] = membros_de[ra] + membros_de.pop(rb)
@@ -538,7 +567,10 @@ def grupos(con: sqlite3.Connection) -> list[tuple[str, list[tuple[str, str]]]]:
     for membros in comp.values():
         membros = list({m["id"]: m for m in membros}.values())
         # 14/12/2026: o livro vivo (do Farol, da esteira) nunca é engolido por um arquivado — fica o vivo, depois o melhor selo
-        membros.sort(key=lambda x: (fase.get(x["id"]) == "arquivo", -RANK.get(x["estrela"], 0), -x["certs"], x["criado_em"] or ""))
+        # 25/12/2026 (R44): sem um do Farol no grupo, o do catálogo fica: ele nunca sai do sistema
+        no_farol = any(fase.get(x["id"]) == "farol" for x in membros)
+        membros.sort(key=lambda x: (fase.get(x["id"]) == "arquivo", not no_farol and not do_catalogo(x["id"]), -RANK.get(x["estrela"], 0), -x["certs"],
+                                    x["criado_em"] or ""))
         fica = membros[0]
         saida.append((fica["id"], [(m["id"], motivos.get(m["id"], "a mesma oportunidade")) for m in membros[1:]]))
     return [g for g in saida if g[1]]
@@ -553,14 +585,42 @@ def quem_ficou(livro: str, uniao: dict[str, str], vivos: Container[str]) -> str:
     return livro
 
 
+def do_catalogo(livro: str) -> bool:
+    """R44: o livro do catálogo das oportunidades conhecidas da titular, que nunca sai do sistema."""
+    return str(livro).startswith("captacao-")
+
+
+def com_o_catalogo(con: sqlite3.Connection) -> set[str]:
+    """25/12/2026 (R44): os livros vivos do catálogo, e os que já guardam um dele. A titular listou essas oportunidades uma a uma: duas nunca se reúnem
+    sozinhas. 89 das 256 estavam dentro de outros livros, várias só por um endereço geral em comum (a página do Conanda era o link oficial de seis),
+    e 11 delas tinham sumido do sistema junto com o livro que as guardava."""
+    situacao = dict(con.execute("SELECT id, situacao FROM livro").fetchall())
+    vivos = {i for i, s in situacao.items() if s not in ("excluido", "unido")}
+    try:
+        uniao = dict(con.execute("SELECT livro_unido, livro_que_fica FROM uniao ORDER BY em, rowid").fetchall())
+    except sqlite3.OperationalError as e:
+        if "no such" not in str(e):
+            raise
+        uniao = {}                                                   # o banco dos ensaios não tem todas as tabelas
+    return {quem_ficou(i, uniao, vivos) for i in situacao if do_catalogo(i)} & vivos
+
+
 def unir(con: sqlite3.Connection, diario, fica: str, unido: str, motivo: str) -> bool:
     """A união completa (por eventos; nada se apaga). 24/12/2026 (R22): três passos da mesma passagem unem livros, cada um com o seu critério
     de quem fica, e o banco só mostra as uniões depois de aplicadas: o mesmo par era unido nos dois sentidos, e a oportunidade ficava sem
-    livro vivo (11 grupos, um com a inscrição aberta). O que já se uniu nesta passagem não se une de novo; quem ficou é seguido até o fim."""
+    livro vivo (11 grupos, um com a inscrição aberta). O que já se uniu nesta passagem não se une de novo; quem ficou é seguido até o fim. E dois
+    do catálogo não se reúnem, nem um por passo (`com_o_catalogo`)."""
     feitas = vars(diario).setdefault("unioes_da_passagem", {})
     fica = quem_ficou(fica, feitas, ())
     if fica == unido or unido in feitas:
         return False
+    if "com_o_catalogo" not in vars(diario):
+        vars(diario)["com_o_catalogo"] = com_o_catalogo(con)
+    catalogo = vars(diario)["com_o_catalogo"]
+    if fica in catalogo and unido in catalogo:
+        return False
+    if unido in catalogo:
+        catalogo.add(fica)
     feitas[unido] = fica
     agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
     diario.emitir("livro.unido", "identidade", {"livro_que_fica": fica, "livro_unido": unido, "em": agora, "motivo": motivo})

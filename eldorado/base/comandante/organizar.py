@@ -212,7 +212,9 @@ def host(*links: str | None) -> str:
 def classificar(con: sqlite3.Connection) -> list[dict[str, Any]]:
     """Todos os livros vivos, com o código, o nome, o ano, o número, o site e o prazo."""
     from ..cartorio.auditoria import territorio
+    from ..cartorio.identidade import com_o_catalogo
     con.row_factory = sqlite3.Row
+    catalogo = com_o_catalogo(con)
     certs: dict[str, dict[str, dict]] = defaultdict(dict)
     from ..missao import itens as I
     tipos_doc = dict(con.execute("SELECT id, tipo FROM documento").fetchall())
@@ -247,14 +249,25 @@ def classificar(con: sqlite3.Connection) -> list[dict[str, Any]]:
                                "modalidade": "certificada" if mod_cert or lv["d_modalidade"] else "título", "objeto": base_obj}, "nome": nome_chave(tit), "ano": max(anos) if anos else None,
                       "numero": num.group(1).lstrip("0") if num else None, "site": host(lv["link_oficial"], lv["link_divulgacao"]),
                       "prazo": lv["inscricao_fim"], "fase": lv["fase"], "link": lv["link_oficial"], "situacao": lv["situacao"], "selo": lv["selo_livro"], "estrela": lv["estrela"],
-                      "itens": len(cs)})
+                      "itens": len(cs), "catalogo": lv["id"] in catalogo})
     return saida
 
 
 def _principal(grupo: list[dict[str, Any]]) -> dict[str, Any]:
-    """O livro que fica: o do Farol primeiro; depois a edição mais recente, o mais certificado e o mais antigo no sistema."""
+    """O livro que fica: o do Farol primeiro; depois a edição mais recente, o do catálogo (R44), o mais certificado e o mais antigo no sistema."""
     return max(grupo, key=lambda x: (x["fase"] == "farol", x["ano"] or 0, int(x["numero"]) if (x["numero"] or "").isdigit() else 0,
-                                     _ordinal(x["titulo"]), x["prazo"] or "", x["itens"], -len(x["id"])))
+                                     _ordinal(x["titulo"]), x["prazo"] or "", str(x["id"]).startswith("captacao-"), x["itens"], -len(x["id"])))
+
+
+def _os_que_se_unem(grupo: list[dict[str, Any]], fica: dict[str, Any]) -> list[dict[str, Any]]:
+    """25/12/2026 (R44): os do grupo que se reúnem ao que fica, com no máximo um do catálogo entre todos (`identidade.com_o_catalogo`)."""
+    com_um, saida = bool(fica.get("catalogo")), []
+    for x in grupo:
+        if x["id"] == fica["id"] or (com_um and x.get("catalogo")):
+            continue
+        com_um = com_um or bool(x.get("catalogo"))
+        saida.append(x)
+    return saida
 
 
 def _ordinal(titulo: str | None) -> int:
@@ -300,9 +313,7 @@ def organizar(livros: list[dict[str, Any]]) -> dict[str, Any]:
             if len(c) < 2:
                 continue
             fica = _principal(c)
-            for x in c:
-                if x["id"] == fica["id"]:   # 26/10/2026: o Farol também recebe um livro por oportunidade
-                    continue
+            for x in _os_que_se_unem(c, fica):   # 26/10/2026: o Farol também recebe um livro por oportunidade
                 if numero:
                     motivo = f"o mesmo edital (nº {numero}{'/' + str(x['ano']) if x['ano'] else ''})"
                 elif x["ano"] and fica["ano"] and x["ano"] < fica["ano"]:
@@ -366,6 +377,7 @@ def _mesma_oportunidade(livros: list[dict[str, Any]]) -> list[tuple[str, str, st
     gen = {"BR", "?", "UF?"}
     pai: dict[str, str] = {x["id"]: x["id"] for x in livros}
     por = {x["id"]: x for x in livros}
+    catalogo = {x["id"] for x in livros if x.get("catalogo")}      # os grupos (pela raiz) que têm um do catálogo (R44)
     motivo: dict[str, str] = {}
 
     def raiz(i: str) -> str:
@@ -381,8 +393,10 @@ def _mesma_oportunidade(livros: list[dict[str, Any]]) -> list[tuple[str, str, st
         r0 = raiz(grupo[0]["id"])
         for x in grupo[1:]:
             r = raiz(x["id"])
-            if r != r0:
+            if r != r0 and not {r, r0} <= catalogo:
                 pai[r] = r0
+                if r in catalogo:
+                    catalogo.add(r0)
                 motivo.setdefault(x["id"], porque)
 
     g1: dict[str, list] = defaultdict(list)                       # (1) o mesmo documento oficial

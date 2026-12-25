@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13548,
+   "linhas": 13562,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -116,6 +116,7 @@
     "test_cartorio_tempo_real.py",
     "test_cassete.py",
     "test_catalogo_captacao.py",
+    "test_catalogo_inteiro_2512.py",
     "test_cerebro.py",
     "test_ciclo_pilotos.py",
     "test_comandante_biblioteca.py",
@@ -282,6 +283,7 @@
     "test_sala_mostradores.py",
     "test_sala_relogios_ciente.py",
     "test_seguranca.py",
+    "test_selo_ao_encerrar_2512.py",
     "test_sinais_motores.py",
     "test_site_sem_vazio.py",
     "test_so_oportunidade_2312.py",
@@ -334,6 +336,7 @@
     "test_cartorio_site.py",
     "test_cartorio_tempo_real.py",
     "test_catalogo_captacao.py",
+    "test_catalogo_inteiro_2512.py",
     "test_cerebro.py",
     "test_ciclo_pilotos.py",
     "test_comandante_biblioteca.py",
@@ -472,6 +475,7 @@
     "test_sala_mostradores.py",
     "test_sala_relogios_ciente.py",
     "test_seguranca.py",
+    "test_selo_ao_encerrar_2512.py",
     "test_sinais_motores.py",
     "test_site_sem_vazio.py",
     "test_so_oportunidade_2312.py",
@@ -835,6 +839,7 @@
     "test_c05_espiao_nao_repete_no_voo_2511.py",
     "test_capacidade.py",
     "test_cartorio.py",
+    "test_catalogo_inteiro_2512.py",
     "test_cerebro.py",
     "test_comandante_biblioteca.py",
     "test_comandante_expurgo.py",
@@ -907,6 +912,7 @@
     "test_sala_controle_2611.py",
     "test_sala_da_producao_1011.py",
     "test_seguranca.py",
+    "test_selo_ao_encerrar_2512.py",
     "test_solucao_fila_2012.py",
     "test_tentativa_numerada.py"
    ],
@@ -1130,6 +1136,7 @@
     "eldorado/base/cartorio/indice.py",
     "eldorado/base/cartorio/leitura_efemera.py",
     "eldorado/base/cartorio/passaporte.py",
+    "eldorado/base/cartorio/resgate.py",
     "eldorado/base/cartorio/selos.py",
     "eldorado/base/cerebro/aprendizado.py",
     "eldorado/base/cerebro/ciclo_pilotos.py",
@@ -1167,6 +1174,7 @@
     "test_auditoria.py",
     "test_bronze_so_depois_do_chrome_2212.py",
     "test_c05_espiao_nao_repete_no_voo_2511.py",
+    "test_catalogo_inteiro_2512.py",
     "test_cerebro.py",
     "test_comandante_biblioteca.py",
     "test_comandante_expurgo.py",
@@ -1220,6 +1228,7 @@
     "test_revisao_alarmes.py",
     "test_sala_controle_2611.py",
     "test_sala_da_producao_1011.py",
+    "test_selo_ao_encerrar_2512.py",
     "test_solucao_fila_2012.py",
     "test_tentativa_numerada.py"
    ],
@@ -2400,6 +2409,7 @@
    "usado_por": [],
    "testes": [
     "test_bronze_so_depois_do_chrome_2212.py",
+    "test_catalogo_inteiro_2512.py",
     "test_comandante_biblioteca.py",
     "test_comandante_cartorio.py",
     "test_comandante_destino_1411.py",
@@ -2428,6 +2438,7 @@
     "test_pilotos_rotas_1411.py",
     "test_r48_comandante.py",
     "test_sala_coleta_local_1411.py",
+    "test_selo_ao_encerrar_2512.py",
     "test_solucao_fila_2012.py",
     "test_teto_interceptador_1412.py"
    ],
@@ -2491,7 +2502,7 @@
   },
   {
    "arquivo": "eldorado/base/comandante/organizar.py",
-   "linhas": 530,
+   "linhas": 544,
    "finalidade": "O Comandante organiza os livros do Cartório (a etapa C6; titular, 25/10/2026: \"não existem 5 mil livros e nem devem ter",
    "depende_de": [
     "eldorado/base/cartorio/auditoria.py",
@@ -2515,6 +2526,7 @@
     "eldorado/base/missao/portao.py"
    ],
    "testes": [
+    "test_catalogo_inteiro_2512.py",
     "test_indice_localizacao_2412.py",
     "test_manutencao_cartorio_2412.py",
     "test_organizar_livros.py",
@@ -2792,12 +2804,13 @@
   },
   {
    "arquivo": "eldorado/base/comandante/biblioteca.py",
-   "linhas": 388,
+   "linhas": 391,
    "finalidade": "O Comandante atualiza a Biblioteca e valida as oportunidades antigas (titular, 25/10/2026).",
    "depende_de": [
     "eldorado/base/cartorio/identidade.py",
     "eldorado/base/cartorio/passaporte.py",
     "eldorado/base/cartorio/prazo_da_fonte.py",
+    "eldorado/base/cartorio/resgate.py",
     "eldorado/base/comandante/organizar.py",
     "eldorado/base/nucleo/eventos.py",
     "eldorado/motores/descoberta/fonte_oficial.py"
@@ -2816,11 +2829,13 @@
     "eldorado/base/cerebro/pilotos_permanentes.py"
    ],
    "testes": [
+    "test_catalogo_inteiro_2512.py",
     "test_comandante_biblioteca.py",
     "test_comandante_expurgo.py",
     "test_edicao_nova_2512.py",
     "test_governador_recursos.py",
-    "test_pilotos_no_painel.py"
+    "test_pilotos_no_painel.py",
+    "test_selo_ao_encerrar_2512.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "05 Comandante: percebe, decide, organiza as filas, comanda os pilotos, parametriza e apresenta",
@@ -2830,6 +2845,7 @@
     "eldorado/base/cartorio/identidade.py",
     "eldorado/base/cartorio/passaporte.py",
     "eldorado/base/cartorio/prazo_da_fonte.py",
+    "eldorado/base/cartorio/resgate.py",
     "eldorado/base/comandante/organizar.py",
     "eldorado/base/nucleo/eventos.py",
     "eldorado/motores/descoberta/fonte_oficial.py"
@@ -4934,6 +4950,7 @@
     "test_portao_entrada_2412.py",
     "test_sala_da_producao_1011.py",
     "test_seguranca.py",
+    "test_selo_ao_encerrar_2512.py",
     "test_teto_interceptador_1412.py"
    ],
    "situacao": "pacote",
@@ -4984,6 +5001,7 @@
     "eldorado/base/cartorio/historia.py",
     "eldorado/base/cartorio/prazo_da_fonte.py",
     "eldorado/base/cartorio/regua.py",
+    "eldorado/base/cartorio/resgate.py",
     "eldorado/base/cartorio/selos.py",
     "eldorado/base/comandante/cartorio.py",
     "eldorado/base/comandante/organizar.py",
@@ -5125,6 +5143,7 @@
    "acionado_por": [],
    "usado_por": [
     "eldorado/base/cartorio/auditoria.py",
+    "eldorado/base/cartorio/resgate.py",
     "eldorado/base/cerebro/pertinencia.py",
     "eldorado/base/missao/fora_de_goias.py",
     "eldorado/base/missao/oportunidades.py"
@@ -5247,6 +5266,7 @@
     "test_c10_recepcao_parada_2511.py",
     "test_cartorio.py",
     "test_catalogo_captacao.py",
+    "test_catalogo_inteiro_2512.py",
     "test_comandante_biblioteca.py",
     "test_comandante_expurgo.py",
     "test_correcoes_2311.py",
@@ -5296,6 +5316,7 @@
     "test_regua_unica.py",
     "test_releitura.py",
     "test_sala_da_producao_1011.py",
+    "test_selo_ao_encerrar_2512.py",
     "test_solucao_fila_2012.py",
     "test_travas_motores.py",
     "test_veredito_nome_repetido_1212.py",
@@ -5368,6 +5389,7 @@
     "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/cartorio/cartorio.py",
     "eldorado/base/cartorio/identidade.py",
+    "eldorado/base/cartorio/resgate.py",
     "eldorado/base/comandante/solucao.py",
     "eldorado/motores/pilotos/interceptador.py"
    ],
@@ -5403,6 +5425,7 @@
     "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/cartorio/cartorio.py",
     "eldorado/base/cartorio/identidade.py",
+    "eldorado/base/cartorio/resgate.py",
     "eldorado/base/cerebro/encaminhamento.py",
     "eldorado/base/comandante/biblioteca.py",
     "eldorado/base/comandante/solucao.py"
@@ -5476,8 +5499,10 @@
    ],
    "acionado_por": [],
    "usado_por": [
+    "eldorado/base/cartorio/analise_externa.py",
     "eldorado/base/cartorio/auditoria.py",
-    "eldorado/base/cartorio/cartorio.py"
+    "eldorado/base/cartorio/cartorio.py",
+    "eldorado/base/cartorio/resgate.py"
    ],
    "testes": [],
    "situacao": "em funcionamento",
@@ -5494,7 +5519,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/identidade.py",
-   "linhas": 690,
+   "linhas": 750,
    "finalidade": "A identidade das oportunidades (titular, 24/10/2026): a mesma oportunidade não pode ter mais de um livro. O que já tem",
    "depende_de": [
     "eldorado/base/cartorio/edicao.py",
@@ -5527,6 +5552,7 @@
     "eldorado/base/cartorio/localizador.py",
     "eldorado/base/cartorio/manutencao_expurgo.py",
     "eldorado/base/cartorio/prazo_da_fonte.py",
+    "eldorado/base/cartorio/resgate.py",
     "eldorado/base/cerebro/pertinencia.py",
     "eldorado/base/cerebro/pilotos.py",
     "eldorado/base/comandante/biblioteca.py",
@@ -5941,10 +5967,11 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/analise_externa.py",
-   "linhas": 1060,
+   "linhas": 1086,
    "finalidade": "A etapa 5 do Cartório: a ANÁLISE EXTERNA pelo Claude no Chrome (titular, 22/10/2026).",
    "depende_de": [
     "eldorado/base/analise/previsao.py",
+    "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/cartorio/cartorio.py",
     "eldorado/base/cartorio/edicao.py",
     "eldorado/base/cartorio/identidade.py",
@@ -5953,6 +5980,8 @@
     "eldorado/base/cartorio/origem.py",
     "eldorado/base/cartorio/passaporte.py",
     "eldorado/base/cartorio/prazo_da_fonte.py",
+    "eldorado/base/cartorio/resgate.py",
+    "eldorado/base/cartorio/selos.py",
     "eldorado/base/cartorio/vinculo_empresa.py",
     "eldorado/base/comandante/cartorio.py",
     "eldorado/base/especial/pesquisa_empresas.py",
@@ -5978,6 +6007,7 @@
    "usado_por": [
     "eldorado/base/cartorio/importar_ouro.py",
     "eldorado/base/cartorio/manutencao_expurgo.py",
+    "eldorado/base/cartorio/resgate.py",
     "eldorado/base/cerebro/revisao_alarmes.py",
     "eldorado/base/nucleo/comandos.py",
     "eldorado/base/painel/sala.py"
@@ -5999,6 +6029,7 @@
    "componente": "Cartório · etapa 5 (análise externa)",
    "ligacoes": [
     "eldorado/base/analise/previsao.py",
+    "eldorado/base/cartorio/auditoria.py",
     "eldorado/base/cartorio/cartorio.py",
     "eldorado/base/cartorio/edicao.py",
     "eldorado/base/cartorio/identidade.py",
@@ -6007,6 +6038,8 @@
     "eldorado/base/cartorio/origem.py",
     "eldorado/base/cartorio/passaporte.py",
     "eldorado/base/cartorio/prazo_da_fonte.py",
+    "eldorado/base/cartorio/resgate.py",
+    "eldorado/base/cartorio/selos.py",
     "eldorado/base/cartorio/vinculo_empresa.py",
     "eldorado/base/comandante/cartorio.py",
     "eldorado/base/especial/pesquisa_empresas.py",
@@ -6312,7 +6345,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1397,
+   "linhas": 1424,
    "situacao": "em funcionamento",
    "ordem": 165
   },
@@ -6937,7 +6970,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/auditoria.py",
-   "linhas": 1111,
+   "linhas": 1131,
    "finalidade": "A auditoria de cada livro: a validação individual e a decupagem dos dados em colunas (livro_dados).",
    "depende_de": [
     "eldorado/base/cartorio/certificacao.py",
@@ -6946,6 +6979,7 @@
     "eldorado/base/cartorio/origem.py",
     "eldorado/base/cartorio/passaporte.py",
     "eldorado/base/cartorio/regua.py",
+    "eldorado/base/cartorio/resgate.py",
     "eldorado/base/cartorio/selos.py",
     "eldorado/base/cerebro/aprendizado.py",
     "eldorado/base/missao/aptidao.py",
@@ -6972,9 +7006,11 @@
     "passagem, nó 11 «auditar»"
    ],
    "usado_por": [
+    "eldorado/base/cartorio/analise_externa.py",
     "eldorado/base/cartorio/cartorio.py",
     "eldorado/base/cartorio/certificacao.py",
     "eldorado/base/cartorio/prazo_da_fonte.py",
+    "eldorado/base/cartorio/resgate.py",
     "eldorado/base/comandante/organizar.py",
     "eldorado/base/comandante/solucao.py",
     "eldorado/base/missao/fora_de_goias.py",
@@ -7005,6 +7041,7 @@
     "eldorado/base/cartorio/origem.py",
     "eldorado/base/cartorio/passaporte.py",
     "eldorado/base/cartorio/regua.py",
+    "eldorado/base/cartorio/resgate.py",
     "eldorado/base/cartorio/selos.py",
     "eldorado/base/cerebro/aprendizado.py",
     "eldorado/base/missao/aptidao.py",
@@ -8215,7 +8252,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/importar_ouro.py",
-   "linhas": 160,
+   "linhas": 159,
    "finalidade": "16/11/2026 (titular): a importação dos LIVROS DE OURO — o resultado da validação de todos os livros no edital, pelos 20",
    "depende_de": [
     "eldorado/base/cartorio/analise_externa.py",
@@ -8441,6 +8478,7 @@
    "usado_por": [
     "eldorado/base/cartorio/analise_externa.py",
     "eldorado/base/cartorio/edicao.py",
+    "eldorado/base/cartorio/resgate.py",
     "eldorado/base/comandante/biblioteca.py"
    ],
    "testes": [],
@@ -8678,6 +8716,53 @@
    "ordem": 249
   },
   {
+   "arquivo": "eldorado/base/cartorio/resgate.py",
+   "linhas": 194,
+   "finalidade": "O livro que o Claude leu no edital e deu por real não sai sozinho; o que saiu por engano volta (25/12/2026).",
+   "depende_de": [
+    "eldorado/base/cartorio/analise_externa.py",
+    "eldorado/base/cartorio/auditoria.py",
+    "eldorado/base/cartorio/identidade.py",
+    "eldorado/base/cartorio/origem.py",
+    "eldorado/base/cartorio/passaporte.py",
+    "eldorado/base/cartorio/prazo_da_fonte.py",
+    "eldorado/base/cartorio/selos.py",
+    "eldorado/base/missao/itens.py",
+    "eldorado/base/missao/portao.py",
+    "eldorado/base/nucleo/eventos.py"
+   ],
+   "eventos": [
+    "livro.situacao",
+    "relatorio.etapa"
+   ],
+   "acionado_por": [],
+   "usado_por": [
+    "eldorado/base/cartorio/analise_externa.py",
+    "eldorado/base/cartorio/auditoria.py",
+    "eldorado/base/comandante/biblioteca.py"
+   ],
+   "testes": [],
+   "situacao": "em funcionamento",
+   "etapa": "18 Outros",
+   "parte": "BASE",
+   "componente": "Outros",
+   "ligacoes": [
+    "eldorado/base/cartorio/analise_externa.py",
+    "eldorado/base/cartorio/auditoria.py",
+    "eldorado/base/cartorio/identidade.py",
+    "eldorado/base/cartorio/origem.py",
+    "eldorado/base/cartorio/passaporte.py",
+    "eldorado/base/cartorio/prazo_da_fonte.py",
+    "eldorado/base/cartorio/selos.py",
+    "eldorado/base/missao/itens.py",
+    "eldorado/base/missao/portao.py",
+    "eldorado/base/nucleo/eventos.py"
+   ],
+   "critico": false,
+   "metrica": "testes verdes e uso registrado",
+   "ordem": 250
+  },
+  {
    "arquivo": "eldorado/base/cerebro/pontuacao_motores.py",
    "linhas": 239,
    "finalidade": "A pontuação de cada motor (titular, 05/11/2026): os acertos parametrizados com os erros, para a melhoria do motor.",
@@ -8705,7 +8790,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 250
+   "ordem": 251
   },
   {
    "arquivo": "eldorado/base/cartorio/historia.py",
@@ -8738,11 +8823,11 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 251
+   "ordem": 252
   },
   {
    "arquivo": "eldorado/base/cartorio/localizador.py",
-   "linhas": 414,
+   "linhas": 416,
    "finalidade": "O índice de localização de cada livro (titular, 24/12/2026 — R69): «o índice deve ser de forma que identificar o prazo,",
    "depende_de": [
     "eldorado/base/cartorio/edicao.py",
@@ -8773,7 +8858,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 252
+   "ordem": 253
   },
   {
    "arquivo": "eldorado/base/cartorio/manutencao_expurgo.py",
@@ -8813,7 +8898,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 253
+   "ordem": 254
   },
   {
    "arquivo": "eldorado/base/cerebro/ciclo_pilotos.py",
@@ -8853,7 +8938,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 254
+   "ordem": 255
   }
  ],
  "motores": [

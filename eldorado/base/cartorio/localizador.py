@@ -286,7 +286,7 @@ def pesos(livros: list[dict[str, Any]]) -> dict[str, float]:
 def separa(a: dict[str, Any], b: dict[str, Any], abertura: bool = True) -> str | None:
     """A prova de que são livros DIFERENTES, mesmo com o nome parecido (o motivo), ou None. A data de abertura só separa quando
     o resto não é certo (`abertura`): é a data mais mal lida (o dia da notícia, o da prorrogação)."""
-    from .identidade import VEREDITO_FORA, VEREDITO_VALIDO, _numeros
+    from .identidade import VEREDITO_FORA, VEREDITO_VALIDO, _numeros, outra_comarca
     pa, pb = a["partes"], b["partes"]
     if pa["prazo"] != pb["prazo"]:
         return "o prazo"
@@ -295,6 +295,8 @@ def separa(a: dict[str, Any], b: dict[str, Any], abertura: bool = True) -> str |
     la, lb = pa["local"], pb["local"]
     if la != lb and not {la, lb} & {SEM, "BR", "INT"} and not la.startswith(lb + "-") and not lb.startswith(la + "-"):
         return "o local"
+    if outra_comarca(a.get("titulo"), b.get("titulo")):
+        return "a comarca"
     va, vb = a["valores"], b["valores"]
     if va and vb and not va & vb:
         return "o valor"

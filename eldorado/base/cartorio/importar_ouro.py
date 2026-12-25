@@ -106,8 +106,7 @@ def importar_arquivo(caminho: Path, con: sqlite3.Connection, diario, usados: dic
         if v.get("decisao") == "unir" and v.get("unir_em") and v["unir_em"] != v["livro_id"] and existe.get(v["unir_em"]) not in (None, "excluido", "unido") \
                 and existe.get(v["livro_id"]) not in (None, "excluido", "unido"):
             motivo = f"o mesmo edital e a mesma edição (Claude no Chrome, {pac.get('lote')}): {v.get('parecer') or ''}"
-            unir(con, diario, v["unir_em"], v["livro_id"], motivo[:500])
-            unidos += 1
+            unidos += unir(con, diario, v["unir_em"], v["livro_id"], motivo[:500])
     usados = {} if usados is None else usados
     codigos = 0
     for v in V:

@@ -1,7 +1,7 @@
 """A etapa 5 do Cartório: a ANÁLISE EXTERNA pelo Claude no Chrome (titular, 22/10/2026).
 
 O Cartório prepara o LOTE (os livros na etapa 5, as abertas primeiro, cada um com os links, as certidões com trecho e
-página, e o que falta) e importa o VEREDITO que volta do Chrome: por livro, válido ou descartar; os itens encontrados
+página, e o que falta) e importa o VEREDITO que volta do Chrome: por livro, uma das quatro decisões; os itens encontrados
 (com o trecho literal, a página e o endereço); as dispensas (com a justificativa: o requisito não existe naquele edital);
 e o aprendizado. O Cartório valida e armazena; o livro segue na linha (ouro com prazo aberto → Farol; encerrada →
 arquivo; faltando, aguarda novo veredito).
@@ -55,6 +55,12 @@ INSTRUCOES = (
     "requisito não existe naquele edital (escrita como 'não se aplica a este edital porque…' ou 'não há recurso previsto…'; objeto, "
     "órgão, esfera, território e prazo de inscrição nunca se dispensam). Se o livro não for uma oportunidade válida para a missão, "
     "decida 'descartar' com o motivo. "
+    "AS QUATRO DECISÕES (titular, 04/11/2026): 'valido' = é oportunidade para o terceiro setor (associação, fundação, OSC), aberta, de fluxo "
+    "contínuo ou permanente por lei; 'encerrada' = é oportunidade do terceiro setor com as inscrições encerradas; 'arquivar' = é oportunidade "
+    "real do terceiro setor fora do perfil (edital privado ou federal restrito a outra região); 'descartar' = não é oportunidade para o terceiro "
+    "setor. A 'encerrada' e a 'arquivar' ficam guardadas para a previsão da próxima edição: traga também nelas os itens que leu, com o trecho "
+    "literal e o endereço, ao menos o Prazo de inscrição (o começo e o fim) e o Valor, e em 'edicoes_anteriores' as datas de abertura das "
+    "edições anteriores (AAAA-MM-DD). "
     "A BASE DO LIVRO (titular, 25/10/2026): todo livro precisa de cinco dados: o site oficial, o site que divulgou, o prazo de "
     "inscrição, a esfera e a área de atuação; a lista 'buscar' de cada livro diz quais faltam. Traga-os com o trecho de prova. "
     "Se não conseguir validar a oportunidade com esses dados, ou se o livro não for uma oportunidade (um anexo, um resultado, "
@@ -103,7 +109,7 @@ class Dispensa(msgspec.Struct):
 
 class Veredito(msgspec.Struct):
     livro_id: str
-    decisao: str                                   # "valido" ou "descartar"
+    decisao: str                                   # as quatro decisões de INSTRUCOES
     motivo: str | None = None
     como_encontrou: str | None = None
     itens: list[ItemEncontrado] = []
@@ -309,7 +315,8 @@ def gerar_lote(con: sqlite3.Connection, hoje: date, maximo: int | None = None,
             **({"guardados_de_outros_estados": guardados} if guardados else {}),
             **({"paginas_para_ler": [dict(x) for x in paginas], "instrucoes_das_paginas": INSTRUCOES_PAGINAS} if paginas else {}),
             "instrucoes": ENTREGA_COMPLETA + INSTRUCOES_LEI + INSTRUCOES, "itens_validos": list(I.DOZE),
-            "formato_do_veredito": {"vereditos": [{"livro_id": "…", "decisao": "valido | descartar", "motivo": "…", "como_encontrou": "…",
+            "formato_do_veredito": {"vereditos": [{"livro_id": "…", "decisao": "valido | encerrada | arquivar | descartar", "motivo": "…",
+                                                   "como_encontrou": "…", "link_original": "…", "edicoes_anteriores": ["AAAA-MM-DD"],
                                                    "itens": [{"item": "…", "valor": "…", "trecho": "…", "pagina": 1, "url": "…"}],
                                                    "dispensas": [{"item": "…", "justificativa": "…"}], "aprendizado": "…"}]},
             "livros": livros}
@@ -783,6 +790,39 @@ def enderecos_dos_livros(con: sqlite3.Connection) -> set[str]:
     return {_link_normal(u) for u, in con.execute("SELECT link_oficial FROM livro WHERE link_oficial <> '' AND situacao NOT IN ('excluido', 'unido')")}
 
 
+def gravar_itens(v: Veredito, diario: Diario) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    """Os itens lidos e as dispensas do veredito viram certidão: (as certidões, os recusados com o motivo). Nada entra sem o trecho."""
+    extras, recusas = {}, []
+    for it in v.itens:
+        if it.item not in I.DOZE or not it.trecho.strip():
+            recusas.append(f"{it.item}: fora dos 12 itens ou sem trecho")
+            continue
+        c = {"livro_id": v.livro_id, "item": it.item, "valor": it.valor[:300], "trecho": it.trecho[:500], "pagina": it.pagina,
+             "fase": "verificacao externa", "situacao": "comprovado", "em": agora(), **lido_em(it.url, it.pagina)}
+        diario.emitir("certidao.gravada", "chrome", c)
+        extras[it.item] = c
+    for d in v.dispensas:
+        if d.item not in I.DOZE or not I.dispensa_valida(d.item, d.justificativa):
+            recusas.append(f"dispensa de {d.item}: recusada (o núcleo nunca se dispensa; a justificativa precisa dizer que o item "
+                           f"não se aplica a este edital, com ao menos 20 caracteres)")
+            continue
+        c = {"livro_id": v.livro_id, "item": d.item, "valor": None, "fase": "verificacao externa", "situacao": "dispensado",
+             "justificativa": d.justificativa[:500], "em": agora()}
+        diario.emitir("certidao.gravada", "chrome", c)
+        extras[d.item] = c
+    return extras, recusas
+
+
+def selar(cartorio, livro: str, extras: dict[str, dict[str, Any]], confirmada: bool) -> str:
+    """25/12/2026 (R10, R57): o que o Claude leu na edição encerrada fica no livro, e o nível dela vira o selo. Os itens eram jogados fora (2.526 de
+    597 livros), e o livro ficava sem data para a previsão e sem o selo que o guarda. Devolve o selo."""
+    from . import resgate, selos
+    from .auditoria import recusa
+    novas = {k: c for k, c in extras.items() if c["situacao"] == "dispensado" or not recusa(c)}
+    return selos.calcular(cartorio.diario, livro, resgate.certidoes_em_pe(cartorio.con, livro) | novas, [], cartorio.ano, "encerrada",
+                          cartorio._livro(livro, None)["selo_livro"], confirmada or cartorio._origem_confirmada(livro))[1]
+
+
 def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exigir_completo: bool = True) -> list[dict[str, Any]]:
     """Valida e armazena o veredito do Chrome; o livro segue na linha. Item fora dos 12, sem trecho ou de livro fora da
     etapa 5 é recusado com o motivo (nada entra sem prova)."""
@@ -822,6 +862,7 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
             continue
         diario.emitir("veredito.gravado", "chrome", {"livro_id": v.livro_id, "origem": "chrome", "decisao": v.decisao, "motivo": v.motivo,
                                                      "como_encontrou": v.como_encontrou, "em": agora()})
+        vars(diario).setdefault("julgados_da_passagem", set()).add(v.livro_id)      # 25/12/2026: o banco só o mostra depois; o expurgo corre antes
         if v.aprendizado:
             diario.emitir("aprendizado.registrado", "chrome", {"modulo": "analise externa", "o_que": v.aprendizado[:2000],
                                                                "evidencia": f"veredito do Chrome para {v.livro_id} ({r.lote or 'sem lote'})",
@@ -833,11 +874,13 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
         if v.decisao in ("encerrada", "arquivar"):
             # 06/11/2026 (rastreio): o veredito fecha o prazo junto (antes só mudava a etapa e o livro seguia «aberto»)
             diario.emitir("livro.prazo", "analise-externa", {"livro_id": v.livro_id, "situacao_prazo": "encerrada"})
-            gravar_origem(v.livro_id, endereco_oficial(v), con, diario, de_outros)
+            confirmada = gravar_origem(v.livro_id, endereco_oficial(v), con, diario, de_outros)
+            extras, recusas = gravar_itens(v, diario)
+            selo = selar(cartorio, v.livro_id, extras, confirmada)
             if fase != "arquivo":
                 levar(cartorio, v.livro_id, "arquivo", f"a análise externa confirmou: oportunidade encerrada ({(v.motivo or '')[:200]})",
-                      "oportunidade encerrada (Chrome)")
-            saida.append({"livro": v.livro_id, "arquivado": True})
+                      f"oportunidade encerrada (Chrome): {len(extras)} item(ns) ou dispensa(s) da edição guardados; selo do livro {selo}")
+            saida.append({"livro": v.livro_id, "arquivado": True, "recusas": recusas})
             continue
         if v.decisao == "descartar":
             diario.emitir("livro.excluido_logicamente", "chrome", {"id": v.livro_id, "atualizado_em": agora(),
@@ -845,24 +888,7 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
             saida.append({"livro": v.livro_id, "descartado": True})
             continue
         gravar_origem(v.livro_id, endereco_oficial(v), con, diario)
-        extras, recusas = {}, []
-        for it in v.itens:
-            if it.item not in I.DOZE or not it.trecho.strip():
-                recusas.append(f"{it.item}: fora dos 12 itens ou sem trecho")
-                continue
-            c = {"livro_id": v.livro_id, "item": it.item, "valor": it.valor[:300], "trecho": it.trecho[:500], "pagina": it.pagina,
-                 "fase": "verificacao externa", "situacao": "comprovado", "em": agora(), **lido_em(it.url, it.pagina)}
-            diario.emitir("certidao.gravada", "chrome", c)
-            extras[it.item] = c
-        for d in v.dispensas:
-            if d.item not in I.DOZE or not I.dispensa_valida(d.item, d.justificativa):
-                recusas.append(f"dispensa de {d.item}: recusada (o núcleo nunca se dispensa; a justificativa precisa dizer que o item "
-                               f"não se aplica a este edital, com ao menos 20 caracteres)")
-                continue
-            c = {"livro_id": v.livro_id, "item": d.item, "valor": None, "fase": "verificacao externa", "situacao": "dispensado",
-                 "justificativa": d.justificativa[:500], "em": agora()}
-            diario.emitir("certidao.gravada", "chrome", c)
-            extras[d.item] = c
+        extras, recusas = gravar_itens(v, diario)
         gerou = f"veredito do Chrome: {len(extras)} item(ns) ou dispensa(s)" + (f"; recusados: {'; '.join(recusas)}" if recusas else "")
         res = cartorio.revalidar(v.livro_id, extras, gerou) | {"recusas": recusas}
         # 04/11/2026 (titular): depois da verificação não fica pendência — o livro validado pelo Chrome que ainda tem item

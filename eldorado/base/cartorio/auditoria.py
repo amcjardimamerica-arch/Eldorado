@@ -24,8 +24,9 @@ from ..missao.aptidao import alcance
 from ..missao.territorio import UF_DE, _municipios, _norm
 from ..nucleo.correcoes import identidade_da_certidao
 from ..nucleo.eventos import Diario, agora
-from . import janela, origem
+from . import janela, origem, resgate
 from .certificacao import esfera_pelo_orgao
+from .selos import RANK
 
 MUNICIPAL = re.compile(r"(?i)prefeitura|munic[íi]pio|\bmunicipal\b|c[âa]mara (?:municipal|de vereadores)|secretaria municipal")
 NACIONAL = re.compile(r"(?i)\bnacional\b|todo o (?:brasil|pa[íi]s|territ[óo]rio nacional)|minist[ée]rio|governo federal|\bfederal\b")
@@ -60,6 +61,8 @@ class Resultado:
     estrela_antes: str = ""
     estrela_depois: str = ""
     dados: dict[str, Any] = field(default_factory=dict)
+    selo_antes: str = "sem"
+    selo_depois: str = "sem"
 
 
 def esfera(texto: str | None) -> str | None:
@@ -315,6 +318,12 @@ def trecho_de_outro_assunto(item: str, valor: str | None, trecho: str | None, fa
     if fase in (*LEU_O_EDITAL, *I.FASES_VALIDADAS) or not trecho or I.fala_do_item(item, trecho) or _norm(trecho) == _norm(str(valor)):
         return None
     return "o trecho não fala do item"
+
+
+def recusa(certidao: dict[str, Any]) -> str | None:
+    """O motivo de a régua de hoje não aceitar esta certidão, pelo formato do item ou pelo trecho; None se ela serve."""
+    c = certidao
+    return conferir_certidao(c["item"], c["valor"], c.get("fase")) or trecho_de_outro_assunto(c["item"], c["valor"], c.get("trecho"), c.get("fase"))
 
 
 def _situacao(historico: bool, continuo: bool, fim: date | None, hoje: date) -> str:
@@ -647,7 +656,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
     tipos_doc = dict(con.execute("SELECT id, tipo FROM documento").fetchall())   # o tipo do documento de cada certidão (o edital)
     publicado = publicacoes(con)                     # 14/12/2026 (P1): a data do documento, para o ano da data sem ano
     provas = _provas_da_fila(con)
-    validos = validos_pelo_chrome(con)
+    validos, vereditos = validos_pelo_chrome(con), resgate.ultimos(con)
     reabrir = a_reabrir(con)
     for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado') OR (situacao = 'contestado' "
                          "AND item IN ('Prazo de inscrição', 'Resultado', 'Valor', 'Prazo de recurso')) ORDER BY id"):
@@ -665,7 +674,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         boas = []
         for c in todas.get(lv["id"], []):
             if c["situacao"] == "comprovado":
-                m = conferir_certidao(c["item"], c["valor"], c.get("fase")) or trecho_de_outro_assunto(c["item"], c["valor"], c["trecho"], c["fase"])
+                m = recusa(c)
                 v = validadas.get(c["item"])
                 if not m and v is not None and c.get("fase") not in I.FASES_VALIDADAS and _norm(str(v.get("valor"))) != _norm(str(c.get("valor"))):
                     m = "conflita com a certidão validada"                 # a automática nunca supera a validada
@@ -697,10 +706,12 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         motivo_portao = portao.motivo({"titulo": lv["titulo"], "orgao": lv["orgao"], "uf": lv["uf"],
                                        "url": lv["link_oficial"] or lv.get("link_divulgacao")}, hoje.isoformat())
         sem_titulo = not lv["titulo"] or lv["titulo"] == lv["id"]
+        # 25/12/2026 (R31, R39, R44): o portão conhece a oportunidade pelo título e pelo endereço; quem leu o edital sabe mais do que ele
+        guardado = resgate.do_catalogo(lv["id"]) or vereditos.get(lv["id"], ("",))[0] in resgate.REAIS
         if lv["situacao"] == "excluido":
             validacao = "expurgado"
             motivos.append(f"já excluído na migração: {lv['justificativa_exclusao']}")
-        elif motivo_portao and motivo_portao != "sem título" and not HISTORICO.search(motivo_portao):
+        elif motivo_portao and motivo_portao != "sem título" and not HISTORICO.search(motivo_portao) and not guardado:
             validacao = "expurgado"
             motivos.append(f"não é oportunidade da missão: {motivo_portao}")
         elif abr == "municipal_fora_go":
@@ -719,6 +730,8 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         historico = bool(motivo_portao and HISTORICO.search(motivo_portao)) and validacao != "expurgado"
         if historico:
             motivos.append(f"edição anterior, mantida como histórico do programa ({motivo_portao})")
+        elif motivo_portao and guardado and validacao != "expurgado":
+            motivos.append(f"o portão o barraria ({motivo_portao}); vale a leitura do edital, ou o catálogo")
         ref = referencia_do_prazo(validas.get("Prazo de inscrição"), publicado.get(lv["id"]), hoje)
         situacao_prazo, inicio, fim = ler_prazo(_primeiro(validas, "Prazo de inscrição") or "", historico, ref, hoje)   # R46: a leitura única
         res = N.datas(_primeiro(validas, "Resultado") or "", referencia_do_prazo(validas.get("Resultado"), publicado.get(lv["id"]), hoje) or ref)
@@ -761,15 +774,20 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
             "WHERE y.livro_id = p.livro_id AND y.para = 'arquivo'))", (lv["id"],)).fetchone()
         # 24/12/2026 (parecer dos motores): o último veredito do Chrome que dá o livro por VÁLIDO não é decisão de encerrar — a
         # SEDS 001/2026 e o COMPOR do MP-GO, contínuos, ficavam «encerrada» para sempre por terem passado pelo arquivo antes
-        if _dec and lv["id"] not in validos:
+        # 25/12/2026: a decisão dada quando o livro já estava no arquivo também vale (ela não gera passagem)
+        if (_dec or resgate.encerrou_no_arquivo(con, lv["id"], vereditos.get(lv["id"]))) and lv["id"] not in validos:
             dados["situacao_prazo"] = "encerrada"
             motivos.append("arquivado por decisão (o veredito externo ou a titular): o prazo fica encerrado")
         resolvidas = {k: v for k, v in validas.items() if I.resolvido(v)}
-        estrela_regua = I.nivel(resolvidas, cls_origem == origem.CONFIRMADO) if dados["situacao_prazo"] != "encerrada" else "sem"
-        r = Resultado(lv["id"], lv["titulo"], validacao, abr, motivos, contestadas, lv["estrela"], estrela_regua, dados)
+        nivel, encerrada = I.nivel(resolvidas, cls_origem == origem.CONFIRMADO), dados["situacao_prazo"] == "encerrada"
+        # 25/12/2026 (R10): a estrela da oportunidade que encerrou vira o selo do livro, como em `selos.calcular`. Aqui ela só se apagava, e o
+        # livro que saía do Farol por outro caminho ficava sem estrela e sem selo: 490 foram excluídos por «sem dados», com o prazo certificado
+        selo = lv.get("selo_livro") or "sem"
+        r = Resultado(lv["id"], lv["titulo"], validacao, abr, motivos, contestadas, lv["estrela"], "sem" if encerrada else nivel, dados, selo,
+                      max((selo, nivel), key=RANK.get) if encerrada and lv["situacao"] not in ("excluido", "unido") else selo)
         r.dados["_contestar"] = [identidade_da_certidao(con, c["id"]) for c in todas.get(lv["id"], []) if c.get("_contestar")]
         r.dados["_reabrir"] = [identidade_da_certidao(con, cid) for cid in sorted(reabrir.get(lv["id"], ()))]
-        r.dados["_ja_excluido"] = lv["situacao"] == "excluido"
+        r.dados["_ja_excluido"] = lv["situacao"] in ("excluido", "unido")   # 25/12/2026: o reunido a outro continua reunido
         yield r
 
 
@@ -786,8 +804,8 @@ def aplicar(resultados: list[Resultado], diario: Diario) -> None:
         # auditado de novo a cada ciclo (o defeito intermitente de 23/10/2026)
         t = r.dados.get("validado_em") or agora()
         r.dados["validado_em"] = t
-        if r.estrela_depois != r.estrela_antes:
-            diario.emitir("selo.calculado", "auditoria", {"id": r.livro, "estrela": r.estrela_depois, "atualizado_em": t})
+        if (r.estrela_depois, r.selo_depois) != (r.estrela_antes, r.selo_antes):
+            diario.emitir("selo.calculado", "auditoria", {"id": r.livro, "estrela": r.estrela_depois, "selo_livro": r.selo_depois, "atualizado_em": t})
         if r.validacao == "expurgado" and not ja_excluido:
             justificativa = f"validação de 22/10/2026: {'; '.join(r.motivos)}"
             diario.emitir("livro.excluido_logicamente", "auditoria", {"id": r.livro, "justificativa_exclusao": justificativa, "atualizado_em": t})
@@ -828,7 +846,6 @@ def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date, fre
     14/12/2026 (R46): decide pela ficha do prazo (`fichas_do_prazo`), a mesma da devolução; só o livro sem ficha é lido
     pela certidão, com a mesma leitura (`prazo` → `ler_prazo`)."""
     from .passaporte import Passaporte
-    from .selos import RANK
     con.row_factory = sqlite3.Row
     certs: dict[str, list[dict]] = {}
     for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado')"):
@@ -839,6 +856,7 @@ def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date, fre
         diario.emitir("livro.prazo", "auditoria", {"livro_id": lid, "situacao_prazo": "encerrada"})   # o prazo pela passagem do tempo
     fim = dict(con.execute("SELECT livro_id, inscricao_fim FROM livro_dados").fetchall())
     fichas = fichas_do_prazo(con, frescos)
+    do_dia = {r.livro: r.selo_depois for r in frescos or []}     # 25/12/2026 (R46): o selo que a validação desta passagem acabou de calcular
     publicado = publicacoes(con)
     # 24/12/2026 (R11, R39): o livro descartado pelo Claude no Chrome (ou reunido a outro) fica na etapa em que estava; levado ao arquivo
     # quando o prazo passava, ele voltava à vida (133 livros), e o motor que o trouxe parecia bom ao Comandante
@@ -850,7 +868,7 @@ def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date, fre
             encerrado = prazo(validas, {**dict(lv), "publicado_em": publicado.get(lv["id"])}, hoje) == "encerrada"
         if not encerrado:
             continue
-        selo = max((lv["selo_livro"] or "sem", lv["estrela"] or "sem"), key=RANK.get)
+        selo = do_dia.get(lv["id"]) or max((lv["selo_livro"] or "sem", lv["estrela"] or "sem"), key=RANK.get)
         if lv["fase"] == "recepcao":   # da recepção só se passa à certificação (o caminho autorizado)
             passaporte.mover(lv["id"], "certificacao", "o prazo encerrou: a caminho do arquivo (caminho autorizado)", {"gerou": "a caminho do arquivo"})
         ok, _ = passaporte.mover(lv["id"], "arquivo", PRAZO_ENCERROU,
@@ -1094,10 +1112,12 @@ def no_auditar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
     con = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
     try:
         fora = fora_do_escopo(con)                     # 10/11/2026: a revisão do escopo geográfico a cada passagem
-        alvo = pendentes(con) | set(fora)
+        voltam = resgate.a_voltar(con, date.today())   # 25/12/2026: os que saíram por engano; a passagem seguinte os valida, já de volta
+        alvo = (pendentes(con) | set(fora)) - voltam.keys()
         res = list(auditar(con, date.today(), alvo)) if alvo else []
         _aprender_escopo(con, contexto.diario, fora, res)
         ao_descarte = devolver_ao_descarte(con, contexto.diario)
+        de_volta = resgate.voltar(con, contexto.diario, voltam, date.today())
         arquivados = arquivar_encerrados(con, contexto.diario, date.today(), res)   # R46: a mesma ficha para os dois lados
         devolvidos = devolver_abertas_do_arquivo(con, contexto.diario, res)
         arquivados += farol_so_com_prazo_aberto(con, contexto.diario, res)
@@ -1108,4 +1128,4 @@ def no_auditar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
     aplicar(res, contexto.diario)
     return [{"auditados": len(res), "expurgados": sum(r.validacao == "expurgado" for r in res), "revisar": sum(r.validacao == "revisar" for r in res),
              "arquivados": arquivados, "devolvidos_do_arquivo": devolvidos, "liberados_da_recepcao": len(liberados),
-             "valores_completados": inteiros, "devolvidos_ao_descarte": ao_descarte}]
+             "valores_completados": inteiros, "devolvidos_ao_descarte": ao_descarte, "de_volta_da_exclusao": de_volta}]
