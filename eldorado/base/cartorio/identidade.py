@@ -11,6 +11,7 @@ são completados, e o unido ganha a situação "unido" (a tabela uniao aponta pa
 """
 from __future__ import annotations
 
+import html
 import re
 import sqlite3
 import unicodedata
@@ -52,8 +53,28 @@ def sem_codigo_do_agregador(t: str) -> str:
     return t
 
 
+_LIDO_DUAS_VEZES = re.compile("[ÃÂâ][^\x00-\x7f]")
+
+
+def sem_codigo_de_pagina(texto: str | None) -> str:
+    """O texto com as letras dele, sem o código da página: «&#8211;» é «–», «PrÃªmio» é «Prêmio».
+
+    25/12/2026: 185 livros vivos tinham o título assim («Edital nº 001/2026 &#8211; Inscrições abertas»), 170 deles do Espião."""
+    t = texto or ""
+    if _LIDO_DUAS_VEZES.search(t):
+        try:                                      # só quando o texto inteiro é utf-8 lido como latin-1: num texto certo, a conversão falha
+            t = t.encode("cp1252").decode("utf-8")
+        except UnicodeError:
+            pass
+    for _ in range(2):                            # «&amp;#8211;»: o código dentro do código
+        if "&" in t:
+            t = html.unescape(t)
+    return t
+
+
 def titulo_normal(t: str | None) -> str:
-    t = re.sub(r"(?i)(?<=[a-zà-ú])(até\s+\d{1,2}\s+de\s)", r" \1", t or "")    # o "até" colado ("Centro de Teatroaté 30 de abr.")
+    t = sem_codigo_de_pagina(t)                   # 25/12/2026: «X &#8211; Y» e «X – Y» são o mesmo título (o código entrava como palavra: «8211»)
+    t = re.sub(r"(?i)(?<=[a-zà-ú])(até\s+\d{1,2}\s+de\s)", r" \1", t)    # o "até" colado ("Centro de Teatroaté 30 de abr.")
     t = unicodedata.normalize("NFKD", t.lower())
     t = "".join(c for c in t if not unicodedata.combining(c))
     # o sufixo de lugar acrescentado pelo sistema (" — Goiás", " — Goiás / Cidade", " — Brasil"), repetido ou não; só o que

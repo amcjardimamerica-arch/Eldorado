@@ -850,3 +850,47 @@ def test_o_edital_com_numero_proprio_nao_e_a_noticia_de_outro():
         assert _mesma_oportunidade([circo, liv("OUTRO", "", s + outro)]) == []
     for noticia in (s + "Aviso-do-edital-no-09-2026.pdf", s + "resumo.pdf", "https://goias.gov.br/cultura/noticia-sobre-o-edital/"):
         assert [x[:2] for x in _mesma_oportunidade([circo, liv("NOTICIA", "", noticia)])] == [("CIRCO", "NOTICIA")]
+
+
+# 25/12/2026 · o título com o código da página («Edital nº 001/2026 &#8211; Inscrições abertas»): 185 livros vivos, 6 no Farol, 170 do Espião
+
+
+def test_o_titulo_lido_na_pagina_vem_com_as_letras_dela():
+    """O Espião tirava o título dos bytes da página: «&#8211;» ficava assim, e a página antiga (latin-1) perdia os acentos."""
+    from eldorado.base.cerebro.pilotos import _ler
+    from eldorado.motores.leitura import leitores
+    pagina = "<html><head><title>Inscri\u00e7\u00f5es \u2013  Edital n\u00ba 1/2026 &#8211; A &amp; B</title></head><body><p>Edital aberto para OSC</p></body></html>"
+    paginas = {"https://a.org.br/": pagina.encode("utf-8"), "https://b.org.br/": pagina.encode("cp1252"), "https://c.org.br/": b"<p>sem t\xc3\xadtulo</p>",
+               "https://d.org.br/": "<title>Pr\u00c3\u00aamio &amp;#8211; ONG</title><p>Edital aberto</p>".encode()}
+    ler = _ler(SimpleNamespace(buscar=lambda url: SimpleNamespace(conteudo=paginas[url])), leitores.padrao())
+    certo = "Inscri\u00e7\u00f5es \u2013 Edital n\u00ba 1/2026 \u2013 A & B"
+    assert [ler(u)[0] for u in paginas] == [certo, certo, "", "Pr\u00eamio \u2013 ONG"]
+
+
+def test_o_codigo_da_pagina_no_titulo_nao_muda_o_livro(gravador, bancos, diario, tmp_path):
+    """O mesmo título, com e sem o código, é o mesmo livro (R22); o excluído não renasce por causa dele; e o livro novo nasce com as letras."""
+    velho, fora = "https://conorte.org.br/edital", "https://ongsbrasil.com.br/lista"
+    sujo, limpo = "Edital de Seleção de Projetos Sociais &#8211; Arte &amp; Cultura", "Edital de Seleção de Projetos Sociais – Arte & Cultura"
+    assert gravador.aplicar([_livro("VELHO", sujo, velho), _livro("FORA", sujo.replace("Edital", "Lista"), fora, uf="ES"),
+                             criar("livro.excluido_logicamente", "t", {"id": "FORA", "justificativa_exclusao": "descartado na análise externa: é uma lista",
+                                                                       "atualizado_em": AGORA}, AGORA)]).ok
+    assert identidade.titulo_normal(sujo) == identidade.titulo_normal(limpo) == identidade.titulo_normal(sujo.replace("&", "&amp;"))
+    idx = Indice(bancos["biblioteca"], MissaoOportunidades(), diario)
+    assert idx.resolver(_achado(1, velho, titulo=limpo))[:2] == ("VELHO", False)
+    assert idx.resolver(_achado(2, fora, titulo=limpo.replace("Edital", "Lista"), uf="ES"))[2].startswith(FORA)
+    novo, criado, _ = idx.resolver(_achado(3, "https://saopiox.org.br/premio", titulo="PrÃªmio Dr. Pinotti &#8211; SaÃºde da Mulher"))
+    [nasceu] = [e.dados for e in ler(tmp_path / "eventos") if e.tipo == "livro.criado"]
+    assert criado and (nasceu["id"], nasceu["titulo"]) == (novo, "Prêmio Dr. Pinotti – Saúde da Mulher")
+    assert idx.resolver(_achado(4, "https://saopiox.org.br/premio", titulo="PrÃªmio Dr. Pinotti &#8211; SaÃºde da Mulher"))[:2] == (novo, False)
+    for certo in ("AÇÃO SOCIAL “IRM\u00c3\u201d – SÃO PAULO", "Ã", "A & B", "Edital «Cultura»"):            # o texto certo fica como está
+        assert identidade.sem_codigo_de_pagina(certo) == certo
+
+
+def test_a_tela_mostra_as_letras_e_nenhum_texto_de_fora_vira_codigo():
+    """O que já está gravado aparece com as letras; «<», «>» e as aspas da página lida nunca abrem código no site."""
+    from eldorado.base.painel.dados import _json
+    lido = {"titulo": 'Edital &#8211; A &amp; B &amp;#8211; &ccedil;&#xE3;o&nbsp;1&#10;2 &quot;C&quot; D&#039;ouro', "link": "https://x.gov.br/?a=1&amp;b=2&copy=3",
+            "de_fora": "&lt;img src=x onerror=&#92;&gt; &amp;lt;b&amp;gt; &naoexiste; &quotx; &ltb;", "limpo": 'Prêmio "Brasil" & Cia <b>'}
+    assert json.loads(_json(lido)) == {
+        "titulo": "Edital – A & B – ção 1 2 ”C” D’ouro", "link": "https://x.gov.br/?a=1&b=2&copy=3",
+        "de_fora": "&lt;img src=x onerror=&#92;&gt; &lt;b&gt; &naoexiste; &quotx; &ltb;", "limpo": 'Prêmio "Brasil" & Cia <b>'}

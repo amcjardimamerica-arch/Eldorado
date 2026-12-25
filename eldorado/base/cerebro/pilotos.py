@@ -45,14 +45,18 @@ def _ler(escada, leitura):
     def ler(url: str) -> tuple[str, str] | None:
         from ...motores.acesso.escada import Bloqueado, Indisponivel, Pendente
         from ...motores.leitura import leitores
+        from ..cartorio.identidade import sem_codigo_de_pagina
         try:
             r = escada.buscar(url)
             lido = leitura.ler(r.conteudo, url)
         except (Bloqueado, Indisponivel, Pendente, leitores.SemLeitor):
             return None
-        m = re.search(rb"<title[^>]*>(.*?)</title>", r.conteudo[:20000], re.I | re.S)
-        titulo = re.sub(r"\s+", " ", m.group(1).decode("utf-8", "replace")).strip() if m else ""
-        return titulo, lido.texto
+        # 25/12/2026: o título com as letras da página (tirado dos bytes, vinha «&#8211;» e sem os acentos); a página sem cabeçalho de HTML é «texto»
+        titulo = lido.dados.get("titulo") if lido.tipo == "html" else None
+        if not titulo and lido.tipo == "texto":
+            m = re.search(r"(?is)<title[^>]*>(.*?)</title>", leitores.decodificar(r.conteudo)[:20000])
+            titulo = m.group(1) if m else None
+        return sem_codigo_de_pagina(re.sub(r"\s+", " ", titulo or "")).strip(), lido.texto
     return ler
 
 

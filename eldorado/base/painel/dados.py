@@ -14,6 +14,7 @@ De onde vem cada dado:
 from __future__ import annotations
 
 import copy
+import html
 import json
 import os
 import re
@@ -72,6 +73,26 @@ VIVOS = "FROM passaporte p JOIN livro l ON l.id = p.livro_id WHERE l.situacao NO
 
 
 UFS_BR = frozenset("AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split())
+
+
+# 25/12/2026: o que veio da página com o código dela aparecia assim na tela («Edital nº 001/2026 &#8211; Inscrições abertas»), em 3,2 mil textos.
+# O livro guarda o título como foi lido (R17); a tela mostra as letras. Os sinais que abrem código («<», «>») ficam como estão, e as aspas viram as
+# tipográficas, para nenhum texto de fora virar código da página
+_CODIGO_DE_PAGINA = re.compile(r"&(?:#\d{1,6}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z]{2,8}\d{0,2});")
+_ASPAS = {'"': "”", "'": "’"}
+
+
+def _letra(m: re.Match) -> str:
+    c = html.unescape(m[0])
+    if len(c) != 1 or c in "<>\\":
+        return m[0]
+    return _ASPAS.get(c, c) if c.isprintable() else " "
+
+
+def _json(v: Any) -> str:
+    """Um arquivo de dados do site, com as letras no lugar do código da página."""
+    t = json.dumps(v, ensure_ascii=False)
+    return _CODIGO_DE_PAGINA.sub(_letra, _CODIGO_DE_PAGINA.sub(_letra, t)) if "&" in t else t      # duas vezes: «&amp;#8211;»
 
 
 def _uf_publicada(uf: str | None, abrangencia: str | None) -> str:
@@ -1166,16 +1187,16 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     (saida / "dados").mkdir(exist_ok=True)
     (saida / "dados" / "cartorio").mkdir(exist_ok=True)
     for lid, ficha in fichas_cartorio.items():                          # a ficha de cada livro (aberta ao clicar)
-        (saida / "dados" / "cartorio" / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', lid)}.json").write_text(json.dumps(ficha, ensure_ascii=False), encoding="utf-8")
+        (saida / "dados" / "cartorio" / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', lid)}.json").write_text(_json(ficha), encoding="utf-8")
     for nome, v in arquivos.items():
         if isinstance(v, dict) and nome in ("motores.json", "status_motores.json"):
             for lista in (x for x in v.values() if isinstance(x, list)):
                 for m in lista:
                     if isinstance(m, dict) and m.get("id") in status_pilotos:
                         m.update({k: status_pilotos[m["id"]][k] for k in ("luz", "ultima", "resultado") if k in m or k == "luz"})
-        (saida / "dados" / nome).write_text(json.dumps(v, ensure_ascii=False), encoding="utf-8")
+        (saida / "dados" / nome).write_text(_json(v), encoding="utf-8")
     _versionar(saida)
-    texto = json.dumps(D, ensure_ascii=False)
+    texto = _json(D)
     (saida / "dashboard-dados.json").write_text(texto, encoding="utf-8")
     (saida / "dashboard-dados.js").write_text(f"window.DADOS={texto};", encoding="utf-8")
     return {

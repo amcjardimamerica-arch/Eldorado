@@ -15,7 +15,7 @@ from ..missao.chave import chave as chave_sem_link
 from ..missao.chave import normalizar
 from ..nucleo.contratos import Achado, Missao
 from ..nucleo.eventos import Diario, agora
-from .identidade import _link, generico, quem_ficou, titulo_normal
+from .identidade import _link, generico, quem_ficou, sem_codigo_de_pagina, titulo_normal
 
 LIMIAR = 0.8
 FORA = "fora da esteira: "   # o prefixo do «como» para a chave de um livro excluído (o Cartório não cria livro)
@@ -117,8 +117,9 @@ class Indice:
         novo = livro is None
         if novo:
             livro, como = f"L-{chave[:16]}", "livro novo"
+            titulo = sem_codigo_de_pagina(achado.titulo) or achado.titulo      # 25/12/2026: a chave segue o título como veio (é a que o banco guarda)
             self.diario.emitir("livro.criado", "indice", {
-                "id": livro, "missao": self.missao_id, "chave": chave, "titulo": achado.titulo, "tema": d.get("tema") or d.get("area"),
+                "id": livro, "missao": self.missao_id, "chave": chave, "titulo": titulo, "tema": d.get("tema") or d.get("area"),
                 "orgao": d.get("orgao"), "uf": d.get("uf"), "link_divulgacao": achado.link_divulgacao, "link_oficial": achado.link_oficial,
                 "estrela": "sem", "selo_livro": "sem", "informacoes_validadas": 0, "situacao": "em trabalho", "criado_em": agora(), "atualizado_em": agora()})
             self._lembrar(livro, chave, achado.titulo or "", d.get("uf"))

@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13323,
+   "linhas": 13335,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -2299,9 +2299,10 @@
   },
   {
    "arquivo": "eldorado/base/cerebro/pilotos.py",
-   "linhas": 141,
+   "linhas": 145,
    "finalidade": "O Cérebro dos pilotos (titular, 22/10/2026): mede a recorrência de cada piloto e manda nova missão sempre que",
    "depende_de": [
+    "eldorado/base/cartorio/identidade.py",
     "eldorado/base/especial/ativas.py",
     "eldorado/motores/acesso/escada.py",
     "eldorado/motores/descoberta/fonte_oficial.py",
@@ -2320,6 +2321,7 @@
     "test_encaminhamento_isolado.py",
     "test_espiao.py",
     "test_governador_recursos.py",
+    "test_manutencao_cartorio_2412.py",
     "test_n01_entregas_pilotos_2511.py",
     "test_parecer_sala_2910.py"
    ],
@@ -2328,6 +2330,7 @@
    "parte": "BASE",
    "componente": "Outros",
    "ligacoes": [
+    "eldorado/base/cartorio/identidade.py",
     "eldorado/base/especial/ativas.py",
     "eldorado/motores/acesso/escada.py",
     "eldorado/motores/descoberta/fonte_oficial.py",
@@ -5401,7 +5404,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/identidade.py",
-   "linhas": 676,
+   "linhas": 697,
    "finalidade": "A identidade das oportunidades (titular, 24/10/2026): a mesma oportunidade não pode ter mais de um livro. O que já tem",
    "depende_de": [
     "eldorado/base/cartorio/localizacao.py",
@@ -5433,6 +5436,7 @@
     "eldorado/base/cartorio/localizador.py",
     "eldorado/base/cartorio/manutencao_expurgo.py",
     "eldorado/base/cerebro/pertinencia.py",
+    "eldorado/base/cerebro/pilotos.py",
     "eldorado/base/comandante/biblioteca.py",
     "eldorado/base/comandante/organizar.py",
     "eldorado/base/farol/casos.py",
@@ -5462,7 +5466,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/indice.py",
-   "linhas": 137,
+   "linhas": 138,
    "finalidade": "O índice: cria o livro ou vincula ao existente pela chave da missão; reconhece o mesmo edital em canais diferentes.",
    "depende_de": [
     "eldorado/base/cartorio/identidade.py",
@@ -6186,7 +6190,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1329,
+   "linhas": 1332,
    "situacao": "em funcionamento",
    "ordem": 165
   },
@@ -7323,7 +7327,7 @@
   },
   {
    "arquivo": "eldorado/base/painel/dados.py",
-   "linhas": 1192,
+   "linhas": 1213,
    "finalidade": "Os dados do painel, gerados do sistema novo (titular, 23/10/2026): o site é a imagem atual do sistema.",
    "depende_de": [
     "eldorado/base/analise/previsao.py",
