@@ -1026,9 +1026,10 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
         from ..farol import gestao as _gestao
         arquivos["farol_gestao.json"] = {"gerado_em": agora, **_gestao.para_a_pagina(raiz),
                                         # 25/12/2026 (R81): a Biblioteca abre dentro do Farol — a situação e o tema de cada lei e as épocas que se repetem
-                                        "leis": [{"id": x["id"], "titulo": x["titulo"], "link": x.get("link") or "", "tema": x.get("tema") or "", "situacao": x.get("situacao") or "",
-                                                  "conferida_em": x.get("conferida_em") or ""} for x in _L],
-                                        "aberturas": [{"data": x["data"], "titulo": x["titulo"], "base": x["base"]} for x in D["proximas_aberturas"] if (x.get("base") or 0) > 1]}
+                                        "leis": [{"id": x["id"], "titulo": x["titulo"], "link": x.get("link") or "", "tema": x.get("tema") or "",
+                                                  "situacao": x.get("situacao") or "", "conferida_em": x.get("conferida_em") or ""} for x in _L],
+                                        "aberturas": [{"data": x["data"], "titulo": x["titulo"], "base": x["base"]}
+                                                      for x in D["proximas_aberturas"] if (x.get("base") or 0) > 1]}
         arquivos["farol_empresas.json"] = {"gerado_em": agora, "empresas": _gestao.empresas(raiz)}
         arquivos["farol_resultados.json"] = _gestao.resultados(raiz)
         for _id, _cr in _gestao.criterios(sis.bib, list(farol["casos"]), raiz).items():
