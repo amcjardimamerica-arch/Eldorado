@@ -2,7 +2,9 @@
 
 1. A edição do diário que não abriu no dia volta a ser pedida nos dias seguintes, até abrir. O Diário Oficial da União ficou 26 dias
    sem leitura, e as 18 edições de 26/11 a 21/12 nunca mais seriam pedidas: a rota aprendida respondia sem os dados, nenhum outro
-   degrau tinha a vez, e a fonte só pede ontem e hoje."""
+   degrau tinha a vez, e a fonte só pede ontem e hoje.
+2. A leitura em cadeia (a página, a edição, os atos) diz quando não abriu: eram 2.471 leituras e nenhuma falha registrada, com 235 listas
+   vazias dadas como boas. A edição cujo documento não abriu é lida nos dias seguintes (a de 18/12 do diário dos municípios se perdeu)."""
 
 import json
 import re
@@ -10,10 +12,11 @@ import shutil
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from eldorado.motores.acesso.escada import Bloqueado, Escada, Pendente, Resposta
+from eldorado.motores.acesso.escada import Bloqueado, Escada, Indisponivel, Pendente, Resposta
 from eldorado.motores.canal import motor as M
 from eldorado.motores.canal.motor import MotorCanal
 
@@ -62,6 +65,29 @@ def motor(tmp_path, fontes: str, *degraus) -> MotorCanal:
     m = MotorCanal(tmp_path / "m.toml", dados=tmp_path / "motores", ponte=tmp_path / "p")
     m.escada = escada(*degraus)
     return m
+
+
+def em_producao(tmp_path, arquivo: str, fontes: list[str], *degraus) -> MotorCanal:
+    """Um motor como está em produção, só com as fontes pedidas (pelo começo do nome)."""
+    m = MotorCanal(CONFIG / f"{arquivo}.toml", dados=tmp_path / "motores", ponte=tmp_path / "p")
+    m.cfg.fonte = [f for f in m.cfg.fonte if f.nome.startswith(tuple(fontes))]
+    m.cfg.alvo, m.cfg.programa, m.cfg.canivete.subpaginas, m.escada = [], None, False, escada(*degraus)
+    assert len(m.cfg.fonte) == len(fontes)
+    return m
+
+
+def semear(tmp_path, arquivo: str) -> None:
+    """Aplica no Cérebro da prova um arquivo de eventos da manutenção, pelo mesmo gravador da produção."""
+    from eldorado.banco.cerebro_db import esquema as cer
+    from eldorado.base.nucleo.eventos import ler
+    from eldorado.base.nucleo.gravador import Gravador
+
+    pasta = tmp_path / f"semente-{arquivo}"
+    pasta.mkdir()
+    shutil.copy(f"eventos/2026/12/24/{arquivo}", pasta)
+    con = cer.abrir(tmp_path / "cerebro.db")
+    Gravador({"cerebro": con, "biblioteca": con, "especial": con}).aplicar(list(ler(pasta)))
+    con.close()
 
 
 def links(m) -> list[str]:
@@ -298,19 +324,9 @@ caminhos = { itens = "itens[*]", titulo = "t", link = "l" }
 
 def diario_da_uniao(tmp_path, site) -> MotorCanal:
     """O motor do Diário Oficial da União como está em produção (as duas fontes por edição), já com as edições perdidas na fila."""
-    from eldorado.banco.cerebro_db import esquema as cer
-    from eldorado.base.nucleo.eventos import ler
-    from eldorado.base.nucleo.gravador import Gravador
-
-    if not (tmp_path / "semente").exists():
-        (tmp_path / "semente").mkdir()
-        shutil.copy("eventos/2026/12/24/manutencao-edicoes-perdidas-20261224.jsonl", tmp_path / "semente")
-        con = cer.abrir(tmp_path / "cerebro.db")
-        Gravador({"cerebro": con, "biblioteca": con, "especial": con}).aplicar(list(ler(tmp_path / "semente")))
-        con.close()
-    m = MotorCanal(CONFIG / "dou.toml", dados=tmp_path / "motores", ponte=tmp_path / "p")
-    m.cfg.fonte, m.cfg.alvo, m.cfg.canivete.subpaginas, m.escada = m.cfg.fonte[:2], [], False, escada(site)
-    return m
+    if not (tmp_path / "cerebro.db").exists():
+        semear(tmp_path, "manutencao-edicoes-perdidas-20261224.jsonl")
+    return em_producao(tmp_path, "dou", ["DOU — Leitura do Jornal", "DOU — busca por termo"], site)
 
 
 def busca_vazia(url: str) -> Resposta:
@@ -362,10 +378,264 @@ def test_so_a_fonte_que_pede_a_edicao_do_dia_guarda_o_que_nao_abriu(tmp_path, ca
     com_fila = set()
     for arquivo in sorted(CONFIG.glob("*.toml")):
         m = MotorCanal(arquivo, dados=tmp_path / "motores", ponte=tmp_path / "p")
-        m.cfg.fonte = [f for f in m.cfg.fonte if f.tipo == "api" and "{hoje" in f"{f.url} {f.valores}"]
+        m.cfg.fonte = [f for f in m.cfg.fonte if f.tipo in ("api", "cadeia") and "{hoje" in f"{f.url} {f.valores}"]
         m.cfg.alvo, m.cfg.programa, m.cfg.canivete.subpaginas = [], None, False
         if m.cfg.fonte:
             m.escada = escada(Degrau("1 · API", fora_do_ar))
             assert links(m) == []
-            com_fila |= {(m.cfg.motor.id, f.nome) for f in m.cfg.fonte if m.estado.assinatura(f"por ler · {f.nome}")}
-    assert com_fila == {("dou", "DOU — Leitura do Jornal"), ("dou", "DOU — busca por termo (ontem e hoje, todas as seções e extras)")}
+            com_fila |= {(m.cfg.motor.id, re.split(" — |: ", f.nome)[1][:22]) for f in m.cfg.fonte if m.estado.assinatura(f"por ler · {f.nome}")}
+    assert com_fila == {("dou", "Leitura do Jornal"), ("dou", "busca por termo (ontem"), ("congresso-nacional", "proposições do ano"),
+                        ("do-goias", "edições de ontem (os s"), ("do-goias", "busca de texto complet")}
+
+
+# ------------------------------------------------- 2. a cadeia que não abriu é falha, e a edição cujo documento não abriu é lida depois
+AGM = "Diário Municipal de Goiás (AGM)"
+BLOQUEIO, FORA = Bloqueado("status 403"), Pendente("coleta local: o site só abre pelo computador local")
+
+
+def pdf_da_agm(numero: int, dia: date) -> str:
+    return f"https://www-storage.voxtecnologia.com.br/?m=sigpub.publicacao&f=3392&i=publicado_{numero}_{dia.isoformat()}_v1p1.pdf"
+
+
+def site_da_agm(calendario, fora: dict):
+    """A página inicial aponta o documento da edição da véspera; `fora`: o que não abre (um pedaço do endereço e o motivo)."""
+    def site(u):
+        for pedaco, motivo in fora.items():
+            if pedaco in u:
+                raise motivo
+        vespera = calendario.dia - timedelta(days=1)
+        if "diariomunicipal" in u:
+            corpo = f"<p>Diário Municipal de Goiás: a edição do dia, com os atos dos municípios</p><input type='hidden' id='urlPdf' value='{pdf_da_agm(100 + vespera.day, vespera)}'>"
+        else:
+            corpo = (f"<p>PREFEITURA MUNICIPAL DE BURITI DE GOIÁS</p><p>EDITAL DE CHAMAMENTO PÚBLICO, PUBLICADO EM {re.search('_(2026-..-..)_', u)[1]}</p>"
+                     "<p>Torna público o chamamento de organizações da sociedade civil para o termo de fomento, com inscrições abertas.</p>")
+        return Resposta(u, 200, f"<!doctype html><html><body>{corpo}</body></html>".encode(), "text/html")
+    return site
+
+
+@pytest.mark.parametrize(("onde", "motivo", "dito"), [("diariomunicipal", BLOQUEIO, "status 403"), ("voxtecnologia", FORA, "pendente no computador local")],
+                         ids=["a página", "o documento da edição"])
+def test_o_elo_que_nao_abre_e_falha_da_fonte_e_ela_tenta_de_novo_no_mesmo_dia(tmp_path, calendario, onde, motivo, dito):
+    """Em 21/12, às 00:14, o documento da edição não abriu: a fonte ficou «lida», com zero atos, e às 06:58, com o site no ar, ninguém o
+    pediu de novo."""
+    fora = {onde: motivo}
+    site = Degrau("1 · API", site_da_agm(calendario, fora))
+    m = em_producao(tmp_path, "novo-diarios-municipais-go", [AGM], site)
+    assert links(m) == [] and situacao(m, m.cfg.fonte[0].nome) == "erro" and dito in m.estado._fonte(m.cfg.fonte[0].nome)["ultimo_erro"]
+    fora.clear()
+    m = em_producao(tmp_path, "novo-diarios-municipais-go", [AGM], site)
+    assert links(m) == [pdf_da_agm(124, date(2026, 11, 24)) + "#ato-1"] and situacao(m, m.cfg.fonte[0].nome) == "lida"
+
+
+@pytest.mark.parametrize("motivo", [FORA, Indisponivel("status 404: a página não existe")], ids=["bloqueado", "ainda não publicado (404)"])
+def test_a_edicao_cujo_documento_nao_abriu_e_lida_nos_dias_seguintes(tmp_path, calendario, motivo):
+    """A página só aponta a edição do dia: a de 18/12, que não abriu, sumiu para sempre. Agora o documento fica na fila, com o que a
+    página dizia dele, e é lido depois da edição do dia, uma vez."""
+    fora = {"2026-11-24": motivo}
+    site = Degrau("1 · API", site_da_agm(calendario, fora))
+
+    def um_dia():
+        site.pedidos.clear()
+        return [(a.link_divulgacao, a.dados.get("localidade")) for a in em_producao(tmp_path, "novo-diarios-municipais-go", [AGM], site).buscar(None)]
+    assert um_dia() == [] and um_dia() == []                            # tenta de novo no mesmo dia, e nada
+    fora["2026-11-24"] = FORA
+    calendario.dia += timedelta(days=1)                                 # o documento de ontem continua fora do ar
+    assert um_dia() == [(pdf_da_agm(125, date(2026, 11, 25)) + "#ato-1", "Buriti De Goiás")]
+    fora.clear()
+    calendario.dia += timedelta(days=1)
+    assert um_dia() == [(pdf_da_agm(126, date(2026, 11, 26)) + "#ato-1", "Buriti De Goiás"),
+                        (pdf_da_agm(124, date(2026, 11, 24)) + "#ato-1", "Buriti De Goiás")]
+    calendario.dia += timedelta(days=1)
+    um_dia()
+    assert not any("2026-11-24" in u for u in site.pedidos)
+
+
+def test_o_documento_que_saiu_do_site_sai_da_fila(tmp_path, calendario):
+    """O documento guardado que já não existe no site é pedido uma vez: não fica 45 dias na frente dos outros."""
+    antigo = pdf_da_agm(120, date(2026, 11, 20))
+    site = Degrau("1 · API", site_da_agm(calendario, {"2026-11-20": Indisponivel("status 404: a página não existe")}))
+    m = em_producao(tmp_path, "novo-diarios-municipais-go", [AGM], site)
+    m.estado.gravar_assinatura(f"por ler · {m.cfg.fonte[0].nome}", json.dumps({antigo: {"em": "2026-11-20", "elo": 1, "item": {"pdf": antigo}}}), "x")
+    assert len(links(m)) == 1 and antigo in site.pedidos and m.estado.assinatura(f"por ler · {m.cfg.fonte[0].nome}") == "{}"
+
+
+def test_o_formulario_que_falhou_nao_vai_para_a_fila(tmp_path, calendario):
+    """A lista do Ministério Público do Trabalho vem de um formulário: o endereço dele não diz o que foi pedido, e o código é da sessão. A
+    falha fica à vista, e a leitura seguinte começa pela página."""
+    corpo = ('<!doctype html><html><body><p>Editais de destinação de recursos e de bens da PRT 18ª Região</p><script>dados.push('
+             '{"name": "1eee8a72d63e4a39fbf3969c3da8a771", "value": "1"})</script></body></html>').encode()
+    m = em_producao(tmp_path, "mptgo-destinacao", ["MPT-GO (PRT 18ª Região) — editais de destinação"], Degrau("1 · API", lambda u: Resposta(u, 200, corpo, "text/html")))
+    assert links(m) == [] and situacao(m, m.cfg.fonte[0].nome) == "erro" and m.estado.assinatura(f"por ler · {m.cfg.fonte[0].nome}") is None
+
+
+def test_a_edicao_atrasada_chega_mesmo_no_dia_sem_edicao_nova(tmp_path, calendario):
+    """Na segunda-feira a página ainda mostra a edição de sexta, já lida («sem mudança»): a atrasada da fila é entregue assim mesmo."""
+    site = Degrau("1 · API", site_da_agm(calendario, {}))
+    m = em_producao(tmp_path, "novo-diarios-municipais-go", [AGM], site)
+    assert len(links(m)) == 1
+    antiga = pdf_da_agm(120, date(2026, 11, 20))
+    m.estado.gravar_assinatura(f"por ler · {m.cfg.fonte[0].nome}", json.dumps({antiga: {"em": "2026-11-20", "elo": 1, "item": {"pdf": antiga}}}), "x")
+    parado = calendario.dia
+    calendario.dia += timedelta(days=1)
+    m = em_producao(tmp_path, "novo-diarios-municipais-go", [AGM], Degrau("1 · API", lambda u: site_da_agm(SimpleNamespace(dia=parado), {})(u)))
+    assert links(m) == [antiga + "#ato-1"]
+
+
+@pytest.mark.parametrize("resposta", [Resposta("u", 200, b'{"erro": false, "itens": []}', "application/json"), Resposta("u", 404, b"", "text/html")],
+                         ids=["lista vazia", "404"])
+@pytest.mark.parametrize("quando", ["ontem", "hoje"])
+def test_o_dia_sem_edicao_nao_e_falha(tmp_path, calendario, quando, resposta):
+    """O domingo do Diário Oficial de Goiás, e a edição de hoje à meia-noite, que ainda não saiu: a lista vem vazia, ou o dia nem existe no
+    site. É leitura feita, sem nada na fila."""
+    m = em_producao(tmp_path, "do-goias", [f"Diário Oficial de Goiás — edições de {quando}"], Degrau("1 · API", lambda u: resposta))
+    assert links(m) == [] and situacao(m, m.cfg.fonte[0].nome) != "erro"
+    assert m.estado.assinatura(f"por ler · {m.cfg.fonte[0].nome}") is None
+
+
+@pytest.mark.parametrize(("arquivo", "fonte"), [("do-goias", "Diário Oficial de Goiás — busca de texto completo"),
+                                                ("congresso-nacional", "Câmara dos Deputados — proposições do ano: terceiro setor"),
+                                                ("novo-diarios-municipais-go", "Querido Diário — Aparecida de Goiânia")])
+def test_a_busca_que_saiu_do_site_e_falha(tmp_path, calendario, arquivo, fonte):
+    """O 404 só quer dizer «sem edição» na lista de um dia. Na busca num intervalo de dias é o endereço que acabou: a fonte acusa."""
+    m = em_producao(tmp_path, arquivo, [fonte], Degrau("1 · API", nao_existe))
+    assert links(m) == [] and situacao(m, m.cfg.fonte[0].nome) == "erro"
+
+
+def test_a_edicao_que_abriu_nao_espera_a_que_falhou(tmp_path, calendario):
+    """Duas edições no mesmo dia, uma fora do ar: a que abriu é entregue agora; a outra, no dia seguinte, sem insistir no mesmo dia."""
+    fora = {"/102": BLOQUEIO}
+
+    def site(u):
+        if any(p in u and "view_html" in u for p in fora):
+            raise BLOQUEIO
+        if "edicoes_from_data" in u:
+            itens = [{"id": 101, "numero": "1"}, {"id": 102, "numero": "2"}] if "2026-11-24" in u else []
+            return Resposta(u, 200, json.dumps({"itens": itens}).encode(), "application/json")
+        n = u.rsplit("/", 1)[-1]
+        return Resposta(u, 200, (f"<html><body><p>Diário Oficial do Estado de Goiás, edição {n}</p><li><a class='linkMateria' data-materia-id='{n}'>"
+                                 f"#{n} - Edital de chamamento público {n}</a></li></body></html>").encode(), "text/html")
+    diario = Degrau("1 · API", site)
+
+    def um_dia():
+        m = em_producao(tmp_path, "do-goias", ["Diário Oficial de Goiás — edições de ontem"], diario)
+        m.cfg.leitura.paginas_dos_achados, m.cfg.leitura.documentos = False, False
+        return [x.rsplit("/", 1)[-1] for x in links(m)], situacao(m, m.cfg.fonte[0].nome)
+    assert um_dia() == (["101"], "lida")
+    diario.pedidos.clear()
+    assert um_dia() == ([], "lida") and diario.pedidos == []
+    fora.clear()
+    calendario.dia += timedelta(days=1)
+    assert um_dia()[0] == ["102"]
+
+
+def test_a_lista_e_o_documento_da_mesma_edicao_na_fila_sao_lidos_uma_vez(tmp_path, calendario):
+    """O documento não abriu e, na nova tentativa do mesmo dia, nem a lista: os dois estão na fila. A lista, ao abrir, já traz o documento."""
+    fora = {"/102"}
+
+    def site(u):
+        if any(p in u for p in fora):
+            raise BLOQUEIO
+        if "edicoes_from_data" in u:
+            return Resposta(u, 200, json.dumps({"itens": [{"id": 102, "numero": "2"}] if "2026-11-24" in u else []}).encode(), "application/json")
+        return Resposta(u, 200, (b"<html><body><p>Di\xc3\xa1rio Oficial do Estado de Goi\xc3\xa1s</p><li><a class='linkMateria' data-materia-id='102'>"
+                                 b"#102 - Edital de chamamento p\xc3\xbablico 102</a></li></body></html>"), "text/html")
+    diario = Degrau("1 · API", site)
+
+    def uma_leitura():
+        diario.pedidos.clear()
+        m = em_producao(tmp_path, "do-goias", ["Diário Oficial de Goiás — edições de ontem"], diario)
+        m.cfg.leitura.paginas_dos_achados, m.cfg.leitura.documentos = False, False
+        return [x.rsplit("/", 1)[-1] for x in links(m)], situacao(m, m.cfg.fonte[0].nome)
+    assert uma_leitura() == ([], "erro")
+    fora.add("edicoes_from_data")
+    assert uma_leitura() == ([], "erro")
+    fora.clear()
+    calendario.dia += timedelta(days=1)
+    assert uma_leitura() == (["102"], "lida") and sum("/102" in u for u in diario.pedidos) == 1
+    calendario.dia += timedelta(days=1)
+    assert uma_leitura()[0] == [] and len(diario.pedidos) == 1
+
+
+TRES_ELOS = """
+[[fonte]]
+nome = "Diário"
+url = "https://x.go.gov.br/dia/{hoje-1:%Y-%m-%d}"
+tipo = "cadeia"
+[[fonte.cadeia]]
+formato = "json"
+itens = "itens"
+campos = { edicao = "n" }
+[[fonte.cadeia]]
+formato = "json"
+url = "https://x.go.gov.br/edicao/{edicao}"
+itens = "itens"
+campos = { materia = "n" }
+[[fonte.cadeia]]
+formato = "json"
+url = "https://x.go.gov.br/materia/{materia}"
+itens = "itens"
+campos = { titulo = "n" }
+[fonte.pista]
+titulo = "Edital de chamamento {titulo}, da edição {edicao}"
+link = "https://x.go.gov.br/ver/{edicao}-{materia}"
+"""
+
+
+def test_cada_pedaco_da_edicao_volta_na_etapa_em_que_parou(tmp_path, calendario):
+    """O dia, a edição e a matéria: o que falhou, em qualquer etapa, é retomado dela. A primeira falha encerra a vez da fila naquele dia, e
+    quem falhou vai para o fim. O 404 só tira da fila o que já estava nela: a matéria que a edição acabou de anunciar ainda vai sair."""
+    tem = {"dia/2026-11-24": [1, 2], "edicao/1": [11, 12], "edicao/2": [21]}
+    fora = {"edicao/2": BLOQUEIO, "materia/12": Indisponivel("status 404: a página não existe")}
+
+    def site(u):
+        caminho = u.split(".br/")[1]
+        if caminho in fora:
+            raise fora[caminho]
+        itens = [{"n": n} for n in tem.get(caminho, [caminho.split("/")[1]] if caminho.startswith("materia") else [])]
+        return Resposta(u, 200, json.dumps({"itens": itens}).encode(), "application/json")
+    diario = Degrau("1 · API", site)
+
+    def um_dia():
+        calendario.dia += timedelta(days=1)
+        diario.pedidos.clear()
+        trouxe = [x.rsplit("/", 1)[-1] for x in links(motor(tmp_path, TRES_ELOS, diario))]
+        return trouxe, [u.split(".br/")[1] for u in diario.pedidos if "/dia/" not in u]
+    calendario.dia -= timedelta(days=1)
+    assert um_dia() == (["1-11"], ["edicao/1", "edicao/2", "materia/11", "materia/12"])
+    del fora["materia/12"]
+    assert um_dia() == ([], ["edicao/2"])
+    assert um_dia() == (["1-12"], ["materia/12", "edicao/2"])
+    fora = {"materia/21": Indisponivel("status 404: a página não existe")}
+    assert um_dia() == ([], ["edicao/2", "materia/21"])
+    fora.clear()
+    assert um_dia() == (["2-21"], ["materia/21"]) and um_dia() == ([], [])
+
+
+def test_com_o_site_lento_a_edicao_dos_municipios_e_entregue_e_a_atrasada_espera(tmp_path, calendario, monkeypatch):
+    """Cada documento em 7 minutos: com as duas edições da fila na mesma leitura, os 20 minutos do motor acabavam sem entregar nem a do dia."""
+    relogio, demora, pronto = [0.0], [410.0], site_da_agm(calendario, {})
+    monkeypatch.setattr("time.monotonic", lambda: relogio[0])
+
+    def responde(u):
+        relogio[0] += demora[0] if "voxtecnologia" in u else 5
+        return pronto(u)
+    site, antigas = Degrau("1 · API", responde), [pdf_da_agm(n, date(2026, 11, n)) for n in (19, 20)]
+    m = em_producao(tmp_path, "novo-diarios-municipais-go", [AGM], site)
+    fila = {u: {"em": "2026-11-20", "elo": 1, "item": {"pdf": u}} for u in antigas}
+    m.estado.gravar_assinatura(f"por ler · {m.cfg.fonte[0].nome}", json.dumps(fila), "2026-11-24T12:00:00+00:00")
+    assert links(m) == [pdf_da_agm(124, date(2026, 11, 24)) + "#ato-1"] and not m.incompleto
+    demora[0], calendario.dia = 5.0, calendario.dia + timedelta(days=1)
+    assert len(links(em_producao(tmp_path, "novo-diarios-municipais-go", [AGM], site))) == 3
+
+
+def test_as_edicoes_perdidas_dos_municipios_sao_lidas_uma_vez(tmp_path, calendario):
+    """A semente de 24/12/2026: a edição 114694 (18/12), que não abriu, e a 114692 (16/12), do dia em que o motor não rodou."""
+    semear(tmp_path, "manutencao-edicoes-agm-20261224.jsonl")
+    calendario.dia = date(2026, 12, 25)
+    site = Degrau("1 · API", site_da_agm(calendario, {}))
+    assert links(em_producao(tmp_path, "novo-diarios-municipais-go", [AGM], site)) == [
+        f"{pdf_da_agm(n, d)}#ato-1" for n, d in ((114692, date(2026, 12, 16)), (114694, date(2026, 12, 18)), (124, date(2026, 12, 24)))]
+    site.pedidos.clear()
+    calendario.dia += timedelta(days=1)
+    links(em_producao(tmp_path, "novo-diarios-municipais-go", [AGM], site))
+    assert len(site.pedidos) == 2

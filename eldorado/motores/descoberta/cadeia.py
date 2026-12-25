@@ -83,10 +83,20 @@ def _itens_json(conteudo: bytes, elo: Elo) -> list[dict[str, Any]]:
     return saida
 
 
-def percorrer(buscar: Callable[[str], Any], url: str, elos: list[Elo], relatorio: list[str] | None = None) -> list[dict[str, Any]]:
-    """Percorre a cadeia; um item cujo elo falha não derruba os outros (a falha vai ao relatório)."""
+class Falha(str):
+    """A linha do relatório do elo que não abriu, com o que se precisa para ler aquele item depois (24/12/2026)."""
+    endereco: str
+    elo: int
+    item: dict[str, Any]
+    motivo: Exception
+
+
+def percorrer(buscar: Callable[[str], Any], url: str, elos: list[Elo], relatorio: list[str] | None = None,
+              campos: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """Percorre a cadeia; um item cujo elo falha não derruba os outros (a falha vai ao relatório). campos: os do item cuja leitura é
+    retomada no elo que tinha falhado (elos começa nele)."""
     relatorio = relatorio if relatorio is not None else []
-    atuais: list[dict[str, Any]] = [{"_url": url}]
+    atuais: list[dict[str, Any]] = [{**(campos or {}), "_url": url}]
     for n, elo in enumerate(elos):
         proximos: list[dict[str, Any]] = []
         for pai in atuais:
@@ -119,7 +129,9 @@ def percorrer(buscar: Callable[[str], Any], url: str, elos: list[Elo], relatorio
                 else:
                     filhos = _itens_json(r.conteudo, elo) if elo.formato == "json" else _itens_html(r.conteudo, endereco, elo)
             except Exception as e:  # noqa: BLE001 — a cadeia segue com os outros itens; a falha fica registrada
-                relatorio.append(f"elo {n + 1} ({endereco[:90]}): {type(e).__name__}: {str(e)[:150]}")
+                falha = Falha(f"elo {n + 1} ({endereco[:90]}): {type(e).__name__}: {str(e)[:150]}")
+                falha.endereco, falha.elo, falha.item, falha.motivo = endereco, n, {k: v for k, v in pai.items() if k != "_url"}, e
+                relatorio.append(falha)
                 continue
             for f in filhos:
                 item = {**{k: v for k, v in pai.items() if k != "_url"}, **f, "_url": endereco}

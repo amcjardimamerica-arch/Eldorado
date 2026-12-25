@@ -350,6 +350,7 @@ def combinacoes(valores: dict[str, list], hoje: date) -> list[dict[str, str]]:
 # Com o site lento (em 23/11 duas consultas levaram 13 min), a fila espera o dia seguinte: senão os 20 min do motor iam só em listas, sem
 # entregar um ato, e as mesmas listas eram pedidas de novo a cada passagem.
 EDICAO_DE_ONTEM = re.compile(r"\{hoje-1:[^}]*%d")
+UM_DIA = re.compile(r"\{hoje(?:-1)?:[^}]*%d")                 # um só no endereço: a lista das edições daquele dia (dois: a busca num intervalo)
 POR_LER_POR_VEZ = 6
 POR_LER_ATE_S = 120                          # a leitura da fonte, com as listas do dia, que já passou disto não pede mais nada da fila
 POR_LER_DIAS = 45
@@ -942,38 +943,77 @@ class MotorCanal(Motor):
     def _cadeia(self, f: CfgFonte) -> list[Pista] | None:
         """A leitura em cadeia: os itens do último elo viram pistas; sem nada novo desde a última leitura, None."""
         import hashlib
+        import time
 
-        from ..descoberta.cadeia import Elo, formatar, percorrer
+        from ..descoberta.cadeia import Elo, Falha, formatar, percorrer
         if not f.cadeia or f.pista is None:
             raise ValueError("fonte em cadeia sem elos ou sem o modelo da pista")
         relato: list[str] = []
         elos = [Elo(**e.model_dump()) for e in f.cadeia]
+        hoje, inicio = hoje_local(), time.monotonic()
+        fila, pedidos = self._fila(f, hoje), set()
+        de_um_dia = len(UM_DIA.findall(f.url)) == 1
+
+        def buscar(url: str, *corpo: Any) -> Any:
+            pedidos.add(url)
+            return self.escada.buscar(url, *corpo)
+
+        def ler(url: str, guardado: dict[str, Any] | None = None) -> tuple[list[dict[str, Any]], list[Exception]]:
+            """24/12/2026: os itens (da cadeia inteira ou, no que estava na fila, do elo que tinha falhado em diante) e os motivos do que não
+            abriu. Antes a falha era só uma linha do relatório, e a lista vazia passava por boa: 2.471 leituras em cadeia, nenhuma falha.
+            O que abriu sai da fila; o documento que não abriu fica nela (menos o do formulário: o endereço não diz o que foi pedido)."""
+            ja, comeco, motivos = len(relato), guardado.get("elo", 0) if guardado else 0, []
+            itens = percorrer(buscar, url, elos[comeco:], relato, guardado.get("item")) if guardado else percorrer(buscar, url, elos, relato)
+            for u in pedidos - {x.endereco for x in relato if isinstance(x, Falha)}:
+                fila.pop(u, None)
+            for x in [x for x in relato[ja:] if isinstance(x, Falha)]:
+                n = comeco + x.elo
+                if "não existe" in str(x.motivo) and (x.endereco in fila if guardado else de_um_dia and not n):
+                    fila.pop(x.endereco, None)                       # não houve edição, a de hoje ainda não saiu ou o documento saiu do site
+                    continue
+                motivos.append(x.motivo)
+                if n and x.endereco and not elos[n].corpo:
+                    fila.setdefault(x.endereco, {"em": hoje.isoformat(), "elo": n, "item": x.item})
+            return itens, motivos
         if f.paginacao is None:
-            itens = percorrer(self.escada.buscar, preencher(f.url, hoje_local()), elos, relato)
+            itens, motivos = ler(preencher(f.url, hoje))
         else:                                       # 17/11/2026 (C-20): a lista inteira, página após página, até vir vazia
             itens, pg = [], f.paginacao.inicio
             for pg in range(f.paginacao.inicio, f.paginacao.inicio + f.paginacao.maximo):
-                url = preencher(f.url, hoje_local(), {"pagina": pg, "deslocamento": (pg - f.paginacao.inicio) * f.paginacao.passo})
-                novos = percorrer(self.escada.buscar, url, elos, relato)
+                novos, motivos = ler(preencher(f.url, hoje, {"pagina": pg, "deslocamento": (pg - f.paginacao.inicio) * f.paginacao.passo}))
                 if not novos:
                     break
                 itens += novos
             relato.append(f"{pg - f.paginacao.inicio + 1} página(s) lida(s), {len(itens)} item(ns)")
+        if motivos and not itens:
+            self.relatorio.extend(f"{f.nome}: {x}" for x in relato[:10])
+            raise motivos[0]
+        atrasados: list[dict[str, Any]] = []
+        for url in self._da_vez(f.nome, fila, pedidos, inicio):
+            vieram, falhou = ler(url, fila[url])
+            atrasados += vieram
+            if falhou:
+                if url in fila:                                      # falhou de novo: vai para o fim da fila, até o dia seguinte
+                    fila[url] = fila.pop(url)
+                break
         self.relatorio.extend(f"{f.nome}: {x}" for x in relato[:10])
-        pistas = [Pista(titulo=formatar(f.pista.titulo, i), link=formatar(f.pista.link, i), origem=f.nome,
-                        data=str(i["data"]) if i.get("data") else None,   # 08/11/2026: a idade e a publicação também na cadeia
-                        resumo=formatar(f.pista.resumo, i) if f.pista.resumo else None,
-                        extra={**({"documento_texto": formatar(f.pista.texto, i)} if f.pista.texto else {}),
-                               **{k: i[k] for k in ("orgao", "edicao", "data", "protocolo", "caminho", "localidade",   # 08/11: e o prazo,
-                                                    "uf", "municipio", "cidade", "inicio", "fim", "valor") if i.get(k)},   # o lugar e o valor
-                               **({"_item": {k: v for k, v in i.items() if k != "texto"}} if (f.destino or self.cfg.motor.destino) == "especial" else {})})
-                  for i in itens]
-        pistas = [p for p in pistas if p.titulo.strip() and p.link.startswith("http")]
+
+        def em_pistas(itens: list[dict[str, Any]]) -> list[Pista]:
+            pistas = [Pista(titulo=formatar(f.pista.titulo, i), link=formatar(f.pista.link, i), origem=f.nome,
+                            data=str(i["data"]) if i.get("data") else None,   # 08/11/2026: a idade e a publicação também na cadeia
+                            resumo=formatar(f.pista.resumo, i) if f.pista.resumo else None,
+                            extra={**({"documento_texto": formatar(f.pista.texto, i)} if f.pista.texto else {}),
+                                   **{k: i[k] for k in ("orgao", "edicao", "data", "protocolo", "caminho", "localidade",   # 08/11: e o prazo,
+                                                        "uf", "municipio", "cidade", "inicio", "fim", "valor") if i.get(k)},   # o lugar e o valor
+                                   **({"_item": {k: v for k, v in i.items() if k != "texto"}} if (f.destino or self.cfg.motor.destino) == "especial" else {})})
+                      for i in itens]
+            return [p for p in pistas if p.titulo.strip() and p.link.startswith("http")]
+        pistas, atrasadas = em_pistas(itens), em_pistas(atrasados)
         ass = hashlib.sha256("\n".join(sorted(p.link for p in pistas)).encode()).hexdigest()
         if pistas and ass == self.estado.assinatura(f.nome):
-            return None
+            return atrasadas or None
         self.estado.gravar_assinatura(f.nome, ass, _agora())
-        return pistas
+        return pistas + atrasadas
 
     def _fila(self, f: CfgFonte, hoje: date) -> dict[str, dict[str, Any]]:
         """O que falta ler desta fonte (24/12/2026): o que não abriu nos outros dias e, na fonte que pede a edição de ontem, a leitura de
@@ -995,6 +1035,8 @@ class MotorCanal(Motor):
         import time
         da_vez = [u for u in fila if u not in pedidos][:POR_LER_POR_VEZ]
         for n, url in enumerate(da_vez):
+            if url not in fila:                                      # já abriu nesta leitura: a lista de um dia traz o documento dele
+                continue
             if time.monotonic() - inicio > POR_LER_ATE_S:
                 self.relatorio.append(f"{fonte}: o site está lento; {len(da_vez) - n} endereço(s) da fila ficam para o dia seguinte")
                 return
