@@ -120,7 +120,7 @@ const NATUREZA=[["fisica",/pessoas? fisica/],["encargos",/encargos|obrigac/],["p
 const naturezaDe=t=>(NATUREZA.find(([,rx])=>rx.test(norm(t)))||[])[0]||"";
 const naturezaDoItem=t=>{const n=norm(t);return /encargo|inss|fgts/.test(n)?"encargos":/passage|transporte|combustivel/.test(n)?"passagens":/\bdiarias?\b(?!.*(?:som|palco|tenda))/.test(n)?"diarias":/computador|notebook|impressora|projetor|mobiliario|\bmesas?\b|cadeiras?|aquisicao de equip/.test(n)?"permanente":/\bmaterial\b(?!.*grafic)|materiais|lanche|agua mineral|camiseta|uniforme|\bkits?\b|papelaria|insumos/.test(n)?"consumo":"juridica";};
 function juntaRotulos(tb){                                       // «NOME DO» numa linha e «REPRESENTANTE» na outra são o mesmo rótulo
-  const T=tb.map(l=>[...l]),abre=/\b(?:d[oae]s?|n[oa]s?|e|ao?|represent\.)$/i,segue=/^(?:(?:d[oae]s?|n[oa]s?|e)\s|(?:sociais|anterior|legal)\b)/i,n=Math.max(...T.map(l=>l.length)),mexeu=new Set();
+  const T=tb.map(l=>[...l]),abre=/\b(?:d[oae]s?|n[oa]s?|e|ao?|foi|para|com|por|outr[oa]s|breve|represent\.)$/i,segue=/^(?:(?:d[oae]s?|n[oa]s?|e)\s|\(r\$\)|(?:sociais|anterior|legal|institucionais)\b)/i,n=Math.max(...T.map(l=>l.length)),mexeu=new Set();
   for(let j=0;j<n;j++)for(let i=0;i<T.length;i++){let u=i;for(let v=0;v<3&&cheio(T[i][j])&&T[i][j].length<40;v++){
     const k=[u+1,u+2].find(q=>T[q]&&cheio(T[q][j]));if(k===undefined||T[k][j].length>40||T[k].length!==T[i].length||!(abre.test(T[i][j].trim())||segue.test(T[k][j].trim())))break;
     if(cheio(T[i][j+1])&&cheio(T[k][j+1]))break;
@@ -157,13 +157,20 @@ function tabelaDoOrgao(tb,X,puxa,grupo,feitas){
   return [...tb.slice(0,cab+1),...saida];
 }
 function tabelaDeRotulos(bruta,X,puxa,curto,quem){const tb=juntaRotulos(bruta);                       // «Nome da OSC | (vazio)»: o valor entra na casa vazia ao lado, ou depois dos dois-pontos
-  return tb.map(l=>l.map((c,j)=>{
+  return compacta(tb.map(l=>l.map((c,j)=>{
     if(!cheio(c)&&j&&cheio(l[j-1])&&l[j-1].length<90){const r=rotulo(l[j-1]);quem(l[j-1]);if(r)return curto(r,l[j-1]);if(/:\s*$/.test(l[j-1])&&(l[j-1].match(/:/g)||[]).length===1)puxa(l[j-1].replace(/[\s:]+$/,"").slice(0,70));return "";}
     const partes=(String(c).match(/:(?=\s|$)/g)||[]).length;                 // «TELEFONE: E-MAIL: SITE:», três rótulos na mesma casa
     if(partes>1&&/:\s*$/.test(c)&&String(c).length<160&&!cheio(l[j+1])){const ps=String(c).split(/:\s*/).filter(cheio);if(ps.every(x=>x.length<45))return ps.map(x=>{const r=rotulo(x);return `${x}: ${r?curto(r,x):"[preencher]"}`;}).join("\n");}
     const m=String(c).match(/^([^:]{2,80}):\s*(?:____)?\s*$/);if(m&&(l.length===1||cheio(l[j+1])||j===l.length-1)){const r=rotulo(m[1]);if(!r)puxa(m[1].slice(0,70));return r?`${m[1]}: ${curto(r,m[1])}`:c;}
-    return c.includes("____")||/\[[^\]]{3,}\]/.test(c)?curto(null,c):c;}));
+    return c.includes("____")||/\[[^\]]{3,}\]/.test(c)?curto(null,c):c;})));
 }
+/* o formulário que o PDF espalhou por muitas colunas quase vazias volta a duas: o nome do campo e a resposta */
+function compacta(T){
+  const n=Math.max(...T.map(l=>l.length)),cs=T.flat();if(n<5||cs.filter(cheio).length>cs.length*.5||T.filter(l=>cheio(l[0])).length<3)return T;
+  const nome=x=>x.length<60&&x===x.toUpperCase()&&/[A-ZÀ-Ú]{3}/.test(x),S=[];
+  for(const l of T){const c=[];for(let j=1;j<l.length;j++){if(!cheio(l[j]))continue;if(nome(l[j])&&j<l.length-1&&cheio(l[j+1])){c.push(`${l[j]}: ${l[j+1]}`);j++;}else c.push(nome(l[j])&&!/[?:]$/.test(l[j])?`${l[j]}: `:l[j]);}
+    if(!cheio(l[0])&&S.length){if(c.length)S[S.length-1][1]=[S[S.length-1][1],...c].filter(cheio).join("\n");}else S.push([l[0]||"",c.join("\n")]);}
+  return S;}
 const largura=(ls,total)=>{                                     // nenhuma palavra partida no meio: cada coluna tem ao menos a sua palavra mais comprida
   const n=Math.max(...ls.map(l=>l.length)),col=j=>ls.map(l=>String(l[j]||"")),minimo=Array.from({length:n},(_,j)=>Math.min(22,Math.max(3,...col(j).flatMap(c=>c.split(/\s+/).map(w=>w.length)))+2)*105),quer=Array.from({length:n},(_,j)=>Math.min(46,Math.max(3,...col(j).map(c=>c.length))));
   const sm=minimo.reduce((a,b)=>a+b,0),sq=quer.reduce((a,b)=>a+b,0);if(sm>=total)return minimo.map(w=>Math.floor(w/sm*total));return minimo.map((w,j)=>Math.floor(w+(total-sm)*quer[j]/sq));};
