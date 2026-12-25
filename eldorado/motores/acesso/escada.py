@@ -229,6 +229,8 @@ class Escada:
         aprendeu —, uma tentativa de TEMPO_LEVE_S cada, sem pedir ao computador da titular. Um site fora do ar subia a escada
         inteira por um único mapa e gastava sozinho os 120 s da volta."""
         dom = dominio(url)
+        if not dom:                                             # 24/12/2026 (COL-8): o link pela metade («/go/v1/…») que a busca devolve
+            raise Indisponivel(f"endereço sem o site: {url[:80]}")
         inicio = self.aprendido.get(dom, 0)
         motivos: list[str] = []
         # 29/10/2026: o serviço da própria máquina (o SearXNG em 127.0.0.1) não sobe a escada: só os degraus diretos (a

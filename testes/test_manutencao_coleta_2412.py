@@ -14,7 +14,8 @@
 6. O motor olha o relógio também nos alvos e nas subpáginas, para no tempo e continua na passagem seguinte; e a Regência entrega o que o
    motor abandonado já tinha achado (o das 50 prefeituras era abandonado em 26 de 31 dias, com achados que ninguém recebia).
 7. O site que abria e falhou um dia não é de coleta local: a escada inteira, com os degraus que o aprendizado pulava, volta no dia
-   seguinte, e só a segunda falha o põe na espera de uma semana da R56 (26 vezes em 40 dias ele ficou uma semana sem leitura à toa)."""
+   seguinte, e só a segunda falha o põe na espera de uma semana da R56 (26 vezes em 40 dias ele ficou uma semana sem leitura à toa).
+8. O endereço sem o site, que a busca devolve pela metade, não é pedido a ninguém: o navegador respondia com a própria página de erro."""
 
 import concurrent.futures
 import json
@@ -1190,3 +1191,15 @@ def test_o_site_da_lista_da_ponte_segue_com_uma_tentativa_pela_ponte_a_cada_leit
     assert p.ler(url=tjgo) == "P · ponte BR (HostGator)" and len(api.pedidos) == 1
     no_ar[0] = False
     assert [p.ler(24, tjgo) for _ in range(3)] == ["coleta local"] * 3 and (len(api.pedidos), len(ponte.pedidos)) == (1, 4)
+
+
+# ------------------------------------------------------------------- 8. o endereço sem site não é pedido a ninguém
+def test_o_endereco_sem_site_nao_e_pedido_nem_ensina_um_degrau():
+    """O link pela metade («/go/v1/…», 40 vezes em dezembro) subia a escada até o navegador, que mostrava a própria página de erro; ela
+    virava documento do livro, e o Cérebro aprendia que o site sem nome abre no navegador."""
+    navegador = Degrau("3 · Lightpanda", pagina(lista(1)))
+    e = escada(Degrau("1 · API", fora_do_ar), navegador)
+    for endereco in ("/go/v1/AcMSu33YCgIQ", "", "https:///edital"):
+        with pytest.raises(Indisponivel, match="sem o site"):
+            e.buscar(endereco)
+    assert navegador.pedidos == [] and e.aprendido == {}
