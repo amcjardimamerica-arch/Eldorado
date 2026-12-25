@@ -1370,6 +1370,20 @@
     "testes/test_farol_gestao_2412.py::test_as_empresas_ficam_no_eldorado_e_o_pedido_abre_o_processo_no_farol",
     "testes/test_farol_gestao_2412.py::test_o_passaro_do_farol_olha_para_o_cursor"
    ]
+  },
+  {
+   "id": "R85",
+   "data": "2026-12-25",
+   "tema": "a cena do farol na agenda: sem casas, com o enquadramento aberto e o pássaro reto",
+   "regra": "A cena da agenda não tem casas, nem na ilha nem na costa. O farol aparece no enquadramento aberto, com céu acima dele, e não aproximado. Os botões entre o farol e a lua são pequenos, e os barcos também. O pássaro, parado no alto do farol, fica no ângulo original do desenho, com os pés na ponta da cúpula; ele só vira de lado, para onde está o cursor.",
+   "porque": "titular, 25/12/2026, 14h11: «remova as casas do farol / Diminua os icones de opções entre a lua e o farol / Diminua os icones dos barcos / O passado está com o angulo errado ao parar no topo do farol. está torto e fora do design original de angulo. o resto funciona bem»; e às 14h13: «Antes o farol estava com mais espaço para mostrar e parece que foi aproximado a imagem e reduzido o espaço. deixe na perspectiva que tinha antes a imagem»",
+   "revoga": {
+    "R84": "a inclinação do corpo do pássaro parado, que acompanhava a altura do cursor; o resto continua"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-cena.js (constroi, barco, FarolAve), farol-gestao.js (medeMar), farol-gestao.css (.mar .ag .ag-barra)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_a_cena_do_farol_e_aberta_sem_casas_e_o_passaro_fica_reto"
+   ]
   }
  ]
 }
