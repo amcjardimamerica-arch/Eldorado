@@ -636,15 +636,13 @@ class MotorCanal(Motor):
             if achado:
                 yield achado
         import time as _t
-        inicio_leitura = _t.monotonic()
+        self._inicio_leitura = _t.monotonic()
         # as fontes lidas há mais tempo primeiro: o motor que parou pelo tempo máximo continua de onde parou
-        fontes = sorted(self.cfg.fonte, key=lambda f: str(self.estado._fonte(f.nome).get("ultima") or ""))
+        fontes = sorted(self.cfg.fonte, key=lambda f: self._ultima(f.nome))
         self.incompleto = False                  # 27/10/2026: o trabalho do dia não terminou; o Comandante aciona de novo
         self._barradas_na_entrada: dict[str, int] = {}
         for fonte in fontes:
-            if _t.monotonic() - inicio_leitura > self.cfg.acesso.tempo_maximo_s:
-                self.relatorio.append(f"tempo máximo ({self.cfg.acesso.tempo_maximo_s:.0f} s): as fontes restantes ficam para o próximo acionamento")
-                self.incompleto = True
+            if self._acabou_o_tempo("as fontes restantes"):
                 return
             self._lexico_fonte = fonte.lexico                     # 09/11/2026 (R50): o léxico desta fonte, quando ela tem o próprio
             if self._lida_hoje(fonte.nome):                      # R49: cada local uma vez por dia
@@ -685,7 +683,7 @@ class MotorCanal(Motor):
             # o que já foi lido até a fonte terminar; terminada, a leitura seguinte começa de novo, com todas as páginas.
             lidas = antes = self.estado.rodada(fonte.nome)
             for pista in pistas:
-                if _t.monotonic() - inicio_leitura > self.cfg.acesso.tempo_maximo_s:
+                if _t.monotonic() - self._inicio_leitura > self.cfg.acesso.tempo_maximo_s:
                     # 27/10/2026: o tempo dentro de uma fonte grande (o diário): a fonte não é dada como lida e volta primeiro
                     self.relatorio.append(f"{fonte.nome}: tempo máximo no meio da fonte; o restante fica para o próximo acionamento")
                     self.incompleto, parou = True, True
@@ -721,6 +719,21 @@ class MotorCanal(Motor):
         yield from self._subpaginas()
         if self._barradas_na_entrada:
             self.relatorio.append("barradas na entrada: " + "; ".join(f"{k} ({v})" for k, v in sorted(self._barradas_na_entrada.items(), key=lambda x: -x[1])))
+
+    def _ultima(self, nome: str) -> str:
+        """A hora da última leitura deste lugar: os lidos há mais tempo vêm primeiro, e o que não coube num dia abre o seguinte (em ordem
+        fixa, num dia de poucos acionamentos, a sobra seria sempre a mesma)."""
+        return str(self.estado._fonte(nome).get("ultima") or "")
+
+    def _acabou_o_tempo(self, resto: str) -> bool:
+        """O tempo do acionamento, olhado a cada fonte e, desde 24/12/2026, a cada alvo e a cada domínio da segunda etapa: o motor das
+        prefeituras entrava nas subpáginas de 103 domínios com o tempo no fim, e a Regência o abandonava quase todo dia."""
+        import time as _t
+        if _t.monotonic() - self._inicio_leitura <= self.cfg.acesso.tempo_maximo_s:
+            return False
+        self.relatorio.append(f"tempo máximo ({self.cfg.acesso.tempo_maximo_s:.0f} s): {resto} ficam para o próximo acionamento")
+        self.incompleto = True
+        return True
 
     def _por_que_muda(self, fonte: CfgFonte, pistas: list[Pista]) -> str:
         """24/12/2026 (R70): por que a fonte não trouxe nada nesta leitura. 1.158 das 1.641 fontes nunca tinham trazido um achado, e
@@ -761,7 +774,7 @@ class MotorCanal(Motor):
         """Os pontos de captação vigiados: na janela, a primeira rota que funciona; mudou, registra o mês (a previsão se
         aprende) e entrega os links que passam no léxico, ou a própria página do alvo."""
         mes = int(_agora()[5:7])
-        for alvo in self.cfg.alvo:
+        for alvo in sorted(self.cfg.alvo, key=lambda a: self._ultima(f"alvo · {a.id}")):
             # 08/11/2026: com o território de Goiás (R27), o alvo que é município de outro estado (não capital) não é lido —
             # os alvos "espalhados" do PNCP vigiavam prefeituras do RS, MT, CE, SE... (16 erros "fora da abrangência")
             if self.cfg.lexico.territorio != "livre":
@@ -773,6 +786,8 @@ class MotorCanal(Motor):
             if self._lida_hoje(f"alvo · {alvo.id}"):                 # R49: cada local uma vez por dia
                 self.relatorio.append(f"alvo {alvo.nome}: já lido hoje (R49)")
                 continue
+            if self._acabou_o_tempo("os alvos restantes"):
+                return
             if not self._na_janela(alvo, mes):                     # R49 (titular, 08/11/2026): a janela prevista não impede a
                 self.relatorio.append(f"alvo {alvo.nome}: fora da janela prevista — lido assim mesmo (R49)")   # leitura diária
             for n, url in enumerate(alvo.enderecos):
@@ -1288,7 +1303,7 @@ class MotorCanal(Motor):
             if b and chave not in vistos and b not in com_mapa and not S.SEM_DOMINIO.search(urlsplit(b).hostname or ""):
                 vistos.add(chave)
                 unicas.append(b)
-        bases = unicas
+        bases = sorted(unicas, key=lambda b: self._ultima(f"subpáginas · {urlsplit(b).netloc}"))
 
         def ler(url: str) -> bytes | None:
             try:
@@ -1301,6 +1316,8 @@ class MotorCanal(Motor):
             nome = f"subpáginas · {host}"
             if self._lida_hoje(nome):
                 continue
+            if self._acabou_o_tempo("as subpáginas dos domínios restantes"):
+                return
             try:
                 vistas = self.estado.mapa_visto(host)
                 pistas, memorizar, rota = S.novas(ler, raiz, hoje_local(), vistas, cv.subpaginas_janela_dias)

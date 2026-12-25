@@ -69,6 +69,17 @@ PENDENTES_DO_DIA: dict[str, set[str]] = {}   # os motores que ainda não termina
 IMPLANTACAO_PEDIDA = threading.Event()
 
 
+# 24/12/2026: o motor abandonado continua até o fim do lugar em que estava, e o que ele ainda acha já fica marcado como entregue: a lista
+# dele (motor, achados) é entregue no fim da passagem (a coleta do dia costuma ser a última do bloco, e a memória acaba com ele) ou da seguinte
+ATRASADOS: list[tuple[str, list[Achado]]] = []
+
+
+def _colher(motor, plano: Plano, colhidos: list[Achado]) -> None:
+    """Os achados um a um, à vista da Regência: o motor abandonado, ou que cai no meio, não leva consigo o que já achou."""
+    for a in motor.buscar(plano):
+        colhidos.append(a)
+
+
 def _hoje() -> str:
     from datetime import datetime as _dt
     from datetime import timezone as _tz
@@ -122,6 +133,7 @@ class Regencia:
         orcamento = float(getattr(self, "orcamento_coleta_s", 1200))
         pool = ThreadPoolExecutor(max_workers=max(1, self.governador.paralelismo_maximo))
         _inicio_m: dict = {}
+        _colhidos: dict[Any, list[Achado]] = {}
         folga = float(getattr(self, "folga_coleta_s", 300))
         self.nao_iniciados: list[str] = []
         try:
@@ -144,7 +156,8 @@ class Regencia:
                                                                                 f"passagem: {', '.join(presos)}"})
                     for f_ in vencidos:                               # só esses acionamentos: os outros motores seguem
                         f_.cancel()
-                        pendentes.pop(f_, None)
+                        ATRASADOS.append((pendentes.pop(f_)[0], _colhidos[f_]))
+                        self._entregar(*ATRASADOS[-1], achados)
                     continue
                 while fila:
                     # 27/10/2026 (titular): sem prazo para a coleta; o prazo é de cada acionamento (20 + 5 min)
@@ -174,9 +187,10 @@ class Regencia:
                         motor.escada.semear(ler_aprendido(_os.environ.get("ELDORADO_DADOS", "dados")))
                         if hasattr(motor.escada, "semear_pendentes"):   # 11/11/2026: o domínio pendente não sobe a escada a cada fonte
                             motor.escada.semear_pendentes(ler_pendentes(_os.environ.get("ELDORADO_DADOS", "dados")))
-                    f = pool.submit(medir, lambda motor=motor, p=p: list(motor.buscar(p)), medir_memoria=False)
+                    colhidos = []
+                    f = pool.submit(medir, _colher, motor, p, colhidos, medir_memoria=False)
                     pendentes[f] = (modulo, agora())
-                    _inicio_m[f] = _t.monotonic()
+                    _inicio_m[f], _colhidos[f] = _t.monotonic(), colhidos
                 if not pendentes:
                     break
                 prontos, _ = wait(list(pendentes), timeout=5, return_when=FIRST_COMPLETED)
@@ -188,7 +202,7 @@ class Regencia:
                     med = f.result()
                     emitir_recibo(self.diario, execucao, modulo, "regencia", med)
                     self.governador.aprender_custo(modulo, med.cpu_ms, med.duracao_ms, med.memoria_pico_kb)
-                    lista = med.resultado or []
+                    colhidos = _colhidos.pop(f)
                     mot_ = self.registro.obter(modulo)
                     if getattr(mot_, "incompleto", False):                # parou pelos 20 min: volta na próxima passagem
                         PENDENTES_DO_DIA.setdefault(_hoje(), set()).add(modulo)
@@ -197,24 +211,31 @@ class Regencia:
                     esc_ = getattr(mot_, "escada", None)
                     rel = list(getattr(mot_, "relatorio", []) or [])
                     barrados_ = sum((getattr(mot_, "_barradas_na_entrada", None) or {}).values())   # C-12
-                    self.diario.emitir("motor.execucao", "regencia", {"motor": modulo, "inicio": inicio, "fim": agora(), "achados": len(lista),
+                    self.diario.emitir("motor.execucao", "regencia", {"motor": modulo, "inicio": inicio, "fim": agora(), "achados": len(colhidos),
                                                                       "erro": med.erro or None, **_telemetria(rel),
                                                                       # C-12: os contadores (estavam vazios)
-                                                                      "aceitos": len(lista), "barrados": barrados_,
+                                                                      "aceitos": len(colhidos), "barrados": barrados_,
                                                                       "degrau_maximo": esc_.degrau_maximo() if esc_ is not None else None})
-                    for a in lista:
-                        if (a.dados or {}).get("especial"):              # empresa e incentivo: à base Especial, não à Pertinência
-                            from ..especial.registro import Registro as RegistroEspecial
-                            RegistroEspecial(self.especial, self.diario).registrar(a.dados["especial"], modulo, a.dados.get("fonte") or modulo)
-                            continue
-                        if a.documento:
-                            self._documento(modulo, a.documento)
-                        ev = achado_para_evento(a)
-                        self.diario.emitir("achado.entregue", modulo, ev)
-                        achados.append(_sem_paginas(msgspec.to_builtins(a)) | {"documento": _sem_paginas(a.documento) if a.documento else None})
+                    self._entregar(modulo, colhidos, achados)
         finally:
             pool.shutdown(wait=False, cancel_futures=True)   # nunca espera o motor preso
+        for modulo, colhidos in ATRASADOS:
+            self._entregar(modulo, colhidos, achados)
         return achados, adiados
+
+    def _entregar(self, modulo: str, colhidos: list[Achado], achados: list[dict[str, Any]]) -> None:
+        """Entrega o que o motor achou até aqui; cada achado sai da lista dele, e o que vier depois fica para a próxima vez."""
+        while colhidos:
+            a = colhidos.pop(0)
+            if (a.dados or {}).get("especial"):              # empresa e incentivo: à base Especial, não à Pertinência
+                from ..especial.registro import Registro as RegistroEspecial
+                RegistroEspecial(self.especial, self.diario).registrar(a.dados["especial"], modulo, a.dados.get("fonte") or modulo)
+                continue
+            if a.documento:
+                self._documento(modulo, a.documento)
+            ev = achado_para_evento(a)
+            self.diario.emitir("achado.entregue", modulo, ev)
+            achados.append(_sem_paginas(msgspec.to_builtins(a)) | {"documento": _sem_paginas(a.documento) if a.documento else None})
 
     def _documento(self, modulo: str, doc: dict[str, Any]) -> None:
         """O documento oficial que o motor leu: o registro (pela assinatura) e o texto literal de cada página."""

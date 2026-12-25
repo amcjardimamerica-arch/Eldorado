@@ -10,11 +10,15 @@
 4. A lista que só responde a um formulário (os editais do Ministério Público do Trabalho em Goiás) é pedida pelo degrau que envia o
    formulário, na sessão que a página abre. O site aprendeu a ponte em 21/12, e desde então a lista vinha vazia, sem falha acusada.
 5. A página que abre sem nada para ler não passa por «sem mudança»: a casca do site em JavaScript, a página de erro do navegador leve e a
-   região do conteúdo que sumiu (22 fontes e 3 alvos cegos em 24/12). A região aprendida vai ao Cérebro por evento (R17)."""
+   região do conteúdo que sumiu (22 fontes e 3 alvos cegos em 24/12). A região aprendida vai ao Cérebro por evento (R17).
+6. O motor olha o relógio também nos alvos e nas subpáginas, para no tempo e continua na passagem seguinte; e a Regência entrega o que o
+   motor abandonado já tinha achado (o das 50 prefeituras era abandonado em 26 de 31 dias, com achados que ninguém recebia)."""
 
+import concurrent.futures
 import json
 import re
 import shutil
+import threading
 import time
 from collections import Counter
 from datetime import date, timedelta
@@ -23,6 +27,10 @@ from types import SimpleNamespace
 
 import pytest
 
+from eldorado.base.cerebro import regencia
+from eldorado.base.cerebro.governador import Governador, Leitura
+from eldorado.base.nucleo.contratos import Achado
+from eldorado.base.nucleo.registro import Registro
 from eldorado.motores.acesso.escada import Bloqueado, Escada, Indisponivel, Pendente, Resposta
 from eldorado.motores.canal import motor as M
 from eldorado.motores.canal.motor import MotorCanal
@@ -967,3 +975,126 @@ def test_o_seletor_em_xpath_le_a_sua_regiao(tmp_path, calendario):
     """O motor modelo oferece o seletor em XPath; a assinatura não o entendia, e a leitura terminava em erro."""
     m = motor(tmp_path, EDITAIS + '''seletor = "xpath://div[@id='content-core']"\n''', Degrau("1 · API", pagina(lista(1))))
     assert links(m) == ["https://www.exemplo.go.gov.br/e1"]
+
+
+# ------------------------------------------------- 6. o tempo do acionamento vale até o fim, e o que o motor achou não se perde
+def quatro_sites(etapa: str) -> str:
+    """Quatro lugares a ler: as fontes, os alvos vigiados ou, na segunda etapa, os domínios das fontes."""
+    if etapa == "alvos":
+        return "\n".join(f'[[alvo]]\nid = "a{n}"\nnome = "Órgão {n}"\nenderecos = ["https://www.orgao{n}.go.gov.br/editais"]' for n in range(4))
+    return "\n".join(f'[[fonte]]\nnome = "Órgão {n}"\nurl = "https://www.orgao{n}.go.gov.br/editais"\ntipo = "pagina"' for n in range(4))
+
+
+LUGARES = {"fontes": 8, "alvos": 8, "subpáginas": 26}                    # o que se lê, e um tempo (s) que não dá para os quatro
+
+
+@pytest.fixture
+def acionamento(request, tmp_path, calendario, monkeypatch):
+    """Um acionamento, com tempo para menos que os quatro lugares: o motor, e de quais deles ele trouxe um edital."""
+    etapa, tempo, relogio = request.param, LUGARES[request.param], [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: relogio[0])
+
+    def responde(url: str) -> Resposta:
+        relogio[0] += 4
+        orgao = "/".join(url.split("/", 3)[:3])
+        if url.endswith("/robots.txt"):
+            return Resposta(url, 200, f"Sitemap: {orgao}/mapa.xml".encode(), "text/plain")
+        if url.endswith("/mapa.xml"):
+            return Resposta(url, 200, f"<urlset><url><loc>{orgao}/edital-de-chamamento-novo</loc><lastmod>{calendario.dia}</lastmod></url></urlset>".encode(), "application/xml")
+        return pagina(lista(1))(url)
+    site = Degrau("1 · API", responde)
+
+    def acionar() -> tuple[MotorCanal, set[str]]:
+        inicio, m = relogio[0], motor(tmp_path, quatro_sites(etapa), site)
+        m.cfg.canivete.subpaginas, m.cfg.acesso.tempo_maximo_s = etapa == "subpáginas", tempo
+        trouxe = {x.split("/", 3)[2] for x in links(m) if etapa != "subpáginas" or "novo" in x}
+        assert relogio[0] - inicio < tempo + 8                           # o tempo, mais o lugar que já tinha começado
+        return m, trouxe
+    acionar.site = site
+    return acionar
+
+
+@pytest.mark.parametrize("acionamento", ["alvos", "subpáginas"], indirect=True)
+def test_o_motor_para_no_tempo_e_continua_no_acionamento_seguinte(acionamento):
+    """O motor das 50 prefeituras lia as fontes e entrava nas subpáginas de 103 domínios (22 min) sem olhar o relógio: era abandonado
+    em 26 dos últimos 31 dias. Agora para no tempo, volta numa passagem seguinte e segue de onde parou, sem ler nada duas vezes."""
+    primeiro, antes = acionamento()
+    assert primeiro.incompleto and 0 < len(antes) < 4
+    segundo, depois = acionamento()                                      # no mesmo dia, na passagem seguinte
+    assert not segundo.incompleto and len(antes | depois) == 4 and not antes & depois
+    assert max(Counter(acionamento.site.pedidos).values()) == 1
+
+
+@pytest.mark.parametrize("acionamento", LUGARES, indirect=True)
+def test_o_que_nao_coube_num_dia_abre_o_seguinte(acionamento, calendario):
+    """Com um só acionamento por dia, em ordem fixa, os últimos domínios da lista nunca seriam lidos."""
+    trouxe = acionamento()[1]
+    calendario.dia += timedelta(days=1)
+    assert len(trouxe | acionamento()[1]) == 4
+
+
+class MotorQuePrende:
+    """Acha um edital e fica preso num site (ou cai); solto, ainda acha outro."""
+    id = "prefeituras"
+
+    def __init__(self, cai=False):
+        self.cai, self.solto, self.terminou = cai, threading.Event(), threading.Event()
+
+    def buscar(self, _plano):
+        yield Achado(id="edital-1", motor=self.id, encontrado_em="2026-12-24", titulo="Edital 1", link_divulgacao="https://x.go.gov.br/1", dados={})
+        if self.cai:
+            raise ConnectionError("a rede caiu")
+        self.solto.wait(20)
+        yield Achado(id="edital-2", motor=self.id, encontrado_em="2026-12-24", titulo="Edital 2", link_divulgacao="https://x.go.gov.br/2", dados={})
+        self.terminou.set()
+
+
+@pytest.fixture
+def passagem(diario, monkeypatch):
+    """Uma passagem da Regência, com o prazo da coleta encurtado, e o que ela entregou."""
+    espera = concurrent.futures.wait
+    monkeypatch.setattr(concurrent.futures, "wait", lambda f, timeout, return_when: espera(f, timeout=0.05, return_when=return_when))
+    monkeypatch.setattr(regencia, "ATRASADOS", [], raising=False)
+    monkeypatch.setattr(regencia, "PENDENTES_DO_DIA", {})
+
+    def rodar(*motores) -> tuple[list[str], list[str]]:
+        reg = Registro()
+        reg._modulos.update({m.id: m for m in motores})
+        r = regencia.Regencia(None, Governador(lambda: Leitura(processador=.2, memoria=.3, disco=.4)), reg, diario)
+        r.orcamento_coleta_s, r.folga_coleta_s, r.governador.paralelismo = 0.2, 0.1, lambda _m=None: 1
+        plano = {"passagem": "p", "motores": [{"modulo": m.id, "janela_inicio": "", "janela_fim": "", "motivo": "prova"} for m in motores]}
+        achados, adiados = r.acionar(plano)
+        return [a["id"] for a in achados], adiados
+    return rodar
+
+
+def test_o_motor_abandonado_entrega_o_que_ja_tinha_achado(passagem):
+    """Em um mês, 22 dos 84 achados do motor das prefeituras ficaram marcados como entregues sem ninguém os receber. O que ele achar
+    depois de abandonado (ele continua até o fim do lugar em que estava) entra na passagem seguinte."""
+    motor_ = MotorQuePrende()
+    assert passagem(motor_) == (["edital-1"], ["prefeituras"])
+    motor_.solto.set()
+    assert motor_.terminou.wait(5) and passagem() == (["edital-2"], []) and passagem() == ([], [])
+
+
+def test_o_que_o_motor_abandonado_acha_enquanto_os_outros_leem_entra_na_mesma_passagem(passagem, diario):
+    """A coleta do dia costuma ser a última passagem do bloco (30 de 35 dias): o que esperasse a seguinte acabaria com o processo."""
+    from eldorado.base.nucleo.eventos import ler
+
+    preso = MotorQuePrende()
+
+    class Outro:
+        id = "diario"
+
+        def buscar(self, _plano):
+            preso.solto.set()
+            assert preso.terminou.wait(5)
+            yield Achado(id="ato-1", motor=self.id, encontrado_em="2026-12-24", titulo="Ato 1", link_divulgacao="https://y.go.gov.br/1", dados={})
+    achados, adiados = passagem(preso, Outro())
+    assert sorted(achados) == ["ato-1", "edital-1", "edital-2"] and adiados == ["prefeituras"]
+    execucoes = [e.dados for e in ler(diario.pasta) if e.tipo == "motor.execucao"]                # o Cérebro aprende por elas as horas de cada motor
+    assert [(e["motor"], e["achados"], e["aceitos"]) for e in execucoes] == [("diario", 1, 1)]
+
+
+def test_o_motor_que_cai_no_meio_entrega_o_que_ja_tinha_achado(passagem):
+    assert passagem(MotorQuePrende(cai=True)) == (["edital-1"], [])
