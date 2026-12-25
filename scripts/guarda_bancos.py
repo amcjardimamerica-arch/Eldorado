@@ -8,6 +8,7 @@ e a reaplicação dos eventos — nada passa a depender da guarda para estar cer
   conferir  PRAGMA quick_check nos bancos restaurados; corrompidos, voltam à fotografia do repositório (e a marca sai)
   preparar  wal_checkpoint(TRUNCATE) antes de salvar (nunca salvar a guarda com o banco aberto pela metade)
   limpar    apaga as guardas anteriores do Actions, mantendo a que acabou de ser salva
+  historico traz do repositório o que a guarda não tem (o Painel o baixa sem o histórico, a fotografia dos bancos e os backups)
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ import sqlite3
 import subprocess
 import sys
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 BANCOS = ("dados/biblioteca.db", "dados/cerebro.db")
@@ -79,6 +81,28 @@ def limpar(manter: str) -> int:
     return 0
 
 
+def historico(dias: int = 4) -> int:
+    """24/12/2026: os últimos dias (os arquivos que ainda crescem) e cada arquivo que a marca não conhece: o novo e o que teve evento recusado,
+    relido a cada publicação. Os dias contam da data da guarda: com o ciclo parado, o que ele gravou depois dela também vem (contados de hoje,
+    sumiria do site no 4º dia). Sem a guarda inteira, o repositório todo: a remontagem parte da fotografia e aplica todos os eventos."""
+    try:
+        marca = json.loads(MARCA.read_text(encoding="utf-8")) if all(Path(b).exists() for b in BANCOS) else {}
+        conhecidos, da_guarda = marca["arquivos"], datetime.fromisoformat(marca["em"]).date()
+    except (OSError, ValueError, KeyError, TypeError):
+        conhecidos = None
+    if conhecidos is None:
+        print("sem a guarda inteira: vem o repositório todo")
+        return subprocess.run(["git", "sparse-checkout", "disable"]).returncode
+    hoje = datetime.now(timezone.utc).date()
+    dias += max(0, (hoje - da_guarda).days)
+    janela = tuple(f"{p}/{hoje - timedelta(n):%Y/%m/%d}/" for p in ("eventos", "operacao") for n in range(dias))
+    lista = subprocess.run(["git", "ls-files", "-z", "eventos", "operacao"], capture_output=True, text=True, check=True).stdout.split("\0")
+    novos = [a for a in lista if a and a not in conhecidos and not a.startswith(janela)]
+    print(f"o histórico que a guarda não tem: os últimos {dias} dias e {len(novos)} arquivos de antes")
+    padroes = ["/*", "!/backups/", "!/eventos/", "!/operacao/", *(f"/{a}" for a in (*janela, *novos))]
+    return subprocess.run(["git", "sparse-checkout", "set", "--no-cone", "--stdin"], input="\n".join(padroes), text=True).returncode
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "conferir":
@@ -87,5 +111,7 @@ if __name__ == "__main__":
         sys.exit(preparar())
     if cmd == "limpar":
         sys.exit(limpar(sys.argv[2]))
+    if cmd == "historico":
+        sys.exit(historico())
     print(__doc__)
     sys.exit(2)

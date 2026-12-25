@@ -10,7 +10,8 @@
    corrompida no meio do arquivo impede a aplicação de todos os eventos).
 5. O relatório à titular sai na hora, pela regra; a passagem não espera a IA, que o completa em segundo plano quando responde.
 6. A manutenção dos bancos junta os pedaços do índice de busca (o da memória do Cérebro ocupava 402 MB e cabe em 163) sem perder nada.
-7. O Painel não guarda uma cópia dos bancos (1,1 GB) a cada publicação quando a guarda do ciclo está lá: a dele é só a reserva."""
+7. O Painel não guarda uma cópia dos bancos (1,1 GB) a cada publicação quando a guarda do ciclo está lá: a dele é só a reserva.
+8. O Painel baixa só o que a guarda dos bancos não tem (18 s em vez de 2 min, medido daqui) e aplica os mesmos eventos; sem ela, baixa tudo."""
 
 import fcntl
 import gzip
@@ -600,3 +601,71 @@ def test_o_painel_so_guarda_a_reserva_de_seis_em_seis_horas_quando_ha_a_guarda_d
     (tmp_path / "verificacao" / "vereditos" / "novo.json").write_text("{}", encoding="utf-8")
     assert not renovar("06:05", do_ciclo) and not renovar("09:40", "")                                    # o veredito só desta publicação não entra
     assert passo["id"] == "guarda" and passo["env"] == {"GUARDA": "${{ steps.guarda_restaurada.outputs.cache-matched-key }}"}
+
+
+# --------------------------------------------------------------------------------- 8. o Painel baixa só o que a guarda não tem
+def _baixar_como_a_acao(origem: Path, pasta: Path) -> None:
+    """O actions/checkout do Painel, com as opções dele: os padrões, e o conteúdo dos arquivos só quando faz falta."""
+    opcoes = next(p for p in _fluxo("painel")["jobs"]["publicar"]["steps"] if p.get("uses", "").startswith("actions/checkout@")).get("with") or {}
+    padroes = opcoes.get("sparse-checkout", "")
+    subprocess.run(["git", "init", "-q", "-b", "main", str(pasta)], check=True)
+    _git(pasta, "remote", "add", "origin", f"file://{origem}")
+    _git(pasta, "fetch", "-q", "--depth=1", *(["--filter=blob:none"] if padroes else []), "origin", "+refs/heads/main:refs/remotes/origin/main")
+    if padroes:
+        assert opcoes["sparse-checkout-cone-mode"] is False
+        _git(pasta, "config", "core.sparseCheckout", "true")
+        (pasta / ".git" / "info" / "sparse-checkout").write_text(padroes, encoding="utf-8")
+    _git(pasta, "checkout", "-q", "-B", "main", "refs/remotes/origin/main")
+
+
+@pytest.mark.parametrize("guarda", ["inteira", "inteira, de 6 dias antes", "sem a marca", "sem os bancos", "nenhuma"])
+def test_o_painel_baixa_so_o_que_a_guarda_nao_tem_e_aplica_os_mesmos_eventos(tmp_path, maquina_limpa, monkeypatch, guarda):
+    """24/12: cada publicação baixava 636 MB em 95 s, e com a guarda dos bancos só abria os arquivos de eventos que ela não conhece. O site gerado
+    das duas formas com os bancos da produção saiu igual (3.977 arquivos). Sem a guarda, a remontagem precisa de tudo, da fotografia inclusive. Com
+    o ciclo parado há dias, a guarda é velha, e o que ele gravou depois dela tem de vir (em 10/12, 416 kB na hora seguinte a uma guarda)."""
+    guarda, _, velha = guarda.partition(", ")
+    dia = lambda n: subprocess.check_output(["date", "-u", "-d", f"{n} days ago", "+%Y/%m/%d"], text=True).strip()   # noqa: E731 — o relógio do script
+    linhas = lambda n: b"\n" * n   # noqa: E731
+    conhecidos = {f"eventos/{dia(40)}/passagem.jsonl": 3, f"operacao/{dia(20)}/passagem.jsonl.gz": 5, f"eventos/{dia(5)}/espiao.jsonl": 2}
+    crescem, novos = {f"eventos/{dia(1)}/espiao.jsonl": 9, f"operacao/{dia(3)}/ciclo.jsonl": 4}, {f"eventos/{dia(0)}/ciclo.jsonl": 6}
+    recusado = {f"eventos/{dia(45)}/evento-recusado.jsonl": 7}                                       # o arquivo com evento recusado não entra na marca
+    if velha:
+        conhecidos.popitem()
+        crescem[f"eventos/{dia(6)}/espiao.jsonl"] = 8                                                 # o dia em que o ciclo parou
+    historico = {**conhecidos, **crescem, **novos, **recusado}
+    resto = {"codigo.py": "x = 1\n", "dados/ia/exemplos.json": "{}", "backups/livros.json": "[]", "dados/biblioteca.db": "a fotografia", "dados/cerebro.db": "a fotografia",
+             "scripts/guarda_bancos.py": Path("scripts/guarda_bancos.py").read_text(encoding="utf-8")}
+    origem, inteira = _origem(tmp_path)
+    _git(origem, "config", "uploadpack.allowFilter", "true")
+    _git(origem, "config", "uploadpack.allowAnySHA1InWant", "true")
+    _gravar_e_enviar(inteira, "o histórico", {**{a: gzip.compress(linhas(n)) if a.endswith(".gz") else linhas(n) for a, n in historico.items()}, **resto})
+    pasta = tmp_path / "publicacao"
+    _baixar_como_a_acao(origem, pasta)
+    arquivos = lambda: {a.relative_to(pasta).as_posix() for a in pasta.rglob("*") if a.is_file() and ".git/" not in a.as_posix()}   # noqa: E731
+    assert arquivos() == {"codigo.py", "dados/ia/exemplos.json", "scripts/guarda_bancos.py"}          # os 600 MB ficam de fora
+    passos = _fluxo("painel")["jobs"]["publicar"]["steps"]
+    trazer = next(i for i, p in enumerate(passos) if p.get("name", "").startswith("O histórico que a guarda não tem"))
+    assert "cache/restore" in passos[trazer - 1]["uses"] and passos[trazer + 1]["run"] == "eldorado iniciar"
+    marca, em = {**{a: (inteira / a).stat().st_size for a in conhecidos}, **dict.fromkeys(crescem, 1)}, datetime.now(timezone.utc) - timedelta(days=6 if velha else 0)
+    if guarda in ("inteira", "sem a marca"):
+        for banco in ("biblioteca", "cerebro"):
+            (pasta / "dados" / f"{banco}.db").write_text("os bancos da guarda", encoding="utf-8")
+    if guarda in ("inteira", "sem os bancos"):
+        (pasta / "dados" / "aplicados.json").write_text(json.dumps({"em": em.isoformat(), "arquivos": marca}), encoding="utf-8")
+    git = """[ "$1" = sparse-checkout ] && ! [ -e "$CAIU" ] && { touch "$CAIU"; echo "a rede caiu" >&2; exit 128; }; exec "$GIT_DE_VERDADE" "$@" """
+    r = _rodar(passos[trazer]["run"], pasta, PATH=_programas(tmp_path / "caiu", git=git), CAIU=str(tmp_path / "caiu.txt"), GIT_DE_VERDADE=shutil.which("git"))
+    assert r.returncode == 0 and (tmp_path / "caiu.txt").exists(), r.stdout + r.stderr                 # a rede que cai uma vez não perde a publicação
+    (pasta / "passo.sh").unlink()
+
+    def a_aplicar(onde: Path) -> dict:
+        monkeypatch.chdir(onde)
+        lidos: dict = {}
+        assert list(ler("eventos", pular=marca if guarda == "inteira" else {}, lidos=lidos)) == []
+        return lidos
+    if guarda == "inteira":
+        assert a_aplicar(pasta) == a_aplicar(inteira) and set(a_aplicar(pasta)) == {*crescem, *novos, *recusado}
+        faltam = _git(pasta, "rev-list", "--objects", "--missing=print", "HEAD")                       # o que o git não tem (e não foi baixado)
+        assert all("?" + _git(inteira, "rev-parse", f"HEAD:{a}") in faltam for a in (*conhecidos, "backups/livros.json", "dados/biblioteca.db"))
+    else:
+        assert a_aplicar(pasta) == a_aplicar(inteira) and arquivos() - {"dados/aplicados.json"} == {*historico, *resto}
+    assert (pasta / "dados/biblioteca.db").read_text(encoding="utf-8") == ("os bancos da guarda" if guarda in ("inteira", "sem a marca") else "a fotografia")

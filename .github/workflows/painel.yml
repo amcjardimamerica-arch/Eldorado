@@ -33,7 +33,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30            # 23/11/2026 (C-03): a aplicação tem limite próprio (12 min) e a publicação sai depois dela
     steps:
+      # 24/12/2026: sem o histórico dos eventos, a fotografia dos bancos e os backups (600 dos 636 MB, 95 s de cada publicação): o que a
+      # guarda dos bancos não tem vem no passo seguinte a ela
       - uses: actions/checkout@v5
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/backups/
+            !/dados/*.db
+            !/eventos/
+            !/operacao/
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -58,6 +68,11 @@ jobs:
           restore-keys: |
             eldorado-bancos-
             painel-bancos-
+      - name: O histórico que a guarda não tem (sem ela, o repositório inteiro)
+        # a rede que falha uma vez não derruba a publicação; se não vier, ela falha aqui: nunca sai um site sem os eventos de agora
+        run: |
+          for i in 1 2 3; do python scripts/guarda_bancos.py historico && exit 0; sleep $((i * 10)); done
+          echo "::error::o histórico não foi baixado em 3 tentativas"; exit 1
       - name: As migrações do esquema (a guarda pode ser de um esquema anterior)
         timeout-minutes: 5
         run: eldorado iniciar

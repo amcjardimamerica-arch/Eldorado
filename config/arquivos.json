@@ -664,12 +664,15 @@
    "finalidade": "23/11/2026 (C-01): a guarda dos bancos entre uma execução e a seguinte (o cache do GitHub Actions).",
    "depende_de": [],
    "usado_por": [
-    ".github/workflows/eldorado.yml"
+    ".github/workflows/eldorado.yml",
+    ".github/workflows/painel.yml"
    ],
    "acionado_por": [],
    "eventos": [],
-   "testes": [],
-   "linhas": 91,
+   "testes": [
+    "test_manutencao_fluxos_2412.py"
+   ],
+   "linhas": 117,
    "situacao": "em funcionamento",
    "ordem": 9
   },
@@ -707,6 +710,7 @@
    "finalidade": "O painel (titular, 23/10/2026): a imagem atual do sistema. A página é a do Eldorado0 (o HTML, os scripts e as imagens, copiados para eldorado/base/painel/pagina/), mas NENHUM dado do Eldorado0: os dad",
    "depende_de": [
     "eldorado/base/nucleo/comandos.py",
+    "scripts/guarda_bancos.py",
     "workflows/passagem.toml"
    ],
    "usado_por": [],
@@ -719,7 +723,7 @@
     "test_regra_r09.py",
     "test_sala_controle_2611.py"
    ],
-   "linhas": 162,
+   "linhas": 177,
    "situacao": "em funcionamento",
    "ordem": 11
   },
