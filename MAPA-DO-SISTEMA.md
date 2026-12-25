@@ -6,9 +6,9 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 
 | Situação | Arquivos |
 |---|---|
-| em funcionamento | 231 |
+| em funcionamento | 232 |
 | pacote | 24 |
-| desligado (ninguém o usa nem o aciona) | 4 |
+| desligado (ninguém o usa nem o aciona) | 3 |
 | o teste da ponte da HostGator, sob demanda (o ciclo testa a ponte no início) | 1 |
 | desligado por desenho | 1 |
 | estudo concluído (02/11/2026): os parâmetros da rede (taxa, L2, limiar por pergunta); só sob demanda | 1 |
@@ -234,9 +234,9 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 164 | `eldorado/base/farol/resultados.py` | A busca ativa dos resultados do Farol (titular, 24/12/2026: «vindo ainda buscar ativamente quando os resultado | em funcionamento | territorio | escrita, gestao, preparo | 1 |
 | 165 | `eldorado/base/transferencia/__init__.py` |  | pacote |  |  | 1 |
 | 166 | `eldorado/base/transferencia/farol.py` | A transferência ao Farol (etapa 08 do plano): o único ponto de comunicação com a segunda metade do sistema. | em funcionamento |  | passagem, nó 22 «farol» | 0 |
-| 167 | `eldorado/base/farol/preparo.py` | O preparo de cada edital aberto (titular, 24/12/2026: «Construir nessa ordem»; R78): abre o documento oficial  | em funcionamento | modelos, resultados, territorio, api, escada, leve, navegador, leitores | escrita, gestao | 1 |
-| 168 | `eldorado/base/farol/gestao.py` | A gestão da captação no Farol: as regras públicas que a página usa (titular, 24/12/2026, R73). | em funcionamento | casos, criterios, preparo, resultados | escrita, dados | 1 |
-| 169 | `eldorado/base/farol/escrita.py` | O texto do plano para cada edital, escrito pela inteligência do próprio sistema (titular, 24/12/2026: «Constru | desligado (ninguém o usa nem o aciona) | casos, gestao, preparo, resultados, territorio |  | 0 |
+| 167 | `eldorado/base/farol/escrita.py` | O texto do plano para cada edital, escrito pela inteligência do próprio sistema (titular, 24/12/2026: «Constru | em funcionamento | casos, gestao, preparo, resultados, territorio | preparo | 0 |
+| 168 | `eldorado/base/farol/preparo.py` | O preparo de cada edital aberto (titular, 24/12/2026: «Construir nessa ordem»; R78): abre o documento oficial  | em funcionamento | escrita, modelos, resultados, territorio, api, escada, leve, navegador, leitores | escrita, gestao | 1 |
+| 169 | `eldorado/base/farol/gestao.py` | A gestão da captação no Farol: as regras públicas que a página usa (titular, 24/12/2026, R73). | em funcionamento | casos, criterios, preparo, resultados | escrita, dados | 1 |
 
 ## 13 Aprendizado: pertinência, auditoria, completude, avaliação, curador, memória e skills
 

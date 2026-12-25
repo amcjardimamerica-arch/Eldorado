@@ -46,12 +46,28 @@ _PROMESSA = re.compile(r"\bgarant(?:ir|e|ira|indo|ido)\b|100%|todos os moradores
 _ELOGIO = re.compile(r"\b(?:orcamento|projeto|problema|metodologia|cronograma|processo|proposta|plano|execucao|logistica|estrategia|iniciativa|perguntas? de pesquisa)\b[^.]{0,60}\b(?:e|sao|esta) (?:muito |bem |claramente |totalmente )?"
                      r"(?:adequad|coerente|realista|viavel|clar[oa]|claramente|definid|simples|adaptavel|relevante|importante|inovador|compativel|exequivel|solid)|estrategia clara|etapas claras|de forma eficaz|\balinha-se\b|\b(?:esta|sao) alinhad|"
                      r"imagem da associacao|promove a marca")
+_SOBRE_O_EDITAL = re.compile(r"\b(?:o|a|do|no|ao|pelo|deste|este) (?:edital|chamamento|premio)\b|\bcriterio\b|\bitens solicitados\b")
 _LACUNA = re.compile(r"\[(?:BAIRRO|ASSOCIACAO)\]")
 _NOMES_LIVRES = {"brasil", "censo", "ibge", "internet", "libras", "sus", "cras", "ong", "osc", "prefeitura", "governo", "estado", "municipio", "uniao", "whatsapp"}
 
 
 def frases(t: str) -> list[str]:
     return [x.strip() for x in re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ú\[])", re.sub(r"\s+", " ", str(t or "")).strip()) if x.strip()]
+
+
+def polir(t: str) -> str:
+    """A última passada, também sobre o texto já guardado: sai a frase que fala do edital, elogia o plano ou afirma algo da associação; «a ideia» vira «o projeto»."""
+    boas = [f for f in frases(t) if not (_SOBRE_O_EDITAL.search(n := _norm(f)) or _ELOGIO.search(n) or _PASSADO.search(n) or _PROMESSA.search(n))]
+    s = " ".join(boas)
+    for a, b in (("A ideia", "O projeto"), ("a ideia", "o projeto"), ("Da ideia", "Do projeto"), ("da ideia", "do projeto"), ("Familias", "Famílias"), ("familias", "famílias")):
+        s = re.sub(rf"\b{a}\b", b, s)
+    return re.sub(r"\bO projeto apresenta-se\b", "O projeto se apresenta", s)
+
+
+def polir_plano(p: dict[str, Any]) -> dict[str, Any]:
+    j, m = polir(p.get("justificativa", "")), polir(p.get("metodologia", ""))
+    r = [{**y, "texto": t} for y in p.get("respostas") or [] if len(t := polir(y.get("texto", ""))) >= 60 and not DO_CADASTRO.search(_norm(y["criterio"]))]
+    return {**({"justificativa": j} if len(j) >= 100 else {}), **({"metodologia": m} if len(m) >= 120 else {}), **({"respostas": r} if r else {})}
 
 
 def limpar(t: str, base: str) -> str:
@@ -73,7 +89,7 @@ def limpar(t: str, base: str) -> str:
         if any(_norm(x) == n for x in boas):
             continue
         boas.append(f if f[-1] in ".!?" else f + ".")
-    return " ".join(boas)
+    return polir(" ".join(boas))
 
 
 def _obj(**campos: Any) -> dict[str, Any]:

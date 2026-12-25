@@ -283,6 +283,7 @@ def limpar(pasta: Path, vivos: set[str]) -> int:
 
 def publicar(pasta: Path, ids: list[str], planos: Path | None = None) -> dict[str, Any]:
     """O que o painel publica: só os editais que ele mostra, com os modelos lidos e os textos escritos."""
+    from .escrita import polir_plano
     casos = {}
     for i in ids:
         try:
@@ -293,6 +294,7 @@ def publicar(pasta: Path, ids: list[str], planos: Path | None = None) -> dict[st
             escritos = json.loads((planos / f"{i}.json").read_text(encoding="utf-8")).get("planos") if planos else None
         except (OSError, ValueError):
             escritos = None
+        escritos = {k: q for k, v in (escritos or {}).items() if (q := polir_plano(v))}
         c = {**{k: x[k] for k in ("em", "situacao", "motivo", "documentos", "modelos") if x.get(k)}, **({"planos": escritos} if escritos else {})}
         if c:
             casos[i] = c

@@ -352,10 +352,11 @@ def test_o_texto_escrito_fica_em_arquivo_proprio_e_sai_com_o_edital(tmp_path):
     pr, pl = tmp_path / "preparo", tmp_path / "planos"
     pr.mkdir()
     (pr / "L-1.json").write_text(json.dumps({"livro": "L-1", "situacao": "so_pagina", "em": "x"}), encoding="utf-8")
+    frase = "No [BAIRRO], muitas famílias passam a semana sem lugar de encontro. A ideia abre a praça a todos aos sábados."
     for i in ("L-1", "L-2"):
-        W.gravar(pl, i, "ideia", {"justificativa": "texto"}, datetime(2026, 12, 24, tzinfo=timezone.utc))
+        W.gravar(pl, i, "ideia", {"justificativa": frase + " O edital apoia projetos como este no bairro."}, datetime(2026, 12, 24, tzinfo=timezone.utc))
     x = P.publicar(pr, ["L-1", "L-2", "L-3"], pl)
-    assert x["L-1"]["situacao"] == "so_pagina" and x["L-1"]["planos"]["ideia"]["justificativa"] == "texto" and "L-3" not in x
+    assert x["L-1"]["situacao"] == "so_pagina" and x["L-1"]["planos"]["ideia"]["justificativa"] == frase.replace("A ideia", "O projeto") and "L-3" not in x
     assert J.limpar_planos(pl, pr) == 1 and [f.stem for f in pl.glob("*.json")] == ["L-1"]
 
 

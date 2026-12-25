@@ -6054,10 +6054,43 @@
    "ordem": 166
   },
   {
+   "arquivo": "eldorado/base/farol/escrita.py",
+   "linhas": 254,
+   "finalidade": "O texto do plano para cada edital, escrito pela inteligência do próprio sistema (titular, 24/12/2026: «Construir nessa ordem»; R78).",
+   "depende_de": [
+    "eldorado/base/farol/casos.py",
+    "eldorado/base/farol/gestao.py",
+    "eldorado/base/farol/preparo.py",
+    "eldorado/base/farol/resultados.py",
+    "eldorado/base/missao/territorio.py"
+   ],
+   "eventos": [],
+   "acionado_por": [],
+   "usado_por": [
+    "eldorado/base/farol/preparo.py"
+   ],
+   "testes": [],
+   "situacao": "em funcionamento",
+   "etapa": "12 Farol e transferência",
+   "parte": "BASE",
+   "componente": "Farol e transferência",
+   "ligacoes": [
+    "eldorado/base/farol/casos.py",
+    "eldorado/base/farol/gestao.py",
+    "eldorado/base/farol/preparo.py",
+    "eldorado/base/farol/resultados.py",
+    "eldorado/base/missao/territorio.py"
+   ],
+   "critico": false,
+   "metrica": "testes verdes e uso registrado",
+   "ordem": 167
+  },
+  {
    "arquivo": "eldorado/base/farol/preparo.py",
-   "linhas": 342,
+   "linhas": 344,
    "finalidade": "O preparo de cada edital aberto (titular, 24/12/2026: «Construir nessa ordem»; R78): abre o documento oficial e os anexos que a página",
    "depende_de": [
+    "eldorado/base/farol/escrita.py",
     "eldorado/base/farol/modelos.py",
     "eldorado/base/farol/resultados.py",
     "eldorado/base/missao/territorio.py",
@@ -6081,6 +6114,7 @@
    "parte": "BASE",
    "componente": "Farol e transferência",
    "ligacoes": [
+    "eldorado/base/farol/escrita.py",
     "eldorado/base/farol/modelos.py",
     "eldorado/base/farol/resultados.py",
     "eldorado/base/missao/territorio.py",
@@ -6092,7 +6126,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 167
+   "ordem": 168
   },
   {
    "arquivo": "eldorado/base/farol/gestao.py",
@@ -6122,36 +6156,6 @@
     "eldorado/base/farol/criterios.py",
     "eldorado/base/farol/preparo.py",
     "eldorado/base/farol/resultados.py"
-   ],
-   "critico": false,
-   "metrica": "testes verdes e uso registrado",
-   "ordem": 168
-  },
-  {
-   "arquivo": "eldorado/base/farol/escrita.py",
-   "linhas": 238,
-   "finalidade": "O texto do plano para cada edital, escrito pela inteligência do próprio sistema (titular, 24/12/2026: «Construir nessa ordem»; R78).",
-   "depende_de": [
-    "eldorado/base/farol/casos.py",
-    "eldorado/base/farol/gestao.py",
-    "eldorado/base/farol/preparo.py",
-    "eldorado/base/farol/resultados.py",
-    "eldorado/base/missao/territorio.py"
-   ],
-   "eventos": [],
-   "acionado_por": [],
-   "usado_por": [],
-   "testes": [],
-   "situacao": "desligado (ninguém o usa nem o aciona)",
-   "etapa": "12 Farol e transferência",
-   "parte": "BASE",
-   "componente": "Farol e transferência",
-   "ligacoes": [
-    "eldorado/base/farol/casos.py",
-    "eldorado/base/farol/gestao.py",
-    "eldorado/base/farol/preparo.py",
-    "eldorado/base/farol/resultados.py",
-    "eldorado/base/missao/territorio.py"
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
