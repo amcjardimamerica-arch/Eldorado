@@ -1,9 +1,9 @@
 From 7667e1af5190a2b9966d11135259b119bc167886 Mon Sep 17 00:00:00 2001
 From: conserto <conserto@local>
 Date: Fri, 25 Dec 2026 11:43:33 +0000
-Subject: [PATCH] =?UTF-8?q?FILA-3:=20o=20que=20a=20titular=20arquiva=20no?=
- =?UTF-8?q?=20painel=20fica=20arquivado;=20s=C3=B3=20outra=20ordem=20dela?=
- =?UTF-8?q?=20o=20traz=20de=20volta?=
+Subject: [PATCH 1/3] =?UTF-8?q?FILA-3:=20o=20que=20a=20titular=20arquiva?=
+ =?UTF-8?q?=20no=20painel=20fica=20arquivado;=20s=C3=B3=20outra=20ordem=20?=
+ =?UTF-8?q?dela=20o=20traz=20de=20volta?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -510,3 +510,360 @@ index 0000000..8144901
 +                     motivo="pela titular: quero ver de novo")])
 +    assert auditoria.da_titular(linha.b) == set()
 +    linha.mover("DELA", "certificacao")
+
+From 225e500594e4bbe1cbb80fa1de25323896473547 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 11:47:16 +0000
+Subject: [PATCH 2/3] =?UTF-8?q?FILA-1:=20a=20parte=20de=20um=20lote=20?=
+ =?UTF-8?q?=C3=A9=20conferida=20contra=20a=20vers=C3=A3o=20que=20o=20Claud?=
+ =?UTF-8?q?e=20recebeu?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Só o lote inteiro guarda versão, e a parte era conferida contra a da última geração: 43 das 78 partes das 14 últimas versões de 24/12 seriam
+recusadas estando completas. A parte N são agora os livros dela no lote inteiro da mesma hora, com o tamanho da parte gravado no lote. A parte
+com um livro a menos continua recusada (R41).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/cartorio/analise_externa.py | 37 +++++++++++++-----
+ testes/test_fila_revisada_2512.py         | 46 ++++++++++++++++++++++-
+ 2 files changed, 73 insertions(+), 10 deletions(-)
+
+diff --git a/eldorado/base/cartorio/analise_externa.py b/eldorado/base/cartorio/analise_externa.py
+index 394507f..6fd7840 100644
+--- a/eldorado/base/cartorio/analise_externa.py
++++ b/eldorado/base/cartorio/analise_externa.py
+@@ -384,7 +384,8 @@ def atualizar_lote_do_dia(con: sqlite3.Connection, pasta_lotes: Path, hoje: date
+     if antes == ids and [f.stem for f in partes_velhas] == nomes_partes:
+         return {"lote": nome, "livros": len(livros), "partes": nomes_partes, "mudou": False}
+     pasta_lotes.mkdir(parents=True, exist_ok=True)
+-    base = {k: v for k, v in lote.items() if k != "livros"}
++    # 25/12/2026: o tamanho da parte vai no lote, e com ele na versão guardada: a conferência acha nela os livros da parte entregue (R41)
++    base = {k: v for k, v in lote.items() if k != "livros"} | ({"tamanho_parte": tam} if n_partes else {})
+     completo.write_text(json.dumps({**base, "lote": nome, "livros": livros}, ensure_ascii=False, indent=1), encoding="utf-8")
+     guardar_versao(pasta_lotes, nome, {**base, "lote": nome, "livros": livros})
+     for f in partes_velhas:
+@@ -469,6 +470,20 @@ def arquivo_da_versao(pasta_lotes: Path, nome: str, gerado_em: str) -> Path | No
+     return pv / alvo if alvo and (pv / alvo).exists() else None
+ 
+ 
++def _da_parte(pasta_lotes: Path, nome: str, gerado_em: str) -> dict[str, Any] | None:
++    """25/12/2026: a parte N de um lote na versão que o Chrome recebeu. Só o lote inteiro guarda versão, e a parte era conferida contra a da última
++    geração: com o lote regravado até 81 vezes num dia, 43 das 78 partes das 14 últimas versões de 24/12 seriam recusadas estando completas. A
++    parte N são os livros dela no lote inteiro da mesma hora."""
++    m = re.fullmatch(r"(.+)-parte-(\d+)", Path(nome).stem)
++    v = arquivo_da_versao(pasta_lotes, m[1], gerado_em) if m else None
++    if v is None:
++        return None
++    lote = json.loads(v.read_text(encoding="utf-8"))
++    tam = lote.get("tamanho_parte") or config_analise_externa()["tamanho_parte"] or 50
++    livros = lote.get("livros", [])[(int(m[2]) - 1) * tam:int(m[2]) * tam]
++    return lote | {"livros": livros} if livros else None
++
++
+ def _dia_da_chave(chave: str) -> str:
+     """O dia da geração (lote-AAAA-MM-DD…@AAAA-MM-DDTHHMMSSZ): a hora depois do @; sem ela, o dia do nome do lote."""
+     m = re.search(r"@(\d{4}-\d{2}-\d{2})", chave)
+@@ -488,10 +503,11 @@ def _protegidas(pv: Path, pasta_vereditos: Path | None) -> set[str]:
+             continue
+         if not isinstance(d, dict) or not d.get("lote") or not d.get("lote_gerado_em"):
+             continue
+-        chave = f"{Path(str(d['lote'])).stem}@{_marca(d['lote_gerado_em'])}"
+-        out.add(f"{chave}.json")
+-        if chave in idx["apelidos"]:
+-            out.add(idx["apelidos"][chave])
++        nome = Path(str(d["lote"])).stem
++        for chave in {f"{x}@{_marca(d['lote_gerado_em'])}" for x in (nome, re.sub(r"-parte-\d+$", "", nome))}:      # 25/12/2026: a da parte é a do inteiro
++            out.add(f"{chave}.json")
++            if chave in idx["apelidos"]:
++                out.add(idx["apelidos"][chave])
+     return out
+ 
+ 
+@@ -671,15 +687,18 @@ def conferir_completo(r: "Retorno", con: sqlite3.Connection, pasta_lotes: Path =
+     o livro que entrou no lote depois de o Chrome o receber nem o que já saiu da análise externa."""
+     if not r.lote:
+         return "o veredito não diz de qual lote é (o campo 'lote', copiado do arquivo do lote)"
+-    arq = pasta_lotes / f"{Path(r.lote).stem}.json"
++    arq, lote = pasta_lotes / f"{Path(r.lote).stem}.json", None
+     # 04/11/2026: a VERSÃO do lote que o Chrome recebeu (o lote do dia é regravado; a versão guardada tem a mesma hora)
+     if r.lote_gerado_em:
+         v = arquivo_da_versao(pasta_lotes, r.lote, r.lote_gerado_em)   # N-03: o arquivo próprio ou o apelido da geração idêntica
+         if v is not None:
+             arq = v
+-    if not arq.exists():
+-        return f"o lote {r.lote} não está em {pasta_lotes}"
+-    lote = json.loads(arq.read_text(encoding="utf-8"))
++        else:
++            lote = _da_parte(pasta_lotes, r.lote, r.lote_gerado_em)
++    if lote is None:
++        if not arq.exists():
++            return f"o lote {r.lote} não está em {pasta_lotes}"
++        lote = json.loads(arq.read_text(encoding="utf-8"))
+     esperados = [lv.get("livro_id") for lv in lote.get("livros", []) if lv.get("livro_id")]
+     fase = dict(con.execute("SELECT livro_id, fase FROM passaporte").fetchall())
+     # 22/12/2026: o livro excluído ou unido não é mais devido (a exclusão lógica não muda a fase do passaporte); o veredito dos
+diff --git a/testes/test_fila_revisada_2512.py b/testes/test_fila_revisada_2512.py
+index 8144901..b9e53ac 100644
+--- a/testes/test_fila_revisada_2512.py
++++ b/testes/test_fila_revisada_2512.py
+@@ -1,6 +1,7 @@
+ """A fila do Claude no Chrome e as decisões da titular (25/12/2026; R10, R11, R13, R28, R34, R37, R41, R59).
+ 
+-1. O que a titular arquiva no painel fica arquivado: nenhum passo do sistema o traz de volta, só outra ordem dela."""
++1. O que a titular arquiva no painel fica arquivado: nenhum passo do sistema o traz de volta, só outra ordem dela.
++2. A parte de um lote é conferida contra a versão que o Claude recebeu: completa entra, com um livro a menos não."""
+ import json
+ from datetime import date, timedelta
+ 
+@@ -11,6 +12,7 @@ from test_encerramento_2512 import _do_livro, _janela
+ from test_linha_cartorio import VALORES, importar, livro
+ from test_selo_ao_encerrar_2512 import DEPOIS, SEM_DADOS, _como, _expulsar, _veredito
+ 
++from eldorado.base.cartorio import analise_externa as ae
+ from eldorado.base.cartorio import auditoria, edicao, prazo_da_fonte, resgate
+ from eldorado.base.cartorio.passaporte import Passaporte
+ from eldorado.base.comandante.biblioteca import atualizar
+@@ -209,3 +211,45 @@ def test_nenhum_passo_do_sistema_tira_do_arquivo_o_livro_da_titular(linha):
+                      motivo="pela titular: quero ver de novo")])
+     assert auditoria.da_titular(linha.b) == set()
+     linha.mover("DELA", "certificacao")
++
++
++# ------------------------------------------------------------------------------- 2. a entrega por parte
++def _lote(linha, pasta, hora: str, monkeypatch, tam: int = 2) -> dict:
++    """O lote do dia, gerado a essa hora, em partes de `tam`: {a parte: os livros dela}."""
++    monkeypatch.setattr(ae, "agora", lambda: f"{HOJE}T{hora}:00+00:00")
++    r = ae.atualizar_lote_do_dia(linha.b, pasta, HOJE, cfg={"maximo_lote": None, "tamanho_parte": tam})
++    return {n: [x["livro_id"] for x in json.loads((pasta / f"{n}.json").read_text(encoding="utf-8"))["livros"]] for n in r["partes"]}
++
++
++def _resposta(lote: str, hora: str, livros: list[str]) -> ae.Retorno:
++    return ae.Retorno(lote=lote, lote_gerado_em=f"{HOJE}T{hora}:00+00:00", vereditos=[ae.Veredito(livro_id=x, decisao="valido") for x in livros])
++
++
++def test_a_parte_completa_vale_mesmo_com_o_lote_regravado_depois(linha, tmp_path, monkeypatch):
++    """Só o lote inteiro guarda a versão: a parte 2 que o Claude recebeu às 09h era conferida contra a parte 2 das 10h, com outros livros (43 das 78
++    partes de 24/12 seriam recusadas). O tamanho vai no lote, porque a configuração pode mudar entre a entrega e a resposta. E a R41 fica inteira."""
++    linha.gravar([e for i in range(1, 6) for e in livro(f"L{i}", "analise externa", fim=(HOJE + timedelta(days=i)).strftime("%d/%m/%Y"))])
++    recebidas = _lote(linha, tmp_path, "09:00", monkeypatch)
++    assert [len(x) for x in recebidas.values()] == [2, 2, 1]
++    (um, primeira), (dois, segunda), (tres, terceira) = recebidas.items()
++    linha.mover(primeira[0], "arquivo")                                             # respondido por outro caminho: a fila anda, e a parte 3 some
++    agora = _lote(linha, tmp_path, "10:00", monkeypatch)
++    assert list(agora) == [um, dois] and agora[dois] != segunda
++    for nome, livros in recebidas.items():
++        assert ae.conferir_completo(_resposta(nome, "09:00", livros), linha.b, tmp_path) == []
++    assert ae.conferir_completo(_resposta(dois, "09:00", segunda[:1]), linha.b, tmp_path) == segunda[1:]                     # nada parcial
++    assert ae.conferir_completo(_resposta(dois, "10:00", agora[dois]), linha.b, tmp_path) == []
++    assert ae.conferir_completo(_resposta(dois, "10:00", segunda[:1]), linha.b, tmp_path) == [x for x in agora[dois] if x != segunda[0]]
++    assert "não está em" in ae.conferir_completo(_resposta(tres, "10:00", terceira), linha.b, tmp_path)      # a parte que aquela versão não teve
++    assert terceira and "não está em" in ae.conferir_completo(_resposta(tres.replace("-3", "-9"), "09:00", terceira), linha.b, tmp_path)
++
++
++def test_a_versao_do_lote_espera_a_resposta_da_parte(tmp_path):
++    """A versão de um lote sai depois de 7 dias, menos a que uma resposta ainda na caixa declara: a da parte declara a do lote inteiro."""
++    pasta, caixa, dia = tmp_path / "lotes", tmp_path / "vereditos", HOJE - timedelta(days=20)
++    caixa.mkdir()
++    for nome in ("lote-a", "lote-b"):
++        ae.guardar_versao(pasta, nome, {"lote": nome, "gerado_em": f"{dia}T09:00:00+00:00", "livros": [{"livro_id": nome}]})
++    (caixa / "v.json").write_text(json.dumps({"lote": "lote-a-parte-1", "lote_gerado_em": f"{dia}T09:00:00+00:00", "vereditos": []}), encoding="utf-8")
++    assert ae.limpar_versoes(pasta, HOJE, caixa)["vencidas"] == 1
++    assert [ae.arquivo_da_versao(pasta, n, f"{dia}T09:00:00+00:00") is not None for n in ("lote-a", "lote-b")] == [True, False]
+
+From 7660026d02e813d5b4d3e9c2f24b889489a671ee Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 11:52:09 +0000
+Subject: [PATCH 3/3] =?UTF-8?q?Fila=20(achado=20novo=202):=20a=20palavra?=
+ =?UTF-8?q?=20que=20n=C3=A3o=20=C3=A9=20uma=20das=20quatro=20decis=C3=B5es?=
+ =?UTF-8?q?=20n=C3=A3o=20vale=20=C2=ABvalido=C2=BB?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+«Descartar», «descartada» ou «unir» levavam ao Farol um livro descartado; e «não verificado», nos 20 livros que a entrega completa não cobra (os
+contínuos do Farol e os de prazo em dúvida), era gravado como leitura, e eles saíam da lista. Agora a maiúscula e o acento não mudam a decisão;
+a outra palavra não é gravada; o livro devido continua devido, e o aviso da recusa diz que palavra veio.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/cartorio/analise_externa.py | 20 +++++--
+ eldorado/base/cerebro/revisao_alarmes.py  |  4 +-
+ testes/test_fila_revisada_2512.py         | 64 ++++++++++++++++++++++-
+ 3 files changed, 82 insertions(+), 6 deletions(-)
+
+diff --git a/eldorado/base/cartorio/analise_externa.py b/eldorado/base/cartorio/analise_externa.py
+index 6fd7840..2af426e 100644
+--- a/eldorado/base/cartorio/analise_externa.py
++++ b/eldorado/base/cartorio/analise_externa.py
+@@ -23,6 +23,7 @@ import msgspec
+ from ..missao import itens as I
+ from ..nucleo.eventos import Diario, agora
+ from . import edicao, origem, prazo_da_fonte
++from .identidade import _sem_acento
+ 
+ # R41 (titular, 03/11/2026): nada parcial — a verificação é completa e total, ou não é entregue
+ ENTREGA_COMPLETA = ("ENTREGA COMPLETA E TOTAL (R41): conte os livros deste lote antes de começar (o total está em 'total_livros'). "
+@@ -30,7 +31,7 @@ ENTREGA_COMPLETA = ("ENTREGA COMPLETA E TOTAL (R41): conte os livros deste lote
+                     "'gerado_em' (em 'lote_gerado_em'). É proibido reduzir o escopo, escolher uma parte ou entregar parcial. Se não "
+                     "conseguir verificar todos, não entregue nada: o sistema recusa por inteiro o veredito que não cobre todos os "
+                     "livros, e o trabalho parcial vira retrabalho. ")
+-DECISIVAS_NAO = ("", "pendente", "nao verificado", "não verificado", "parcial")
++DECISOES = ("valido", "encerrada", "arquivar", "descartar")       # as quatro (titular, 04/11/2026)
+ INSTRUCOES_LEI = ("Persiga o edital oficial, com todas as regras da oportunidade. "
+                   "No incentivo fiscal por lei (Rouanet, Goyazes, fundos da criança e do idoso) não há edital comum: "
+                   "a lei e o chamamento são o documento oficial — comprove os itens neles. ")
+@@ -76,6 +77,13 @@ INSTRUCOES_PAGINAS = (
+     "confirmação de que há uma pessoa fica como 'lida': false; não crie conta nem responda à confirmação.")
+ 
+ 
++def qual_decisao(texto: str | None) -> str:
++    """Uma das quatro decisões, mesmo escrita com acento, maiúscula ou espaço; ou vazio. 25/12/2026: toda outra palavra valia «valido»: «Descartar» ou
++    «unir» levavam ao Farol o livro descartado, e «não verificado» tirava da lista, por 30 dias ou de vez, os 20 livros que a R41 não cobra."""
++    d = _sem_acento(str(texto or "")).strip()
++    return d if d in DECISOES else ""
++
++
+ class OportunidadeDaPagina(msgspec.Struct):
+     titulo: str
+     link: str
+@@ -710,7 +718,7 @@ def conferir_completo(r: "Retorno", con: sqlite3.Connection, pasta_lotes: Path =
+     entrou = dict(con.execute("SELECT livro_id, entrou_em FROM passaporte").fetchall())
+     corte = r.lote_gerado_em or lote.get("gerado_em")
+     devidos = [i for i in esperados if fase.get(i) in PENDENTES and i not in fora and not (corte and str(entrou.get(i) or "") > corte)]
+-    entregues = {v.livro_id for v in r.vereditos if str(v.decisao or "").strip().lower() not in DECISIVAS_NAO}
++    entregues = {v.livro_id for v in r.vereditos if qual_decisao(v.decisao)}
+     return [i for i in devidos if i not in entregues]
+ 
+ 
+@@ -853,7 +861,9 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
+         if falta:
+             motivo = falta if isinstance(falta, str) else (
+                 f"entrega parcial do {r.lote}: {len(r.vereditos)} veredito(s), faltam {len(falta)} livro(s): {', '.join(falta[:12])}"
+-                + ("…" if len(falta) > 12 else ""))
++                + ("…" if len(falta) > 12 else "")
++                + (f" (vieram com outra palavra no lugar da decisão: {', '.join(sorted(outra))[:80]})"
++                   if (outra := {str(v.decisao) or "vazio" for v in r.vereditos if v.livro_id in falta}) else ""))
+             # 24/12/2026: o alarme leva os livros da entrega, os que faltam e os que vieram: só fecha com todos respondidos (revisao_alarmes)
+             livros = None if isinstance(falta, str) else " ".join([*falta, *(v.livro_id for v in r.vereditos)])
+             diario.emitir("alarme.aberto", "analise-externa", {"gravidade": "media", "modulo": "analise-externa", "aberto_em": agora(),
+@@ -875,6 +885,10 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
+         if fase not in (*PENDENTES, "farol", "arquivo"):
+             saida.append({"livro": v.livro_id, "recusado": f"o livro está na etapa {fase}: o veredito não se aplica"})
+             continue
++        dita, v = v.decisao, msgspec.structs.replace(v, decisao=qual_decisao(v.decisao))
++        if not v.decisao:
++            saida.append({"livro": v.livro_id, "recusado": f"«{dita}» não é uma das quatro decisões: nada foi gravado"})
++            continue
+         if fase == "farol" and v.decisao == "descartar":
+             saida.append({"livro": v.livro_id, "recusado": "o livro está no Farol: o descarte pelo Chrome precisa da decisão da titular",
+                           "para_a_titular": v.motivo})
+diff --git a/eldorado/base/cerebro/revisao_alarmes.py b/eldorado/base/cerebro/revisao_alarmes.py
+index c21823d..b8887ba 100644
+--- a/eldorado/base/cerebro/revisao_alarmes.py
++++ b/eldorado/base/cerebro/revisao_alarmes.py
+@@ -110,12 +110,12 @@ def _da_entrega_recusada(cer: sqlite3.Connection, aid: int, msg: str) -> list[st
+ 
+ def _ainda_devido(bib: sqlite3.Connection, livro: str, desde: str) -> bool:
+     """O livro cobrado do Chrome segue devido: vivo, numa etapa sem decisão (a conta de `conferir_completo`) e sem veredito desde a cobrança."""
+-    from ..cartorio.analise_externa import DECISIVAS_NAO, PENDENTES
++    from ..cartorio.analise_externa import PENDENTES, qual_decisao
+     r = bib.execute("SELECT l.situacao, p.fase FROM livro l JOIN passaporte p ON p.livro_id = l.id WHERE l.id = ?", (livro,)).fetchone()
+     if r is None or r[0] in ("excluido", "unido") or r[1] not in PENDENTES:
+         return False
+     depois = bib.execute("SELECT decisao FROM veredito WHERE livro_id = ? AND em >= ?", (livro, desde)).fetchall()
+-    return all(str(d or "").strip().lower() in DECISIVAS_NAO for (d,) in depois)
++    return not any(qual_decisao(d) for (d,) in depois)
+ 
+ 
+ def _leu_depois(cer: sqlite3.Connection, motor: str, desde: str) -> bool:
+diff --git a/testes/test_fila_revisada_2512.py b/testes/test_fila_revisada_2512.py
+index b9e53ac..1eba5d1 100644
+--- a/testes/test_fila_revisada_2512.py
++++ b/testes/test_fila_revisada_2512.py
+@@ -1,7 +1,8 @@
+ """A fila do Claude no Chrome e as decisões da titular (25/12/2026; R10, R11, R13, R28, R34, R37, R41, R59).
+ 
+ 1. O que a titular arquiva no painel fica arquivado: nenhum passo do sistema o traz de volta, só outra ordem dela.
+-2. A parte de um lote é conferida contra a versão que o Claude recebeu: completa entra, com um livro a menos não."""
++2. A parte de um lote é conferida contra a versão que o Claude recebeu: completa entra, com um livro a menos não.
++3. A resposta que não é uma das quatro decisões não vale «valido»: não é gravada, e o livro devido continua devido."""
+ import json
+ from datetime import date, timedelta
+ 
+@@ -15,6 +16,7 @@ from test_selo_ao_encerrar_2512 import DEPOIS, SEM_DADOS, _como, _expulsar, _ver
+ from eldorado.base.cartorio import analise_externa as ae
+ from eldorado.base.cartorio import auditoria, edicao, prazo_da_fonte, resgate
+ from eldorado.base.cartorio.passaporte import Passaporte
++from eldorado.base.cerebro.revisao_alarmes import _ainda_devido
+ from eldorado.base.comandante.biblioteca import atualizar
+ from eldorado.base.nucleo import comandos
+ from eldorado.base.nucleo.eventos import criar, ler
+@@ -253,3 +255,63 @@ def test_a_versao_do_lote_espera_a_resposta_da_parte(tmp_path):
+     (caixa / "v.json").write_text(json.dumps({"lote": "lote-a-parte-1", "lote_gerado_em": f"{dia}T09:00:00+00:00", "vereditos": []}), encoding="utf-8")
+     assert ae.limpar_versoes(pasta, HOJE, caixa)["vencidas"] == 1
+     assert [ae.arquivo_da_versao(pasta, n, f"{dia}T09:00:00+00:00") is not None for n in ("lote-a", "lote-b")] == [True, False]
++
++
++# ------------------------------------------------------------------------------- 3. a palavra que não é uma das quatro decisões
++@pytest.fixture
++def entrega(linha, tmp_path, monkeypatch):
++    """O lote do dia com esses livros, e a resposta do Claude importada com a conferência da entrega completa (R41): (a saída, os eventos)."""
++    def responder(respostas: dict[str, str | dict], livros=None, **mais):
++        pasta = tmp_path / "entrega"
++        (pasta / "verificacao/lotes").mkdir(parents=True, exist_ok=True)
++        monkeypatch.chdir(pasta)
++        gerado = criar("alarme.aberto", "t", {}).em
++        (pasta / "verificacao/lotes/lote-x.json").write_text(json.dumps({"lote": "lote-x", "gerado_em": gerado,
++                                                                         "livros": [{"livro_id": i} for i in livros or respostas]}), encoding="utf-8")
++        vereditos = [{"livro_id": i, "motivo": "li o edital", **(r if isinstance(r, dict) else {"decisao": r})} for i, r in respostas.items()]
++        r = ae.importar(json.dumps({"lote": "lote-x", "lote_gerado_em": gerado, "vereditos": vereditos, **mais}), linha.b, d := linha.diario())
++        evs = list(ler(d.pasta))
++        linha.gravar(evs)
++        return r, evs
++    return responder
++
++
++CONTINUO = "fluxo contínuo, a qualquer tempo"
++
++
++def test_a_decisao_e_uma_das_quatro_ou_nenhuma():
++    """«Descartar» e «unir» levavam ao Farol o livro descartado."""
++    escritas = {"Válido": "valido", " DESCARTAR ": "descartar", "Encerrada": "encerrada", "arquivar": "arquivar"}
++    assert {k: ae.qual_decisao(k) for k in escritas} == escritas
++    assert {ae.qual_decisao(x) for x in ("descartada", "encerrado", "unir", "mecanismo", "não verificado", "pendente", "manter", "", None)} == {""}
++
++
++def test_a_resposta_sem_decisao_nao_e_gravada_e_o_livro_segue_na_lista(linha, entrega):
++    """A entrega completa não cobra os contínuos do Farol nem os do arquivo com o prazo em dúvida: «não verificado» neles entrava como «valido», e o
++    livro ficava 30 dias sem releitura, ou saía da lista de vez (20 de 20)."""
++    _aberto(linha, "CONTINUO", "Fundo Gama de Pequenos Projetos", prazo=CONTINUO)
++    linha.no(auditoria.no_auditar)
++    linha.gravar(_programa("DUVIDA"))
++    linha.chegou(_fonte("1", None, dias=40), livro_id="DUVIDA")
++    linha.chegou(_fonte("2"), livro_id="DUVIDA")
++    listas = (["CONTINUO"], ["DUVIDA"])
++    assert (ae.continuos_a_reconferir(linha.b, HOJE), list(prazo_da_fonte.em_duvida(linha.b, HOJE))) == listas
++    for resposta in ("não verificado", "Pendente", "unir"):
++        r, evs = entrega({"CONTINUO": resposta, "DUVIDA": resposta})
++        assert evs == [] and [x["recusado"] for x in r] == [f"«{resposta}» não é uma das quatro decisões: nada foi gravado"] * 2
++        assert (ae.continuos_a_reconferir(linha.b, HOJE), list(prazo_da_fonte.em_duvida(linha.b, HOJE))) == listas
++
++
++def test_o_livro_devido_com_outra_palavra_segue_devido_e_o_aviso_diz_qual(linha, entrega):
++    """Com a palavra trocada, a entrega é recusada por inteiro (R41); com a maiúscula, ela vale o que diz. O aviso só fecha quando os livros têm
++    resposta de verdade."""
++    for i in ("A", "B"):
++        linha.gravar(livro(i, "analise externa"))
++    r, evs = entrega({"A": "Descartar", "B": "descartada"})
++    assert [e.tipo for e in evs] == ["alarme.aberto"] and "faltam 1 livro(s): B (vieram com outra palavra no lugar da decisão: descartada)" in r[0]["recusado"]
++    linha.gravar([ev("veredito.gravado", livro_id="B", origem="chrome", decisao="pendente", motivo=None, como_encontrou=None, em=criar("alarme.aberto", "t", {}).em)])
++    ainda = [_ainda_devido(linha.b, i, evs[0].em) for i in ("A", "B")]                                  # o «pendente» dos vereditos antigos não responde
++    r, _ = entrega({"A": "Descartar", "B": "Encerrada"})
++    assert [(x["livro"], x.get("descartado"), x.get("arquivado")) for x in r] == [("A", True, None), ("B", None, True)]
++    assert ainda == [True, True] and [_ainda_devido(linha.b, i, evs[0].em) for i in ("A", "B")] == [False, False]
++    assert [x[0] for x in linha.b.execute("SELECT decisao FROM veredito ORDER BY id")] == ["pendente", "descartar", "encerrada"]

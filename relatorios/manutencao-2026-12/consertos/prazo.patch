@@ -1,7 +1,7 @@
 From 045d6e6f3cb41d5ff9f319abc7f21b5b8eb6749e Mon Sep 17 00:00:00 2001
 From: conserto <conserto@local>
 Date: Fri, 25 Dec 2026 11:38:40 +0000
-Subject: [PATCH 1/2] =?UTF-8?q?P1:=20o=20leitor=20do=20prazo=20j=C3=A1=20n?=
+Subject: [PATCH 1/3] =?UTF-8?q?P1:=20o=20leitor=20do=20prazo=20j=C3=A1=20n?=
  =?UTF-8?q?=C3=A3o=20cala=20a=20data=20certa=20seguida=20da=20hora,=20depo?=
  =?UTF-8?q?is=20dos=20dois-pontos,=20em=20=C2=ABrealizadas=C2=BB=20e=20na?=
  =?UTF-8?q?=20f=C3=B3rmula=20de=20abertura?=
@@ -199,7 +199,7 @@ index 0000000..821f2a5
 From ca930f3e47dc1ee2c2e65a925c489a46259d8578 Mon Sep 17 00:00:00 2001
 From: conserto <conserto@local>
 Date: Fri, 25 Dec 2026 11:41:26 +0000
-Subject: [PATCH 2/2] =?UTF-8?q?P-novo=202:=20=C2=ABdas=208h=20de=2011=20de?=
+Subject: [PATCH 2/3] =?UTF-8?q?P-novo=202:=20=C2=ABdas=208h=20de=2011=20de?=
  =?UTF-8?q?=20novembro=20=C3=A0s=2017h59=20de=2025=20de=20novembro=C2=BB?=
  =?UTF-8?q?=20=C3=A9=20o=20per=C3=ADodo,=20e=20n=C3=A3o=20o=20dia=20em=20q?=
  =?UTF-8?q?ue=20as=20inscri=C3=A7=C3=B5es=20abrem?=
@@ -260,3 +260,122 @@ index 821f2a5..818393c 100644
 +def test_a_hora_entre_as_datas_nao_parte_o_periodo(texto, prazo):
 +    [p] = D.prazos(texto)
 +    assert _le(texto) == prazo and texto[p.ini:p.ate].endswith(p.fim)                              # a prova continua no lugar dela
+
+From 6037ca6b039051557eef41e3a03209d8d1d73b16 Mon Sep 17 00:00:00 2001
+From: conserto <conserto@local>
+Date: Fri, 25 Dec 2026 11:52:39 +0000
+Subject: [PATCH 3/3] =?UTF-8?q?P-novo=203:=20o=20dia=20do=20congresso,=20o?=
+ =?UTF-8?q?=20an=C3=BAncio=20dos=20finalistas=20e=20a=20entrega=20de=20que?=
+ =?UTF-8?q?m=20j=C3=A1=20foi=20escolhido=20n=C3=A3o=20s=C3=A3o=20o=20prazo?=
+ =?UTF-8?q?=20de=20inscri=C3=A7=C3=A3o?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016SDfsY8LD2tVKsvi21MsYD
+---
+ eldorado/base/cartorio/datas_da_inscricao.py | 10 ++++-
+ testes/test_prazo_revisada_2512.py           | 43 ++++++++++++++++++++
+ 2 files changed, 52 insertions(+), 1 deletion(-)
+
+diff --git a/eldorado/base/cartorio/datas_da_inscricao.py b/eldorado/base/cartorio/datas_da_inscricao.py
+index 35a80c6..a040080 100644
+--- a/eldorado/base/cartorio/datas_da_inscricao.py
++++ b/eldorado/base/cartorio/datas_da_inscricao.py
+@@ -63,7 +63,7 @@ _INSCRICAO = re.compile(
+ _OUTRA = re.compile(
+     r"resultad|recurs[oa]s?\b|interposi|impugna|esclareciment|\ban[áa]lise|avalia|homologa|divulga|publica|presta[çc][ãa]o\s+de\s+contas|"
+     r"vig[êe]ncia|vigor\b|execu[çc][ãa]o|executad|habilita|selecionad|sele[çc][ãa]o\s+d[aeo]s|aprovad|assinatura|sess[ãa]o|abertura\s+d[oe]s?\s+envelopes|"
+-    r"oficina|semin[áa]rio|\blives?\b|webin|evento|\bR\$|\bn[º°.]\s*\d|\b(?:decreto|portaria|resolu[çc][ãa]o|instru[çc][ãa]o\s+normativa|of[íi]cio)\b|"
++    r"oficina|semin[áa]rio|congresso|simp[óo]sio|f[óo]rum|confer[êe]ncia|\bencontro\b|an[úu]ncio|\blives?\b|webin|evento|\bR\$|\bn[º°.]\s*\d|\b(?:decreto|portaria|resolu[çc][ãa]o|instru[çc][ãa]o\s+normativa|of[íi]cio)\b|"
+     r"\b(?:lei|processo)\b(?=[^.;]{0,40}\d)|nascid|fundad|constitu[íi]d|criad[ao]|lan[çc]a|julgament|reuni[ãa]o|entrevista|pagament|repass|contrata|celebra|"
+     r"capta[çc]|conclus|conclu[íi]|sorteio|premia[çc][ãa]o|cerim[ôo]nia|pitch|visita|complementa|dilig[êe]ncia|vencedor|contemplad|classifica|convoca|"
+     r"comprova|confirma|elabora|estread|filmad|produzid|finalizad|exibid|valid(?:ade|a[çc])|posse|elei[çc]|vota[çc]|audi[êe]ncia|festival|exposi[çc]|contrarraz|emendas?\b|"
+@@ -75,6 +75,12 @@ _QUALIFICA = re.compile(r"selecionad|aprovad|habilitad|classificad|contemplad|ve
+ # «análise das propostas», «divulgação e homologação das inscrições»: quem manda é a primeira palavra. Os dois-pontos fecham o rótulo («Não
+ # divulgada Quando ocorre: Período de Inscrição: Até 05/01/2027»)
+ _DE_OUTRA = re.compile(r"\s*(?:[^\s\d:]+\s+){0,3}?(?:d[aeo]s?|e|para|sobre|contra|[àa]s?)\s*", re.I)
++# a segunda etapa é de quem já foi escolhido: «as instituições habilitadas deverão apresentar o projeto detalhado», «54 pré-propostas, que serão
++# convidadas a apresentar propostas finais». O convite geral («ficam convidadas») e o registro («habilitadas no CMDCA») continuam a ser a inscrição
++_JA_ESCOLHIDOS = re.compile(
++    r"\b(?:pr[ée]-?\s*)?(?:(?:selecionad|classificad|aprovad|contemplad|habilitad(?![ao]s\s+(?:n[ao]s?|junto|perante|para|pel[ao])\b))[ao]s|"
++    r"(?:semi)?finalistas)\s*,?\s+(?:[^\s\d.;:]+\s+){0,6}?(?:dever[ãa]o|devem|ter[ãa]o|ser[ãa]o|poder[ãa]o|podem|precisam)\b[^.;:]{0,60}$|"
++    r"\b(?:ser[ãa]o|sejam|forem)\s+(?:convidad|convocad)[ao]s\b[^.;:]{0,60}$", re.I)
+ # «as inscrições para o festival X foram prorrogadas até»: o verbo é das inscrições, qualquer que seja o nome da chamada
+ _NOME_DA_CHAMADA = re.compile(r"inscri[çc][õo]es\s+(?:para|d[aeo]s?|n[ao]s?|à|às|aos?)\s", re.I)
+ _VERBO = re.compile(r"\b(?:est[ãa]o|estar[ãa]o|ficam|ficar[ãa]o|seguem|permanecem|continuam|foram|s[ãa]o|ser[ãa]o|dever[ãa]o\s+ser|devem\s+ser|podem\s+ser|"
+@@ -295,6 +301,8 @@ def _etapa(rotulo: str, primeira: bool = False) -> re.Match | None:
+         return None
+     outras = [m for m in _OUTRA.finditer(rotulo) if not any(x.start() <= m.start() < x.end() for x in ins)]
+     m = ins[0] if primeira else ins[-1]
++    if not primeira and not re.match("ins?cri", m.group(0), re.I) and _JA_ESCOLHIDOS.search(rotulo[ins[-2].start() if len(ins) > 1 else 0:m.start()]):
++        return None
+     if any(o.start() < m.start() if primeira else o.start() > m.start() for o in outras):
+         verbo = None if primeira or not _NOME_DA_CHAMADA.match(rotulo, m.start()) else _ultimo(_VERBO, rotulo)
+         if verbo is None or any(o.start() >= verbo.end() for o in outras) or _QUALIFICA.search(rotulo[m.start():m.end() + 25]):
+diff --git a/testes/test_prazo_revisada_2512.py b/testes/test_prazo_revisada_2512.py
+index 818393c..26bf955 100644
+--- a/testes/test_prazo_revisada_2512.py
++++ b/testes/test_prazo_revisada_2512.py
+@@ -7,6 +7,7 @@ from test_edicao_nova_2512 import Linha
+ from test_linha_cartorio import VALORES, livro
+ 
+ from eldorado.base.cartorio import datas_da_inscricao as D
++from eldorado.base.cartorio.certificacao import Pagina, localizar
+ from eldorado.base.nucleo.contratos import Achado
+ from eldorado.motores.pilotos.extratores import extrair
+ 
+@@ -28,6 +29,10 @@ def _le(texto: str) -> str | None:
+     return r and r[0]
+ 
+ 
++def _certidao(*textos: str) -> dict | None:
++    return localizar(ITEM, [Pagina("a" * 64, n, t) for n, t in enumerate(textos, 1)])
++
++
+ @pytest.fixture
+ def linha(gravador, bancos, tmp_path):
+     return Linha(gravador, bancos, tmp_path)
+@@ -122,3 +127,41 @@ def test_a_eleicao_de_chapas_nao_da_o_prazo_do_edital(linha):
+ def test_a_hora_entre_as_datas_nao_parte_o_periodo(texto, prazo):
+     [p] = D.prazos(texto)
+     assert _le(texto) == prazo and texto[p.ini:p.ate].endswith(p.fim)                              # a prova continua no lugar dela
++
++
++# --------------------------------------------------------------------------------- 3. o evento e a entrega de quem já foi escolhido
++@pytest.mark.parametrize("texto", [
++    # Congresso GIFE: lia «8 a 10 de junho de 2027», os dias do congresso; as inscrições vão até 31/01/2027
++    "Estão abertas as inscrições para o 14º Congresso GIFE, de 8 a 10 de junho de 2027, na cidade de Salvador (BA).",
++    "Fotos: apresentação dos jovens do Projeto Golfinho Rotador, no Encontro Jovem Mar, Praia do Forte/BA, 05 a 09/11/2015.",
++    "Fase 4 - Anúncio dos finalistas Anúncio das inscrições finalistas (email e redes sociais) 11/01/2027 Fase 5 - Cerimônia de premiação",
++    # a segunda etapa: Justiça Federal do Ceará (a inscrição era até 25/11/2026), Iniciativa Amazônia+10 e Fundação Salvador Arena
++    "As instituições habilitadas deverão apresentar o projeto detalhado no período de 07 de janeiro a 06 de fevereiro de 2027. A previsão é que",
++    "Foram aprovadas 54 pré-propostas, que serão convidadas a apresentar propostas finais até o dia 08/12/2026 A Iniciativa Amazônia+10 divulgou o resultado",
++    "As organizações que tiverem suas cartas aprovadas serão convidadas por e-mail a submeterem propostas completas até 13 de julho de 2026, conforme",
++    "OSCs semifinalistas deverão apresentar o projeto em formato de “Elevator De 04/11 a 13/11/25 Pitch” Divulgação das propostas finalistas 18/11/2025",
++])
++def test_o_dia_do_evento_e_a_segunda_etapa_nao_sao_o_prazo(texto):
++    assert _le(texto) is None
++
++
++@pytest.mark.parametrize(("texto", "prazo"), [
++    # «projetos selecionados» no rótulo de antes, o convite geral e o registro no conselho não fazem da entrega uma segunda etapa
++    ("estimativa de 15 a 25 projetos selecionados no total Prazo de inscrição 2º ciclo: submissões de 15/10/2026, às 11:00, até 14/12/2026, às 18:00.",
++     "15/10/2026 a 14/12/2026"),
++    ("Os projetos aprovados serão conhecidos em janeiro no site do Fundo Inscrições e envio de projetos até 10/12/2026.", "até 10/12/2026"),
++    ("Ficam as organizações da sociedade civil convidadas a apresentar propostas até o dia 08/12/2026.", "até 08/12/2026"),
++    ("As entidades habilitadas no CMDCA poderão apresentar projetos até 30/11/2026.", "até 30/11/2026"),
++    # o nome da chamada não é o evento: o verbo é das inscrições
++    ("As inscrições para o Fórum das OSCs foram prorrogadas até o dia 23 de novembro de 2026.", "até 23 de novembro de 2026"),
++])
++def test_a_entrega_aberta_a_todos_continua_a_ser_o_prazo(texto, prazo):
++    assert _le(texto) == prazo
++
++
++def test_o_congresso_nao_estica_o_prazo_da_chamada():
++    """GIFE (L-f52ccffd5f1980d0): a certidão trazia o último dia do congresso, quatro meses depois do fim das inscrições."""
++    c = _certidao("Estão abertas as inscrições para o 14º Congresso GIFE, de 8 a 10 de junho de 2027, na cidade de Salvador (BA).",
++                  "A diversidade de organizações, territórios e perspectivas presentes no encontro. As solicitações podem ser feitas até 31 de janeiro de "
++                  "2027. Os critérios de seleção e o formulário estão disponíveis no site.")
++    assert (c["valor"], c["pagina"]) == ("31 de janeiro de 2027", 2)

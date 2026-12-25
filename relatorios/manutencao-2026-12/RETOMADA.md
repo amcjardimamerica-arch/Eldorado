@@ -11,15 +11,23 @@ Nada vai para a produção (`main`) sem a autorização dela.
 ## O que há aqui
 - `consertos/`: consertos prontos, com a trava de cada um, ainda não aplicados no ramo. São `git format-patch`; a base é o commit
   indicado em «Onde parou». Aplicar com `git am -3` ou `git apply -3`, uma área por vez, com os testes.
+- `NOTAS-PARA-O-RELATORIO.md`: as decisões da titular, os números e as correções do que já foi dito a ela.
 - `material.tar.xz`: os roteiros de medida, as listas de testes e de defeitos plantados, os achados das equipes, os vereditos dos
   conferentes e as medidas usadas no relatório. Sem banco e sem texto de site.
 
 ## Onde parou
-Primeira guarda, feita em 25/12/2026 às 08:55, enquanto o fechamento continua.
-- O ramo `claude/trusting-maxwell-075qyx` está no commit `e60c8dbe9e`, com a bateria inteira aprovada.
-- `consertos/minha.patch` (três commits, base `e60c8dbe9e`) e `minha-sem-commit.patch` (por cima deles): a segunda leva de defeitos
-  pequenos, o encerramento e a volta dos livros, e as uniões até o passo B, ainda sem as travas do passo B.
-- `consertos/telas.patch` e `nucleo.patch`: base no segundo commit de `minha.patch`. `fila.patch` e `prazo.patch`: base no terceiro.
+Guarda final, feita em 25/12/2026 pela manhã.
+- **No ramo `claude/trusting-maxwell-075qyx`, com a bateria inteira aprovada (commit `1d151594cb`):** tudo o que já tinha sido enviado,
+  mais a segunda leva de defeitos pequenos, a volta e o encerramento dos livros, o lugar de verdade e as uniões (o que separa e o que
+  reúne). Falta só a separação do que já foi unido por engano (item 1 da lista abaixo).
+- **Prontos em `consertos/`, cada um com a sua trava, por ler e aplicar:**
+  - `telas.patch` (8 commits: TEL-1 a TEL-8) e `nucleo.patch` (7 commits: NUC3-1 a NUC3-6 e N4), feitos sobre a árvore do commit
+    `80ce4e04dd`;
+  - `fila.patch` (3 commits: FILA-3, FILA-1 e a decisão que não é uma das quatro) e `prazo.patch` (3 commits: P1, a hora e o «de» do
+    período, e o evento ou a segunda etapa que não é inscrição), feitos sobre a árvore do commit `914ed27013`.
+  Conferido num índice à parte: os quatro se aplicam sobre o commit `1d151594cb` com `git apply -3`; aplicados em sequência, só a fila
+  tem um conflito, num ponto de `cartorio/auditoria.py` onde as telas (TEL-3) também mexeram.
+- **As equipes foram paradas entre um conserto e outro:** nada ficou pela metade.
 
 ## O que falta, na ordem
 1. **Separação dos livros unidos por engano** (`separar_os_da_mesma_edicao`, em `cartorio/identidade.py`): a UPA Guanabara
@@ -30,10 +38,18 @@ Primeira guarda, feita em 25/12/2026 às 08:55, enquanto o fechamento continua.
    dois livros não são auditados na mesma passagem; uma vez só. O modelo testado está em
    `material.tar.xz: revisao3/revisao3/chegada/correcoes_propostas.patch` e `revisao3/revisao3/unioes/conf/patch_todos.diff`.
    Trava intocável: `test_o_edital_engolido_pela_edicao_do_diario_volta_a_ser_livro`.
-2. **Integrar os consertos prontos** de `consertos/`: telas (TEL-1 a TEL-8) e núcleo (NUC3-1 a NUC3-6 e N4), lendo cada um antes;
-   depois o que as equipes da fila do Claude e do leitor de prazos já fecharam.
-3. **Terminar a fila do Claude** (FILA-1 a FILA-8) e **o leitor de prazos** (P1 a P7, os quatro novos, Rouanet, N3): os achados e os
-   vereditos estão em `material.tar.xz: achados/achados_fila.txt`, `vereditos_fila.txt`, `achados_prazo.txt`, `vereditos_prazo.txt`.
+   Provas a repetir depois: `revisao3/revisao3/unioes/*.py`, `encerrar/provas/test_q4…q8`, `encerrar/h55_posse_portao.py`; e plantar
+   defeitos de propósito para conferir as travas de `test_lugar_de_verdade_2512.py` e da primeira parte de `test_unioes_revisadas_2512.py`
+   (a segunda parte já foi conferida: 40 de 40 pegos).
+2. **Integrar os consertos prontos** de `consertos/`, lendo cada um antes, uma área por vez, com os testes: telas, núcleo, fila e prazo.
+   Registrar as travas nas regras (as listas estão em `material.tar.xz: achados/equipe-wz8etzvvc.json`), ler nela também as
+   `decisoes_da_titular` e as `observacoes`, e refazer o inventário.
+3. **Terminar a fila do Claude** (faltam FILA-2, FILA-4 parte 2, FILA-5, FILA-6 e FILA-8; a FILA-7 não se mexe) e **o leitor de
+   prazos** (faltam P5 e novo 1, novo 4, P2, P3, P4, P6, P7, a Lei Rouanet e o início da inscrição que some). Os achados, os vereditos e
+   o caminho escolhido em cada um estão em `material.tar.xz: achados/achados_fila.txt`, `vereditos_fila.txt`, `achados_prazo.txt`,
+   `vereditos_prazo.txt`; os consertos já testados pelo conferente, em `revisao3/revisao3/prazo/` (`proposta_*.patch`).
+   Decidido: P3 pelo endereço (ignorar só o endereço cujo texto inteiro tem menos de 2 das palavras fortes do título, quando o título
+   tem 3 ou mais); P4 sem as palavras análise, avaliação e julgamento.
 4. **CHE-3, segunda parte:** L-ae38ecab3c6438dd (CMDCA de São José dos Campos) não pode entrar no Farol com o prazo de outra cidade.
 5. **Arquivo de eventos da manutenção:** recuperar os 3 livros do ENC-3 (L-7425d2190da9795f, op-debd61efb3d2, L-41466d47b8af0221) e os
    cerca de 20 editais reais do ENC-6 (a lista está no fim desta nota), conferindo antes se já há livro vivo do mesmo edital
