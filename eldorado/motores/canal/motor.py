@@ -953,10 +953,11 @@ class MotorCanal(Motor):
         hoje, inicio = hoje_local(), time.monotonic()
         fila, pedidos = self._fila(f, hoje), set()
         de_um_dia = len(UM_DIA.findall(f.url)) == 1
+        sessao = {"sessao": True} if any(e.corpo for e in elos) else {}
 
         def buscar(url: str, *corpo: Any) -> Any:
             pedidos.add(url)
-            return self.escada.buscar(url, *corpo)
+            return self.escada.buscar(url, *corpo, **sessao)
 
         def ler(url: str, guardado: dict[str, Any] | None = None) -> tuple[list[dict[str, Any]], list[Exception]]:
             """24/12/2026: os itens (da cadeia inteira ou, no que estava na fila, do elo que tinha falhado em diante) e os motivos do que não

@@ -6,11 +6,14 @@
 2. A leitura em cadeia (a página, a edição, os atos) diz quando não abriu: eram 2.471 leituras e nenhuma falha registrada, com 235 listas
    vazias dadas como boas. A edição cujo documento não abriu é lida nos dias seguintes (a de 18/12 do diário dos municípios se perdeu).
 3. A busca de texto completo do Diário Oficial de Goiás pede os seus quatro termos (pedia o texto literal «{termo}»: 45 leituras, nenhum
-   achado), e as duas fontes com filtro próprio leem a edição da véspera (a do dia ainda não saiu quando o motor lê, à meia-noite)."""
+   achado), e as duas fontes com filtro próprio leem a edição da véspera (a do dia ainda não saiu quando o motor lê, à meia-noite).
+4. A lista que só responde a um formulário (os editais do Ministério Público do Trabalho em Goiás) é pedida pelo degrau que envia o
+   formulário, na sessão que a página abre. O site aprendeu a ponte em 21/12, e desde então a lista vinha vazia, sem falha acusada."""
 
 import json
 import re
 import shutil
+import time
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
@@ -55,6 +58,10 @@ class Degrau:
     def buscar(self, url, tempo):
         self.pedidos.append(url)
         return self.responde(url)
+
+
+def fora_do_ar(_u):
+    raise Bloqueado("status 403")
 
 
 def escada(*degraus) -> Escada:
@@ -375,8 +382,6 @@ def test_os_atos_das_edicoes_perdidas_vao_com_o_texto(tmp_path, calendario):
 def test_so_a_fonte_que_pede_a_edicao_do_dia_guarda_o_que_nao_abriu(tmp_path, calendario):
     """Quais fontes têm a fila, com as configurações reais: as que pedem a edição de ontem. A lista de oportunidades abertas (que leva a
     data de hoje só para tirar as encerradas) e a janela aberta dos últimos dias já trazem tudo na leitura seguinte."""
-    def fora_do_ar(_u):
-        raise Bloqueado("status 403")
     com_fila = set()
     for arquivo in sorted(CONFIG.glob("*.toml")):
         m = MotorCanal(arquivo, dados=tmp_path / "motores", ponte=tmp_path / "p")
@@ -740,3 +745,61 @@ def test_nenhuma_fonte_pede_um_endereco_com_chave_por_preencher(tmp_path, calend
         assert not [u for u in site.pedidos if re.search(r"[{}]|%7[BD]", u)], arquivo.name
         assert bool(site.pedidos) == bool(m.cfg.fonte + m.cfg.alvo), arquivo.name
     assert com_chave > 50
+
+
+# ------------------------------------------------- 4. o formulário e a página que abre a sessão dele, no mesmo degrau
+MPT, CODIGO = "MPT-GO (PRT 18ª Região) — editais de destinação", "1eee8a72d63e4a39fbf3969c3da8a771"
+
+
+class DegrauDaSessao(Degrau):
+    """O degrau 1 no site do Ministério Público do Trabalho: a página abre a sessão, e o formulário só responde dentro dela, com o código."""
+    aberta = False
+
+    def buscar(self, url, tempo, corpo=None):
+        if corpo is None:
+            self.aberta = True
+            return super().buscar(url, tempo)
+        self.pedidos.append(url)
+        if not self.aberta or corpo.get(CODIGO) != "1":
+            raise Bloqueado("status 403")
+        linha = ["Goiânia", "21/11/2026", "123/2026", "Procedimento 000456.2025.18.000/7", "edital123.pdf"]
+        return Resposta(url, 200, json.dumps({"aaData": [linha]}).encode(), "application/json")
+
+
+def pagina_do_mpt(u):
+    return Resposta(u, 200, ('<!doctype html><html><body><p>Editais de destinação de recursos e de bens da PRT 18ª Região</p><script>dados.push('
+                             f'{{"name": "{CODIGO}", "value": "1"}})</script></body></html>').encode(), "text/html")
+
+
+@pytest.mark.parametrize("site_no_cerebro", ["aprendeu a ponte", "pendente no computador local"])
+def test_o_formulario_nao_depende_do_que_o_site_aprendeu(tmp_path, calendario, site_no_cerebro):
+    """Em 21/12, à 1h02, o site aprendeu a ponte; sete segundos depois a lista veio vazia, e assim ficou. A ponte não envia formulário
+    nem guarda a sessão que a página abre (por isso o site também não pode entrar na lista dos que vão direto por ela)."""
+    from eldorado.motores.acesso import ponte_br
+
+    site, outros = DegrauDaSessao("1 · API", pagina_do_mpt), [Degrau("P · ponte BR (HostGator)", pagina_do_mpt), Degrau("9 · computador da titular", fora_do_ar)]
+    m = em_producao(tmp_path, "mptgo-destinacao", [MPT], site, *outros)
+    m.cfg.leitura.documentos, m.cfg.leitura.paginas_dos_achados = False, False
+    if site_no_cerebro == "aprendeu a ponte":
+        m.escada.semear({"prt18.mpt.mp.br": 10})
+    else:
+        m.escada.semear_pendentes({"prt18.mpt.mp.br": time.time()})
+    assert [x.rsplit("=", 1)[-1] for x in links(m)] == ["edital123.pdf"] and [d.pedidos for d in outros] == [[], []]
+    assert not ponte_br.precisa(m.cfg.fonte[0].url)
+    m.escada.aprendido["prt18.mpt.mp.br"] = 1
+    assert m.escada.buscar("https://www.prt18.mpt.mp.br/index.php", corpo={CODIGO: "1"}).status == 200
+
+
+def test_o_formulario_recusado_e_falha_a_vista_e_nao_vira_coleta_local(tmp_path, calendario):
+    """O computador da titular também não envia formulário: a recusa fica na fonte, com o motivo, e o site não muda de situação."""
+    site, local = DegrauDaSessao("1 · API", fora_do_ar), Degrau("9 · computador da titular", fora_do_ar)
+    m = em_producao(tmp_path, "mptgo-destinacao", [MPT], site, local)
+    assert links(m) == [] and situacao(m, m.cfg.fonte[0].nome) == "erro"
+    assert local.pedidos == [] and m.escada.pendente_desde == {}
+
+
+def test_a_cadeia_sem_formulario_comeca_pelo_degrau_aprendido(tmp_path, calendario):
+    api, ponte = (Degrau(nome, site_da_agm(calendario, {})) for nome in ("1 · API", "P · ponte BR (HostGator)"))
+    m = em_producao(tmp_path, "novo-diarios-municipais-go", [AGM], api, ponte)
+    m.escada.semear({"diariomunicipal.com.br": 10, "www-storage.voxtecnologia.com.br": 10})
+    assert len(links(m)) == 1 and api.pedidos == [] and len(ponte.pedidos) == 2

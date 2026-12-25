@@ -202,8 +202,9 @@ class Escada:
             self._ultimo[dom] = time.monotonic()
 
     def buscar(self, url: str, corpo: dict[str, str] | None = None, leves: bool = False,
-               serve: Callable[[Resposta], bool] | None = None) -> Resposta:
-        """corpo: os campos de um formulário (POST); os degraus que não fazem POST são pulados.
+               serve: Callable[[Resposta], bool] | None = None, sessao: bool = False) -> Resposta:
+        """corpo: os campos de um formulário (POST); sessao: a página que abre a sessão dele. Os dois vão só pela API, a única que envia
+        formulário e guarda a sessão entre um pedido e outro (24/12/2026: o MPT-GO aprendeu a ponte, e a lista passou a vir vazia).
         serve (24/12/2026, o Diário Oficial da União): diz se a resposta traz os dados que a fonte lê. Por 26 dias a ponte, o degrau
         aprendido, respondeu 404 ou a página inicial do site, e nenhum outro degrau teve a vez. A resposta que não serve passa ao
         degrau seguinte, inclusive aos que o aprendizado pulou; se algum deles abriu o site, o computador da titular não é pedido.
@@ -238,6 +239,8 @@ class Escada:
             simples = [i for i in range(limite) if codigo(self.degraus[i]) in (1, 2, 10)]
             ordem = simples if inicio in simples or inicio >= limite or codigo(self.degraus[inicio]) == 9 else [inicio]
             atalho = False
+        if corpo is not None or sessao:
+            ordem = [i for i in range(limite) if codigo(self.degraus[i]) == 1]
         if serve is not None and not atalho and inicio in ordem:
             k = ordem.index(inicio) + 1
             ordem = ordem[:k] + [i for i in range(inicio) if i not in ordem] + ordem[k:]
