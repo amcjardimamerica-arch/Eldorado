@@ -214,6 +214,7 @@ def carregar(con: sqlite3.Connection, classificados: list[dict[str, Any]] | None
     """Os livros que não estão excluídos nem unidos, com as partes do índice e o que confirma (os valores, as palavras)."""
     from ..comandante.organizar import classificar
     from .edicao import aberturas
+    from .identidade import numeros_gravados
     formato = con.row_factory                                        # a conexão é do Cartório: o formato volta ao fim
     try:
         do_comandante = {x["id"]: x for x in (classificar(con) if classificados is None else classificados)}
@@ -230,8 +231,9 @@ def carregar(con: sqlite3.Connection, classificados: list[dict[str, Any]] | None
             "WHERE l.situacao NOT IN ('excluido', 'unido') ORDER BY l.criado_em, l.id")]
     finally:
         con.row_factory = formato
-    abertas = aberturas(con)
+    abertas, numeros = aberturas(con), numeros_gravados(con)
     for lv in linhas:
+        lv["edital_numero"] = numeros.get(lv["id"])
         if lv["veredito"] and lv["id"] in abertas:                   # 25/12/2026: o veredito da edição passada não separa nem une a atual
             ultimo = con.execute("SELECT decisao FROM veredito WHERE livro_id = ? AND origem = 'chrome' AND em >= ? ORDER BY em DESC, id DESC LIMIT 1",
                                  (lv["id"], abertas[lv["id"]])).fetchone()
@@ -273,8 +275,20 @@ RARA_ATE, NOME_RARO, VALOR_DE_PESO = 12, 0.25, 10_000                        # a
 OBJETO = 0.40                                                                # com as quatro partes iguais, quanto do objeto é comum
 # a parte que distingue os editais irmãos (a mesma data e o mesmo órgão, cada um com a sua linguagem ou o seu espaço)
 IRMAOS = frozenset("""teatro teatros circo danca musica audiovisual cinema literatura livro fotografia artesanato capoeira museus museu biblioteca
-bibliotecas pontos pontoes telefilme longa curta documentario games opera carnaval natal esporte saude educacao idoso crianca""".split())
+bibliotecas pontos pontoes telefilme longa curta documentario games opera carnaval natal esporte saude educacao idoso crianca fomento premiacao""".split())
+# 25/12/2026: o conselho diz o público do edital (o 01/2026 do Conselho do Idoso de Sergipe engoliu o 01/2026 do Conselho da Criança)
+_CONSELHO = {"cmdca": "crianca", "cedca": "crianca", "cmi": "idoso", "cmdpi": "idoso", "cedipi": "idoso", "cedpi": "idoso", "idosa": "idoso", "idosos": "idoso",
+             "idosas": "idoso", "criancas": "crianca"}
 _ANO = re.compile(r"\b(20[12]\d)\b")
+
+
+AREAS = frozenset({"esporte", "saude", "educacao"})        # a notícia do patrocínio cita a área que quiser: sozinhas, não provam outro edital
+
+
+def irmaos(a: str | None, b: str | None, sem: frozenset[str] = frozenset()) -> bool:
+    """Cada título tem a sua palavra das que distinguem os editais irmãos: «teatro» × «dança», «fomento» × «premiação», «idoso» × «criança»."""
+    ta, tb = ({x for w in re.findall(r"[a-z]+", normal(t)) if (x := _CONSELHO.get(w, w)) in IRMAOS and x not in sem} for t in (a, b))
+    return bool(ta - tb and tb - ta)
 
 
 def pesos(livros: list[dict[str, Any]]) -> dict[str, float]:
@@ -286,7 +300,7 @@ def pesos(livros: list[dict[str, Any]]) -> dict[str, float]:
 def separa(a: dict[str, Any], b: dict[str, Any], abertura: bool = True) -> str | None:
     """A prova de que são livros DIFERENTES, mesmo com o nome parecido (o motivo), ou None. A data de abertura só separa quando
     o resto não é certo (`abertura`): é a data mais mal lida (o dia da notícia, o da prorrogação)."""
-    from .identidade import VEREDITO_FORA, VEREDITO_VALIDO, _numeros, outra_comarca
+    from .identidade import VEREDITO_FORA, VEREDITO_VALIDO, numeros_do_edital, outra_comarca
     pa, pb = a["partes"], b["partes"]
     if pa["prazo"] != pb["prazo"]:
         return "o prazo"
@@ -300,14 +314,13 @@ def separa(a: dict[str, Any], b: dict[str, Any], abertura: bool = True) -> str |
     va, vb = a["valores"], b["valores"]
     if va and vb and not va & vb:
         return "o valor"
-    na, nb = _numeros(a.get("titulo")), _numeros(b.get("titulo"))
+    na, nb = numeros_do_edital(a), numeros_do_edital(b)
     if na and nb and not na & nb:
         return "o número do edital"
     anos = [set(_ANO.findall(x.get("titulo") or "")) for x in (a, b)]
     if anos[0] and anos[1] and not anos[0] & anos[1]:
         return "a edição"
-    ta, tb = ({w for w in re.findall(r"[a-z]+", normal(x.get("titulo"))) if w in IRMAOS} for x in (a, b))
-    if ta - tb and tb - ta:
+    if irmaos(a.get("titulo"), b.get("titulo")):
         return "o objeto"
     da, db = a.get("veredito"), b.get("veredito")
     if (da in VEREDITO_VALIDO and db in VEREDITO_FORA) or (db in VEREDITO_VALIDO and da in VEREDITO_FORA):
@@ -320,7 +333,7 @@ def separa(a: dict[str, Any], b: dict[str, Any], abertura: bool = True) -> str |
 def mesmo_livro(a: dict[str, Any], b: dict[str, Any], peso: dict[str, float]) -> tuple[float, str] | None:
     """(a semelhança, o motivo), se o índice mostra que b é o livro a: o prazo é o mesmo, o local e o valor são compatíveis e o
     objeto (o nome) confirma. Sem prazo, o índice não prova."""
-    from .identidade import toponimos
+    from .identidade import dois_documentos, toponimos
     pa, pb = a["partes"], b["partes"]
     if pa["prazo"] == SEM or pa["prazo"] != pb["prazo"]:
         return None
@@ -343,9 +356,9 @@ def mesmo_livro(a: dict[str, Any], b: dict[str, Any], peso: dict[str, float]) ->
                   and len(oa & ob) >= OBJETO * min(len(oa), len(ob)) and any(v >= VALOR_DE_PESO for _m, v in valor))
         if quatro and not (nome or certo):
             comum, s = oa & ob, max(s, OBJETO)
-        if not (nome or certo or quatro) or (s < NOME_SITES and not continuo and _dois_documentos(a, b)):
+        if not (nome or certo or quatro) or (s < NOME_SITES and not continuo and dois_documentos(a, b)):
             return None
-    elif continuo or p < PESO_SEM_VALOR or s < NOME_SEM_VALOR or not comum - toponimos() or _dois_documentos(a, b):
+    elif continuo or p < PESO_SEM_VALOR or s < NOME_SEM_VALOR or not comum - toponimos() or dois_documentos(a, b):
         return None
     if separa(a, b, abertura=not (valor and s >= NOME_SITES)):
         return None
@@ -355,14 +368,6 @@ def mesmo_livro(a: dict[str, Any], b: dict[str, Any], peso: dict[str, float]) ->
         quanto = f", o mesmo valor ({moeda or 'R$'} {f'{v:,}'.replace(',', '.')})"
     nomes = ", ".join(sorted(comum, key=lambda w: (-peso.get(w, raro), w))[:4])
     return s, f"o mesmo índice: o mesmo prazo ({pa['prazo']}), local compatível{quanto} e o mesmo objeto ({nomes})"
-
-
-def _dois_documentos(a: dict[str, Any], b: dict[str, Any]) -> bool:
-    """O mesmo site com dois documentos oficiais diferentes: costumam ser editais irmãos (Funarte Aberta: um por espaço)."""
-    from .identidade import HOSTS_DE_ARQUIVO, HOSTS_GERAIS, _host, _link_normal, link_especifico
-    oa, ob = a.get("oficial"), b.get("oficial")
-    return bool(link_especifico(oa) and link_especifico(ob) and _host(oa) == _host(ob) and _link_normal(oa) != _link_normal(ob)
-                and not any(g in _host(oa) for g in HOSTS_GERAIS + HOSTS_DE_ARQUIVO))
 
 
 def repetidos(livros: list[dict[str, Any]]) -> list[tuple[str, str, float, str]]:

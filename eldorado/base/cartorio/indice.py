@@ -15,7 +15,7 @@ from ..missao.chave import chave as chave_sem_link
 from ..missao.chave import normalizar
 from ..nucleo.contratos import Achado, Missao
 from ..nucleo.eventos import Diario, agora
-from .identidade import _link, generico, quem_ficou, sem_codigo_de_pagina, titulo_normal
+from .identidade import _link, _numeros, generico, lugar_normal, quem_ficou, sem_codigo_de_pagina, titulo_normal
 from .resgate import SEM_DADOS
 
 LIMIAR = 0.8
@@ -25,13 +25,19 @@ LIDO_E_DESCARTADO = re.compile(r"(?i)an[áa]lise externa|pelo Claude|pelo Chrome
 
 def _leu_e_descartou(porque: str | None) -> bool:
     """Quem tirou o livro tinha lido a página? 25/12/2026: a regra automática dos «sem dados para o selo» assina «(regra da titular, 26/10/2026)» e
-    passava por leitura. O anúncio novo, na mesma página, era recusado e apagado: 87 achados em 60 dias, 67 deles sem livro nenhum."""
+    passava por leitura. O anúncio novo, na mesma página, era recusado e apagado: em 60 dias, quatro programas reais (o Criança Esperança 2027, o
+    PPCAAM 01/2026, a EDP e o BB Mãos Dadas) só voltaram por outro endereço."""
     return not (porque or "").startswith(SEM_DADOS) and bool(LIDO_E_DESCARTADO.search(porque or ""))
 
 
 def _mesma_uf(a: str | None, b: str | None) -> bool:
-    """UFs diferentes nunca se unem; a que falta não separa."""
-    return not (a and b and a != b)
+    """UFs diferentes nunca se unem; a que falta não separa, nem a «BR» da fonte nacional, que não diz o estado (só com o mesmo título e o mesmo link)."""
+    return not (a and b and a != b and "BR" not in (a, b))
+
+
+def _edicao(link: str | None) -> str | None:
+    """A edição do Diário do ato (`…pdf#ato-390` → `…pdf`)."""
+    return re.sub(r"#ato-\d+$", "", _link(link)) if "#ato-" in (link or "") else None
 
 
 def _minhash(texto: str) -> MinHash:
@@ -54,6 +60,7 @@ class Indice:
         from .localizador import Fichario
         self._fichario = Fichario(biblioteca)                             # R69 (24/12/2026): o índice prazo · local · objeto · valor
         self._uniao: dict[str, str] = {}                                  # o livro unido → o livro que ficou
+        self._por_edicao: dict[tuple[str, str], list[tuple[str, str, str]]] = {}   # (a edição do Diário, o nº do edital): [(livro, órgão, lugar)]
         if biblioteca is not None:
             for lid, t, lo, ld, uf in biblioteca.execute("SELECT id, titulo, link_oficial, link_divulgacao, uf FROM livro WHERE missao=? "
                                                          "AND situacao NOT IN ('excluido', 'unido')", (missao_id,)):
@@ -62,6 +69,11 @@ class Indice:
                         self._por_titulo_link.setdefault((titulo_normal(t), _link(u)), (lid, uf))
             for r in biblioteca.execute("SELECT id, chave, titulo, uf FROM livro WHERE missao=? AND situacao NOT IN ('excluido', 'unido')", (missao_id,)):
                 self._lembrar(r[0], r[1], r[2] or "", r[3])
+            for lid, t, orgao, lo, ld, lugar in biblioteca.execute(
+                    "SELECT l.id, l.titulo, l.orgao, l.link_oficial, l.link_divulgacao, (SELECT json_extract(a.dados, '$.localidade') FROM achado a "
+                    "WHERE a.livro_id = l.id AND json_valid(a.dados) ORDER BY a.rowid LIMIT 1) FROM livro l WHERE l.missao=? "
+                    "AND l.situacao NOT IN ('excluido', 'unido') AND (l.link_oficial LIKE '%#ato-%' OR l.link_divulgacao LIKE '%#ato-%')", (missao_id,)):
+                self._lembrar_edicao(lid, t, orgao, lugar, lo, ld)
             # 10/11/2026 (parecer da Sala, passo 2): as chaves dos livros EXCLUÍDOS e UNIDOS também são lembradas. O banco
             # exige a chave única entre TODOS os livros (UNIQUE (missao, chave)); o índice só olhava os vivos e criava de
             # novo o livro com a chave de um excluído: o livro.criado era recusado e os 11 eventos seguintes caíam em cascata
@@ -85,6 +97,20 @@ class Indice:
         self._uf[livro] = uf
         if titulo and livro not in self._lsh:
             self._lsh.insert(livro, _minhash(titulo))
+
+    def _lembrar_edicao(self, livro: str, titulo: str | None, orgao: str | None, lugar: str | None, *links: str | None) -> None:
+        for e in {_edicao(u) for u in links} - {None}:
+            for n in _numeros(titulo):
+                self._por_edicao.setdefault((e, n), []).append((livro, titulo_normal(orgao), lugar_normal(lugar)))
+
+    def _da_mesma_edicao(self, titulo: str | None, orgao: str | None, lugar: str | None, *links: str | None) -> str | None:
+        """O livro vivo que já guarda este edital: a mesma edição do Diário, o mesmo número, e o lugar e o órgão que não se contradigam (um deles, ao
+        menos, dito nos dois). 25/12/2026: o aviso, o edital e os envelopes do 001/2026 de Alto Horizonte abriam dois livros. Só o número ou só o prazo
+        não bastam: a UPA e a Central de Libras de Goiânia saíram na mesma edição, as duas com o nº 002/2026."""
+        o, onde = titulo_normal(orgao), lugar_normal(lugar)
+        achou = {lid for e in {_edicao(u) for u in links} - {None} for n in _numeros(titulo) for lid, o2, onde2 in self._por_edicao.get((e, n), ())
+                 if (onde == onde2 or not (onde and onde2)) and (not (o and o2) or o.startswith(o2) or o2.startswith(o)) and ((onde and onde2) or (o and o2))}
+        return next(iter(achou)) if len(achou) == 1 else None
 
     def _saiu_pelo_link(self, titulo: str, links: list[str], uf: str | None) -> tuple[str, str] | None:
         for u in links:
@@ -112,6 +138,9 @@ class Indice:
                 if self._uf.get(candidato) and self._uf.get(candidato) == d.get("uf"):
                     livro, como = candidato, "mesmo edital em outro canal (título semelhante, mesma UF)"
                     break
+        do_diario = (achado.titulo, d.get("orgao"), d.get("localidade"), achado.link_oficial, achado.link_divulgacao)
+        if livro is None and (lid := self._da_mesma_edicao(*do_diario)):
+            livro, como = lid, "o mesmo edital (a mesma edição do Diário, o mesmo número e o mesmo órgão ou lugar)"
         fora = self._fora.get(chave) or self._saiu_pelo_link(t, links, d.get("uf"))
         if livro is None and fora is None and achado.titulo and (existe := self._fichario.achar(achado)):   # R69
             livro, como = existe
@@ -131,6 +160,7 @@ class Indice:
                 "estrela": "sem", "selo_livro": "sem", "informacoes_validadas": 0, "situacao": "em trabalho", "criado_em": agora(), "atualizado_em": agora()})
             self._lembrar(livro, chave, achado.titulo or "", d.get("uf"))
             self._fichario.lembrar(livro, achado)
+            self._lembrar_edicao(livro, *do_diario)
             for u in links:
                 self._por_titulo_link.setdefault((t, u), (livro, d.get("uf")))
         self.diario.emitir("livro.vinculado", "indice", {"achado_id": achado.id, "livro_id": livro})

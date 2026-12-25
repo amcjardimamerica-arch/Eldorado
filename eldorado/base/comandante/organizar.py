@@ -68,7 +68,7 @@ MODALIDADES = [   # a forma do recurso; a parceria (termo de fomento ou colabora
 ]
 AREA_CERT = {"saude": "SAU", "assistencia": "ASS", "cultura": "CUL", "esporte": "ESP", "educacao": "EDU", "meio ambiente": "AMB", "idoso": "IDO",
              "crianca": "CRI", "deficiencia": "PCD", "direitos humanos": "DHU", "ciencia": "CTI", "tecnologia": "CTI", "inclusao": "DHU"}
-NUMERO = re.compile(r"\b(?:n[ºo°.]?|numero|edital)\s*(\d{1,4})(?:\s*/\s*(20\d\d))?", re.I)
+NUMERO = re.compile(r"\b(?:n[ºo°.]?|numero|edital)\s*(\d{1,6})(?:\s*/\s*(20\d\d))?", re.I)
 ANO = re.compile(r"\b(20[12]\d|2030)\b")
 VAZIAS = re.compile(r"\b(edital|chamada|chamamento|publica|publico|selecao|processo|seletivo|n[ºo°]|numero|de|da|do|das|dos|e|para|a|o|em|"
                     r"\d+|20\d\d|brasil|nacional|inscricoes?|abertas?|aberto|edicao|\d+a|\d+o|segunda|terceira|primeira)\b")
@@ -212,7 +212,7 @@ def host(*links: str | None) -> str:
 def classificar(con: sqlite3.Connection) -> list[dict[str, Any]]:
     """Todos os livros vivos, com o código, o nome, o ano, o número, o site e o prazo."""
     from ..cartorio.auditoria import territorio
-    from ..cartorio.identidade import com_o_catalogo
+    from ..cartorio.identidade import com_o_catalogo, sem_a_lei
     con.row_factory = sqlite3.Row
     catalogo = com_o_catalogo(con)
     certs: dict[str, dict[str, dict]] = defaultdict(dict)
@@ -239,7 +239,8 @@ def classificar(con: sqlite3.Connection) -> list[dict[str, Any]]:
         mod = modalidade(texto, mod_cert or lv["d_modalidade"])
         obj, base_obj = objeto(f"{lv['titulo'] or ''} {lv['tema'] or ''}", (cs.get("Objeto") or {}).get("valor"))
         tit = lv["titulo"] or ""
-        num = NUMERO.search(sem_acento(tit)) or re.search(r"(?<![\d/])\b0*(\d{1,4})\s*/\s*(20[12]\d)\b", sem_acento(tit))   # também "001/2026" (não a data "25/09/2026")
+        sem_lei = sem_a_lei(tit)
+        num = NUMERO.search(sem_lei) or re.search(r"(?<![\d/])\b0*(\d{1,4})\s*/\s*(20[12]\d)\b", sem_lei)   # também "001/2026" (não a data "25/09/2026")
         anos = [int(a) for a in ANO.findall(f"{tit} {lv['inscricao_fim'] or ''}")]
         saida.append({"id": lv["id"], "titulo": tit, "abrangencia": abr, "municipio": municipio, "local": loc, "area": ar, "natureza": nat,
                       "modalidade": mod, "objeto": obj, "codigo": f"{loc}·{ar}·{nat}·{mod}·{obj}" if loc else None, "validacao": validar(tit),
@@ -333,6 +334,7 @@ def organizar(livros: list[dict[str, Any]]) -> dict[str, Any]:
 # 24/12/2026: a edição do Diário não é o documento do edital: tem dezenas de atos, de órgãos diferentes (o livro da UPA Guanabara engoliu o
 # chamamento da Central de Libras e o dos idosos, que saíram na mesma edição de Goiânia). O documento é o ato (`…pdf#ato-76`)
 DIARIO = re.compile(r"(?i)di[aá]rio|/do_\d{8}")
+NO_DIARIO = re.compile(DIARIO.pattern + r"|sigpub|voxtecnologia")       # o Diário dos Municípios sai no endereço da empresa que o publica
 
 
 def endereco_do_documento(link: str | None) -> str:
@@ -349,7 +351,7 @@ def um_so_edital(doc: str) -> bool:
 
 
 # 24/12/2026: o número do edital no nome do arquivo, que o título nem sempre traz («edital-de-circo-no-09-2026.pdf», «…no-082026.pdf»)
-NUMERO_NO_ARQUIVO = re.compile(r"(?:(?<![a-z])n[o°º]?|edital|chamamento|chamada|publico|publica)[-_. ]*0*(\d{1,3})[-_./ ]?(20[12]\d)(?!\d)")
+NUMERO_NO_ARQUIVO = re.compile(r"(?:(?<![a-z])n(?:[-_. ]?[o°º])?|edital|chamamento|chamada|publico|publica)[-_. ]*0*(\d{1,3})[-_./ ]?(20[12]\d)(?!\d)")
 
 
 def numero_no_arquivo(link: str | None) -> str:
@@ -374,6 +376,7 @@ def _parecidos(a: str, b: str) -> bool:
 def _mesma_oportunidade(livros: list[dict[str, Any]]) -> list[tuple[str, str, str]]:
     """Três reconhecimentos, sem depender do título: (1) o mesmo documento oficial; (2) o mesmo número e ano de edital, no
     mesmo lugar, com o mesmo prazo; (3) a notícia genérica com o mesmo código e o mesmo prazo de UM único edital com nome."""
+    from ..cartorio.localizador import irmaos
     gen = {"BR", "?", "UF?"}
     pai: dict[str, str] = {x["id"]: x["id"] for x in livros}
     por = {x["id"]: x for x in livros}
@@ -419,7 +422,10 @@ def _mesma_oportunidade(livros: list[dict[str, Any]]) -> list[tuple[str, str, st
     for (loc, num, ano, pz), g in g2.items():
         cidade = "-" in loc and "?" not in loc
         for x in g[1:]:   # 24/12/2026 (R25, o site desempata): sem a cidade, o nº 1/2026 pode ser o de Itajá e o do Tribunal de Justiça
-            if cidade or _mesma_casa(x["site"], g[0]["site"], rep):
+            # 25/12/2026: na mesma cidade também (o 01/26 de um vereador de Goiânia engoliu o 001/2026 da prefeitura, com o mesmo prazo); ou o nome
+            # confirma, ou um dos dois é o do Diário Oficial, que publica os atos de todos. O conselho do idoso e o da criança numeram cada um o seu
+            na_cidade = cidade and (_parecidos(x["nome"], g[0]["nome"]) or NO_DIARIO.search(f"{x['site']} {g[0]['site']}"))
+            if (na_cidade or _mesma_casa(x["site"], g[0]["site"], rep)) and not irmaos(x["titulo"], g[0]["titulo"]):
                 juntar([g[0], x], f"o mesmo edital nº {num}/{ano} em {loc}, com o mesmo prazo ({pz})")
     g3: dict[tuple, list] = defaultdict(list)                     # (3) a notícia genérica junta-se ao único edital com nome
     for x in livros:

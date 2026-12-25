@@ -110,6 +110,26 @@ def _barrado(lv: dict[str, Any], hoje: date) -> bool:
     return bool(m) and m != "sem título" and not HISTORICO.search(m)
 
 
+def vai_sair(con: sqlite3.Connection, livro: str, hoje: date) -> bool:
+    """A validação tira este livro? O Claude o descartou (o do Farol espera a titular), ou o portão de hoje o barra e ninguém leu o edital. 25/12/2026:
+    o do Movimento Bem Maior, com selo, foi reunido na mesma passagem ao livro da notícia do resultado, que o portão tirou logo depois."""
+    if do_catalogo(livro):
+        return False
+    try:
+        cur = con.execute("SELECT * FROM livro WHERE id = ?", (livro,))
+        if (linha := cur.fetchone()) is None:
+            return False
+        lv = dict(zip([c[0] for c in cur.description], linha, strict=True))
+        fase = con.execute("SELECT fase FROM passaporte WHERE livro_id = ?", (livro,)).fetchone()
+        dec = con.execute("SELECT lower(trim(decisao)) FROM veredito WHERE livro_id = ? AND origem LIKE '%chrome%' ORDER BY id DESC LIMIT 1",
+                          (livro,)).fetchone()
+    except sqlite3.OperationalError as e:
+        return bool(_sem_a_tabela(e))
+    if dec and dec[0] == "descartar":
+        return not fase or fase[0] != "farol"
+    return not (dec and dec[0] in REAIS) and _barrado(lv, hoje)
+
+
 def _porques(con: sqlite3.Connection, fora: dict[str, dict[str, Any]], decisao: dict[str, str], hoje: date) -> dict[str, str]:
     """{livro: por que ele volta}, só com a prova do próprio livro: a mesma que impede as duas regras de o tirarem de novo."""
     from ..missao.portao import DE_OUTRO_ESTADO
