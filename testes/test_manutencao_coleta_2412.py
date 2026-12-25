@@ -15,7 +15,9 @@
    motor abandonado já tinha achado (o das 50 prefeituras era abandonado em 26 de 31 dias, com achados que ninguém recebia).
 7. O site que abria e falhou um dia não é de coleta local: a escada inteira, com os degraus que o aprendizado pulava, volta no dia
    seguinte, e só a segunda falha o põe na espera de uma semana da R56 (26 vezes em 40 dias ele ficou uma semana sem leitura à toa).
-8. O endereço sem o site, que a busca devolve pela metade, não é pedido a ninguém: o navegador respondia com a própria página de erro."""
+8. O endereço sem o site, que a busca devolve pela metade, não é pedido a ninguém: o navegador respondia com a própria página de erro.
+9. A busca por «chamamento» no site das prefeituras é pedida à API do WordPress: em 44 de 46 cidades a página «/?s=chamamento» não acompanha o
+   que o site publica (2.159 leituras, nenhum achado). Ficam as duas que mudam a cada leitura, a de Aparecida de Goiânia e a de Jataí."""
 
 import concurrent.futures
 import json
@@ -23,10 +25,12 @@ import re
 import shutil
 import threading
 import time
+import tomllib
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -1203,3 +1207,49 @@ def test_o_endereco_sem_site_nao_e_pedido_nem_ensina_um_degrau():
         with pytest.raises(Indisponivel, match="sem o site"):
             e.buscar(endereco)
     assert navegador.pedidos == [] and e.aprendido == {}
+
+
+# ------------------------------------------ 9. a busca do site da prefeitura é pedida à API, que acompanha as publicações
+def test_a_busca_por_chamamento_das_prefeituras_traz_o_que_o_site_publica(tmp_path):
+    """Niquelândia publicou dois chamamentos em 17/11 e Minaçu um em 27/11; a página da busca dos dois é a mesma desde 10/11."""
+    hoje = M.hoje_local()
+
+    def site(u):
+        if "/wp-json/wp/v2/posts" not in u:
+            return pagina("<body><main><p>Você pesquisou por: chamamento. Estes são os resultados da busca no portal.</p></main></body>")(u)
+        pedido = parse_qs(urlsplit(u).query)
+        assert pedido["search"] == ["chamamento"] and 0 < (hoje - date.fromisoformat(pedido["after"][0][:10])).days <= 45
+        novo = {"id": 7, "date": f"{hoje}T10:00:00", "title": {"rendered": "Edital de Chamamento Público nº 001/2026"}, "excerpt": {"rendered": ""},
+                "link": f"https://{urlsplit(u).hostname}/edital-de-chamamento-publico-no-001-2026/"}
+        return Resposta(u, 200, json.dumps([novo]).encode(), "application/json")
+    fontes = tomllib.loads((CONFIG / "prefeituras-50-go.toml").read_text(encoding="utf-8"))["fonte"]
+    nomes = [f["nome"] for f in fontes if "Busca do WordPress por" in f["nome"] and ESC.dominio(f["url"]) not in PAGINA_VIVA]
+    sites = {urlsplit(x).hostname for x in links(em_producao(tmp_path, "prefeituras-50-go", nomes, Degrau("1 · API", site)))}
+    assert len(nomes) == len(sites) == 25 and {"www.niquelandia.go.gov.br", "www.minacu.go.gov.br"} <= sites
+
+
+PAGINA_VIVA = {"aparecida.go.gov.br", "jatai.go.gov.br"}       # as duas buscas que mudam a cada leitura (41 de 45 e 44 de 44); as outras, de 1 a 6
+
+
+def test_a_busca_lida_como_pagina_so_fica_onde_a_api_recusa_ou_nao_mostra():
+    """Em nenhum motor a página «/?s=» parada repete a API do mesmo site. Entre as prefeituras ficam três: a de Luziânia, porque lá a API recusa, e
+    as duas que acompanham o site."""
+    for arquivo in sorted(CONFIG.glob("*.toml")):
+        cfg = tomllib.loads(arquivo.read_text(encoding="utf-8"))
+        buscas, com_api = ({ESC.dominio(f["url"]) for f in cfg["fonte"] if trecho in f.get("url", "")} for trecho in ("/?s=", "/wp-json/"))
+        assert not buscas & com_api - PAGINA_VIVA, arquivo.name
+        if arquivo.name.startswith("prefeitura"):
+            assert buscas == ({"luziania.go.gov.br", *PAGINA_VIVA} if arquivo.stem == "prefeituras-50-go" else set()), arquivo.name
+            assert any("/?s=chamamento" in r for r in cfg["aprendizado"]["rotas_que_falharam"]), arquivo.name       # para ninguém recolocar (R54)
+
+
+def test_a_busca_que_acompanha_o_site_continua_a_ser_lida(tmp_path):
+    """12/11/2026: a página da busca de Aparecida trouxe, no dia seguinte, a abertura dos editais da Lei Aldir Blanc. A API do mesmo site, lida
+    um minuto antes, não tinha nada: sem a página, o motor não teria visto."""
+    abertura = "/aparecida-abre-inscricoes-para-editais-da-lei-aldir-blanc-nesta-quarta-feira-11"
+    casa = f"<body><main><p>{'Notícias da prefeitura. ' * 5}</p><a href='{abertura}'>Aparecida abre inscrições para editais da Lei Aldir Blanc</a></main></body>"
+    site = Degrau("1 · API", lambda u: Resposta(u, 200, b"[]", "application/json") if "/wp-json/" in u else pagina(casa)(u))
+    m = em_producao(tmp_path, "prefeituras-50-go", ["Prefeitura de Aparecida de Goiânia — publicações com \"chamamento\"",
+                                                    "Prefeitura de Aparecida de Goiânia — publicações com \"edital\"",
+                                                    "Aparecida de Goiânia — Busca do WordPress por"], site)
+    assert links(m) == [f"https://aparecida.go.gov.br{abertura}"]

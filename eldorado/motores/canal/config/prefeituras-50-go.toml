@@ -363,25 +363,11 @@ url = "https://www.rioverde.go.gov.br/wp-content/uploads/"
 tipo = "pagina"
 papel = "alternativa"
 
-# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
-[[fonte]]
-nome = "Planaltina — chamamentos públicos"
-url = "https://www.planaltina.go.gov.br/?s=chamamento"
-tipo = "pagina"
-papel = "alternativa"
-
 # 09/11/2026: local novo (novo — sondagem 09/11) — mapa
 [[fonte]]
 nome = "Anápolis — mapa do site completo (o índice e todos os mapas filhos)"
 url = "https://www.anapolis.go.gov.br/wp-sitemap.xml"
 tipo = "mapa"
-papel = "alternativa"
-
-# 09/11/2026: local novo (novo — sondagem 09/11) — fonte
-[[fonte]]
-nome = "Anápolis — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.anapolis.go.gov.br/?s=chamamento"
-tipo = "pagina"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -542,13 +528,6 @@ papel = "alternativa"
 nome = "Rio Verde — mapa do site completo (o índice e todos os mapas filhos)"
 url = "https://www.rioverde.go.gov.br/wp-sitemap.xml"
 tipo = "mapa"
-papel = "alternativa"
-
-# 09/11/2026: local novo (novo — sondagem 09/11) — fonte
-[[fonte]]
-nome = "Rio Verde — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.rioverde.go.gov.br/?s=chamamento"
-tipo = "pagina"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -794,13 +773,6 @@ url = "https://www.valparaisodegoias.go.gov.br/wp-sitemap.xml"
 tipo = "mapa"
 papel = "alternativa"
 
-# 09/11/2026: local novo (novo — sondagem 09/11) — fonte
-[[fonte]]
-nome = "Valparaíso de Goiás — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.valparaisodegoias.go.gov.br/?s=chamamento"
-tipo = "pagina"
-papel = "alternativa"
-
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
 [[fonte]]
 nome = "Valparaíso de Goiás — ?tax=tipo secretaria=70"
@@ -942,13 +914,6 @@ url = "https://www.formosa.go.gov.br/wp-sitemap.xml"
 tipo = "mapa"
 papel = "alternativa"
 
-# 09/11/2026: local novo (novo — sondagem 09/11) — fonte
-[[fonte]]
-nome = "Formosa — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.formosa.go.gov.br/?s=chamamento"
-tipo = "pagina"
-papel = "alternativa"
-
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
 [[fonte]]
 nome = "Formosa — Secretaria de desenvolvimento social e trabalho"
@@ -1047,13 +1012,6 @@ exige_brasil = true                 # abre só pelo navegador no Brasil (verific
 nome = "Itumbiara — mapa do site completo (o índice e todos os mapas filhos)"
 url = "https://www.itumbiara.go.gov.br/wp-sitemap.xml"
 tipo = "mapa"
-papel = "alternativa"
-
-# 09/11/2026: local novo (novo — sondagem 09/11) — fonte
-[[fonte]]
-nome = "Itumbiara — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.itumbiara.go.gov.br/?s=chamamento"
-tipo = "pagina"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -1202,6 +1160,7 @@ tipo = "mapa"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
+# 24/12/2026: esta fica: a página muda a cada leitura e traz também os arquivos do site (/download/…), que a API de publicações não lista
 [[fonte]]
 nome = "Jataí — Busca do WordPress por \"chamamento\" (todas as publicações)"
 url = "https://www.jatai.go.gov.br/?s=chamamento"
@@ -1410,13 +1369,6 @@ url = "https://www.caldasnovas.go.gov.br/wp-sitemap.xml"
 tipo = "mapa"
 papel = "alternativa"
 
-# 09/11/2026: local novo (novo — sondagem 09/11) — fonte
-[[fonte]]
-nome = "Caldas Novas — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.caldasnovas.go.gov.br/?s=chamamento"
-tipo = "pagina"
-papel = "alternativa"
-
 # 09/11/2026: local novo (novo — sondagem 09/11) — transparência
 [[fonte]]
 nome = "Caldas Novas — Acesso à Informação — Credenciamento"
@@ -1496,10 +1448,13 @@ tipo = "mapa"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
+# 24/12/2026 (MOT-8, R54): a página «/?s=chamamento» desta e de mais 24 cidades não acompanha as publicações (1.114 leituras, nenhum achado);
+# a busca passa à API do WordPress, com o mesmo nome. Só 45 dias: o que é mais antigo o mapa do site já trouxe
 [[fonte]]
 nome = "Novo Gama — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.novogama.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.novogama.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — transparência
@@ -1555,13 +1510,6 @@ exige_brasil = true                 # abre só pelo navegador no Brasil (verific
 nome = "Cidade Ocidental — mapa do site completo (o índice e todos os mapas filhos)"
 url = "https://cidadeocidental.go.gov.br/wp-sitemap.xml"
 tipo = "mapa"
-papel = "alternativa"
-
-# 09/11/2026: local novo (novo — sondagem 09/11) — fonte
-[[fonte]]
-nome = "Cidade Ocidental — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://cidadeocidental.go.gov.br/?s=chamamento"
-tipo = "pagina"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -1642,8 +1590,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Goianira — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.goianira.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.goianira.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -1707,13 +1656,6 @@ papel = "alternativa"
 nome = "Goianésia — mapa do site completo (o índice e todos os mapas filhos)"
 url = "https://www.goianesia.go.gov.br/wp-sitemap.xml"
 tipo = "mapa"
-papel = "alternativa"
-
-# 09/11/2026: local novo (novo — sondagem 09/11) — fonte
-[[fonte]]
-nome = "Goianésia — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.goianesia.go.gov.br/?s=chamamento"
-tipo = "pagina"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -1890,13 +1832,6 @@ url = "https://www.santoantoniododescoberto.go.gov.br/wp-sitemap.xml"
 tipo = "mapa"
 papel = "alternativa"
 
-# 09/11/2026: local novo (novo — sondagem 09/11) — fonte
-[[fonte]]
-nome = "Santo Antônio do Descoberto — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.santoantoniododescoberto.go.gov.br/?s=chamamento"
-tipo = "pagina"
-papel = "alternativa"
-
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
 [[fonte]]
 nome = "Santo Antônio do Descoberto — Governo e secretarias"
@@ -1964,13 +1899,6 @@ papel = "alternativa"
 nome = "Cristalina — mapa do site completo (o índice e todos os mapas filhos)"
 url = "https://cristalina.go.gov.br/wp-sitemap.xml"
 tipo = "mapa"
-papel = "alternativa"
-
-# 09/11/2026: local novo (novo — sondagem 09/11) — fonte
-[[fonte]]
-nome = "Cristalina — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://cristalina.go.gov.br/?s=chamamento"
-tipo = "pagina"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -2074,8 +2002,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Morrinhos — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.morrinhos.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.morrinhos.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -2155,13 +2084,6 @@ url = "https://www.quirinopolis.go.gov.br/wp-sitemap.xml"
 tipo = "mapa"
 papel = "alternativa"
 
-# 09/11/2026: local novo (novo — sondagem 09/11) — fonte
-[[fonte]]
-nome = "Quirinópolis — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.quirinopolis.go.gov.br/?s=chamamento"
-tipo = "pagina"
-papel = "alternativa"
-
 # 09/11/2026: local novo (novo — sondagem 09/11) — transparência
 [[fonte]]
 nome = "Quirinópolis — Acesso à Informação — Parcerias, acordos e outros ajustes (termos de fomento/colaboração)"
@@ -2215,13 +2137,6 @@ exige_brasil = true                 # abre só pelo navegador no Brasil (verific
 nome = "Itaberaí — mapa do site completo (o índice e todos os mapas filhos)"
 url = "https://www.itaberai.go.gov.br/wp-sitemap.xml"
 tipo = "mapa"
-papel = "alternativa"
-
-# 09/11/2026: local novo (novo — sondagem 09/11) — fonte
-[[fonte]]
-nome = "Itaberaí — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.itaberai.go.gov.br/?s=chamamento"
-tipo = "pagina"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -2307,13 +2222,6 @@ url = "https://www.jaragua.go.gov.br/wp-sitemap.xml"
 tipo = "mapa"
 papel = "alternativa"
 
-# 09/11/2026: local novo (novo — sondagem 09/11) — fonte
-[[fonte]]
-nome = "Jaraguá — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.jaragua.go.gov.br/?s=chamamento"
-tipo = "pagina"
-papel = "alternativa"
-
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
 [[fonte]]
 nome = "Jaraguá — ?pg=1&"
@@ -2386,8 +2294,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Porangatu — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.porangatu.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.porangatu.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -2454,8 +2363,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Uruaçu — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.uruacu.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.uruacu.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -2537,8 +2447,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Santa Helena de Goiás — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.santahelena.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.santahelena.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — transparência
@@ -2621,8 +2532,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Bela Vista de Goiás — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.belavista.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.belavista.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -2844,8 +2756,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Padre Bernardo — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.padrebernardo.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.padrebernardo.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -2927,8 +2840,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Iporá — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.ipora.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.ipora.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -3010,8 +2924,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Goiatuba — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.goiatuba.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.goiatuba.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — transparência
@@ -3086,8 +3001,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Posse — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.posse.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.posse.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -3176,8 +3092,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "São Luís de Montes Belos — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.saoluisdemontesbelos.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.saoluisdemontesbelos.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -3280,8 +3197,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Palmeiras de Goiás — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.palmeirasdegoias.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.palmeirasdegoias.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -3356,8 +3274,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Nerópolis — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.neropolis.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.neropolis.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -3432,8 +3351,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Pires do Rio — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.piresdorio.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.piresdorio.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — transparência
@@ -3501,8 +3421,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Niquelândia — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.niquelandia.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.niquelandia.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -3591,8 +3512,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Hidrolândia — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.hidrolandia.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.hidrolandia.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -3667,8 +3589,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Alexânia — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://alexania.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://alexania.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -3751,8 +3674,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Pirenópolis — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.pirenopolis.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.pirenopolis.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -3855,8 +3779,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Cocalzinho de Goiás — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.cocalzinho.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.cocalzinho.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -3937,8 +3862,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Itapuranga — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.itapuranga.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.itapuranga.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — transparência
@@ -4006,8 +3932,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Minaçu — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.minacu.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.minacu.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — transparência
@@ -4083,8 +4010,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Ipameri — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.ipameri.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.ipameri.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -4167,8 +4095,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Piracanjuba — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.piracanjuba.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.piracanjuba.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -4250,8 +4179,9 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 [[fonte]]
 nome = "Bom Jesus de Goiás — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.bomjesus.go.gov.br/?s=chamamento"
-tipo = "pagina"
+url = "https://www.bomjesus.go.gov.br/wp-json/wp/v2/posts?after={hoje-45:%Y-%m-%d}T00:00:00&_fields=id,date,title,excerpt,link"
+tipo = "wordpress"
+termos = "chamamento"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — secretaria
@@ -4615,12 +4545,6 @@ exige_brasil = true                 # abre só pelo navegador no Brasil (verific
 # 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
 # 24/12/2026: reunida com o motor prefeituras-rm-goiania (R70)
 
-[[fonte]]
-nome = "Inhumas — publicações de edital de chamamento"
-url = "https://www.inhumas.go.gov.br/?s=chamamento"
-tipo = "pagina"
-papel = "alternativa"
-
 # 09/11/2026: local novo (novo — sondagem 09/11) — mapa
 # 24/12/2026: reunida com o motor prefeituras-rm-goiania (R70)
 
@@ -4632,6 +4556,8 @@ papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 # 24/12/2026: reunida com o motor prefeituras-rm-goiania (R70)
+# 24/12/2026: esta fica: a página muda a cada leitura, e foi ela que trouxe, em 12/11, a abertura dos editais da Lei Aldir Blanc; a API do mesmo
+# site, lida um minuto antes, não tinha nada (e não trouxe nenhum item novo desde 24/10)
 
 [[fonte]]
 nome = "Aparecida de Goiânia — Busca do WordPress por \"chamamento\" (todas as publicações)"
@@ -5036,12 +4962,6 @@ papel = "alternativa"
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 # 24/12/2026: reunida com o motor prefeituras-rm-goiania (R70)
 
-[[fonte]]
-nome = "Senador Canedo — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.senadorcanedo.go.gov.br/?s=chamamento"
-tipo = "pagina"
-papel = "alternativa"
-
 # 09/11/2026: local novo (novo — sondagem 09/11) — transparência
 # 24/12/2026: reunida com o motor prefeituras-rm-goiania (R70)
 
@@ -5169,12 +5089,6 @@ papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — fonte
 # 24/12/2026: reunida com o motor prefeituras-rm-goiania (R70)
-
-[[fonte]]
-nome = "Trindade — Busca do WordPress por \"chamamento\" (todas as publicações)"
-url = "https://www.trindade.go.gov.br/?s=chamamento"
-tipo = "pagina"
-papel = "alternativa"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — transparência
 # 24/12/2026: reunida com o motor prefeituras-rm-goiania (R70)
@@ -5498,7 +5412,7 @@ vetos_endereco = ["re:/banner/"]
 licoes = ["24/12/2026 (titular, «Aplicar assim», R70): reúne o motor prefeituras-rm-goiania, com as fontes e o filtro próprios", "09/11/2026: organização dos 43 motores (titular) — motor 19, grupo «Executivo municipal»", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): passada no Chrome (wp-json de 25 prefeituras + páginas de editais): os achados de 30 d para OSC foram Santo Antônio do Descoberto (Chamamento 001/2026 Pontos de Cultura, 04/11), Quirinópolis (4 editais PNAB, 03/11), Valparaíso (Chamamento 32/2026 e S/N Cultura e Esporte — tabela com Início e Fim: a data de Fim é o prazo, ferramenta nova), Catalão (16/10), Novo Gama e Senador Canedo (conselhos do FUNDEB). Cristalina devolve aviso do PHP antes do JSON (ferramenta nova: JSON tolerante). Mortos: diariooficial.goiania.go.gov.br (DNS), itaberai.go.gov.br/aviso/ (redireciona para 2021). Luziânia confirmada: só fiscal e compras.", "08/11/2026 (estudo Claude × motores): navegando, os \"editais\" de 30 d de Luziânia e das buscas do DOU eram intimação, notificação e lançamento fiscal (ruído): vetados pelo título. O chamamento de Novo Gama para os representantes de conselho (01/11) não veio pela página inicial; a segunda etapa (mapa do site, R49) o traz.", "08/11/2026 (conferido pelo Chrome, do Brasil): Luziânia tem mapa do site e feed (a segunda etapa os lê pela ponte); o site de Mineiros é um aplicativo (\"Carregando...\") que só abre no navegador; Caldas Novas e Inhumas devolvem a busca do WordPress vazia, mas têm mapa do site com data (a segunda etapa cobre). Em 30 d, os mapas mostraram páginas novas com edital em Formosa (3), Quirinópolis (2), Anápolis, Trindade, Novo Gama e Senador Canedo (1 cada).", "08/11/2026 (parecer): o 'prêmio' solto trazia notícia de prêmio de aluno, escola e servidor (Agrinho, Infosfera); o prêmio agora só com cultura, projeto, inscrição ou edital, e a premiação de aluno/escola/servidor é vetada.", "08/11/2026: 27 das 59 rotas nunca deram pista (o WordPress de muitas cidades não publica edital como notícia); 63 de 93 execuções chegaram ao computador local — Goiânia e Luziânia são as que pedem o Brasil.", "23 das 25 cidades respondem da nuvem (sondagem de 23/10/2026); o registro antigo de 17 só pelo Brasil ficou para trás.", "A busca do WordPress marca o termo no título (<mark>); o título é limpo antes do léxico.", "Rota de acesso única para os domínios com bloqueio (acessoainformacao.cavalcante.go.gov.br, pncp.gov.br, queridodiario.ok.org.br, saude.goiania.go.gov.br, senadorcanedo.go.gov.br…): ponte pelo Brasil, navegador do titular ou espelho.", "O afinador já achou 15 rota(s) que funcionaram: entram como rotas do motor.", "2 fonte(s) abrem a página e não acham nada: verificar contra as publicações conhecidas; candidatas ao teste do copiloto de IA.", "Os 4 alvos são vigiados só na janela prevista da próxima edição.", "17 das 25 cidades só abrem pelo Brasil: leitura pela ponte da Hostgator quando os segredos ELDORADO_PONTE_URL e ELDORADO_PONTE_CHAVE estiverem gravados.", "17 das 25 cidades só abrem pelo Brasil: leitura pela ponte da Hostgator quando os segredos ELDORADO_PONTE_URL e ELDORADO_PONTE_CHAVE estiverem gravados.", "robots_proibe: None", "ponte_brasil_aprendida: None", "alternativas_conhecidas: None", "rotas_quebradas: []", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 39 livros: 3 válidos, 5 encerradas, 31 descartes — idade mantida em 365 dias (os editais de 2021 de Luziânia já saem por ela; 180 barrava edital de 2026 vigente)", "20/12/2026 (verificação externa da fila inteira no Chrome, listas 1 a 8): página de banner da prefeitura (voluntários) chegou como edital. Agora: vetos_endereco para /banner/."]
 bloqueios_conhecidos = ["pncp.gov.br", "queridodiario.ok.org.br", "www.goiania.go.gov.br"]
 alternativas_para_bloqueio = []
-rotas_que_falharam = ["https://www.luziania.go.gov.br (tempo esgotado da nuvem, 23/10/2026; a API do WordPress recusa: 401)", "https://www.mineiros.go.gov.br (página vazia da nuvem: bloqueio ou conteúdo só com JavaScript, 23/10/2026)", "https://padrebernardo.go.gov.br/secretaria-de-obras — retirada em 14/11/2026 (404; parecer dos motores da Bússola)", "https://acessoainformacao.luziania.go.gov.br/cidadao/informacao/emendas_federais — retirada em 24/12/2026 (404 em 344 de 344 leituras)", "https://acessoainformacao.luziania.go.gov.br/cidadao/informacao/parcerias_acordos — retirada em 24/12/2026 (404 em 345 de 345 leituras)", "https://www.luziania.go.gov.br/wp-sitemap.xml — retirada em 24/12/2026 (404 em 304 de 310 leituras; os editais de Luziânia seguem em /tabela-editais/, /tabela-termos/ e na busca do site)", "https://eventos.aparecida.go.gov.br/ — retirada em 14/11/2026 (o subdomínio não tem site: 404 do próprio servidor; parecer dos motores da Bússola)"]
+rotas_que_falharam = ["https://www.luziania.go.gov.br (tempo esgotado da nuvem, 23/10/2026; a API do WordPress recusa: 401)", "https://www.mineiros.go.gov.br (página vazia da nuvem: bloqueio ou conteúdo só com JavaScript, 23/10/2026)", "https://padrebernardo.go.gov.br/secretaria-de-obras — retirada em 14/11/2026 (404; parecer dos motores da Bússola)", "https://acessoainformacao.luziania.go.gov.br/cidadao/informacao/emendas_federais — retirada em 24/12/2026 (404 em 344 de 344 leituras)", "https://acessoainformacao.luziania.go.gov.br/cidadao/informacao/parcerias_acordos — retirada em 24/12/2026 (404 em 345 de 345 leituras)", "https://www.luziania.go.gov.br/wp-sitemap.xml — retirada em 24/12/2026 (404 em 304 de 310 leituras; os editais de Luziânia seguem em /tabela-editais/, /tabela-termos/ e na busca do site)", "https://eventos.aparecida.go.gov.br/ — retirada em 14/11/2026 (o subdomínio não tem site: 404 do próprio servidor; parecer dos motores da Bússola)", "/?s=chamamento (a busca do site lida como página) de Anápolis, Caldas Novas, Cidade Ocidental, Cristalina, Formosa, Goianésia, Inhumas, Itaberaí, Itumbiara, Jaraguá, Planaltina, Quirinópolis, Rio Verde, Santo Antônio do Descoberto, Senador Canedo, Trindade e Valparaíso de Goiás — retirada em 24/12/2026 (a página não acompanha as publicações: 814 leituras e nenhum achado; a API do WordPress destas cidades já faz a mesma busca)"]
 [metrica]
 cadencia_h = 24
 periodo_dias = 14
