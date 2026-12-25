@@ -258,6 +258,7 @@ function preencher(modelo,X){
       else if(k&&desce&&prox[0]==="tab"){i=j-1;}
       else if(t==="campo"&&!k)S.push(["p",val(null,x)]);
       continue;}
+    if(t==="campo"&&/^(?:pergunta|questao|quesito|responder as questoes|resposta as questoes)s?$/.test(norm(x).replace(/[^a-z ]/g,"").trim()))continue;   // cabeçalho de quadro, não campo
     if(t==="campo"){const r=rotulo(x,modelo.tipo==="declaracao"||modelo.tipo==="carta"?"curto":undefined);campos.push([x,val(r,x)]);continue;}
     if(t==="op"){if(!op){op={nome:grupo,marcada:false};}const n=norm(x),sim=/sem fins (?:lucrativos|economicos)|organizacao da sociedade civil|\bosc\b/.test(n)&&!/\bnao\b|cooperativa/.test(n)&&!op.marcada;if(sim)op.marcada=true;S.push(["p",`(${sim?"X":"  "}) ${x}`]);continue;}
     if(t==="tab"){const tb=x.map(l=>l.map(c=>/^\s*(?:R\$)?\s*(?:0,00|[-–])?\s*$|^\s*x\s*$|^\s*clique (?:ou toque )?aqui para inserir/i.test(String(c))?"":String(c)));if(x.some(l=>l.some(c=>/^\s*x\s*$/i.test(String(c)))))puxa(`marcar a opção que vale em «${(grupo||"quadro do modelo").slice(0,60)}»`);if(tb.slice(0,3).some(l=>{const n=l.map(norm);return n.includes("sim")&&n.includes("nao")&&n.some(c=>/peso|comentario|nota|pontu/.test(c));}))continue;   // a ficha da comissão
