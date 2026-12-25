@@ -17,6 +17,11 @@ def otimizar(dados: Path = Path("dados")) -> dict[str, Any]:
     for p in sorted(dados.glob("*.db")):
         antes = p.stat().st_size
         db = sqlite_utils.Database(p)
+        # 24/12/2026: o índice da busca (FTS5) guarda um pedaço por gravação, com o que já foi apagado junto, e o VACUUM não os junta: a memória
+        # do Cérebro ocupava 402 MB e cabe em 163, com as mesmas linhas e as mesmas respostas
+        for busca in db.table_names(fts5=True):
+            with db.conn:
+                db.conn.execute(f"INSERT INTO {busca}({busca}) VALUES ('optimize')")
         db.analyze()
         db.execute("PRAGMA optimize")
         db.vacuum()

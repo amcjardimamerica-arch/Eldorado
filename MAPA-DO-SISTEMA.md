@@ -53,13 +53,13 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 27 | `eldorado/banco/__init__.py` |  | pacote |  |  | 13 |
+| 27 | `eldorado/banco/__init__.py` |  | pacote |  |  | 14 |
 | 28 | `eldorado/banco/_sqlite.py` | Abertura padronizada dos bancos SQLite: configurações medidas, criação do esquema, versão e integridade. | em funcionamento |  | esquema, esquema, gravador | 1 |
 | 29 | `eldorado/banco/biblioteca/__init__.py` |  | pacote |  |  | 8 |
 | 30 | `eldorado/banco/cerebro_db/__init__.py` |  | pacote |  |  | 6 |
 | 31 | `eldorado/banco/copia_livros.py` | A cópia de segurança dos livros (titular, 29/10/2026): a cada 3 dias, e SÓ dos livros que mudaram desde a cópi | em funcionamento |  | comandos | 1 |
 | 32 | `eldorado/banco/drive.py` | A cópia dos bancos e dos eventos no Drive (plano C: a API do Google; o rclone de alternativa). | em funcionamento |  | comandos | 0 |
-| 33 | `eldorado/banco/manutencao.py` | A manutenção dos bancos e a busca por texto (plano C: sqlite-utils). | em funcionamento |  | comandos | 0 |
+| 33 | `eldorado/banco/manutencao.py` | A manutenção dos bancos e a busca por texto (plano C: sqlite-utils). | em funcionamento |  | comandos | 1 |
 | 34 | `eldorado/base/especial/__init__.py` |  | pacote |  |  | 8 |
 | 35 | `eldorado/base/especial/ativas.py` | R61 (titular, 18/11 e 25/11/2026): a pessoa física sai do cadastro de empresas por EXCLUSÃO LÓGICA — a linha f | em funcionamento |  | vinculo_empresa, pilotos, pesquisa_empresas, dados, legado, ranking, interceptador | 4 |
 | 36 | `eldorado/base/especial/registro.py` | O registro das empresas e dos incentivos (na Biblioteca: os livros e as empresas no mesmo banco, titular 24/10 | em funcionamento | eventos | regencia | 1 |

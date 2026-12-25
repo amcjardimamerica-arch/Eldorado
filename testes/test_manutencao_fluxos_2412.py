@@ -8,7 +8,8 @@
 3. A telemetria com mais de 30 dias sai do repositório quando sai da máquina; a que guarda uma marca que não vence (R56) fica nos dois.
 4. O processo que morre no meio de uma escrita deixa meia linha no diário do dia: o evento seguinte não é emendado nela (uma linha
    corrompida no meio do arquivo impede a aplicação de todos os eventos).
-5. O relatório à titular sai na hora, pela regra; a passagem não espera a IA, que o completa em segundo plano quando responde."""
+5. O relatório à titular sai na hora, pela regra; a passagem não espera a IA, que o completa em segundo plano quando responde.
+6. A manutenção dos bancos junta os pedaços do índice de busca (o da memória do Cérebro ocupava 402 MB e cabe em 163) sem perder nada."""
 
 import fcntl
 import gzip
@@ -28,6 +29,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from eldorado.banco.manutencao import otimizar
 from eldorado.base.cartorio.analise_externa import trazer_vereditos_novos
 from eldorado.base.cerebro.retencao import reter
 from eldorado.base.comandante import apresentar
@@ -543,3 +545,30 @@ def test_o_relatorio_a_titular_sai_na_hora_e_a_ia_o_completa_depois(tmp_path, mo
         assert depois["redigido_por"].startswith("a regra") and "ReadTimeout" in depois["sem_a_ia"] and "Decidir a inscrição em «Edital 1»" in texto
     [(cargo, pedido)] = pedidos
     assert cargo == "comandante" and "Edital 1" in pedido and "://" not in pedido and "L-ab12" not in pedido
+
+
+# --------------------------------------------------------------------------------- 6. o índice de busca dos bancos
+def test_a_manutencao_junta_os_pedacos_do_indice_de_busca(tmp_path, bancos):
+    """24/12: cada evento é uma gravação, e o índice da busca (FTS5) guarda um pedaço por gravação, com o que já foi apagado junto; o VACUUM
+    não os junta (na produção tirava 4 MB de 1.864). O «optimize» deixa um pedaço só, com as mesmas linhas e as mesmas respostas."""
+    linhas = {"memoria": ("cerebro", "INSERT INTO memoria(tabela, ref, texto, em) VALUES ('achado', ?, ?, '2026-12-24')"),
+              "busca": ("biblioteca", "INSERT INTO busca(rowid, texto) VALUES (?, ?)")}
+    for tabela, (banco, sql) in linhas.items():
+        for n in range(1, 901):
+            with bancos[banco] as con:
+                con.execute(sql, (n, f"Edital de chamamento público número {n} da Secretaria de Cultura, valor de R$ {n * 7919 % 100003} para projetos"))
+        with bancos[banco] as con:
+            con.execute(f"DELETE FROM {tabela} WHERE rowid <= 500")
+
+    def estado(tabela: str) -> tuple[list[int], list[int], int, int]:
+        con = bancos[linhas[tabela][0]]
+        achar = lambda termo: [r[0] for r in con.execute(f"SELECT rowid FROM {tabela} WHERE {tabela} MATCH ? ORDER BY rowid", (termo,))]   # noqa: E731
+        return (achar("secretaria"), achar("777"), con.execute(f"SELECT COUNT(DISTINCT segid) FROM {tabela}_idx").fetchone()[0],
+                con.execute(f"SELECT SUM(LENGTH(block)) FROM {tabela}_data").fetchone()[0])
+    antes = {t: estado(t) for t in linhas}
+    otimizar(tmp_path)
+    for tabela, (todos, um, pedacos, tamanho) in antes.items():
+        agora = estado(tabela)
+        assert agora[:2] == (todos, um) and todos == list(range(501, 901)) and 777 in um
+        assert pedacos > 1 and agora[2] == 1 and agora[3] < tamanho, f"{tabela}: {pedacos} pedaços e {tamanho} bytes → {agora[2:]}"
+    assert estado("memoria")[3] < antes["memoria"][3] / 2
