@@ -45,3 +45,13 @@ def test_a_lista_tem_aba_em_editais_e_a_ficha_mostra_os_criterios():
 def test_nenhum_dado_de_associacao_ou_de_pessoa_nos_continuos():
     t = ARQUIVO.read_text(encoding="utf-8")
     assert not re.search(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}|\d{3}\.\d{3}\.\d{3}-\d{2}|Jardim América|—|–", t) and json.loads(t)["conferido_em"]
+
+
+def test_fonte_nova_so_entra_com_a_prova_de_que_vale_em_2027():
+    """R81 (titular, 25/12/2026: «Tenho diversas associações. Coloque apenas programas que posso usar em 2027»)."""
+    novas = {i: c for i, c in FONTES.items() if c.get("incluida_em", "") >= "2026-12-25"}
+    assert "goiania_compensacao_obras" in novas and all(c["vale_2027"]["texto"] and c["vale_2027"]["base"] for c in novas.values())
+    assert "lir_reciclagem" not in FONTES or "lir_reciclagem" in novas                                     # a da reciclagem só entra com a lei sancionada
+    obras = FICHAS["goiania_compensacao_obras"]
+    assert "não é dinheiro" in obras["nome"] and novas["goiania_compensacao_obras"]["valor"].startswith("Não é dinheiro")
+    assert obras["quem_pode"].startswith("Qualquer associação") and "Não serve para" in obras["quem_pode"]
