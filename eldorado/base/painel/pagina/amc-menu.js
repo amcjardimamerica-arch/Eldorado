@@ -404,10 +404,16 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
     var D=window.AMCVivos2['guia'], s=document.createElement('style'); s.textContent=window.AMCVivo.css+D.css; document.head.appendChild(s);
     stage.innerHTML=D.html(); D.init(stage.querySelector('#w'));
     var logo=stage.querySelector('[data-amc="logo"]');
-    if(logo) logo.addEventListener('click',function(e){ e.stopImmediatePropagation(); e.preventDefault(); if(NO_FAROL()){ location.href='dashboard.html'; return; } if(window.irInicio) window.irInicio(); setTimeout(titulo,250); },true);
+    if(logo) logo.addEventListener('click',function(e){ e.stopImmediatePropagation(); e.preventDefault(); if(e.detail&&encolhida&&(e.pointerType==='touch'||toque())){ logo.focus(); return; } /* no toque, com a página rolada, o primeiro toque só mostra os botões */ if(NO_FAROL()){ location.href='dashboard.html'; return; } if(window.irInicio) window.irInicio(); setTimeout(titulo,250); },true);
     /* passar o mouse abre os sub-botões; o clique no próprio «Farol de Alexandria» leva ao início do Farol (no teclado e no toque, o clique só abre os sub-botões) */
+    /* 25/12/2026: no teclado e no toque o menu nunca se abria (só o mouse o abria); agora o clique no botão abre os sub-botões, e tocar fora ou sair com o Tab fecha */
+    var pg=stage.querySelector('.pg'), toque=function(){ return !window.matchMedia('(hover:hover)').matches; }, encolhida=false;
+    if(pg&&logo){ pg.addEventListener('pointerdown',function(){ encolhida=document.body.classList.contains('amc-compacto')&&!pg.contains(document.activeElement); },true);
+      document.addEventListener('pointerdown',function(e){ if(pg.classList.contains('is-open')&&!pg.contains(e.target)) AMCMenu.toggle(false); });
+      pg.addEventListener('focusout',function(e){ if(e.relatedTarget&&!pg.contains(e.relatedTarget)&&pg.classList.contains('is-open')) AMCMenu.toggle(false); }); }
     var farol=stage.querySelector('[data-amc="main"][data-i="1"]');
-    if(farol) farol.addEventListener('click',function(e){ if(!e.detail||!window.matchMedia('(hover:hover)').matches) return; e.stopImmediatePropagation(); if(NO_FAROL()) location.hash='inicio'; else location.href='farol.html'; },true);
+    if(farol) farol.addEventListener('click',function(e){ if(!e.detail||e.pointerType==='touch'||!window.matchMedia('(hover:hover)').matches) return; e.stopImmediatePropagation(); if(NO_FAROL()) location.hash='inicio'; else location.href='farol.html'; },true);
+    stage.querySelectorAll('[data-amc="main"]').forEach(function(b){ b.addEventListener('click',function(){ if(!pg.classList.contains('is-open')) AMCMenu.toggle(true); },true); });
     /* os sub-botões nunca saem da tela em janela estreita */
     var cabe=function(){ stage.querySelectorAll('.amc-sub').forEach(function(u){ var p=u.parentNode.getBoundingClientRect(), w=u.scrollWidth, m=p.left+p.width/2, L=document.documentElement.clientWidth, d=0; if(m-w/2<8) d=8-(m-w/2); if(m+w/2>L-8) d=L-8-(m+w/2); u.style.setProperty('--dx',Math.round(d)+'px'); }); };
     window.addEventListener('resize',cabe); stage.addEventListener('pointerover',cabe,{passive:true}); setTimeout(cabe,400);

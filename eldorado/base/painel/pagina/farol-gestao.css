@@ -1,6 +1,6 @@
 /* AS TELAS DO FAROL (R73, R79). Em 24/12/2026, 23h12, o titular pediu: «O farol tem diversas telas divididas ao meio […] os icones do topo do
    farol está se repetindo abaixo […] Refaça todas paginas com separação ao meio». Por isso:
-   O MENU (#fg-console): um só, os sub-botões do topo sempre abertos; fica preso no alto quando a página rola.
+   O MENU: um só, os sub-botões do «Farol de Alexandria» no topo, que é o mesmo do painel, com a imagem inteira (R80, 24/12, 23h52).
    A MESA (#fg-mesa): a tela inicial, com a linha do tempo e a fase de cada projeto.   A PARTE (#fg-parte): o que se abre ocupa a largura toda,
    no lugar da mesa. Dentro de uma parte, uma coisa fica embaixo da outra; o que é outra etapa fica em aba. Nenhuma tela se divide ao meio. */
 @font-face{font-family:"Nunito Sans";src:url(arte/fonte-nunito-sans.woff2) format("woff2");font-weight:200 1000;font-display:swap}
@@ -18,10 +18,14 @@
 .fg :focus-visible{outline:3px solid var(--azul);outline-offset:2px;border-radius:8px}
 .fg-pular{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.fg-pular:focus{width:auto;height:auto;clip-path:none;left:10px;top:10px;background:#fff;padding:10px;z-index:999}
 /* ---- o topo: a arte do painel, a logomarca no centro ---- */
-.fg-arte{position:relative;height:clamp(150px,14.6vw,224px)}
-/* a arte some antes das etapas que ela traz embaixo; a máscara fica só nela, para não apagar os sub-botões */
-.fg-arte::before{content:"";position:absolute;inset:0;background:url(arte/cabecalho-sem-logo.png) center top/100% auto no-repeat;-webkit-mask:linear-gradient(#000 9vw,transparent min(100%,15.2vw));mask:linear-gradient(#000 9vw,transparent min(100%,15.2vw))}
-.fg #amc-topo{position:absolute;z-index:70}
+.fg-arte{position:relative;height:calc(100vw*343/1536);min-height:132px;transition:margin-bottom .2s}
+/* a imagem sai inteira, na mesma medida da página inicial do painel */
+.fg-arte::before{content:"";position:absolute;inset:0;background:url(arte/cabecalho-sem-logo.png) center top/100% auto no-repeat}
+/* os sub-botões do Farol abrem centralizados sob a logomarca, sobre o claro da imagem; a parte em uso fica marcada */
+.fg #amc-topo .pg .row #amc-sub-1{--dx:-253px!important}.fg #amc-topo .amc-opt[aria-current]{outline:3px solid var(--luz);outline-offset:1px}
+/* com a página rolada, a logomarca pequena fica no centro da barra do título; ao abrir, um claro separa os botões do texto de baixo */
+.fg.amc-compacto #amc-topo{top:-12px}.fg #amc-topo::before{content:"";position:absolute;inset:0 0 auto;height:204px;background:linear-gradient(var(--fundo) 84%,transparent);opacity:0;transition:opacity .15s;pointer-events:none}
+.fg.amc-compacto #amc-topo:has(.pg:hover,.pg:focus-within)::before{opacity:1}
 .fg-volta{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:9px 20px 9px 14px;border-radius:999px;background:linear-gradient(180deg,#fff,#F2F5FA);box-shadow:var(--vidro);color:var(--noite)!important;font-weight:800;font-size:14.5px;text-decoration:none;cursor:pointer;position:relative;max-width:100%;transition:transform .2s}
 .fg-volta::after{content:"";position:absolute;inset:4px;border-radius:999px;border:1.5px solid var(--ouro);opacity:.5;pointer-events:none}
 .fg-volta:hover{transform:translateY(-1px)}.fg-volta:hover::after{opacity:1}
@@ -29,18 +33,12 @@
 .fg-mais>div{position:absolute;right:0;top:calc(100% + 8px);z-index:80;background:#fff;border-radius:18px;box-shadow:0 0 0 1px var(--linha),0 22px 44px -14px rgba(17,24,58,.42);padding:8px;display:grid;gap:2px;min-width:248px}
 .fg-mais>div .fg-bt{justify-content:flex-start;text-align:left;width:100%}
 .fg-mais{position:relative}.fg-mais>summary{list-style:none}.fg-mais>summary::-webkit-details-marker{display:none}
-.fg-arte{height:clamp(136px,11vw,158px)}
-/* o Farol já está aberto: os sub-botões dele são o menu abaixo, e não caem de novo sob o ponteiro */
-.fg #amc-sub-1{display:none!important}.fg:has(#amc-topo .exp-0) #fg-console{opacity:0;pointer-events:none}
-.fg main{--sobe:28px;max-width:1400px;margin:-28px auto 0;padding:0 24px 80px;outline:none;position:relative}
-.fg #pv-titulo{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;margin:18px 0 18px;min-height:48px}.fg #pv-titulo h1{margin:0;font:400 34px/1.1 "IM Fell English SC",Georgia,serif;color:var(--tinta);letter-spacing:.01em;outline:none;text-align:center}
+.fg main{--sobe:18px;max-width:1400px;margin:0 auto;padding:1px 24px 80px;outline:none;position:relative}
+.fg #pv-titulo{position:sticky;top:10px;z-index:60;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;margin:18px 0 18px;min-height:48px}.fg #pv-titulo h1{margin:0;font:400 34px/1.1 "IM Fell English SC",Georgia,serif;color:var(--tinta);letter-spacing:.01em;outline:none;text-align:center}
 #fg-dir{justify-content:flex-end;flex-wrap:nowrap}#fg-dir select{width:auto;max-width:280px;min-height:44px;padding:8px 14px;font-size:14.5px;text-overflow:ellipsis}#fg-dir .fg-bt{white-space:nowrap}
 body.fg{overflow-x:clip}
-/* ---- o menu: um só, no lugar em que os sub-botões do topo se abrem ---- */
-#fg-console{position:sticky;top:0;z-index:60;transition:opacity .15s}#fg-console.preso{padding-top:8px}#fg-console.preso::before{content:"";position:absolute;inset:0 calc(50% - 50vw) -8px;background:linear-gradient(var(--fundo) 82%,transparent);pointer-events:none}
-.co{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:6px;border-radius:20px;background:linear-gradient(180deg,#fff,#F4F7FC);box-shadow:var(--vidro)}
-.co-b{position:relative;display:flex;gap:10px;align-items:center;justify-content:center;min-height:48px;padding:6px 10px;border-radius:15px;color:var(--noite)!important;text-decoration:none;font-size:15.5px;line-height:1.15;transition:background .18s}.co-b svg{flex:none;width:24px;height:24px;stroke:var(--c);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.co-b b{font-weight:800}
-.co-b:hover{background:#E3ECF8}.co-b[aria-current]{color:#fff!important;background:radial-gradient(140% 90% at 50% 0%,rgba(255,255,255,.26),transparent 55%),linear-gradient(180deg,#3E57A2,var(--noite) 48%,#00165F);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),0 8px 16px -8px rgba(0,29,126,.7)}.co-b[aria-current] svg{stroke:var(--luz)}.co-b[aria-current]::after{content:"";position:absolute;left:26%;right:26%;bottom:4px;height:3px;border-radius:3px;background:var(--luz)}
+.fg #pv-titulo.preso{grid-template-columns:auto minmax(0,1fr) auto}.fg #pv-titulo.preso h1{font-size:22px;text-align:left}
+.fg #pv-titulo.preso::before{content:"";position:absolute;z-index:-1;inset:-10px calc(50% - 50vw);background:var(--fundo);box-shadow:0 1px 0 var(--linha),0 12px 20px -18px rgba(17,24,58,.5)}
 /* ---- a mesa ---- */
 #fg-mesa,#fg-tela{container-type:inline-size}
 .me-t{display:flex;gap:10px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:4px 0 10px}.me-as{display:flex;gap:6px;flex-wrap:wrap}.me-as button[aria-pressed]{border:0;border-radius:99px;padding:8px 15px;min-height:40px;background:#fff;box-shadow:inset 0 0 0 1px var(--linha);font-weight:700;font-size:14px;color:var(--suave);cursor:pointer}.me-as button[aria-pressed=true]{background:var(--noite);color:#fff}
@@ -181,12 +179,16 @@ button.fg-passo{border:0;background:none;width:calc(100% + 20px);text-align:left
  .pj{grid-template-columns:1fr}.pj-p{justify-items:start;text-align:left}.tl b{font-size:12.5px}.tl .agora b{font-size:12.5px}
 }
 @container (max-width:760px){.mes button{min-height:56px}.mes button div{display:flex;flex-wrap:wrap}.mes button i{width:9px;height:9px;padding:0;border:0;border-radius:3px;font-size:0;background:var(--c)}.mes button small{display:none}}
-@media(max-width:1180px){.co-b{font-size:14px;gap:7px;padding:6px 5px}.co-b svg{width:20px;height:20px}}
-@media(max-width:1000px){.fg #amc-topo .pg{transform:scale(.8)}.co-b{display:grid;justify-items:center;gap:2px;font-size:13px;min-height:54px}}
+@media(max-width:1180px){#pv-titulo.preso .fg-volta em{display:none}}
+@media(max-width:1000px){.fg:not(.amc-compacto) #amc-topo .pg,.fg.amc-compacto #amc-topo .pg:is(:hover,:focus-within){transform:scale(.8)}}
 @media(max-width:760px){
  .fg main{padding:0 12px 60px}.fg #pv-titulo{grid-template-columns:auto minmax(0,1fr) auto;gap:10px;margin:12px 0}.fg #pv-titulo h1{font-size:22px}.fg-volta em{display:none}#fg-dir select{max-width:130px}#fg-dir .nu{display:none}
- .co{grid-template-columns:repeat(4,minmax(0,1fr))}.co-b{min-height:46px}.co-b svg{display:none}#fg-fase{grid-template-columns:minmax(0,1fr);padding:16px 14px}#fg-fase h2{font-size:18px}.as{padding:14px 12px 6px}.fg-copia{grid-template-columns:1fr auto}.fg-copia span:nth-child(2){grid-column:1/-1;grid-row:2}.fg-dl{padding:16px}
+ .fg #pv-titulo.preso h1{visibility:hidden}.fg #amc-topo .pg .row .amc-sub{max-width:calc((100vw - 24px)/.8)!important;flex-wrap:wrap!important}.fg #amc-topo .pg .row #amc-sub-0{--dx:208px!important}
+ .fg #amc-topo .pg.exp-0 #amc-sub-0,.fg #amc-topo .pg.exp-1 #amc-sub-1{max-height:240px!important}
+ /* em janela estreita os sub-botões abrem espaço: o conteúdo desce, em vez de ficar embaixo deles */
+ .fg:not(.amc-compacto):has(#amc-topo :is(.exp-0,.exp-1)) .fg-arte{margin-bottom:64px}
+ #fg-fase{grid-template-columns:minmax(0,1fr);padding:16px 14px}#fg-fase h2{font-size:18px}.as{padding:14px 12px 6px}.fg-copia{grid-template-columns:1fr auto}.fg-copia span:nth-child(2){grid-column:1/-1;grid-row:2}.fg-dl{padding:16px}
 }
-@media(max-width:600px){.fg #amc-topo .pg{transform:scale(.68)}}
+@media(max-width:600px){.fg:not(.amc-compacto) #amc-topo .pg,.fg.amc-compacto #amc-topo .pg:is(:hover,:focus-within){transform:scale(.68)}.fg #amc-topo .pg .row .amc-sub{max-width:calc((100vw - 24px)/.68)!important}}
 @media(prefers-reduced-motion:reduce){.fg *{transition:none!important;animation:none!important}}
-@media print{#fg-console,#pv-titulo .fg-volta,#fg-dir,.tp-s,.fg-arte,.fg-bts,.fg-bt,#fg-aviso,.fg-abas,.fg-filtro{display:none!important}.fg main{padding:0;margin:0}.tp-l{flex-wrap:wrap}}
+@media print{#pv-titulo .fg-volta,#fg-dir,.tp-s,.fg-arte,.fg-bts,.fg-bt,#fg-aviso,.fg-abas,.fg-filtro{display:none!important}.fg main{padding:0;margin:0}.tp-l{flex-wrap:wrap}}

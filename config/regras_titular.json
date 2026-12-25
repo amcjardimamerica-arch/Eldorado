@@ -1285,16 +1285,31 @@
    "id": "R79",
    "data": "2026-12-24",
    "tema": "as telas do Farol na largura toda, com um menu só",
-   "regra": "Nenhuma tela do Farol se divide ao meio. A tela inicial é a mesa: a linha do tempo de cada associação e uma linha por projeto com as cinco fases. A parte que se abre ocupa a largura toda, no lugar da mesa, e o Voltar leva de novo à linha do tempo, no ponto em que ela estava. Dentro de cada parte, uma coisa fica embaixo da outra; só o que é outra etapa fica em aba (a ficha de uma inscrição tem O que juntar, Passo a passo, Andamento e Regras). O menu é um só: os sub-botões do topo (Projetos, Associação, Editais, Agenda, Inscrições, Captação e Biblioteca), sempre abertos sob a logomarca, que é o botão central; nenhum ícone nem botão de navegação se repete abaixo dele, e a parte em uso fica marcada. No projeto, o número de pontos que ainda impedem o envio aparece em cada etapa, sem uma segunda fila de botões. A cópia de segurança fica ao lado de Novo projeto.",
+   "regra": "Nenhuma tela do Farol se divide ao meio. A tela inicial é a mesa: a linha do tempo de cada associação e uma linha por projeto com as cinco fases. A parte que se abre ocupa a largura toda, no lugar da mesa, e o Voltar leva de novo à linha do tempo, no ponto em que ela estava. Dentro de cada parte, uma coisa fica embaixo da outra; só o que é outra etapa fica em aba (a ficha de uma inscrição tem O que juntar, Passo a passo, Andamento e Regras). O menu é um só: os sub-botões do topo (Projetos, Associação, Editais, Agenda, Inscrições, Captação e Biblioteca); nenhum ícone nem botão de navegação se repete abaixo dele. No projeto, o número de pontos que ainda impedem o envio aparece em cada etapa, sem uma segunda fila de botões. A cópia de segurança fica ao lado de Novo projeto.",
    "porque": "titular, 24/12/2026, 23h12: «O farol tem diversas telas divididas ao meio. Este design está ruim e dificulta a navegação. os icones do topo do farol está se repetindo abaixo e deve ser corrigido. Refaça todas paginas com separação ao meio. O design deve ser inteligente e com UX fácil. Deve ser visualmente intuitivo e so criando abas diferentes ou paginas de navegação caso necessário para a etapa»",
    "revoga": {
     "R75": "a gaveta ao lado da mesa e o segundo botão central com seis sub-botões; continuam a linha do tempo, as cinco fases, o topo do painel e o botão central, que é a logomarca",
     "R78": "os botões por lugar na conferência; o número foi para as etapas"
    },
-   "onde": "eldorado/base/painel/pagina/farol.html, farol-gestao.js (mostra, cabecalho, consoleHtml, cabProjeto, poeSelos) e farol-gestao.css; farol.css (a Biblioteca em uma coluna)",
+   "onde": "eldorado/base/painel/pagina/farol.html, farol-gestao.js (mostra, cabecalho, cabProjeto, poeSelos) e farol-gestao.css; farol.css (a Biblioteca em uma coluna)",
    "travas": [
     "testes/test_farol_gestao_2412.py::test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira",
     "testes/test_farol_gestao_2412.py::test_nenhuma_tela_do_farol_se_divide_ao_meio"
+   ]
+  },
+  {
+   "id": "R80",
+   "data": "2026-12-24",
+   "tema": "o topo do Farol é o do painel, inteiro, e é o único menu",
+   "regra": "O topo do Farol é o mesmo do painel: a mesma imagem, inteira e na mesma medida, com a logomarca no centro e os botões Eldorado e Farol de Alexandria. Os sub-botões que o Farol de Alexandria abre são o único menu das partes do Farol; nenhuma faixa, barra ou lista repete esses nomes na página. Quem está numa parte sabe onde está pelo título e pelo Voltar, que ficam presos no alto quando a página rola; a parte em uso fica marcada nos sub-botões. Os sub-botões abrem pelo mouse, pelo teclado e pelo toque, sobre o claro da imagem.",
+   "porque": "titular, 24/12/2026, 23h52: «O topo da tela com as imagens foi cortado e os botões replicam ainda os mesmos botões do botão central no topo padrão»",
+   "revoga": {
+    "R79": "a faixa com os sete botões sempre abertos sob a logomarca e a imagem recortada; continuam a largura toda, as abas por etapa e o Voltar"
+   },
+   "onde": "eldorado/base/painel/pagina/farol.html, farol-gestao.css (fg-arte, pv-titulo), farol-gestao.js (marcaMenu, mede) e amc-menu.js (teclado e toque)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira",
+    "testes/test_farol_gestao_2412.py::test_o_topo_do_farol_e_o_do_painel_com_a_imagem_inteira"
    ]
   }
  ]

@@ -186,10 +186,11 @@ def test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira():
     nomes = re.findall(r'\["(\w+)","([^"]+)"\]', re.search(r'const AREAS=\[(.+?)\];', js).group(1))
     assert [n for _, n in nomes] == ["Projetos", "Associação", "Editais", "Agenda", "Inscrições", "Captação"]
     assert all(f'"{n}":"{k}"' in menu for k, n in nomes)                                       # o sub-botão leva à parte de mesmo nome
-    # um menu só, com os mesmos nomes do topo do painel; a lista que cairia do topo não se repete
-    assert 'const MENU=[...AREAS,["biblioteca","Biblioteca"]]' in js and "#amc-sub-1{display:none!important}" in css and "birdSVG" not in js and js.count('class="co"') == 1
+    # R80 (24/12, 23h52): «os botões replicam ainda os mesmos botões do botão central no topo padrão». O menu é só o do topo; nenhuma faixa repete os nomes
+    assert "fg-console" not in html + js + css and "<nav" not in html + js and "amc-sub-1{display:none" not in css and "birdSVG" not in js
+    assert 'querySelectorAll("#amc-sub-1 .amc-opt")' in js                                      # a parte em uso fica marcada no próprio topo
     # a mesa e a parte em uso ficam no mesmo lugar, uma de cada vez
-    ordem = [html.index(f'id="{i}"') for i in ("fg-corpo", "fg-console", "pv-titulo", "fg-mesa", "fg-parte", "fg-pagina", "farol-caso")]
+    ordem = [html.index(f'id="{i}"') for i in ("fg-corpo", "pv-titulo", "fg-mesa", "fg-parte", "fg-pagina", "farol-caso")]
     assert ordem == sorted(ordem) and ordem[-1] < html.index("</main>") and "<aside" not in html
     assert 'B.hidden=abre;$("fg-parte").hidden=!abre;' in js
     fases = re.findall(r'\["([^"]+)",\[((?:"\w+",?)+)\],"', re.search(r"const FASES5=\[(.+?)\];\n", js).group(1))
@@ -201,6 +202,17 @@ def test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira():
     assert "amcPeloEndereco" in p and "amcPeloEndereco" in menu                                 # quem volta ao painel cai na página que escolheu
     for fonte in re.findall(r"url\((arte/[^)]+)\)", css):
         assert (PAGINA / fonte).exists(), fonte
+
+
+def test_o_topo_do_farol_e_o_do_painel_com_a_imagem_inteira():
+    """R80 (titular, 24/12, 23h52): «O topo da tela com as imagens foi cortado». A mesma arte, na mesma medida, sem máscara nem conteúdo por cima."""
+    topo, css, menu = ((PAGINA / n).read_text(encoding="utf-8") for n in ("amc-menu.css", "farol-gestao.css", "amc-menu.js"))
+    arte = re.search(r"\.fg-arte::before\{([^}]*)\}", css).group(1)
+    assert "height:calc(100vw * 343 / 1536)" in topo and ".fg-arte{position:relative;height:calc(100vw*343/1536)" in css
+    assert "cabecalho-sem-logo.png) center top/100% auto" in arte and "mask" not in arte
+    assert not re.search(r"\.fg main\{[^}]*margin:-", css) and not re.search(r"\.fg #amc-topo\{position", css)
+    # o menu abre também pelo teclado e pelo toque; tocar fora fecha
+    assert "if(!pg.classList.contains('is-open')) AMCMenu.toggle(true)" in menu and "AMCMenu.toggle(false)" in menu
 
 
 def test_nenhuma_tela_do_farol_se_divide_ao_meio():
