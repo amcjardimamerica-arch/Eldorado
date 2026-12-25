@@ -127,9 +127,9 @@ function navega(){const G_=$("fg-gaveta"),y0=G_.scrollTop;let h=location.hash.sl
   const mesma=u&&u.k===k;rota={p,a,b,h};
   if(p==="associacao"&&b)tela.foco=b;
   if(rota.p==="caso"){if(!F.edital(a)){vai("hoje");return;}if(F.aberto()!==a)F.abrir(a);if(b)F.parte(b);}else if(F.aberto())F.fechar();
-  _ctx=null;const de=!mesma&&document.activeElement&&$("fg-mesa").contains(document.activeElement)?document.activeElement.getAttribute("href"):"";if(antes==="hoje"&&p!=="hoje")navega.de=de;desenhar();
+  _ctx=null;const de=!mesma&&document.activeElement&&$("fg-mesa").contains(document.activeElement)?document.activeElement.getAttribute("href"):"";if(antes==="hoje"&&p!=="hoje")navega.de=de;desenhar.on=p==="caso"&&(!mesma||desenhar.on);desenhar();
   if(!mesma){G_.scrollTop=y;if(p==="hoje"&&antes&&antes!=="hoje"){const o=navega.de&&[...document.querySelectorAll("#fg-mesa a")].find(x=>x.getAttribute("href")===navega.de);(o||$("fg-tit")).focus({preventScroll:true});}
-    else if(p!=="hoje"){const c=$("fg-console").getBoundingClientRect().top;if(c>0&&antes==="hoje"||!antes)window.scrollTo({top:window.scrollY+c,behavior:"instant"});mede();if(p==="caso")mostraAberto();if(antes&&$("fg-gav"))$("fg-gav").focus({preventScroll:true});}}
+    else if(p!=="hoje"){const c=$("fg-console").getBoundingClientRect().top;if(c>0&&antes==="hoje"||!antes)window.scrollTo({top:window.scrollY+c,behavior:"instant"});mede();if(antes&&$("fg-gav"))$("fg-gav").focus({preventScroll:true});}}
   const alvo=tela.foco&&document.getElementById("ev-"+tela.foco)||tela.foco&&$("doc-"+tela.foco);if(alvo)alvo.scrollIntoView({block:"center"});tela.foco="";}
 function assina(el){return el&&el.dataset&&Object.keys(el.dataset).length?el.tagName+JSON.stringify(el.dataset):"";}
 function desenhar(){
@@ -413,6 +413,8 @@ function linhaDoTempo(A){
   P.sort(o);V.sort(o);
   return `<div class="tp"><button type="button" class="tp-s" data-a="tp" data-n="-1" aria-label="Ver mais antigos">‹</button><ol class="tp-l" data-tp="${esc(as)}" tabindex="0" aria-label="Linha do tempo de ${esc(A.nome)}"><li class="novo"><button type="button" data-a="evento" data-as="${esc(as)}"><span class="r">História</span><i aria-hidden="true">+</i><b>Incluir um evento que já fez</b><small>com foto ou lista</small></button></li>${P.map(it).join("")}<li class="hoje" aria-current="date"><span><span class="r">Hoje</span><i aria-hidden="true"></i><b>${dd(h)}</b></span></li>${V.slice(0,18).map(it).join("")}<li class="novo"><button type="button" data-a="novo-ev" data-as="${esc(as)}"><span class="r">Agenda</span><i aria-hidden="true">+</i><b>Marcar um compromisso</b><small>visita, reunião, prazo</small></button></li></ol><button type="button" class="tp-s" data-a="tp" data-n="1" aria-label="Ver mais à frente">›</button></div>`;}
 /* o console: o botão central e os seis sub-botões, sempre à mão */
+/* o próximo passo diz de qual projeto é */
+const doProx=(u,c)=>{const x=u.ir.caso&&c.casos.find(y=>y.id===String(u.ir.caso).split("/")[0]);return x&&!/^Saiu/.test(u.titulo)?`${corta(nomeEd(x),34)}: ${(k=>k.charAt(0).toLowerCase()+k.slice(1))(curto(u.titulo))}`:corta(u.titulo,70);};
 const NOME6={conta:"Cópia"},SEIS=["associacao","editais","inscricoes","captacao","agenda","conta"];
 function consoleHtml(){
   const c=ctx(),h=hoje(),Q=M.questionario(c.est,G,h),px=c.ev.find(e=>!e.feito&&e.data>=h&&e.tipo!=="preparo"),I_=(G.inscricoes||[]).map(f=>M.inscricao(f,c.est,h)),val=I_.filter(x=>x.estado==="ativa").length,at={edital:"editais"}[rota.p]||rota.p,u=ler(kCopia());
@@ -429,7 +431,7 @@ function mesa(){
     ${rep.map(r=>`<div class="fg-nota ur">O mesmo projeto está em ${plural(r.length,"financiamento","financiamentos")}: ${r.map(x=>esc(nomeEd(x))).join("; ")}. A mesma despesa não pode ser paga duas vezes.</div>`).join("")}
     <div class="pj-l">${l.map(x=>linhaProjeto(x,a)).join("")}${em.map(e=>linhaEmenda(e,a)).join("")}${su.length?`<p class="pj-t">${a.casos.length||em.length?"Outros editais para começar":"Nenhum projeto ainda. Estes são os editais abertos com a melhor chance"}</p>${su.map(linhaSugestao).join("")}`:""}${!l.length&&!em.length&&!su.length?`<p class="pj-t">${fa===""?`Nenhum projeto em andamento. <a href="#editais" data-as="${esc(a.id)}">Escolher um edital</a>`:"Nenhum projeto nesta fase."}</p>`:""}</div></section>`;};
   return `${ERRO?`<div class="fg-nota ur">${esc(ERRO)}</div>`:""}
-  <div class="me-t"><div class="me-as" role="group" aria-label="Associação">${T.length>1?`<button type="button" data-a="mesa-as" data-v="" aria-pressed="${!so}">Todas (${T.length})</button>${TD.map(x=>`<button type="button" data-a="mesa-as" data-v="${esc(x.id)}" aria-pressed="${so===x.id}">${esc(corta(x.nome,34))}</button>`).join("")}`:""}${bt("assoc-nova","+ Associação",{},"mini nu")}</div>${um?`<a class="me-p" href="${esc(liga(um.ir))}"><small>Próximo passo</small> <b>${esc(corta(um.titulo,70))}</b></a>`:"<span></span>"}</div>
+  <div class="me-t"><div class="me-as" role="group" aria-label="Associação">${T.length>1?`<button type="button" data-a="mesa-as" data-v="" aria-pressed="${!so}">Todas (${T.length})</button>${TD.map(x=>`<button type="button" data-a="mesa-as" data-v="${esc(x.id)}" aria-pressed="${so===x.id}">${esc(corta(x.nome,34))}</button>`).join("")}`:""}${bt("assoc-nova","+ Associação",{},"mini nu")}</div>${um?`<a class="me-p" href="${esc(liga(um.ir))}"><small>Próximo passo</small> <b>${esc(doProx(um,c))}</b></a>`:"<span></span>"}</div>
   ${novo?`<div class="me-n"><p><b>Comece por aqui.</b> Traga o arquivo do perfil, ou responda o questionário, e a linha do tempo se preenche. O que você escreve fica só neste navegador. Não escreva CPF, identidade, conta bancária nem senha.</p><div class="fg-bts"><label class="fg-bt forte" style="cursor:pointer">Trazer o perfil<input type="file" accept=".zip,.json" data-m="copia" style="position:absolute;opacity:0;width:1px"></label><a class="fg-bt" href="#associacao/questionario">Responder o questionário</a>${bt("exemplo","Ver um exemplo preenchido",{},"nu")}</div></div>`:""}
   <div class="fu" role="group" aria-label="Projetos por fase">${cheioF("","Todos",viv.length,soma(viv)?moeda(soma(viv)):"projetos")}${FASES5.map(([r,,s],i)=>{const l=viv.filter(x=>ondeEsta(x.c.estado)===i);return cheioF(String(i),r,l.length,l.length&&soma(l)?moeda(soma(l)):s,i+1);}).join("")}${cheioF("fim","Encerrados",fim,"concluídos e não aprovados")}</div>
   ${A.map(bloco).join("")||`<div class="fg-vazio">Nenhum projeto nesta fase.</div>`}
@@ -443,7 +445,7 @@ function desenhaMesa(){
   const B=$("fg-mesa"),s={};B.querySelectorAll("[data-tp]").forEach(x=>s[x.dataset.tp]=x.scrollLeft);const ab=[...B.querySelectorAll("details")].map(x=>x.open);let h;
   try{h=mesa();}catch(e){console.error(e);h=`<div class="fg-nota ur">A linha do tempo não abriu. O que você guardou continua igual. ${bt("copiar","Baixar a cópia")}</div>`;}
   $("fg-console").innerHTML=consoleHtml();B.innerHTML=h;B.querySelectorAll("details").forEach((x,i)=>x.open=!!ab[i]);
-  B.querySelectorAll("[data-tp]").forEach(x=>{const k=x.dataset.tp;if(s[k]!=null&&tela.tp===undefined)x.scrollLeft=s[k];else poeHoje(x);});tela.tp=undefined;
+  B.querySelectorAll("[data-tp]").forEach(x=>{const k=x.dataset.tp;if(s[k]!=null&&tela.tp===undefined)x.scrollLeft=s[k];else poeHoje(x);});tela.tp=undefined;if(desenhar.on){desenhar.on=false;mostraAberto();}
 }
 function poeHoje(x){const m=x.querySelector(".hoje");if(m)x.scrollLeft=Math.max(0,m.offsetLeft-x.clientWidth*.42);}
 /* levar o projeto à fase seguinte: uma janela curta, só com o que aquela mudança precisa */
