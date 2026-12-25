@@ -1,0 +1,25 @@
+/* R83 (titular, 24/12/2026): a aba das OSCs de Goiás e dos financiadores, no mesmo vidro do Ranking de empresas */
+#oscs-caixa{background:transparent!important;box-shadow:none!important;border-color:rgba(233,207,143,.18)!important;color:#f0e2c0}
+.os-abas,.os-filtros,.os-pag{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:0 0 12px}
+.os-bt{min-height:40px;padding:6px 16px;border-radius:9px;cursor:pointer;font:inherit;font-size:14px;background:rgba(14,19,30,.78);color:#efe2c4;border:1px solid rgba(233,207,143,.3)}
+.os-bt b{margin-left:6px}.os-bt.on,.os-bt[aria-current="true"]{background:linear-gradient(180deg,#fbe3a2,#d9a84c 25%,#9a6a24 55%,#dcb86c 85%,#6a4512);color:#2a1a05;border-color:#6a4512}
+.os-bt:disabled{opacity:.45;cursor:default}.os-bt:focus-visible,.os-l:focus-visible,.os-campo:focus-visible{outline:2px solid #F6EA07;outline-offset:2px}
+.os-campo{min-height:40px;padding:6px 10px;border-radius:9px;font:inherit;font-size:14px;background:rgba(12,20,38,.9);color:#eef3ff;border:1px solid rgba(210,225,255,.28);max-width:100%}
+input.os-campo{width:min(340px,100%)}.os-campo option{background:#0c1426;color:#eef3ff}
+.os-nota{margin:0 auto 12px;max-width:86ch;text-align:center;font-size:13.5px;line-height:1.5;color:#d8ccb0}
+.os-lista{list-style:none;margin:0;padding:0}
+.os-cab,.os-l{display:grid;gap:12px;align-items:center;padding:8px 14px}
+.os-ent .os-cab,.os-ent .os-l{grid-template-columns:minmax(0,2.3fr) minmax(0,1.15fr) minmax(0,1.1fr) minmax(0,1.35fr) 74px}
+.os-fin .os-cab,.os-fin .os-l{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,1.1fr)}
+.os-cab{color:#e9cf8f;font-size:12px;letter-spacing:.03em;padding-block:4px}
+.os-l{width:100%;text-align:left;font:inherit;font-size:14px;cursor:pointer;border:0;color:#eef3ff;border-radius:9px;margin-bottom:4px;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,0) 40%),rgba(12,20,38,.82);box-shadow:inset 0 0 0 1px rgba(210,225,255,.16)}
+.os-l:hover{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,0) 40%),rgba(18,30,58,.9)}
+.os-l>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.os-l b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f3f6ff}
+.os-l small{display:block;color:#b9c6dc;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.os-l .os-v{color:#ffe7b0}.os-l em{font-style:normal;color:#9fb0cc;font-size:12.5px}
+.os-et{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;background:color-mix(in srgb,var(--c) 34%,#0c1426);box-shadow:inset 0 0 0 1px var(--c);color:#fff;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.os-sim{color:#9fe0b8}.os-vazio{text-align:center;padding:26px 12px}
+.os-f h4{margin:16px 0 6px;font-size:15px}.os-f p{margin:4px 0;line-height:1.5}.os-f table{width:100%;border-collapse:collapse;font-size:13.5px}
+.os-f td,.os-f th{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid rgba(120,130,150,.28);vertical-align:top}.os-f td.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.os-f .os-rol{overflow-x:auto}.os-f a{overflow-wrap:anywhere}
+@media (max-width:760px){.os-cab{display:none}.os-ent .os-l,.os-fin .os-l{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.os-l>span:first-child{grid-column:1/-1}.os-l b{white-space:normal}.os-campo,input.os-campo{width:100%}}
