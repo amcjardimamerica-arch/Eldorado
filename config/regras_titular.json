@@ -1315,6 +1315,18 @@
   {
    "id": "R81",
    "data": "2026-12-25",
+   "tema": "fonte contínua nova: só a que serve em 2027 e para qualquer associação",
+   "regra": "A fonte que entra na lista dos contínuos desde 25/12/2026 só entra com a prova, na norma ou na página oficial, de que pode ser usada em 2027. A que depende de sanção, de edital que ainda não saiu ou de lei com prazo vencendo fica fora do site até a confirmação. A ficha diz quais tipos de associação se enquadram e quais não, porque a titular cuida de diversas associações. A fonte que não dá dinheiro à entidade diz isso no nome. As fontes que já estavam na lista não saem por esta regra.",
+   "porque": "titular, 25/12/2026, 7h15: «Tenho diversas associações. Coloque apenas programas que posso usar em 2027», ao mandar incluir a Lei de Incentivo à Reciclagem e a compensação de obras. A lei da reciclagem esperava sanção naquele dia, e por isso ficou fora",
+   "revoga": {},
+   "onde": "config/farol_gestao/continuos.json (incluida_em e vale_2027) e config/farol_gestao/inscricoes.json (quem_pode)",
+   "travas": [
+    "testes/test_farol_continuos_2412.py::test_fonte_nova_so_entra_com_a_prova_de_que_vale_em_2027"
+   ]
+  },
+  {
+   "id": "R82",
+   "data": "2026-12-25",
    "tema": "o Farol à noite, com o topo só no botão central e quatro partes",
    "regra": "O topo do Farol não tem imagem: é só o botão central do painel, com o Voltar e o nome da parte à esquerda e as ações à direita, na mesma linha. O Farol tem perfil de noite; quem preferir o claro troca no botão do sol, e a escolha fica no navegador. A agenda abre no Farol de Alexandria desenhado em facetas, como o pássaro da logomarca, no meio do mar: cada data dos próximos 120 dias é um barco, a distância até a ilha é o tempo que falta, a vela vermelha é o prazo que elimina, e a luz, que gira sozinha, vai até o barco da data escolhida. As mesmas datas são botões na faixa à beira da água, para o teclado e o leitor de tela. A cena só anima quando está à vista e fica parada para quem pede menos movimento. O menu tem quatro partes: Projetos e editais (a faixa vai do edital aberto às contas), Agenda e inscrições (as datas, o que fica aberto o ano todo e o roteiro do Ministério Público), Associação (com a cópia de segurança) e Captação e biblioteca. Nenhuma ferramenta saiu e os endereços antigos continuam abrindo.",
    "porque": "titular, 25/12/2026, 7h01: «Remova este topo da imagem e deixe so o botão central. Refaça o layout do topo da página […] A parte de agenda qero que desenhe melhor o farol e faça um estilo com movimento e mais detalhado. Use ferramentas para criar algo que tenha um layout parecido com o do Eldorado mas que tenha personalidade propria e design inovador. Use perfil de noite que algumas paginas do eldorado vou transformar em dia. Veja quais abas podem ser reunidas no farol para facilitar a navegação com menos locais de navegação mas sem perder nenhuma ferramenta. […] Projetos e editais podem ser unificados. Agenda e inscrições podem ser unificados»",
@@ -1327,18 +1339,6 @@
     "testes/test_farol_gestao_2412.py::test_o_topo_do_farol_e_so_o_botao_central",
     "testes/test_farol_gestao_2412.py::test_sete_partes_viraram_quatro_sem_perder_ferramenta",
     "testes/test_farol_gestao_2412.py::test_a_agenda_e_o_farol_a_noite_e_as_datas_tem_botao_de_verdade"
-   ]
-  },
-  {
-   "id": "R81",
-   "data": "2026-12-25",
-   "tema": "fonte contínua nova: só a que serve em 2027 e para qualquer associação",
-   "regra": "A fonte que entra na lista dos contínuos desde 25/12/2026 só entra com a prova, na norma ou na página oficial, de que pode ser usada em 2027. A que depende de sanção, de edital que ainda não saiu ou de lei com prazo vencendo fica fora do site até a confirmação. A ficha diz quais tipos de associação se enquadram e quais não, porque a titular cuida de diversas associações. A fonte que não dá dinheiro à entidade diz isso no nome. As fontes que já estavam na lista não saem por esta regra.",
-   "porque": "titular, 25/12/2026, 7h15: «Tenho diversas associações. Coloque apenas programas que posso usar em 2027», ao mandar incluir a Lei de Incentivo à Reciclagem e a compensação de obras. A lei da reciclagem esperava sanção naquele dia, e por isso ficou fora",
-   "revoga": {},
-   "onde": "config/farol_gestao/continuos.json (incluida_em e vale_2027) e config/farol_gestao/inscricoes.json (quem_pode)",
-   "travas": [
-    "testes/test_farol_continuos_2412.py::test_fonte_nova_so_entra_com_a_prova_de_que_vale_em_2027"
    ]
   }
  ]

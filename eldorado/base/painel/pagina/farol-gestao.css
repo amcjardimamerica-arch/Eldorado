@@ -1,4 +1,4 @@
-/* AS TELAS DO FAROL (R73, R79, R81). Em 25/12/2026 o titular pediu: «Remova este topo da imagem e deixe so o botão central […] desenhe melhor o
+/* AS TELAS DO FAROL (R73, R79, R82). Em 25/12/2026 o titular pediu: «Remova este topo da imagem e deixe so o botão central […] desenhe melhor o
    farol e faça um estilo com movimento […] Use perfil de noite […] Projetos e editais podem ser unificados. Agenda e inscrições podem ser unificados».
    O TOPO: só o botão central, igual ao do painel; o Voltar e o nome da parte à esquerda dele, as ações à direita, na mesma linha.   A NOITE: as cores
    são papéis (--cartao, --tit, --linha…) com dois jogos, o da noite, que é a cara do Farol, e o do dia, para quem escolhe no botão do sol.
@@ -8,14 +8,14 @@
 @font-face{font-family:"IM Fell English SC";src:url(arte/fonte-im-fell-sc.woff2) format("woff2");font-display:swap}
 @view-transition{navigation:auto}
 :root{--noite:#001D7E;--ceu:#85C1EA;--luz:#F6EA07;--ouro:#E3AB00;--raio:18px;--shadow:17,24,58;
-/* o dia: só quem escolhe no botão do sol; a noite é a cara do Farol (R81) */
+/* o dia: só quem escolhe no botão do sol; a noite é a cara do Farol (R82) */
 --tit:#001D7E;--ativo:#001D7E;--azul:#0B3BA8;--nevoa:#EDF4FB;--ambar:#D17600;--tinta:#211915;--suave:#5A5F6B;--linha:#E1E6EF;--cartao:#FFFFFF;--fundo:#FBFBFA;--ok:#0F7A4F;--alerta:#A85D00;--urgente:#B3261E;--marca:#0B3BA8;--mrc:#0B4EA2;--realce:#EDF4FB;
 --botao:linear-gradient(180deg,#fff,#EFF3FA);--aba:rgba(255,255,255,.72);--fio:#fff;--tag:#28406F;--trilho:#E3EAF5;--passa:#D8E5F6;--apagado:#F0F3F9;--borda:#BCC7DA;--proj:#001D7E;--enche:linear-gradient(90deg,#4C75B4,#001D7E);
 --ok-f:#E1F3EA;--ok-t:#0A5C3B;--al-f:#FDEFD9;--al-t:#7F4600;--ur-f:#FDEDEB;--ur-t:#8E1C15;--ur-c:#B3261E;--nota:#FFF6E6;--luz-f:#FFFBD9;--luz-t:#544B00;--hj1:#FFF9A8;--hj2:#FFFDE3;
 --vidro:inset 0 1px 0 var(--fio),inset 0 0 0 1px var(--linha),inset 0 -3px 0 rgba(0,29,126,.05),0 2px 3px rgba(17,24,58,.08),0 14px 24px -16px rgba(17,24,58,.38)}
 @media screen{body.noite{color-scheme:dark;--tit:#F3F7FF;--ativo:#2C62DC;--azul:#A4CCFF;--nevoa:#1B2A66;--ambar:#FFB648;--tinta:#E6EDFC;--suave:#B1C0E2;--linha:#2B3B78;--cartao:#121E4C;--fundo:#070E2B;--ok:#5FDAA6;--alerta:#FFC772;--urgente:#FF9488;--marca:#A4CCFF;--mrc:#8FBEFF;--realce:#1B2A66;
 --botao:linear-gradient(180deg,#25387F,#1A2963);--aba:rgba(24,38,96,.6);--fio:rgba(255,255,255,.16);--tag:#CFE0FF;--trilho:#26367A;--passa:#2A3C84;--apagado:#0D1740;--borda:#5D73BF;--proj:#85C1EA;--enche:linear-gradient(90deg,#4F86F0,#9BCBFF);
---ok-f:#12433D;--ok-t:#96F0C8;--al-f:#4B3514;--al-t:#FFDA9E;--ur-f:#4C1C2F;--ur-t:#FFBDB4;--ur-c:#C93A2F;--nota:#3B3018;--luz-f:#383A1C;--luz-t:#FBF28E;--hj1:#5A5714;--hj2:#26305C;
+--ok-f:#12433D;--ok-t:#96F0C8;--al-f:#4B3514;--al-t:#FFDA9E;--ur-f:#4C1C2F;--ur-t:#FFBDB4;--ur-c:#C93A2F;--nota:#3B3018;--luz-f:#223680;--luz-t:#FBF28E;--hj1:#3B55B5;--hj2:#1A2963;
 --vidro:inset 0 1px 0 var(--fio),inset 0 0 0 1px var(--linha),0 2px 3px rgba(0,0,0,.25),0 14px 24px -16px rgba(0,0,0,.7)}}
 .fg{margin:0;background:var(--fundo);color:var(--tinta);font:15.5px/1.55 "Nunito Sans","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
 .fg *{box-sizing:border-box}
@@ -45,11 +45,14 @@ body.noite::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:n
 /* o título, o Voltar e as ações dividem a linha com o botão central; a altura é sempre a mesma, para nada pular quando a página rola */
 .fg #pv-titulo{position:sticky;top:10px;z-index:60;display:grid;grid-template:"v . d" 44px "t . d" 44px/minmax(0,1fr) 600px minmax(0,1fr);gap:4px 16px;align-items:center;margin:26px 0 34px;height:92px;pointer-events:none}.fg #pv-titulo>*{pointer-events:auto}
 .fg #pv-titulo h1{grid-area:t;margin:0;font:400 30px/1.1 "IM Fell English SC",Georgia,serif;color:var(--tit);letter-spacing:.01em;outline:none;white-space:nowrap}.fg #pv-titulo .fg-volta{grid-area:v}.fg #pv-titulo #fg-dir{grid-area:d}
-#fg-dir{justify-content:flex-end;flex-wrap:nowrap}#fg-dir select{width:auto;max-width:280px;min-height:44px;padding:8px 14px;font-size:14.5px;text-overflow:ellipsis}#fg-dir .fg-bt{white-space:nowrap}
+#fg-dir{justify-content:flex-end;flex-wrap:nowrap}#fg-dir select{flex:0 1 280px;min-width:0;width:auto;max-width:280px;min-height:44px;padding:8px 14px;font-size:14.5px;text-overflow:ellipsis}#fg-dir .fg-bt{white-space:nowrap}
 body.fg{overflow-x:clip}
 .fg #pv-titulo.preso{grid-template:"v t d" 48px/auto minmax(0,1fr) auto}.fg #pv-titulo.preso h1{font-size:22px}
 .fg #pv-titulo.preso::before{content:"";position:absolute;z-index:-1;inset:-10px calc(50% - 50vw) auto;height:68px;background:var(--fundo);box-shadow:0 1px 0 var(--linha),0 12px 20px -18px rgba(17,24,58,.5)}
-.fg-luz{width:44px;padding:0!important}.fg-luz svg{width:20px;height:20px}
+/* com o menu aberto, a primeira linha da tela recua para os sub-botões se lerem */
+.me-t,.ag-barra,#fg-fase,#fg-pagina>:first-child{transition:opacity .18s}.fg-arte:has(.pg.is-open)~main :is(#fg-mesa>.me-t,#fg-pagina>:first-child:not(.ag),.ag-barra:first-child,#fg-fase){opacity:.28}
+.fx-tema h4::first-letter{text-transform:uppercase}
+.fg-luz{flex:none;width:44px;padding:0!important}.fg-luz svg{width:20px;height:20px}
 /* ---- a mesa ---- */
 #fg-mesa,#fg-tela{container-type:inline-size}
 .me-t{display:flex;gap:10px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:4px 0 10px}.me-as{display:flex;gap:6px;flex-wrap:wrap}.me-as button[aria-pressed]{border:0;border-radius:99px;padding:8px 15px;min-height:40px;background:var(--cartao);box-shadow:inset 0 0 0 1px var(--linha);font-weight:700;font-size:14px;color:var(--suave);cursor:pointer}.me-as button[aria-pressed=true]{background:var(--ativo);color:#fff}
@@ -71,7 +74,7 @@ body.fg{overflow-x:clip}
 .pj-p{display:grid;gap:6px;justify-items:end;text-align:right;font-size:13.5px;line-height:1.3}.pj-p p{margin:0}.pj-p .ur{color:var(--urgente)}.pj-t{color:var(--suave);font-weight:700;margin:14px 0 6px}
 .tl{isolation:isolate;list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0;padding:0}.tl li{position:relative;text-align:center}.tl li+li::before{content:"";position:absolute;top:13px;right:50%;width:100%;height:4px;background:var(--trilho)}.tl li:is(.foi,.agora,.al,.ruim)+li:is(.foi,.agora,.al,.ruim)::before{background:#4C75B4}
 .tl a,.tl span{position:relative;display:block;text-decoration:none;color:var(--suave)!important;border-radius:10px;padding-bottom:3px}.tl a:hover b{text-decoration:underline}.tl i{position:relative;z-index:1;display:block;width:30px;height:30px;margin:0 auto 4px;border-radius:50%;background:var(--cartao);box-shadow:inset 0 0 0 2px var(--borda);font:800 14px/30px "Nunito Sans",sans-serif;color:var(--suave)}.tl b{display:block;font-size:13.5px;line-height:1.2;font-weight:700}.tl small{display:block;font-size:12.5px;line-height:1.25;font-weight:600}
-.tl .foi i{background:#4C75B4;box-shadow:none;color:#fff}.tl .foi b{color:var(--tag)}.tl .agora i{background:var(--ativo);box-shadow:0 0 0 3px var(--cartao),0 0 0 6px var(--luz);color:#fff}.tl .agora b,.tl .al b,.tl .ruim b{color:var(--tit);font-weight:800;font-size:14.5px}.tl .agora small{color:var(--tit)}.tl .al i{background:var(--ambar);box-shadow:0 0 0 3px var(--cartao),0 0 0 6px #FDE3BD;color:#fff}.tl .al small{color:var(--alerta)}.tl .ruim i{background:var(--ur-c);box-shadow:none;color:#fff}.tl .ruim small{color:var(--urgente)}.pj.sug .tl .foi i{background:#85C1EA;color:var(--tit)}
+.tl .foi i{background:#4C75B4;box-shadow:none;color:#fff}.tl .foi b{color:var(--tag)}.tl .agora i{background:var(--ativo);box-shadow:0 0 0 3px var(--cartao),0 0 0 6px var(--luz);color:#fff}.tl .agora b,.tl .al b,.tl .ruim b{color:var(--tit);font-weight:800;font-size:14.5px}.tl .agora i,.tl .al i{margin-bottom:10px}.tl .agora small{color:var(--tit)}.tl .al i{background:var(--ambar);box-shadow:0 0 0 3px var(--cartao),0 0 0 6px #FDE3BD;color:#fff}.tl .al small{color:var(--alerta)}.tl .ruim i{background:var(--ur-c);box-shadow:none;color:#fff}.tl .ruim small{color:var(--urgente)}.pj.sug .tl .foi i{background:#85C1EA;color:var(--tit)}
 /* ---- a parte em uso, na largura toda ---- */
 #fg-parte{animation:entra .2s ease-out}@keyframes entra{from{opacity:0;transform:translateY(6px)}}
 #fg-parte :is(.fg-cx,.fg-nota,#fx-parte)>p{max-width:112ch}#fg-parte .fg-segue,#fg-parte p:has(>.bt,>.fg-bt){max-width:none!important}.fg .fx-topo{align-items:stretch}
@@ -136,7 +139,7 @@ button.fg-passo{border:0;background:none;width:calc(100% + 20px);text-align:left
 .ag-fita{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:4px;margin:0 -12px}.ag-fita>.tp-s{color:var(--luz)}.ag-fita>.tp-s:hover{background:rgba(133,193,234,.18)}
 .ag-l{list-style:none;display:flex;gap:10px;margin:0;padding:6px 2px 10px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:rgba(133,193,234,.5) transparent;overscroll-behavior-x:contain}
 .ag-l>li{flex:0 0 212px}.ag-l>li.ag-h{flex-basis:150px}.ag-d{position:relative;display:grid;grid-template:"n t" 1fr "n q" auto/46px minmax(0,1fr);gap:2px 11px;width:100%;height:104px;padding:12px 13px 11px;border:0;border-radius:16px;text-align:left;cursor:pointer;color:#EAF1FF;background:rgba(9,20,66,.74);box-shadow:inset 0 0 0 1px rgba(150,196,245,.32),inset 0 3px 0 var(--c,#85C1EA);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);transition:transform .2s,background .2s}
-.ag-d i{grid-area:n;font:800 27px/1 "Nunito Sans",sans-serif;font-variant-numeric:tabular-nums;text-align:center;color:#fff}.ag-d i small{display:block;font-size:12.5px;font-weight:700;color:#BFD6FA;margin-top:4px}.ag-d b{grid-area:t;font-weight:750;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.ag-d>span{grid-area:q;font-size:12.5px;font-weight:700;color:#BFD6FA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-d i{grid-area:n;font:800 27px/1 "Nunito Sans",sans-serif;font-variant-numeric:tabular-nums;text-align:center;color:#fff}.ag-d i small{display:block;font-size:12.5px;font-weight:700;color:#BFD6FA;margin-top:4px}.ag-d b{grid-area:t;font-weight:750;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;align-self:start;max-height:53px}.ag-d>span{grid-area:q;font-size:12.5px;font-weight:700;color:#BFD6FA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ag-d.fatal{background:rgba(92,18,36,.8)}.ag-d.fatal>span,.ag-d.tarde>span{color:#FFC3BA}.ag-d.tarde{background:rgba(64,18,40,.84);box-shadow:inset 0 0 0 1px rgba(255,150,136,.5),inset 0 3px 0 #FF6B5A}
 .ag-d:hover,.ag-d:focus-visible,.ag-d.luz{transform:translateY(-4px);background:var(--luz);color:#001D7E}.ag-d:is(:hover,:focus-visible,.luz) :is(i,i small,span){color:#001D7E}.ag-d:is(:hover,:focus-visible,.luz)>span{color:#001D7E}
 .ag-h .ag-d{grid-template:"n" auto "t" 1fr/1fr;text-align:center;background:rgba(246,234,7,.16);box-shadow:inset 0 0 0 1px rgba(246,234,7,.55),inset 0 3px 0 var(--luz);cursor:default;transform:none!important;color:#EAF1FF!important}.ag-h i,.ag-h i small{color:var(--luz)!important}.ag-h b{font-size:13px}
@@ -201,7 +204,7 @@ button.fg-passo{border:0;background:none;width:calc(100% + 20px);text-align:left
 @container (max-width:760px){.mes button{min-height:56px}.mes button div{display:flex;flex-wrap:wrap}.mes button i{width:9px;height:9px;padding:0;border:0;border-radius:3px;font-size:0;background:var(--c)}.mes button small{display:none}}
 @media(max-width:1300px){#pv-titulo.preso .fg-volta em{display:none}}
 /* sem largura para a mesma linha, o título desce para baixo do botão central */
-@media(max-width:1240px){.fg #pv-titulo{margin:152px 0 22px;height:48px;grid-template:"v t d" 48px/minmax(0,1fr) auto minmax(0,1fr)}.fg #pv-titulo h1{text-align:center}.fg #pv-titulo.preso h1{text-align:left}}
+@media(max-width:1300px){.fg #pv-titulo{margin:152px 0 22px;height:48px;grid-template:"v t d" 48px/minmax(0,1fr) auto minmax(0,1fr)}.fg #pv-titulo h1{text-align:center}.fg #pv-titulo.preso h1{text-align:left}}
 @media(max-width:1000px){.fg #pv-titulo{margin-top:130px}.fg:not(.amc-compacto) #amc-topo .pg,.fg.amc-compacto #amc-topo .pg:is(:hover,:focus-within){transform:scale(.8)}}
 @media(max-width:760px){
  .fg main{padding:0 12px 60px}.fg #pv-titulo{grid-template:"v t d" 48px/auto minmax(0,1fr) auto;gap:10px;margin-bottom:12px}.fg #pv-titulo h1{font-size:20px;white-space:normal}.fg-volta em{display:none}#fg-dir select{max-width:130px}#fg-dir .nu{display:none}
