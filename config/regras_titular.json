@@ -1423,6 +1423,35 @@
    "travas": [
     "testes/test_farol_gestao_2412.py::test_projetos_e_editais_reune_a_captacao_e_o_ultimo_botao_e_so_a_biblioteca"
    ]
+  },
+  {
+   "id": "R89",
+   "data": "2026-12-25",
+   "tema": "a cena da agenda: a lua, os dois feixes em linha reta, sem paralaxe, e o período que muda só os barcos",
+   "regra": "A lua da agenda é grande e clara, com clarão largo no céu e brilho no mar. Os dois feixes do farol saem da mesma lente em sentidos opostos e formam sempre uma linha reta só na tela, que passa pela lâmpada; a ponta anda numa elipse achatada, e com uma data escolhida a lente se inclina até o barco dela. A água brilha embaixo do caminho de cada feixe. A cena não se mexe com o mouse: só o pássaro acompanha o cursor. Semana, Mês e Tudo ficam na mesma cena e mudam só os barcos, que navegam até o lugar novo, e as marcas de dias. A Lista é a única que mostra as datas por escrito, da mais perto para a mais longe, com as inscrições, as visitas e os editais abertos que servem para a associação.",
+   "porque": "titular, 25/12/2026, 19h52: «aumente um pouco a lua e deixe ela mais em destaque / Veja os feixes de luz do farol e entenda o angulo deles para corrigir. Mantenha reflexo na agua / Remova o efeito paralaxe / Os icones de semana e mês devem apenas mudar os barcos do farol sem ter uma janela nova. Apenas a lista deve ter as agendas em ordem de proximidade de inscrição ou visitas»",
+   "revoga": {
+    "R87": "o segundo feixe inclinado para o mar por conta própria",
+    "R82": "a semana e o mês em janela própria e a cena que acompanha o mouse"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-cena.js (linha, raio, mar, gira, navega, mede), farol-gestao.js (PERIODO, horizonte, poeMar, tAgenda) e farol-gestao.css (.pt)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_os_feixes_formam_uma_linha_so_e_o_periodo_muda_so_os_barcos"
+   ]
+  },
+  {
+   "id": "R90",
+   "data": "2026-12-25",
+   "tema": "a ficha única da associação e o Google Drive como repositório",
+   "regra": "Tudo da associação fica em uma página só: no alto, quem ela é, o preparo e o que mais ajuda agora; embaixo, o questionário, a linha do tempo, os documentos, os planos e onde os dados ficam guardados, cada parte com um resumo à vista e o resto abrindo no próprio lugar. Dado de associação nunca vai ao GitHub, porque o repositório é público. O repositório das associações é o Google Drive da pessoa: ela liga o Farol com um código que fica só no navegador, e daí em diante a ficha e os arquivos sobem sozinhos, os cadastros feitos pelo link chegam em aviso, e outro computador recupera a ficha. O cadastro que chega só preenche o que está vazio e só entra com um toque da pessoa. O código do repositório não traz endereço, chave nem nome da página do cadastro, que não tem ligação com o Eldorado nem com o Farol.",
+   "porque": "titular, 25/12/2026, 19h52: «Reuna os icones Linha do tempo, Documentos, Planos, Cópia de segurança. Organize as informaçoes da associação para aparecer em um único local. Verifique se o envio de dados e documentos sobe no github, caso contrário envie para o Google Drive para servir como repositório das Associações […] sem qualquer vinculo direto com eldorado ou farol de alexandria […] que o Farol busque as Associações no Drive»",
+   "revoga": {
+    "R82": "as abas da Associação e a tela separada da cópia de segurança"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-drive.js (a ligação), farol-gestao.js (tAssociacao, pGuardado, enviaDrive, olhaDrive, trazCadastro) e farol-gestao.css (.ass)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_a_associacao_e_uma_ficha_so_e_o_drive_guarda_sem_expor_nada"
+   ]
   }
  ]
 }
