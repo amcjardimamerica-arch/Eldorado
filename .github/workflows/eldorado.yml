@@ -72,7 +72,8 @@ jobs:
         run: |
           mkdir -p ia_local/motor ia_local/modelos
           URL=$(python3 -c "import tomllib;print(tomllib.load(open('config/ia_local.toml','rb'))['motor']['download'])")
-          curl -sL --retry 3 -o /tmp/llama.tgz "$URL" && tar xzf /tmp/llama.tgz -C /tmp && cp -r /tmp/llama-*/* ia_local/motor/
+          curl -sL --retry 3 --fail -o /tmp/llama.tgz "$URL" && tar xzf /tmp/llama.tgz -C /tmp && cp -r /tmp/llama-*/* ia_local/motor/ \
+            || { echo "::error::o motor da IA não foi baixado: os pilotos seguem sem IA neste ciclo"; exit 1; }
           ls ia_local/motor | head -5
       - name: IA local — o modelo no cache do GitHub (chave fixa pelo nome do modelo)
         timeout-minutes: 20
@@ -145,9 +146,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${{ job.status }}" != "success" ]; then echo "execução com falha: pausa de 5 minutos antes de continuar"; sleep 300; fi
-          curl -s -o /dev/null -w "continuação acionada: %{http_code}\n" -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+          curl -sS --fail --retry 3 --retry-delay 10 --retry-all-errors -o /dev/null -w "continuação acionada: %{http_code}\n" \
+            -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/actions/workflows/eldorado.yml/dispatches" \
-            -d '{"ref":"main","inputs":{"gravar_banco":"false","acionar_todos":"false"}}'
+            -d '{"ref":"main","inputs":{"gravar_banco":"false","acionar_todos":"false"}}' \
+            || { echo "::error::a continuação não entrou na fila: o vigia, chamado no fim deste ciclo, religa"; exit 1; }
       - name: Guarda da hora 1 — preparar (wal_checkpoint)
         if: ${{ !cancelled() }}
         run: python3 scripts/guarda_bancos.py preparar
@@ -352,3 +355,17 @@ jobs:
           ELDORADO_PONTE_CHAVE: ${{ secrets.ELDORADO_PONTE_CHAVE }}
           GRAVAR_BANCO: ${{ inputs.gravar_banco }}
         run: bash scripts/gravar.sh "$GRAVAR_BANCO"
+  # 24/12/2026: o GitHub não avisa o vigia do fim de uma execução iniciada pelo robô (o evento workflow_run veio 0 vezes em 722 ciclos). O
+  # ciclo o chama ao acabar, de outra máquina: também quando a dele caiu, passou do limite de 6 h ou foi cancelada
+  chamar_vigia:
+    needs: passagem
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Chamar o vigia (sem a continuação na fila, ele religa o ciclo)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3; do gh workflow run vigia.yml -R "$GITHUB_REPOSITORY" --ref main -f ciclo="$GITHUB_RUN_ID" && exit 0; sleep $((i * 10)); done
+          echo "::error::o vigia não foi chamado: se o ciclo caiu, só a agenda dele o religa"; exit 1

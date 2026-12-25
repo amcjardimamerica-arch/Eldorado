@@ -20,7 +20,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 1 | `.github/workflows/implantar.yml` | name: Implantar (parar, implantar e religar) A regra R09 da titular (25/10/2026, a segunda forma): nunca o mei | em funcionamento | passagem |  | 2 |
 | 2 | `config/arquivos.json` | O catálogo dos arquivos do sistema (o inventário). | em funcionamento |  | inventario, mapa_arquivos, medicao, comandos | 2 |
 | 3 | `config/eldorado.toml` | Configuração do Eldorado. Validada na carga: chave desconhecida ou valor fora do limite impede a passagem. | em funcionamento |  | comandos, config | 4 |
-| 4 | `eldorado/__init__.py` |  | pacote |  |  | 204 |
+| 4 | `eldorado/__init__.py` |  | pacote |  |  | 205 |
 | 5 | `eldorado/base/__init__.py` |  | pacote |  |  | 163 |
 | 6 | `eldorado/base/nucleo/comandos.py` | Os comandos da plataforma: os mesmos no GitHub, no computador da titular e (depois) no painel. | em funcionamento | consolidar, copia_livros, drive, manutencao, memoria, analise_externa, releitura, fila, governador, inventario, pilotos, pilotos_permanentes, regencia, relatorio_turno, retencao, pilotos, solucao, agenda, definicao, executor, fila, nos, config, correcoes, eventos, gravador, ia, portao_regras, dados, vivo, api, escada, leve, navegador, ponte_br, fabrica, motor, otimizacao | .github/workflows/eldorado.yml (eldorado permanente) | 4 |
 | 7 | `scripts/gerar_ponte.py` | 14/11/2026 (R56, S6): gera a lista DOMINIOS do ponte/ponte.php a partir de config/ponte_dominios.txt (os sites | em funcionamento |  | qualidade | 1 |
@@ -86,7 +86,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 |---|---|---|---|---|---|---|
 | 48 | `config/agenda.toml` | O PONTO DE PARTIDA do aprendizado (titular, 22/10/2026: o Eldorado não tem horário fixo). Quem decide é o Cére | em funcionamento |  | regencia, comandos, dados | 4 |
 | 49 | `config/cargos.toml` | Os cargos da IA (titular, 25/10/2026): uma única Qwen3-8B para o Comandante e os dois pilotos, cada um na SUA  | em funcionamento |  | ia | 2 |
-| 50 | `config/ia_local.toml` | A IA local dos pilotos (do Eldorado0, titular, 26/09/2026): um único modelo no sistema, o Qwen3-8B, servido pe | em funcionamento |  | eldorado, leitura-dupla | 0 |
+| 50 | `config/ia_local.toml` | A IA local dos pilotos (do Eldorado0, titular, 26/09/2026): um único modelo no sistema, o Qwen3-8B, servido pe | em funcionamento |  | eldorado, leitura-dupla | 1 |
 | 51 | `config/modulos.toml` | Os módulos ligados. Cada motor é um arquivo de configuração do motor genérico (eldorado/motores/canal/config/) | em funcionamento | registro, alego-pl, bussola-social, camara-goiania-pl, congresso-nacional, do-goiania, do-goias, dou, editais-do-brasil, empresas-editais-incentivados, estaduais-go-gov, fundacoes-nacionais | encaminhamento, inventario, mapa_arquivos, pilotos_permanentes, regencia, dados, sala | 6 |
 | 52 | `eldorado/base/cerebro/__init__.py` |  | pacote |  |  | 61 |
 | 53 | `eldorado/base/cerebro/decisao.py` | A decisão do Cérebro: a cada batimento, quais motores acionar, conforme a necessidade (titular, 22/10/2026). | em funcionamento |  | fila, regencia | 1 |
@@ -298,7 +298,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 209 | `estudos/interceptador_esg_prospeccao.py` | O núcleo do novo Interceptador (R66, titular, 21 e 22/12/2026): o prospector de patrocínio privado (ESG). | em funcionamento |  | estudo-interceptador-esg, sombra-interceptador-esg | 1 |
 | 210 | `estudos/interceptador_esg_radar.py` | O radar de patrocínio do novo Interceptador (R66; titular, 23/12/2026). | em funcionamento |  | estudo-radar-esg, sombra-interceptador-esg | 1 |
 | 211 | `estudos/interceptador_esg_sombra.py` | Fase 1 do novo Interceptador (R66): a SOMBRA de 2 semanas (titular, 22/12/2026: «Montar o teste»). | em funcionamento |  | sombra-interceptador-esg | 1 |
-| 212 | `estudos/leitura_dupla.py` | A leitura dupla em OBSERVAÇÃO (titular, 24/12/2026: «Ligar em observação»): cada edital que aguarda o Claude é | em funcionamento |  | leitura-dupla | 1 |
+| 212 | `estudos/leitura_dupla.py` | A leitura dupla em OBSERVAÇÃO (titular, 24/12/2026: «Ligar em observação»): cada edital que aguarda o Claude é | em funcionamento |  | leitura-dupla | 2 |
 
 ## 18 Outros
 

@@ -48,9 +48,17 @@ jobs:
           git config user.name "Eldorado"; git config user.email "eldorado@users.noreply.github.com"
           echo "PARADOS=$(gh run list -R "$GITHUB_REPOSITORY" -w eldorado.yml --json databaseId,status -q '.[] | select(.status!="completed") | .databaseId' | tr '\n' ' ')" >> "$GITHUB_ENV"
           echo "PEDIDO_EM=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
-          mkdir -p implantar; echo "${GITHUB_SHA::7} $(date -u +%Y-%m-%dT%H:%M:%SZ)" > implantar/pedido.txt
-          git add implantar/pedido.txt; git commit -q -m "Pedido de implantação ${GITHUB_SHA::7}"
-          for i in 1 2 3 4 5; do git pull -q --rebase --autostash origin main && git push -q origin main && break; sleep $((i * 5)); done
+          # 24/12/2026: o pedido é escrito sobre a main do momento, a cada tentativa: na implantação repetida, o rebase dava conflito com o pedido
+          # mais novo e as 5 falhavam sem ninguém saber. Sem o pedido na main o ciclo não para sozinho: a passagem seria cortada depois de 45 min
+          enviado=
+          for i in 1 2 3 4 5; do
+            git fetch -q --depth=1 origin main && git reset -q --hard FETCH_HEAD && mkdir -p implantar && \
+              echo "${GITHUB_SHA::7} $(date -u +%Y-%m-%dT%H:%M:%SZ)" > implantar/pedido.txt && git add implantar/pedido.txt && \
+              git commit -q -m "Pedido de implantação ${GITHUB_SHA::7}" && git push -q origin HEAD:main && { enviado=1; break; }
+            sleep $((i * 5))
+          done
+          # sem o pedido, a implantação não desiste (R09): o ciclo que não acabar em 45 min é parado à força, e o código novo entra assim mesmo
+          [ -n "$enviado" ] || echo "::error::o pedido de implantação não chegou à main em 5 tentativas: o ciclo só para no fim dele ou à força, em 45 minutos"
           # 22/12/2026: a continuação que só ESPERAVA na fila (nada começou, nada se perde) sai dela: com o código antigo, ela
           # começaria depois da parada, levaria ~15 min instalando e a implantação esperava também por ela
           for id in $(gh run list -R "$GITHUB_REPOSITORY" -w eldorado.yml --json databaseId,status -q '.[] | select(.status=="pending") | .databaseId'); do

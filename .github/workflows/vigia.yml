@@ -11,11 +11,17 @@ on:
   schedule:
     - cron: "*/30 * * * *"
   # 24/12/2026: o GitHub atrasa e descarta os agendamentos (em 56 dias, uma vez a cada 6,8 horas, e não a cada 30 min). O fim de um
-  # ciclo ou de uma implantação chama o vigia na hora: o ciclo que caiu sem deixar a continuação na fila é religado em seguida
+  # ciclo ou de uma implantação chama o vigia na hora: o ciclo que caiu sem deixar a continuação na fila é religado em seguida. Este
+  # gatilho só vale para o que uma pessoa iniciou (o GitHub não gera o evento para o robô: 0 em 722 ciclos); o ciclo chama o vigia no
+  # fim dele (o trabalho chamar_vigia do eldorado.yml), com o número da execução que acabou
   workflow_run:
     workflows: ["Eldorado", "Implantar (parar, implantar e religar)"]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      ciclo:
+        description: "O número da execução do ciclo que acabou (quem preenche é o próprio ciclo)"
+        default: ""
 
 permissions:
   actions: write
@@ -24,7 +30,7 @@ permissions:
 
 concurrency:
   group: vigia
-  cancel-in-progress: true
+  cancel-in-progress: false     # 24/12/2026: o fim do ciclo que o vigia cancelou chama outro vigia, que não pode cortar o primeiro antes de religar
 
 jobs:
   vigiar:
@@ -35,14 +41,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           R: ${{ github.repository }}
+          CICLO: ${{ inputs.ciclo }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then sleep 60; fi      # a lista do GitHub demora a mostrar o que terminou e o que entrou
+          fim=; if [ "$GITHUB_EVENT_NAME" = "workflow_run" ] || [ -n "$CICLO" ]; then fim=1; sleep 60; fi      # a lista do GitHub demora a mostrar o que terminou e o que entrou
+          religar() { for n in 1 2 3; do gh workflow run eldorado.yml -R "$R" --ref main -f gravar_banco=false -f acionar_todos=false && return 0; sleep 10; done; return 1; }
           agora=$(date -u +%s)
           ult=$(gh api "repos/$R/commits?per_page=60" -q '[.[] | select(.commit.message | startswith("Eldorado: trabalho até"))][0].commit.committer.date')
           idade=$(( (agora - $(date -u -d "${ult:-1970-01-01T00:00:00Z}" +%s)) / 60 ))
-          ciclos=$(gh run list -R "$R" -w eldorado.yml --json status -q '[.[] | select(.status!="completed")] | length')
+          ciclos=$(gh run list -R "$R" -w eldorado.yml --json databaseId,status -q '[.[] | select(.status!="completed" and (.databaseId|tostring)!=env.CICLO)] | length')
           impl=$(gh run list -R "$R" -w implantar.yml --json status,createdAt -q '[.[] | select(.status=="in_progress")][0].createdAt // ""')
-          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ] && { [ "${ciclos:-0}" != "0" ] || [ -n "$impl" ]; }; then
+          if [ -n "$fim" ] && { [ "${ciclos:-0}" != "0" ] || [ -n "$impl" ]; }; then
             echo "um ciclo ou uma implantação terminou, e o seguinte já está na fila ou em andamento: nada a religar"; exit 0
           fi
           problemas=""
@@ -50,24 +58,23 @@ jobs:
           # 23/11/2026 (C-02): o ciclo TRAVADO — a gravação há mais de 90 min e o ciclo em andamento há mais de 90 min — é
           # cancelado e religado (o vigia só religava sem ciclo nenhum, e um ciclo parado ficou 12 h «em andamento»). A
           # remontagem sem guarda (o passo «Reaplicar os eventos pendentes», até 240 min) não é travamento.
-          run_id=$(gh run list -R "$R" -w eldorado.yml --json databaseId,status -q '[.[] | select(.status=="in_progress")][0].databaseId // ""')
+          run_id=$(gh run list -R "$R" -w eldorado.yml --json databaseId,status -q '[.[] | select(.status=="in_progress" and (.databaseId|tostring)!=env.CICLO)][0].databaseId // ""')
           passo=""; idade_ciclo=0
           if [ -n "$run_id" ]; then
-            passo=$(gh api "repos/$R/actions/runs/$run_id/jobs" -q '[.jobs[0].steps[] | select(.status=="in_progress")][0].name // ""')
+            passo=$(gh api "repos/$R/actions/runs/$run_id/jobs" -q '[.jobs[].steps[]? | select(.status=="in_progress")][0].name // ""')
             ini=$(gh api "repos/$R/actions/runs/$run_id" -q '.run_started_at')
             idade_ciclo=$(( (agora - $(date -u -d "$ini" +%s)) / 60 ))
             problemas_passo="o ciclo está no passo «${passo:-?}» há ${idade_ciclo} min de execução"
             echo "$problemas_passo"
             remonta=0; case "$passo" in "Reaplicar os eventos pendentes"*) [ "$idade_ciclo" -le 250 ] && remonta=1;; esac
             if [ "$idade" -gt 90 ] && [ "$idade_ciclo" -gt 90 ] && [ "$remonta" = "0" ]; then
-              gh run cancel "$run_id" -R "$R" && sleep 20 && \
-                gh workflow run eldorado.yml -R "$R" --ref main -f gravar_banco=false -f acionar_todos=false && \
+              gh run cancel "$run_id" -R "$R" && sleep 20 && religar && \
                 problemas="$problemas\n- o ciclo estava travado (${problemas_passo}): o vigia o cancelou e religou" && ciclos=1
             fi
           fi
           if [ "${ciclos:-0}" = "0" ] && [ -z "$impl" ]; then
-            gh workflow run eldorado.yml -R "$R" --ref main -f gravar_banco=false -f acionar_todos=false && \
-              problemas="$problemas\n- nenhum ciclo rodando: o vigia religou o ciclo"
+            if religar; then problemas="$problemas\n- nenhum ciclo rodando: o vigia religou o ciclo"
+            else problemas="$problemas\n- nenhum ciclo rodando, e o vigia não conseguiu religar (o GitHub recusou)"; fi
           fi
           if [ -n "$impl" ]; then
             ia=$(( (agora - $(date -u -d "$impl" +%s)) / 60 ))

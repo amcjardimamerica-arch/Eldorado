@@ -42,6 +42,7 @@ jobs:
             painel-bancos-
       - id: fila
         run: |
+          set -o pipefail      # 24/12/2026: com o programa em erro, o passo dizia «0 editais» e terminava verde
           N=$(python3 estudos/leitura_dupla.py fila --dados dados --saida /tmp/fila.json | tail -1)
           M=$(( N == 0 ? 0 : (N + 11) / 12 )); [ "$M" -gt 6 ] && M=6
           echo "na fila: $N editais; máquinas: $M"
