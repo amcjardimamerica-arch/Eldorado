@@ -152,7 +152,7 @@ def test_nada_da_gestao_sai_do_navegador():
     js, motor, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-motor.js", "farol.html"))
     # um só pedido, sempre no mesmo site: os dados do painel e, por ordem do titular (24/12), o arquivo público de emendas do Onisciente
     assert js.count("fetch(") == 1 and 'fetch(`${de||"dados/"}${f}.json?t=${Date.now()}`' in js
-    assert re.findall(r'pegar\("(\w+)"(?:,("[^"]*"))?\)', js) == [("emendas", '"../onisciente/"')] + [(n, "") for n in ("farol", "farol_gestao", "farol_empresas", "farol_resultados")]
+    assert re.findall(r'pegar\("(\w+)"(?:,("[^"]*"))?\)', js) == [("farol_empresas", ""), ("emendas", '"../onisciente/"')] + [(n, "") for n in ("farol", "farol_gestao", "farol_resultados")]
     assert "fetch(" not in motor
     for proibido in ("XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "importScripts", ".action="):
         assert proibido not in js + motor + html, proibido
@@ -288,3 +288,55 @@ def test_conferencia_e_rascunho_da_ia_aparecem_na_tela():
     assert js.count("rascunho da IA") >= 1 and "rascunho da IA, leia antes de enviar" in farol and 'case "li-ia"' in farol
     assert "_passa?" in js and "_precos?" in js and "_levantar?" in js
     assert "na parte Decisão" not in doc and "na parte Decisão" not in farol                          # a tela se chama «Posso participar?»
+
+
+def test_o_farol_usa_o_vidro_o_titulo_e_as_abas_do_eldorado():
+    """R83 (titular, 25/12, 9h10): «Os dashboards estão no eldorado com fundo estilo vidro. Copie este design nos dashboards do Farol […] Abaixo do
+    botão central do eldorado tem o nome da pagina com uma linha colorida. Faça este estilo no Farol também. Use como exemplo para os botões a aba de
+    oportunidades abertas»."""
+    css, menu, painel, html, js = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.css", "amc-menu.css", "dashboard.html", "farol.html", "farol-gestao.js"))
+    # o vidro dos quadros é o mesmo de Arquivados e do Legislativo, com as mesmas medidas
+    vidro = "linear-gradient(90deg,rgba(255,255,255,.2),rgba(255,255,255,.03) 25%,rgba(255,255,255,0) 60%,rgba(255,255,255,.1)),color-mix(in srgb,#85C1EA 14%,rgba(14,24,48,.62))"
+    assert vidro in painel and f"--vd:{vidro}" in css
+    for quadro in (".as{background:var(--vd)", "#fg-fase{", ".fg-cx,.fg .cartao{background:var(--vd)", ".fi{border:0;box-shadow:var(--vc-s)"):
+        assert quadro in css, quadro
+    # o nome da página fica embaixo do botão central, com o fio colorido do painel
+    assert html.index('id="fg-topo"') < html.index('id="pv-titulo"') < html.index('id="fg-mesa"')
+    assert re.search(r'<div id="pv-titulo"><h1 id="fg-tit"[^>]*>[^<]+</h1><span class="pv-fio" aria-hidden="true"></span></div>', html) and ".pv-fio{" in menu
+    # as abas têm ícone, nome e conta, e a escolhida tem o fio azul e amarelo
+    for medida in ("rgba(255,255,255,.045)", "rgba(255,255,255,.12)", "rgba(255,255,255,.15)", "linear-gradient(90deg,#85C1EA,#F6EA07)"):
+        assert medida in menu and medida in css, medida
+    assert '<span class="pv-ic"><svg viewBox="0 0 48 48"' in js and 'class="pv-tx"' in js
+    abas = set(re.findall(r'\["((?:captacao|associacao)/\w+|inscricoes|agenda|conta|servem|conferir|continuos|posso|chance|ideias|juntar|passos|andamento|regras)","', js))
+    icones = re.search(r"const IC=\{(.+?)\};IC\.inscricoes", js, re.S).group(1)
+    assert len(abas) >= 18
+    for k in abas - {"inscricoes"}:
+        assert re.search(rf"(?<![\w-]){k.split('/')[-1]}:", icones), k
+
+
+def test_as_empresas_ficam_no_eldorado_e_o_pedido_abre_o_processo_no_farol():
+    """R83 (titular, 25/12, 9h10): «Apenas o eldorado faz monitoramento de empresas e tendo a possibilidade de criar um pedido de destinação de recursos,
+    apenas a partir dai gera um processo o Farol em que a empresa terá um pedido em andamento»."""
+    js, painel, pedido, menu = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "dashboard.html", "empresas-pedido.js", "amc-menu.js"))
+    assert "function tEmpresas" not in js and "function umaEmpresa" not in js and "Buscar empresa" not in js          # a lista saiu do Farol
+    assert '<script src="empresas-pedido.js"></script>' in painel and "AMCPedidos.tela(el,window.EMPV.lista)" in painel   # e está no Ranking de empresas
+    assert painel.count("AMCPedidos.botao(e)") == 1 and "AMCPedidos.bloco(e)" in painel and "AMCPedidos.pedirDoRanking(x)" in painel   # na linha, na ficha e no pergaminho
+    assert all(x in pedido for x in ("Por que combina", "O que levar para a conversa", "Aproveite a ida: empresas perto", "Ver no mapa", "todas as cidades"))   # nenhuma ferramenta se perdeu
+    assert all(x in js for x in ("Roteiro de 20 minutos", "Pedido de visita em Word", "Proposta em Word", "Acompanhamento", "async function migraEmpresas()"))
+    # o pedido passa só pelo navegador: nada vai para fora
+    assert 'FILA="amc_farol_pedidos"' in pedido and 'kPedidos="amc_farol_pedidos"' in js and "function recebePedidos()" in js
+    for proibido in ("XMLHttpRequest", "sendBeacon", "method:", "api.github"):
+        assert proibido not in pedido, proibido
+    assert re.findall(r"fetch\(`([^`]+)`", pedido) == ["dados/${n}.json?t=${Date.now()}"] and "Nada é enviado à empresa" in pedido
+    assert "^empresas" in menu and 'NO_ELDORADO="dashboard.html#empresas"' in js
+    from eldorado.base.painel import dados
+    assert "empresas-pedido.js" in dados.VERSIONADOS
+
+
+def test_o_passaro_do_farol_olha_para_o_cursor():
+    """R83 (titular, 25/12, 9h10): «O passaro no topo do farol na parte Agenda deve ter o mesmo movimento do ícone superior central, sem o icone e letras.
+    Ao mover o mouse ele vai virar para onde está o cursor»."""
+    cena, js, menu = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-cena.js", "farol-gestao.js", "amc-menu.js"))
+    assert "V.Bird = class" in menu and "new V.Bird(cx,60)" in cena and "window.FarolAve(X)" in js      # é o mesmo pássaro, não uma cópia
+    assert 'G.addEventListener("pointermove"' in cena and "b.face=f" in cena
+    assert all(x in cena for x in ("b.chirp()", "b.ruffle()", 'b.anim("hop"', "b.path(")) and "A.reduced()" in cena
