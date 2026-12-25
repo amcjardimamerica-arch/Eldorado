@@ -329,7 +329,7 @@ const TIPOS={prazo:["Prazo do edital","#B3261E"],preparo:["Preparo","#2B62B8"],r
 function agenda(ctx,hoje){              // ctx: {est,G,casos:[{id,e,f,c,av}],prm}
   const {est,G,casos,prm}=ctx,ev=[],poe=(id,tipo,data,titulo,mais_)=>{if(ehData(data))ev.push({id,tipo,data:data.slice(0,10),titulo,...mais_});};
   for(const x of casos){const t=x.c.apelido||x.e.titulo||x.c.titulo||"",curto=t.length>70?t.slice(0,68)+"…":t;
-    /* o pedido a empresa (R83) não tem prazo de edital: valem o dia de falar com ela e o de voltar a falar */
+    /* o pedido a empresa (R84) não tem prazo de edital: valem o dia de falar com ela e o de voltar a falar */
     if(x.c.empresa){const s=(est.empresas||{})[x.c.empresa.id]||{};if(x.c.estado==="em_preparacao"&&ehData(x.c.alvo))poe(`f_${x.id}`,"reuniao",x.c.alvo,`Levar o pedido: ${curto}`,{caso:x.id});if(ehData(s.retomar)&&["em_preparacao","submetida"].includes(x.c.estado))poe(`r_${x.id}`,"reuniao",s.retomar,`Voltar a falar: ${curto}`,{caso:x.id});}
     else if(x.c.estado==="em_preparacao"){if(ehData(x.e.fim))poe(`f_${x.id}`,"prazo",x.e.fim,`Inscrição fecha: ${curto}`,{caso:x.id,fatal:true});else if(ehData(x.c.alvo))poe(`f_${x.id}`,"prazo",x.c.alvo,`Dia escolhido para enviar: ${curto}`,{caso:x.id});const cr=L.cronograma(x.e,x.c,prm,hoje);if(cr)cr.marcos.forEach((m,i)=>poe(`m_${x.id}_${i}`,"preparo",m.em,`${m.nome}: ${curto}`,{caso:x.id,feito:!!((x.c.marcos||{})[i]),marco:i}));}
     obrigacoes(x.e,x.f,x.c,G,hoje).forEach(o=>poe(`o_${x.id}_${o.id}`,o.fase==="recurso"?"recurso":o.fase==="resultado"?"resultado":"contas",o.em,`${o.nome.length>90?o.nome.slice(0,88)+"…":o.nome}`,{caso:x.id,detalhe:curto,base:o.base,feito:o.feito,fatal:o.fatal,estimado:o.estimado,cai:o.cai,obrigacao:o.id}));}

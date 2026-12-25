@@ -1,4 +1,4 @@
-/* AS EMPRESAS DO FAROL NO ELDORADO E O PEDIDO DE DESTINAÇÃO DE RECURSOS (titular, 25/12/2026, 9h10, R83: «As empresas do Farol devem ser transferidas para
+/* AS EMPRESAS DO FAROL NO ELDORADO E O PEDIDO DE DESTINAÇÃO DE RECURSOS (titular, 25/12/2026, 9h10, R84: «As empresas do Farol devem ser transferidas para
    o Eldorado. Apenas o eldorado faz monitoramento de empresas e tendo a possibilidade de criar um pedido de destinação de recursos, apenas a partir dai
    gera um processo o Farol em que a empresa terá um pedido em andamento»).
    No Ranking de empresas entram duas listas: as empresas de Goiás para visitar, que eram do Farol, e os pedidos. Cada empresa, de qualquer lista, tem o botão

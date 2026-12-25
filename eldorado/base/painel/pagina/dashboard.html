@@ -517,7 +517,7 @@ body:has(#emp-caixa:not(.oculto)) #ed-legenda{display:none}
 #emp-ranking-caixa .ep-prog{display:flex;flex-wrap:nowrap;gap:3px;overflow:hidden}#emp-ranking-caixa .ep-lei{margin:0!important;padding:1px 7px!important;font-size:10.5px!important;flex:none}
 #emp-ranking-caixa .ep-esg small{display:none!important}
 #emp-ranking-caixa .ep-valor,#emp-ranking-caixa .ep-ct{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#emp-ranking-caixa .ep-valor b,#emp-ranking-caixa .ep-valor em{display:inline!important}#emp-ranking-caixa .ep-valor small{display:inline!important;margin-left:5px}
-.ep-quando,#v-editais[data-aba="ranking_empresas"] #ed-legenda,#v-editais[data-aba="ranking_empresas"] .selo-vivo,#emp-ranking-caixa>div.meta:first-child{display:none!important}
+.ep-quando,#v-editais[data-aba="ranking_empresas"] #ed-legenda,#v-editais[data-aba="ranking_empresas"] .selo-vivo,#v-editais[data-aba="oscs"] #ed-legenda,#v-editais[data-aba="oscs"] .selo-vivo,#emp-ranking-caixa>div.meta:first-child{display:none!important}
 #emp-ranking-caixa .ep-pos{font-family:"IM Fell English SC",Georgia,serif;font-size:19px;color:#cfe0ff}
 #emp-ranking-caixa .ep-l b{color:#f3f6ff!important}#emp-ranking-caixa .ep-nome small{color:#b9c6dc!important}
 #emp-ranking-caixa .ep-nivel{font-style:normal;font-size:10.5px;padding:1px 7px;border-radius:9px;color:#fff!important;background:#d4a24a;margin-left:6px;display:inline-block}
@@ -1050,7 +1050,7 @@ footer{color:var(--suave);font-size:12px;text-align:center;padding-top:26px}
 .mt-obs ul{margin:4px 0 0 16px;padding:0}.mt-obs li{margin:2px 0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="amc-menu.css">
+<link rel="stylesheet" href="amc-menu.css"><link rel="stylesheet" href="oscs.css">
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@700&family=Nunito+Sans:wght@400;700;800&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="livro-paginas.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&family=Saira+Semi+Condensed:wght@400;600;700&display=swap">
@@ -1496,6 +1496,7 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
   <button data-aba="em_andamento" type="button" class="pv-aba on"><span class="pv-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20M14 42h20M16 6c0 10 16 12 16 18S16 32 16 42M32 6c0 10-16 12-16 18s16 6 16 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M19 37c3-3 7-3 10 0l1 3H18z" fill="#E3AB00"/><circle cx="24" cy="26" r="1.6" fill="#F6EA07"/><circle cx="24" cy="30.5" r="1.3" fill="#F6EA07"/><path d="M38 12l2-2M40 18h3M8 18H5M10 12l-2-2" stroke="#85C1EA" stroke-width="2" stroke-linecap="round"/></svg></span><span class="pv-tx"><b>Em andamento</b><small data-pv-n="em_andamento"></small></span></button>
   <button data-aba="encerrado" type="button" class="pv-aba"><span class="pv-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M10 18v19a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3V18" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M19 25h10" stroke="#E3AB00" stroke-width="3" stroke-linecap="round"/><path d="M15 31h18M15 35h12" stroke="#85C1EA" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg></span><span class="pv-tx"><b>Arquivados</b><small data-pv-n="encerrado"></small></span></button>
   <button data-aba="ranking_empresas" type="button" class="pv-aba"><span class="pv-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 41h36" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="9" y="27" width="9" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="19.5" y="19" width="9" height="22" rx="1.5" fill="#E3AB00" fill-opacity=".85" stroke="currentColor" stroke-width="2.2"/><rect x="30" y="31" width="9" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M24 6l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" fill="#F6EA07"/></svg></span><span class="pv-tx"><b>Ranking de empresas</b><small data-pv-n="ranking_empresas"></small></span></button>
+  <button data-aba="oscs" type="button" class="pv-aba"><span class="pv-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 41h36" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="14" cy="17" r="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="34" cy="17" r="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="24" cy="12" r="5.6" fill="#E3AB00" stroke="currentColor" stroke-width="2.2"/><path d="M5 36c0-7 4-11 9-11 2 0 3.6.6 5 1.7M43 36c0-7-4-11-9-11-2 0-3.6.6-5 1.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M14 36c0-9 4.5-14 10-14s10 5 10 14" fill="none" stroke="#85C1EA" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="pv-tx"><b>Entidades de Goiás</b><small data-pv-n="oscs"></small></span></button>
   <button data-aba="legislativo" type="button" class="pv-aba"><span class="pv-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 17L24 7l16 10z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 20v15M20 20v15M28 20v15M36 20v15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 39h34M9 35h30" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="24" cy="13" r="2" fill="#E3AB00"/><path d="M12 20h24" stroke="#85C1EA" stroke-width="2" stroke-linecap="round"/></svg></span><span class="pv-tx"><b>Legislativo</b><small data-pv-n="legislativo"></small></span></button>
 </div>
 <div class="cartao oculto" id="ed-fila-caixa" style="margin-bottom:12px"></div>
@@ -1550,6 +1551,8 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
 <div class="cartao faixa-total oculto" id="emp-ranking-caixa" style="margin-bottom:16px">
   <div id="rank-apoiadores"></div>
 </div>
+<!-- R83 (titular, 24/12/2026): as OSCs de Goiás e os financiadores de projetos, ao lado do Ranking de empresas (oscs.js) -->
+<div class="cartao faixa-total oculto" id="oscs-caixa" style="margin-bottom:16px"></div>
 <!-- LEGISLATIVO (titular, 15/10/2026): projetos de lei, utilidades públicas e orçamento em tramitação. Acompanhamento das
      movimentações; ato legislativo não é oportunidade e não gera livro. Dados: docs/dados/legislativo.json (src/legislativo.py) -->
 <div class="cartao faixa-total oculto" id="leg-caixa" style="margin-bottom:16px">
@@ -4578,6 +4581,8 @@ function desenhaEditais(){
   const rk=$("emp-ranking-caixa"); if(rk){rk.classList.toggle("oculto",aba!=="ranking_empresas"); if(aba==="ranking_empresas"&&window.desenhaApoiadores)window.desenhaApoiadores();}
   ["ed-abertos-caixa","ed-filtros","ed-lista","ed-grade"].forEach(id=>{const el=$(id);if(el&&aba==="ranking_empresas")el.classList.add("oculto");});
   const lg=$("leg-caixa"); if(lg){lg.classList.toggle("oculto",aba!=="legislativo");}
+  const oc=$("oscs-caixa"); if(oc)oc.classList.toggle("oculto",aba!=="oscs");
+  if(aba==="oscs"){ ["ed-abertos-caixa","ed-filtros","ed-lista","ed-grade","emp-caixa"].forEach(id=>{const x=$(id);if(x)x.classList.add("oculto");}); $("ed-legenda").innerHTML=""; if(window.desenhaOscs)window.desenhaOscs(); return; }
   if(aba==="legislativo"){ ["ed-abertos-caixa","ed-filtros","ed-lista","ed-grade","emp-caixa"].forEach(id=>{const el=$(id);if(el)el.classList.add("oculto");}); $("ed-legenda").innerHTML=""; desenhaLegislativo(); return; }
 
   if(aba==="em_andamento"){
@@ -5865,7 +5870,7 @@ function _filtra(e){ const F=window.EMPV, c=e.cadastro||{}, pt=e.potencial||{};
 
 window.desenhaApoiadores=function(){
   const el=$("rank-apoiadores"); if(!el)return;
-  if(window.AMCPedidos&&window.AMCPedidos.tela(el,window.EMPV.lista))return;   // 25/12/2026 (R83): as empresas que eram do Farol e os pedidos de recursos
+  if(window.AMCPedidos&&window.AMCPedidos.tela(el,window.EMPV.lista))return;   // 25/12/2026 (R84): as empresas que eram do Farol e os pedidos de recursos
   if(!window.EMP){ el.innerHTML='<p class="ep-carrega">Carregando as empresas mapeadas…</p>';
     window.carregaEmpresas().then(()=>window.desenhaApoiadores()); return; }
   const R=window.EMP;
@@ -8067,7 +8072,7 @@ function lista(){
         const s=document.createElement("button"); s.type="button"; s.className="pg-btn pg-site"; s.textContent="Abrir o site"; s.hidden=true;
         s.onclick=()=>{ if(s.dataset.u) window.open(s.dataset.u,"_blank","noopener,noreferrer"); };
         bar.appendChild(s);
-        // 25/12/2026 (titular, R83): o pedido de destinação de recursos nasce aqui e vira processo no Farol
+        // 25/12/2026 (titular, R84): o pedido de destinação de recursos nasce aqui e vira processo no Farol
         if(window.AMCPedidos){ const p=document.createElement("button"); p.type="button"; p.className="pg-btn pg-pedido"; p.textContent="Pedir recursos";
           p.onclick=()=>{ const u=ultimo; window.PergaminhoPopup.fechar(); setTimeout(()=>{ const x=((window.EMP||{}).empresas||[]).find(y=>y.uid===u); if(x) window.AMCPedidos.pedirDoRanking(x); },520); };
           bar.insertBefore(p,bar.firstChild); } }
@@ -8092,7 +8097,7 @@ function lista(){
 })();
 </script>
 <script src="empresas-pedido.js"></script>
-<script src="amc-menu.js"></script>
+<script src="amc-menu.js"></script><script src="oscs.js"></script>
 <!-- 02/11/2026 (titular): o livro da oportunidade (capa e 4 páginas) no lugar do livro 3D -->
 <script src="livro-paginas.js"></script>
 </body></html>

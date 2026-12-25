@@ -1343,6 +1343,20 @@
   },
   {
    "id": "R83",
+   "data": "2026-12-24",
+   "tema": "as entidades de Goiás e os financiadores de projetos, na aba ao lado de empresas",
+   "regra": "A aba «Entidades de Goiás», ao lado do Ranking de empresas, tem dois cadastros que não se misturam: (1) as organizações da sociedade civil ativas com sede em Goiás, com área de atuação, dados da Receita, site, projetos, fontes de recursos e apoiadores; (2) os financiadores nacionais e internacionais que pagam projetos de outras entidades, com a página das chamadas, para servir de fonte aos motores de busca. O valor pago nunca se mistura com o aprovado, o declarado ou o indicado no orçamento, e cada registro leva à sua fonte. O que ninguém leu aparece como não verificado, nunca como inexistente. O motor que lê o financiador é medido na configuração dos motores a cada publicação. O repositório é público: só entram dados da entidade; telefone e e-mail só os que a própria entidade publica no site dela, e nenhuma anotação comercial. Com ela, as Oportunidades abertas passam de quatro para cinco abas.",
+   "porque": "titular, 24/12/2026, 21h22: «Quero uma lista completa do mapa das OSCs em Goiás e parametrizando área de atuação, cultura, assistencia social e demais áreas, cruzando com dados da receita federal. Faça uma busca de sites e informações de cada OSC e faça o mapeamento de fontes de recursos de cada uma delas, pesquisando trajetória e patrocinadores» e «implantar este terceiro cadastro no Eldorado em uma nova aba ao lado de empresas»; 21h25: «Inclua na pesquisa fundações nacionais e internacionais que fazem destinação de recursos e doação ou fomenta projetos de outras entidades. Este cadastro é mais selecionado como fontes para motores de busca»",
+   "onde": "eldorado/base/painel/oscs.py (a lista, as fichas e a ligação com os motores), eldorado/base/painel/pagina/oscs.js e oscs.css (a tela), dashboard.html (o botão) e verificacao/oscs/ (o levantamento)",
+   "travas": [
+    "testes/test_oscs_goias_2512.py::test_o_pago_nao_se_mistura_e_o_nao_lido_e_dito",
+    "testes/test_oscs_goias_2512.py::test_o_repositorio_publico_so_tem_dado_da_entidade",
+    "testes/test_oscs_goias_2512.py::test_o_motor_do_financiador_e_medido_na_configuracao",
+    "testes/test_oscs_goias_2512.py::test_a_aba_fica_ao_lado_do_ranking_de_empresas"
+   ]
+  },
+  {
+   "id": "R84",
    "data": "2026-12-25",
    "tema": "o Farol com o vidro do Eldorado, o título com o fio e as empresas só no Eldorado",
    "regra": "Os quadros do Farol têm o fundo de vidro dos quadros do Eldorado, com as mesmas medidas. O nome da página fica embaixo do botão central, com o fio colorido, como no painel; o Voltar fica à esquerda e as ações à direita. Os botões e as abas seguem as abas de Oportunidades Abertas: vidro, ícone, nome e conta, com o fio azul e amarelo na escolhida. Só o Eldorado acompanha empresas: as de Goiás, que estavam no Farol, entraram no Ranking de empresas, com a afinidade, o argumento, as empresas perto e o contato. Toda empresa, de qualquer lista, tem Pedir recursos. O pedido é o que abre um processo no Farol, com as fases de pedido, resposta, aprovação, execução e contas, o acompanhamento, a visita, o pedido de visita e a proposta em Word. O pedido fica só no navegador de quem usa e nada é enviado à empresa. O pássaro no alto do farol da agenda é o da logomarca, com os mesmos movimentos, e vira para onde está o cursor.",

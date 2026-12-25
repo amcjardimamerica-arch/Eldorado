@@ -396,7 +396,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   function contagens(){
     fetch('dados/abas.json?'+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(c){ if(!c) return;
       var n=function(v){return Number(v||0).toLocaleString('pt-BR')};
-      var T={em_andamento:' oportunidades abertas',encerrado:' inscritas, encerradas e descartadas',ranking_empresas:' empresas que destinam recursos',legislativo:' atos em três casas'};
+      var T={em_andamento:' oportunidades abertas',encerrado:' inscritas, encerradas e descartadas',ranking_empresas:' empresas que destinam recursos',legislativo:' atos em três casas',oscs:' entidades e quem financia projetos'};
       Object.keys(T).forEach(function(k){var e=document.querySelector('[data-pv-n="'+k+'"]'); if(e&&c[k]!=null) e.textContent=n(c[k])+T[k];});
     }).catch(function(){});
   }
@@ -431,7 +431,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   }
   /* quem vem do Farol pede a página pelo endereço (dashboard.html#bussola): o painel chama isto quando termina de abrir */
   window.amcPeloEndereco=function(){ var v=(location.hash||'').slice(1);
-    /* R83: #empresas, com ou sem o CNPJ, abre o Ranking de empresas nas de Goiás */
+    /* R84: #empresas, com ou sem o CNPJ, abre o Ranking de empresas nas de Goiás */
     if(/^empresas(\/|$)/.test(v)&&window.modulo){ window.modulo('eldorado'); setTimeout(function(){ var b=document.querySelector('.subnav button[data-v="editais"]'); if(b) b.click(); setTimeout(function(){ titulo(); if(window.AMCPedidos) window.AMCPedidos.chega(v.slice(9)); },300); },40); return; }
     var k=Object.keys(MAPA).concat(['#']).filter(function(x){return MAPA[x]&&MAPA[x][1]===v})[0], m=k?MAPA[k]:{'f-editais':['farol','f-editais'],'f-documentos':['farol','f-documentos']}[v];
     if(!m||!window.modulo) return; window.modulo(m[0]); setTimeout(function(){ var b=document.querySelector('.subnav button[data-v="'+m[1]+'"]'); if(b) b.click(); setTimeout(titulo,300); },40); };

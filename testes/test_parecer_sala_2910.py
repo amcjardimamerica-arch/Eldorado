@@ -572,7 +572,7 @@ def test_o_botao_passaro_guia_e_o_topo_novo():
         'amc-main[data-i="0"]{background:linear-gradient(180deg,color-mix(in srgb,#F6EA07 72%,#fff) 0%,#F6EA07 42%' in css
         and ".amc-main .ic,#amc-topo .amc-main small{display:none" in css
     )
-    assert '<header class="oa-topo">' not in p and p.count('class="pv-aba') == 4 and 'data-pv-n="legislativo"' in p
+    assert '<header class="oa-topo">' not in p and p.count('class="pv-aba') == 5 and 'data-pv-n="legislativo"' in p   # R83 (titular, 24/12/2026): eram quatro abas; a quinta é a das entidades de Goiás
     assert 'arquivos["abas.json"]' in Path("eldorado/base/painel/dados.py").read_text(encoding="utf-8")
     # a página inicial também: o topo novo; a imagem do cabeçalho (a logomarca e os botões desenhados) sai
     assert "#v-inicio .hero-arte{display:none!important}" in css and "'Início'" in js

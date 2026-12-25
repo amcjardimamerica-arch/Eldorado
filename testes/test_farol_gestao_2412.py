@@ -291,7 +291,7 @@ def test_conferencia_e_rascunho_da_ia_aparecem_na_tela():
 
 
 def test_o_farol_usa_o_vidro_o_titulo_e_as_abas_do_eldorado():
-    """R83 (titular, 25/12, 9h10): «Os dashboards estão no eldorado com fundo estilo vidro. Copie este design nos dashboards do Farol […] Abaixo do
+    """R84 (titular, 25/12, 9h10): «Os dashboards estão no eldorado com fundo estilo vidro. Copie este design nos dashboards do Farol […] Abaixo do
     botão central do eldorado tem o nome da pagina com uma linha colorida. Faça este estilo no Farol também. Use como exemplo para os botões a aba de
     oportunidades abertas»."""
     css, menu, painel, html, js = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.css", "amc-menu.css", "dashboard.html", "farol.html", "farol-gestao.js"))
@@ -315,7 +315,7 @@ def test_o_farol_usa_o_vidro_o_titulo_e_as_abas_do_eldorado():
 
 
 def test_as_empresas_ficam_no_eldorado_e_o_pedido_abre_o_processo_no_farol():
-    """R83 (titular, 25/12, 9h10): «Apenas o eldorado faz monitoramento de empresas e tendo a possibilidade de criar um pedido de destinação de recursos,
+    """R84 (titular, 25/12, 9h10): «Apenas o eldorado faz monitoramento de empresas e tendo a possibilidade de criar um pedido de destinação de recursos,
     apenas a partir dai gera um processo o Farol em que a empresa terá um pedido em andamento»."""
     js, painel, pedido, menu = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "dashboard.html", "empresas-pedido.js", "amc-menu.js"))
     assert "function tEmpresas" not in js and "function umaEmpresa" not in js and "Buscar empresa" not in js          # a lista saiu do Farol
@@ -334,7 +334,7 @@ def test_as_empresas_ficam_no_eldorado_e_o_pedido_abre_o_processo_no_farol():
 
 
 def test_o_passaro_do_farol_olha_para_o_cursor():
-    """R83 (titular, 25/12, 9h10): «O passaro no topo do farol na parte Agenda deve ter o mesmo movimento do ícone superior central, sem o icone e letras.
+    """R84 (titular, 25/12, 9h10): «O passaro no topo do farol na parte Agenda deve ter o mesmo movimento do ícone superior central, sem o icone e letras.
     Ao mover o mouse ele vai virar para onde está o cursor»."""
     cena, js, menu = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-cena.js", "farol-gestao.js", "amc-menu.js"))
     assert "V.Bird = class" in menu and "new V.Bird(cx,60)" in cena and "window.FarolAve(X)" in js      # é o mesmo pássaro, não uma cópia

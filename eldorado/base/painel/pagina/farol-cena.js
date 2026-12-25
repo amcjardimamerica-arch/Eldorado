@@ -5,7 +5,7 @@
    A cena só anima quando está à vista; quem pede menos movimento no sistema recebe o quadro parado. */
 (function(G){
 "use strict";
-/* ---------- O PÁSSARO NO ALTO DO FAROL (titular, 25/12/2026, 9h10, R83: «deve ter o mesmo movimento do ícone superior central, sem o icone e letras. Ao
+/* ---------- O PÁSSARO NO ALTO DO FAROL (titular, 25/12/2026, 9h10, R84: «deve ter o mesmo movimento do ícone superior central, sem o icone e letras. Ao
    mover o mouse ele vai virar para onde está o cursor»). É o mesmo pássaro da logomarca, com as mesmas peças de amc-menu.js (AMCVivo.Bird): respira, canta,
    ajeita a asa, dá o pulinho e às vezes voa em volta do farol. O que muda: ele olha para o cursor em qualquer ponto da página, com o corpo e com a cabeça ---------- */
 G.FarolAve=function(raiz){
