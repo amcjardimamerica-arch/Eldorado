@@ -1384,6 +1384,18 @@
    "travas": [
     "testes/test_farol_gestao_2412.py::test_a_cena_do_farol_e_aberta_sem_casas_e_o_passaro_fica_reto"
    ]
+  },
+  {
+   "id": "R86",
+   "data": "2026-12-25",
+   "tema": "associação de exemplo inventada fora do Farol, e excluir com volta",
+   "regra": "O Farol não cria associação inventada. A que existia, da Vila Nova, sai sozinha do navegador de quem a abriu; se a pessoa escreveu nela, vai para Excluídas. O exemplo é a própria A.M.C. Jardim América, com dados verdadeiros: antes de o perfil chegar, a página já mostra as emendas dela que estão nos dados oficiais; o resto vem do arquivo da associação, que fica só no navegador. Toda associação tem Excluir, ao lado do nome e na Cópia de segurança. Excluir baixa um arquivo com tudo, inclusive as provas, e guarda a associação em Excluídas, de onde ela volta com um toque; Recuperar de um arquivo a traz de volta em qualquer computador. Só Apagar de vez, dentro de Excluídas, remove do navegador. Trazer uma cópia por cima guarda antes o que havia.",
+   "porque": "titular, 25/12/2026, 14h15: «Remova exemplo da associação da vila nova / Não encontrei opção de excluir ela / Faça exemplos reais com a associação do jardim américa e opção de excluir. Ao excluir deve ter opção de recuperar caso seja excluido pro acidente, criando uma arquivo»",
+   "revoga": {},
+   "onde": "eldorado/base/painel/pagina/farol-gestao.js (excluir, volta, voltaDoArquivo, apagaDeVez, tiraExemplo, comNome)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_excluir_a_associacao_tem_arquivo_e_volta_e_nao_ha_exemplo_inventado"
+   ]
   }
  ]
 }
