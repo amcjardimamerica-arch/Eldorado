@@ -646,12 +646,13 @@ def test_o_painel_baixa_so_o_que_a_guarda_nao_tem_e_aplica_os_mesmos_eventos(tmp
     passos = _fluxo("painel")["jobs"]["publicar"]["steps"]
     trazer = next(i for i, p in enumerate(passos) if p.get("name", "").startswith("O histórico que a guarda não tem"))
     assert "cache/restore" in passos[trazer - 1]["uses"] and passos[trazer + 1]["run"] == "eldorado iniciar"
-    marca, em = {**{a: (inteira / a).stat().st_size for a in conhecidos}, **dict.fromkeys(crescem, 1)}, datetime.now(timezone.utc) - timedelta(days=6 if velha else 0)
+    marca = {**{a: (inteira / a).stat().st_size for a in conhecidos}, **dict.fromkeys(crescem, 1)}
+    em = f"{dia(6 if velha else 0).replace('/', '-')}T12:00:00+00:00"                                 # a data da guarda, também pelo relógio do script
     if guarda in ("inteira", "sem a marca"):
         for banco in ("biblioteca", "cerebro"):
             (pasta / "dados" / f"{banco}.db").write_text("os bancos da guarda", encoding="utf-8")
     if guarda in ("inteira", "sem os bancos"):
-        (pasta / "dados" / "aplicados.json").write_text(json.dumps({"em": em.isoformat(), "arquivos": marca}), encoding="utf-8")
+        (pasta / "dados" / "aplicados.json").write_text(json.dumps({"em": em, "arquivos": marca}), encoding="utf-8")
     git = """[ "$1" = sparse-checkout ] && ! [ -e "$CAIU" ] && { touch "$CAIU"; echo "a rede caiu" >&2; exit 128; }; exec "$GIT_DE_VERDADE" "$@" """
     r = _rodar(passos[trazer]["run"], pasta, PATH=_programas(tmp_path / "caiu", git=git), CAIU=str(tmp_path / "caiu.txt"), GIT_DE_VERDADE=shutil.which("git"))
     assert r.returncode == 0 and (tmp_path / "caiu.txt").exists(), r.stdout + r.stderr                 # a rede que cai uma vez não perde a publicação
