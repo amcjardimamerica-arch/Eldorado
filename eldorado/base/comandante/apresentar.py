@@ -1,13 +1,14 @@
 """O Comandante apresenta à titular (a etapa C10; a fase 6 do desenho, titular, 25/10/2026): o que foi encontrado,
 organizado para a decisão humana — as oportunidades que fecham antes, as novidades do dia, o que falta e o estado do
-sistema — e, redigido pela IA do cargo Comandante (com o contexto da memória do Cérebro), o que decidir primeiro e por quê.
-Sem a IA, as prioridades saem pela regra (o que fecha antes; o ouro primeiro). O relatório fica em verificacao/relatorios/
+sistema — e o que decidir primeiro e por quê: na hora, pela regra (o que fecha antes; o ouro primeiro) e, quando a IA do cargo
+Comandante (com o contexto da memória do Cérebro) responde, com a redação dela. O relatório fica em verificacao/relatorios/
 (o texto e os dados) e o painel mostra o mais recente no topo da página inicial."""
 
 from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -125,22 +126,7 @@ def prioridades_pela_regra(r: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def redigir(r: dict[str, Any]) -> tuple[dict[str, Any], str]:
-    """A IA do cargo Comandante (com a memória do Cérebro) redige o que decidir primeiro e por quê; sem a IA, a regra."""
-    from ..nucleo.ia import IA, SemIA
-
-    ia = IA(cargo_nome="comandante")
-    if ia.disponivel():
-        pedido = (
-            "Com estes dados do Eldorado, diga à titular o que ela deve decidir primeiro e por quê (no máximo 5 prioridades, "
-            'só com o que está nos dados). Responda em JSON: {"resumo": "...", "prioridades": [{"o_que": "...", "por_que": "..."}]}\n'
-            + json.dumps(r, ensure_ascii=False)[:6000]
-        )
-        try:
-            resposta, _uso = ia.pedir("apresentar à titular", pedido, 900)
-            if isinstance(resposta, dict) and resposta.get("prioridades"):
-                return resposta, "a IA do Comandante (Qwen3-8B, com a memória do Cérebro)"
-        except SemIA:
-            pass
+    """O que decidir primeiro e por quê, pela regra."""
     return {
         # C-18: o total antes do corte
         "resumo": f"{r['abertas']} oportunidades abertas ({r['ouro_abertas']} com ouro); {_n7(r)} fecham em 7 dias.",
@@ -167,6 +153,34 @@ def texto(r: dict[str, Any], red: dict[str, Any], autor: str) -> str:
     return "\n".join(linhas) + "\n"
 
 
+def _gravar(destino: Path, r: dict[str, Any], red: dict[str, Any], autor: str) -> dict[str, Any]:
+    saida, relatorio = {**r, "redacao": red, "redigido_por": autor}, texto(r, red, autor)
+    destino.with_suffix(".json").write_text(json.dumps(saida, ensure_ascii=False, indent=1), encoding="utf-8")
+    destino.with_suffix(".md").write_text(relatorio, encoding="utf-8")
+    return saida
+
+
+def _redigir_com_a_ia(ia: Any, r: dict[str, Any], destino: Path) -> None:
+    """24/12/2026: a IA do cargo Comandante (com a memória do Cérebro) redige em segundo plano, e o texto dela troca o da regra quando chega. A
+    passagem parava os 240 s do prazo, de 4 a 6 vezes por dia, e 503 de 504 relatórios saíram pela regra mesmo assim. O pedido vai sem os endereços
+    e os identificadores: a busca na memória usa as palavras mais compridas, e eram todas endereços. Sem resposta, o motivo fica no arquivo."""
+    fecham = [{k: v for k, v in x.items() if k not in ("link", "livro", "fase")} for x in r["fecham_em_7_dias"]]
+    pedido = (
+        "Com estes dados do Eldorado, diga à titular o que ela deve decidir primeiro e por quê (no máximo 5 prioridades, "
+        'só com o que está nos dados). Responda em JSON: {"resumo": "...", "prioridades": [{"o_que": "...", "por_que": "..."}]}\n'
+        + json.dumps({**r, "fecham_em_7_dias": fecham}, ensure_ascii=False)[:6000]
+    )
+    motivo = "a resposta não trouxe as prioridades"
+    try:
+        resposta, _uso = ia.pedir("apresentar à titular", pedido, 900)
+        if isinstance(resposta, dict) and resposta.get("prioridades"):
+            _gravar(destino, r, resposta, "a IA do Comandante (Qwen3-8B, com a memória do Cérebro)")
+            return
+    except Exception as e:  # noqa: BLE001 — em segundo plano, a falha que não ficar no arquivo não aparece em lugar nenhum
+        motivo = f"{type(e).__name__}: {e}"
+    _gravar(destino, {**r, "sem_a_ia": motivo}, *redigir(r))
+
+
 def apresentar(dados: Path, pasta: Path = PASTA, agora: datetime | None = None, forcar: bool = False) -> dict[str, Any] | None:
     agora = agora or datetime.now(timezone.utc)
     pasta.mkdir(parents=True, exist_ok=True)
@@ -185,12 +199,13 @@ def apresentar(dados: Path, pasta: Path = PASTA, agora: datetime | None = None, 
                 return None
         except (ValueError, KeyError):
             pass
-    r = reunir(dados, agora)
-    red, autor = redigir(r)
-    nome = agora.strftime("%Y-%m-%d-%H%M")
-    saida = {**r, "redacao": red, "redigido_por": autor}
-    (pasta / f"{nome}.json").write_text(json.dumps(saida, ensure_ascii=False, indent=1), encoding="utf-8")
-    (pasta / f"{nome}.md").write_text(texto(r, red, autor), encoding="utf-8")
+    from ..nucleo.ia import IA
+
+    r, destino = reunir(dados, agora), pasta / agora.strftime("%Y-%m-%d-%H%M")
+    saida = _gravar(destino, r, *redigir(r))
+    ia = IA(cargo_nome="comandante")
+    if ia.disponivel():
+        threading.Thread(target=_redigir_com_a_ia, args=(ia, r, destino), daemon=True, name="relatorio").start()
     return saida
 
 

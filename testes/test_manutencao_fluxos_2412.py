@@ -7,7 +7,8 @@
    e os vereditos) trazem só a ponta, uma de cada vez.
 3. A telemetria com mais de 30 dias sai do repositório quando sai da máquina; a que guarda uma marca que não vence (R56) fica nos dois.
 4. O processo que morre no meio de uma escrita deixa meia linha no diário do dia: o evento seguinte não é emendado nela (uma linha
-   corrompida no meio do arquivo impede a aplicação de todos os eventos)."""
+   corrompida no meio do arquivo impede a aplicação de todos os eventos).
+5. O relatório à titular sai na hora, pela regra; a passagem não espera a IA, que o completa em segundo plano quando responde."""
 
 import fcntl
 import gzip
@@ -18,8 +19,10 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -27,7 +30,8 @@ import yaml
 
 from eldorado.base.cartorio.analise_externa import trazer_vereditos_novos
 from eldorado.base.cerebro.retencao import reter
-from eldorado.base.nucleo import comandos
+from eldorado.base.comandante import apresentar
+from eldorado.base.nucleo import comandos, ia
 from eldorado.base.nucleo.eventos import Diario, ler
 
 
@@ -498,3 +502,44 @@ def test_a_linha_que_outro_ainda_esta_escrevendo_nao_e_cortada(tmp_path):
         fcntl.flock(outro, fcntl.LOCK_UN)
         depois.result(timeout=30)
     assert [e.dados["em"] for e in ler(tmp_path / "eventos")] == ["1", "2", "3"]
+
+
+# --------------------------------------------------------------------------------- 5. o relatório à titular não espera a IA
+@pytest.mark.parametrize("prioridades", [[{"o_que": "Inscrever no Edital 1", "por_que": "é ouro"}], ["Inscrever no Edital 1"], None])
+def test_o_relatorio_a_titular_sai_na_hora_e_a_ia_o_completa_depois(tmp_path, monkeypatch, prioridades):
+    """24/12: a passagem parava os 240 s do prazo da IA, de 4 a 6 vezes por dia (34,9 horas desde 25/10), e 503 de 504 relatórios saíram pela
+    regra mesmo assim. O pedido vai sem os endereços: a busca na memória do Cérebro usa as palavras mais compridas, e eram todas endereços."""
+    prazo, pedidos = threading.Event(), []
+
+    def pedir(self, tarefa, pedido, *_):
+        pedidos.append((self.cargo_nome, pedido))
+        prazo.wait(8)
+        if prioridades is None:
+            raise ia.SemIA("a chamada à IA falhou: ReadTimeout: timed out")
+        return {"resumo": "Decida já o Edital 1.", "prioridades": prioridades}, None
+    monkeypatch.setattr(ia.IA, "disponivel", lambda self: True)
+    monkeypatch.setattr(ia.IA, "pedir", pedir)
+    livro = {"livro": "L-ab12", "titulo": "Edital 1", "orgao": "Secretaria", "uf": "GO", "link": "https://exemplo.gov.br/edital-1", "selo": "ouro",
+             "fecha_em": "2026-12-26", "dias": 2, "fase": "preparacao"}
+    monkeypatch.setattr(apresentar, "reunir", lambda dados, agora: {
+        "em": agora.isoformat(), "abertas": 9, "ouro_abertas": 1, "fecham_em_7_dias": [livro], "fecham_em_7_dias_total": 1, "falta": {"aguardam_o_chrome": 0},
+        "novidades": {"achados_aceitos": 1, "livros_novos": 1, "dos_pilotos": 0}, "sistema": {}})
+    inicio = time.monotonic()
+    r = apresentar.apresentar(tmp_path, tmp_path / "relatorios", datetime(2026, 12, 24, 18, tzinfo=timezone.utc))
+    na_hora = json.loads((tmp_path / "relatorios" / "2026-12-24-1800.json").read_text(encoding="utf-8"))
+    assert time.monotonic() - inicio < 4 and r["redigido_por"] == na_hora["redigido_por"] and na_hora["redigido_por"].startswith("a regra")
+    [fio] = [f for f in threading.enumerate() if f.name == "relatorio"]
+    assert fio.daemon                                                       # nem o fim do processo espera a IA
+    prazo.set()
+    fio.join(20)
+    depois = json.loads((tmp_path / "relatorios" / "2026-12-24-1800.json").read_text(encoding="utf-8"))
+    texto = (tmp_path / "relatorios" / "2026-12-24-1800.md").read_text(encoding="utf-8")
+    assert depois["abertas"] == 9 and livro["link"] in texto
+    if prioridades and isinstance(prioridades[0], dict):
+        assert depois["redigido_por"].startswith("a IA do Comandante") and "Inscrever no Edital 1" in texto
+    elif prioridades:                                                       # a resposta noutro formato não estraga o relatório
+        assert depois["redigido_por"].startswith("a regra") and "AttributeError" in depois["sem_a_ia"] and "Decidir a inscrição em «Edital 1»" in texto
+    else:                                                                   # a falha não some: o motivo fica no arquivo
+        assert depois["redigido_por"].startswith("a regra") and "ReadTimeout" in depois["sem_a_ia"] and "Decidir a inscrição em «Edital 1»" in texto
+    [(cargo, pedido)] = pedidos
+    assert cargo == "comandante" and "Edital 1" in pedido and "://" not in pedido and "L-ab12" not in pedido
