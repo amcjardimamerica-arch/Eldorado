@@ -369,3 +369,16 @@ def test_excluir_a_associacao_tem_arquivo_e_volta_e_nao_ha_exemplo_inventado():
     assert js.count('doArquivo("Recuperar de um arquivo"') == 3 and 'd.m==="volta"' in js
     t = js[js.index("async function trazerCopia(f){"):js.index("const kLixo=")]
     assert t.index("guardaNoLixo(") < t.index("F.trazer(")                                # a cópia por cima guarda antes o que havia
+
+
+def test_os_dois_feixes_brilham_na_agua_e_a_base_e_a_ilha_sao_detalhadas():
+    """R87 (titular, 25/12, 19h02): «Um dos feixes do farol está sem apresentar brilho na agua» e «Corrija a base do farol e a ilha dele»."""
+    js = (PAGINA / "farol-cena.js").read_text(encoding="utf-8")
+    m = js[js.index("function mar(t){"):js.index("const TOPO=")]
+    assert "Math.abs(d)>PI/2?1:0" in m and "Math.tan(tau2())" in m                        # o rastro vale para a frente e para as costas da luz
+    assert "raio(sg,sg>0?1:.72,sg>0?tau:tau2())" in js                                    # e o segundo feixe desce até o mar
+    assert "m(B[k],B[i],t0)].reverse()" not in js                                         # as paredes não ficam mais do avesso
+    for peca in ("torreao(FRENTE,0)", "BEIRA=[]", "function raso(t)", "function espuma(t)", "k.fora([a,b,c],C,w)"):
+        assert peca in js, peca
+    q = js[js.index("function quadro(t){"):]
+    assert q.index("raso(t);") < q.index("pinta(M.ILHA);espuma(t);") < q.index("pinta(M.TORRE)") < q.index("pinta(M.FRENTE)")
