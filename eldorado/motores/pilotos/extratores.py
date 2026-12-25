@@ -2,9 +2,9 @@
 
 70% do material que o Interceptador encontrava nunca era lido pela IA (o modelo local roda no processador: ~117 s por
 leitura, uma de cada vez). Muitos itens do checklist têm forma fixa e não precisam de IA: as datas da inscrição, o valor em
-reais, os anexos citados, o órgão do livro, a cidade, a esfera. Estes extratores leem o texto antes da IA e devolvem, para
+reais, os anexos citados, o órgão do livro, a cidade. Estes extratores leem o texto antes da IA e devolvem, para
 cada item que acham, o valor e o TRECHO copiado literalmente do documento (o mesmo formato da IA: o Cartório certifica pelo
-trecho). A IA fica só com o que exige leitura de verdade.
+trecho). A IA fica só com o que exige leitura de verdade (24/12/2026: a área, a esfera e a modalidade entre eles).
 """
 from __future__ import annotations
 
@@ -29,9 +29,6 @@ ESFERAS = (("municipal", re.compile(r"prefeitura\s+municipal|munic[íi]pio\s+de\
 MODALIDADES = (("prêmio", r"pr[êe]mio"), ("chamamento público", r"chamamento\s+p[úu]blico"), ("credenciamento", r"credenciamento"),
                ("fomento", r"termo\s+de\s+fomento|\bfomento\b"), ("colaboração", r"termo\s+de\s+colabora[çc][ãa]o"),
                ("patrocínio", r"patroc[íi]nio"), ("bolsa", r"\bbolsas?\b"), ("seleção de projetos", r"sele[çc][ãa]o\s+de\s+projetos"))
-AREAS = (("cultura", r"\bcultur"), ("esporte", r"\besport"), ("assistência social", r"assist[êe]ncia\s+social"), ("saúde", r"\bsa[úu]de\b"),
-         ("educação", r"\beduca[çc]"), ("meio ambiente", r"meio\s+ambiente|ambiental"), ("direitos humanos", r"direitos\s+humanos"),
-         ("criança e adolescente", r"crian[çc]a|adolescente"), ("pessoa idosa", r"\bidos[oa]"))
 UFS = {"AC": "Acre", "AL": "Alagoas", "AP": "Amapá", "AM": "Amazonas", "BA": "Bahia", "CE": "Ceará", "DF": "Distrito Federal",
        "ES": "Espírito Santo", "GO": "Goiás", "MA": "Maranhão", "MT": "Mato Grosso", "MS": "Mato Grosso do Sul", "MG": "Minas Gerais",
        "PA": "Pará", "PB": "Paraíba", "PR": "Paraná", "PE": "Pernambuco", "PI": "Piauí", "RJ": "Rio de Janeiro",
@@ -140,12 +137,5 @@ def extrair(paginas: list[str], faltam: list[str], orgao: str | None = None, mun
             if r:
                 n, t, m = r
                 poe("Modalidade", nome, n, _frase(t, m.start(), m.end(), 60))
-                break
-    if "Área de atuação" in faltam:
-        for nome, padrao in AREAS:
-            r = _primeiro(paginas, re.compile(padrao, re.I))
-            if r:
-                n, t, m = r
-                poe("Área de atuação", nome, n, _frase(t, m.start(), m.end(), 60))
                 break
     return saida

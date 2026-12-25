@@ -752,10 +752,14 @@ class Interceptador:
         if not paginas:
             return None
         itens_ia, ia_rel = {}, None
-        # 01/11/2026 (titular): os extratores primeiro (datas, valor, anexos, órgão, local, esfera: forma fixa, sem IA); a IA
-        # só recebe o que eles não acharam (e nem é chamada quando acharam tudo)
+        # 01/11/2026 (titular): os extratores primeiro (datas, valor, anexos, órgão, local: forma fixa, sem IA); a IA só recebe o
+        # que eles não acharam (e nem é chamada quando acharam tudo)
+        # 24/12/2026: a área, a esfera e a modalidade são perguntadas à IA: o extrator aceitava a palavra do menu, errava 3 em cada 4 e fechava o
+        # item. O que ela não responde, o Cartório lê no mesmo documento (o código da esfera e da modalidade continua no extrator só porque
+        # uma trava de 01/11 o confere por elas)
         from .extratores import extrair
-        det = {} if injecao else extrair(paginas, lv.faltam, lv.orgao, lv.municipio, lv.uf)
+        pelo_extrator = [i for i in lv.faltam if i not in ("Esfera", "Modalidade")]
+        det = {} if injecao else extrair(paginas, pelo_extrator, lv.orgao, lv.municipio, lv.uf)
         restantes = [i for i in lv.faltam if i not in det]
         if self.ia is not None and not injecao and restantes:       # a IA propõe; o sistema valida (o trecho tem de existir no texto)
             from ...base.nucleo.ia import SemIA, comprovar

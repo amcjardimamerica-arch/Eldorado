@@ -8,7 +8,10 @@
 3. A certidão diz de onde saiu (R62): 39% das de dezembro não tinham documento, e o documento do Interceptador junta as páginas de até 8
    endereços com um endereço só. A certidão leva a assinatura do documento e o endereço da página.
 4. A IA local só lê o que ainda falta. 26% dos pedidos dela (436 de 1.655 em 7 dias) esgotavam o tempo, mais quanto mais itens pediam, e 15% dos
-   itens pedidos já tinham sido achados no mesmo voo ou são os que o regime do livro dispensa (R60). A Sala contava 6 dos 52 esgotados do dia."""
+   itens pedidos já tinham sido achados no mesmo voo ou são os que o regime do livro dispensa (R60). A Sala contava 6 dos 52 esgotados do dia.
+5. A área, a esfera e a modalidade são perguntadas à IA. O extrator do Interceptador aceitava a primeira palavra da lista dele em qualquer parte da
+   página, até no menu («Secretaria de Cultura»), e fechava o item: contra o Claude no Chrome, acertou 7 de 37 áreas, 7 de 17 esferas e 9 de 38
+   modalidades. Sem a resposta da IA, o Cartório lê os três no mesmo documento. A área e a esfera estão entre os 5 dados que todo livro tem de ter (R26)."""
 
 import json
 import sqlite3
@@ -249,18 +252,23 @@ def _interceptador(lidos, ia_=None):
     return it
 
 
+def _ao_cartorio(achado, gravador, bancos, diario, tmp_path):
+    """O achado do voo entregue, gravado e certificado, como na passagem."""
+    entrega = Encaminhamento.__new__(Encaminhamento)
+    entrega.diario = diario
+    item = entrega._entregar(achado, "interceptador")
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    Cartorio(bancos["biblioteca"], MissaoOportunidades(), diario).processar([item])
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+
+
 def test_a_certidao_leva_o_documento_e_o_endereco_da_pagina(gravador, bancos, diario, tmp_path):
     assert gravador.aplicar(livro("L-1", "preparacao", itens=[])).ok
     lidos = {"https://goias.gov.br/noticia": ["A Secretaria de Cultura abriu o edital de fomento."],
              "https://goias.gov.br/edital.pdf": ["O resultado final será publicado em 15/12/2099.", "", "O valor total é de R$ 500.000,00."]}   # a 2 em branco
     achado = _interceptador(lidos)._achado(_livro_do_voo(), 1, ["https://goias.gov.br/fora-do-ar", *lidos])
     assert achado.documento["url"] == "https://goias.gov.br/noticia"                              # um endereço que foi lido
-    entregue = Encaminhamento.__new__(Encaminhamento)
-    entregue.diario = diario
-    item = entregue._entregar(achado, "interceptador")
-    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
-    Cartorio(bancos["biblioteca"], MissaoOportunidades(), diario).processar([item])
-    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    _ao_cartorio(achado, gravador, bancos, diario, tmp_path)
     certidoes = {r[0]: tuple(r[1:]) for r in bancos["biblioteca"].execute(
         "SELECT c.item, d.sha256, c.justificativa FROM certidao c LEFT JOIN documento d ON d.id = c.documento_id WHERE c.item IN ('Valor', 'Resultado')")}
     assert "Valor" in achado.dados["itens"] and "Resultado" not in achado.dados["itens"]           # um do extrator, outro do Cartório
@@ -322,3 +330,21 @@ def test_a_sala_conta_todo_o_tempo_esgotado_da_ia(gravador, bancos, tmp_path):
                              ev("medicao.registrada", marcador="missao:interceptador", nivel="componente", em=em, valor=1, motivo="{}")]).ok
     m = next(x for x in sala.montar(bancos["biblioteca"], bancos["cerebro"], tmp_path, [])["instrumentos"] if x["id"] == "pi_missoes")
     assert "IA com tempo estourado 2" in m["motivo"] and "itens pelos extratores 2" in m["motivo"], m["motivo"]
+
+
+# --------------------------------------------------------------------------------- 5. a área, a esfera e a modalidade são perguntadas à IA
+@pytest.mark.parametrize("a_ia_responde", [True, False])
+def test_a_area_a_esfera_e_a_modalidade_sao_da_ia_e_na_falta_dela_do_cartorio(a_ia_responde, monkeypatch, gravador, bancos, diario, tmp_path):
+    menu = "Menu: Prêmio 2019 | Secretaria de Cultura | Município de Belém"
+    edital = "Edital de apoio a projetos de educação, com termo de fomento. O Instituto Exemplo é uma instituição privada. As inscrições vão até 10/03/2099."
+    valem = {"Área de atuação": "educação", "Esfera": "privada", "Modalidade": "termo de fomento"}
+    texto = f"{menu}\n{edital}" if a_ia_responde else f"{edital}\n{menu}"                   # o Cartório fica com a primeira menção, até a do menu
+    lidos = {i: {"valor": v, "trecho": edital[:61], "pagina": 1} for i, v in valem.items()} if a_ia_responde else {}
+    pedidos = []
+    monkeypatch.setattr(ia, "comprovar", lambda modelo, faltam, *a: (pedidos.append(faltam), (lidos, SimpleNamespace(segundos=1, propostas=0, aceitas=0, recusas=[])))[1])
+    assert gravador.aplicar(livro("L-1", "preparacao", itens=[])).ok
+    achado = _interceptador({"https://instituto.org.br/edital": [texto]}, object())._achado(_livro_do_voo(), 1, ["https://instituto.org.br/edital"])
+    assert "Prazo de inscrição" in achado.dados["itens"] and "Prazo de inscrição" not in pedidos[0]         # a data tem forma fixa: segue com o extrator
+    assert set(valem) <= set(pedidos[0]) and set(valem) & set(achado.dados["itens"]) == set(lidos)          # a IA é perguntada pelos três, e só ela os dá no voo
+    _ao_cartorio(achado, gravador, bancos, diario, tmp_path)
+    assert dict(bancos["biblioteca"].execute("SELECT item, valor FROM certidao WHERE item IN ('Área de atuação', 'Esfera', 'Modalidade')")) == valem
