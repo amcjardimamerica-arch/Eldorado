@@ -353,3 +353,19 @@ def test_a_cena_do_farol_e_aberta_sem_casas_e_o_passaro_fica_reto():
     assert "alto=W_>900?206:" in js and "/8.95,w*.05)" in cena                           # o enquadramento aberto, com céu acima do farol
     assert float(re.search(r"const BARCO=([.\d]+);", cena)[1]) <= .5
     assert ".mar .ag .ag-barra .pv-ic{width:26px" in css and ".fg-abas .pv-ic{display:grid;place-items:center;width:46px" in css
+
+
+def test_excluir_a_associacao_tem_arquivo_e_volta_e_nao_ha_exemplo_inventado():
+    """R86 (titular, 25/12, 14h15): «Remova exemplo da associação da vila nova», «Não encontrei opção de excluir ela» e «Ao excluir deve ter opção de
+    recuperar caso seja excluido pro acidente, criando uma arquivo»."""
+    js = (PAGINA / "farol-gestao.js").read_text(encoding="utf-8")
+    assert "function exemplo(" not in js and 'bt("exemplo"' not in js and "Órgão inventado" not in js
+    assert js.index("tiraExemplo();registra()") > 0                                       # quem abriu a Vila Nova não a vê mais
+    assert 'bt("assoc-apaga","Excluir",{id:a.id}' in js and 'bt("assoc-apaga","Excluir",{id:x.id}' in js      # ao lado do nome e na cópia
+    x = js[js.index("async function excluir(id){"):js.index("function lugarPara(")]
+    assert x.index("pergunta(") < x.index("farol-excluida-") < x.index("guardaNoLixo(") < x.index("saiDaLista(")   # confirma, baixa, guarda e só então tira
+    assert "if(!k)return avisa(SEM_ESPACO)" in x and '"Desfazer"' in x
+    assert "cofre.tira" not in x                                                          # as provas só saem no Apagar de vez
+    assert js.count('doArquivo("Recuperar de um arquivo"') == 3 and 'd.m==="volta"' in js
+    t = js[js.index("async function trazerCopia(f){"):js.index("const kLixo=")]
+    assert t.index("guardaNoLixo(") < t.index("F.trazer(")                                # a cópia por cima guarda antes o que havia
