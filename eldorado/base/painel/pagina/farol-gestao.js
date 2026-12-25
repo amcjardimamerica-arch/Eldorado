@@ -112,7 +112,7 @@ function cabecalho(){
   mostra();
   const V=$("fg-volta");V.setAttribute("href",abre?"#"+(v||"hoje"):"dashboard.html");V.querySelector("em").textContent=` para ${abre?paraTela(v||"hoje"):"o painel"}`;$("fg-tit").textContent=nomeTela(h);
   $("fg-dir").innerHTML=(abre?l.length>1?`<select class="fg-busca" data-m="assoc" aria-label="Associação em uso">${l.map(y=>`<option value="${esc(y.id)}"${y.id===id?" selected":""}>${esc(corta(y.nome,40))}</option>`).join("")}</select>`:""
-    :`<a class="fg-bt nu" href="#conta">${u?`Cópia feita em ${dd(u.slice(0,10))}`:temAlgo()?"Fazer a cópia de segurança":"Cópia de segurança"}</a>${bt("projeto-novo","+ Novo projeto",{},"forte")}`)+(naCena()?"":`<button type="button" class="fg-bt fg-luz" data-a="luz" aria-label="${DIA_()?"Mudar para a noite":"Mudar para o dia"}" title="${DIA_()?"Mudar para a noite":"Mudar para o dia"}">${DIA_()?LUAS:SOL}</button>`);
+    :`<a class="fg-bt nu" href="#conta">${u?`Cópia de ${dd(u.slice(0,10))}`:"Fazer cópia"}</a>${bt("projeto-novo","+ Novo projeto",{},"forte")}`)+(naCena()?"":`<button type="button" class="fg-bt fg-luz" data-a="luz" aria-label="${DIA_()?"Mudar para a noite":"Mudar para o dia"}" title="${DIA_()?"Mudar para a noite":"Mudar para o dia"}">${DIA_()?LUAS:SOL}</button>`);
   marcaMenu();
   const f=$("fg-fase");f.innerHTML=x?cabProjeto(x,id):"";f.hidden=!x;poeConferencia(x);
 }
@@ -770,7 +770,7 @@ const ehCelular=()=>/Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(
   const [fa,g,em,rs]=D;G=g;EMP=em.empresas||[];RES=rs||{};PRM=fa.parametros||{};
   const enq=JSON.parse(JSON.stringify(fa.enquadramento||[])),LT=(G.leituras||{}).leituras||{};PADRAO=((enq[0]||{}).associacao)||"principal";
   (enq[0]?enq[0].editais:[]).forEach(e=>{const l=LT[e.id];if(!l)return;e.titulo_site=e.titulo;if(l.nome_curto)e.titulo=l.nome_curto;if(ehData(l.fim_lido))e.fim=l.fim_lido;});
-  const P={rotuloNota:"preparo para este edital",farol:fa,D:{enquadramento:enq,editais:[],biblioteca:{detalhe:{leis:{por_tema:(G.leis||[]).reduce((o,x)=>{(o[x.tema||"leis"]=o[x.tema||"leis"]||[]).push(x);return o;},{})}}},proximas_aberturas:G.aberturas||[]},partes:partesDe,extra:{chance:(e)=>corpoChance(F.aberto()),ideias:()=>corpoIdeias(F.aberto()),processo:pProcesso,lei:pLei,recurso:pRecurso,dinheiro:pDinheiro,guardados:pGuardados,arquivos:pPapeis},
+  const P={rotuloNota:"preparo para este edital",farol:fa,D:{enquadramento:enq,editais:[],biblioteca:{detalhe:{leis:{por_tema:(G.leis||[]).reduce((o,x)=>{const t=/tramita/.test(x.situacao||"")?"votações, projetos de lei e notícias em tramitação":x.tema||"leis";(o[t]=o[t]||[]).push(x);return o;},{})}}},proximas_aberturas:G.aberturas||[]},partes:partesDe,extra:{chance:(e)=>corpoChance(F.aberto()),ideias:()=>corpoIdeias(F.aberto()),processo:pProcesso,lei:pLei,recurso:pRecurso,dinheiro:pDinheiro,guardados:pGuardados,arquivos:pPapeis},
     irPara:p=>{if(p==="documentos")vai("associacao/documentos");},abreModal:(t,c)=>janela("Aviso",t+c),
     aoMudar:t=>{_ctx=null;if(t==="texto")return cabecalho();if(!P.pronto)return;if(brutoEm&&t==="perfil")cruzaEmendas();if(rota.p==="caso"&&!F.aberto())return vai("hoje");if(rota.p==="caso")cabecalho();else desenhar();agendaPasta();},
     abas:abasDoCaso,aoDesenhar:depoisDoCaso};
