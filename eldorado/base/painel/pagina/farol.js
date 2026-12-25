@@ -312,7 +312,7 @@ function pecas(e,caso,av,cs,est,c,prm,hoje){
   const fp=PLA&&pj?PLA.fontesDePreco(pj.orcamento,((caso.preparo||{}).comum||{}).precos,numero,reais):null;
   if(fp&&fp.linhas.length)L.splice(3,0,fecha("03 Projeto","Fontes dos preços do orçamento","Fontes dos preços do orçamento",[["p",`Referência: ${fp.fonte}. Consulta de ${br(fp.em)}. A mediana é o preço do meio: metade das compras custou menos, metade custou mais.`],["tabela",[["Item","No orçamento","Compra pública","Amostra"],...fp.linhas],[2900,1500,2700,2400],true],
     ...(fp.sem.length?[["h2","Itens que ainda precisam de cotação"],...fp.sem.map(x=>["li",x])]:[]),["p","Muitos editais pedem três cotações de fornecedores locais. Esta folha ajuda a justificar o valor e não substitui a exigência do edital."]]));
-  if(DOC){const r=DOC.conferir(e,caso,av,est,c||{},doOrgao,hoje,fp);L.unshift({papel,pasta:"00 Conferência final",nome:r.pronta?"Conferência final, pode assinar":"NÃO ENVIAR AINDA, o que falta",titulo:"Conferência final da pasta contra o edital",pendencias:[],conferencia:r,blocos:DOC.folhaDaConferencia(r,edital())});}
+  if(DOC){const r=DOC.conferir(e,caso,av,est,c||{},doOrgao,hoje,fp);L.unshift({papel,pasta:"00 Conferência final",nome:r.pronta?"Conferência final, pode assinar":"NÃO ENVIAR AINDA, o que falta",titulo:"Conferência final da pasta contra o edital",pendencias:r.barra.map(x=>x.nome),conferencia:r,blocos:DOC.folhaDaConferencia(r,edital())});}
   return L;
 }
 
