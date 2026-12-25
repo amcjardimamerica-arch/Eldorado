@@ -1025,7 +1025,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     try:
         from ..farol import gestao as _gestao
         arquivos["farol_gestao.json"] = {"gerado_em": agora, **_gestao.para_a_pagina(raiz),
-                                        # 25/12/2026 (R81): a Biblioteca abre dentro do Farol — a situação e o tema de cada lei e as épocas que se repetem
+                                        # 25/12/2026 (R82): a Biblioteca abre dentro do Farol — a situação e o tema de cada lei e as épocas que se repetem
                                         "leis": [{"id": x["id"], "titulo": x["titulo"], "link": x.get("link") or "", "tema": x.get("tema") or "",
                                                   "situacao": x.get("situacao") or "", "conferida_em": x.get("conferida_em") or ""} for x in _L],
                                         "aberturas": [{"data": x["data"], "titulo": x["titulo"], "base": x["base"]}

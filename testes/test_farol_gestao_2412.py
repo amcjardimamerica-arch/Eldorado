@@ -184,7 +184,7 @@ def test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira():
     p, menu, html, js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html", "farol-gestao.js", "farol-gestao.css"))
     assert all(f'id="{i}"' in html and f'id="{i}"' in p for i in ("amc-topo", "amc-stage", "pv-titulo"))                     # o botão central é o mesmo do painel
     nomes = re.findall(r'\["(\w+)","([^"]+)"\]', re.search(r'const AREAS=\[(.+?)\];', js).group(1))
-    assert [n for _, n in nomes] == ["Projetos e editais", "Agenda e inscrições", "Associação", "Captação e biblioteca"]     # R81: quatro partes
+    assert [n for _, n in nomes] == ["Projetos e editais", "Agenda e inscrições", "Associação", "Captação e biblioteca"]     # R82: quatro partes
     assert all(f'"{n}":"{k}"' in menu for k, n in nomes)                                       # o sub-botão leva à parte de mesmo nome
     # R80 (24/12, 23h52): «os botões replicam ainda os mesmos botões do botão central no topo padrão». O menu é só o do topo; nenhuma faixa repete os nomes
     assert "fg-console" not in html + js + css and "<nav" not in html + js and "amc-sub-1{display:none" not in css and "birdSVG" not in js
@@ -205,7 +205,7 @@ def test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira():
 
 
 def test_o_topo_do_farol_e_so_o_botao_central():
-    """R81 (titular, 25/12): «Remova este topo da imagem e deixe so o botão central». Muda a trava da R80 só na imagem; o menu continua um só."""
+    """R82 (titular, 25/12): «Remova este topo da imagem e deixe so o botão central». Muda a trava da R80 só na imagem; o menu continua um só."""
     css, menu, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.css", "amc-menu.js", "farol.html"))
     assert "cabecalho" not in css + html and ".fg-arte{" not in css and 'id="amc-stage"' in html
     assert not re.search(r"\.fg #amc-topo\{position", css)                                         # o botão central fica onde fica no painel
@@ -214,7 +214,7 @@ def test_o_topo_do_farol_e_so_o_botao_central():
 
 
 def test_sete_partes_viraram_quatro_sem_perder_ferramenta():
-    """R81 (titular, 25/12): «Veja quais abas podem ser reunidas […] sem perder nenhuma ferramenta […] Projetos e editais podem ser unificados.
+    """R82 (titular, 25/12): «Veja quais abas podem ser reunidas […] sem perder nenhuma ferramenta […] Projetos e editais podem ser unificados.
     Agenda e inscrições podem ser unificados»."""
     js = (PAGINA / "farol-gestao.js").read_text(encoding="utf-8")
     assert 'const MORA={edital:"hoje",editais:"hoje",caso:"hoje",inscricoes:"agenda",conta:"associacao"}' in js
@@ -229,7 +229,7 @@ def test_sete_partes_viraram_quatro_sem_perder_ferramenta():
 
 
 def test_a_agenda_e_o_farol_a_noite_e_as_datas_tem_botao_de_verdade():
-    """R81 (titular, 25/12): «desenhe melhor o farol e faça um estilo com movimento e mais detalhado […] Use perfil de noite»."""
+    """R82 (titular, 25/12): «desenhe melhor o farol e faça um estilo com movimento e mais detalhado […] Use perfil de noite»."""
     cena, js, html, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-cena.js", "farol-gestao.js", "farol.html", "farol-gestao.css"))
     assert '<body class="fg noite">' in html and "body.noite{" in css and "color-scheme:dark" in css
     assert "requestAnimationFrame" in cena and "prefers-reduced-motion:reduce" in cena and "IntersectionObserver" in cena and "document.hidden" in cena    # anda só à vista e respeita quem pede menos movimento

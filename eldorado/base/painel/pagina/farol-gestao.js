@@ -90,7 +90,7 @@ function usaAssoc(id){if(id===F.associacao()||!lista().some(x=>x.id===id))return
 function trocaAssoc(id){usaAssoc(id);tela.tp=1;if(["caso","edital"].includes(rota.p))vai("hoje");else desenhar();}
 
 /* ---------- o topo e a navegação ---------- */
-/* quatro partes (R81): cada uma reúne o que trata do mesmo assunto; MORA diz em qual delas mora cada endereço */
+/* quatro partes (R82): cada uma reúne o que trata do mesmo assunto; MORA diz em qual delas mora cada endereço */
 const AREAS=[["hoje","Projetos e editais"],["agenda","Agenda e inscrições"],["associacao","Associação"],["captacao","Captação e biblioteca"]];
 const MORA={edital:"hoje",editais:"hoje",caso:"hoje",inscricoes:"agenda",conta:"associacao"},mora=p=>MORA[p]||p;
 const NOMES={...Object.fromEntries(AREAS),editais:"Projetos e editais",inscricoes:"Agenda e inscrições",conta:"Associação",edital:"Edital",caso:"Projeto"},PARA={hoje:"os projetos",edital:"o edital",caso:"o projeto",conta:"a cópia de segurança",associacao:"a associação",editais:"os editais",agenda:"a agenda",inscricoes:"as inscrições",captacao:"a captação"};
@@ -119,7 +119,7 @@ function cabecalho(){
 /* o alto do projeto: o nome, de quem é o dinheiro, até quando, as cinco fases e o próximo passo */
 function cabProjeto(x,id){const v=numero(x.c.valor_aprovado||x.c.valor_pedido);
   return `<div><h2 title="${esc(x.e.titulo)}">${esc(nomeEd(x))}</h2><p class="meta">${[x.e.orgao,x.c.estado==="em_preparacao"?x.e.fim?`inscrição até ${br(x.e.fim)}, ${quando(x.e.fim)}`:"sem data de encerramento":"",v?moeda(v):x.e.valor&&corta(String(x.e.valor),90)].filter(Boolean).map(esc).join(" · ")}</p></div><div class="fg-bts">${elo(x.e.url,"Página do edital","fg-bt nu")}${botaoPasso(x,id,"forte")}</div>${trilho(x,{id,avisos:ctx().avisos.filter(a=>!a.visto)},1)}`;}
-/* a noite é a cara do Farol (R81); quem preferir o claro troca no botão do sol, e a escolha fica neste navegador. Na cena do farol é sempre noite */
+/* a noite é a cara do Farol (R82); quem preferir o claro troca no botão do sol, e a escolha fica neste navegador. Na cena do farol é sempre noite */
 const SOL=`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.300v2.200M2.500 12h2.200M19.300 12h2.200M5.300 5.300l1.500 1.500M17.200 17.200l1.500 1.500M18.700 5.300l-1.500 1.500M6.800 17.200l-1.500 1.500"/></svg>`,LUAS=`<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.500 14.600A8.600 8.600 0 0 1 9.400 3.500a8.600 8.600 0 1 0 11.100 11.100z"/></svg>`;
 const DIA_=()=>ler("amc_farol_luz")==="dia",naCena=()=>rota.p==="agenda"&&tela.ag.v==="farol"&&CENA_;
 function luz(){document.body.classList.toggle("noite",!DIA_()||naCena());document.body.classList.toggle("pv-escura",document.body.classList.contains("noite"));document.body.classList.toggle("mar",naCena());}
@@ -163,7 +163,7 @@ const evCurto=e=>`<button type="button" class="ev-c" data-a="ev" data-id="${esc(
 /* =================== A AGENDA =================== */
 const FAIXAS=[["Elimina se perder",e=>e.fatal],["Encontros e visitas",e=>["visita","reuniao","evento"].includes(e.tipo)],["Resultados",e=>e.tipo==="resultado"],["Fazer e renovar",()=>true]];
 const cor=e=>(M.TIPOS[e.tipo]||M.TIPOS.tarefa)[1];
-/* O FAROL À NOITE (R81): cada data é um barco, e a distância até a ilha é o tempo que falta. O desenho é de farol-cena.js; aqui ficam as datas, em
+/* O FAROL À NOITE (R82): cada data é um barco, e a distância até a ilha é o tempo que falta. O desenho é de farol-cena.js; aqui ficam as datas, em
    botões de verdade, na faixa à beira da água: servem ao teclado e ao leitor de tela, e passar por uma leva a luz até o barco dela */
 const CENA_=!!window.FarolCena&&(()=>{try{const c=document.createElement("canvas");return !!(c.getContext&&c.getContext("2d")&&CanvasRenderingContext2D.prototype.roundRect);}catch(e){return false;}})();
 const VISTA=120,chaveB=e=>`${e.id}|${e.data}`,VELA={prazo:"#FF6B5A",recurso:"#FF6B5A",preparo:"#7FA6F0",resultado:"#C39BFF",contas:"#4FD1A5",certidao:"#FFC15A",inscricao:"#5FD0E0",visita:"#FF9F4A",reuniao:"#8FD0FF",evento:"#A6E36B",tarefa:"#C6D0E6"};
@@ -204,7 +204,7 @@ function tAgenda(){
   return `<div class="ag-barra" style="margin-bottom:18px">${barra_}</div>
     ${atras.length?`<div class="fg-nota ur"><b>${plural(atras.length,"data passou","datas passaram")} sem baixa.</b> ${atras.slice(0,4).map(e=>`<button type="button" class="fg-bt mini" data-a="ev" data-id="${esc(e.id)}" data-d="${e.data}">${dd(e.data)}: ${esc(e.titulo.slice(0,60))}</button>`).join(" ")}</div>`:""}${corpo}`;
 }
-/* agenda e inscrições na mesma parte (R81): as datas de um lado, o que fica aberto o ano todo do outro */
+/* agenda e inscrições na mesma parte (R82): as datas de um lado, o que fica aberto o ano todo do outro */
 const grupoAg=at=>`<div class="grupo" role="group" aria-label="Partes da agenda">${[["agenda","Datas",""],["inscricoes","Abertas o ano todo",(G.inscricoes||[]).length],...(G.roteiro_mp?[["inscricoes/roteiro-mp","Roteiro do Ministério Público",""]]:[])].map(([k,x,n])=>`<button type="button" data-a="ir" data-h="${k}" aria-pressed="${k===at}">${x}${n?` <small>${n}</small>`:""}</button>`).join("")}</div>`;
 function verEvento(id,d){const e=ctx().ev.find(x=>x.id===id&&(!d||x.data===d));if(!e)return;if(e.manual)return formEvento((est().agenda||[]).find(x=>x.id===id));
   janela(esc(e.titulo),`<p><b>${DIA[M.semana(e.data)]}, ${br(e.data)}</b>, ${quando(e.data)}.</p>${e.detalhe?`<p>${esc(e.detalhe)}</p>`:""}${e.base?`<p class="meta">Base: ${esc(e.base)}</p>`:""}${e.estimado?`<div class="fg-nota">Data calculada pela regra. Confira no edital e, se for outra, escreva em Resultado e recurso.</div>`:""}${e.cai?`<div class="fg-nota">A data ${esc(e.cai)}.</div>`:""}`,
@@ -427,7 +427,7 @@ function linhaDoTempo(A){
   return `<div class="tp"><button type="button" class="tp-s" data-a="tp" data-n="-1" aria-label="Ver mais antigos">‹</button><ol class="tp-l" data-tp="${esc(as)}" tabindex="0" aria-label="Linha do tempo de ${esc(A.nome)}"><li class="novo"><button type="button" data-a="evento" data-as="${esc(as)}"><span class="r">História</span><i aria-hidden="true">+</i><b>Incluir um evento que já fez</b><small>com foto ou lista</small></button></li>${P.map(it).join("")}<li class="hoje" aria-current="date"><span><span class="r">Hoje</span><i aria-hidden="true"></i><b>${dd(h)}</b></span></li>${V.slice(0,18).map(it).join("")}<li class="novo"><button type="button" data-a="novo-ev" data-as="${esc(as)}"><span class="r">Agenda</span><i aria-hidden="true">+</i><b>Marcar um compromisso</b><small>visita, reunião, prazo</small></button></li></ol><button type="button" class="tp-s" data-a="tp" data-n="1" aria-label="Ver mais à frente">›</button></div>`;}
 /* o próximo passo diz de qual projeto é */
 const doProx=(u,c)=>{const x=u.ir.caso&&c.casos.find(y=>y.id===String(u.ir.caso).split("/")[0]);return x&&!/^Saiu/.test(u.titulo)?`${corta(nomeEd(x),34)}: ${(k=>k.charAt(0).toLowerCase()+k.slice(1))(curto(u.titulo))}`:corta(u.titulo,70);};
-/* a faixa do caminho do dinheiro (R81): os editais abertos são o começo da mesma linha em que os projetos andam. É a mesma na mesa e na lista de editais */
+/* a faixa do caminho do dinheiro (R82): os editais abertos são o começo da mesma linha em que os projetos andam. É a mesma na mesa e na lista de editais */
 function faixa(at,todos){
   if(!todos){const so=lista().some(x=>x.id===tela.mesa.as)?tela.mesa.as:"";todos=lista().filter(x=>!so||x.id===so).flatMap(x=>daAssoc(x).casos);}
   const viv=todos.filter(x=>!FIM.includes(x.c.estado)),soma=l=>l.reduce((s,x)=>s+(numero(x.c.valor_aprovado||x.c.valor_pedido)||0),0),fim=todos.length-viv.length;
@@ -638,7 +638,7 @@ function tEmpresas(){
 }
 const tLeis=()=>`<section class="fg-cx"><h2>Quanto a empresa pode abater em 2027</h2><p class="meta">Leve este número para a visita. Vale para empresa no lucro real.</p><div class="fg-form"><label class="fg-campo"><span>Imposto de renda devido no ano</span><input data-m="ded" id="fg-ir" inputmode="decimal" placeholder="1.000.000,00"></label><label class="fg-campo"><span>Lucro operacional</span><input data-m="ded" id="fg-lucro" inputmode="decimal" placeholder="4.000.000,00"></label></div><div id="fg-ded" style="margin-top:10px"></div></section>
   <section class="fg-cx" style="margin-top:16px"><h2>As leis, uma a uma</h2>${(G.incentivos||[]).map(x=>`<details class="fg-dob li"><summary>${esc(x.nome)} <small>${x.percentual_efetivo_2027==null?"não confirmado":`${String(x.percentual_efetivo_2027).replace(".",",")}% em 2027`}</small></summary><p><b>Quem usa:</b> ${esc({pessoa_juridica_lucro_real:"empresa no lucro real",pessoa_fisica:"pessoa física",contribuinte_icms:"quem paga ICMS",nao_se_aplica:"não se aplica"}[x.quem]||x.quem)}. <b>Em 2026:</b> ${x.percentual_efetivo_2026==null?"não confirmado":String(x.percentual_efetivo_2026).replace(".",",")+"%"}.</p><p>${esc(x.limite)}. ${esc(x.deducao||"")}</p><p class="meta">${(x.base||[]).slice(0,2).map(b=>web(b.url)?`<a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.norma)}</a>`:esc(b.norma)).join("; ")} ${conf(x.conferencia)}</p></details>`).join("")}<p class="meta">O percentual é do imposto devido, com o corte dos benefícios em 2026 e 2027. O contador de quem doa confirma antes do depósito.</p></section>`;
-/* a Biblioteca (R81): a mesma do painel, desenhada por farol.js, agora sem sair do Farol */
+/* a Biblioteca (R82): a mesma do painel, desenhada por farol.js, agora sem sair do Farol */
 const tBiblioteca=()=>`<div class="op" role="group" aria-label="O que ver na Biblioteca" style="margin-bottom:14px">${[["leis","Leis e normas"],["oportunidades","O que os editais pedem"],["prazos","Prazos das fontes"]].map(([k,x])=>`<button type="button" data-a="bib" data-v="${k}" aria-pressed="${tela.bib===k}">${x}</button>`).join("")}</div><section class="fg-cx" id="fx-parte">${F.biblioteca(tela.bib)}</section>`;
 const tAjuda=()=>`${cab("Sites e programas de fora que ajudam a captar.")}<div class="fi-g">${(G.ferramentas||[]).map(x=>`<div class="fi" style="cursor:default"><b>${esc(x.nome)}</b><span>${esc(x.para_que)}</span><span class="meta">${esc(x.custo||"")} ${esc(x.como_entrar||"")}</span><span class="fi-c">${elo(x.url,"Abrir")}${x.conferencia==="confirmado"?"":conf(x.conferencia)}</span></div>`).join("")}</div>`;
 function umaEmpresa(){

@@ -1,4 +1,4 @@
-/* O FAROL À NOITE (titular, 25/12/2026, R81: «desenhe melhor o farol e faça um estilo com movimento e mais detalhado […] personalidade
+/* O FAROL À NOITE (titular, 25/12/2026, R82: «desenhe melhor o farol e faça um estilo com movimento e mais detalhado […] personalidade
    própria e design inovador. Use perfil de noite»). O Farol de Alexandria em facetas, como o pássaro da logomarca, no meio do mar: cada
    data da agenda é um barco, e a distância até a ilha é o tempo que falta. A luz gira e, quando a pessoa escolhe uma data, para no barco dela.
    É desenho em canvas comum, com perspectiva calculada aqui: abre em qualquer computador, sem placa de vídeo e sem programa de fora.
