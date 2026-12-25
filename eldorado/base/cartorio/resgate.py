@@ -17,13 +17,17 @@ sumiu dentro de outro livro, que depois foi descartado.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Sequence
 from datetime import date
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..missao import itens as I
 from ..nucleo.eventos import Diario, agora
 from .identidade import do_catalogo, quem_ficou
+
+if TYPE_CHECKING:
+    from ..nucleo.contratos import Achado
 
 REAIS = ("valido", "encerrada", "arquivar")            # a tabela das quatro decisões (titular, 04/11/2026)
 ENCERRAM = ("encerrada", "arquivar")
@@ -150,7 +154,8 @@ def a_voltar(con: sqlite3.Connection, hoje: date) -> dict[str, dict[str, Any]]:
             fica = quem_ficou(lid, uniao, vivos | porques.keys())
             if fica in vivos or fica in porques:
                 saida[lid] = {"unido": fica}
-            elif porque and fica in fora:                  # o livro a que foi reunido também saiu sozinho, e não tem prova sua: volta este
+            elif porque and (fica in fora or situacao.get(fica) == "unido"):
+                # o livro a que foi reunido também saiu sozinho, e não tem prova sua; ou a união dá voltas (A em B, B em A) e não leva a livro nenhum
                 porques[lid] = porque
         for lid, porque in guardados.items():
             fica = quem_ficou(lid, uniao, vivos | porques.keys())
@@ -171,6 +176,25 @@ def a_voltar(con: sqlite3.Connection, hoje: date) -> dict[str, dict[str, Any]]:
         return _sem_a_tabela(e)
     finally:
         con.row_factory = formato
+
+
+def reabre(con: sqlite3.Connection | None, livro: str, a: Achado, hoje: date, paginas: Sequence[Any] = ()) -> bool:
+    """O achado traz aberta a inscrição de um livro que saiu por «sem dados para o selo» e que ninguém leu? O livro volta com ele. A chave é do
+    PROGRAMA, sem o número e o ano, e o banco não aceita duas iguais: a edição de 2027 de cada programa que saiu em 2026 por falta de dados seria
+    recusada na entrada, todo ano."""
+    from . import prazo_da_fonte
+    if con is None or a.motor in prazo_da_fonte.NAO_SAO_A_FONTE:
+        return False
+    try:
+        r = con.execute("SELECT l.titulo, l.orgao, l.uf, l.link_oficial, l.link_divulgacao FROM livro l LEFT JOIN livro_dados d ON d.livro_id = l.id "
+                        "WHERE l.id = ? AND l.situacao = 'excluido' AND l.justificativa_exclusao LIKE ? "
+                        "AND COALESCE(d.abrangencia, '') <> 'municipal_fora_go'", (livro, f"{SEM_DADOS}%")).fetchone()
+    except sqlite3.OperationalError as e:
+        return bool(_sem_a_tabela(e))
+    if not r or ultimos(con).get(livro, ("", ""))[0] in prazo_da_fonte.FORA_DO_PERFIL:
+        return False
+    lv = dict(zip(("titulo", "orgao", "uf", "link_oficial", "link_divulgacao"), r, strict=True))
+    return bool(prazo_da_fonte.do_achado(a.dados or {}, a.publicado_em, hoje, paginas)) and not _barrado(lv, hoje)
 
 
 def voltar(con: sqlite3.Connection, diario: Diario, voltam: dict[str, dict[str, Any]], hoje: date) -> int:

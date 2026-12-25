@@ -16,10 +16,17 @@ from ..missao.chave import normalizar
 from ..nucleo.contratos import Achado, Missao
 from ..nucleo.eventos import Diario, agora
 from .identidade import _link, generico, quem_ficou, sem_codigo_de_pagina, titulo_normal
+from .resgate import SEM_DADOS
 
 LIMIAR = 0.8
 FORA = "fora da esteira: "   # o prefixo do «como» para a chave de um livro excluído (o Cartório não cria livro)
 LIDO_E_DESCARTADO = re.compile(r"(?i)an[áa]lise externa|pelo Claude|pelo Chrome|titular")   # quem excluiu leu a página (a exclusão da migração não leu)
+
+
+def _leu_e_descartou(porque: str | None) -> bool:
+    """Quem tirou o livro tinha lido a página? 25/12/2026: a regra automática dos «sem dados para o selo» assina «(regra da titular, 26/10/2026)» e
+    passava por leitura. O anúncio novo, na mesma página, era recusado e apagado: 87 achados em 60 dias, 67 deles sem livro nenhum."""
+    return not (porque or "").startswith(SEM_DADOS) and bool(LIDO_E_DESCARTADO.search(porque or ""))
 
 
 def _mesma_uf(a: str | None, b: str | None) -> bool:
@@ -64,12 +71,12 @@ class Indice:
                     "SELECT id, chave, situacao, titulo, link_oficial, link_divulgacao, justificativa_exclusao FROM livro WHERE missao=? "
                     "AND situacao IN ('excluido', 'unido')", (missao_id,)):
                 self._fora[ch] = (lid, sit)
-                if sit == "unido" or generico(titulo_normal(t)) or LIDO_E_DESCARTADO.search(porque or ""):
+                if sit == "unido" or generico(titulo_normal(t)) or _leu_e_descartou(porque):
                     for u in (lo, ld):
                         if u:
                             self._fora_link.setdefault((titulo_normal(t), _link(u)), (lid, sit))
             try:
-                self._uniao = dict(biblioteca.execute("SELECT livro_unido, livro_que_fica FROM uniao").fetchall())
+                self._uniao = dict(biblioteca.execute("SELECT livro_unido, livro_que_fica FROM uniao ORDER BY em, rowid").fetchall())   # vale a última
             except sqlite3.Error:
                 self._uniao = {}
 
@@ -113,7 +120,7 @@ class Indice:
             if fora[1] == "unido" and destino in self._uf:             # o livro que ficou está vivo: a informação vai a ele
                 livro, como = destino, f"mesma chave do livro unido {fora[0]} (vai ao livro que ficou)"
             else:                                                       # o excluído não renasce: quem decide é o Cartório
-                return fora[0], False, f"{FORA}{fora[1]}"
+                return destino if fora[1] == "unido" else fora[0], False, f"{FORA}{fora[1]}"
         novo = livro is None
         if novo:
             livro, como = f"L-{chave[:16]}", "livro novo"

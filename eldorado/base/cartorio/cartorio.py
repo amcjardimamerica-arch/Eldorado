@@ -23,15 +23,20 @@ from ..nucleo.contratos import Achado, Missao
 from ..nucleo.correcoes import identidade_da_certidao
 from ..nucleo.eventos import Diario, agora
 from ..nucleo.registro import instanciar
-from . import auditoria, edicao, origem, selos
+from . import auditoria, edicao, origem, resgate, selos
 from .certificacao import Certificacao, Pagina, endereco_da_pagina
 from .indice import FORA, Indice
-from .passaporte import Passaporte
+from .passaporte import SITUACAO, Passaporte
 
 _dz = zstandard.ZstdDecompressor()
 
 
 SEM_ORIGEM = "os 12 itens, mas a origem não confirmada no site oficial (sem ouro, R10)"
+
+
+def _sha(a: Achado) -> str | None:
+    """A assinatura do documento do achado, onde quer que o motor a tenha posto."""
+    return (a.dados or {}).get("documento_sha256") or a.documento_sha256 or (a.documento or {}).get("sha256")
 
 
 class Cartorio:
@@ -43,6 +48,7 @@ class Cartorio:
         self.ano = ano_atual or datetime.now(timezone.utc).year
         # os livros que abriram uma edição nova nesta passagem: o banco só a mostra na próxima, e dois achados do livro podem vir juntos
         self._aberta: dict[str, dict[str, dict[str, Any]]] = {}
+        self._voltaram: set[str] = set()                              # e os que voltaram da exclusão com um achado desta passagem
 
     def _do_motor(self, livro: str, a: Achado, resolvidos: set[str], sha: str | None, enderecos: list[str]) -> dict[str, dict]:
         """Os itens que o motor extraiu com as suas próprias regras (com o valor, o trecho e a página)."""
@@ -76,6 +82,20 @@ class Cartorio:
         self.diario.emitir("livro.base", "cartorio", {"livro_id": livro, "base_tentativas": 0, "base_ultima": None})
         self._aberta[livro] = {"certidoes": {"Prazo de inscrição": self._certificar(livro, "Prazo de inscrição", nova["prazo"], sha, enderecos)},
                                "ficha": {"titulo": nova["titulo"] or nova["titulo_anterior"], "link_oficial": None}}
+
+    def _reabre(self, livro: str, a: Achado) -> bool:
+        """25/12/2026: o livro que saiu só por falta de dados volta com o achado que traz a inscrição aberta (`resgate.reabre`), e segue a linha
+        como qualquer outro. Os outros achados dele que vierem nesta passagem já o encontram de volta."""
+        if livro not in self._voltaram:
+            if not resgate.reabre(self.con, livro, a, date.fromisoformat(agora()[:10]), self._paginas(_sha(a))):
+                return False
+            fase = self.passaporte.fase(livro) or "recepcao"
+            self.diario.emitir("relatorio.etapa", "cartorio", {"livro_id": livro, "fase": fase, "em": agora(), "analise": "interna", "aprendeu": None,
+                                                               "gerou": f"o livro voltou ao sistema: {a.motor} trouxe a inscrição aberta", "faltou": None})
+            self.diario.emitir("livro.situacao", "cartorio", {"id": livro, "situacao": SITUACAO.get(fase, "em trabalho"), "atualizado_em": agora()})
+            self._voltaram.add(livro)
+        self.diario.emitir("livro.vinculado", "cartorio", {"achado_id": a.id, "livro_id": livro})
+        return True
 
     def _paginas(self, sha256: str | None) -> list[Pagina]:
         if not sha256 or self.con is None:
@@ -185,7 +205,9 @@ class Cartorio:
                 self.diario.emitir("livro.vinculado", "cartorio", {"achado_id": a.id, "livro_id": livro})
             else:
                 livro, novo, como = self.indice.resolver(a)
-                if como.startswith(FORA):                                # 10/11/2026 (parecer, passo 2): a chave é de um livro excluído
+                if como.startswith(FORA) and self._reabre(livro, a):
+                    como = "a inscrição está aberta na fonte, e o livro tinha saído só por falta de dados"
+                elif como.startswith(FORA):                              # 10/11/2026 (parecer, passo 2): a chave é de um livro excluído
                     self.diario.emitir("achado.descartado", "cartorio", {
                         "id": a.id, "motor": a.motor, "encontrado_em": a.encontrado_em, "decisao": "pendente", "link": a.link_divulgacao,
                         "motivo": f"a chave é do livro {livro} ({como[len(FORA):]}): não se cria outro livro com a mesma chave",
@@ -196,7 +218,7 @@ class Cartorio:
             # 23/12/2026: a página que a volta aos sites oficiais trouxe a um livro arquivado (a possível próxima edição)
             da_volta = fase == "arquivo" and (a.dados or {}).get("origem") == "mapa do site original"
             antes = I.faltando({k: v for k, v in self._certidoes(livro).items() if I.resolvido(v)})
-            sha = (a.dados or {}).get("documento_sha256") or a.documento_sha256 or (a.documento or {}).get("sha256")
+            sha = _sha(a)
             enderecos = (a.documento or {}).get("enderecos") or []
             nova = edicao.nova(self.con, livro, a, date.fromisoformat(agora()[:10]), self._paginas(sha)) if fase == "arquivo" else None
             if fase in (None, "arquivo"):                          # livro novo, ou nova oportunidade de um livro arquivado
