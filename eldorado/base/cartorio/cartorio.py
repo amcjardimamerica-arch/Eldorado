@@ -23,7 +23,7 @@ from ..nucleo.contratos import Achado, Missao
 from ..nucleo.eventos import Diario, agora
 from ..nucleo.registro import instanciar
 from . import auditoria, origem, selos
-from .certificacao import Certificacao, Pagina
+from .certificacao import Certificacao, Pagina, endereco_da_pagina
 from .indice import FORA, Indice
 from .passaporte import Passaporte
 
@@ -41,16 +41,19 @@ class Cartorio:
         self.certificacao = Certificacao(diario)
         self.ano = ano_atual or datetime.now(timezone.utc).year
 
-    def _do_motor(self, livro: str, a: Achado, resolvidos: set[str]) -> dict[str, dict]:
+    def _do_motor(self, livro: str, a: Achado, resolvidos: set[str], sha: str | None, enderecos: list[str]) -> dict[str, dict]:
         """Os itens que o motor extraiu com as suas próprias regras (com o valor, o trecho e a página)."""
         novas: dict[str, dict] = {}
+        # 24/12/2026 (R62): 39% das certidões de dezembro não diziam de que documento saíram; o gravador recusa a assinatura não registrada
+        registrado = sha and self.con is not None and self.con.execute("SELECT 1 FROM documento WHERE sha256=?", (sha,)).fetchone()
+        prova = {"documento_sha256": sha} if registrado else {}
         for item, x in ((a.dados or {}).get("itens") or {}).items():
             # 24/12/2026: a mesma régua da auditoria, na entrada: a certidão sem o dado («Resultado» = «Resultado», «Não informado»)
             # era gravada como prova e contestada depois (20% das que vieram por aqui desde novembro)
             if item in resolvidos or item not in I.DOZE or auditoria.conferir_certidao(item, str(x.get("valor") or "")):
                 continue
             c = {"livro_id": livro, "item": item, "valor": str(x["valor"])[:300], "trecho": str(x.get("trecho") or "")[:500], "pagina": x.get("pagina"),
-                 "fase": "certificacao", "situacao": "comprovado", "em": agora()}
+                 "fase": "certificacao", "situacao": "comprovado", "em": agora(), **prova, **endereco_da_pagina(enderecos, x.get("pagina"))}
             self.diario.emitir("certidao.gravada", "cartorio", c)
             novas[item] = c
         return novas
@@ -189,9 +192,10 @@ class Cartorio:
             certidoes = self._certidoes(livro)
             sha = (a.dados or {}).get("documento_sha256") or a.documento_sha256 or (a.documento or {}).get("sha256")
             resolvidos = {k for k, c in certidoes.items() if I.resolvido(c)}
-            novas = self._do_motor(livro, a, resolvidos)                           # a extração própria do motor, primeiro
+            enderecos = (a.documento or {}).get("enderecos") or []
+            novas = self._do_motor(livro, a, resolvidos, sha, enderecos)           # a extração própria do motor, primeiro
             pular = resolvidos | set(novas) | set((a.dados or {}).get("nao_certificar") or [])
-            novas.update(self.certificacao.certificar(livro, self._paginas(sha), pular))
+            novas.update(self.certificacao.certificar(livro, self._paginas(sha), pular, enderecos))
             certidoes.update(novas)
             dados_livro = self._livro(livro, a)
             situacao = auditoria.prazo({k: v for k, v in certidoes.items() if I.resolvido(v)}, dados_livro, date.fromisoformat(agora()[:10]))

@@ -715,7 +715,7 @@ class Interceptador:
         return getattr(escada, "ultimo_degrau", None) or "não registrado"
 
     def _achado(self, lv: Livro, n: int, urls: list[str]) -> Achado | None:
-        paginas, oficial, alertas, injecao = [], None, [], None
+        paginas, enderecos, oficial, alertas, injecao = [], [], None, [], None
         for u in urls:
             if n == 7 and u in getattr(self, "_copias", {}):
                 r = self._copias[u]
@@ -729,6 +729,7 @@ class Interceptador:
                     continue
                 u, leitura, _ = lido
             paginas += [p.texto for p in leitura.paginas]
+            enderecos += [f"{u}#page={k}" if k > 1 else u for k, _ in enumerate(leitura.paginas, 1)]
             alertas += leitura.alertas
             injecao = injecao or leitura.dados.get("injecao")
             oficial = oficial or (u if origem.evidencia(u, lv.orgao) else None)      # a origem pela evidência do livro, não pelo domínio
@@ -770,5 +771,7 @@ class Interceptador:
                              "escada": {"motor": "interceptador", "fonte": ABORDAGENS[n],
                                         "degrau": self._degrau_usado(n)},
                              **({"ia": ia_rel} if ia_rel else {})},
-                      documento={"url": oficial or urls[0], "sha256": sha, "tipo": "investigacao", "leitor": f"interceptador · {ABORDAGENS[n]}",
-                                 "oficial": bool(oficial), "paginas": paginas, "alertas": alertas[:10], "injecao": injecao})
+                      documento={"url": oficial or enderecos[0], "sha256": sha, "tipo": "investigacao", "leitor": f"interceptador · {ABORDAGENS[n]}",
+                                 "oficial": bool(oficial), "paginas": paginas, "alertas": alertas[:10], "injecao": injecao,
+                                 # 24/12/2026: o documento junta as páginas de até 8 endereços; o Cartório grava na certidão de qual delas o item saiu
+                                 **({"enderecos": enderecos} if len({e.partition("#page=")[0] for e in enderecos}) > 1 else {})})

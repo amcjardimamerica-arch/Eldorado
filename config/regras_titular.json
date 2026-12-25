@@ -1009,6 +1009,8 @@
    "porque": "titular, 25/11/2026 (N-02 da manutenção de 25/11; autorizou a regravação única): numa remontagem, 1.968 certidões de 24 e 25/11 se perdiam (1.214) ou apontavam para outro documento (754), porque a produção deixou de ser remontada dos eventos depois da guarda dos bancos (C-01 de 23/11).",
    "onde": "eldorado/base/cartorio/cartorio.py, certificacao.py, identidade.py, leitura_efemera.py; eldorado/base/nucleo/gravador.py, correcoes.py, comandos.py (corrigir-certidoes); .github/workflows/eldorado.yml; scripts/gravar.sh (correcoes/)",
    "travas": [
+    "testes/test_manutencao_comando_2412.py::test_a_certidao_leva_o_documento_e_o_endereco_da_pagina",
+    "testes/test_manutencao_comando_2412.py::test_o_documento_que_nao_esta_no_banco_nao_derruba_a_certidao",
     "testes/test_n02_certidao_pela_assinatura_2511.py::test_certidao_gravada_leva_o_sha256_do_documento",
     "testes/test_n02_certidao_pela_assinatura_2511.py::test_remontar_dos_eventos_da_o_mesmo_documento_a_cada_certidao",
     "testes/test_n02_certidao_pela_assinatura_2511.py::test_expurgo_e_descarte_pela_assinatura_nao_tocam_outro_documento",

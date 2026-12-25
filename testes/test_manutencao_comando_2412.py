@@ -4,24 +4,32 @@
    segurado, e a volta seguinte começava pelos que tinham acabado de pousar. A vaga fica para os outros livros da fila e, sem eles, o tempo é do
    Espião (R55).
 2. O trecho tem de falar do item (R31). A IA copiava «as inscrições seguem até 31 de agosto» como «Prazo de recurso»: o item parecia cumprido e
-   saía da lista do que o Claude no Chrome deve buscar. As já gravadas são contestadas, uma vez; a leitura do Claude vale sempre."""
+   saía da lista do que o Claude no Chrome deve buscar. As já gravadas são contestadas, uma vez; a leitura do Claude vale sempre.
+3. A certidão diz de onde saiu (R62): 39% das de dezembro não tinham documento, e o documento do Interceptador junta as páginas de até 8
+   endereços com um endereço só. A certidão leva a assinatura do documento e o endereço da página."""
 
 import sqlite3
 import threading
 import time
 from datetime import date
+from pathlib import Path
 from types import SimpleNamespace
 
+import msgspec
 import pytest
 from conftest import AGORA, ev
 from test_linha_cartorio import livro
 
 from eldorado.base.cartorio import auditoria
 from eldorado.base.cartorio.analise_externa import gerar_lote
+from eldorado.base.cartorio.cartorio import Cartorio
 from eldorado.base.cerebro import pilotos_permanentes as PP
+from eldorado.base.cerebro.encaminhamento import Encaminhamento
 from eldorado.base.missao import itens as I
+from eldorado.base.missao.oportunidades import MissaoOportunidades
 from eldorado.base.nucleo import ia
 from eldorado.base.nucleo.eventos import ler
+from eldorado.motores.pilotos import interceptador as M
 
 
 # --------------------------------------------------------------------------------- 1. o livro voado espera 30 minutos (R26)
@@ -220,3 +228,47 @@ def test_o_prazo_de_recurso_gravado_do_prazo_de_inscricao_volta_a_faltar(gravado
     assert {x["livro_id"]: x["faltam"] for x in gerar_lote(b, HOJE)["livros"]} == {
         "IA": ["Prazo de recurso"], "MOSTRA": ["Resultado"], "CERTA": [], "CHROME": []}            # o Claude volta a buscar o item
     assert auditoria.pendentes(b) == set()                                                        # uma vez só
+
+
+# --------------------------------------------------------------------------------- 3. a certidão diz de que documento e de que página saiu
+def _livro_do_voo(**dados):
+    return M.Livro(**{"id": "L-1", "titulo": "Edital de fomento à cultura", "orgao": "Secult", "link_oficial": "https://goias.gov.br/edital",
+                      "link_divulgacao": None, "estrela": "sem", "fim": None, "certidoes": {}, "tentadas": set(), **dados})
+
+
+def _interceptador(lidos, ia_=None):
+    """O Interceptador com a leitura de ensaio: o endereço → o texto de cada página dele."""
+    it = M.Interceptador.__new__(M.Interceptador)
+    it.ia = ia_
+    it._ler = lambda u, **k: (u, SimpleNamespace(paginas=[SimpleNamespace(texto=t) for t in lidos[u]], alertas=[], dados={}), b"") if u in lidos else None
+    return it
+
+
+def test_a_certidao_leva_o_documento_e_o_endereco_da_pagina(gravador, bancos, diario, tmp_path):
+    assert gravador.aplicar(livro("L-1", "preparacao", itens=[])).ok
+    lidos = {"https://goias.gov.br/noticia": ["A Secretaria de Cultura abriu o edital de fomento."],
+             "https://goias.gov.br/edital.pdf": ["O resultado final será publicado em 15/12/2099.", "", "O valor total é de R$ 500.000,00."]}   # a 2 em branco
+    achado = _interceptador(lidos)._achado(_livro_do_voo(), 1, ["https://goias.gov.br/fora-do-ar", *lidos])
+    assert achado.documento["url"] == "https://goias.gov.br/noticia"                              # um endereço que foi lido
+    entregue = Encaminhamento.__new__(Encaminhamento)
+    entregue.diario = diario
+    item = entregue._entregar(achado, "interceptador")
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    Cartorio(bancos["biblioteca"], MissaoOportunidades(), diario).processar([item])
+    assert gravador.aplicar(list(ler(tmp_path / "eventos"))).ok
+    certidoes = {r[0]: tuple(r[1:]) for r in bancos["biblioteca"].execute(
+        "SELECT c.item, d.sha256, c.justificativa FROM certidao c LEFT JOIN documento d ON d.id = c.documento_id WHERE c.item IN ('Valor', 'Resultado')")}
+    assert "Valor" in achado.dados["itens"] and "Resultado" not in achado.dados["itens"]           # um do extrator, outro do Cartório
+    assert certidoes == {"Valor": (achado.documento["sha256"], "lido em https://goias.gov.br/edital.pdf#page=3"),
+                         "Resultado": (achado.documento["sha256"], "lido em https://goias.gov.br/edital.pdf")}
+    assert Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8").count("/^lido em (http") == 2       # a ficha abre a página
+    from eldorado.base.cartorio.certificacao import endereco_da_pagina
+    assert endereco_da_pagina(["https://x.org/Edital 2.pdf#page=3"], 1) == {"justificativa": "lido em https://x.org/Edital%202.pdf#page=3"}   # ela lê até o espaço
+
+
+def test_o_documento_que_nao_esta_no_banco_nao_derruba_a_certidao(gravador, bancos, diario, tmp_path):
+    assert gravador.aplicar(livro("L-1", "preparacao", itens=[])).ok
+    achado = _interceptador({"https://goias.gov.br/edital": ["O valor total é de R$ 500.000,00."]})._achado(_livro_do_voo(), 1, ["https://goias.gov.br/edital"])
+    Cartorio(bancos["biblioteca"], MissaoOportunidades(), diario).processar([msgspec.to_builtins(achado)])
+    aplicado = gravador.aplicar([e for e in ler(tmp_path / "eventos") if e.tipo == "certidao.gravada"])
+    assert not aplicado.recusados and bancos["biblioteca"].execute("SELECT COUNT(*) FROM certidao WHERE item = 'Valor'").fetchone()[0] == 1

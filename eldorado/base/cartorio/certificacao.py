@@ -84,6 +84,14 @@ def ref_documento(documento_id: int | str) -> dict:
     return {"documento_sha256": documento_id} if isinstance(documento_id, str) else {"documento_id": documento_id}
 
 
+def endereco_da_pagina(enderecos: list[str], pagina: int | None) -> dict:
+    """24/12/2026: o endereço da página, no documento que junta as páginas de vários endereços (o do Interceptador). O espaço do nome do arquivo
+    vai como %20, como na certidão do Chrome: a ficha do livro lê o endereço até o primeiro espaço."""
+    if not isinstance(pagina, int) or not 0 < pagina <= len(enderecos):
+        return {}
+    return {"justificativa": ("lido em " + enderecos[pagina - 1].strip().replace(" ", "%20"))[:500]}
+
+
 def localizar(item: str, paginas: list[Pagina]) -> dict | None:
     """O primeiro trecho, na ordem das páginas, que comprova o item."""
     r = _localizar(item, paginas)
@@ -164,14 +172,15 @@ class Certificacao:
     def __init__(self, diario: Diario):
         self.diario = diario
 
-    def certificar(self, livro: str, paginas: list[Pagina], ja_resolvidos: set[str] = frozenset()) -> dict[str, dict]:
+    def certificar(self, livro: str, paginas: list[Pagina], ja_resolvidos: set[str] = frozenset(), enderecos: list[str] = ()) -> dict[str, dict]:
         novas: dict[str, dict] = {}
         for item in I.DOZE:
             if item in ja_resolvidos:
                 continue
             achado = localizar(item, paginas)
             if achado:
-                c = {"livro_id": livro, "item": item, "fase": "certificacao", "situacao": "comprovado", "em": agora(), **achado}
+                c = {"livro_id": livro, "item": item, "fase": "certificacao", "situacao": "comprovado", "em": agora(), **achado,
+                     **endereco_da_pagina(enderecos, achado["pagina"])}
                 self.diario.emitir("certidao.gravada", "certificacao", c)
                 novas[item] = c
         return novas

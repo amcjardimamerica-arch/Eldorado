@@ -72,8 +72,8 @@ def extrair(paginas: list[str], faltam: list[str], orgao: str | None = None, mun
             uf: str | None = None) -> dict[str, dict[str, Any]]:
     """Para os itens que faltam, o que o texto traz em forma fixa: {item: {valor, trecho, pagina, origem}}."""
     saida: dict[str, dict[str, Any]] = {}
-    paginas = [p for p in paginas if p]
-    if not paginas:
+    paginas = [p or "" for p in paginas]                     # a página em branco conta: sem ela, o número das seguintes saía errado
+    if not any(paginas):
         return saida
 
     def poe(item: str, valor: str, n: int, trecho: str) -> None:
