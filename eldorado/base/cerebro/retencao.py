@@ -1,9 +1,10 @@
 """A retenção da telemetria no Cérebro (titular, 01/11/2026): os dados da operação ficam 30 dias, completos, para o
 Comandante aprender e propor melhorias; o que passa desse prazo sai — no Cérebro e na pasta operacao/ (guardada no
-repositório: os dias passados são compactados em .jsonl.gz e os de mais de 30 dias são apagados)."""
+repositório: os dias passados são compactados em .jsonl.gz e os de mais de 30 dias são apagados, aqui e, na gravação, lá)."""
 from __future__ import annotations
 
 import gzip
+import re
 import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
@@ -12,6 +13,7 @@ from pathlib import Path
 DIAS = 30
 TABELAS = ("medicao", "comandante_decisao", "execucao_passo", "memoria", "recibo", "medicao_arquivos", "sala_medicao")
 SEM_DATA_MAX = 200_000   # a tabela sem coluna de data guarda as linhas mais recentes
+MARCA_QUE_NAO_VENCE = re.compile(rb'"marcador":"(ciente|ciclo):')   # 24/12/2026 (R56): o arquivo que a guarda fica, para a remontagem dos bancos
 
 
 def reter(cerebro: str | Path, pasta_eventos: str | Path, dias: int = DIAS) -> dict[str, int]:
@@ -45,8 +47,9 @@ def reter(cerebro: str | Path, pasta_eventos: str | Path, dias: int = DIAS) -> d
         for a in sorted(op.rglob("*.jsonl*")):
             dia = "/".join(a.relative_to(op).parts[:3])
             if dia < limite_dias:
-                a.unlink(missing_ok=True)
-                apagados += 1
+                if not MARCA_QUE_NAO_VENCE.search(gzip.decompress(a.read_bytes()) if a.name.endswith(".gz") else a.read_bytes()):
+                    a.unlink(missing_ok=True)
+                    apagados += 1
             elif a.name.endswith(".jsonl") and dia < hoje and a.stat().st_mtime < recente:
                 destino = a.with_name(a.name + ".gz")
                 destino.write_bytes(gzip.compress(a.read_bytes(), 6))

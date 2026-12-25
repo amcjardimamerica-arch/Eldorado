@@ -151,6 +151,11 @@ for i in 1 2 3 4; do
   # 05/11/2026: a telemetria que o ciclo compactou (o .gz existe e o .jsonl não) sai do repositório como .jsonl — antes
   # ficava ao lado do .gz (667 arquivos, 156 MB) e era lida duas vezes
   git ls-files "operacao/*.jsonl" 2>/dev/null | while read -r f; do [ -e "$RAIZ/$f" ] || [ ! -e "$RAIZ/$f.gz" ] || git update-index --force-remove "$f"; done
+  # 24/12/2026: a telemetria com mais de 30 dias que a retenção apagou aqui sai também do repositório: apagada só na máquina, os mesmos 4.988
+  # arquivos (123 MB) voltavam em cada partida e em cada publicação do site. (Num clone parcial, o ausente só não foi baixado: não sai)
+  [ "$(git config --bool core.sparseCheckout)" = "true" ] ||
+    git -c core.quotePath=false ls-files "operacao/*" | LC_ALL=C awk -v limite="operacao/$(date -u -d '30 days ago' +%Y/%m/%d)" '$0 < limite' | while read -r f; do
+      [ -e "$RAIZ/$f" ] || echo "$f"; done | git update-index --force-remove --stdin
   # 24/12/2026 (R34, R42): o lote de documentos substituído (3 dias sem resposta, ou sem nada mais a pedir) foi guardado em substituidos/
   git ls-files "verificacao/expurgo/lote-chrome-documentos-*.json" 2>/dev/null | while read -r f; do
     [ -e "$RAIZ/$f" ] || [ ! -e "$RAIZ/verificacao/expurgo/substituidos/${f##*/}" ] || git update-index --force-remove "$f"; done

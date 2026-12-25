@@ -4,12 +4,15 @@
    agora é o próprio ciclo que o chama, de outra máquina. E a falha de um passo (a continuação, o pedido de implantação, o motor da IA, a
    fila da leitura dupla) aparece como falha.
 2. A entrada de um ramo na main não faz o ciclo baixar a história inteira do repositório: as três buscas (a gravação, o pedido de implantação
-   e os vereditos) trazem só a ponta, uma de cada vez."""
+   e os vereditos) trazem só a ponta, uma de cada vez.
+3. A telemetria com mais de 30 dias sai do repositório quando sai da máquina; a que guarda uma marca que não vence (R56) fica nos dois."""
 
+import gzip
 import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import time
@@ -20,6 +23,7 @@ import pytest
 import yaml
 
 from eldorado.base.cartorio.analise_externa import trazer_vereditos_novos
+from eldorado.base.cerebro.retencao import reter
 from eldorado.base.nucleo import comandos
 
 
@@ -202,11 +206,11 @@ def _git(pasta: Path, *a: str) -> str:
     return subprocess.run(["git", *a], cwd=pasta, env={**os.environ, **GIT}, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def _gravar_e_enviar(pasta: Path, texto: str, arquivos: dict[str, str], para: str = "main") -> str:
+def _gravar_e_enviar(pasta: Path, texto: str, arquivos: dict[str, str | bytes], para: str = "main") -> str:
     for nome, conteudo in arquivos.items():
         a = pasta / nome
         a.parent.mkdir(parents=True, exist_ok=True)
-        a.write_text(conteudo)
+        a.write_bytes(conteudo if isinstance(conteudo, bytes) else conteudo.encode())
     _git(pasta, "add", "-A")
     _git(pasta, "commit", "-q", "-m", texto)
     _git(pasta, "push", "-q", "origin", f"HEAD:refs/heads/{para}")
@@ -257,22 +261,32 @@ def _commits(pasta: Path) -> int:
 
 
 @pytest.fixture
-def ciclo(tmp_path, monkeypatch):
-    """O clone de um commit só, como o da produção, com o ciclo já em andamento quando um ramo antigo entra na main (o código novo, um veredito e
-    o pedido de implantação): a origem, o clone de trabalho (com a história) e o do ciclo."""
+def maquina_limpa(tmp_path, monkeypatch):
+    """O ambiente do gravar.sh: sem a configuração do git desta máquina, sem o GitHub e com as esperas de ensaio."""
     for nome, valor in {**GIT, "PATH": _programas(tmp_path / "programas", eldorado="cat > /dev/null")}.items():
         monkeypatch.setenv(nome, valor)
     for nome in ("GITHUB_TOKEN", "GITHUB_REPOSITORY"):
         monkeypatch.delenv(nome, raising=False)
+
+
+def _clonar_a_ponta(origem: Path, destino: Path) -> Path:
+    """O clone de um commit só, como o da produção, com o gravar.sh."""
+    _git(destino.parent, "clone", "-q", "--depth=1", f"file://{origem}", str(destino))
+    (destino / "scripts").mkdir(exist_ok=True)
+    shutil.copy("scripts/gravar.sh", destino / "scripts")
+    return destino
+
+
+@pytest.fixture
+def ciclo(tmp_path, maquina_limpa):
+    """O ciclo já em andamento quando um ramo antigo entra na main (o código novo, um veredito e o pedido de implantação): a origem, o clone de
+    trabalho (com a história) e o do ciclo."""
     origem, outro = _origem(tmp_path)
     _gravar_e_enviar(outro, "o começo", {DIARIO: '{"id":"000","tipo":"espiao.missao"}\n'})
     subprocess.run(["bash", "-e", "-c", """c=$(git rev-parse HEAD); a=$(git rev-parse 'HEAD^{tree}')
         for n in $(seq 40); do c=$(git commit-tree "$a" -p "$c" -m "$n"); [ "$n" != 10 ] || git branch ramo "$c"; done; git reset -q --hard "$c" """], cwd=outro, check=True)
     _git(outro, "push", "-q", "origin", "HEAD:main")
-    maquina = tmp_path / "ciclo"
-    _git(tmp_path, "clone", "-q", "--depth=1", f"file://{origem}", str(maquina))
-    (maquina / "scripts").mkdir()
-    shutil.copy("scripts/gravar.sh", maquina / "scripts")
+    maquina = _clonar_a_ponta(origem, tmp_path / "ciclo")
     _git(outro, "checkout", "-q", "ramo")
     _gravar_e_enviar(outro, "o ramo", {"codigo.py": "x = 1\n", "verificacao/vereditos/v1.json": '{"v": 1}', "implantar/pedido.txt": "abc1234 2026-12-24T12:00:00Z\n"},
                      "ramo")
@@ -396,3 +410,31 @@ def test_so_o_gravar_sh_busca_a_main():
     assert not [str(a) for a in Path("eldorado").rglob("*.py") if re.search(r"""["']git["'],\s*["'](fetch|pull)["']""", a.read_text(encoding="utf-8"))]
     script = "".join(x for x in Path("scripts/gravar.sh").read_text(encoding="utf-8").splitlines() if not x.strip().startswith("#"))
     assert script.count("git fetch") == 1
+
+
+# --------------------------------------------------------------------------------- 3. a telemetria vencida
+def test_a_telemetria_vencida_sai_do_repositorio_e_a_marca_que_nao_vence_fica(tmp_path, maquina_limpa):
+    """24/12: a retenção de 30 dias apagava só na máquina, e os mesmos 4.988 arquivos (123 MB) voltavam em cada partida e em cada publicação do
+    site. O arquivo que guarda um «ciente» da titular ou a marca de um ciclo dos pilotos não vence (R56): a remontagem dos bancos o lê."""
+    dia = lambda n: subprocess.check_output(["date", "-u", "-d", f"{n} days ago", "+%Y/%m/%d"], text=True).strip()   # noqa: E731 — o relógio do script
+    medida = lambda marca: gzip.compress(f'{{"id":"1","tipo":"medicao.registrada","dados":{{"marcador":"{marca}"}}}}\n'.encode())   # noqa: E731
+    vencidos = [f"operacao/{dia(n)}/passagem.jsonl.gz" for n in (75, 31)]
+    ficam = [f"operacao/{dia(n)}/passagem.jsonl.gz" for n in (29, 1)] + [f"operacao/{dia(75)}/titular-ciente.jsonl.gz", f"operacao/{dia(40)}/ciclos.jsonl.gz"]
+    marcas = {"titular-ciente": "ciente:farol:fa_fecham_7d", "ciclos": "ciclo:reset"}
+    origem, outro = _origem(tmp_path)
+    _gravar_e_enviar(outro, "um mês de operação", {n: medida(marcas.get(Path(n).name.split(".")[0], "passagem")) for n in vencidos + ficam})
+    maquina = _clonar_a_ponta(origem, tmp_path / "maquina")
+    (maquina / ".inicio_ciclo").touch()
+    do_outro = [f"operacao/{dia(n)}/outro.jsonl" for n in (29, 0)]
+    _gravar_e_enviar(outro, "outro ciclo", dict.fromkeys([*do_outro, f"operacao/{dia(0)}/ação.jsonl"], "{}\n"))     # ausentes aqui, mas não vencidos
+    do_outro.append(f'"operacao/{dia(0)}/a\\303\\247\\303\\243o.jsonl"')                         # como o git escreve o nome com acento
+    parcial = _clonar_a_ponta(origem, tmp_path / "parcial")                                    # num clone parcial, o ausente só não foi baixado
+    _git(parcial, "sparse-checkout", "set", "--no-cone", "/*", "!/operacao/")
+    (parcial / ".inicio_ciclo").touch()
+    r = subprocess.run(["bash", "scripts/gravar.sh"], cwd=parcial, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0 and set(vencidos) <= set(_git(origem, "ls-tree", "-r", "--name-only", "main").split()), r.stdout + r.stderr
+    sqlite3.connect(tmp_path / "cerebro.db").close()
+    assert reter(tmp_path / "cerebro.db", maquina / "eventos")["arquivos_apagados"] >= 2
+    r = subprocess.run(["bash", "scripts/gravar.sh"], cwd=maquina, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert sorted(_git(origem, "ls-tree", "-r", "--name-only", "main").split()) == sorted(ficam + do_outro)
