@@ -1469,6 +1469,23 @@
       "testes/test_farol_painel_associacao_2612.py::test_o_radar_tem_todas_as_areas_dos_editais_e_as_mais_finas",
       "testes/test_farol_painel_associacao_2612.py::test_a_associacao_e_um_painel_so_com_as_acoes_raras_nas_ferramentas"
     ]
+  },
+  {
+   "id": "R92",
+   "data": "2026-12-26",
+   "tema": "o cadastro feito no site entra sozinho no Farol, com o que o sistema já sabe da associação",
+   "regra": "O cadastro de uma associação que já existe vai direto do site para o Google Drive da pessoa, numa subpasta só dela, e o Farol o busca sozinho ao abrir, ao voltar para a página e a cada dez minutos. O CNPJ que já está no Farol completa a ficha que existe: só o que está vazio é preenchido, e a resposta diferente fica esperando a escolha da pessoa. O CNPJ novo vira outra associação, sem trocar a que está em uso. Entram as respostas, os eventos, a diretoria, o conselho, os voluntários e o link de cada documento, que continua no Drive; identidade e comprovante de endereço não são copiados. Tudo o que entrou por um cadastro pode ser visto e desfeito. A ordem é guardar no navegador, guardar no Drive e só então marcar como recebido. O computador se liga por um link que vale uma vez, escrito num documento particular da mesma pasta, e nada é enviado antes do sim da pessoa. O painel da associação mostra ainda o que o Eldorado já levantou sobre ela em fontes públicas, achado pelo CNPJ dentro do navegador, sempre com a fonte: vira evento da linha do tempo só se a pessoa incluir, e entra sem prova.",
+   "porque": "titular, 26/12/2026, 18h44: «O cadastro de uma associação existente deve ir direto para o drive e criar uma subpasta na pasta de Associações. Esse cadastro deve ser puxado automaticamente pelo Farol e tendo as informações do sistema»",
+   "revoga": {
+    "R90": "o botão Trazer para o Farol em cada cadastro e o código colado como único jeito de ligar o Drive; continuam a página só e o Drive como repositório"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-drive.js (abreLink, ligaPor, junta, retira), farol-gestao.js (puxaCadastros, recebeCadastro, janCadastro, janPorta, trazFichas, pSistema), farol.js (trazer)",
+   "travas": [
+    "testes/test_farol_cadastro_sozinho_2612.py::test_o_cadastro_completa_mostra_a_diferenca_e_se_desfaz",
+    "testes/test_farol_cadastro_sozinho_2612.py::test_o_link_liga_uma_vez_e_so_no_endereco_do_drive",
+    "testes/test_farol_cadastro_sozinho_2612.py::test_nada_e_enviado_antes_do_sim_e_o_segredo_sai_do_endereco",
+    "testes/test_farol_cadastro_sozinho_2612.py::test_o_cnpj_nao_sai_do_navegador_e_o_que_e_de_fora_tem_fonte"
+   ]
   }
  ]
 }

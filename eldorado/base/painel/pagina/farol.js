@@ -46,8 +46,9 @@ function trazer(bruto){
   base.perfil.registros=p.registros&&typeof p.registros==="object"?p.registros:{};
   for(const k of ["docs","casos"])if(d[k]&&typeof d[k]==="object"&&!Array.isArray(d[k]))base[k]=d[k];
   if(Array.isArray(d.projetos))base.projetos=d.projetos.filter(x=>x&&typeof x==="object"&&x.id);
-  for(const k of ["respostas","inscricoes","empresas","cotacoes","vistos"])if(d[k]&&typeof d[k]==="object"&&!Array.isArray(d[k]))base[k]=d[k];   // a gestão (R73)
+  for(const k of ["respostas","inscricoes","empresas","cotacoes","vistos","pessoas","notas_cadastro"])if(d[k]&&typeof d[k]==="object"&&!Array.isArray(d[k]))base[k]=d[k];   // a gestão (R73)
   if(Array.isArray(d.agenda))base.agenda=d.agenda.filter(x=>x&&typeof x==="object"&&x.id);
+  for(const k of ["cadastros","arquivos_cadastro"])if(Array.isArray(d[k]))base[k]=d[k].filter(x=>x&&typeof x==="object"&&x.id);   // o cadastro que veio do Drive (R92)
   if(typeof d.em==="string")base.em=d.em;
   return base;
 }
@@ -643,6 +644,6 @@ function iniciar(pagina){
     .then(()=>{const n=seguirUniao(EST.casos,F0.unidos);Object.keys(EST.casos).filter(id=>EST.casos[id].estado).forEach(fotografar);if(n)agoraMesmo();calculos.clear();documentos();if(!digitando($("farol-caso")))desenhaCaso();P.aoMudar("dados");});
 }
 raiz.Farol={iniciar,selo,ordenar,resumo,fila,abrir,documentos,biblioteca,dispensada,erro:()=>F0.erro||"",aberto:()=>aberto,
-  logica:LOGICA,estado:()=>EST,trazer:n=>{EST=n;agoraMesmo();},gravar:agoraMesmo,depois,guardou:()=>guardou,trocar,associacao:()=>CHAVE.replace(/^amc_farol_v1_?/,""),edital,naLista,fatos,calcula,candidatos,dados:()=>F0,parte:k=>{parte=k;desenhaCaso();},
+  logica:LOGICA,estado:()=>EST,trazer:n=>{EST=n;agoraMesmo();},gravar:agoraMesmo,reler:()=>{if(!salvarEm)ler();},depois,guardou:()=>guardou,trocar,associacao:()=>CHAVE.replace(/^amc_farol_v1_?/,""),edital,naLista,fatos,calcula,candidatos,dados:()=>F0,parte:k=>{parte=k;desenhaCaso();},
   desenhar:desenhaCaso,fechar,novoProjeto,formProjeto,fotografar};
 })(typeof window!=="undefined"?window:globalThis);

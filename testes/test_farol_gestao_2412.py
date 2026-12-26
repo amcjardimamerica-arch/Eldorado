@@ -159,7 +159,8 @@ def test_cada_regra_publica_tem_fonte_e_o_que_nao_foi_confirmado_aparece():
 def test_nada_da_gestao_sai_do_navegador():
     js, motor, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-motor.js", "farol.html"))
     # um só pedido, sempre no mesmo site: os dados do painel e, por ordem do titular (24/12), o arquivo público de emendas do Onisciente
-    assert js.count("fetch(") == 1 and 'fetch(`${de||"dados/"}${f}.json?t=${Date.now()}`' in js
+    # o segundo é a lista pública de organizações, inteira e sempre a mesma: o CNPJ é procurado aqui dentro (R92)
+    assert js.count("fetch(") == 2 and 'fetch(`${de||"dados/"}${f}.json?t=${Date.now()}`' in js and "fetch(`dados/${n}.json`)" in js
     assert re.findall(r'pegar\("(\w+)"(?:,("[^"]*"))?\)', js) == [("farol_empresas", ""), ("emendas", '"../onisciente/"')] + [(n, "") for n in ("farol", "farol_gestao", "farol_resultados")]
     assert "fetch(" not in motor
     for proibido in ("XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "importScripts", ".action="):
