@@ -57,6 +57,16 @@ function historicoNaArea(est,areas,G,hoje){
   return {v:Math.max(v,fora),p:Math.max(p,fora),na,fora:t.total-na.length,t};
 }
 
+/* o radar da associação (R91): quanto cada área está provada, de 0 a 100. Só a prova guardada conta: o evento sem prova vale zero. Um evento com 65 pontos ou
+   mais de prova enche a sua parte, e três assim enchem a área. «pode» é até onde ela chega se cada evento já contado ganhar a prova que falta.
+   O evento tem a área dos editais (area) e, se a pessoa quiser, a área mais fina (tema), que só vale dentro da mesma área */
+function radar(est,G,hoje){
+  const A=((G||{}).questionario||{}).areas_radar||[],t=trajetoria(est,G,hoje),acha=(k,a)=>A.find(y=>y.id===k&&y.area===a),onde=x=>(acha(x.tema,x.area)||acha(x.area,x.area)||{}).id||"";
+  const eixos=A.map(a=>{const l=t.eventos.filter(x=>onde(x)===a.id);return {...a,eventos:l,n:l.length,com:l.filter(x=>x.forca.pontos>0).length,v:Math.round(Math.min(1,l.reduce((s,x)=>s+Math.min(1,x.forca.pontos/65),0)/3)*100),pode:Math.round(Math.min(1,l.length/3)*100)};});
+  const ordem=eixos.filter(x=>x.n).sort((a,b)=>b.v-a.v||b.com-a.com||b.n-a.n),corte=(ordem.filter(x=>x.v)[2]||{}).v||1;
+  return {eixos,ordem,top:ordem.filter(x=>x.v>=corte).slice(0,3).map(x=>x.id),provadas:eixos.filter(x=>x.v).length,sem_area:t.eventos.filter(x=>!onde(x)),t};
+}
+
 /* ---------- o questionário: a resposta de cada pergunta e a nota de cada bloco ---------- */
 function resposta(est,q,G,hoje){
   const [a,b]=String(q.onde||"").split("."),p=est.perfil||{};
@@ -458,6 +468,6 @@ async function preencherDoOrgao(dados,e,caso,est,c){
   const r=DOC.preencherArquivo(new TextDecoder().decode(z["word/document.xml"]),DOC.contexto(e,caso,est,c));z["word/document.xml"]=new TextEncoder().encode(r.xml);
   return {arquivo:L.zip(Object.entries(z)),postos:r.postos,faltas:r.faltas};
 }
-const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,chance,teto,planos,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,destinacao,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
+const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,radar,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,chance,teto,planos,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,destinacao,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
 if(typeof module!=="undefined"&&module.exports)module.exports=M;else raiz.FarolMotor=M;
 })(typeof window!=="undefined"?window:globalThis);
