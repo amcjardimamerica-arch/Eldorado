@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 13400,
+   "linhas": 13434,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -226,6 +226,7 @@
     "test_operacao_no_cerebro.py",
     "test_organizacao_43.py",
     "test_organizar_livros.py",
+    "test_oscs_goias_2512.py",
     "test_ouro_sem_origem_2112.py",
     "test_pagina_passada_2212.py",
     "test_painel_site.py",
@@ -267,6 +268,7 @@
     "test_remontagem_sem_estourar_memoria_2412.py",
     "test_revisao_alarmes.py",
     "test_ruido_concurso_2512.py",
+    "test_ruido_concurso_2612.py",
     "test_sala_alertas_claude.py",
     "test_sala_ceu_estrelado.py",
     "test_sala_coleta_local_1411.py",
@@ -418,6 +420,7 @@
     "test_nota_social_2412.py",
     "test_operacao_no_cerebro.py",
     "test_organizar_livros.py",
+    "test_oscs_goias_2512.py",
     "test_ouro_sem_origem_2112.py",
     "test_painel_site.py",
     "test_parada_implantacao_2212.py",
@@ -452,6 +455,7 @@
     "test_remontagem_sem_estourar_memoria_2412.py",
     "test_revisao_alarmes.py",
     "test_ruido_concurso_2512.py",
+    "test_ruido_concurso_2612.py",
     "test_sala_alertas_claude.py",
     "test_sala_coleta_local_1411.py",
     "test_sala_controle_2611.py",
@@ -3257,6 +3261,7 @@
     "test_reanalise_sala_1111.py",
     "test_rede_neural.py",
     "test_regra_nova_rele_a_pagina_2512.py",
+    "test_ruido_concurso_2612.py",
     "test_sala_coleta_local_1411.py",
     "test_sala_da_producao_1011.py",
     "test_seguranca.py",
@@ -3300,6 +3305,7 @@
     "test_ponte_br.py",
     "test_ponte_fallback.py",
     "test_reanalise_sala_1111.py",
+    "test_ruido_concurso_2612.py",
     "test_sala_coleta_local_1411.py"
    ],
    "situacao": "pacote",
@@ -3955,7 +3961,7 @@
   },
   {
    "arquivo": "eldorado/motores/acesso/escada.py",
-   "linhas": 349,
+   "linhas": 354,
    "finalidade": "A escada de acesso: do degrau mais leve ao mais forte, aprendendo por domínio qual degrau funciona.",
    "depende_de": [
     "eldorado/base/nucleo/eventos.py",
@@ -3998,6 +4004,7 @@
     "test_ponte_br.py",
     "test_ponte_fallback.py",
     "test_reanalise_sala_1111.py",
+    "test_ruido_concurso_2612.py",
     "test_sala_coleta_local_1411.py"
    ],
    "situacao": "em funcionamento",
@@ -4774,6 +4781,7 @@
     "test_parecer_motores_2412.py",
     "test_portao_aprendizado_0511.py",
     "test_ruido_concurso_2512.py",
+    "test_ruido_concurso_2612.py",
     "test_sala_da_producao_1011.py",
     "test_seguranca.py",
     "test_teto_interceptador_1412.py"
@@ -4844,7 +4852,7 @@
   },
   {
    "arquivo": "eldorado/base/missao/regras_portao.py",
-   "linhas": 625,
+   "linhas": 636,
    "finalidade": "As regras do portão da missão das oportunidades — aproveitadas do Eldorado0, com fidelidade.",
    "depende_de": [],
    "eventos": [],
@@ -4863,7 +4871,8 @@
     "test_manutencao_1611.py",
     "test_municipio_no_meio_do_titulo_2412.py",
     "test_portao_aprendizado_0511.py",
-    "test_ruido_concurso_2512.py"
+    "test_ruido_concurso_2512.py",
+    "test_ruido_concurso_2612.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "07 Missão: o perfil do que se procura",
@@ -6221,7 +6230,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 1316,
+   "linhas": 1457,
    "situacao": "em funcionamento",
    "ordem": 171
   },
@@ -7040,6 +7049,7 @@
     "test_indice_localizacao_2412.py",
     "test_leitura_dupla_2412.py",
     "test_nota_social_2412.py",
+    "test_oscs_goias_2512.py",
     "test_painel_site.py",
     "test_parecer_sala_2910.py",
     "test_parecer_site_0611.py",
@@ -7119,6 +7129,26 @@
    "ordem": 202
   },
   {
+   "arquivo": "eldorado/base/painel/oscs.py",
+   "linhas": 109,
+   "finalidade": "As organizações da sociedade civil de Goiás e os financiadores de projetos (R83, titular, 24/12/2026), na aba ao lado do",
+   "depende_de": [],
+   "eventos": [],
+   "acionado_por": [],
+   "usado_por": [
+    "eldorado/base/painel/dados.py"
+   ],
+   "testes": [],
+   "situacao": "em funcionamento",
+   "etapa": "14 Análise e painel",
+   "parte": "BASE",
+   "componente": "Análise e painel",
+   "ligacoes": [],
+   "critico": false,
+   "metrica": "testes verdes e uso registrado",
+   "ordem": 203
+  },
+  {
    "arquivo": "eldorado/base/painel/pilotos.py",
    "linhas": 414,
    "finalidade": "Os pilotos no site, ligados aos dados (titular, 25/10/2026: sem leitura na página inicial e na sala de controle).",
@@ -7144,7 +7174,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 203
+   "ordem": 204
   },
   {
    "arquivo": "eldorado/base/painel/porte_fiscal.py",
@@ -7166,7 +7196,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 204
+   "ordem": 205
   },
   {
    "arquivo": "eldorado/base/painel/sala.py",
@@ -7219,7 +7249,7 @@
    ],
    "critico": false,
    "metrica": "sala publicada no prazo",
-   "ordem": 205
+   "ordem": 206
   },
   {
    "arquivo": "eldorado/base/analise/previsao.py",
@@ -7251,7 +7281,7 @@
    ],
    "critico": true,
    "metrica": "o sistema roda sem intervenção",
-   "ordem": 206
+   "ordem": 207
   },
   {
    "arquivo": "eldorado/base/painel/cartorio.py",
@@ -7286,7 +7316,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 207
+   "ordem": 208
   },
   {
    "arquivo": "eldorado/base/painel/ranking.py",
@@ -7321,11 +7351,11 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 208
+   "ordem": 209
   },
   {
    "arquivo": "eldorado/base/painel/dados.py",
-   "linhas": 1185,
+   "linhas": 1194,
    "finalidade": "Os dados do painel, gerados do sistema novo (titular, 23/10/2026): o site é a imagem atual do sistema.",
    "depende_de": [
     "eldorado/base/analise/previsao.py",
@@ -7342,6 +7372,7 @@
     "eldorado/base/painel/cartorio.py",
     "eldorado/base/painel/enquadramento.py",
     "eldorado/base/painel/legado.py",
+    "eldorado/base/painel/oscs.py",
     "eldorado/base/painel/pilotos.py",
     "eldorado/base/painel/ranking.py",
     "eldorado/base/painel/vivo.py",
@@ -7390,6 +7421,7 @@
     "eldorado/base/painel/cartorio.py",
     "eldorado/base/painel/enquadramento.py",
     "eldorado/base/painel/legado.py",
+    "eldorado/base/painel/oscs.py",
     "eldorado/base/painel/pilotos.py",
     "eldorado/base/painel/ranking.py",
     "eldorado/base/painel/vivo.py",
@@ -7397,7 +7429,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 209
+   "ordem": 210
   },
   {
    "arquivo": "eldorado/base/painel/legado.py",
@@ -7425,7 +7457,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 210
+   "ordem": 211
   },
   {
    "arquivo": "eldorado/base/painel/vivo.py",
@@ -7461,7 +7493,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 211
+   "ordem": 212
   },
   {
    "arquivo": "config/comparacao.toml",
@@ -7485,7 +7517,7 @@
    ],
    "linhas": 23,
    "situacao": "em funcionamento",
-   "ordem": 212
+   "ordem": 213
   },
   {
    "arquivo": "estudos/bench_rede_2026_11_02.py",
@@ -7505,7 +7537,7 @@
    ],
    "linhas": 86,
    "situacao": "estudo concluído (02/11/2026): os parâmetros da rede (taxa, L2, limiar por pergunta); só sob demanda",
-   "ordem": 213
+   "ordem": 214
   },
   {
    "arquivo": "estudos/interceptador_esg_fase0.py",
@@ -7525,7 +7557,7 @@
    "testes": [],
    "linhas": 483,
    "situacao": "em funcionamento",
-   "ordem": 214
+   "ordem": 215
   },
   {
    "arquivo": "estudos/interceptador_esg_prospeccao.py",
@@ -7548,7 +7580,7 @@
    ],
    "linhas": 260,
    "situacao": "em funcionamento",
-   "ordem": 215
+   "ordem": 216
   },
   {
    "arquivo": "estudos/interceptador_esg_radar.py",
@@ -7571,7 +7603,7 @@
    ],
    "linhas": 663,
    "situacao": "em funcionamento",
-   "ordem": 216
+   "ordem": 217
   },
   {
    "arquivo": "estudos/interceptador_esg_sombra.py",
@@ -7593,7 +7625,7 @@
    ],
    "linhas": 503,
    "situacao": "em funcionamento",
-   "ordem": 217
+   "ordem": 218
   },
   {
    "arquivo": "estudos/leitura_dupla.py",
@@ -7615,7 +7647,7 @@
    ],
    "linhas": 368,
    "situacao": "em funcionamento",
-   "ordem": 218
+   "ordem": 219
   },
   {
    "arquivo": ".github/workflows/arquivar.yml",
@@ -7637,7 +7669,7 @@
    ],
    "linhas": 45,
    "situacao": "em funcionamento",
-   "ordem": 219
+   "ordem": 220
   },
   {
    "arquivo": ".github/workflows/ciente.yml",
@@ -7660,7 +7692,7 @@
    ],
    "linhas": 53,
    "situacao": "em funcionamento",
-   "ordem": 220
+   "ordem": 221
   },
   {
    "arquivo": ".github/workflows/estudo-interceptador-esg.yml",
@@ -7682,7 +7714,7 @@
    "testes": [],
    "linhas": 40,
    "situacao": "em funcionamento",
-   "ordem": 221
+   "ordem": 222
   },
   {
    "arquivo": ".github/workflows/estudo-radar-esg.yml",
@@ -7703,7 +7735,7 @@
    "testes": [],
    "linhas": 42,
    "situacao": "em funcionamento",
-   "ordem": 222
+   "ordem": 223
   },
   {
    "arquivo": ".github/workflows/farol-numeros.yml",
@@ -7725,7 +7757,7 @@
    "testes": [],
    "linhas": 38,
    "situacao": "em funcionamento",
-   "ordem": 223
+   "ordem": 224
   },
   {
    "arquivo": ".github/workflows/farol-planos.yml",
@@ -7747,7 +7779,7 @@
    "testes": [],
    "linhas": 109,
    "situacao": "em funcionamento",
-   "ordem": 224
+   "ordem": 225
   },
   {
    "arquivo": ".github/workflows/farol-preparo.yml",
@@ -7769,7 +7801,7 @@
    "testes": [],
    "linhas": 75,
    "situacao": "em funcionamento",
-   "ordem": 225
+   "ordem": 226
   },
   {
    "arquivo": ".github/workflows/farol-resultados.yml",
@@ -7791,7 +7823,7 @@
    ],
    "linhas": 47,
    "situacao": "em funcionamento",
-   "ordem": 226
+   "ordem": 227
   },
   {
    "arquivo": ".github/workflows/leitura-dupla.yml",
@@ -7814,7 +7846,7 @@
    ],
    "linhas": 122,
    "situacao": "em funcionamento",
-   "ordem": 227
+   "ordem": 228
   },
   {
    "arquivo": ".github/workflows/sombra-interceptador-esg.yml",
@@ -7839,7 +7871,7 @@
    ],
    "linhas": 52,
    "situacao": "em funcionamento",
-   "ordem": 228
+   "ordem": 229
   },
   {
    "arquivo": ".github/workflows/vigia.yml",
@@ -7860,7 +7892,7 @@
    ],
    "linhas": 78,
    "situacao": "em funcionamento",
-   "ordem": 229
+   "ordem": 230
   },
   {
    "arquivo": "config/associacao.toml",
@@ -7882,7 +7914,7 @@
    ],
    "linhas": 9,
    "situacao": "em funcionamento",
-   "ordem": 230
+   "ordem": 231
   },
   {
    "arquivo": "config/cartorio.toml",
@@ -7904,7 +7936,7 @@
    ],
    "linhas": 11,
    "situacao": "em funcionamento",
-   "ordem": 231
+   "ordem": 232
   },
   {
    "arquivo": "config/farol_gestao/continuos.json",
@@ -7924,9 +7956,9 @@
    "testes": [
     "test_farol_continuos_2412.py"
    ],
-   "linhas": 2740,
+   "linhas": 2799,
    "situacao": "em funcionamento",
-   "ordem": 232
+   "ordem": 233
   },
   {
    "arquivo": "config/farol_gestao/fases.json",
@@ -7946,7 +7978,7 @@
    "testes": [],
    "linhas": 2747,
    "situacao": "em funcionamento",
-   "ordem": 233
+   "ordem": 234
   },
   {
    "arquivo": "config/farol_gestao/feriados.json",
@@ -7966,7 +7998,7 @@
    "testes": [],
    "linhas": 207,
    "situacao": "em funcionamento",
-   "ordem": 234
+   "ordem": 235
   },
   {
    "arquivo": "config/farol_gestao/ferramentas.json",
@@ -7986,7 +8018,7 @@
    "testes": [],
    "linhas": 272,
    "situacao": "em funcionamento",
-   "ordem": 235
+   "ordem": 236
   },
   {
    "arquivo": "config/farol_gestao/incentivos.json",
@@ -8006,7 +8038,7 @@
    "testes": [],
    "linhas": 895,
    "situacao": "em funcionamento",
-   "ordem": 236
+   "ordem": 237
   },
   {
    "arquivo": "config/farol_gestao/inscricoes.json",
@@ -8024,9 +8056,9 @@
    "acionado_por": [],
    "eventos": [],
    "testes": [],
-   "linhas": 7828,
+   "linhas": 7941,
    "situacao": "em funcionamento",
-   "ordem": 237
+   "ordem": 238
   },
   {
    "arquivo": "config/farol_gestao/leituras.json",
@@ -8046,7 +8078,7 @@
    "testes": [],
    "linhas": 2966,
    "situacao": "em funcionamento",
-   "ordem": 238
+   "ordem": 239
   },
   {
    "arquivo": "config/farol_gestao/planos.json",
@@ -8069,7 +8101,7 @@
    ],
    "linhas": 3314,
    "situacao": "em funcionamento",
-   "ordem": 239
+   "ordem": 240
   },
   {
    "arquivo": "config/farol_gestao/precos.json",
@@ -8091,7 +8123,7 @@
    ],
    "linhas": 57,
    "situacao": "em funcionamento",
-   "ordem": 240
+   "ordem": 241
   },
   {
    "arquivo": "config/farol_gestao/questionario.json",
@@ -8111,7 +8143,7 @@
    "testes": [],
    "linhas": 1151,
    "situacao": "em funcionamento",
-   "ordem": 241
+   "ordem": 242
   },
   {
    "arquivo": "config/ponte_base.txt",
@@ -8131,7 +8163,7 @@
    "testes": [],
    "linhas": 109,
    "situacao": "em funcionamento",
-   "ordem": 242
+   "ordem": 243
   },
   {
    "arquivo": "config/pontuacao_motores.toml",
@@ -8154,7 +8186,7 @@
    ],
    "linhas": 184,
    "situacao": "em funcionamento",
-   "ordem": 243
+   "ordem": 244
   },
   {
    "arquivo": "eldorado/base/cartorio/historia.py",
@@ -8176,7 +8208,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 244
+   "ordem": 245
   },
   {
    "arquivo": "eldorado/base/cartorio/importar_ouro.py",
@@ -8209,7 +8241,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 245
+   "ordem": 246
   },
   {
    "arquivo": "eldorado/base/cartorio/janela.py",
@@ -8235,11 +8267,11 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 246
+   "ordem": 247
   },
   {
    "arquivo": "eldorado/base/cartorio/leis.py",
-   "linhas": 82,
+   "linhas": 84,
    "finalidade": "17/11/2026 (C-21): o acompanhamento das leis — as 27 leis tinham a mesma data de atualização (22/10, a importação) e nada",
    "depende_de": [
     "eldorado/base/farol/normas.py"
@@ -8266,7 +8298,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 247
+   "ordem": 248
   },
   {
    "arquivo": "eldorado/base/cartorio/leitura_corrida.py",
@@ -8286,7 +8318,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 248
+   "ordem": 249
   },
   {
    "arquivo": "eldorado/base/cartorio/leitura_efemera.py",
@@ -8317,7 +8349,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 249
+   "ordem": 250
   },
   {
    "arquivo": "eldorado/base/cartorio/localizacao.py",
@@ -8339,7 +8371,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 250
+   "ordem": 251
   },
   {
    "arquivo": "eldorado/base/cartorio/localizador.py",
@@ -8372,7 +8404,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 251
+   "ordem": 252
   },
   {
    "arquivo": "eldorado/base/cartorio/mecanismo.py",
@@ -8396,7 +8428,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 252
+   "ordem": 253
   },
   {
    "arquivo": "eldorado/base/cartorio/migrados.py",
@@ -8419,7 +8451,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 253
+   "ordem": 254
   },
   {
    "arquivo": "eldorado/base/cartorio/regua.py",
@@ -8448,7 +8480,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 254
+   "ordem": 255
   },
   {
    "arquivo": "eldorado/base/cartorio/vinculo_empresa.py",
@@ -8479,7 +8511,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 255
+   "ordem": 256
   },
   {
    "arquivo": "eldorado/base/cerebro/relatorio_turno.py",
@@ -8502,7 +8534,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 256
+   "ordem": 257
   },
   {
    "arquivo": "eldorado/base/cerebro/retencao.py",
@@ -8529,7 +8561,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 257
+   "ordem": 258
   },
   {
    "arquivo": "eldorado/base/cerebro/sinais_motores.py",
@@ -8558,7 +8590,7 @@
    "ligacoes": [],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 258
+   "ordem": 259
   },
   {
    "arquivo": "eldorado/base/cartorio/expurgo_claude.py",
@@ -8588,7 +8620,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 259
+   "ordem": 260
   },
   {
    "arquivo": "eldorado/base/cerebro/pontuacao_motores.py",
@@ -8618,7 +8650,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 260
+   "ordem": 261
   },
   {
    "arquivo": "eldorado/base/cartorio/manutencao_expurgo.py",
@@ -8656,7 +8688,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 261
+   "ordem": 262
   },
   {
    "arquivo": "eldorado/base/cerebro/ciclo_pilotos.py",
@@ -8696,7 +8728,7 @@
    ],
    "critico": false,
    "metrica": "testes verdes e uso registrado",
-   "ordem": 262
+   "ordem": 263
   }
  ],
  "motores": [

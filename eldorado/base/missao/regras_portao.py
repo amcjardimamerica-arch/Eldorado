@@ -121,6 +121,14 @@ RUIDO_TITULO_1012 = [
     (re.compile(r"(?i)\bedital (?:preliminar|definitivo)\b.{0,20}\b(?:pcd|pne)\b.{0,20}\b(?:in)?deferid|\breprocessamento d[ae]s? notas?\b|"
                 r"\bchamamento\s*de \d+ (?:concursad|aprovad|servidor|professor)|\bconcurso (?:eags|eear|esa|espcex|afa)\b"),
      "ato de concurso para servidor — não é recurso para a associação"),
+    # 26/12/2026: a notícia de concurso para emprego («Concurso Receita Federal 2026 tem salários de até R$ 22,9 mil», «edital de concurso
+    # com salário de quase R$ 23 mil», «Edital de Escriturário») e a lista de concursos: 6 livros da fila de hoje. O salário, o cargo ou a
+    # banca é a prova; o concurso cultural, de projetos ou de jogos não casa
+    (re.compile(r"(?i)\bconcursos?\b.{0,80}\b(?:sal[áa]rios?|escritur[áa]ri[oa]|auditor[- ]fiscal|t[ée]cnico[- ](?:judici[áa]rio|banc[áa]rio))\b|"
+                r"^\W*cebraspe\b|\bconcursos abertos\b.{0,30}\bbrasil\b"),
+     "notícia ou edital de concurso para emprego — não é recurso para a associação"),
+    (re.compile(r"(?i)^\W*(?:one moment, please|checking your browser|just a moment)\W*$"),
+     "página de espera do site, não o edital — a fonte precisa ser lida de novo"),
 ]
 # o arquivo guardado na pasta de concurso de servidor ou de juiz: vale mesmo quando o título diz «edital»
 CONCURSO_DE_SERVIDOR = re.compile(r"(?i)/concursos/(?:servidor|serventuari|juiz|magistrad|estagi|cartorio|notari)")
@@ -158,7 +166,10 @@ PERMITE_CREDENCIAMENTO = re.compile(r"(?i)organiza[çc](?:[ãa]o|[õo]es) da soc
 SAUDE_SERVICO = re.compile(r"(?i)fundo municipal de sa[úu]de|secretaria (?:municipal |estadual )?de sa[úu]de|\bSUS\b|servi[çc]os (?:de sa[úu]de|m[ée]dic|hospitalar|ambulatori)|complementa[çc][ãa]o (?:da rede|dos servi)")
 
 # — repositorio_unico.py · LEGISLATIVO_ABERTAS
-LEGISLATIVO_ABERTAS = re.compile(r"(?i)lei or[çc]ament[áa]ria|\bLOA\b|projeto de lei|utilidade p[úu]blica")
+# 26/12/2026: o título que abre pela sigla e o número da proposição («PL 6900/2026: Política Nacional…», «PEC 6/2026») também é ato
+# legislativo: os 7 que chegaram ao Chrome foram descartados
+LEGISLATIVO_ABERTAS = re.compile(r"(?i)lei or[çc]ament[áa]ria|\bLOA\b|projeto de lei|utilidade p[úu]blica|"
+                                 r"^\W*(?:PL|PLP|PEC|PLS|PLC)\s*(?:n[ºo°.]*\s*)?\d[\d.]*/(?:20)?\d\d\b")
 
 # — repositorio_unico.py · _ROTULO_ESTADUAL
 _ROTULO_ESTADUAL = re.compile(r"^(?:www|portal|cultura|saude|educacao|esporte|fazenda|governo|casacivil|planejamento|transparencia|diariooficial|doe|"

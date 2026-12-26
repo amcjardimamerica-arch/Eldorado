@@ -20,6 +20,9 @@ from tenacity import Retrying, retry_if_exception_type, stop_after_attempt, wait
 
 from ...base.nucleo.eventos import Diario, agora
 
+# 26/12/2026: a página de espera do site («One moment, please...», «Checking your browser...») chega com status 200 e passava por leitura
+# boa: o título dela virou o título de 3 livros. Vale só o título da aba, para o texto de uma página comum nunca casar
+TITULO_DE_ESPERA = re.compile(rb"(?i)<title[^>]*>\s*(?:one moment, please|checking your browser|just a moment)\b")
 STATUS_BLOQUEIO = {401, 403, 407, 429, 451}
 SINAIS_BLOQUEIO = re.compile(rb"(?i)captcha|cf-chl|challenge-platform|just a moment\.\.\.|access denied|acesso negado|attention required|"
                              rb"are you a robot|verify you are human|ddos-guard|incapsula|perimeterx|datadome")
@@ -75,6 +78,8 @@ def avaliar(r: Resposta) -> None:
         raise Indisponivel(f"status {r.status}: a página não existe")
     if r.status >= 400:
         raise Bloqueado(f"status {r.status}")
+    if TITULO_DE_ESPERA.search(r.conteudo[:20000]):
+        raise Bloqueado("página de espera do site (a verificação do navegador)")
     amostra = r.conteudo[:20000]
     # 14/11/2026 (R55, C2): a resposta JSON (a busca do SearXNG próprio, as APIs) é dado — a palavra «captcha» no texto de um
     # resultado não é página de desafio (o «Bloqueado» falso cegava o Espião); a página de desafio é HTML
