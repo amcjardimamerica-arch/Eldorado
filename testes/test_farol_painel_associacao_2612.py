@@ -70,4 +70,6 @@ def test_a_associacao_e_um_painel_so_com_as_acoes_raras_nas_ferramentas():
     assert 'data-m="copia"' in fe and 'href="#associacao/guardado"' in fe
     # cada associação tem o seu cartão, e o desenho grande também se lê por escrito
     assert 'T.length>1?cartoes(T,id):""' in t and 'data-a="assoc-usa"' in js and 'role="img" aria-label="Radar da experiência comprovada' in js and "Ver as ${R.eixos.length} áreas" in js
+    # o destaque das três áreas é a medalha na ponta, com o mesmo número na lista: nenhum feixe pintado para fora da forma
+    assert "ra-c" not in js and "ra-c{" not in css and js.count("${lugar(R,") == 2 and 'class="ra-k"' in js and 'class="pa-k"' in js
     assert "repeat(2,minmax(0,1fr));" not in css[css.index(".pa-m{"):css.index("/* o radar */")]     # quadros lado a lado, nunca duas metades
