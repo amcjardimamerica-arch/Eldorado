@@ -193,7 +193,9 @@ def _numero(e: dict[str, Any], r: dict[str, Any], t: dict[str, Any]) -> str:
 
 def incluir(d: dict[str, Any], t: dict[str, Any]) -> list[str]:
     """Os termos assinados desde 2022 (e os federais de qualquer ano) que nenhum recurso da entidade traz ainda. Devolve quem mudou."""
-    ins, por = t.get("instrumentos") or {}, {e["cnpj"]: e for e in d.get("entidades") or []}
+    ja = {e["cnpj"] for e in d.get("entidades") or []}
+    d.setdefault("entidades", []).extend({**u, "recursos": []} for u in t.get("unidades") or [] if u["cnpj"] not in ja)  # a unidade em Goiás que recebeu
+    ins, por = t.get("instrumentos") or {}, {e["cnpj"]: e for e in d["entidades"]}
     _seds(t)
     tem: dict[str, set[str]] = {c: {k for r in e.get("recursos") or [] if (k := _numero(e, r, t))} for c, e in por.items()}
     mudou = []
