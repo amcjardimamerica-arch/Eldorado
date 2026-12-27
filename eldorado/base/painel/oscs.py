@@ -26,24 +26,27 @@ MOTORES = Path(__file__).parents[2] / "motores" / "canal" / "config"
 CHAVES_DE_ENDERECO = {"url", "urls", "enderecos"}
 DE_TODOS = {"goias.gov.br", "gov.br", "sites.google.com", "docs.google.com", "instagram.com", "facebook.com", "linktr.ee"}
 PUBLICO = ("cnpj", "nome", "razao", "municipio", "area", "natureza", "ano", "fontes", "pago", "site", "contato", "redes", "trajetoria",
-           "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "no_ano", "cadastro", "presidente")
+           "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "no_ano", "cadastro", "presidente",
+           "declarado", "plano")
 PAGAS = ("pago", "captado")
 CONTATO_PUBLICO = ("Processo", "Receita", "Transferegov")   # documento público (R93); outra página pública só com o endereço dela; o particular nunca
 DO_CADASTRO = ("abertura", "situacao", "cnae", "bairro", "cep", "endereco", "filiais", "conferido")   # a ordem das colunas de oscs_cadastro.json
-DA_FICHA = ("contato", "presidente",
+DA_FICHA = ("contato", "presidente", "declarado", "plano",
             "redes", "trajetoria", "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "fontes")
 
 
-# R95: na lista só organização da sociedade civil; R96: com as cooperativas e o Sistema S de volta
+# R100: só organização da sociedade civil, sem vínculo direto com o poder público; o indireto, como o da escola, entra
 FORA_DO_RECORTE = re.compile(
-    r"^(sindicato|secretaria (municipal|estadual)|prefeitura municipal|fundo municipal"
-    r"|(conselho|caixa) escolar|conselho gestor"
-    r"|(escola|creche|colegio|centro) (municipal|estadual)"
-    r"|associacao de pais.*(escola (municipal|estadual)|colegio (da policia|estadual))|.*unidade executora)\b")
+    r"^(sindicato|sind\b|secretaria (municipal|estadual|de estado)|prefeitura (municipal|de )|fundo (municipal|estadual)|municipio d|camara municipal"
+    r"|autarquia|conselho tutelar|conselho estadual|conselh[o0] municipal (dos direitos|de (educacao|saude|assistencia|desenvolvimento|cultura|turismo|meio))"
+    r"|conselho regional d[aeo] (educacao|subsecretaria|coordenacao)|crece\b|subsecretaria|federacao.*\btrabalhador|(primeira )?central.*trabalhador"
+    r"|federacao (da agricultura e pecuaria|do comercio|das industrias)|consorcio\b|condom[ií]nio|partido (d|social|liberal|verde|comunista|popular)"
+    r"|comissao (provis|de formatura)|associacao d[aeo]s? (comissao de formatura|formandos)|formandos|turma de |ordem dos advogados)"
+    r"|(coo?r?de?r?nacao|subsecretaria)( metropolitana)?( regional)?( metropolitana)? d[aeo] educacao|entidades sindicais|fundo de pensao")
 
 
 def fora_do_recorte(e: dict[str, Any]) -> bool:
-    """Órgão público, sindicato ou braço de escola pública."""
+    """Órgão público, sindicato, ou o que não é organização da sociedade civil (condomínio, partido, comissão de formatura, consórcio)."""
     nome = unicodedata.normalize("NFD", str(e.get("razao") or e.get("nome") or "")).encode("ascii", "ignore").decode().lower()
     return str(e.get("natureza") or "").startswith("entidade sindical") or bool(FORA_DO_RECORTE.search(nome))
 
@@ -92,6 +95,8 @@ def motores_do_financiador(x: dict[str, Any], fontes: dict[str, list[tuple[str, 
 def _do_ano(e: dict[str, Any], ano: int, autores: dict[str, int]) -> list[Any]:
     """[emenda do ano, recurso do ano, contato público (1 telefone, 2 e-mail, mais 4 se tudo a conferir), último ano com emenda paga]: o que a linha mostra."""
     x, c = e.get("no_ano") or {}, e.get("contato") or {}
+    if y := e.get("declarado"):
+        c = {**c, **{k: [*(c.get(k) or []), *(y.get(k) or [])] for k in ("telefones", "emails")}}
     em, vals = x.get("emenda") or {}, {*(c.get("telefones") or []), *(c.get("emails") or [])}
     pagas = [r.get("ano") or 0 for r in e.get("recursos") or [] if r.get("tipo") == "emenda" and r["situacao"] in PAGAS]
     quem = [autores.setdefault(a, len(autores)) for a in em.get("autores") or []]
@@ -189,11 +194,20 @@ def so_publico(dados: dict[str, Any]) -> list[str]:
         oficial = str(c.get("fonte") or "").startswith(CONTATO_PUBLICO) or (c.get("fonte") and _host(c.get("pagina")))
         if c and not (e.get("site") or {}).get("lido") and not oficial:
             faltas.append(f"{e['cnpj']}: contato sem o site da entidade lido nem fonte oficial")
-        # R99: do presidente, só o nome, o cargo e de onde veio; o celular declarado na emenda não diz de quem é e fica na planilha da pessoa
+        # R100: o que o documento público da emenda declara vai à ficha, celular incluído, com o processo; CPF, RG, conta bancária e moradia nunca
+        for k in ("declarado", "plano"):
+            x = e.get(k) or {}
+            if x and not (x.get("documento") and (x.get("processo") or x.get("data"))):
+                faltas.append(f"{e['cnpj']}: {k} sem o documento de onde veio")
+            rotulos = " ".join([*x, *(str(c[0]) for c in x.get("campos") or [])]).lower()
+            if re.search(r"\b(cpf|rg|identidade|ag[êe]ncia|conta (corrente|banc[áa]ria))\b", rotulos):
+                faltas.append(f"{e['cnpj']}: {k} com dado pessoal ou bancário")
+            if re.search(r"\b(casa|apto?|apartamento|fundos)\b", str(x.get("endereco") or "").lower()):
+                faltas.append(f"{e['cnpj']}: {k} com endereço de moradia")
         if set(e.get("presidente") or {}) - {"nome", "cargo", "origem", "ano", "data", "processo", "receita"}:
             faltas.append(f"{e['cnpj']}: dado do presidente além do nome e da origem")
-        if any(re.search(r"\(\d\d\) [6-9]", str(t)) for t in c.get("whatsapp") or []) and not (e.get("site") or {}).get("lido"):
-            faltas.append(f"{e['cnpj']}: celular sem o site da entidade")
+        if any(re.search(r"\(\d\d\) 9\d{4}", str(t)) for k in ("telefones", "whatsapp") for t in c.get(k) or []) and not (e.get("site") or {}).get("lido"):
+            faltas.append(f"{e['cnpj']}: celular sem o site da entidade nem o documento da emenda")
         if re.search(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b", json.dumps(e, ensure_ascii=False)):
             faltas.append(f"{e['cnpj']}: CPF")
     return faltas

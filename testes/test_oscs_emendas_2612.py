@@ -90,11 +90,11 @@ def test_contato_de_outra_pagina_leva_a_origem_e_a_marca(tmp_path):
 
 
 def test_a_lista_tem_so_organizacao_da_sociedade_civil():
-    """R95 e R96: órgão público, sindicato e conselho de escola pública ficam fora; as cooperativas e o Sistema S ficam dentro."""
+    """R95, R96 e R100: órgão público, sindicato e o que não é OSC ficam fora; as cooperativas, o Sistema S e a associação de escola ficam dentro."""
     def fora(razao, natureza="associação privada"):
         return O.fora_do_recorte({"razao": razao, "natureza": natureza})
-    for r in ("Sindicato Rural de Exemplo", "Conselho Escolar Exemplo", "Caixa Escolar Exemplo", "Escola Municipal Exemplo", "Fundo Municipal de Turismo",
-              "Associação de Pais e Mestres da Escola Municipal Exemplo"):
+    for r in ("Sindicato Rural de Exemplo", "Secretaria Municipal de Educação", "Fundo Municipal de Turismo", "Condomínio Exemplo", "Comissão de Formatura Exemplo",
+              "Conselho da Coordenação Regional de Educação de Exemplo"):
         assert fora(r), r
     assert fora("Federação Exemplo", "entidade sindical")
     assert not fora("Serviço Nacional de Aprendizagem Exemplo", "serviço social autônomo") and not fora("Cooperativa Mista Exemplo", "cooperativa")

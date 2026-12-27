@@ -150,16 +150,14 @@ def test_o_empenho_diz_de_quem_e_o_dinheiro():
 def test_o_recorte_vale_para_quem_entra_sozinho():
     x = {"natureza": "3999", "uf": "GO", "situacao": "ATIVA", "razao": "ASSOCIACAO BENEFICENTE"}
     assert N.por_que_fica_fora(x) == ""
-    for muda in ({"uf": "DF"}, {"situacao": "BAIXADA"}, {"natureza": "1244"}, {"razao": "CONSELHO ESCOLAR DA ESCOLA X"}, {"razao": "ASSOCIACAO DE PAIS E MESTRES DO CEPI Y"}):
+    for muda in ({"uf": "DF"}, {"situacao": "BAIXADA"}, {"natureza": "1244"}, {"razao": "SINDICATO RURAL DE X"}, {"razao": "SECRETARIA MUNICIPAL DE Y"}):
         assert N.por_que_fica_fora({**x, **muda}), muda
 
 
-def test_o_dinheiro_direto_na_escola_nao_traz_escola_publica():
-    x = {"razao": "CONSELHO DE TESTE", "natureza": "3999", "uf": "GO", "situacao": "ATIVA"}
-    assert not N.por_que_fica_fora(x, "11111111000191", ["f:202711110001"])
-    assert "escola" in N.por_que_fica_fora(x, "11111111000191", ["t:0515"])
-    assert "filial" in N.por_que_fica_fora(x, "11111111000272", ["t:20I4"])
-    assert not N.por_que_fica_fora({**x, "razao": "ASSOCIACAO DE PAIS E AMIGOS DOS EXCEPCIONAIS"}, "11111111000191", ["t:0515"])
+def test_a_escola_entra_sozinha_e_a_filial_espera():
+    x = {"razao": "CONSELHO ESCOLAR DE TESTE", "natureza": "3999", "uf": "GO", "situacao": "ATIVA"}
+    assert not N.por_que_fica_fora(x, "11111111000191")
+    assert "filial" in N.por_que_fica_fora(x, "11111111000272")
 
 
 def test_a_emenda_sai_da_acao_em_que_o_valor_bate():

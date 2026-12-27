@@ -61,15 +61,6 @@ OSC = {
     "3301": "organização social",
     "3999": "associação privada",
 }
-BRACO_PUBLICO = re.compile(
-    r"^CRECE\b|^(CONSELHO|COSNELHO|C0NSELHO|CAIXA|CXA) (ESCO|ESOL)|^CONSELHO (GESTOR|MUN|CMEI|CEMEI|DE ESCOLA|DELIBERATIVO|DE GESTAO|DO POLO|DO CENTRO|TUTELAR)"
-    r"|^CONSELH[O0] (MUNICIPAL|D[AEO] (COO?R?DE?R?NACAO|SUBSECRETARIA))|^ESCOLAS? (POLO|AGRUPADAS|MUN|EST)|^(COLEGIO|CRECHE|CENTRO|GRUPO ESCOLAR|ESC|COL)"
-    r"( DE EDUCACAO INFANTIL)? (MUN|MUNIC|MUNICIPAL|EST|ESTADUAL)\b|^(CMEI|CEMEI|CEPI|CMEP|CEPMG|CPMG|UAB|AUTARQUIA)\b|UNIDADE EXECUTORA"
-    r"|^ASSOCIACAO DE (PAIS|AMIGOS|APOIO).*\b(COLEGIO|ESCOLA (MUN|EST)|CEPI|CENTRO DE ENSINO|CMEI|CPMG|CEPMG|BASILEU FRANCA)"
-    r"|^SIND|^FEDERACAO.*\bTRABALHADOR|CENTRAL DOS TRABALHADORES|^FEDERACAO (DA AGRICULTURA E PECUARIA|DO COMERCIO|DAS INDUSTRIAS)"
-    r"|^SECRETARIA (MUNICIPAL|ESTADUAL|DE ESTADO)|^FUNDO (MUNICIPAL|ESTADUAL)|^MUNICIPIO D|^PREFEITURA|^CAMARA MUNICIPAL|^COORDENACAO REGIONAL DE EDUCACAO"
-    r"|\bCONDOMINIO|\bPARTIDO\b|\bCONSORCIO\b|\bCARTORIO\b"
-)
 AREAS = (  # a primeira que casar; a mesma ordem do levantamento de 25/12/2026
     ("pessoa com deficiência", r"\bAPAE\b|EXCEPCIONA|PESTALOZZI|DEFICIEN|\bAUTIS|\bCEGOS?\b|\bSURDO|DOWN\b|PARALIMP|PARADESP"),
     ("proteção animal", r"\bANIMA(L|IS)\b|PROTETORA|\bPATINHA|\bPETS?\b|\bPATAS\b"),
@@ -695,8 +686,8 @@ def na_receita(cnpj: str, pega: Baixar = baixar) -> dict[str, Any] | None:
     return None
 
 
-def por_que_fica_fora(x: dict[str, Any], cnpj: str = "", chaves: Iterable[str] = ()) -> str:
-    """'' quando a entidade entra na lista. O Dinheiro Direto na Escola (ação 0515) só vai a escola pública e a escola de educação especial."""
+def por_que_fica_fora(x: dict[str, Any], cnpj: str = "") -> str:
+    """'' quando a entidade entra na lista (R100: a associação de escola entra; o órgão público e o que não é OSC, não)."""
     if x.get("motivo"):
         return str(x["motivo"])
     if x["natureza"] not in OSC:
@@ -705,10 +696,8 @@ def por_que_fica_fora(x: dict[str, Any], cnpj: str = "", chaves: Iterable[str] =
         return "sede fora de Goiás"
     if x["situacao"] != "ATIVA":
         return "inapta ou baixada na Receita"
-    if BRACO_PUBLICO.search(chato(x["razao"])) or fora_do_recorte({"razao": x["razao"]}):
-        return "órgão público, sindicato ou braço de escola pública"
-    if "t:0515" in chaves and not re.search(r"excepcion|\bAPAE|pestalozzi|especia|surdo|autis|deficien", chato(x["razao"]), re.I):
-        return "órgão público, sindicato ou braço de escola pública"
+    if fora_do_recorte({"razao": x["razao"]}):
+        return "órgão público, sindicato ou o que não é organização da sociedade civil"
     if cnpj and cnpj[8:12] != "0001":
         return "filial: sede a conferir"
     return ""
@@ -835,14 +824,23 @@ def somar(d: dict[str, Any], novos: dict[str, Any]) -> dict[str, Any]:
         raiz[c[:8]] = c if c[8:12] == "0001" else raiz.get(c[:8], c)
     municipios = {chato(e["municipio"]): e["municipio"] for e in d["entidades"]}
     por: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    nome = {
+        r["mecanismo"]: r["especie"]
+        for e in d["entidades"]
+        for r in e.get("recursos") or []
+        if str(r.get("mecanismo")).startswith("ação ") and r.get("especie")
+    }
+    nome["ação 0515"] = "Dinheiro Direto na Escola (PDDE)"
     for r in recursos_de(novos):
+        if r["chave"].startswith("t:"):  # a transferência leva o nome que o levantamento já dá à mesma ação
+            r = {**r, "especie": nome.get(r.get("mecanismo") or "", r["especie"])}
         c = r["cnpj"] if r["cnpj"] in ents else raiz.get(r["cnpj"][:8], r["cnpj"])
         if r["chave"].removeprefix("m:") not in contrato:
             por[c].append(r)
     receita = novos.get("receita") or {}
     for c, rs in por.items():
         if c not in ents:
-            if c not in receita or por_que_fica_fora(receita[c], c, [r["chave"] for r in rs]):
+            if c not in receita or por_que_fica_fora(receita[c], c):
                 continue
             ents[c] = entidade(c, receita[c], municipios)
         e = ents[c]
@@ -912,7 +910,7 @@ def atualizar(
     da_lista = lambda r: r["cnpj"] in tem or r["cnpj"][:8] in tem  # noqa: E731
     peso = Counter[str]()
     for r in todos:
-        if not da_lista(r) and r["cnpj"] not in receita and not NAO_E_OSC.search(chato(r.get("credor"))) and not BRACO_PUBLICO.search(chato(r.get("credor"))):
+        if not da_lista(r) and r["cnpj"] not in receita and not NAO_E_OSC.search(chato(r.get("credor"))) and not fora_do_recorte({"razao": r.get("credor")}):
             peso[r["cnpj"]] += int(recebido(r)) + 1
     mudas = 0
     for c, _ in peso.most_common(consultas):

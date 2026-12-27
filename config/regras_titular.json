@@ -1603,6 +1603,26 @@
     "testes/test_oscs_anos_2712.py::test_os_anos_marcados_mandam_na_lista_nas_letras_no_total_e_na_janela",
     "testes/test_oscs_anos_2712.py::test_o_presidente_vem_com_a_origem_e_o_celular_fica_fora"
    ]
+  },
+  {
+   "id": "R100",
+   "data": "2026-12-27",
+   "tema": "nas entidades de Goiás, nada sai sem o titular pedir: as escolas entram e a ficha traz o que foi declarado",
+   "regra": "A lista traz toda organização da sociedade civil de Goiás sem vínculo direto com o poder público. O vínculo indireto entra: conselhos, caixas e associações de pais e mestres de escola, unidades executoras registradas como associação e OSCIPs. Continuam as cooperativas e o Sistema S. Ficam fora só órgãos públicos (e os conselhos das coordenações regionais de educação e os conselhos municipais e estaduais de política pública), sindicatos e o que não é organização da sociedade civil: condomínio, partido, comissão de formatura, consórcio e fundo de pensão. Nenhuma outra entidade nem outro dado sai sem o titular pedir; na dúvida, fica e é apontado. A ficha mostra tudo o que a entidade declarou em documento público de recurso: nome e cargo do representante, telefones, celular incluído, e-mails, endereço, documento, processo e data, e o plano de trabalho quando for lido. Não vão à página aberta, por limite do sistema: CPF, RG, conta bancária e endereço de moradia de pessoas; e o celular que só a Receita traz, sem dizer de quem é, aparece pela planilha da pessoa. A leitura automática (R98) segue o mesmo recorte.",
+   "porque": "titular, 27/12/2026, 10h26: «Então eu mandei retirar apenas orgãos publicos e sindicatos»; 10h27: «Não quero que retire nada do que eu não pedir. Se obteve os dados na internet e fazem parte de recursos publicos declarados pelo presidente não deve ser retirado nada. Tudo deve ser completo. As escolas devem ser OSCs. Qualquer outra entidade diferente de OSC deve ser retirada. Não quero vinculo direto com poder publico, apenas indireto como escolar e OSCIPs»; 10h28: «Quero nome completo do presidente e todos dados declarados no plano de trabalho. O Eldorado deve ser um sistema completo»",
+   "revoga": {
+    "R95": "ficam fora os conselhos, caixas e associações de escola pública e as unidades executoras: voltam à lista",
+    "R96": "continuam fora os conselhos, caixas e associações de escola: voltam à lista",
+    "R99": "o celular que o documento não diz de quem é fica só na planilha: o que o documento da emenda declara passa à ficha",
+    "R93": "o contato particular fica fora: o que o próprio documento público declara como contato da entidade entra, com o processo"
+   },
+   "onde": "eldorado/base/painel/oscs.py (FORA_DO_RECORTE, so_publico, DA_FICHA), eldorado/base/painel/oscs_novos.py (por_que_fica_fora), eldorado/base/painel/pagina/oscs.js (declarado, plano) e verificacao/oscs/ (o levantamento)",
+   "travas": [
+    "testes/test_oscs_completo_2712.py::test_a_escola_entra_e_o_orgao_publico_nao",
+    "testes/test_oscs_completo_2712.py::test_o_que_o_documento_declara_vai_a_ficha_com_o_processo",
+    "testes/test_oscs_completo_2712.py::test_o_que_e_pessoal_nunca_vai_a_pagina_aberta",
+    "testes/test_oscs_completo_2712.py::test_a_leitura_automatica_segue_o_mesmo_recorte"
+   ]
   }
  ]
 }
