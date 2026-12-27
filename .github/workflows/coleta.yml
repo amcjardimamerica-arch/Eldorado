@@ -32,7 +32,9 @@ jobs:
       - run: pip install -q openpyxl xlrd requests beautifulsoup4 lxml
       - run: |
           case "${{ matrix.parte }}" in
+            sondagem2) python coletor/sondagem2.py saida/sondagem2 ;;
             sondagem*) python coletor/sondagem.py "saida/${{ matrix.parte }}" ;;
+            docs_teste) python coletor/docs.py saida/docs_teste "$RUNNER_TEMP/x" 5 ;;
             *) python coletor/coletar.py "${{ matrix.parte }}" --saida "saida/${{ matrix.parte }}" --tmp "$RUNNER_TEMP/x" ;;
           esac
       - name: Gravar no ramo

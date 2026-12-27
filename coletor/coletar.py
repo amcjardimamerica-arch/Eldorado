@@ -309,7 +309,8 @@ def emendas_cgu():
     cod = set(json.loads((AQUI / "emendas_go.json").read_text()))
     for n, r in abre_zip(a, "latin-1"):
         cab = [c.strip().strip("\ufeff") for c in next(r)]; log(n, cab); i = next((j for j, c in enumerate(cab) if "digo da Emenda" in c), 0)
-        gravar("cgu_" + re.sub(r"\W+", "_", n.rsplit(".", 1)[0]), cab, [l for l in r if len(l) > i and l[i] in cod])
+        k = next((j for j, c in enumerate(cab) if c in ("UF", "UF do Beneficiário", "UF Favorecido")), None) if "Parcerias" in n or "PorFav" in n else None
+        gravar("cgu_" + re.sub(r"\W+", "_", n.rsplit(".", 1)[0]), cab, [l for l in r if len(l) > i and (l[k] == "GO" if k is not None else l[i] in cod)])
 def convenios_cgu():
     import datetime
     for d in range(0, 6):
