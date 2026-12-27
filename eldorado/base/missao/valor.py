@@ -4,8 +4,19 @@ from __future__ import annotations
 
 import re
 
-_ESCALA = r"(?:\s*(?:milh(?:ões|oes|ão|ao)|bilh(?:ões|oes|ão|ao)|mil)\b)?"
+# 27/12/2026: a notícia abrevia («R$ 14,9 mi», «R$ 1,4 bi», «R$ 29,5M»), e o valor ficava sem a escala: R$ 14,9
+_ESCALA = r"(?:\s*(?:milh(?:ões|oes|ão|ao)|bilh(?:ões|oes|ão|ao)|mil|mi|bi)\b|(?<=\d)(?-i:M)\b)?"
 VALOR = re.compile(r"R\$\s*\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?" + _ESCALA + r"|R\$\s*\d+(?:,\d{1,2})?" + _ESCALA, re.I)
+
+
+def multiplicador(texto: str | None) -> int:
+    """A escala escrita no valor: mil, milhões (mi, M) ou bilhões (bi)."""
+    t = texto or ""
+    if re.search(r"(?i)(?<![a-z])bi(?:lh\w+)?\b", t):
+        return 1_000_000_000
+    if re.search(r"(?i)(?<![a-z])mi(?:lh\w+)?\b", t) or re.search(r"\dM\b", t):
+        return 1_000_000
+    return 1_000 if re.search(r"(?i)(?<![a-z])mil\b", t) else 1
 
 
 def valor_inteiro(valor: str | None, trecho: str | None) -> str:

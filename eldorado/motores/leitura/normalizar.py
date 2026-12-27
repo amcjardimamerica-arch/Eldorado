@@ -12,7 +12,7 @@ from datetime import date
 from price_parser import Price
 from validate_docbr import CNPJ
 
-from ...base.missao.valor import VALOR, valor_inteiro  # noqa: F401 (o valor inteiro é o mesmo em todo o sistema)
+from ...base.missao.valor import VALOR, multiplicador, valor_inteiro  # noqa: F401 (o valor inteiro é o mesmo em todo o sistema)
 
 MESES = {"janeiro": 1, "fevereiro": 2, "março": 3, "marco": 3, "abril": 4, "maio": 5, "junho": 6, "julho": 7, "agosto": 8,
          "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12}
@@ -146,9 +146,8 @@ def valores(texto: str) -> list[float]:
     saida = []
     for m in VALOR.finditer(texto):
         bruto = m.group(0)
-        mult = (1_000_000_000 if re.search(r"bilh", bruto, re.I) else 1_000_000 if re.search(r"milh", bruto, re.I)
-                else 1_000 if re.search(r"\bmil\b", bruto, re.I) else 1)
-        numero = re.sub(r"(?i)\s*(mil|milh(?:ão|ões|ao|oes)|bilh(?:ão|ões))", "", bruto)
+        mult = multiplicador(bruto)
+        numero = re.sub(r"(?i)\s*(milh(?:ão|ões|ao|oes)|bilh(?:ão|ões|ao|oes)|mil|mi|bi|(?<=\d)m)\b", "", bruto)
         p = Price.fromstring(numero, decimal_separator=",")
         if p.amount is not None:
             saida.append(float(p.amount) * mult)

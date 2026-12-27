@@ -312,7 +312,7 @@ def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> 
     - UNIR os livros com o mesmo código e o mesmo nome (fica o de melhor selo, estrela e prazo);
     - as oportunidades de EMPRESAS (privadas) ficam todas; a tabela das empresas nunca é tocada; nunca um livro do Farol.
     A exclusão é lógica (nada se apaga), com a justificativa."""
-    from ..cartorio.identidade import unir
+    from ..cartorio.identidade import engole_catalogo, unir
     from .organizar import RANK_SELO, classificar, proprio
 
     agora = agora or datetime.now(timezone.utc)
@@ -341,7 +341,7 @@ def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> 
 
         fica = max(g, key=peso)
         for y in g:
-            if y["id"] != fica["id"] and y["fase"] != "farol":
+            if y["id"] != fica["id"] and y["fase"] != "farol" and not engole_catalogo(fica["id"], y["id"]):
                 unir(con, diario, fica["id"], y["id"], f"o mesmo código ({y['codigo']}) e o mesmo nome (regra da titular, 26/10/2026)")
                 unidos.add(y["id"])
                 conta["unidos"] += 1

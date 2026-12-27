@@ -59,13 +59,14 @@ def datas(texto: str, limite: int = 25) -> list[dict[str, str]]:
 
 def valores(texto: str, limite: int = 15) -> list[dict[str, Any]]:
     from price_parser import Price
+
+    from ...base.missao.valor import VALOR, multiplicador
     saida = []
-    for m in re.finditer(r"R\$\s?[\d.]+(?:,\d{1,2})?(?:\s?(?:milh[õo]es|milh[ãa]o|bilh[õo]es|bilh[ãa]o|mil)\b)?", texto[:200000]):
-        p = Price.fromstring(m.group(0), decimal_separator=",")
+    for m in VALOR.finditer(texto[:200000]):                    # 27/12/2026: com as abreviações («R$ 4,4 mi»)
+        p = Price.fromstring(re.match(r"R\$\s*[\d.,]+", m.group(0), re.I).group(0), decimal_separator=",")
         if p.amount is None:
             continue
-        g = m.group(0)
-        mult = 1_000_000_000 if "bilh" in g else 1_000_000 if "milh" in g else 1_000 if "mil" in g else 1
+        mult = multiplicador(m.group(0))
         trecho = re.sub(r"\s+", " ", texto[max(0, m.start() - 100):m.end() + 40]).strip()
         saida.append({"valor": float(p.amount) * mult, "texto": m.group(0), "trecho": trecho})
         if len(saida) >= limite:

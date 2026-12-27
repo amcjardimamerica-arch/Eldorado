@@ -7,6 +7,7 @@ entrega o achado; e aprende com o retorno da Pertinência. Uma fonte com problem
 from __future__ import annotations
 
 import hashlib
+import html
 import re
 import tomllib
 import unicodedata
@@ -516,6 +517,21 @@ def _titulo_do_documento(documento: dict | None) -> str | None:
             linha = re.sub(r"\s+", " ", linha).strip(" -–:•")
             if 12 <= len(linha) <= 220 and LINHA_DE_TITULO.search(linha):
                 return linha
+    return None
+
+
+CODIGO_DO_ENDERECO = re.compile(r"\s+[0-9a-f]{8}(?: [0-9a-f]{4}){3} [0-9a-f]{12}$")      # o identificador no fim do endereço, inteiro
+
+
+def _titulo_da_pagina(do_endereco: str, canivete: dict | None) -> str | None:
+    """27/12/2026: o mapa do site só dá o endereço, e o livro nascia com ele no título («capes edital no 28 2026 … 6a5c7819 a175 4»).
+    O título que a própria página publica (og:title) toma o lugar, quando fala da mesma coisa que o endereço."""
+    palavras = lambda t: {w for w in re.findall(r"[a-z]{4,}", _sem_acento(t)) if not re.fullmatch(r"[a-f]+", w)}  # noqa: E731
+    for m in (canivete or {}).get("metadados") or []:
+        t = re.sub(r"\s+", " ", html.unescape(str(m.get("og:title") or ""))).strip()
+        proprias = palavras(t)
+        if len(t) >= 12 and proprias and len(proprias & palavras(do_endereco)) >= max(1, len(proprias) * 0.3):
+            return t
     return None
 
 
@@ -1329,6 +1345,8 @@ class MotorCanal(Motor):
         titulo = pista.titulo
         if TITULO_GENERICO.search(titulo or "") or (pista.extra or {}).get("titulo_do_endereco"):   # 08/11: do próprio documento
             titulo = _titulo_do_documento(documento) or titulo
+        elif pista.origem == "mapa do site":                      # 27/12/2026: o endereço não é título
+            titulo = _titulo_da_pagina(titulo, canivete) or CODIGO_DO_ENDERECO.sub("", titulo) or titulo
         org = orgao_real(m.orgao, self.cfg.motor.nome)   # C-11: o órgão nunca é o próprio motor
         return Achado(id=f"{m.id}-{chave}", motor=m.id, encontrado_em=_agora()[:10], link_divulgacao=divulgacao, link_oficial=oficial,
                       titulo=titulo[:300], publicado_em=_data_iso(pista.data),

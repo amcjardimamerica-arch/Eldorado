@@ -127,6 +127,10 @@ RUIDO_TITULO_1012 = [
     (re.compile(r"(?i)\bconcursos?\b.{0,80}\b(?:sal[áa]rios?|escritur[áa]ri[oa]|auditor[- ]fiscal|t[ée]cnico[- ](?:judici[áa]rio|banc[áa]rio))\b|"
                 r"^\W*cebraspe\b|\bconcursos abertos\b.{0,30}\bbrasil\b"),
      "notícia ou edital de concurso para emprego — não é recurso para a associação"),
+    # 27/12/2026 (a madrugada: 72 livros novos): vaga de emprego em inglês, corrida paga, balanço de financeira e guia contábil
+    (re.compile(r"(?i)\b(?:remote (?:job|career)|job (?:opening|opportunit|vacanc)|career opportunit)|\bjobs 20\d\d\b|"
+                r"\b(?:meia[- ])?maratona de\b.{0,40}\binscri[çc][õo]es\b|\bbalan[çc]o individual\b|^\s*tributa[çc][ãa]o d[oa]\b.{0,40}\bguia\b"),
+     "vaga de emprego, corrida, balanço ou guia contábil — não é edital"),
     (re.compile(r"(?i)^\W*(?:one moment, please|checking your browser|just a moment)\W*$"),
      "página de espera do site, não o edital — a fonte precisa ser lida de novo"),
 ]

@@ -499,7 +499,8 @@ def grupos(con: sqlite3.Connection) -> list[tuple[str, list[tuple[str, str]]]]:
         # 14/12/2026: o livro vivo (do Farol, da esteira) nunca é engolido por um arquivado — fica o vivo, depois o melhor selo
         membros.sort(key=lambda x: (fase.get(x["id"]) == "arquivo", -RANK.get(x["estrela"], 0), -x["certs"], x["criado_em"] or ""))
         fica = membros[0]
-        saida.append((fica["id"], [(m["id"], motivos.get(m["id"], "a mesma oportunidade")) for m in membros[1:]]))
+        saida.append((fica["id"], [(m["id"], motivos.get(m["id"], "a mesma oportunidade")) for m in membros[1:]
+                                   if not engole_catalogo(fica["id"], m["id"])]))
     return [g for g in saida if g[1]]
 
 
@@ -507,6 +508,13 @@ def codigos_a_gravar(con: sqlite3.Connection) -> list[tuple[str, str]]:
     """Os livros cujo código mudou (o índice novo, gravado no livro)."""
     atuais = dict(con.execute("SELECT livro_id, codigo FROM livro_dados"))
     return [(lv["id"], lv["codigo"]) for lv in _livros(con) if lv["id"] in atuais and atuais[lv["id"]] != lv["codigo"]]
+
+
+def engole_catalogo(fica: str, unido: str) -> bool:
+    """27/12/2026 (R44): o livro do catálogo das oportunidades conhecidas (captacao-*) nunca sai do sistema por ser reunido a um livro
+    comum. A página «Campaigns» do Global Fund for Women, achada pelo Espião, engoliu o captacao-254, e o livro que ficou foi ao
+    arquivo minutos depois. O catálogo ainda recebe os repetidos dele, e os do próprio catálogo ainda se reúnem."""
+    return unido.startswith("captacao-") and not fica.startswith("captacao-")
 
 
 def unir(con: sqlite3.Connection, diario, fica: str, unido: str, motivo: str) -> None:

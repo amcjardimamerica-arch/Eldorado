@@ -37,9 +37,9 @@ _CONTINUO = re.compile(r"fluxo continuo|\bcontinu[oa]\b|permanente|ano todo|ano 
                        r"sem prazo (final|de encerramento)|vigencia da lei")
 _SEM_DINHEIRO = re.compile(r"sem (valor|recurso|repasse|premi)[a-z ]*(financeir|em dinheiro|monetari)|sem repasse|cessao gratuita|nao ha (repasse|valor)|"
                            r"sem dinheiro|trofeu|certificado de reconhecimento")
-_ESCALA = {"mil": 1e3, "milhao": 1e6, "milhoes": 1e6, "million": 1e6, "bilhao": 1e9, "bilhoes": 1e9, "billion": 1e9, "k": 1e3, "mi": 1e6}
+_ESCALA = {"mil": 1e3, "milhao": 1e6, "milhoes": 1e6, "million": 1e6, "bilhao": 1e9, "bilhoes": 1e9, "billion": 1e9, "k": 1e3, "mi": 1e6, "bi": 1e9}
 _MOEDA = re.compile(r"(r\$|us\$|u\$|usd|eur|€|£|\$)\s*(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?(?!\d)|\d+(?:[.,]\d{1,2})?(?!\d))"
-                    r"\s*(milhoes|milhao|million|bilhoes|bilhao|billion|mil|mi|k)?\b")
+                    r"\s*(milhoes|milhao|million|bilhoes|bilhao|billion|mil|mi|bi|k)?\b")
 _MOEDA_DEPOIS = re.compile(r"\b(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d{1,2})?)\s*(milhoes|milhao|bilhoes|bilhao|mil)?\s*(?:de\s+)?(reais|euros?|dolares)\b")
 # as palavras que não dizem o que a oportunidade é (a forma do edital, a notícia, o proponente, o lugar genérico)
 GERAIS = set("""a o as os e de da do das dos em no na nos nas um uma ao aos por para com sem que como sobre entre pela pelo ate mais seu sua seus suas

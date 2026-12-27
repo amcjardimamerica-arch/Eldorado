@@ -8,6 +8,7 @@ As estruturas de dados são `msgspec.Struct`: rápidas, tipadas e serializáveis
 from __future__ import annotations
 
 import abc
+import html
 import inspect
 from typing import Any, ClassVar, Iterable
 
@@ -36,6 +37,11 @@ class Achado(msgspec.Struct, kw_only=True, omit_defaults=True):
     veio_de_copia_arquivada: bool = False
     pista: bool = False
     documento: dict[str, Any] | None = None   # o documento oficial lido: url, sha256, tipo, leitor, paginas (texto literal), oficial
+
+    def __post_init__(self) -> None:
+        # 27/12/2026: o código da página no título («Produ&#231;&#227;o», «R&amp;D») aparecia na tela e escondia o livro repetido
+        if self.titulo and "&" in self.titulo:
+            self.titulo = html.unescape(html.unescape(self.titulo))
 
 
 class Plano(msgspec.Struct, kw_only=True, omit_defaults=True):

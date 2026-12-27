@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass
 
 from ..missao import itens as I
+from ..missao.valor import VALOR
 from ..nucleo.eventos import Diario, agora
 from . import janela, leitura_corrida
 
@@ -35,7 +36,8 @@ PADROES: dict[str, list[re.Pattern]] = {
     "Prazo de recurso": [re.compile(r"recursos?[^\n]{0,100}?(\d{1,2} ?(?:\([a-zç ]+\))? ?dias? (?:[úu]teis|corridos)?)", F),
                          re.compile(r"(?:interposi[çc][ãa]o|apresenta[çc][ãa]o)(?: d[eo]s?)? recursos?[^\n]{0,80}?(?:até\s*)?" + DATA, F)],
     # 24/12/2026 (R69): «R$ 30 milhões» virava «R$ 30 mil» (o «mil» vinha antes do «milhões») e «R$ 3,2 milhões», «R$ 3»: 881 certidões
-    "Valor": [re.compile(r"(R\$ ?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?(?: ?(?:milh(?:ão|ões|ao|oes)|bilh(?:ão|ões|ao|oes)|mil)\b)?)", re.I)],
+    # 27/12/2026: a mesma leitura em todo o sistema (missao/valor.py), com as abreviações da notícia («R$ 14,9 mi» virava «R$ 14,9»)
+    "Valor": [re.compile(f"({VALOR.pattern})", re.I)],
     "Órgão / financiador": [re.compile(r"((?:Secretaria|Prefeitura|Funda[çc][ãa]o|Minist[ée]rio|Instituto|Fundo|Governo|Ag[êe]ncia|Banco)"
                                        r"(?: (?:de|do|da|dos|das|Municipal|Estadual|Nacional|[A-ZÀ-Ú][\wÀ-ú-]+)){1,8})")],
     "Território": [re.compile(r"((?:Estado|Munic[íi]pio) d[eoa] [A-ZÀ-Ú][\wÀ-ú]+(?: [A-ZÀ-Ú][\wÀ-ú]+){0,3}|todo (?:o )?territ[óo]rio (?:nacional|brasileiro)|"
