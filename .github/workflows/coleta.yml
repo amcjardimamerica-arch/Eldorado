@@ -1,10 +1,10 @@
-# OSCs de Goiás: baixa listas públicas (Ipea, Receita, Transferegov, Salic, CGU), separa Goiás e grava neste ramo.
-# Autorizado pelo titular em 24/12/2026. Não toca o main, o site nem os bancos do Eldorado.
+# Trilha dos recursos das OSCs de Goiás (titular, 27/12/2026, 11h44): objeto, modalidade, planos de trabalho e editais. Lê só páginas públicas.
+# Pedido do titular de 27/12/2026. Não toca o main nem o site; documento original (PDF) nunca vai aberto para cá: só cifrado.
 # O repositório é público: telefone, e-mail e dirigentes vão em arquivo cifrado (coletor/publica.pem); o resto vai aberto.
-name: OSCs de Goiás - coleta das listas públicas
+name: OSCs de Goiás - trilha dos recursos
 on:
   push:
-    branches: [claude/oscs-goias-dados]
+    branches: [claude/oscs-trilha-dados]
     paths: ["pedido.json"]
 permissions:
   contents: write
@@ -29,8 +29,12 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
-      - run: pip install -q openpyxl xlrd
-      - run: python coletor/coletar.py "${{ matrix.parte }}" --saida "saida/${{ matrix.parte }}" --tmp "$RUNNER_TEMP/x"
+      - run: pip install -q openpyxl xlrd requests beautifulsoup4 lxml
+      - run: |
+          case "${{ matrix.parte }}" in
+            sondagem*) python coletor/sondagem.py "saida/${{ matrix.parte }}" ;;
+            *) python coletor/coletar.py "${{ matrix.parte }}" --saida "saida/${{ matrix.parte }}" --tmp "$RUNNER_TEMP/x" ;;
+          esac
       - name: Gravar no ramo
         if: always()
         run: |
