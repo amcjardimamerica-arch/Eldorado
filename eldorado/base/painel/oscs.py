@@ -152,7 +152,8 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     return {
         "oscs_goias.json": {"levantado_em": d.get("levantado_em"), "regra": d.get("regra"), "fontes": d.get("fontes") or [],
                             "total": len(linhas), "areas": areas, "municipios": muns, "naturezas": nats, "ano": ano,
-                            "anos": anos_dos_botoes([x[19] for x in linhas], ano), "cobertura": d.get("cobertura") or [], "autores": list(autores), "linhas": linhas,
+                            "anos": anos_dos_botoes([x[19] for x in linhas], ano), "cobertura": d.get("cobertura") or [], "autores": list(autores),
+                            "linhas": linhas,
                             "contagem": {"com_site": sum(bool(x[10]) for x in linhas), "com_recurso": sum(x[8] > 0 for x in linhas),
                                          "com_valor_pago": sum(x[7] > 0 for x in linhas), "com_projeto": sum(x[9] > 0 for x in linhas),
                                          "emenda_paga": sum(bool(x[15]) and x[15][2] > 0 for x in linhas), "emenda_no_ano": sum(bool(x[15]) for x in linhas),
