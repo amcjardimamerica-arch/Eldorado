@@ -21,6 +21,7 @@ def _rec(**k):
 
 def test_as_seis_colunas_na_ordem():
     cab = re.search(r'<div class="os-ent"><div class="os-cab" aria-hidden="true">(.+?)</div>', JS).group(1)
+    cab = re.sub(r"'\+.+?\+'", "", cab)          # R99: com anos marcados, o título do total diz quais
     assert re.findall(r"<span[^>]*>([^<]+)</span>", cab) == ["Entidade", "Área de atuação", "Recursos por ano", "Origem", "Total recebido", "Dados"]
     for nome in ("municipal", "estadual", "federal"):
         assert re.search(rf'\["[MEF]","{nome}","#[0-9A-F]{{6}}"\]', JS), nome
@@ -73,7 +74,7 @@ const D=JSON.parse(fs.readFileSync("ONDE/oscs_goias.json","utf8")), real=v=>v?"R
     const t=v.reduce((s,h)=>s+h[3],0), pin=[...modal.matchAll(/class="os-pin"><b>([^<]+)</g)].map(x=>+x[1].replace(/[^\d-]/g,""));
     diz(Math.abs(pin[0]-t)<=9&&Math.abs(pin[1]-l[7])<=9,l[0]+" "+a+": janela "+pin+" lista "+t+" "+l[7]); diz(!/undefined|NaN|\[object/.test(modal),"janela "+l[0]);
     diz((modal.match(/sem pagamento verificado<\/h4>/g)||[]).length===(v.some(h=>h[4])?1:0),"o não pago aparece à parte: "+l[0]+" "+a);}
-  clica({ano:String(D.anos[3])}); clica({esf:"f"}); clica({so:"emenda"}); const c=caixa.innerHTML.match(/data-ent="\d+"/g).map(x=>x.match(/\d+/)[0]);
+  clica({ano:String(D.anos[2])}); clica({ano:String(D.anos[3])}); clica({ano:String(D.anos[2])}); clica({esf:"f"}); clica({so:"emenda"}); const c=caixa.innerHTML.match(/data-ent="\d+"/g).map(x=>x.match(/\d+/)[0]);
   diz(c.length&&c.every(n=>D.linhas.find(l=>l[0]===n)[19].some(h=>h[0]===D.anos[3]&&h[1]==="f"&&h[2])),"os filtros de ano, origem e emenda");
 })();
 """

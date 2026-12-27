@@ -1565,6 +1565,44 @@
     "testes/test_oscs_historico_2712.py::test_o_total_da_lista_e_a_soma_dos_anos",
     "testes/test_oscs_historico_2712.py::test_a_janela_do_ano_fecha_com_a_lista"
    ]
+  },
+  {
+   "id": "R98",
+   "data": "2026-12-27",
+   "tema": "o recurso novo das entidades de Goiás entra sozinho no histórico",
+   "regra": "O próprio Eldorado lê os recursos novos das entidades de Goiás e os soma ao histórico, sem nova pesquisa à mão: todo dia as despesas da Prefeitura de Goiânia, e toda segunda as emendas e as transferências da União, as emendas do Estado e a Lei Rouanet. O ano novo vira botão com o primeiro recurso dele; a lista continua com cinco botões, e o ano que sai deles continua na janela e no total. O mesmo dinheiro conta uma vez: a mesma chave (o empenho, o número da emenda, a ação federal, o projeto e o doador) no mesmo ano só completa o valor, e o empenho pago no ano seguinte passa ao ano do pagamento. A entidade nova entra se a Receita disser que é organização da sociedade civil, ativa e com sede em Goiás, no recorte de R95 e R96, e sem contato, que não é lido. A fonte que falha deixa a leitura anterior, e a tela diz, fonte a fonte, o que entra sozinho e o que depende de leitura à mão. O cadastro é do Eldorado: o que o Onisciente já publica pode ser lido, e nada lá é alterado.",
+   "porque": "titular, 27/12/2026, 7h50: «Ao entrar emendas do novo ano inclua no histórico. Coloque limite de até 5 botões de anos para pesquisar»; 8h39: «Esse cadastro é do eldorado e não do onisciente / Onisciente não deve mexer»",
+   "onde": "eldorado/base/painel/oscs_novos.py, .github/workflows/entidades-recursos.yml, eldorado/base/painel/oscs.py (montar) e eldorado/base/painel/pagina/oscs.js (lido_)",
+   "travas": [
+    "testes/test_oscs_novos_2712.py::test_2027_entra_sozinho_e_o_mesmo_dinheiro_conta_uma_vez",
+    "testes/test_oscs_novos_2712.py::test_a_segunda_leitura_nao_soma_de_novo",
+    "testes/test_oscs_novos_2712.py::test_a_entidade_nova_entra_so_se_for_osc_e_sem_contato",
+    "testes/test_oscs_novos_2712.py::test_2027_vira_botao_e_2022_sai_dos_cinco",
+    "testes/test_oscs_novos_2712.py::test_a_fonte_que_falha_deixa_a_leitura_anterior",
+    "testes/test_oscs_novos_2712.py::test_a_transferencia_federal_nao_conta_a_emenda_de_novo",
+    "testes/test_oscs_novos_2712.py::test_o_levantamento_diz_de_que_dinheiro_se_trata",
+    "testes/test_oscs_novos_2712.py::test_o_que_esta_gravado_soma_sem_estragar",
+    "testes/test_oscs_novos_2712.py::test_o_fluxo_le_todo_dia_e_nao_toca_no_onisciente",
+    "testes/test_oscs_novos_2712.py::test_a_parte_da_emenda_estadual_e_a_mesma_emenda"
+   ]
+  },
+  {
+   "id": "R99",
+   "data": "2026-12-27",
+   "tema": "os anos como filtro e a ficha completa das entidades de Goiás",
+   "regra": "Os anos no alto da lista são filtros: marca-se um ou vários, e entram as entidades com recurso em qualquer dos anos marcados. Com anos marcados, os botões da linha, as letras M, E e F, o total, a ordem e a janela mostram só esses anos; tirando todos, volta o período inteiro. O botão do ano na linha continua abrindo a janela daquele ano. A ficha traz todas as fontes de recurso, em todos os anos, com os três valores de cada emenda, o presidente em exercício pela última emenda conhecida (se a Receita traz outro nome, os dois, com a origem e a data) e os telefones da entidade. O celular que o documento não diz de quem é fica só na planilha da pessoa, e o ícone do WhatsApp só aparece quando o documento o declara. O clique fora da janela fecha. A legenda dos anos e das letras e a frase com o total de entidades saíram da tela; o significado fica no texto acessível.",
+   "porque": "titular, 27/12/2026, 9h15: «Os icones dos anos devem funcionar como filtros e selecionar as entidades conforme apresenta. Cada ano selecionado deve mostrar somente aquele ano. Permita selecionar mais de um ano simultaneamente. Ao retirar todos deve limpar o filtro e mostrar todo periodo. Ao selecionar os dados devem aparecer todas fontes de recursos rastreadas em todos os anos, não somente o ano 2026. Ao clicar fora do popup deve fechar ele. Coloque nos dados da entidade os numeros de telefone e whatsapp obtidos nos planos de trabalho e nome do presidente em exercicio baseado no ultimo ano de emenda conhecida declarada»",
+   "revoga": {
+    "R93": "os filtros da emenda e do parlamentar deixam de valer só para o ano corrente; a ficha mostra os três valores dentro de cada ano",
+    "R97": "saem a legenda e a frase do total; com anos marcados, o total da linha é o desses anos"
+   },
+   "onde": "eldorado/base/painel/pagina/oscs.js (noFiltro, botoes, entidades, anoAno, quem, liga), oscs.css e eldorado/base/painel/oscs.py (_parlamentares, so_publico)",
+   "travas": [
+    "testes/test_oscs_anos_2712.py::test_a_legenda_e_a_frase_do_total_sairam",
+    "testes/test_oscs_anos_2712.py::test_o_clique_fora_fecha_a_janela",
+    "testes/test_oscs_anos_2712.py::test_os_anos_marcados_mandam_na_lista_nas_letras_no_total_e_na_janela",
+    "testes/test_oscs_anos_2712.py::test_o_presidente_vem_com_a_origem_e_o_celular_fica_fora"
+   ]
   }
  ]
 }

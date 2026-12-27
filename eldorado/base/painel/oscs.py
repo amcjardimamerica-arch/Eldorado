@@ -26,11 +26,12 @@ MOTORES = Path(__file__).parents[2] / "motores" / "canal" / "config"
 CHAVES_DE_ENDERECO = {"url", "urls", "enderecos"}
 DE_TODOS = {"goias.gov.br", "gov.br", "sites.google.com", "docs.google.com", "instagram.com", "facebook.com", "linktr.ee"}
 PUBLICO = ("cnpj", "nome", "razao", "municipio", "area", "natureza", "ano", "fontes", "pago", "site", "contato", "redes", "trajetoria",
-           "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "no_ano", "cadastro")
+           "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "no_ano", "cadastro", "presidente")
 PAGAS = ("pago", "captado")
 CONTATO_PUBLICO = ("Processo", "Receita", "Transferegov")   # documento público (R93); outra página pública só com o endereço dela; o particular nunca
 DO_CADASTRO = ("abertura", "situacao", "cnae", "bairro", "cep", "endereco", "filiais", "conferido")   # a ordem das colunas de oscs_cadastro.json
-DA_FICHA = ("contato", "redes", "trajetoria", "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "fontes")
+DA_FICHA = ("contato", "presidente",
+            "redes", "trajetoria", "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "fontes")
 
 
 # R95: na lista só organização da sociedade civil; R96: com as cooperativas e o Sistema S de volta
@@ -100,6 +101,12 @@ def _do_ano(e: dict[str, Any], ano: int, autores: dict[str, int]) -> list[Any]:
             max(pagas, default=0)]
 
 
+def _parlamentares(rec: list[dict[str, Any]], autores: dict[str, int]) -> list[list[int]]:
+    """[ano, parlamentar] de cada emenda, de todos os anos: o filtro da tela (R99)."""
+    return sorted({(r.get("ano") or 0, autores.setdefault(r["autor"], len(autores))) for r in rec
+                   if r.get("tipo") == "emenda" and r.get("autor") and not r.get("dup") and r["situacao"] != "não acatada"}, reverse=True)  # type: ignore[arg-type]
+
+
 def recebido(r: dict[str, Any]) -> float:
     """O dinheiro que a fonte mostra pago; o indicado, o empenhado e o publicado sem pagamento valem zero."""
     return float((r.get("pago") or 0) if r.get("tipo") == "emenda" else (r.get("valor") or 0) if r["situacao"] in PAGAS else 0)
@@ -125,7 +132,10 @@ def anos_dos_botoes(hist: list[list[list[Any]]], ano: int, quantos: int = 5) -> 
 
 
 def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
-    d, f = _ler(raiz / PASTA, "oscs-go"), _ler(raiz / PASTA, "financiadores")
+    from .oscs_novos import ler_novos, somar  # R98: o que entrou depois do levantamento, lido pelo próprio Eldorado
+    novos = ler_novos(raiz)
+    d, f = somar(_ler(raiz / PASTA, "oscs-go"), novos), _ler(raiz / PASTA, "financiadores")
+    lido_em = max([str(d.get("levantado_em") or ""), *(x["em"] for x in (novos.get("leituras") or {}).values())]) or None
     ents = d.get("entidades") or []
     areas = [a for a, _ in Counter(e["area"] for e in ents).most_common()]
     muns = sorted({e["municipio"] for e in ents})
@@ -136,6 +146,8 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     autores: dict[str, int] = {}
     for e in ents:
         ficha = {k: e[k] for k in DA_FICHA if e.get(k)}
+        if ficha.get("recursos"):
+            ficha["recursos"] = [{k: v for k, v in r.items() if k != "chaves"} for r in ficha["recursos"]]
         if set(ficha) - {"fontes"}:
             fichas[e["cnpj"]] = ficha
         s = e.get("site") or {}
@@ -144,13 +156,14 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
                        na[e.get("natureza") or ""], e.get("ano") or "", e.get("pago") or 0, e.get("n_recursos") or 0, e.get("n_projetos") or 0,
                        s.get("url") or "", 1 if s.get("lido") and s.get("confere") != "não confirmado" else 0,
                        max((r.get("ano") or 0 for r in rec if r["situacao"] in ("pago", "captado")), default=0),   # o último ano PAGO
-                       sorted({r["tipo"] for r in rec if r.get("tipo")}), len(e.get("apoiadores") or []), *_do_ano(e, ano, autores), historico(e)])
+                       sorted({r["tipo"] for r in rec if r.get("tipo")}), len(e.get("apoiadores") or []), *_do_ano(e, ano, autores),
+                       historico(e), _parlamentares(rec, autores)])
         if e.get("cadastro"):
             cadastro[e["cnpj"]] = [e["cadastro"].get(k) or "" for k in DO_CADASTRO]
     motores = fontes_dos_motores(config)
     fin = [{**{k: v for k, v in x.items() if v not in (None, "", [], {})}, "motores": motores_do_financiador(x, motores)} for x in f.get("financiadores") or []]
     return {
-        "oscs_goias.json": {"levantado_em": d.get("levantado_em"), "regra": d.get("regra"), "fontes": d.get("fontes") or [],
+        "oscs_goias.json": {"levantado_em": lido_em, "regra": d.get("regra"), "fontes": d.get("fontes") or [],
                             "total": len(linhas), "areas": areas, "municipios": muns, "naturezas": nats, "ano": ano,
                             "anos": anos_dos_botoes([x[19] for x in linhas], ano), "cobertura": d.get("cobertura") or [], "autores": list(autores),
                             "linhas": linhas,
@@ -176,6 +189,11 @@ def so_publico(dados: dict[str, Any]) -> list[str]:
         oficial = str(c.get("fonte") or "").startswith(CONTATO_PUBLICO) or (c.get("fonte") and _host(c.get("pagina")))
         if c and not (e.get("site") or {}).get("lido") and not oficial:
             faltas.append(f"{e['cnpj']}: contato sem o site da entidade lido nem fonte oficial")
+        # R99: do presidente, só o nome, o cargo e de onde veio; o celular declarado na emenda não diz de quem é e fica na planilha da pessoa
+        if set(e.get("presidente") or {}) - {"nome", "cargo", "origem", "ano", "data", "processo", "receita"}:
+            faltas.append(f"{e['cnpj']}: dado do presidente além do nome e da origem")
+        if any(re.search(r"\(\d\d\) [6-9]", str(t)) for t in c.get("whatsapp") or []) and not (e.get("site") or {}).get("lido"):
+            faltas.append(f"{e['cnpj']}: celular sem o site da entidade")
         if re.search(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b", json.dumps(e, ensure_ascii=False)):
             faltas.append(f"{e['cnpj']}: CPF")
     return faltas

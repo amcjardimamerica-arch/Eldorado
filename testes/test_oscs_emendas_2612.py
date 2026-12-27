@@ -45,12 +45,12 @@ def test_recebida_e_so_a_paga_com_fonte():
         assert em["pago"] <= em["empenhado"] <= em["destinado"] and em["autores"], e["cnpj"]
         if em["pago"]:
             assert any(r.get("tipo") == "emenda" and r.get("ano") == 2026 and r["situacao"] == "pago" and r["fonte"].startswith("http") for r in e["recursos"]), e["cnpj"]
-    assert 'e[2]>0?"paga":e[1]>0?"empenhada":"indicada"' in JS
+    assert 'v.some(function(h){return h[3]>0;})?"paga":"semPagar"' in JS   # R99: a mesma regra, nos anos marcados
 
 
 def test_a_lista_tem_as_colunas_e_a_ficha_abre_o_cadastro_completo():
     """As colunas são as seis de R97 (test_oscs_historico_2712); daqui ficam o filtro das recebidas, a tabela das emendas e a ficha."""
-    for t in ("Parlamentar", "emenda recebida em ", "Destinado", "Empenhado", "Dados cadastrais completos", "<details class=\"os-dob\""):
+    for t in ("parlamentar: todos", "com emenda recebida", "Destinado", "Empenhado", "Dados cadastrais completos", "<details class=\"os-dob\""):
         assert t in JS, t
 
 
