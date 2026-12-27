@@ -243,6 +243,85 @@ def cgu():
             for n, r in abre_zip(a, "latin-1"): cab = next(r); gravar("cepim_brasil", cab, list(r))
     except Exception: log(traceback.format_exc()[-500:])
 
+# ---------- a trilha dos recursos (27/12/2026) ----------
+BT = "https://api-publica.transferegov.gestao.gov.br/downloads/dadosgov/"
+def tabela(n):
+    a = None
+    for u in (BT + n + ".zip", BT + n + ".csv.zip"):
+        a = baixar(u, n + ".zip", n=3)
+        if a: break
+    if not a: return None, []
+    g = abre_zip(a, "utf-8"); VIVOS.append(g); _, r = next(g); cab = [c.strip().strip("\ufeff").upper() for c in next(r)]; log(n, cab); return cab, r
+VIVOS = []
+OSC = re.compile(r"sociedade civil|privad|associa|funda", re.I)
+def trilha():
+    """Tudo o que o Transferegov publica das propostas de OSC de Goiás, e o quadro nacional de propostas de OSC por programa (quantas entraram, quantas viraram instrumento)."""
+    from collections import Counter, defaultdict
+    cab, r = tabela("siconv_proposta"); ix = {c: i for i, c in enumerate(cab)}; go = []; ids = set(); osc = {}
+    for l in r:
+        if len(l) < len(cab) - 2 or not OSC.search(l[ix["NATUREZA_JURIDICA"]]): continue
+        i = l[ix["ID_PROPOSTA"]]; osc[i] = (l[ix["UF_PROPONENTE"]], l[ix["ANO_PROP"]], l[ix["DESC_ORGAO"]] or l[ix["DESC_ORGAO_SUP"]], l[ix["MODALIDADE"]], l[ix["SIT_PROPOSTA"]], l[ix["VL_REPASSE_PROP"]], l[ix["IDENTIF_PROPONENTE"]], l[ix["DIA_PROPOSTA"]])
+        if l[ix["UF_PROPONENTE"]] == "GO": go.append(l); ids.add(i)
+    fora = {j for j, c in enumerate(cab) if c in ("CD_AGENCIA", "CD_CONTA", "NM_BANCO", "SITUACAO_CONTA")}      # a conta da entidade não vai para cá
+    gravar("propostas_go", [c for j, c in enumerate(cab) if j not in fora], [[x for j, x in enumerate(l) if j not in fora] for l in go]); log("propostas de OSC no país", len(osc))
+    conv = {}; cab, r = tabela("siconv_convenio"); ix = {c: i for i, c in enumerate(cab)}; k = []
+    for l in r:
+        i = l[ix["ID_PROPOSTA"]]
+        if i in osc: conv[i] = (l[ix["NR_CONVENIO"]], l[ix["SIT_CONVENIO"]], l[ix["VL_REPASSE_CONV"]], l[ix["VL_DESEMBOLSADO_CONV"]], l[ix["DIA_ASSIN_CONV"]])
+        if i in ids: k.append(l)
+    gravar("convenios_go", cab, k); nrs = {l[ix["NR_CONVENIO"]] for l in k}
+    cab, r = tabela("siconv_programa_proposta"); ix = {c: i for i, c in enumerate(cab)}; pp = defaultdict(list); lig = []
+    for l in r:
+        if l[ix["ID_PROPOSTA"]] in osc: pp[l[ix["ID_PROPOSTA"]]].append(l[ix["ID_PROGRAMA"]])
+        if l[ix["ID_PROPOSTA"]] in ids: lig.append(l)
+    gravar("programa_proposta_go", cab, lig)
+    emd = defaultdict(list); cab, r = tabela("siconv_emenda"); ix = {c: i for i, c in enumerate(cab)}; k = []
+    for l in r:
+        i = l[ix["ID_PROPOSTA"]]
+        if i in osc: emd[i].append(l[ix["QUALIF_PROPONENTE"]])
+        if i in ids: k.append(l)
+    gravar("emendas_go", cab, k)
+    usados = {p for v in pp.values() for p in v}; cab, r = tabela("siconv_programa"); ix = {c: i for i, c in enumerate(cab)}; prog = {}
+    for l in r:
+        if l[ix["ID_PROGRAMA"]] in usados or OSC.search(l[ix["NATUREZA_JURIDICA_PROGRAMA"]]):
+            uf = l[ix["UF_PROGRAMA"]]; d = prog.setdefault(l[ix["ID_PROGRAMA"]], [list(l), set(), set()]); d[1].add(uf); d[2].add(l[ix["NATUREZA_JURIDICA_PROGRAMA"]])
+    sai = []
+    for d in prog.values(): l = d[0]; l[ix["UF_PROGRAMA"]] = "|".join(sorted(d[1])); l[ix["NATUREZA_JURIDICA_PROGRAMA"]] = "|".join(sorted(d[2])); sai.append(l)
+    gravar("programas_osc", cab, sai)
+    q = Counter()
+    for i, v in osc.items():
+        f = "emenda" if i in emd else "sem emenda"; c = conv.get(i)
+        for p in pp.get(i) or [""]: q[(p, "GO" if v[0] == "GO" else "BR", v[1], v[2], v[3], f, v[4], "instrumento" if c else "sem instrumento", (c or ["", ""])[1])] += 1
+    gravar("quadro_nacional_osc", ["ID_PROGRAMA", "ONDE", "ANO", "ORGAO", "MODALIDADE", "EMENDA", "SIT_PROPOSTA", "INSTRUMENTO", "SIT_CONVENIO", "N"], [[*k, n] for k, n in sorted(q.items())])
+    for n, chave, alvo in (("siconv_justificativas_proposta", "ID_PROPOSTA", ids), ("siconv_plano_aplicacao_detalhado", "ID_PROPOSTA", ids), ("siconv_meta_crono_fisico", "ID_PROPOSTA|NR_CONVENIO", ids | nrs), ("siconv_etapa_crono_fisico", "ID_PROPOSTA|NR_CONVENIO", ids | nrs),
+                           ("siconv_desembolso", "NR_CONVENIO", nrs), ("siconv_termo_aditivo", "NR_CONVENIO", nrs), ("siconv_prorroga_oficio", "NR_CONVENIO", nrs), ("siconv_historico_situacao", "ID_PROPOSTA", ids), ("siconv_cronograma_desembolso", "ID_PROPOSTA|NR_CONVENIO", ids | nrs), ("siconv_empenho", "NR_CONVENIO", nrs)):
+        try:
+            cab, r = tabela(n)
+            if not cab: continue
+            c = [cab.index(x) for x in chave.split("|") if x in cab]
+            if not c: log("sem a chave", n); r = list(zip(r, range(3))); log(r); continue
+            gravar(n.replace("siconv_", "") + "_go", cab, [l for l in r if any(len(l) > j and l[j] in alvo for j in c)])
+        except Exception as e: log("falha", n, repr(e))
+def emendas_cgu():
+    """O arquivo das emendas da CGU traz o objeto do convênio e a ação do orçamento de cada emenda."""
+    a = baixar("https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO", "em.zip", n=4)
+    if not a: return
+    cod = set(json.loads((AQUI / "emendas_go.json").read_text()))
+    for n, r in abre_zip(a, "latin-1"):
+        cab = [c.strip().strip("\ufeff") for c in next(r)]; log(n, cab); i = next((j for j, c in enumerate(cab) if "digo da Emenda" in c), 0)
+        gravar("cgu_" + re.sub(r"\W+", "_", n.rsplit(".", 1)[0]), cab, [l for l in r if len(l) > i and l[i] in cod])
+def convenios_cgu():
+    import datetime
+    for d in range(0, 6):
+        dia = (datetime.date(2026, 12, 27) - datetime.timedelta(days=d)).strftime("%Y%m%d")
+        a = baixar(f"https://portaldatransparencia.gov.br/download-de-dados/convenios/{dia}", "cv.zip", n=1)
+        if a: break
+    if not a: return
+    for n, r in abre_zip(a, "latin-1"):
+        cab = [c.strip().strip("\ufeff") for c in next(r)]; log(n, cab); u = next(j for j, c in enumerate(cab) if c.upper().strip() == "UF")
+        t = next((j for j, c in enumerate(cab) if "TIPO" in c.upper() and "CONVENENTE" in c.upper()), None)
+        gravar("cgu_convenios_go", cab, [l for l in r if len(l) > u and l[u] == "GO" and (t is None or re.search("sem fins|associa|funda|privad", l[t], re.I))])
+
 try: globals()[A.parte]()
 except Exception: log("ERRO", traceback.format_exc()[-1500:])
 finally: (S / "registro.txt").write_text("\n".join(REG), encoding="utf-8")
