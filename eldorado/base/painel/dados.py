@@ -936,7 +936,8 @@ def _tabelas(sis: Sistema, status: list[dict], descricao: dict, agora: str) -> d
 # código novo, mas a página carregava amc-menu.css e amc-menu.js SEM marcador de versão, e o navegador (e o GitHub Pages,
 # que guarda por 10 minutos) seguia servindo a cópia antiga. Agora cada arquivo leva a impressão digital do conteúdo:
 # mudou o arquivo, mudou o endereço, e o navegador busca a versão nova.
-VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "pergaminho.css", "pergaminho.js", "oscs.css", "oscs.js", "farol.css", "farol.js",
+VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "pergaminho.css", "pergaminho.js", "oscs.css", "oscs-arquivo.js", "oscs.js",
+               "farol.css", "farol.js",
                "giroscopio/giroscopio.html", "farol-documentos.js", "farol-plano.js", "farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js",
                "farol-drive.js", "empresas-pedido.js")
 

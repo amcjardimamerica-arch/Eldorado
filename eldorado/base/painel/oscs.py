@@ -3,7 +3,10 @@ Ranking de empresas.
 
 A origem são os arquivos de verificacao/oscs/ (o levantamento nas listas oficiais e nos sites); nenhum banco novo (R08). A lista
 do site é compacta e a ficha de cada entidade só é baixada ao abrir. O financiador ligado a um motor é MEDIDO na configuração
-dos motores a cada publicação, nunca copiado do levantamento (R20)."""
+dos motores a cada publicação, nunca copiado do levantamento (R20).
+
+R93 (titular, 26/12/2026): a emenda parlamentar do ano, com o valor destinado, o empenhado e o pago (que nunca se somam), o recurso
+declarado no ano, e os dados cadastrais completos, num arquivo à parte que só desce ao abrir a ficha."""
 from __future__ import annotations
 
 import gzip
@@ -20,7 +23,10 @@ MOTORES = Path(__file__).parents[2] / "motores" / "canal" / "config"
 CHAVES_DE_ENDERECO = {"url", "urls", "enderecos"}
 DE_TODOS = {"goias.gov.br", "gov.br", "sites.google.com", "docs.google.com", "instagram.com", "facebook.com", "linktr.ee"}
 PUBLICO = ("cnpj", "nome", "razao", "municipio", "area", "natureza", "ano", "fontes", "pago", "site", "contato", "redes", "trajetoria",
-           "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores")
+           "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "no_ano", "cadastro")
+PAGAS = ("pago", "captado")
+CONTATO_PUBLICO = ("Processo", "Receita")   # contato da entidade que já está em documento público (R93); o particular nunca entra
+DO_CADASTRO = ("abertura", "situacao", "cnae", "bairro", "cep", "endereco", "filiais", "conferido")   # a ordem das colunas de oscs_cadastro.json
 DA_FICHA = ("contato", "redes", "trajetoria", "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "fontes")
 
 
@@ -65,6 +71,17 @@ def motores_do_financiador(x: dict[str, Any], fontes: dict[str, list[tuple[str, 
     return sorted(achou)
 
 
+def _do_ano(e: dict[str, Any], ano: int, autores: dict[str, int]) -> list[Any]:
+    """[emenda do ano, recurso do ano, contato público (1 telefone, 2 e-mail), último ano com emenda paga]: o que a linha mostra."""
+    x, c = e.get("no_ano") or {}, e.get("contato") or {}
+    em = x.get("emenda") or {}
+    pagas = [r.get("ano") or 0 for r in e.get("recursos") or [] if r.get("tipo") == "emenda" and r["situacao"] in PAGAS]
+    quem = [autores.setdefault(a, len(autores)) for a in em.get("autores") or []]
+    return [[em["destinado"], em["empenhado"], em["pago"], quem, em["n"], em["esferas"]] if em.get("n") else 0,
+            [x.get("pago") or 0, x["n"]] if x.get("n") else 0,
+            (1 if c.get("telefones") else 0) + (2 if c.get("emails") else 0), max(pagas, default=0)]
+
+
 def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     d, f = _ler(raiz / PASTA, "oscs-go"), _ler(raiz / PASTA, "financiadores")
     ents = d.get("entidades") or []
@@ -72,7 +89,9 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     muns = sorted({e["municipio"] for e in ents})
     nats = sorted({e.get("natureza") or "" for e in ents})
     ia, im, na = ({x: i for i, x in enumerate(v)} for v in (areas, muns, nats))
-    linhas, fichas = [], {}
+    ano = int(d.get("ano_ref") or str(d.get("levantado_em") or "0")[:4])
+    linhas, fichas, cadastro = [], {}, {}
+    autores: dict[str, int] = {}
     for e in ents:
         ficha = {k: e[k] for k in DA_FICHA if e.get(k)}
         if set(ficha) - {"fontes"}:
@@ -83,15 +102,20 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
                        na[e.get("natureza") or ""], e.get("ano") or "", e.get("pago") or 0, e.get("n_recursos") or 0, e.get("n_projetos") or 0,
                        s.get("url") or "", 1 if s.get("lido") and s.get("confere") != "não confirmado" else 0,
                        max((r.get("ano") or 0 for r in rec if r["situacao"] in ("pago", "captado")), default=0),   # o último ano PAGO
-                       sorted({r["tipo"] for r in rec if r.get("tipo")}), len(e.get("apoiadores") or [])])
+                       sorted({r["tipo"] for r in rec if r.get("tipo")}), len(e.get("apoiadores") or []), *_do_ano(e, ano, autores)])
+        if e.get("cadastro"):
+            cadastro[e["cnpj"]] = [e["cadastro"].get(k) or "" for k in DO_CADASTRO]
     motores = fontes_dos_motores(config)
     fin = [{**{k: v for k, v in x.items() if v not in (None, "", [], {})}, "motores": motores_do_financiador(x, motores)} for x in f.get("financiadores") or []]
     return {
         "oscs_goias.json": {"levantado_em": d.get("levantado_em"), "regra": d.get("regra"), "fontes": d.get("fontes") or [],
-                            "total": len(linhas), "areas": areas, "municipios": muns, "naturezas": nats, "linhas": linhas,
+                            "total": len(linhas), "areas": areas, "municipios": muns, "naturezas": nats, "ano": ano, "autores": list(autores), "linhas": linhas,
                             "contagem": {"com_site": sum(bool(x[10]) for x in linhas), "com_recurso": sum(x[8] > 0 for x in linhas),
-                                         "com_valor_pago": sum(x[7] > 0 for x in linhas), "com_projeto": sum(x[9] > 0 for x in linhas)}},
+                                         "com_valor_pago": sum(x[7] > 0 for x in linhas), "com_projeto": sum(x[9] > 0 for x in linhas),
+                                         "emenda_paga": sum(bool(x[15]) and x[15][2] > 0 for x in linhas), "emenda_no_ano": sum(bool(x[15]) for x in linhas),
+                                         "valor_emenda_pago": sum(x[15][2] for x in linhas if x[15]), "recurso_no_ano": sum(bool(x[16]) for x in linhas)}},
         "oscs_fichas.json": fichas,
+        "oscs_cadastro.json": {"campos": list(DO_CADASTRO), "itens": cadastro},
         "financiadores.json": {"levantado_em": f.get("levantado_em"), "total": len(fin), "com_motor": sum(bool(x["motores"]) for x in fin), "itens": fin},
     }
 
@@ -102,8 +126,8 @@ def so_publico(dados: dict[str, Any]) -> list[str]:
     for e in dados.get("entidades") or []:
         if set(e) - set(PUBLICO):
             faltas.append(f"{e['cnpj']}: {sorted(set(e) - set(PUBLICO))}")
-        if e.get("contato") and not (e.get("site") or {}).get("lido"):
-            faltas.append(f"{e['cnpj']}: contato sem o site da entidade lido")
+        if e.get("contato") and not (e.get("site") or {}).get("lido") and not str((e["contato"]).get("fonte") or "").startswith(CONTATO_PUBLICO):
+            faltas.append(f"{e['cnpj']}: contato sem o site da entidade lido nem fonte oficial")
         if re.search(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b", json.dumps(e, ensure_ascii=False)):
             faltas.append(f"{e['cnpj']}: CPF")
     return faltas

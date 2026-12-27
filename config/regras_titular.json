@@ -1486,6 +1486,24 @@
     "testes/test_farol_cadastro_sozinho_2612.py::test_nada_e_enviado_antes_do_sim_e_o_segredo_sai_do_endereco",
     "testes/test_farol_cadastro_sozinho_2612.py::test_o_cnpj_nao_sai_do_navegador_e_o_que_e_de_fora_tem_fonte"
    ]
+  },
+  {
+   "id": "R93",
+   "data": "2026-12-26",
+   "tema": "as entidades de Goiás com a emenda parlamentar do ano, o recurso declarado e a ficha completa",
+   "regra": "A lista das entidades segue a do Ranking de empresas: a posição, a entidade, a área, a emenda parlamentar do ano com o valor e o parlamentar, os recursos declarados no ano de qualquer fonte e o contato, com filtro próprio para a emenda recebida. Recebida é só a emenda com pagamento provado, com a fonte; a empenhada sem pagamento e a só indicada no orçamento aparecem com o nome certo, e os três valores (destinado, empenhado e pago) nunca se somam nem se trocam. A ficha mostra no alto a área, a situação da emenda e os totais, depois o contato e as emendas, e tem um campo que abre com os dados cadastrais completos. O dado novo se soma ao que já havia, sem apagar e sem contar duas vezes. O contato só entra no site quando está no site da entidade ou em documento público, com a fonte; o particular fica fora. A pessoa pode abrir ali a planilha dela: é lida e guardada só no navegador, nunca enviada, e pode ser retirada.",
+   "porque": "titular, 26/12/2026, 21h13: «Quero que some às entidades que tem lá e inclua uma coluna de recebimento de emenda parlamentar, valor, parlamentar e dados de contato, criando um filtro para emendas que foram recebidas. Os dados atuais devem ser somados e criado um novo layout para cada entidade indicando a área, se recebeu emenda e demais informações. Dados cadastrais devem ter campo par abrir e apresentar eles completos. Faça algo parecido com o ranquing de empresas»",
+   "revoga": {
+    "R83": "o telefone e o e-mail só os que a entidade publica no site dela: passam a entrar também os que estão em documento público, com a fonte; continuam fora o contato particular e qualquer anotação"
+   },
+   "onde": "eldorado/base/painel/oscs.py (_do_ano, oscs_cadastro.json, so_publico), eldorado/base/painel/pagina/oscs.js e oscs.css (a lista e a ficha), oscs-arquivo.js (a planilha no navegador) e verificacao/oscs/ (o levantamento)",
+   "travas": [
+    "testes/test_oscs_emendas_2612.py::test_a_emenda_leva_os_tres_valores_e_o_parlamentar",
+    "testes/test_oscs_emendas_2612.py::test_recebida_e_so_a_paga_com_fonte",
+    "testes/test_oscs_emendas_2612.py::test_a_lista_tem_as_colunas_e_a_ficha_abre_o_cadastro_completo",
+    "testes/test_oscs_emendas_2612.py::test_o_site_publico_nao_traz_anotacao_comercial_e_a_planilha_nao_sai_do_navegador",
+    "testes/test_oscs_emendas_2612.py::test_a_planilha_da_pessoa_e_lida_no_navegador"
+   ]
   }
  ]
 }
