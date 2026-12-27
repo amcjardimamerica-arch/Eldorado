@@ -70,7 +70,7 @@ const D=JSON.parse(fs.readFileSync("ONDE/oscs_goias.json","utf8")), real=v=>v?"R
   diz(li.length===61&&li.slice(1).every(x=>(x.match(/class="os-ano k/g)||[]).length===5),"cinco botões de ano em cada linha");
   const com=D.linhas.filter(l=>l[19].length); clica({hist:com[0][0],ano:String(D.anos[4])}); await espera();
   for(const l of com.slice(0,400)) for(const a of D.anos){const v=l[19].filter(h=>h[0]===a); if(!v.length)continue; modal=""; clica({hist:l[0],ano:String(a)});
-    const t=v.reduce((s,h)=>s+h[3],0), pin=[...modal.matchAll(/class="os-pin"><b>([^<]+)</g)].map(x=>+x[1].replace(/\D/g,""));
+    const t=v.reduce((s,h)=>s+h[3],0), pin=[...modal.matchAll(/class="os-pin"><b>([^<]+)</g)].map(x=>+x[1].replace(/[^\d-]/g,""));
     diz(Math.abs(pin[0]-t)<=9&&Math.abs(pin[1]-l[7])<=9,l[0]+" "+a+": janela "+pin+" lista "+t+" "+l[7]); diz(!/undefined|NaN|\[object/.test(modal),"janela "+l[0]);
     diz((modal.match(/sem pagamento verificado<\/h4>/g)||[]).length===(v.some(h=>h[4])?1:0),"o não pago aparece à parte: "+l[0]+" "+a);}
   clica({ano:String(D.anos[3])}); clica({esf:"f"}); clica({so:"emenda"}); const c=caixa.innerHTML.match(/data-ent="\d+"/g).map(x=>x.match(/\d+/)[0]);
