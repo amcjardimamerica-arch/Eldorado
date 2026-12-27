@@ -13,6 +13,7 @@ import gzip
 import json
 import re
 import tomllib
+import unicodedata
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,19 @@ PAGAS = ("pago", "captado")
 CONTATO_PUBLICO = ("Processo", "Receita", "Transferegov")   # documento público (R93); outra página pública só com o endereço dela; o particular nunca
 DO_CADASTRO = ("abertura", "situacao", "cnae", "bairro", "cep", "endereco", "filiais", "conferido")   # a ordem das colunas de oscs_cadastro.json
 DA_FICHA = ("contato", "redes", "trajetoria", "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "fontes")
+
+
+# R95: na lista só organização da sociedade civil; a cooperativa social e a de catadores contam (Lei 13.019/2014, artigo 2º)
+FORA_DO_RECORTE = re.compile(
+    r"^(sindicato|secretaria (municipal|estadual)|prefeitura municipal|fundo municipal|servico nacional de aprendizagem"
+    r"|(conselho|caixa) escolar|conselho gestor"
+    r"|(escola|creche|colegio|centro) (municipal|estadual)|cooperativa(?!.*(social|catador|recicla)))\b")
+
+
+def fora_do_recorte(e: dict[str, Any]) -> bool:
+    """Órgão público, sindicato, serviço social autônomo, cooperativa que não é social ou unidade de escola pública."""
+    nome = unicodedata.normalize("NFD", str(e.get("razao") or e.get("nome") or "")).encode("ascii", "ignore").decode().lower()
+    return str(e.get("natureza") or "").startswith(("entidade sindical", "serviço social autônomo")) or bool(FORA_DO_RECORTE.search(nome))
 
 
 def _host(url: str | None) -> str:
@@ -125,6 +139,8 @@ def so_publico(dados: dict[str, Any]) -> list[str]:
     """O que não pode ir ao repositório público: campo fora da lista, ou contato que não veio do site da própria entidade."""
     faltas = []
     for e in dados.get("entidades") or []:
+        if fora_do_recorte(e):
+            faltas.append(f"{e['cnpj']}: não é organização da sociedade civil")
         if set(e) - set(PUBLICO):
             faltas.append(f"{e['cnpj']}: {sorted(set(e) - set(PUBLICO))}")
         c = e.get("contato") or {}
