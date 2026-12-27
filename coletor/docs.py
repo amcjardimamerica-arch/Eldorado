@@ -86,7 +86,7 @@ def um(r0, medir=None):
         if r is None or r.status_code != 200 or len(r.content) < 200: reg["docs"].append({"nome": n, "erro": r is not None and r.status_code}); continue
         h = hashlib.sha256(r.content).hexdigest()
         if h in vistos: continue
-        vistos.add(h); d = {"nome": n, "tipo": t, "sha": h[:16], "bytes": len(r.content), "url": u}; o = T / f"{nr}-{k}"; o.write_bytes(r.content)
+        vistos.add(h); d = {"nome": n, "tipo": t, "sha": h[:16], "bytes": len(r.content), "url": u}; o = T / f"{nr}-{k}.pdf"; o.write_bytes(r.content)
         if r.content[:5] != b"%PDF-" and b"%PDF-" in r.content[:1024]: o.write_bytes(r.content[r.content.index(b"%PDF-"):])
         if o.read_bytes()[:5] == b"%PDF-":
             try:

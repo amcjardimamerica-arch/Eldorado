@@ -5,7 +5,7 @@ def roda(*c, t=600):
     try: return subprocess.run([str(x) for x in c], capture_output=True, timeout=t)
     except subprocess.TimeoutExpired: return None
 def paginas(p):
-    r = roda("qpdf", "--show-npages", p, t=60); return int(r.stdout or 0) if r and r.stdout.strip().isdigit() else 0
+    r = roda("pdfinfo", p, t=60); m = re.search(rb"Pages:\s+(\d+)", r.stdout) if r else None; return int(m[1]) if m else 0
 def texto(p):
     r = roda("pdftotext", "-layout", p, "-", t=120); return (r.stdout if r else b"").decode("utf-8", "replace")
 def gs(e, s, dpi, q, mono=300):
@@ -18,8 +18,7 @@ def compacta(orig, saida, dpi=130, q=0.9, medir=None):
     """Devolve dict com tamanhos, páginas, se a página é digitalizada, e o texto (lido da imagem quando o PDF não traz texto)."""
     orig = Path(orig); T = Path(tempfile.mkdtemp()); n = paginas(orig); t0 = texto(orig); lim = lambda t: len(re.sub(r"\s", "", t)); info = {"paginas": n, "original": orig.stat().st_size, "texto_original": lim(t0)}
     if not n:
-        r = roda("gs", "-q", "-dNOPAUSE", "-dBATCH", "-sDEVICE=pdfwrite", f"-sOutputFile={T/'r.pdf'}", orig); orig = T / "r.pdf"; n = paginas(orig) if orig.exists() else 0; info["paginas"] = n
-        if not n: info["erro"] = "não abre"; return info
+        info["erro"] = "não abre"; return info
     cand = {"sem perda": fecha(orig, T / "a.pdf"), "imagens": fecha(gs(orig, T / "b0.pdf", dpi, q), T / "b.pdf")}
     base = min((p for p in cand.values() if p.exists() and paginas(p) == n and lim(texto(p)) >= .97 * lim(t0)), key=lambda p: p.stat().st_size, default=orig)
     escaneado = lim(t0) < 80 * n; info["digitalizado"] = escaneado; final = base; t1 = t0
