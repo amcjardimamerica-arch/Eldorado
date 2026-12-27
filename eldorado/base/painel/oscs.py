@@ -31,15 +31,16 @@ DO_CADASTRO = ("abertura", "situacao", "cnae", "bairro", "cep", "endereco", "fil
 DA_FICHA = ("contato", "redes", "trajetoria", "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "fontes")
 
 
-# R95: na lista só organização da sociedade civil; a cooperativa social e a de catadores contam (Lei 13.019/2014, artigo 2º)
+# R95: na lista só organização da sociedade civil; das cooperativas, só a social
 FORA_DO_RECORTE = re.compile(
     r"^(sindicato|secretaria (municipal|estadual)|prefeitura municipal|fundo municipal|servico nacional de aprendizagem"
     r"|(conselho|caixa) escolar|conselho gestor"
-    r"|(escola|creche|colegio|centro) (municipal|estadual)|cooperativa(?!.*(social|catador|recicla)))\b")
+    r"|(escola|creche|colegio|centro) (municipal|estadual)|cooperativa(?! social)\b"
+    r"|associacao de pais.*(escola (municipal|estadual)|colegio (da policia|estadual))|.*unidade executora)\b")
 
 
 def fora_do_recorte(e: dict[str, Any]) -> bool:
-    """Órgão público, sindicato, serviço social autônomo, cooperativa que não é social ou unidade de escola pública."""
+    """Órgão público, sindicato, serviço social autônomo, cooperativa que não é social ou braço de escola pública."""
     nome = unicodedata.normalize("NFD", str(e.get("razao") or e.get("nome") or "")).encode("ascii", "ignore").decode().lower()
     return str(e.get("natureza") or "").startswith(("entidade sindical", "serviço social autônomo")) or bool(FORA_DO_RECORTE.search(nome))
 

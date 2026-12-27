@@ -92,11 +92,11 @@ def test_a_lista_tem_so_organizacao_da_sociedade_civil():
     """R95: órgão público, sindicato, cooperativa comum e conselho de escola pública ficam fora, no exemplo e no levantamento real."""
     def fora(razao, natureza="associação privada"):
         return O.fora_do_recorte({"razao": razao, "natureza": natureza})
-    for r in ("Sindicato Rural de Exemplo", "Conselho Escolar Exemplo", "Caixa Escolar Exemplo", "Escola Municipal Exemplo", "Fundo Municipal de Turismo", "Cooperativa Mista Exemplo"):
+    for r in ("Sindicato Rural de Exemplo", "Conselho Escolar Exemplo", "Caixa Escolar Exemplo", "Escola Municipal Exemplo", "Fundo Municipal de Turismo", "Cooperativa Mista Exemplo",
+              "Associação de Pais e Mestres da Escola Municipal Exemplo"):
         assert fora(r), r
     assert fora("Federação Exemplo", "entidade sindical") and fora("Exemplo", "serviço social autônomo")
-    for r in ("Conselho Comunitário de Segurança de Exemplo", "Associação de Pais e Mestres da Escola Municipal Exemplo", "Colégio Evangélico Exemplo", "Cooperativa Social Exemplo",
-              "Cooperativa de Trabalho dos Catadores"):
+    for r in ("Conselho Comunitário de Segurança de Exemplo", "Associação de Pais e Amigos dos Excepcionais", "Colégio Evangélico Exemplo", "Cooperativa Social Exemplo"):
         assert not fora(r), r
     for e in O._ler(O.PASTA, "oscs-go")["entidades"]:
         assert not O.fora_do_recorte(e), e["cnpj"]
