@@ -38,7 +38,7 @@ jobs:
             docs_amostra) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; python coletor/docs.py saida/docs_amostra "$RUNNER_TEMP/x" 24 amostra ;;
             docs_[0-9]*) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; p="${{ matrix.parte }}"; python coletor/docs.py "saida/$p" "$RUNNER_TEMP/x" 9999 "${p#docs_}/6" ;;
             estado_dados) python coletor/estado_dados.py saida/estado_dados ;;
-            diag) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils >/dev/null; python coletor/diag.py saida/diag "$RUNNER_TEMP/x" ;;
+            diag) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; python coletor/diag2.py saida/diag "$RUNNER_TEMP/x" ;;
             *) python coletor/coletar.py "${{ matrix.parte }}" --saida "saida/${{ matrix.parte }}" --tmp "$RUNNER_TEMP/x" ;;
           esac
       - name: Gravar no ramo
