@@ -25,7 +25,7 @@ DE_TODOS = {"goias.gov.br", "gov.br", "sites.google.com", "docs.google.com", "in
 PUBLICO = ("cnpj", "nome", "razao", "municipio", "area", "natureza", "ano", "fontes", "pago", "site", "contato", "redes", "trajetoria",
            "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "no_ano", "cadastro")
 PAGAS = ("pago", "captado")
-CONTATO_PUBLICO = ("Processo", "Receita")   # contato da entidade que já está em documento público (R93); o particular nunca entra
+CONTATO_PUBLICO = ("Processo", "Receita", "Transferegov")   # documento público (R93); outra página pública só com o endereço dela; o particular nunca
 DO_CADASTRO = ("abertura", "situacao", "cnae", "bairro", "cep", "endereco", "filiais", "conferido")   # a ordem das colunas de oscs_cadastro.json
 DA_FICHA = ("contato", "redes", "trajetoria", "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "fontes")
 
@@ -72,14 +72,15 @@ def motores_do_financiador(x: dict[str, Any], fontes: dict[str, list[tuple[str, 
 
 
 def _do_ano(e: dict[str, Any], ano: int, autores: dict[str, int]) -> list[Any]:
-    """[emenda do ano, recurso do ano, contato público (1 telefone, 2 e-mail), último ano com emenda paga]: o que a linha mostra."""
+    """[emenda do ano, recurso do ano, contato público (1 telefone, 2 e-mail, mais 4 se tudo a conferir), último ano com emenda paga]: o que a linha mostra."""
     x, c = e.get("no_ano") or {}, e.get("contato") or {}
-    em = x.get("emenda") or {}
+    em, vals = x.get("emenda") or {}, {*(c.get("telefones") or []), *(c.get("emails") or [])}
     pagas = [r.get("ano") or 0 for r in e.get("recursos") or [] if r.get("tipo") == "emenda" and r["situacao"] in PAGAS]
     quem = [autores.setdefault(a, len(autores)) for a in em.get("autores") or []]
     return [[em["destinado"], em["empenhado"], em["pago"], quem, em["n"], em["esferas"]] if em.get("n") else 0,
             [x.get("pago") or 0, x["n"]] if x.get("n") else 0,
-            (1 if c.get("telefones") else 0) + (2 if c.get("emails") else 0), max(pagas, default=0)]
+            (1 if c.get("telefones") else 0) + (2 if c.get("emails") else 0) + (4 if vals and not vals - set(c.get("conferir") or []) else 0),
+            max(pagas, default=0)]
 
 
 def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
@@ -126,7 +127,9 @@ def so_publico(dados: dict[str, Any]) -> list[str]:
     for e in dados.get("entidades") or []:
         if set(e) - set(PUBLICO):
             faltas.append(f"{e['cnpj']}: {sorted(set(e) - set(PUBLICO))}")
-        if e.get("contato") and not (e.get("site") or {}).get("lido") and not str((e["contato"]).get("fonte") or "").startswith(CONTATO_PUBLICO):
+        c = e.get("contato") or {}
+        oficial = str(c.get("fonte") or "").startswith(CONTATO_PUBLICO) or (c.get("fonte") and _host(c.get("pagina")))
+        if c and not (e.get("site") or {}).get("lido") and not oficial:
             faltas.append(f"{e['cnpj']}: contato sem o site da entidade lido nem fonte oficial")
         if re.search(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b", json.dumps(e, ensure_ascii=False)):
             faltas.append(f"{e['cnpj']}: CPF")

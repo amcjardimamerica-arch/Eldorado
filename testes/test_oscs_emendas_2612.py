@@ -74,3 +74,15 @@ def test_a_planilha_da_pessoa_e_lida_no_navegador(tmp_path):
                      "OscsArquivo.ler(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)).then(r=>console.log(JSON.stringify([r.colunas,r.itens])));", encoding="utf-8")
     r = subprocess.run(["node", str(prova)], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0 and json.loads(r.stdout) == [["Telefone"], {"11222333000181": ["Ação & paz"]}], r.stderr[-500:]
+
+
+def test_contato_de_outra_pagina_leva_a_origem_e_a_marca(tmp_path):
+    """27/12/2026: o contato achado em outra página pública só entra com o endereço dela; o que não bateu por inteiro sai marcado."""
+    c = {"telefones": ["(62) 3000-0000"], "fonte": "Guia de exemplo", "pagina": "https://exemplo.org/casa", "conferir": ["(62) 3000-0000"]}
+    d = O.montar(_raiz(tmp_path / "a", contato=c))
+    assert d["oscs_goias.json"]["linhas"][0][17] == 5 and d["oscs_fichas.json"]["11222333000181"]["contato"] == c
+    d = O.montar(_raiz(tmp_path / "b", contato={**c, "telefones": ["(62) 3000-0001", "(62) 3000-0000"]}))
+    assert d["oscs_goias.json"]["linhas"][0][17] == 1, "havendo um contato confirmado, a linha não leva a marca"
+    e = {"cnpj": "11222333000181", "nome": "Casa", "contato": {k: v for k, v in c.items() if k != "pagina"}}
+    assert any("contato" in f for f in O.so_publico({"entidades": [e]})) and not any("contato" in f for f in O.so_publico({"entidades": [{**e, "contato": c}]}))
+    assert "(a conferir)" in JS and "a conferir</small>" in JS
