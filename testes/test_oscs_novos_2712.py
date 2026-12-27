@@ -154,6 +154,19 @@ def test_o_recorte_vale_para_quem_entra_sozinho():
         assert N.por_que_fica_fora({**x, **muda}), muda
 
 
+def test_o_dinheiro_direto_na_escola_nao_traz_escola_publica():
+    x = {"razao": "CONSELHO DE TESTE", "natureza": "3999", "uf": "GO", "situacao": "ATIVA"}
+    assert not N.por_que_fica_fora(x, "11111111000191", ["f:202711110001"])
+    assert "escola" in N.por_que_fica_fora(x, "11111111000191", ["t:0515"])
+    assert "filial" in N.por_que_fica_fora(x, "11111111000272", ["t:20I4"])
+    assert not N.por_que_fica_fora({**x, "razao": "ASSOCIACAO DE PAIS E AMIGOS DOS EXCEPCIONAIS"}, "11111111000191", ["t:0515"])
+
+
+def test_a_emenda_sai_da_acao_em_que_o_valor_bate():
+    t = [{"cnpj": "1", "ano": 2027, "chave": f"t:{a}", "objeto": o, "valor_pago": v} for a, o, v in (("8585", "Atencao", 9000.0), ("8535", "Estrutura", 2000.0))]
+    assert [(r["chave"], r["valor"]) for r in N.sem_as_emendas(t, [{"cnpj": "1", "ano": 2027, "pago": 2000.0, "objeto": "Múltiplo"}])] == [("t:8585", 9000.0)]
+
+
 def test_o_levantamento_diz_de_que_dinheiro_se_trata():
     """Sem a chave, a leitura automática contaria duas vezes o que o levantamento já tem de 2026."""
     d = O._ler(O.PASTA, "oscs-go")

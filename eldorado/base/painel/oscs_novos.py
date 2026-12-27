@@ -392,7 +392,7 @@ def sem_as_emendas(transf: list[dict[str, Any]], emendas: list[dict[str, Any]]) 
                     d = min(v, r["valor_pago"])
                     r["valor_pago"], v = r["valor_pago"] - d, v - d
             falta += v
-        for r in sorted(rs, key=lambda r: -r["valor_pago"]):
+        for r in sorted(rs, key=lambda r: (abs(r["valor_pago"] - falta) > 1, -r["valor_pago"])):  # o que bate com a emenda sai primeiro
             d = min(falta, r["valor_pago"])
             r["valor_pago"], falta = round(r["valor_pago"] - d, 2), falta - d
             if r["valor_pago"] > 100:
@@ -695,8 +695,8 @@ def na_receita(cnpj: str, pega: Baixar = baixar) -> dict[str, Any] | None:
     return None
 
 
-def por_que_fica_fora(x: dict[str, Any]) -> str:
-    """'' quando a entidade entra na lista."""
+def por_que_fica_fora(x: dict[str, Any], cnpj: str = "", chaves: Iterable[str] = ()) -> str:
+    """'' quando a entidade entra na lista. O Dinheiro Direto na Escola (ação 0515) só vai a escola pública e a escola de educação especial."""
     if x.get("motivo"):
         return str(x["motivo"])
     if x["natureza"] not in OSC:
@@ -707,6 +707,10 @@ def por_que_fica_fora(x: dict[str, Any]) -> str:
         return "inapta ou baixada na Receita"
     if BRACO_PUBLICO.search(chato(x["razao"])) or fora_do_recorte({"razao": x["razao"]}):
         return "órgão público, sindicato ou braço de escola pública"
+    if "t:0515" in chaves and not re.search(r"excepcion|\bAPAE|pestalozzi|especia|surdo|autis|deficien", chato(x["razao"]), re.I):
+        return "órgão público, sindicato ou braço de escola pública"
+    if cnpj and cnpj[8:12] != "0001":
+        return "filial: sede a conferir"
     return ""
 
 
@@ -838,7 +842,7 @@ def somar(d: dict[str, Any], novos: dict[str, Any]) -> dict[str, Any]:
     receita = novos.get("receita") or {}
     for c, rs in por.items():
         if c not in ents:
-            if c not in receita or por_que_fica_fora(receita[c]):
+            if c not in receita or por_que_fica_fora(receita[c], c, [r["chave"] for r in rs]):
                 continue
             ents[c] = entidade(c, receita[c], municipios)
         e = ents[c]
