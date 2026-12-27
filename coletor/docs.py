@@ -6,7 +6,7 @@ from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
 D = "https://discricionarias.transferegov.sistema.gov.br"
-S = Path(sys.argv[1]); T = Path(sys.argv[2]); N = int(sys.argv[3]) if len(sys.argv) > 3 else 10**6
+S = Path(sys.argv[1]).resolve(); T = Path(sys.argv[2]); N = int(sys.argv[3]) if len(sys.argv) > 3 else 10**6
 S.mkdir(parents=True, exist_ok=True); T.mkdir(parents=True, exist_ok=True); LOG = []; TR = threading.Lock()
 def log(*a):
     t = time.strftime("%H:%M:%S ") + " ".join(map(str, a))
@@ -14,10 +14,11 @@ def log(*a):
 class Visita:
     """Uma visita de «Acesso Livre»: a página inicial passa por um formulário que o navegador envia sozinho."""
     def __init__(s): s.s = requests.Session(); s.s.headers["User-Agent"] = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36"
-    def pede(s, u, dados=None, n=4):
+    def pede(s, u, dados=None, n=4, de=None):
         for i in range(n):
             try:
-                r = s.s.post(u, data=dados, timeout=90) if dados is not None else s.s.get(u, timeout=90)
+                h = {"Referer": de} if de else {}                  # como o navegador: diz de que página veio (o endereço público do «Acesso Livre»)
+                r = s.s.post(u, data=dados, timeout=90, headers=h) if dados is not None else s.s.get(u, timeout=90, headers=h)
                 if r.status_code < 500: return r
                 log("  http", r.status_code, u[-90:])
             except requests.RequestException as e: log("  rede", repr(e)[:120])
@@ -30,7 +31,7 @@ class Visita:
             if "html" not in (r.headers.get("content-type") or ""): return r, None
             b = BeautifulSoup(r.text, "lxml"); f = b.find("form")
             if f and re.search("Post Binding|SAMLRe|onload=.{0,40}submit", r.text[:3000]) and len(r.text) < 60000:
-                r = s.pede(urllib.parse.urljoin(r.url, f.get("action") or ""), {i.get("name"): i.get("value") or "" for i in f.select("input[name]")}); continue
+                r = s.pede(urllib.parse.urljoin(r.url, f.get("action") or ""), {i.get("name"): i.get("value") or "" for i in f.select("input[name]")}, de=r.url); continue
             return r, b
         return r, None
 def botoes(b, base):
