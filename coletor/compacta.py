@@ -23,7 +23,7 @@ def compacta(orig, saida, dpi=130, q=0.9, medir=None):
     base = min((p for p in cand.values() if p.exists() and paginas(p) == n and lim(texto(p)) >= .97 * lim(t0)), key=lambda p: p.stat().st_size, default=orig)
     escaneado = lim(t0) < 80 * n; info["digitalizado"] = escaneado; final = base; t1 = t0
     if escaneado:
-        r = roda("ocrmypdf", "-l", "por", "--skip-text", "--optimize", "0", "--output-type", "pdf", "--jobs", "2", "--tesseract-timeout", "90", "-q", base, T / "c0.pdf", t=1500)
+        r = roda("ocrmypdf", "-l", "por", "--skip-text", "--optimize", "0", "--output-type", "pdf", "--jobs", "2", "--tesseract-timeout", "25", "-q", base, T / "c0.pdf", t=240)
         if (T / "c0.pdf").exists():
             c = fecha(T / "c0.pdf", T / "c.pdf")
             if c.exists() and paginas(c) == n: final = c; t1 = texto(c)
