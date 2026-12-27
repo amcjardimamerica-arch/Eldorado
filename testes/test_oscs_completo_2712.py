@@ -42,3 +42,9 @@ def test_o_que_e_pessoal_nunca_vai_a_pagina_aberta():
 def test_a_leitura_automatica_segue_o_mesmo_recorte():
     x = {"natureza": "3999", "uf": "GO", "situacao": "ATIVA"}
     assert not N.por_que_fica_fora({**x, "razao": "CAIXA ESCOLAR DE TESTE"}) and N.por_que_fica_fora({**x, "razao": "SINDICATO DE TESTE"})
+
+
+def test_a_inapta_que_recebeu_entra_com_a_situacao():
+    x = {"natureza": "3999", "uf": "GO", "situacao": "INAPTA", "razao": "CAIXA ESCOLAR DE TESTE", "municipio": "GOIANIA", "abertura": "", "cnae": "", "bairro": ""}
+    assert not N.por_que_fica_fora(x, "11111111000191")
+    assert N.entidade("11111111000191", x, {})["cadastro"]["situacao"] == "inapta"

@@ -687,15 +687,16 @@ def na_receita(cnpj: str, pega: Baixar = baixar) -> dict[str, Any] | None:
 
 
 def por_que_fica_fora(x: dict[str, Any], cnpj: str = "") -> str:
-    """'' quando a entidade entra na lista (R100: a associação de escola entra; o órgão público e o que não é OSC, não)."""
+    """'' quando a entidade entra na lista (R100: a associação de escola entra; o órgão público e o que não é OSC, não).
+    A inapta que recebeu entra, com a situação na ficha; a baixada já não existe."""
     if x.get("motivo"):
         return str(x["motivo"])
     if x["natureza"] not in OSC:
         return "não é organização da sociedade civil"
     if x["uf"] != "GO":
         return "sede fora de Goiás"
-    if x["situacao"] != "ATIVA":
-        return "inapta ou baixada na Receita"
+    if x["situacao"] in ("BAIXADA", "NULA"):
+        return "baixada na Receita: já não existe"
     if fora_do_recorte({"razao": x["razao"]}):
         return "órgão público, sindicato ou o que não é organização da sociedade civil"
     if cnpj and cnpj[8:12] != "0001":
@@ -714,7 +715,7 @@ def entidade(cnpj: str, x: dict[str, Any], municipios: dict[str, str]) -> dict[s
         "natureza": OSC[x["natureza"]],
         "ano": x["abertura"][:4],
         "fontes": ["Receita Federal"],
-        "cadastro": {"abertura": x["abertura"], "situacao": "ativa", "cnae": x["cnae"], "bairro": titulo(x["bairro"])},
+        "cadastro": {"abertura": x["abertura"], "situacao": x["situacao"].lower() or "ativa", "cnae": x["cnae"], "bairro": titulo(x["bairro"])},
     }
 
 
