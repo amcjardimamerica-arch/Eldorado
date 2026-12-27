@@ -12,6 +12,8 @@
   var DIN=function(v){v=Number(v||0);return v>=1e9?"R$ "+(v/1e9).toFixed(1).replace(".",",")+" bi":v>=1e6?"R$ "+(v/1e6).toFixed(1).replace(".",",")+" mi":v>=1e3?"R$ "+Math.round(v/1e3)+" mil":"R$ "+Math.round(v);};
   var CNPJ=function(c){return String(c).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,"$1.$2.$3/$4-$5");};
   var LIMPO=function(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();};
+  /* o objeto que a fonte escreve todo em maiúsculas sai em letra comum */
+  var FRA=function(s){s=String(s||"");return s.length>12&&s===s.toUpperCase()?s.charAt(0)+s.slice(1).toLowerCase():s;};
   var MAI=function(s){s=String(s||"");return s.charAt(0).toUpperCase()+s.slice(1);};
   var COR={"assistência social":"#E3AB00","saúde":"#D64545","pessoa com deficiência":"#8E6BD8","educação":"#4C8DF6","cultura":"#D1609B","esporte":"#2E9E62","meio ambiente":"#4FAF3A","proteção animal":"#C98A3B","direitos e cidadania":"#D17600","desenvolvimento rural e comunitário":"#8BA63A","pesquisa e tecnologia":"#35A7B5","religião":"#7E8CA6","associação de moradores":"#4C75B4","profissional e empresarial":"#9A7B5F","outra":"#7a7f88"};
   /* o que cada valor é: o pago nunca se mistura com o indicado (R45) */
@@ -92,8 +94,8 @@
   /* o que foi lido em cada fonte: o ano apagado não prova que a entidade não recebeu */
   function lido_(){return (D.cobertura||[]).length?'<details class="os-dob os-cob"><summary>O que foi lido em cada fonte</summary><p>O ano apagado quer dizer que nada foi achado nas fontes lidas. Não prova que a entidade não recebeu.</p><ul>'+D.cobertura.map(function(c){return "<li>"+(c.esfera?letra(c.esfera,1,ORI[c.esfera][1])+" ":"")+"<b>"+E(c.fonte)+":</b> "+E(c.lido)+(c.falta?' <span class="os-falta">'+E(c.falta)+"</span>":"")+"</li>";}).join("")+"</ul></details>":"";}
   /* a janela do ano: quem enviou, de que tipo e quanto */
-  function linhasRec(v,comAno){return '<div class="os-rol"><table><thead><tr><th>Quem enviou</th><th>Tipo de recurso</th>'+(comAno?"<th>Ano</th>":"")+'<th class="n">Valor</th></tr></thead><tbody>'+v.map(function(r){var p=recebido(r), k=(r.esfera||"").charAt(0), x=p||r.empenhado||r.destinado||r.valor;
-    return "<tr><td><b>"+E(r.autor||r.origem||"não informado")+"</b>"+(r.objeto||r.orgao?'<br><span class="meta">'+E([r.objeto,r.orgao&&r.orgao!==r.origem?"pago por: "+r.orgao:""].filter(Boolean).join(" · "))+"</span>":"")+"</td><td>"+(ORI[k]?letra(k,1,"recurso "+ORI[k][1])+" ":"")+E(MAI(r.especie||r.tipo||""))+'<br><span class="meta">'+E(p<0?"Devolução ou estorno":MAI(SIT[r.situacao]||r.situacao||""))+(U(r.fonte)?" · "+LK(r.fonte,"fonte"):"")+"</span></td>"+(comAno?"<td>"+E(r.ano||"sem ano")+"</td>":"")+'<td class="n">'+(x?real(x):"não informado")+"</td></tr>";}).join("")+"</tbody></table></div>";}
+  function linhasRec(v,comAno){return '<div class="os-rol"><table><thead><tr><th>Quem enviou</th><th class="os-tp">Tipo de recurso</th>'+(comAno?"<th>Ano</th>":"")+'<th class="n">Valor</th></tr></thead><tbody>'+v.map(function(r){var p=recebido(r), k=(r.esfera||"").charAt(0), x=p||r.empenhado||r.destinado||r.valor;
+    return "<tr><td><b>"+E(r.autor||r.origem||"não informado")+"</b>"+(r.objeto||r.orgao?'<br><span class="meta">'+E([FRA(r.objeto),r.orgao&&r.orgao!==r.origem?"pago por: "+r.orgao:""].filter(Boolean).join(" · "))+"</span>":"")+"</td><td>"+(ORI[k]?letra(k,1,"recurso "+ORI[k][1])+" ":"")+E(MAI(r.especie||r.tipo||""))+'<br><span class="meta">'+E(p<0?"Devolução ou estorno":MAI(SIT[r.situacao]||r.situacao||""))+(U(r.fonte)?" · "+LK(r.fonte,"fonte"):"")+"</span></td>"+(comAno?"<td>"+E(r.ano||"sem ano")+"</td>":"")+'<td class="n">'+(x?real(x):"não informado")+"</td></tr>";}).join("")+"</tbody></table></div>";}
   function porTipo(v){var g={}; v.forEach(function(r){var k=MAI(r.especie||r.tipo||"outro"); g[k]=(g[k]||0)+recebido(r);}); return Object.keys(g).filter(function(k){return g[k];}).sort(function(a,b){return g[b]-g[a];}).map(function(k){return E(k)+": "+DIN(g[k]);}).join(" · ");}
   function abreAno(cnpj,ano){
     var l=D.linhas.filter(function(x){return x[0]===cnpj;})[0]; if(!l)return;
@@ -104,7 +106,8 @@
         '<div class="os-pins os-p2"><div class="os-pin"><b>'+(tA?real(tA):"R$ 0")+"</b><span>recebido em "+ano+'</span></div><div class="os-pin"><b>'+(l[7]?real(l[7]):"R$ 0")+"</b><span>total recebido em todos os anos lidos</span></div></div>"+
         (pg.length?"<h4>Recebido em "+ano+"</h4>"+(porTipo(pg)?"<p>"+porTipo(pg)+"</p>":"")+linhasRec(pg):"<p>Nenhum pagamento de "+ano+" nos dados lidos.</p>")+
         (np.length?"<h4>Destinado ou publicado, sem pagamento verificado</h4><p>Não entra no total recebido.</p>"+linhasRec(np):"")+
-        dobra("Antes de "+ini+(tV?": "+DIN(tV)+" recebidos":""),an.length,an.length?linhasRec(an,1):"")+lido_()+"</div>");};
+        dobra("Antes de "+ini+(tV?": "+DIN(tV)+" recebidos":""),an.length,an.length?linhasRec(an,1):"")+lido_()+"</div>");
+      var at=document.querySelector&&document.querySelector(".os-jan [aria-current]"); if(at)at.focus();};
     comFicha(l,mostra);
   }
   function comFicha(l,mostra){
@@ -141,7 +144,7 @@
   function campos(v){return '<dl class="os-dl">'+v.filter(function(x){return x[1];}).map(function(x){return "<div><dt>"+E(x[0])+"</dt><dd>"+(x[2]?x[1]:E(x[1]))+"</dd></div>";}).join("")+"</dl>";}
   function tabEmendas(v){return '<div class="os-rol"><table><thead><tr><th>Parlamentar</th><th>Objeto</th><th class="n">Destinado</th><th class="n">Empenhado</th><th class="n">Pago</th></tr></thead><tbody>'+v.map(function(r){
     var d=r.destinado, p=r.pago||(r.situacao==="pago"?r.valor:0), em=r.empenhado; if(!d&&!p&&!em)d=r.valor;
-    return "<tr><td><b>"+E(r.autor||r.origem||"")+'</b><br><span class="meta">'+E([r.ano,r.mecanismo&&/^emenda (federal|estadual|municipal) \S/.test(r.mecanismo)?r.mecanismo.replace("emenda ","nº ").replace(/nº (\S+) (.+)/,"$1, nº $2"):r.esfera].filter(Boolean).join(", "))+"</span></td><td>"+E(r.objeto||r.mecanismo||"")+'<br><span class="meta">'+E(MAI(SIT[r.situacao]||r.situacao||""))+(r.data?", empenho de "+dia(r.data):"")+(r.andamento?" · na fonte: "+E(r.andamento.toLowerCase()):"")+(r.processo?" · processo "+E(r.processo):"")+(U(r.fonte)?" · "+LK(r.fonte,"fonte"):"")+'</span></td><td class="n">'+real(d)+'</td><td class="n">'+real(em)+'</td><td class="n">'+real(p)+"</td></tr>";}).join("")+"</tbody></table></div>";}
+    return "<tr><td><b>"+E(r.autor||r.origem||"")+'</b><br><span class="meta">'+E([r.ano,r.mecanismo&&/^emenda (federal|estadual|municipal) \S/.test(r.mecanismo)?r.mecanismo.replace("emenda ","nº ").replace(/nº (\S+) (.+)/,"$1, nº $2"):r.esfera].filter(Boolean).join(", "))+"</span></td><td>"+E(FRA(r.objeto||r.mecanismo))+'<br><span class="meta">'+E(MAI(SIT[r.situacao]||r.situacao||""))+(r.data?", empenho de "+dia(r.data):"")+(r.andamento?" · na fonte: "+E(r.andamento.toLowerCase()):"")+(r.processo?" · processo "+E(r.processo):"")+(U(r.fonte)?" · "+LK(r.fonte,"fonte"):"")+'</span></td><td class="n">'+real(d)+'</td><td class="n">'+real(em)+'</td><td class="n">'+real(p)+"</td></tr>";}).join("")+"</tbody></table></div>";}
   function abre(cnpj){
     var l=D.linhas.filter(function(x){return x[0]===cnpj;})[0]; if(!l)return;
     var mostra=function(){var f=(FI||{})[cnpj]||{}, c=f.contato||{}, todos=(f.recursos||[]).filter(function(r){return !r.dup;}), ps=f.projetos||[], A=D.ano, k=sitEm(l), e=l[15]||[0,0,0], r16=l[16]||[0,0], area=D.areas[l[4]];
@@ -179,8 +182,7 @@
   var espera;
   function liga(c){ if(c.dataset.ok)return; c.dataset.ok="1";
     /* os anos dentro da janela trocam a própria janela */
-    if(document.addEventListener)document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest(".os-jan button[data-hist]"); if(!b)return; try{abreAno(b.dataset.hist,+b.dataset.ano);}catch(e){}
-      var nb=document.querySelector(".os-jan [aria-current]"); if(nb)nb.focus();});
+    if(document.addEventListener)document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest(".os-jan button[data-hist]"); if(!b)return; abreAno(b.dataset.hist,+b.dataset.ano);});
     c.addEventListener("click",function(ev){var b=ev.target.closest("button"); if(!b)return;
       if(b.dataset.cad){S.aba=b.dataset.cad;carrega();}
       else if(b.dataset.hist)abreAno(b.dataset.hist,+b.dataset.ano);
