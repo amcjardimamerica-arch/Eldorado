@@ -98,7 +98,7 @@ const espera=()=>new Promise(r=>setTimeout(r,250)), clica=d=>ev.click({target:{c
   diz((caixa.innerHTML.match(/data-ent=/g)||[]).length===60,"a lista não tem 60 linhas"); diz(!/undefined|NaN/.test(caixa.innerHTML),"undefined na lista");
   const n=caixa.innerHTML.match(/data-ent="(\d+)"/)[1]; clica({ent:n}); await espera(); diz(/Emendas parlamentares/.test(modal)&&/Dados cadastrais completos/.test(modal)&&!/undefined|NaN/.test(modal),"ficha: "+modal.slice(0,300));
   ev.change({target:{dataset:{f:"com"},value:"empresa"}}); diz(/data-ent=/.test(caixa.innerHTML),"filtro vazio");
-  clica({limpa:"1"}); clica({em:"paga"}); diz(/>recebida</.test(caixa.innerHTML)&&!/>só indicada<|>empenhada</.test(caixa.innerHTML),"o filtro de recebidas mistura situações");
+  clica({limpa:"1"}); ev.change({target:{dataset:{f:"em"},value:"paga"}}); diz(/data-ent=/.test(caixa.innerHTML)&&!/os-ano k[01]" data-hist="\d+" data-ano="2026"/.test(caixa.innerHTML),"o filtro de recebidas mistura situações");
   for(const m of [...new Set((caixa.innerHTML.match(/data-ent="(\d+)"/g)||[]))].slice(0,40)){modal="";clica({ent:m.match(/\d+/)[0]});diz(modal&&!/undefined|NaN|\[object/.test(modal),"ficha: "+modal.slice(0,300));}
   clica({limpa:"1"}); clica({cad:"fin"}); await espera(); diz(/data-fin=/.test(caixa.innerHTML)&&!/undefined|NaN/.test(caixa.innerHTML),"financiadores");
   for(let i=0;i<50;i++){modal="";clica({fin:String(i)});diz(modal&&!/undefined|NaN/.test(modal),"financiador "+i+": "+modal.slice(0,300));}

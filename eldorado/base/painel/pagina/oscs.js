@@ -1,7 +1,9 @@
 /* R83 (titular, 24/12/2026): as OSCs de Goiás e os financiadores de projetos, na aba ao lado do Ranking de empresas.
    A lista é compacta e a ficha de cada entidade só é baixada ao abrir.
    R93 (titular, 26/12/2026): a lista como a do ranking, com a emenda do ano, os recursos do ano e o contato; a ficha nova, com os dados
-   cadastrais completos num campo que abre; e a planilha da pessoa, lida só neste navegador (oscs-arquivo.js). */
+   cadastrais completos num campo que abre; e a planilha da pessoa, lida só neste navegador (oscs-arquivo.js).
+   R97 (titular, 27/12/2026): seis colunas: entidade com o CNPJ, área, anos, origem do recurso (M, E, F), total recebido e o ícone dos dados e
+   contatos. O botão do ano abre a janela com quem enviou, o tipo e o valor. */
 (function(){
   var E=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
   var U=function(u){return /^https?:\/\//i.test(u||"")?u:"";};
@@ -14,10 +16,17 @@
   var COR={"assistência social":"#E3AB00","saúde":"#D64545","pessoa com deficiência":"#8E6BD8","educação":"#4C8DF6","cultura":"#D1609B","esporte":"#2E9E62","meio ambiente":"#4FAF3A","proteção animal":"#C98A3B","direitos e cidadania":"#D17600","desenvolvimento rural e comunitário":"#8BA63A","pesquisa e tecnologia":"#35A7B5","religião":"#7E8CA6","associação de moradores":"#4C75B4","profissional e empresarial":"#9A7B5F","outra":"#7a7f88"};
   /* o que cada valor é: o pago nunca se mistura com o indicado (R45) */
   var SIT={pago:"pago",captado:"captado",assinado:"assinado, pagamento não verificado",empenhado:"empenhado, ainda não pago","não acatada":"não acatada, sem valor","termo publicado":"publicado pelo órgão",aprovado:"aprovado, captação não verificada",indicado:"indicado no orçamento, pagamento não verificado",selecionado:"selecionada",destinado:"destinado","recebe alimentos":"recebe alimentos, não dinheiro",declarado:"declarado pela entidade ao Ipea",publicado:"publicado"};
-  var S={aba:"ent",q:"",area:"",mun:"",com:"",em:"",aut:"",des:"",ordem:"emenda",pag:0,fq:"",fpais:"",fmot:"",fforma:"",fpag:0}, D=null, F=null, FI=null, CA=null, P=null, POR=60;
+  var S={aba:"ent",q:"",area:"",mun:"",com:"",em:"",aut:"",des:"",ano:"",esf:"",so:"",ordem:"total",pag:0,fq:"",fpais:"",fmot:"",fforma:"",fpag:0}, D=null, F=null, FI=null, CA=null, P=null, POR=60;
   /* a emenda do ano: o que está pago, só empenhado ou só indicado nunca se confunde */
   var EM={paga:["Emenda recebida","#2f8a5f"],empenhada:["Empenhada, sem pagamento","#2b6cb0"],indicada:["Só indicada","#8a6a1e"]};
   var ESF={f:"federal",e:"estadual",m:"municipal"};
+  /* a origem do dinheiro público (R97): a letra vem sempre com o nome por extenso para quem não vê a cor */
+  var ORI={m:["M","municipal","#1F7A4D"],e:["E","estadual","#B45309"],f:["F","federal","#2563EB"]};
+  function letra(k,cheia,t){return '<i class="os-let'+(cheia?"":" vz")+'" style="--c:'+ORI[k][2]+'" title="'+E(t)+'"><span aria-hidden="true">'+ORI[k][0]+'</span><span class="os-sr">'+E(t)+"</span></i>";}
+  function recebido(r){return r.tipo==="emenda"?r.pago||0:r.situacao==="pago"||r.situacao==="captado"?r.valor||0:0;}
+  /* o histórico da linha: [ano (0 = sem ano), esfera, é emenda, recebido, registros sem pagamento] */
+  function noFiltro(l){return l[19].filter(function(h){return (S.ano===""||h[0]===+S.ano)&&(!S.esf||h[1]===S.esf)&&(S.so!=="emenda"||h[2]);});}
+  function soma(v){return v.reduce(function(t,h){return t+h[3];},0);}
   function sitEm(l){var e=l[15]; return !e?"":e[2]>0?"paga":e[1]>0?"empenhada":"indicada";}
   /* a planilha da pessoa (só neste navegador): o valor de uma coluna pelo nome */
   function meu(cn,col){var i=P?P.colunas.indexOf(col):-1, x=i>=0&&P.itens[cn]; return x?x[i]:"";}
@@ -31,51 +40,76 @@
     return '<nav class="os-pag" aria-label="Páginas"><button class="os-bt" data-pag="'+(at-1)+'" '+(at?"":"disabled")+'>Anterior</button><span>'+N(at*POR+1)+" a "+N(Math.min(tot,(at+1)*POR))+" de "+N(tot)+" "+nome+'</span><button class="os-bt" data-pag="'+(at+1)+'" '+(at<ult?"":"disabled")+">Próxima</button></nav>";}
   function abas(){return '<div class="os-abas" role="group" aria-label="Qual cadastro"><button class="os-bt" data-cad="ent" aria-current="'+(S.aba==="ent")+'">Entidades de Goiás<b>'+(D?N(D.total):"")+'</b></button><button class="os-bt" data-cad="fin" aria-current="'+(S.aba==="fin")+'">Financiadores de projetos<b>'+(F?N(F.total):"")+"</b></button></div>";}
 
+  function doAno(l,a){var v=l[19].filter(function(h){return h[0]===a;}), t=soma(v); return !v.length?0:t?2:1;}
+  function botoes(l){return '<span class="os-anos">'+D.anos.map(function(a){var k=doAno(l,a), t=k===2?DIN(soma(l[19].filter(function(h){return h[0]===a;})))+" recebidos":k?"destinado ou publicado, sem pagamento verificado":"nenhum recurso nos dados lidos";
+    return '<button class="os-ano k'+k+'" data-hist="'+l[0]+'" data-ano="'+a+'"'+(k?"":" disabled")+' title="'+a+": "+t+'" aria-label="'+E(a+", "+t+", "+l[1])+'">'+String(a).slice(2)+"</button>";}).join("")+"</span>";}
+  function origem(l){var x={}, fora=0; l[19].forEach(function(h){if(h[1])x[h[1]]=x[h[1]]||h[3]>0;else fora=1;});
+    var v=["m","e","f"].filter(function(k){return k in x;}).map(function(k){return letra(k,x[k],"recurso "+ORI[k][1]+(x[k]?" recebido":", sem pagamento verificado"));}).join("");
+    return v||fora?'<span class="os-lets">'+v+"</span>"+(fora?"<small>"+(v?"e ":"")+"privado</small>":""):"<em>–</em>";}
   function entidades(){
-    var q=LIMPO(S.q).trim(), qn=q.replace(/\D/g,""), cnt={}, ce={paga:0,empenhada:0,indicada:0}, A=D.ano;
+    var q=LIMPO(S.q).trim(), qn=q.replace(/\D/g,""), cnt={}, A=D.ano, chip=S.ano!==""||S.esf||S.so;
     var base=D.linhas.filter(function(l){
       if(q&&!(LIMPO(l[1]+" "+l[2]).indexOf(q)>=0||(qn.length>5&&l[0].indexOf(qn)>=0)))return false;
       if(S.mun!==""&&l[3]!==+S.mun)return false;
       if(S.aut!==""&&!(l[15]&&l[15][3].indexOf(+S.aut)>=0))return false;
       if(S.des&&(S.des==="*"?!meu(l[0],"Destaque"):meu(l[0],"Destaque")!==S.des))return false;
-      if(S.com==="ano"&&!l[16])return false; if(S.com==="anopago"&&!(l[16]&&l[16][0]))return false;
-      if(S.com==="site"&&!l[10])return false; if(S.com==="recurso"&&!l[8])return false; if(S.com==="pago"&&!l[7])return false;
+      if(S.com==="recurso"&&!l[8])return false; if(S.com==="pago"&&!l[7])return false; if(S.com==="site"&&!l[10])return false;
       if(S.com==="projeto"&&!l[9])return false; if(S.com==="empresa"&&l[13].indexOf("empresa")<0&&!l[14])return false;
       if(S.com==="contato"&&!l[17]&&!meu(l[0],"Telefone")&&!meu(l[0],"E-mail"))return false;
-      return true;});
-    base.forEach(function(l){var k=S.area===""||l[4]===+S.area?sitEm(l):""; if(k)ce[k]++;});
-    if(S.em)base=base.filter(function(l){var k=sitEm(l); return S.em==="alguma"?k:S.em==="antes"?l[18]&&l[18]<A:k===S.em;});
+      if(S.em){var k=sitEm(l); if(!(S.em==="alguma"?k:S.em==="antes"?l[18]&&l[18]<A:k===S.em))return false;}
+      return !chip||noFiltro(l).length>0;});
     base.forEach(function(l){cnt[l[4]]=(cnt[l[4]]||0)+1;});
     var v=S.area===""?base:base.filter(function(l){return l[4]===+S.area;});
-    var nota=function(l){var e=l[15]||[0,0,0], r=l[16]||[0,0]; return [e[2],e[1],r[0],e[0],r[1],l[7]];};
-    var por={emenda:function(a,b){var x=nota(a),y=nota(b),i=0; for(;i<x.length;i++)if(x[i]!==y[i])return y[i]-x[i]; return 0;}, ano:function(a,b){return (b[16]||[0])[0]-(a[16]||[0])[0]||(b[16]||[0,0])[1]-(a[16]||[0,0])[1];},
-      valor:function(a,b){return b[7]-a[7]||b[8]-a[8];}, nome:function(a,b){return a[1].localeCompare(b[1],"pt");}, nova:function(a,b){return String(b[6]).localeCompare(String(a[6]));},
+    var emd=function(l){return soma(l[19].filter(function(h){return h[2];}));}, reg=function(l){return l[19].reduce(function(t,h){return t+h[4]+(h[3]>0);},0);};
+    var nota={}; v.forEach(function(l){nota[l[0]]=S.ordem==="emendas"?[emd(l),l[7],reg(l)]:chip?[soma(noFiltro(l)),l[7],reg(l)]:[l[7],reg(l),l[9]];});
+    var por={nota:function(a,b){var x=nota[a[0]],y=nota[b[0]],i=0; for(;i<3;i++)if(x[i]!==y[i])return y[i]-x[i]; return 0;}, nome:function(a,b){return a[1].localeCompare(b[1],"pt");}, nova:function(a,b){return String(b[6]).localeCompare(String(a[6]));},
       destaque:function(a,b){var x=meu(a[0],"Ordem"),y=meu(b[0],"Ordem"); return (x?+x:1e9)-(y?+y:1e9);}};
-    v=v.slice().sort(por[S.ordem]||por.emenda);
+    v=v.slice().sort(por[S.ordem]||por.nota);
     if(S.pag*POR>=v.length)S.pag=0;
-    var c=D.contagem||{}, tem=S.q||S.area!==""||S.mun!==""||S.com||S.em||S.aut!==""||S.des, dest={};
+    var c=D.contagem||{}, tem=S.q||S.area!==""||S.mun!==""||S.com||S.em||S.aut!==""||S.des||chip, dest={}, tot=v.reduce(function(t,l){return t+(chip?soma(noFiltro(l)):l[7]);},0);
     if(P)D.linhas.forEach(function(l){var x=meu(l[0],"Destaque"); if(x)dest[x]=(dest[x]||0)+1;});
-    return '<div class="os-chips" role="group" aria-label="Emenda parlamentar de '+A+'">'+[["","Todas",D.total]].concat(Object.keys(EM).map(function(k){return [k,EM[k][0]+(k==="paga"?" em "+A:""),ce[k]];})).map(function(o){
-        return '<button class="os-chip" data-em="'+o[0]+'" aria-pressed="'+(S.em===o[0])+'"'+(o[0]?' style="--c:'+EM[o[0]][1]+'"':"")+">"+E(o[1])+" <b>"+N(o[2])+"</b></button>";}).join("")+"</div>"+
-      '<p class="os-nota">'+N(c.recurso_no_ano)+" entidades têm recurso declarado em "+A+", de qualquer fonte. Em "+N(c.emenda_paga)+", há emenda já paga, no total de "+DIN(c.valor_emenda_pago)+". O traço quer dizer que nada foi achado nas fontes lidas.</p>"+
+    var bt=function(k,val,t,cor){return '<button class="os-chip" data-'+k+'="'+val+'" aria-pressed="'+(String(S[k])===String(val))+'"'+(cor?' style="--c:'+cor+'"':"")+">"+t+"</button>";};
+    return '<div class="os-chips" role="group" aria-label="Ano, origem e tipo do recurso">'+D.anos.map(function(a){return bt("ano",a,a);}).join("")+["m","e","f"].map(function(k){return bt("esf",k,"<b>"+ORI[k][0]+"</b> "+ORI[k][1],ORI[k][2]);}).join("")+bt("so","emenda","Só emendas parlamentares")+"</div>"+
+      '<p class="os-nota">'+N(v.length)+(v.length===1?" entidade, ":" entidades, ")+DIN(tot)+" recebidos"+(S.ano!==""?" em "+S.ano:" em todos os anos lidos")+(S.esf?", de origem "+ORI[S.esf][1]:"")+(S.so?", só em emendas parlamentares":"")+". Só entra na soma o que a fonte mostra pago.</p>"+
       '<div class="os-filtros"><input class="os-campo" id="os-q" type="search" aria-label="Buscar entidade" placeholder="nome, sigla ou CNPJ" value="'+E(S.q)+'">'+
       '<select class="os-campo" data-f="area" aria-label="Área de atuação"><option value="">todas as áreas</option>'+D.areas.map(function(a,i){return op(i,MAI(a)+" ("+N(cnt[i]||0)+")",S.area);}).join("")+"</select>"+
       '<select class="os-campo" data-f="mun" aria-label="Município"><option value="">todos os municípios</option>'+D.municipios.map(function(m,i){return op(i,m,S.mun);}).join("")+"</select>"+
-      '<select class="os-campo" data-f="em" aria-label="Emenda parlamentar">'+[["","com ou sem emenda"],["paga","emenda recebida em "+A],["empenhada","empenhada, ainda sem pagamento"],["indicada","só indicada no orçamento"],["alguma","qualquer emenda de "+A],["antes","recebeu emenda antes de "+A]].map(function(o){return op(o[0],o[1],S.em);}).join("")+"</select>"+
-      '<select class="os-campo" data-f="aut" aria-label="Parlamentar"><option value="">todos os parlamentares</option>'+D.autores.map(function(a,i){return [a,i];}).sort(function(a,b){return a[0].localeCompare(b[0],"pt");}).map(function(a){return op(a[1],a[0],S.aut);}).join("")+"</select>"+
-      '<select class="os-campo" data-f="com" aria-label="Recursos e contato">'+[["","todos os recursos"],["ano","recurso declarado em "+A],["anopago","recurso pago em "+A],["pago","valor pago em qualquer ano"],["empresa","com empresa apoiadora"],["projeto","com projeto"],["contato","com telefone ou e-mail"],["site","com site"]].map(function(o){return op(o[0],o[1],S.com);}).join("")+"</select>"+
+      '<select class="os-campo" data-f="em" aria-label="Emenda parlamentar">'+[["","com ou sem emenda"],["paga","emenda recebida em "+A+" ("+N(c.emenda_paga)+")"],["empenhada","empenhada em "+A+", sem pagamento"],["indicada","só indicada no orçamento de "+A],["alguma","qualquer emenda de "+A],["antes","recebeu emenda antes de "+A]].map(function(o){return op(o[0],o[1],S.em);}).join("")+"</select>"+
+      '<select class="os-campo" data-f="aut" aria-label="Parlamentar"><option value="">parlamentar de '+A+": todos</option>"+D.autores.map(function(a,i){return [a,i];}).sort(function(a,b){return a[0].localeCompare(b[0],"pt");}).map(function(a){return op(a[1],a[0],S.aut);}).join("")+"</select>"+
+      '<select class="os-campo" data-f="com" aria-label="Recursos e contato">'+[["","com ou sem recurso"],["pago","com valor recebido"],["recurso","com qualquer recurso nos dados"],["empresa","com empresa apoiadora"],["projeto","com projeto"],["contato","com telefone ou e-mail"],["site","com site"]].map(function(o){return op(o[0],o[1],S.com);}).join("")+"</select>"+
       (P&&Object.keys(dest).length?'<select class="os-campo" data-f="des" aria-label="Destaque da sua planilha"><option value="">destaque: todos</option>'+op("*","só os destacados",S.des)+Object.keys(dest).sort().map(function(k){return op(k,k+" ("+N(dest[k])+")",S.des);}).join("")+"</select>":"")+
-      '<select class="os-campo" data-f="ordem" aria-label="Ordem">'+[["emenda","maior emenda recebida"],["ano","mais recursos em "+A],["valor","maior valor em todos os anos"],["nome","ordem alfabética"],["nova","mais novas primeiro"]].concat(P&&P.colunas.indexOf("Ordem")>=0?[["destaque","ordem da sua planilha"]]:[]).map(function(o){return op(o[0],o[1],S.ordem);}).join("")+"</select>"+
+      '<select class="os-campo" data-f="ordem" aria-label="Ordem">'+[["total",chip?"maior valor no filtro":"maior total recebido"],["emendas","maior total em emendas"],["nome","ordem alfabética"],["nova","mais novas primeiro"]].concat(P&&P.colunas.indexOf("Ordem")>=0?[["destaque","ordem da sua planilha"]]:[]).map(function(o){return op(o[0],o[1],S.ordem);}).join("")+"</select>"+
       (tem?'<button class="os-bt" data-limpa="1">Limpar filtros</button>':"")+"</div>"+
-      (v.length?'<div class="os-ent"><div class="os-cab" aria-hidden="true"><span>#</span><span>Entidade</span><span>Área</span><span>Emenda em '+A+"</span><span>Parlamentar</span><span>Recursos em "+A+'</span><span>Contato</span></div><ul class="os-lista">'+
-      v.slice(S.pag*POR,(S.pag+1)*POR).map(function(l,i){var a=D.areas[l[4]], k=sitEm(l), e=l[15], r=l[16], t=meu(l[0],"Telefone"), m=meu(l[0],"E-mail"), ds=meu(l[0],"Destaque");
-        return '<li class="os-l"><span class="os-n">'+(S.pag*POR+i+1)+'</span><span><button class="os-abre" data-ent="'+l[0]+'"><b>'+E(l[1])+"</b></button><small>"+CNPJ(l[0])+" · "+E(D.municipios[l[3]])+'</small></span><span><i class="os-et" style="--c:'+(COR[a]||"#7a7f88")+'">'+E(MAI(a))+"</i></span><span>"+
-          (k?'<b class="os-v">'+DIN(k==="paga"?e[2]:k==="empenhada"?e[1]:e[0])+'</b><i class="os-st" style="--c:'+EM[k][1]+'">'+(k==="paga"?"recebida":k==="empenhada"?"empenhada":"só indicada")+"</i>":"<em>–</em>")+"</span><span>"+
-          (k&&e[3].length?"<b>"+E(D.autores[e[3][0]])+"</b><small>"+(e[3].length>1?"e mais "+(e[3].length-1)+" · ":"")+E(e[5].split("").map(function(x){return ESF[x];}).join(" e "))+"</small>":"<em>–</em>")+"</span><span>"+
-          (r?(r[0]?"<b>"+DIN(r[0])+"</b><small>pagos</small>":"<b>"+r[1]+(r[1]>1?" registros":" registro")+"</b><small>sem pagamento verificado</small>"):l[7]?"<small>"+DIN(l[7])+" até "+l[12]+"</small>":"<em>–</em>")+'</span><span class="os-ct">'+
-          (t||m?(t?tel(t):"")+(m?"<small>"+E(m.split(/[;|]/)[0])+"</small>":""):l[17]?'<span class="os-sim">'+["","telefone","e-mail","telefone e e-mail"][l[17]&3]+(l[17]&4?" <small>a conferir</small>":"")+"</span>":l[10]?LK(l[10],"site"):"<em>–</em>")+(ds?'<i class="os-st" style="--c:#b0812c">'+E(ds)+"</i>":"")+"</span></li>";}).join("")+"</ul>"+pag(v.length,S.pag,"entidades")+"</div>"
-      :'<p class="os-vazio">Nenhuma entidade passa por estes filtros.</p>')+planilha()+
+      '<p class="os-leg"><span><i class="os-ano k2">'+String(D.anos[4]).slice(2)+'</i> recebeu</span><span><i class="os-ano k1">'+String(D.anos[4]).slice(2)+'</i> destinado, sem pagamento verificado</span><span><i class="os-ano k0">'+String(D.anos[4]).slice(2)+"</i> nada nos dados lidos</span>"+["m","e","f"].map(function(k){return "<span>"+letra(k,1,ORI[k][1])+" "+ORI[k][1]+"</span>";}).join("")+"</p>"+
+      (v.length?'<div class="os-ent"><div class="os-cab" aria-hidden="true"><span>Entidade</span><span>Área de atuação</span><span>Recursos por ano</span><span>Origem</span><span class="n">Total recebido</span><span>Dados</span></div><ul class="os-lista">'+
+      v.slice(S.pag*POR,(S.pag+1)*POR).map(function(l){var a=D.areas[l[4]], ds=meu(l[0],"Destaque"), em=emd(l), f=chip?soma(noFiltro(l)):0, ct=(l[17]&1)||meu(l[0],"Telefone")||(l[17]&2)||meu(l[0],"E-mail");
+        return '<li class="os-l"><span><b>'+E(l[1])+"</b><small>"+CNPJ(l[0])+" · "+E(D.municipios[l[3]])+"</small>"+(ds?'<i class="os-st" style="--c:#8a6416">'+E(ds)+"</i>":"")+'</span><span><i class="os-et" style="--c:'+(COR[a]||"#7a7f88")+'">'+E(MAI(a))+"</i></span><span>"+botoes(l)+"</span><span>"+origem(l)+'</span><span class="n">'+
+          (l[7]?'<b class="os-v">'+DIN(l[7])+"</b>":"<em>–</em>")+(chip&&f?"<small>"+DIN(f)+(S.ano!==""?" em "+S.ano:" no filtro")+"</small>":em&&em<l[7]?"<small>"+DIN(em)+" em emendas</small>":em?"<small>tudo em emendas</small>":"")+
+          '</span><span class="os-ct"><button class="os-ico'+(ct?"":" sem")+'" data-ent="'+l[0]+'" title="Dados e contatos'+(ct?"":" (sem telefone nem e-mail)")+'" aria-label="'+E("Dados e contatos de "+l[1]+(ct?"":", sem telefone nem e-mail"))+'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.6" cy="10.4" r="1.9"/><path d="M5.6 15.8c.5-1.7 1.6-2.5 3-2.5s2.5.8 3 2.5M14.5 10h4M14.5 13.6h4"/></svg></button></span></li>';}).join("")+"</ul>"+pag(v.length,S.pag,"entidades")+"</div>"
+      :'<p class="os-vazio">Nenhuma entidade passa por estes filtros.</p>')+lido_()+planilha()+
       '<p class="os-nota">Fontes: '+E(D.fontes.join("; "))+". Levantamento de "+E(String(D.levantado_em||"").split("-").reverse().join("/"))+".</p>";
+  }
+  /* o que foi lido em cada fonte: o ano apagado não prova que a entidade não recebeu */
+  function lido_(){return (D.cobertura||[]).length?'<details class="os-dob os-cob"><summary>O que foi lido em cada fonte</summary><p>O ano apagado quer dizer que nada foi achado nas fontes lidas. Não prova que a entidade não recebeu.</p><ul>'+D.cobertura.map(function(c){return "<li>"+(c.esfera?letra(c.esfera,1,ORI[c.esfera][1])+" ":"")+"<b>"+E(c.fonte)+":</b> "+E(c.lido)+(c.falta?' <span class="os-falta">'+E(c.falta)+"</span>":"")+"</li>";}).join("")+"</ul></details>":"";}
+  /* a janela do ano: quem enviou, de que tipo e quanto */
+  function linhasRec(v,comAno){return '<div class="os-rol"><table><thead><tr><th>Quem enviou</th><th>Tipo de recurso</th>'+(comAno?"<th>Ano</th>":"")+'<th class="n">Valor</th></tr></thead><tbody>'+v.map(function(r){var p=recebido(r), k=(r.esfera||"").charAt(0), x=p||r.empenhado||r.destinado||r.valor;
+    return "<tr><td><b>"+E(r.autor||r.origem||"não informado")+"</b>"+(r.objeto?'<br><span class="meta">'+E(r.objeto)+"</span>":"")+"</td><td>"+(ORI[k]?letra(k,1,"recurso "+ORI[k][1])+" ":"")+E(MAI(r.especie||r.tipo||""))+'<br><span class="meta">'+E(MAI(SIT[r.situacao]||r.situacao||""))+(U(r.fonte)?" · "+LK(r.fonte,"fonte"):"")+"</span></td>"+(comAno?"<td>"+E(r.ano||"sem ano")+"</td>":"")+'<td class="n">'+(x?real(x):"não informado")+"</td></tr>";}).join("")+"</tbody></table></div>";}
+  function porTipo(v){var g={}; v.forEach(function(r){var k=MAI(r.especie||r.tipo||"outro"); g[k]=(g[k]||0)+recebido(r);}); return Object.keys(g).filter(function(k){return g[k];}).sort(function(a,b){return g[b]-g[a];}).map(function(k){return E(k)+": "+DIN(g[k]);}).join(" · ");}
+  function abreAno(cnpj,ano){
+    var l=D.linhas.filter(function(x){return x[0]===cnpj;})[0]; if(!l)return;
+    var mostra=function(){var todos=(((FI||{})[cnpj]||{}).recursos||[]).filter(function(r){return !r.dup&&r.situacao!=="não acatada";}), v=todos.filter(function(r){return r.ano===ano;}), ini=D.anos[0];
+      var vem=function(a,b){return recebido(b)-recebido(a)||(b.empenhado||b.destinado||b.valor||0)-(a.empenhado||a.destinado||a.valor||0);};
+      var pg=v.filter(recebido).sort(vem), np=v.filter(function(r){return !recebido(r);}).sort(vem), an=todos.filter(function(r){return !r.ano||r.ano<ini;}).sort(function(a,b){return (b.ano||0)-(a.ano||0)||vem(a,b);}), tA=pg.reduce(function(t,r){return t+recebido(r);},0), tV=an.reduce(function(t,r){return t+recebido(r);},0);
+      window.abreModal('<h3 style="margin:0">'+E(l[1])+'</h3><div class="os-tags"><span class="meta">'+CNPJ(l[0])+'</span></div><div class="os-anos os-jan" role="group" aria-label="Ano">'+botoes(l).replace('data-ano="'+ano+'"','data-ano="'+ano+'" aria-current="true"')+"</div>",'<div class="os-f">'+
+        '<div class="os-pins os-p2"><div class="os-pin"><b>'+(tA?real(tA):"R$ 0")+"</b><span>recebido em "+ano+'</span></div><div class="os-pin"><b>'+(l[7]?real(l[7]):"R$ 0")+"</b><span>total recebido em todos os anos lidos</span></div></div>"+
+        (pg.length?"<h4>Recebido em "+ano+"</h4>"+(porTipo(pg)?"<p>"+porTipo(pg)+"</p>":"")+linhasRec(pg):"<p>Nenhum pagamento de "+ano+" nos dados lidos.</p>")+
+        (np.length?"<h4>Destinado ou publicado, sem pagamento verificado</h4><p>Não entra no total recebido.</p>"+linhasRec(np):"")+
+        dobra("Antes de "+ini+(tV?": "+DIN(tV)+" recebidos":""),an.length,an.length?linhasRec(an,1):"")+lido_()+"</div>");};
+    comFicha(l,mostra);
+  }
+  function comFicha(l,mostra){
+    if(FI&&CA)return mostra();
+    Promise.all([baixa("oscs_fichas.json"),baixa("oscs_cadastro.json")]).then(function(x){FI=x[0];CA=x[1];mostra();}).catch(function(){FI=CA=null;window.abreModal("<h3 style=\"margin:0\">"+E(l[1])+"</h3>","<p>A ficha não carregou. Feche e tente de novo.</p>");});
   }
   function planilha(){
     return '<div class="os-minha"><b>Minha planilha</b><span>'+(P?N(P.n)+" entidades, lida em "+E(new Date(P.em).toLocaleDateString("pt-BR"))+". Fica só neste navegador.":"Abra aqui a sua planilha para ver os seus contatos e as suas anotações nesta lista. Ela é lida neste navegador e não é enviada a lugar nenhum.")+"</span>"+
@@ -110,25 +144,24 @@
     return "<tr><td><b>"+E(r.autor||r.origem||"")+'</b><br><span class="meta">'+E([r.ano,r.mecanismo&&/^emenda (federal|estadual|municipal) \S/.test(r.mecanismo)?r.mecanismo.replace("emenda ","nº ").replace(/nº (\S+) (.+)/,"$1, nº $2"):r.esfera].filter(Boolean).join(", "))+"</span></td><td>"+E(r.objeto||r.mecanismo||"")+'<br><span class="meta">'+E(MAI(SIT[r.situacao]||r.situacao||""))+(r.data?", empenho de "+dia(r.data):"")+(r.andamento?" · na fonte: "+E(r.andamento.toLowerCase()):"")+(r.processo?" · processo "+E(r.processo):"")+(U(r.fonte)?" · "+LK(r.fonte,"fonte"):"")+'</span></td><td class="n">'+real(d)+'</td><td class="n">'+real(em)+'</td><td class="n">'+real(p)+"</td></tr>";}).join("")+"</tbody></table></div>";}
   function abre(cnpj){
     var l=D.linhas.filter(function(x){return x[0]===cnpj;})[0]; if(!l)return;
-    var mostra=function(){var f=(FI||{})[cnpj]||{}, c=f.contato||{}, todos=f.recursos||[], ps=f.projetos||[], A=D.ano, k=sitEm(l), e=l[15]||[0,0,0], r16=l[16]||[0,0], area=D.areas[l[4]];
+    var mostra=function(){var f=(FI||{})[cnpj]||{}, c=f.contato||{}, todos=(f.recursos||[]).filter(function(r){return !r.dup;}), ps=f.projetos||[], A=D.ano, k=sitEm(l), e=l[15]||[0,0,0], r16=l[16]||[0,0], area=D.areas[l[4]];
       var em=todos.filter(function(r){return r.tipo==="emenda";}).sort(function(a,b){return (b.ano||0)-(a.ano||0);}), rs=todos.filter(function(r){return r.tipo!=="emenda";});
       var cd={}, x=CA&&CA.itens[cnpj]; if(x)CA.campos.forEach(function(n,i){cd[n]=x[i];});
       var meus=P&&P.itens[cnpj]?P.colunas.map(function(n,i){return [n,P.itens[cnpj][i]];}).filter(function(y){return y[1]&&y[0]!=="Ordem";}):[];
       var pin=function(v,t){return '<div class="os-pin"><b>'+v+"</b><span>"+t+"</span></div>";};
       window.abreModal('<h3 style="margin:0">'+E(l[1])+'</h3><div class="os-tags"><i class="os-et cl" style="--c:'+(COR[area]||"#7a7f88")+'">'+E(MAI(area))+'</i><span class="meta">'+E(D.municipios[l[3]])+", GO</span>"+(k?'<i class="os-st" style="--c:'+EM[k][1]+'">'+E(EM[k][0]+(k==="paga"?" em "+A:""))+"</i>":"")+"</div>",'<div class="os-f">'+
-        '<div class="os-pins">'+pin(e[2]?DIN(e[2]):k?"R$ 0":"–","emenda paga em "+A)+pin(k?DIN(Math.max(e[0],e[1])):"–","emenda destinada em "+A)+pin(r16[0]?DIN(r16[0]):r16[1]?N(r16[1])+(r16[1]>1?" registros":" registro"):"–","recursos de "+A+(r16[1]&&!r16[0]?", sem pagamento verificado":", todas as fontes"))+pin(l[7]?DIN(l[7]):"–","pago em todos os anos")+"</div>"+
+        '<div class="os-pins">'+pin(e[2]?DIN(e[2]):k?"R$ 0":"–","emenda paga em "+A)+pin(k?DIN(Math.max(e[0],e[1])):"–","emenda destinada em "+A)+pin(r16[0]?DIN(r16[0]):r16[1]?N(r16[1])+(r16[1]>1?" registros":" registro"):"–","recursos de "+A+(r16[1]&&!r16[0]?", sem pagamento verificado":", todas as fontes"))+pin(l[7]?DIN(l[7]):"–","recebido em todos os anos lidos")+"</div>"+
         (meus.length?'<div class="os-meu"><h4>Da minha planilha <small class="meta">só neste navegador</small></h4>'+campos(meus.map(function(y){return y[0]==="Telefone"?[y[0],tel(y[1])+(/[;|]/.test(y[1])?E(y[1].slice(y[1].search(/[;|]/))):""),1]:y;}))+"</div>":"")+
         "<h4>Contato</h4>"+(l[10]||c.telefones||c.emails||c.endereco||f.redes?campos([["Telefone",vale(c.telefones,c.conferir),1],["E-mail",vale(c.emails,c.conferir),1],["Site",l[10]?LK(l[10])+(l[11]?"":' <span class="meta">(a confirmar se é da entidade)</span>'):"",1],["Redes",Object.keys(f.redes||{}).map(function(n){return U(f.redes[n])?LK(f.redes[n],MAI(n)):E(MAI(n)+": "+f.redes[n]);}).join(" · "),1],["Endereço",c.endereco||""],["De onde veio",c.fonte?(U(c.pagina)?LK(c.pagina,c.fonte):E(c.fonte))+(c.data?", "+dia(c.data):""):"",1]]):"<p>Nenhum contato publicado pela entidade nas fontes lidas.</p>")+
         dobra("Dados cadastrais completos",0,campos([["CNPJ",CNPJ(l[0])],["Razão social",l[2]||l[1]],["Nome usado",l[1]],["Situação na Receita",MAI(cd.situacao)],["Natureza jurídica",MAI(D.naturezas[l[5]])],["Abertura",dia(cd.abertura)||l[6]],["Atividade principal",cd.cnae],["Área de atuação",MAI(area)],["Município",D.municipios[l[3]]+", GO"],["Bairro",cd.bairro],["Endereço",cd.endereco],["CEP",String(cd.cep||"").replace(/^(\d{5})(\d{3})$/,"$1-$2")],["Filiais em Goiás",cd.filiais?String(cd.filiais):""],["Conferido em",cd.conferido?dia(cd.conferido):""]]))+
         "<h4>Emendas parlamentares</h4>"+(em.length?tabEmendas(em.slice(0,10))+dobra("Demais emendas",em.length-10>0?em.length-10:0,em.length>10?tabEmendas(em.slice(10)):""):"<p>Nenhuma emenda achada nas fontes lidas.</p>")+
-        dobra("Outros recursos",rs.length,rs.length?'<div class="os-rol"><table><thead><tr><th>Quem deu</th><th>Como</th><th>Ano</th><th class="n">Valor</th></tr></thead><tbody>'+rs.map(function(r){return "<tr><td>"+E(r.origem||"")+"</td><td>"+E(r.mecanismo||"")+'<br><span class="meta">'+E(SIT[r.situacao]||r.situacao||"")+(U(r.fonte)?" · "+LK(r.fonte,"fonte"):"")+"</span></td><td>"+E(r.ano||"–")+'</td><td class="n">'+real(r.valor)+"</td></tr>";}).join("")+"</tbody></table></div>"+(f.n_recursos>todos.length?'<p class="meta">Mostramos '+todos.length+" de "+f.n_recursos+" registros.</p>":""):"")+
+        dobra("Outros recursos",rs.length,rs.length?'<div class="os-rol"><table><thead><tr><th>Quem deu</th><th>Como</th><th>Ano</th><th class="n">Valor</th></tr></thead><tbody>'+rs.map(function(r){return "<tr><td>"+E(r.origem||"")+"</td><td>"+E(r.mecanismo||"")+'<br><span class="meta">'+E(SIT[r.situacao]||r.situacao||"")+(U(r.fonte)?" · "+LK(r.fonte,"fonte"):"")+"</span></td><td>"+E(r.ano||"–")+'</td><td class="n">'+real(r.valor)+"</td></tr>";}).join("")+"</tbody></table></div>"+"":"")+
         dobra("Projetos",f.n_projetos||ps.length,ps.length?ps.map(function(p){return "<p><b>"+E(p.nome)+"</b>"+(p.ano?" ("+E(p.ano)+")":"")+(p.o_que?". "+E(p.o_que):"")+' <span class="meta">'+E(p.via||"")+(U(p.fonte)?" · "+LK(p.fonte,"fonte"):"")+"</span></p>";}).join("")+(f.n_projetos>ps.length?'<p class="meta">Mostramos '+ps.length+" de "+f.n_projetos+".</p>":""):"")+
         dobra("Quem apoia, segundo o site da entidade",(f.apoiadores||[]).length,f.apoiadores?"<p>"+f.apoiadores.map(function(a){return E(a.nome)+(a.rotulo?" ("+E(a.rotulo)+")":"");}).join(", ")+"</p>":"")+
         dobra("Títulos e certificações",(f.titulos||[]).length,f.titulos?f.titulos.map(function(t){return "<p>"+E(t.titulo)+": "+E(t.situacao||"")+(t.fim?", até "+dia(t.fim):"")+"</p>";}).join(""):"")+
         dobra("Trajetória",0,f.trajetoria?"<p>"+E(f.trajetoria)+(U(f.trajetoria_fonte)?" "+LK(f.trajetoria_fonte,"Fonte"):"")+"</p>":"")+
         '<p class="meta" style="margin-top:14px">'+(todos.length||ps.length?"":"Recursos e projetos: não verificado, porque nenhuma das listas lidas traz esta entidade. ")+E((f.fontes||[]).join("; "))+"</p></div>");};
-    if(FI&&CA)return mostra();
-    Promise.all([baixa("oscs_fichas.json"),baixa("oscs_cadastro.json")]).then(function(x){FI=x[0];CA=x[1];mostra();}).catch(function(){FI=CA=null;window.abreModal("<h3 style=\"margin:0\">"+E(l[1])+"</h3>","<p>A ficha não carregou. Feche e tente de novo.</p>");});
+    comFicha(l,mostra);
   }
   function abreFin(i){var x=F.itens[i]; if(!x)return; var a=aberta(x)||{}, p=x.prova||{};
     window.abreModal('<h3 style="margin:0">'+E(x.nome)+'</h3><div class="meta">'+E(MAI(x.tipo||""))+" · "+E(x.pais||"")+"</div>",'<div class="os-f">'+
@@ -145,13 +178,17 @@
   }
   var espera;
   function liga(c){ if(c.dataset.ok)return; c.dataset.ok="1";
+    /* os anos dentro da janela trocam a própria janela */
+    if(document.addEventListener)document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest(".os-jan button[data-hist]"); if(!b)return; try{abreAno(b.dataset.hist,+b.dataset.ano);}catch(e){}
+      var nb=document.querySelector(".os-jan [aria-current]"); if(nb)nb.focus();});
     c.addEventListener("click",function(ev){var b=ev.target.closest("button"); if(!b)return;
       if(b.dataset.cad){S.aba=b.dataset.cad;carrega();}
-      else if(b.dataset.em!=null){S.em=S.em===b.dataset.em?"":b.dataset.em;S.pag=0;desenha();}
-      else if(b.dataset.tira)window.OscsArquivo.apaga().then(function(){P=null;S.des="";S.aviso="";if(S.ordem==="destaque")S.ordem="emenda";desenha();});
+      else if(b.dataset.hist)abreAno(b.dataset.hist,+b.dataset.ano);
+      else if(b.dataset.ano||b.dataset.esf||b.dataset.so){var k=b.dataset.ano?"ano":b.dataset.esf?"esf":"so"; S[k]=String(S[k])===b.dataset[k]?"":b.dataset[k];S.pag=0;desenha();var nb=el().querySelector&&el().querySelector(".os-chip[data-"+k+'="'+b.dataset[k]+'"]'); if(nb)nb.focus();}
+      else if(b.dataset.tira)window.OscsArquivo.apaga().then(function(){P=null;S.des="";S.aviso="";if(S.ordem==="destaque")S.ordem="total";desenha();});
       else if(b.dataset.ent)abre(b.dataset.ent); else if(b.dataset.fin)abreFin(+b.dataset.fin);
       else if(b.dataset.pag){if(S.aba==="ent")S.pag=+b.dataset.pag;else S.fpag=+b.dataset.pag;desenha();c.scrollIntoView({block:"start"});}
-      else if(b.dataset.limpa){if(S.aba==="ent"){S.q=S.area=S.mun=S.com=S.em=S.aut=S.des="";S.pag=0;}else{S.fq=S.fpais=S.fforma=S.fmot="";S.fpag=0;}desenha();}});
+      else if(b.dataset.limpa){if(S.aba==="ent"){S.q=S.area=S.mun=S.com=S.em=S.aut=S.des=S.ano=S.esf=S.so="";S.pag=0;}else{S.fq=S.fpais=S.fforma=S.fmot="";S.fpag=0;}desenha();}});
     c.addEventListener("change",function(ev){if(ev.target.id==="os-arq")return traz(ev.target.files[0]); var f=ev.target.dataset.f; if(!f)return; S[f]=ev.target.value; S.pag=0;S.fpag=0; desenha();});
     c.addEventListener("input",function(ev){var i=ev.target.id; if(i!=="os-q"&&i!=="os-fq")return; clearTimeout(espera); espera=setTimeout(function(){S[i==="os-q"?"q":"fq"]=document.getElementById(i).value;S.pag=0;S.fpag=0;desenha(i);},300);});}
   function traz(a){if(!a)return; S.aviso="Lendo a planilha…"; desenha();

@@ -6,7 +6,9 @@ do site é compacta e a ficha de cada entidade só é baixada ao abrir. O financ
 dos motores a cada publicação, nunca copiado do levantamento (R20).
 
 R93 (titular, 26/12/2026): a emenda parlamentar do ano, com o valor destinado, o empenhado e o pago (que nunca se somam), o recurso
-declarado no ano, e os dados cadastrais completos, num arquivo à parte que só desce ao abrir a ficha."""
+declarado no ano, e os dados cadastrais completos, num arquivo à parte que só desce ao abrir a ficha.
+
+R97 (titular, 27/12/2026): o histórico por ano, esfera e tipo de recurso, em cinco anos que avançam sozinhos, e o total recebido."""
 from __future__ import annotations
 
 import gzip
@@ -31,18 +33,18 @@ DO_CADASTRO = ("abertura", "situacao", "cnae", "bairro", "cep", "endereco", "fil
 DA_FICHA = ("contato", "redes", "trajetoria", "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "fontes")
 
 
-# R95: na lista só organização da sociedade civil; das cooperativas, só a social
+# R95: na lista só organização da sociedade civil; R96: com as cooperativas e o Sistema S de volta
 FORA_DO_RECORTE = re.compile(
-    r"^(sindicato|secretaria (municipal|estadual)|prefeitura municipal|fundo municipal|servico nacional de aprendizagem"
+    r"^(sindicato|secretaria (municipal|estadual)|prefeitura municipal|fundo municipal"
     r"|(conselho|caixa) escolar|conselho gestor"
-    r"|(escola|creche|colegio|centro) (municipal|estadual)|cooperativa(?! social)\b"
+    r"|(escola|creche|colegio|centro) (municipal|estadual)"
     r"|associacao de pais.*(escola (municipal|estadual)|colegio (da policia|estadual))|.*unidade executora)\b")
 
 
 def fora_do_recorte(e: dict[str, Any]) -> bool:
-    """Órgão público, sindicato, serviço social autônomo, cooperativa que não é social ou braço de escola pública."""
+    """Órgão público, sindicato ou braço de escola pública."""
     nome = unicodedata.normalize("NFD", str(e.get("razao") or e.get("nome") or "")).encode("ascii", "ignore").decode().lower()
-    return str(e.get("natureza") or "").startswith(("entidade sindical", "serviço social autônomo")) or bool(FORA_DO_RECORTE.search(nome))
+    return str(e.get("natureza") or "").startswith("entidade sindical") or bool(FORA_DO_RECORTE.search(nome))
 
 
 def _host(url: str | None) -> str:
@@ -98,6 +100,30 @@ def _do_ano(e: dict[str, Any], ano: int, autores: dict[str, int]) -> list[Any]:
             max(pagas, default=0)]
 
 
+def recebido(r: dict[str, Any]) -> float:
+    """O dinheiro que a fonte mostra pago; o indicado, o empenhado e o publicado sem pagamento valem zero."""
+    return float((r.get("pago") or 0) if r.get("tipo") == "emenda" else (r.get("valor") or 0) if r["situacao"] in PAGAS else 0)
+
+
+def historico(e: dict[str, Any]) -> list[list[Any]]:
+    """[ano (0 = sem ano na fonte), esfera (m, e, f ou vazio), é emenda, recebido, registros sem pagamento], do mais novo ao mais antigo. O registro
+    marcado `dup` é o mesmo dinheiro visto em outra lista: nunca se soma."""
+    g: dict[tuple[int, str, int], list[float]] = {}
+    for r in e.get("recursos") or []:
+        if r.get("dup") or r["situacao"] == "não acatada":
+            continue
+        x = g.setdefault((r.get("ano") or 0, str(r.get("esfera") or "")[:1], int(r.get("tipo") == "emenda")), [0, 0])
+        x[0] += recebido(r)
+        x[1] += not recebido(r)
+    return [[*k, round(v[0]), int(v[1])] for k, v in sorted(g.items(), reverse=True)]
+
+
+def anos_dos_botoes(hist: list[list[list[Any]]], ano: int, quantos: int = 5) -> list[int]:
+    """Os cinco anos mais recentes, terminando no mais novo que tiver recurso: entrando 2027, a janela anda sozinha."""
+    fim = max([ano, *(x[0] for h in hist for x in h if x[0] <= ano + 1)])
+    return list(range(fim - quantos + 1, fim + 1))
+
+
 def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     d, f = _ler(raiz / PASTA, "oscs-go"), _ler(raiz / PASTA, "financiadores")
     ents = d.get("entidades") or []
@@ -118,14 +144,15 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
                        na[e.get("natureza") or ""], e.get("ano") or "", e.get("pago") or 0, e.get("n_recursos") or 0, e.get("n_projetos") or 0,
                        s.get("url") or "", 1 if s.get("lido") and s.get("confere") != "não confirmado" else 0,
                        max((r.get("ano") or 0 for r in rec if r["situacao"] in ("pago", "captado")), default=0),   # o último ano PAGO
-                       sorted({r["tipo"] for r in rec if r.get("tipo")}), len(e.get("apoiadores") or []), *_do_ano(e, ano, autores)])
+                       sorted({r["tipo"] for r in rec if r.get("tipo")}), len(e.get("apoiadores") or []), *_do_ano(e, ano, autores), historico(e)])
         if e.get("cadastro"):
             cadastro[e["cnpj"]] = [e["cadastro"].get(k) or "" for k in DO_CADASTRO]
     motores = fontes_dos_motores(config)
     fin = [{**{k: v for k, v in x.items() if v not in (None, "", [], {})}, "motores": motores_do_financiador(x, motores)} for x in f.get("financiadores") or []]
     return {
         "oscs_goias.json": {"levantado_em": d.get("levantado_em"), "regra": d.get("regra"), "fontes": d.get("fontes") or [],
-                            "total": len(linhas), "areas": areas, "municipios": muns, "naturezas": nats, "ano": ano, "autores": list(autores), "linhas": linhas,
+                            "total": len(linhas), "areas": areas, "municipios": muns, "naturezas": nats, "ano": ano,
+                            "anos": anos_dos_botoes([x[19] for x in linhas], ano), "cobertura": d.get("cobertura") or [], "autores": list(autores), "linhas": linhas,
                             "contagem": {"com_site": sum(bool(x[10]) for x in linhas), "com_recurso": sum(x[8] > 0 for x in linhas),
                                          "com_valor_pago": sum(x[7] > 0 for x in linhas), "com_projeto": sum(x[9] > 0 for x in linhas),
                                          "emenda_paga": sum(bool(x[15]) and x[15][2] > 0 for x in linhas), "emenda_no_ano": sum(bool(x[15]) for x in linhas),

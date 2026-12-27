@@ -49,7 +49,8 @@ def test_recebida_e_so_a_paga_com_fonte():
 
 
 def test_a_lista_tem_as_colunas_e_a_ficha_abre_o_cadastro_completo():
-    for t in ("Emenda em ", "Parlamentar", "Recursos em ", "Contato", "emenda recebida em ", "recurso declarado em ", "Dados cadastrais completos", "<details class=\"os-dob\""):
+    """As colunas são as seis de R97 (test_oscs_historico_2712); daqui ficam o filtro das recebidas, a tabela das emendas e a ficha."""
+    for t in ("Parlamentar", "emenda recebida em ", "Destinado", "Empenhado", "Dados cadastrais completos", "<details class=\"os-dob\""):
         assert t in JS, t
 
 
@@ -85,18 +86,21 @@ def test_contato_de_outra_pagina_leva_a_origem_e_a_marca(tmp_path):
     assert d["oscs_goias.json"]["linhas"][0][17] == 1, "havendo um contato confirmado, a linha não leva a marca"
     e = {"cnpj": "11222333000181", "nome": "Casa", "contato": {k: v for k, v in c.items() if k != "pagina"}}
     assert any("contato" in f for f in O.so_publico({"entidades": [e]})) and not any("contato" in f for f in O.so_publico({"entidades": [{**e, "contato": c}]}))
-    assert "(a conferir)" in JS and "a conferir</small>" in JS
+    assert "(a conferir)" in JS
 
 
 def test_a_lista_tem_so_organizacao_da_sociedade_civil():
-    """R95: órgão público, sindicato, cooperativa comum e conselho de escola pública ficam fora, no exemplo e no levantamento real."""
+    """R95 e R96: órgão público, sindicato e conselho de escola pública ficam fora; as cooperativas e o Sistema S ficam dentro."""
     def fora(razao, natureza="associação privada"):
         return O.fora_do_recorte({"razao": razao, "natureza": natureza})
-    for r in ("Sindicato Rural de Exemplo", "Conselho Escolar Exemplo", "Caixa Escolar Exemplo", "Escola Municipal Exemplo", "Fundo Municipal de Turismo", "Cooperativa Mista Exemplo",
+    for r in ("Sindicato Rural de Exemplo", "Conselho Escolar Exemplo", "Caixa Escolar Exemplo", "Escola Municipal Exemplo", "Fundo Municipal de Turismo",
               "Associação de Pais e Mestres da Escola Municipal Exemplo"):
         assert fora(r), r
-    assert fora("Federação Exemplo", "entidade sindical") and fora("Exemplo", "serviço social autônomo")
+    assert fora("Federação Exemplo", "entidade sindical")
+    assert not fora("Serviço Nacional de Aprendizagem Exemplo", "serviço social autônomo") and not fora("Cooperativa Mista Exemplo", "cooperativa")
     for r in ("Conselho Comunitário de Segurança de Exemplo", "Associação de Pais e Amigos dos Excepcionais", "Colégio Evangélico Exemplo", "Cooperativa Social Exemplo"):
         assert not fora(r), r
-    for e in O._ler(O.PASTA, "oscs-go")["entidades"]:
+    ents = O._ler(O.PASTA, "oscs-go")["entidades"]
+    for e in ents:
         assert not O.fora_do_recorte(e), e["cnpj"]
+    assert {"cooperativa", "serviço social autônomo"} <= {e["natureza"] for e in ents}
