@@ -149,15 +149,13 @@ G.FarolCena=function(cv,op){
     const g=c.createLinearGradient(0,hy,0,H);g.addColorStop(0,"#3F72BC");g.addColorStop(.06,"#1C4796");g.addColorStop(.3,"#0B2566");g.addColorStop(1,"#040E2E");c.fillStyle=g;c.fillRect(0,hy-1,W,H-hy+2);
     const n=MZ.length,lua=mede.lua[0],pass=(W+76)/(COL-1);
     for(let j=0;j<n;j++){const z=MZ[j],k=f/(CZ-z),lin=VX[j]||(VX[j]=[]);for(let i=0;i<COL;i++){const jx=(sen(i*12.99+j*78.2)*43758.5)%1*.55,sx=-38+(i+(j%2)*.5+jx*.8)*pass,x=X0+(sx-cxs)/k,h=onda(x,z,t)*(z<-14?.6:1.15);lin[i]=[x,h,z,sx,hy-(h-CY)*k];}}
-    /* os dois feixes brilham na água, cada um embaixo do seu caminho; com uma data escolhida, a mancha mais forte fica no barco dela */
-    const F=facho(),rb=foco?Math.hypot(foco[0],foco[1]):0,luzR=(x,z)=>{const r=Math.hypot(x,z);if(r<3.2)return 0;let d=Math.atan2(z,x)-F.a;d=Math.atan2(sen(d),cos(d));const k=Math.abs(d)>PI/2?1:0;if(k)d=PI-Math.abs(d);
-      return Math.exp(-(d*d)/(.0055+.06/(r*r)))*(lim(1.35-r/34,.18,1)*(k?1-.35*mira:1)+(k?0:.75*mira*Math.exp(-((r-rb)*(r-rb))/5)));};
+    const luz=clarao();
     for(let j=n-2;j>=0;j--){const pr=(MZ[j]+0),dist=lim((CZ-pr)/40,0,1);for(let i=0;i<COL-1;i++){const a=VX[j][i],b=VX[j][i+1],d=VX[j+1][i],e=VX[j+1][i+1],tr=j%2?[[a,b,e],[a,e,d]]:[[a,b,d],[b,e,d]];
       for(const q of tr){const [A,E,D]=q,ux=E[0]-A[0],uy=E[1]-A[1],uz=E[2]-A[2],vx=D[0]-A[0],vy=D[1]-A[1],vz=D[2]-A[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(ny<0){nx=-nx;ny=-ny;nz=-nz;}const m=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;nx/=m;ny/=m;nz/=m;
         const X=(A[0]+E[0]+D[0])/3,Z=(A[2]+E[2]+D[2])/3,sx=(A[3]+E[3]+D[3])/3,sy=(A[4]+E[4]+D[4])/3;if(sy>H+30)continue;
         const inc=nx*.62+nz*.5,al=lim(.5+inc*3.1,0,1),fu=Math.pow(1-lim((sy-hy)/(H-hy),0,1),1.7);let r=mis(3,20,al)+fu*34,gg=mis(11,52,al)+fu*64,bb=mis(42,122,al)+fu*84;
         const la=38+(sy-hy)*.36,gl=Math.exp(-((sx-lua)*(sx-lua))/(la*la*2)),br=Math.max(0,inc+.02)*gl*mis(13,4.5,lim((sy-hy)/(HC-hy),0,1))*(.55+.45*sen(X*7+Z*5+t*2.2));if(br>0){r+=150*br;gg+=175*br;bb+=190*br;}
-        const lz=luzR(X,Z)*(.5+al*.75);if(lz>.01){r+=196*lz;gg+=172*lz;bb+=74*lz;}
+        const lz=luz(sx,sy,X,Z)*(.5+al*.75);if(lz>.01){r+=196*lz;gg+=172*lz;bb+=74*lz;}
         if(Z>.4&&sx>Lx-70&&sx<Lx+70){const w=8+(sy-hy)*.1,k2=Math.exp(-((sx-Lx)*(sx-Lx))/(w*w*2))*al*(.45+1.05*Math.max(0,sen(X*5.3+Z*3.1+t*1.6)));r+=205*k2;gg+=128*k2;bb+=34*k2;}
         c.fillStyle=`rgb(${r>255?255:r|0},${gg>255?255:gg|0},${bb>255?255:bb|0})`;c.beginPath();c.moveTo(A[3],A[4]);c.lineTo(E[3],E[4]);c.lineTo(D[3],D[4]);c.fill();}}}}
   /* ---------- a luz ---------- */
@@ -166,11 +164,28 @@ G.FarolCena=function(cv,op){
      «Veja os feixes de luz do farol e entenda o angulo deles para corrigir»). A ponta da luz anda numa elipse achatada, porque o farol é visto de longe e de um
      pouco abaixo da lâmpada: o lado que vem para perto sobe de leve, o que se afasta desce de leve. Com uma data escolhida, a lente se inclina até o barco */
   const INCL=.1;
-  function facho(){return {a:-fi};}
   function linha(){const A=P(...TOPO);let x=cos(fi),y=INCL*sen(fi);const cheio=Math.hypot(x,y),v={x,y,l:1};
     if(mira>.002&&foco){const q=P(foco[0],.25,foco[1]),dx=q[0]-A[0],dy=q[1]-A[1],d=Math.hypot(dx,dy)||1,m=mira*mira*(3-2*mira);v.x=mis(x/cheio,dx/d,m);v.y=mis(y/cheio,dy/d,m);const n=Math.hypot(v.x,v.y)||1;v.x/=n;v.y/=n;v.ate=mis(cheio*W*1.15,d,m);v.l=mis(cheio,1,m);}
     else{v.x/=cheio;v.y/=cheio;v.l=cheio;v.ate=cheio*W*1.15;}
     v.A=A;return v;}
+  /* o clarão na água sai da MESMA linha do feixe, projetada no mar: em qualquer ponto da volta, a mancha fica na vertical da luz, do mesmo comprimento e do
+     mesmo lado, e chega ao barco junto com ela (titular, 26/12/2026, 21h20, R93: «não estão sincronizados o brilho e a luz»). O mar é visto de cima e a lâmpada de
+     baixo: quando o feixe se afasta, ele desce para o horizonte e a mancha sobe para o horizonte; quando vem para perto, o contrário */
+  /* quando a lente aponta para quem olha, a lâmpada ofusca, e a água na frente da ilha acende junto */
+  const frente=()=>{const v=Math.abs(sen(fi));return v>.72?Math.pow((v-.72)/.28,2):0;};
+  const mareRy=()=>lim(W*.18,u*2.3,u*3.1);
+  function linhaMar(){const by=P(0,0,0)[1],Ry=mareRy(),R=W*1.15,x=cos(fi)*R,y=-sen(fi)*Ry,l=Math.hypot(cos(fi),INCL*sen(fi)),L=Math.hypot(x,y),v={bx:Lx,by,x:x/L,y:y/L,L,l,ate:L};
+    if(mira>.002&&foco){const q=P(foco[0],0,foco[1]),dx=q[0]-Lx,dy=q[1]-by,d=Math.hypot(dx,dy)||1,m=mira*mira*(3-2*mira);v.x=mis(v.x,dx/d,m);v.y=mis(v.y,dy/d,m);const n=Math.hypot(v.x,v.y)||1;v.x/=n;v.y/=n;v.ate=mis(L,d,m);v.alvo=q;v.m=m;}
+    return v;}
+  const larg=a=>6+W*.027*lim(a/(W*1.15),0,1)+u*.12;
+  function clarao(){const v=linhaMar(),m=v.m||0,q=v.alvo,op_=(.45+.55*v.l)*(1.45+2.2*frente()*(1-m));
+    return (sx,sy,X,Z)=>{const dx=sx-v.bx,dy=sy-v.by,at=dx*v.x+dy*v.y,a=Math.abs(at),L=at>0?v.ate:v.L,w=larg(a),p=(dx*v.y-dy*v.x)/w,s_=a/L;let k=0;
+      if(p*p<9&&s_<1.15){const r=Math.hypot(X,Z);k=Math.exp(-p*p*.5)*op_*Math.exp(-1.1*s_)*lim((1.15-s_)*4,0,1)*lim((r-2.9)/.9,0,1)*(at>0?1-.4*m:1-.75*m);}
+      if(q){const ex=(sx-q[0])/(q[2]*1.25),ey=(sy-q[1])/(q[2]*.42),e=ex*ex+ey*ey;if(e<9)k+=1.15*m*Math.exp(-e*.5);}return k;};}
+  /* o quanto a luz pega num ponto do mar: é o que acende o barco quando a mancha passa por ele */
+  function pega(x,y){const v=linhaMar(),dx=x-v.bx,dy=y-v.by,at=dx*v.x+dy*v.y,a=Math.abs(at),p=(dx*v.y-dy*v.x)/larg(a);return Math.exp(-p*p*.5)*lim((1.2-a/(at>0?Math.max(v.ate,a*(v.m||0)):v.L))*4,0,1);}
+  /* a volta da lente em que a mancha passa por este ponto */
+  const voltaDe=(x,z)=>{const q=P(x,0,z);return Math.atan2(-(q[1]-P(0,0,0)[1])/mareRy(),(q[0]-Lx)/(W*1.15));};
   function raio(sg,forca){const v=linha(),A=v.A,perto=-sg*sen(fi)*(1-mira),L=sg>0?v.ate:Math.max(v.l,.12)*W*1.15,dx=v.x*sg,dy=v.y*sg,px=-dy,py=dx,al=mis(W*1.15,L,sg>0?mira:0)*.05*(1+.3*perto),ini=A[2]*.13,chega=sg>0?mira:0,o_=forca*(.45+.55*v.l);
     c.save();c.globalCompositeOperation="lighter";for(const [k,o] of [[1.6,.035],[1.38,.045],[1.17,.055],[.97,.065],[.78,.08],[.6,.095],[.42,.12],[.24,.2]]){const g=c.createLinearGradient(A[0],A[1],A[0]+dx*L,A[1]+dy*L);g.addColorStop(0,cor(LUZ,o*o_*1.75));g.addColorStop(.18,cor(LUZ,o*o_*1.05));g.addColorStop(.55,cor(LUZ,o*o_*.42));g.addColorStop(1,cor(LUZ,o*o_*.6*chega));c.fillStyle=g;c.beginPath();
       const w0=ini*Math.min(1,k),w1=al*k;c.moveTo(A[0]+px*w0,A[1]+py*w0);c.lineTo(A[0]+dx*L+px*w1,A[1]+dy*L+py*w1);c.lineTo(A[0]+dx*L-px*w1,A[1]+dy*L-py*w1);c.lineTo(A[0]-px*w0,A[1]-py*w0);c.fill();}c.restore();}
@@ -213,7 +228,7 @@ G.FarolCena=function(cv,op){
       if(pt.length<2)continue;c.strokeStyle=m.n?"rgba(170,212,255,.34)":"rgba(246,234,7,.75)";c.lineWidth=m.n?1.2:2;c.setLineDash(m.n?[2,7]:[]);c.lineCap="round";c.beginPath();pt.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke();}c.setLineDash([]);c.restore();}
   function rotulos(){c.save();c.textAlign="center";let ate=-99;for(const m of op.marcas||[]){if(!m.p)continue;const y=Math.min(m.p[1]+17,HC-5),x=Math.min(m.p[0],W-34);if(x-ate<58)continue;ate=x;c.font=`800 13px "Nunito Sans",sans-serif`;c.lineWidth=4;c.strokeStyle="rgba(4,14,46,.75)";c.fillStyle=m.n?"#CFE4FF":"#F6EA07";c.strokeText(m.r,x,y);c.fillText(m.r,x,y);}c.restore();}
   const BARCO=.48;   // o tamanho do barco (titular, 25/12/2026, 14h11: «Diminua os icones dos barcos»)
-  function barco(b,t){const y=onda(b.x,b.z,t)*1.1,[x,yy,k]=P(b.x,y,b.z),g=(onda(b.x+.5,b.z,t)-onda(b.x-.5,b.z,t))*.8,on=b===alvo||b===sobre,e=k*(on?1.2:1)*(b.fatal?1.1:1)*BARCO;let da=b.a-facho().a;da=Math.atan2(sen(da),cos(da));const ac=lim(Math.exp(-da*da/.012)+(on?.5:0),0,1),K=hex(b.cor),q=(p,co)=>{c.fillStyle=co;c.beginPath();p.forEach((z,i)=>i?c.lineTo(z[0]*e,-z[1]*e):c.moveTo(z[0]*e,-z[1]*e));c.fill();};
+  function barco(b,t){const y=onda(b.x,b.z,t)*1.1,[x,yy,k]=P(b.x,y,b.z),g=(onda(b.x+.5,b.z,t)-onda(b.x-.5,b.z,t))*.8,on=b===alvo||b===sobre,e=k*(on?1.2:1)*(b.fatal?1.1:1)*BARCO;const ac=lim(pega(x,P(b.x,0,b.z)[1])+(on?.5:0),0,1),K=hex(b.cor),q=(p,co)=>{c.fillStyle=co;c.beginPath();p.forEach((z,i)=>i?c.lineTo(z[0]*e,-z[1]*e):c.moveTo(z[0]*e,-z[1]*e));c.fill();};
     /* o reflexo da vela e da lanterna na água */
     c.save();c.translate(x,yy);c.globalAlpha=.34+.2*ac;for(let i=0;i<6;i++){const w=(.3-.035*i)*e*(1+.35*sen(t*3+i*2+b.f));c.fillStyle=cor(mix(K,LUZ,.35+.3*ac));c.fillRect(-w+sen(t*2+i+b.f)*e*.05,e*(.12+i*.13),w*2,e*.045);}c.globalAlpha=1;
     if(b.fatal||on){for(let i=0;i<2;i++){const w=((t*.45+i*.5+b.f)%1);c.strokeStyle=on?cor(LUZ,(1-w)*.8):cor([255,130,110],(1-w)*.75);c.lineWidth=1.6;c.beginPath();c.ellipse(0,e*.06,e*(.45+w*.85),e*(.11+w*.2),0,0,2*PI);c.stroke();}}
@@ -247,23 +262,23 @@ G.FarolCena=function(cv,op){
     if(atras)rs(1);else rs(-1);
     pinta(M.PONTE);pinta(M.ILHA);espuma(t);pinta(M.TORRE);janelas(t);pinta(M.FRENTE);janelas(t,1);M.PAL.filter(p=>p.z<1).forEach(p=>palmeira(p,t));M.PAL.filter(p=>p.z>=1).forEach(p=>palmeira(p,t));lanterna(t);
     if(atras)rs(-1);else rs(1);
-    const vz=-sen(fi);if(Math.abs(vz)>.72){const [x,y,k]=P(...TOPO),o=Math.pow((Math.abs(vz)-.72)/.28,2);c.save();c.globalCompositeOperation="lighter";brilho(x,y,k*6.5,LUZ,.55*o);c.restore();}
+    const o=frente();if(o>0){const [x,y,k]=P(...TOPO);c.save();c.globalCompositeOperation="lighter";brilho(x,y,k*6.5,LUZ,.55*o);c.restore();}
     for(const b of B.ordem||[])if(b.z>=0)barco(b,t);
     rotulos();etiquetas();}
   /* a luz gira sozinha; com uma data escolhida, vai até ela e fica */
-  function gira(dt){const b=sobre||alvo;if(vem<1)navega(dt);if(b){foco=foco&&mira>.02?[foco[0]+(b.x-foco[0])*Math.min(1,dt*5),foco[1]+(b.z-foco[1])*Math.min(1,dt*5)]:[b.x,b.z];let d=-b.a-fi;d=Math.atan2(sen(d),cos(d));fiV+=(d*7-fiV*4.6)*dt;mira+=((Math.abs(d)<.5?1:0)-mira)*Math.min(1,dt*3.2);}
+  function gira(dt){const b=sobre||alvo;if(vem<1)navega(dt);if(b){foco=foco&&mira>.02?[foco[0]+(b.x-foco[0])*Math.min(1,dt*5),foco[1]+(b.z-foco[1])*Math.min(1,dt*5)]:[b.x,b.z];let d=voltaDe(b.x,b.z)-fi;d=Math.atan2(sen(d),cos(d));fiV+=(d*7-fiV*4.6)*dt;mira+=((Math.abs(d)<.5?1:0)-mira)*Math.min(1,dt*3.2);}
     else{fiV+=(.42-fiV)*Math.min(1,dt*1.6);mira+=(0-mira)*Math.min(1,dt*2.4);if(mira<.004){mira=0;foco=null;}}fi+=fiV*dt;if(fi>PI)fi-=2*PI;if(fi<-PI)fi+=2*PI;}
   /* mudou o período: os mesmos barcos navegam até o lugar novo, e os que chegam vêm do horizonte */
   function navega(dt){vem=Math.min(1,vem+dt/1.25);const e=1-Math.pow(1-vem,3);for(const b of B)if(b.de){b.x=mis(b.de[0],b.ate[0],e);b.z=mis(b.de[1],b.ate[1],e);b.a=Math.atan2(b.z,b.x);if(vem>=1)b.de=null;}B.ordem=B.slice().sort((a,b)=>a.z-b.z);}
   function passo(ts){rafa=0;if(!anda)return;if(!cv.isConnected){anda=0;return;}if(ts-ult>=30){const dt=Math.min(.08,(ts-(ult||ts))/1000);ult=ts;if(W&&vis&&!document.hidden){t0+=dt;gira(dt);const a=agora();quadro(t0);folga(agora()-a);}}rafa=requestAnimationFrame(passo);}
   const agora=()=>G.performance?G.performance.now():Date.now();let conta=0,soma=0,nivel=0;
   function folga(ms){soma+=ms;if(++conta<24)return;const m=soma/conta;conta=soma=0;if(m>19&&nivel<3){nivel++;if(nivel===1)dpr=Math.min(dpr,1);else grao=nivel===2?40:52;mede(W,H,H-HC,mede.alto);}}
-  function parado(){if(!W)return;const b=sobre||alvo||B[0];if(b){fi=-b.a;foco=[b.x,b.z];mira=1;}quadro(2.4);}
+  function parado(){if(!W)return;const b=sobre||alvo||B[0];if(b){fi=voltaDe(b.x,b.z);foco=[b.x,b.z];mira=1;}quadro(2.4);}
   const perto=(x,y)=>{let m=null,d=1e9;for(const b of B)if(b.s){const dx=x-b.s[0],dy=y-b.s[1],q=Math.hypot(dx,dy*.8);if(q<Math.max(20,b.s[2]*.72)&&q<d){d=q;m=b;}}return m;};
   if(cv.addEventListener){cv.addEventListener("pointermove",e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,b=perto(x,y);if(b!==sobre){sobre=b;cv.style.cursor=b?"pointer":"";if(op.aoPassar)op.aoPassar(b?b.id:null);if(par)parado();}});
     cv.addEventListener("pointerleave",()=>{if(sobre){sobre=null;if(op.aoPassar)op.aoPassar(null);if(par)parado();}});cv.addEventListener("click",()=>{if(sobre&&op.aoEscolher)op.aoEscolher(sobre.id);});
     if(G.IntersectionObserver)new IntersectionObserver(l=>{vis=l[l.length-1].isIntersecting;}).observe(cv);}
   return {mede:(w,h,pe,alto)=>{if(w>0&&h>0&&(w!==W||h!==H||alto!==mede.alto||h-(pe||0)!==HC)){mede(w,h,pe,alto);if(par||!anda)parado();}},barcos:(l,marcas)=>{const antes=new Map(B.filter(b=>b.x!=null).map(b=>[b.id,[b.x,b.z]])),tinha=!!B.length;B=l.map(x=>({...x}));op.marcas=marcas.map(x=>({...x}));alvo=null;sobre=null;chL="";chB++;vem=1;if(W){arruma();if(tinha&&!par){for(const b of B){b.ate=[b.x,b.z];const o=antes.get(b.id)||[b.x*1.15+3,b.z-9];b.de=o;}vem=0;navega(0);}if(par)parado();}},
     aponta:id=>{alvo=id==null?null:B.find(b=>b.id===id)||null;if(par)parado();},comeca:()=>{fi=-.35;},liga:()=>{if(par){parado();return;}if(!anda){anda=1;ult=0;}if(!rafa)rafa=requestAnimationFrame(passo);},desliga:()=>{anda=0;if(rafa)cancelAnimationFrame(rafa);rafa=0;},
-    gira,quadro:(t,g,ta)=>{if(g!=null)fi=g;if(ta!=null){mira=ta;}quadro(t);},dias:DIAS,estado:()=>({fi,mira,foco,W,H,B,linha:W?linha():null})};};
+    gira,quadro:(t,g,ta)=>{if(g!=null)fi=g;if(ta!=null){mira=ta;}quadro(t);},dias:DIAS,estado:()=>({fi,mira,foco,W,H,B,linha:W?linha():null,mar:W?linhaMar():null})};};
 })(typeof window!=="undefined"?window:globalThis);

@@ -383,7 +383,7 @@ def test_os_dois_feixes_brilham_na_agua_e_a_base_e_a_ilha_sao_detalhadas():
     """R87 (titular, 25/12, 19h02): «Um dos feixes do farol está sem apresentar brilho na agua» e «Corrija a base do farol e a ilha dele»."""
     js = (PAGINA / "farol-cena.js").read_text(encoding="utf-8")
     m = js[js.index("function mar(t){"):js.index("const TOPO=")]
-    assert "Math.abs(d)>PI/2?1:0" in m and "(k?1-.35*mira:1)" in m                        # o rastro vale para a frente e para as costas da luz
+    assert "luz(sx,sy,X,Z)" in m and "a=Math.abs(at)" in js                               # o rastro vale para a frente e para as costas da luz (R93)
     assert "raio(sg,sg>0?1:1-.3*mira)" in js                                              # e o segundo feixe tem a mesma força (R89)
     assert "m(B[k],B[i],t0)].reverse()" not in js                                         # as paredes não ficam mais do avesso
     for peca in ("torreao(FRENTE,0)", "BEIRA=[]", "function raso(t)", "function espuma(t)", "k.fora([a,b,c],C,w)"):
@@ -430,6 +430,25 @@ def test_os_feixes_formam_uma_linha_so_e_o_periodo_muda_so_os_barcos():
     assert "semana:[7," in js and "mes:[30," in js and 'if(t.v!=="lista")return `<div class="ag">' in js
     assert 'class="sem"' not in js and 'class="mes"' not in js and ".mes{" not in css                # a semana e o mês não têm mais janela própria
     assert "a.data.localeCompare(b.data)" in js and "Inscrições e visitas" in js
+
+
+def test_o_brilho_na_agua_anda_junto_com_o_feixe_na_volta_inteira():
+    """R93 (titular, 26/12, 21h20): «Observe que não estão sincronizados o brilho e a luz, devendo ser corrigido»."""
+    cena = (PAGINA / "farol-cena.js").read_text(encoding="utf-8")
+    assert "facho" not in cena and "luzR" not in cena                                               # não há segunda conta para o ângulo da água
+    prova = _node("""
+      const c=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),measureText:t=>({width:7*String(t).length})},{get:(o,k)=>k in o?o[k]:()=>{},set:(o,k,v)=>(o[k]=v,true)});
+      globalThis.document={hidden:false};const tela=()=>({getContext:()=>c,isConnected:true,width:0,height:0});
+      new Function(require("fs").readFileSync("eldorado/base/painel/pagina/farol-cena.js","utf8")).call(globalThis);const sai=[];
+      for(const [w,h,pe,alto] of [[1680,900,160,206],[1024,820,160,206],[390,844,230,300]]){const F=globalThis.FarolCena(tela(),{dpr:1,tela});F.mede(w,h,pe,alto);
+        F.barcos(Array.from({length:9},(_,i)=>({id:"b"+i,d:(i+1)/10,cor:"#FF6B5A",data:"01/01",titulo:"x"})),[]);let lado=0,troca=0;
+        for(let g=0;g<360;g+=3){const a=g*Math.PI/180;F.quadro(1,a>Math.PI?a-2*Math.PI:a,0);const {linha:v,mar:m}=F.estado();lado=Math.max(lado,Math.abs(v.x*v.ate-m.x*m.ate)/w);if(v.y*m.y>1e-9)troca++;}
+        let barco=0;for(let i=0;i<9;i++){F.aponta("b"+i);for(let k=0;k<240;k++)F.gira(.04);F.quadro(1);const {linha:v,mar:m,B}=F.estado(),b=B.find(x=>x.id==="b"+i);barco=Math.max(barco,Math.abs(v.A[0]+v.x*v.ate-b.s[0]),Math.abs(m.bx+m.x*m.ate-b.s[0]));}
+        sai.push({lado,troca,barco});}
+      process.stdout.write(JSON.stringify(sai));""")
+    for p in prova:
+        assert p["lado"] < .001 and p["troca"] == 0, p                                              # a ponta da mancha fica na vertical da ponta da luz, na volta inteira
+        assert p["barco"] < 3, p                                                                    # com data escolhida, a luz e a mancha chegam ao mesmo barco
 
 
 def test_a_associacao_e_uma_ficha_so_e_o_drive_guarda_sem_expor_nada():
