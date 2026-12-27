@@ -158,21 +158,41 @@ class Autores:
     """O nome do parlamentar dentro do texto do empenho: primeiro os que o levantamento já conhece, depois o que vier depois do cargo."""
 
     CARGO = re.compile(
-        r"(?:\bVER(?:EADOR)?A?\b\.?|\bDEP(?:UTAD[OA])?\b\.?|\bSENADORA?\b|\bPARLAMENTAR\b)(?:\s*\([AO]\))?(?:\s+(?:ESTADUAL|FEDERAL))?\s*[:.\-]?\s*"
+        r"(?:\bVER(?:EADOR)?A?\b\.?|\bDEP(?:UTAD[OA])?\b\.?|\bSENADORA?\b(?! CANEDO)|\bPARLAMENTAR(?=\s*:))"
+        r"(?:\s*\([AO]\))?(?:\s+(?:ESTADUAL|FEDERAL))?\s*[:.\-]?\s*"
     )
     TRATO = re.compile(r"^((DEP|DEPUTAD[OA]|VER|VEREADORA?|SEN|SENADORA?|DEL|DELEGAD[OA]|DR|DRA|PROF|PROFESSORA?|CORONEL|CEL|MAJOR|PASTOR)\b\.?\s*)+")
     PARA = re.compile(
-        r"\b(DESTIN|TERMO|PARA|NA|NO|CNPJ|PROCESSO|CONFORME|REF|BENEFICI|OBJET|MUNICIPIO|VALOR|QUE|ASSOC|INSTIT|FUND|PROJETO|FOMENTO|EM|EMENDA|MODALIDADE)"
+        r"\b(NA|NO|EM|PARA|QUE|REF|VALOR|TERMO|CNPJ|PROCESSO|CONFORME|MUNICIPIO|EMENDA|MODALIDADE|CUJ[OA]|DEPUTAD[OA])\b|\b(DESTIN|BENEFIC|OBJET|ASSOC|INSTIT|FUND|PROJET|FOMENT)"
         r"|[(\-,;:/.]|\d"
     )
 
     def __init__(self, nomes: Iterable[str]) -> None:
         self.nomes = sorted({(chato(n), n) for n in nomes if len(chato(n).split()) > 1}, key=lambda x: -len(x[0]))
 
+    # o Estado escreve às vezes o nome civil do deputado (conferido pelo número da emenda, 27/12/2026)
+    CIVIL = {
+        "ADAILTON FLORENTINO DO NASCIMENTO": "CORONEL ADAILTON",
+        "ADAILTON FLORENTINO DO NASCIMENTOS": "CORONEL ADAILTON",
+        "AMILTON BATISTA DE FARIA": "AMILTON FILHO",
+        "LINCOLN GRAZIANI PEREIRA DA": "LINCOLN TEJOTA",
+        "LINCOLN GRAZIANI PEREIRA DA ROCHA": "LINCOLN TEJOTA",
+        "JUNIO ALVES ARAUJO": "MAJOR ARAUJO",
+        "MARIA EUZEBIA DE LIMA": "BIA DE LIMA",
+        "VIVIAN CRISTINA ALBERNAZ TANUS": "VIVIAN NAVES",
+        "WILDE LOPES RORIZ": "WILDE CAMBAO",
+    }
+
     def certo(self, nome: str) -> str:
-        """O nome como o levantamento já escreve o mesmo parlamentar."""
-        k = self.TRATO.sub("", chato(nome))
-        return next((n for c, n in self.nomes if self.TRATO.sub("", c) == k), titulo(nome))
+        """O nome como o levantamento já escreve o mesmo parlamentar: igual, ou com todas as palavras dentro do nome civil."""
+        k = chato(nome)
+        k = self.CIVIL.get(k, k)
+        tira = lambda x: self.TRATO.sub("", x) if len(self.TRATO.sub("", x).split()) > 1 else re.sub(r"^(DEP|VER|SEN)\.\s*", "", x)  # noqa: E731
+        k = tira(k)
+        iguais = [n for c, n in self.nomes if tira(c) == k]
+        if not iguais and k.split():
+            iguais = [n for c, n in self.nomes if len(tira(c).split()) > 1 and tira(c).split()[0] == k.split()[0] and set(tira(c).split()) <= set(k.split())]
+        return max(iguais, key=len) if iguais else titulo(nome)
 
     def no_texto(self, texto: str) -> str:
         t = chato(texto)
@@ -482,7 +502,7 @@ def classe_goiania(texto: str, elemento: str, funcao: str, fonte: str) -> tuple[
         if re.search(r"FEDERAL|FEDE RAL|BANCADA|SENADOR|\bGM ?/? ?MS\b|\b20\d{10}\b", t) or fonte in ("181", "182", "281"):
             return "f", "emenda parlamentar"
         return "m", "emenda parlamentar"
-    if elemento[:4] not in ("3350", "4450", "3360", "3380") or re.search(r"\bANU(NI)?DADE|\bFILIACAO\b", t):  # a anuidade paga a uma entidade não é apoio
+    if elemento[:4] not in ("3350", "4450", "3360", "3380") or re.search(r"\bANUN?IDADE|\bFILIACAO\b", t):  # a anuidade paga a uma entidade não é apoio
         return None
     if re.search(r"FMDCA|CMDCA|DIREITOS? DA CRIANCA", t):
         return "m", "FIA"
@@ -646,7 +666,7 @@ def na_receita(cnpj: str, pega: Baixar = baixar) -> dict[str, Any] | None:
     """O que a Receita diz do CNPJ, sem telefone, e-mail nem sócio; None quando nenhuma consulta respondeu."""
     for base in RECEITA:
         try:
-            x = json.loads(pega(base + cnpj))
+            x = json.loads(baixar(base + cnpj, 30, 1) if pega is baixar else pega(base + cnpj))
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return {"motivo": "CNPJ não achado"}
@@ -823,7 +843,7 @@ def somar(d: dict[str, Any], novos: dict[str, Any]) -> dict[str, Any]:
     lei = novos.get("leituras") or {}
     for x in d.get("cobertura") or []:
         k = next((k for k, t in COBRE.items() if x["fonte"].startswith(t)), None)
-        cob.append({**x, "sozinho": FREQUENCIA[k], "em": lei[k]["em"]} if k and k in lei else x)
+        cob.append({**x, "sozinho": FREQUENCIA[k], "desde": base_ano, "em": lei[k]["em"]} if k and k in lei else x)
     return {
         **d,
         "ano_ref": ano,
@@ -855,8 +875,10 @@ def atualizar(
             rs = LEITURAS[q](desde, hoje.year, autores, g, pega)
         except Exception as e:  # noqa: BLE001  uma fonte fora do ar não impede as outras
             falhas.append(f"{q}: {type(e).__name__}: {str(e)[:300]}")
+            print(f"{time.strftime('%H:%M:%S')} {falhas[-1]}", flush=True)
             continue
         guard[q], lidos[q] = g, rs
+        print(f"{time.strftime('%H:%M:%S')} {q}: {len(rs)} recursos", flush=True)
         leituras[q] = {"em": hoje.date().isoformat(), "recursos": len(rs), "ano_mais_novo": max((r["ano"] for r in rs), default=0)}
     tem = {e["cnpj"] for e in d["entidades"]} | {e["cnpj"][:8] for e in d["entidades"]}
     receita = dict(antes.get("receita") or {})
@@ -866,10 +888,14 @@ def atualizar(
     for r in todos:
         if not da_lista(r) and r["cnpj"] not in receita and not NAO_E_OSC.search(chato(r.get("credor"))) and not BRACO_PUBLICO.search(chato(r.get("credor"))):
             peso[r["cnpj"]] += int(recebido(r)) + 1
+    mudas = 0
     for c, _ in peso.most_common(consultas):
         if (x := na_receita(c, pega)) is not None:
             receita[c] = x
-        time.sleep(0.4 if pega is baixar else 0)
+        mudas = 0 if x is not None else mudas + 1
+        if mudas == 8:  # a consulta fora do ar fica para a próxima leitura
+            break
+        time.sleep(0.5 if pega is baixar else 0)
     fica = {c for c, x in receita.items() if not por_que_fica_fora(x)} | (set(peso) - set(receita))
     saida = {
         "regra": "R98: o recurso novo que entra sozinho; só o que é público, sem contato nem dirigente",
