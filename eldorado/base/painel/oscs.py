@@ -125,7 +125,10 @@ def anos_dos_botoes(hist: list[list[list[Any]]], ano: int, quantos: int = 5) -> 
 
 
 def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
-    d, f = _ler(raiz / PASTA, "oscs-go"), _ler(raiz / PASTA, "financiadores")
+    from .oscs_novos import ler_novos, somar  # R98: o que entrou depois do levantamento, lido pelo próprio Eldorado
+    novos = ler_novos(raiz)
+    d, f = somar(_ler(raiz / PASTA, "oscs-go"), novos), _ler(raiz / PASTA, "financiadores")
+    lido_em = max([str(d.get("levantado_em") or ""), *(x["em"] for x in (novos.get("leituras") or {}).values())]) or None
     ents = d.get("entidades") or []
     areas = [a for a, _ in Counter(e["area"] for e in ents).most_common()]
     muns = sorted({e["municipio"] for e in ents})
@@ -136,6 +139,8 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     autores: dict[str, int] = {}
     for e in ents:
         ficha = {k: e[k] for k in DA_FICHA if e.get(k)}
+        if ficha.get("recursos"):
+            ficha["recursos"] = [{k: v for k, v in r.items() if k != "chaves"} for r in ficha["recursos"]]
         if set(ficha) - {"fontes"}:
             fichas[e["cnpj"]] = ficha
         s = e.get("site") or {}
@@ -150,7 +155,7 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     motores = fontes_dos_motores(config)
     fin = [{**{k: v for k, v in x.items() if v not in (None, "", [], {})}, "motores": motores_do_financiador(x, motores)} for x in f.get("financiadores") or []]
     return {
-        "oscs_goias.json": {"levantado_em": d.get("levantado_em"), "regra": d.get("regra"), "fontes": d.get("fontes") or [],
+        "oscs_goias.json": {"levantado_em": lido_em, "regra": d.get("regra"), "fontes": d.get("fontes") or [],
                             "total": len(linhas), "areas": areas, "municipios": muns, "naturezas": nats, "ano": ano,
                             "anos": anos_dos_botoes([x[19] for x in linhas], ano), "cobertura": d.get("cobertura") or [], "autores": list(autores),
                             "linhas": linhas,
