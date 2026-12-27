@@ -135,6 +135,12 @@ function evidencias(est,caso,pj,G,hoje){
   S.outro={v:.35,p:.7,ja:[],falta:["o Farol não sabe medir este critério: leia o edital"]};
   return S;
 }
+/* R101 (titular, 27/12/2026): quantas propostas passaram em editais parecidos. A primeira referência que casa com o edital vale; sem nenhuma, nada é dito */
+function historicoDe(e,caso,G){
+  const lt=((G.leituras||{}).leituras||{})[e.id]||{},t=norm([lt.financiador,e.orgao,lt.nome_curto,e.titulo].filter(Boolean).join(" ")),onde=norm(t+" "+((caso||{}).territorio||"")+" "+(e.uf==="GO"?"goias":"")),publica=(caso||{}).publica!==false;
+  const x=((G.historico||{}).referencias||[]).find(r=>r.quando?new RegExp(r.quando).test(t)&&(!r.onde||onde.includes(r.onde)):publica&&r.esfera===(caso||{}).esfera&&!(caso||{}).emenda);
+  return x&&x.concorreram?{...x,taxa:Math.round(x.selecionados/x.concorreram*1000)/10}:null;
+}
 /* A CHANCE: primeiro o que elimina, depois a nota prevista em cada critério. Só há porcentagem quando o edital publica os pesos */
 function chance(e,caso,av,est,c,G,hoje,pjAlt,mais_){
   const pj=pjAlt||(est.projetos||[]).find(x=>x.id===(c||{}).projeto),K=criteriosDo(e.id,c,caso,G),S=evidencias(est,caso,pj,G,hoje),pt=av.portao;
@@ -143,13 +149,13 @@ function chance(e,caso,av,est,c,G,hoje,pjAlt,mais_){
   const max=linhas_.reduce((s,x)=>s+x.maximo,0)||1,comp=Math.round(linhas_.reduce((s,x)=>s+x.comprovado,0)/max*100),poss=Math.round(linhas_.reduce((s,x)=>s+x.possivel,0)/max*100);
   const escala=pesos?(K.total&&K.total>max+.5?K.total:max):null;
   let corte=K.corte!=null&&escala?Math.round(K.corte/escala*100):null;if(corte!=null&&(corte>100||corte<=0))corte=null;
-  const q=K.vagas&&K.inscritos?lim(K.vagas/K.inscritos,.005,1):null,precisa=Math.round(Math.max(corte||0,q!=null?92-42*Math.sqrt(q):70));
+  const q=K.vagas&&K.inscritos?lim(K.vagas/K.inscritos,.005,1):null,H=historicoDe(e,caso,G),qh=q==null&&H?lim(H.selecionados/H.concorreram,.005,1):null,precisa=Math.round(Math.max(corte||0,q!=null?92-42*Math.sqrt(q):qh!=null?Math.max(H.menor_nota||0,92-42*Math.sqrt(qh)):70));
   const conf=pt.conferir.length,P=x=>Math.round(lim(1/(1+Math.exp(-(x-precisa)/8)),.05,.9)*100);
-  const m=[],r={criterios:linhas_,origem:K.origem,rotulo:K.rotulo,pesos:pesos?"edital":n?"iguais":"",maximo:um(max),comprovado:comp,possivel:poss,corte,corte_lido:K.corte,vagas:K.vagas,inscritos:K.inscritos,precisa,estimativa:null,conferir:conf};
+  const m=[],r={criterios:linhas_,origem:K.origem,rotulo:K.rotulo,pesos:pesos?"edital":n?"iguais":"",maximo:um(max),comprovado:comp,possivel:poss,corte,corte_lido:K.corte,vagas:K.vagas,inscritos:K.inscritos,precisa,estimativa:null,conferir:conf,historico:H};
   if(pt.eliminado){const nao=pt.itens.filter(x=>x.situacao==="nao");return {...r,nivel:"fora",titulo:"Não passa na habilitação",porque:nao.map(x=>`${x.nome}: ${x.porque}`).join("; ")};}
   if(!n)return {...r,nivel:"sem_base",titulo:"Sem base para calcular",porque:"O Farol não leu os critérios de julgamento deste edital. Copie do edital, um por linha, e a conta aparece."};
   m.push(corte!=null?`nota mínima do edital: ${corte}%`:"o edital lido não publica nota mínima: a conta usa 70% como referência");
-  if(q!=null)m.push(`${K.vagas} vagas para ${K.inscritos} inscritos: na prática é preciso perto de ${precisa}%`);else m.push("o número de inscritos não é conhecido: sem ele o Farol mostra os pontos, não uma porcentagem");
+  if(q!=null)m.push(`${K.vagas} vagas para ${K.inscritos} inscritos: na prática é preciso perto de ${precisa}%`);else if(qh!=null)m.push(`em ${H.nome}, ${H.selecionados.toLocaleString("pt-BR")} de ${H.concorreram.toLocaleString("pt-BR")} propostas passaram${H.menor_nota?` e a menor nota que entrou foi ${H.menor_nota}`:""}: na prática é preciso perto de ${precisa}%. O número de inscritos deste edital não é conhecido, e por isso o Farol não mostra uma porcentagem`);else m.push("o número de inscritos não é conhecido: sem ele o Farol mostra os pontos, não uma porcentagem");
   if(conf)m.push(`${plural(conf,"exigência ainda por conferir","exigências ainda por conferir")}: se uma falhar, a chance é zero`);
   if(pesos&&q!=null)r.estimativa={min:P(comp),max:P(poss)};else if(!pesos)m.push("o edital não publica pesos: aqui todos valem igual");
   const alvo=(comp+poss*1.2)/2.2,nivel=alvo>=precisa+8?"alta":alvo>=precisa-12?"media":"baixa";
@@ -468,6 +474,6 @@ async function preencherDoOrgao(dados,e,caso,est,c){
   const r=DOC.preencherArquivo(new TextDecoder().decode(z["word/document.xml"]),DOC.contexto(e,caso,est,c));z["word/document.xml"]=new TextEncoder().encode(r.xml);
   return {arquivo:L.zip(Object.entries(z)),postos:r.postos,faltas:r.faltas};
 }
-const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,radar,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,chance,teto,planos,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,destinacao,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
+const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,radar,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,historicoDe,chance,teto,planos,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,destinacao,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
 if(typeof module!=="undefined"&&module.exports)module.exports=M;else raiz.FarolMotor=M;
 })(typeof window!=="undefined"?window:globalThis);

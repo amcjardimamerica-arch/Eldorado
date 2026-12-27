@@ -23,7 +23,8 @@ ARQUIVOS = {"questionario": "config/farol_gestao/questionario.json",
             "ferramentas": "config/farol_gestao/ferramentas.json",
             "feriados": "config/farol_gestao/feriados.json",
             "leituras": "config/farol_gestao/leituras.json",
-            "continuos": "config/farol_gestao/continuos.json"}
+            "continuos": "config/farol_gestao/continuos.json",
+            "historico": "config/farol_gestao/historico.json"}
 _EMPRESA = ("nome_fantasia", "municipio", "endereco", "telefone", "email", "regime", "site", "grupo")
 
 

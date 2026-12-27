@@ -8,7 +8,9 @@ dos motores a cada publicação, nunca copiado do levantamento (R20).
 R93 (titular, 26/12/2026): a emenda parlamentar do ano, com o valor destinado, o empenhado e o pago (que nunca se somam), o recurso
 declarado no ano, e os dados cadastrais completos, num arquivo à parte que só desce ao abrir a ficha.
 
-R97 (titular, 27/12/2026): o histórico por ano, esfera e tipo de recurso, em cinco anos que avançam sozinhos, e o total recebido."""
+R97 (titular, 27/12/2026): o histórico por ano, esfera e tipo de recurso, em cinco anos que avançam sozinhos, e o total recebido.
+
+R101 (titular, 27/12/2026): cada recurso traz o objeto e a trilha (oscs_trilha.py), e a aba ganha os caminhos do dinheiro e o histórico dos editais."""
 from __future__ import annotations
 
 import gzip
@@ -29,6 +31,7 @@ PUBLICO = ("cnpj", "nome", "razao", "municipio", "area", "natureza", "ano", "fon
            "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "no_ano", "cadastro", "presidente",
            "declarado", "plano")
 PAGAS = ("pago", "captado")
+SEM_RECURSO = ("não acatada", "não contemplada", "suplente")   # a entidade concorreu ou foi indicada, mas não levou: nunca conta (R101)
 CONTATO_PUBLICO = ("Processo", "Receita", "Transferegov")   # documento público (R93); outra página pública só com o endereço dela; o particular nunca
 DO_CADASTRO = ("abertura", "situacao", "cnae", "bairro", "cep", "endereco", "filiais", "conferido")   # a ordem das colunas de oscs_cadastro.json
 DA_FICHA = ("contato", "presidente", "declarado", "plano",
@@ -109,7 +112,7 @@ def _do_ano(e: dict[str, Any], ano: int, autores: dict[str, int]) -> list[Any]:
 def _parlamentares(rec: list[dict[str, Any]], autores: dict[str, int]) -> list[list[int]]:
     """[ano, parlamentar] de cada emenda, de todos os anos: o filtro da tela (R99)."""
     return sorted({(r.get("ano") or 0, autores.setdefault(r["autor"], len(autores))) for r in rec
-                   if r.get("tipo") == "emenda" and r.get("autor") and not r.get("dup") and r["situacao"] != "não acatada"}, reverse=True)  # type: ignore[arg-type]
+                   if r.get("tipo") == "emenda" and r.get("autor") and not r.get("dup") and r["situacao"] not in SEM_RECURSO}, reverse=True)  # type: ignore[arg-type]
 
 
 def recebido(r: dict[str, Any]) -> float:
@@ -122,7 +125,7 @@ def historico(e: dict[str, Any]) -> list[list[Any]]:
     marcado `dup` é o mesmo dinheiro visto em outra lista: nunca se soma."""
     g: dict[tuple[int, str, int], list[float]] = {}
     for r in e.get("recursos") or []:
-        if r.get("dup") or r["situacao"] == "não acatada":
+        if r.get("dup") or r["situacao"] in SEM_RECURSO:
             continue
         x = g.setdefault((r.get("ano") or 0, str(r.get("esfera") or "")[:1], int(r.get("tipo") == "emenda")), [0, 0])
         x[0] += recebido(r)
@@ -137,9 +140,13 @@ def anos_dos_botoes(hist: list[list[list[Any]]], ano: int, quantos: int = 5) -> 
 
 
 def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
-    from .oscs_novos import ler_novos, somar  # R98: o que entrou depois do levantamento, lido pelo próprio Eldorado
-    novos = ler_novos(raiz)
+    from . import oscs_trilha as trilha
+    from .oscs_novos import ler_novos, refazer, somar  # R98: o que entrou depois do levantamento, lido pelo próprio Eldorado
+    novos, t = ler_novos(raiz), trilha.ler(raiz)
     d, f = somar(_ler(raiz / PASTA, "oscs-go"), novos), _ler(raiz / PASTA, "financiadores")
+    if t.get("instrumentos"):
+        refazer(d, trilha.incluir(d, t))
+        trilha.trilhar(d, t)
     lido_em = max([str(d.get("levantado_em") or ""), *(x["em"] for x in (novos.get("leituras") or {}).values())]) or None
     ents = d.get("entidades") or []
     areas = [a for a, _ in Counter(e["area"] for e in ents).most_common()]
@@ -178,6 +185,7 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
                                          "valor_emenda_pago": sum(x[15][2] for x in linhas if x[15]), "recurso_no_ano": sum(bool(x[16]) for x in linhas)}},
         "oscs_fichas.json": fichas,
         "oscs_cadastro.json": {"campos": list(DO_CADASTRO), "itens": cadastro},
+        **trilha.publicar(d, t),
         "financiadores.json": {"levantado_em": f.get("levantado_em"), "total": len(fin), "com_motor": sum(bool(x["motores"]) for x in fin), "itens": fin},
     }
 

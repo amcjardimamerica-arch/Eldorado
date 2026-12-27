@@ -32,7 +32,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from .oscs import PASTA, _ler, fora_do_recorte, historico, recebido
+from .oscs import PASTA, SEM_RECURSO, _ler, fora_do_recorte, historico, recebido
 
 ARQUIVO = "recursos-novos.json.gz"
 FUSO = timezone(timedelta(hours=-3))
@@ -724,7 +724,7 @@ def entidade(cnpj: str, x: dict[str, Any], municipios: dict[str, str]) -> dict[s
 
 def _resumo(rec: list[dict[str, Any]], ano: int) -> dict[str, Any]:
     """O ano em uma linha: emenda destinada, empenhada e paga, e o total recebido."""
-    do = [r for r in rec if r.get("ano") == ano and not r.get("dup") and r["situacao"] != "não acatada"]
+    do = [r for r in rec if r.get("ano") == ano and not r.get("dup") and r["situacao"] not in SEM_RECURSO]
     if not do:
         return {}
     x: dict[str, Any] = {"pago": round(sum(recebido(r) for r in do)), "n": len(do)}
@@ -873,6 +873,17 @@ def somar(d: dict[str, Any], novos: dict[str, Any]) -> dict[str, Any]:
         "cobertura": cob,
         "entidades": sorted(ents.values(), key=lambda e: (-(e.get("pago") or 0), -(e.get("n_recursos") or 0), -(e.get("n_projetos") or 0), e["nome"])),
     }
+
+
+def refazer(d: dict[str, Any], cnpjs: list[str]) -> None:
+    """Refaz os totais e o resumo do ano das entidades que ganharam recurso (R101)."""
+    por, ano = {e["cnpj"]: e for e in d.get("entidades") or []}, int(d.get("ano_ref") or str(d.get("levantado_em") or "0")[:4])
+    for e in (por[c] for c in cnpjs):
+        e["n_recursos"] = len(e["recursos"])
+        if h := sum(x[3] for x in historico(e)):
+            e["pago"] = h
+        if x := _resumo(e["recursos"], ano):
+            e["no_ano"] = x
 
 
 def ler_novos(raiz: Path = Path(".")) -> dict[str, Any]:

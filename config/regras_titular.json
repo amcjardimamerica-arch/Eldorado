@@ -1623,6 +1623,25 @@
     "testes/test_oscs_completo_2712.py::test_o_que_e_pessoal_nunca_vai_a_pagina_aberta",
     "testes/test_oscs_completo_2712.py::test_a_leitura_automatica_segue_o_mesmo_recorte", "testes/test_oscs_completo_2712.py::test_a_inapta_que_recebeu_entra_com_a_situacao"
    ]
+  },
+  {
+   "id": "R101",
+   "data": "2026-12-27",
+   "tema": "entidades de Goiás",
+   "regra": "Cada recurso da ficha traz o objeto e a trilha: por qual caminho veio, se houve concorrência, dispensa ou indicação, se é periódico, como captar e como prestar contas. O que o documento declara é separado do que é a regra geral daquele caminho, e o que ninguém diz aparece como não verificado. Quem foi inabilitado, desclassificado ou ficou suplente continua na ficha com essa situação e nunca conta como recurso. O valor anual da SEDS é o do ano, não o do termo multiplicado pelos meses. A aba tem a tela Caminhos do dinheiro, com a forma de destinar de cada ministério e secretaria, a chance histórica e a época dos editais, sempre com a amostra. O Farol mostra quantas propostas passaram em editais parecidos: isso é histórico de outras entidades, nunca uma probabilidade da associação.",
+   "porque": "titular, 27/12/2026, 11h44: «Cada recurso enviado deve ter um objeto para aplicação do recurso […] A modalidade que recebeu o recurso indica a forma de captação e prestação de contas, portanto estude e entenda cada recurso como foi obtido e inclua no banco de dados, fazendo a trilha […] fazer uma análise preditiva, histórica e permitindo a avaliação melhor do farol nas chances de conseguir ganhar os editais abertos»",
+   "onde": "eldorado/base/painel/oscs_trilha.py, oscs.py (SEM_RECURSO) e oscs_novos.py (refazer), eldorado/base/painel/pagina/oscs.js e oscs-trilha.js, verificacao/oscs/ (trilha, modalidades e historico-editais), config/farol_gestao/historico.json e eldorado/base/painel/pagina/farol-motor.js (historicoDe)",
+   "travas": [
+    "testes/test_oscs_trilha_2712.py::test_todo_recurso_sai_com_a_trilha_e_o_que_falta_e_dito",
+    "testes/test_oscs_trilha_2712.py::test_o_objeto_vem_do_termo_e_a_selecao_do_que_ele_declara",
+    "testes/test_oscs_trilha_2712.py::test_quem_nao_foi_selecionado_nao_conta_como_recurso",
+    "testes/test_oscs_trilha_2712.py::test_a_planilha_da_seds_que_multiplica_pelos_meses_e_corrigida",
+    "testes/test_oscs_trilha_2712.py::test_os_caminhos_dizem_a_fonte_e_a_previsao_diz_a_base",
+    "testes/test_oscs_trilha_2712.py::test_nada_pessoal_nos_arquivos_abertos",
+    "testes/test_oscs_trilha_2712.py::test_a_tela_mostra_o_objeto_a_trilha_e_os_caminhos",
+    "testes/test_farol_historico_2712.py::test_o_edital_parecido_da_a_nota_a_buscar_e_nunca_uma_porcentagem",
+    "testes/test_farol_historico_2712.py::test_sem_lista_parecida_nada_e_dito"
+   ]
   }
  ]
 }

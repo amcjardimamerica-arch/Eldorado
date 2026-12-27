@@ -5,7 +5,8 @@
    R97 (titular, 27/12/2026): seis colunas: entidade com o CNPJ, área, anos, origem do recurso (M, E, F), total recebido e o ícone dos dados e
    contatos. O botão do ano abre a janela com quem enviou, o tipo e o valor.
    R99 (titular, 27/12/2026): os anos do alto são filtros, um ou vários ao mesmo tempo, e a lista, as letras, o total e a janela passam a
-   mostrar só eles; sem nenhum, todo o período. A ficha traz todas as fontes de todos os anos. O clique fora fecha a janela. */
+   mostrar só eles; sem nenhum, todo o período. A ficha traz todas as fontes de todos os anos. O clique fora fecha a janela.
+   R101 (titular, 27/12/2026): cada recurso mostra o objeto e como veio, e a aba ganha os caminhos do dinheiro (oscs-trilha.js). */
 (function(){
   var E=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
   var U=function(u){return /^https?:\/\//i.test(u||"")?u:"";};
@@ -19,7 +20,9 @@
   var MAI=function(s){s=String(s||"");return s.charAt(0).toUpperCase()+s.slice(1);};
   var COR={"assistência social":"#E3AB00","saúde":"#D64545","pessoa com deficiência":"#8E6BD8","educação":"#4C8DF6","cultura":"#D1609B","esporte":"#2E9E62","meio ambiente":"#4FAF3A","proteção animal":"#C98A3B","direitos e cidadania":"#D17600","desenvolvimento rural e comunitário":"#8BA63A","pesquisa e tecnologia":"#35A7B5","religião":"#7E8CA6","associação de moradores":"#4C75B4","profissional e empresarial":"#9A7B5F","outra":"#7a7f88"};
   /* o que cada valor é: o pago nunca se mistura com o indicado (R45) */
-  var SIT={pago:"pago",captado:"captado",assinado:"assinado, pagamento não verificado",empenhado:"empenhado, ainda não pago","sem pagamento na fonte":"empenhado, pagamento não informado na fonte","não acatada":"não acatada, sem valor","termo publicado":"publicado pelo órgão",aprovado:"aprovado, captação não verificada",indicado:"indicado no orçamento, pagamento não verificado",selecionado:"selecionada",destinado:"destinado","recebe alimentos":"recebe alimentos, não dinheiro",declarado:"declarado pela entidade ao Ipea",publicado:"publicado"};
+  var SIT={pago:"pago",captado:"captado",assinado:"assinado, pagamento não verificado",empenhado:"empenhado, ainda não pago","sem pagamento na fonte":"empenhado, pagamento não informado na fonte","não acatada":"não acatada, sem valor","termo publicado":"publicado pelo órgão",aprovado:"aprovado, captação não verificada",indicado:"indicado no orçamento, pagamento não verificado",selecionado:"selecionada",destinado:"destinado","recebe alimentos":"recebe alimentos, não dinheiro",declarado:"declarado pela entidade ao Ipea",publicado:"publicado","não contemplada":"concorreu e não foi selecionada",suplente:"ficou como suplente"};
+  /* concorreu ou foi indicada e não levou: aparece só na ficha e nunca conta */
+  var NAOLEVOU=["não acatada","não contemplada","suplente"];
   var S={aba:"ent",q:"",area:"",mun:"",com:"",em:"",aut:"",des:"",anos:[],esf:"",so:"",ordem:"total",pag:0,fq:"",fpais:"",fmot:"",fforma:"",fpag:0}, D=null, F=null, FI=null, CA=null, P=null, POR=60;
   /* a origem do dinheiro público (R97): a letra vem sempre com o nome por extenso para quem não vê a cor */
   var ORI={m:["M","municipal","#1F7A4D"],e:["E","estadual","#B45309"],f:["F","federal","#2563EB"]};
@@ -42,7 +45,7 @@
   function op(v,t,s){return '<option value="'+E(v)+'"'+(String(v)===String(s)?" selected":"")+">"+E(t)+"</option>";}
   function pag(tot,at,nome){var ult=Math.max(0,Math.ceil(tot/POR)-1); if(!ult)return "";
     return '<nav class="os-pag" aria-label="Páginas"><button class="os-bt" data-pag="'+(at-1)+'" '+(at?"":"disabled")+'>Anterior</button><span>'+N(at*POR+1)+" a "+N(Math.min(tot,(at+1)*POR))+" de "+N(tot)+" "+nome+'</span><button class="os-bt" data-pag="'+(at+1)+'" '+(at<ult?"":"disabled")+">Próxima</button></nav>";}
-  function abas(){return '<div class="os-abas" role="group" aria-label="Qual cadastro"><button class="os-bt" data-cad="ent" aria-current="'+(S.aba==="ent")+'">Entidades de Goiás<b>'+(D?N(D.total):"")+'</b></button><button class="os-bt" data-cad="fin" aria-current="'+(S.aba==="fin")+'">Financiadores de projetos<b>'+(F?N(F.total):"")+"</b></button></div>";}
+  function abas(){return '<div class="os-abas" role="group" aria-label="Qual cadastro"><button class="os-bt" data-cad="ent" aria-current="'+(S.aba==="ent")+'">Entidades de Goiás<b>'+(D?N(D.total):"")+'</b></button><button class="os-bt" data-cad="fin" aria-current="'+(S.aba==="fin")+'">Financiadores de projetos<b>'+(F?N(F.total):"")+'</b></button><button class="os-bt" data-cad="cam" aria-current="'+(S.aba==="cam")+'">Caminhos do dinheiro</button></div>';}
 
   function doAno(l,a){var v=l[19].filter(function(h){return h[0]===a;}), t=soma(v); return !v.length?0:t>0?2:1;}
   function botoes(l){return '<span class="os-anos">'+anosVistos().map(function(a){var k=doAno(l,a), t=k===2?DIN(soma(l[19].filter(function(h){return h[0]===a;})))+" recebidos":k?"destinado ou publicado, sem pagamento verificado":"nenhum recurso nos dados lidos";
@@ -94,9 +97,11 @@
   }
   /* o que foi lido em cada fonte: o ano apagado não prova que a entidade não recebeu */
   function lido_(){return (D.cobertura||[]).length?'<details class="os-dob os-cob"><summary>O que foi lido em cada fonte</summary><p>O ano apagado quer dizer que nada foi achado nas fontes lidas. Não prova que a entidade não recebeu.</p><ul>'+D.cobertura.map(function(c){return "<li>"+(c.esfera?letra(c.esfera,1,ORI[c.esfera][1])+" ":"")+"<b>"+E(c.fonte)+":</b> "+E(c.lido)+(c.falta?' <span class="os-falta">'+E(c.falta)+"</span>":"")+" <i>"+(c.sozinho?"O que entrar de "+E(c.desde)+" em diante vem sozinho, "+E(c.sozinho)+". Última leitura em "+E(String(c.em).split("-").reverse().join("/"))+".":"Recurso novo daqui só entra com leitura à mão.")+"</i></li>";}).join("")+"</ul></details>":"";}
+  /* o objeto e a trilha de cada recurso (R101) */
+  function TRI(f,r){return window.OscsTrilha?window.OscsTrilha[f](r):"";}
   /* a janela do ano: quem enviou, de que tipo e quanto */
   function linhasRec(v,comAno){return '<div class="os-rol os-rec"><table><thead><tr><th>Quem enviou</th><th class="os-tp">Tipo de recurso</th>'+(comAno===1?"<th>Ano</th>":"")+'<th class="n">Valor</th></tr></thead><tbody>'+v.map(function(r){var p=recebido(r), k=(r.esfera||"").charAt(0), x=p||r.empenhado||r.destinado||r.valor;
-    return "<tr><td><b>"+E(r.autor||r.origem||"não informado")+"</b>"+(r.objeto||r.orgao?'<br><span class="meta">'+E([FRA(r.objeto),r.orgao&&r.orgao!==r.origem?"pago por: "+r.orgao:""].filter(Boolean).join(" · "))+"</span>":"")+"</td><td>"+(ORI[k]?letra(k,1,"recurso "+ORI[k][1])+" ":"")+E(MAI(r.especie||r.tipo||""))+(comAno===2&&r.tipo==="emenda"?tres(r):"")+'<br><span class="meta">'+E(p<0?"Devolução ou estorno":MAI(SIT[r.situacao]||r.situacao||""))+(U(r.fonte)?" · "+LK(r.fonte,"fonte"):"")+"</span></td>"+(comAno===1?'<td class="os-an">'+E(r.ano||"sem ano")+"</td>":"")+'<td class="n">'+(x?real(x):"não informado")+"</td></tr>";}).join("")+"</tbody></table></div>";}
+    return "<tr><td><b>"+E(r.autor||r.origem||"não informado")+"</b>"+(r.orgao&&r.orgao!==r.origem?'<br><span class="meta">'+E("pago por: "+r.orgao)+"</span>":"")+TRI("objeto",r)+TRI("resumo",r)+"</td><td>"+(ORI[k]?letra(k,1,"recurso "+ORI[k][1])+" ":"")+E(MAI(r.especie||r.tipo||""))+(comAno===2&&r.tipo==="emenda"?tres(r):"")+'<br><span class="meta">'+E(p<0?"Devolução ou estorno":MAI(SIT[r.situacao]||r.situacao||""))+(U(r.fonte)?" · "+LK(r.fonte,"fonte"):"")+"</span></td>"+(comAno===1?'<td class="os-an">'+E(r.ano||"sem ano")+"</td>":"")+'<td class="n">'+(x?real(x)+(r.por_ano?"<small>por ano, previsto</small>":""):"não informado")+"</td></tr>";}).join("")+"</tbody></table></div>";}
   /* os três valores da emenda nunca se somam: destinado, empenhado e pago (R93) */
   function tres(r){var v=[["Destinado",r.destinado],["Empenhado",r.empenhado],["Pago",r.pago||(r.situacao==="pago"?r.valor:0)]].filter(function(x){return x[1];}).map(function(x){return x[0]+" "+real(x[1]);});
     var m=[/^emenda (federal|estadual|municipal) \S/.test(r.mecanismo||"")?r.mecanismo.replace(/^emenda \S+ /,"nº "):"",r.data?"empenho de "+dia(r.data):"",r.andamento?"na fonte: "+r.andamento.toLowerCase():"",r.processo?"processo "+r.processo:""].filter(Boolean).join(" · ");
@@ -104,7 +109,7 @@
   function porTipo(v){var g={}; v.forEach(function(r){var k=MAI(r.especie||r.tipo||"outro"); g[k]=(g[k]||0)+recebido(r);}); return Object.keys(g).filter(function(k){return g[k];}).sort(function(a,b){return g[b]-g[a];}).map(function(k){return E(k)+": "+DIN(g[k]);}).join(" · ");}
   function abreAno(cnpj,ano){
     var l=D.linhas.filter(function(x){return x[0]===cnpj;})[0]; if(!l)return;
-    var mostra=function(){var todos=(((FI||{})[cnpj]||{}).recursos||[]).filter(function(r){return !r.dup&&r.situacao!=="não acatada";}), v=todos.filter(function(r){return r.ano===ano;}), ini=D.anos[0];
+    var mostra=function(){var todos=(((FI||{})[cnpj]||{}).recursos||[]).filter(function(r){return !r.dup&&NAOLEVOU.indexOf(r.situacao)<0;}), v=todos.filter(function(r){return r.ano===ano;}), ini=D.anos[0];
       var vem=function(a,b){return recebido(b)-recebido(a)||(b.empenhado||b.destinado||b.valor||0)-(a.empenhado||a.destinado||a.valor||0);};
       var pg=v.filter(recebido).sort(vem), np=v.filter(function(r){return !recebido(r);}).sort(vem), an=todos.filter(function(r){return !r.ano||r.ano<ini;}).sort(function(a,b){return (b.ano||0)-(a.ano||0)||vem(a,b);}), tA=pg.reduce(function(t,r){return t+recebido(r);},0), tV=an.reduce(function(t,r){return t+recebido(r);},0), sel=S.anos.length?S.anos:null, tS=sel?soma(l[19].filter(function(h){return sel.indexOf(h[0])>=0;})):l[7];
       window.abreModal('<h3 style="margin:0">'+E(l[1])+'</h3><div class="os-tags"><span class="meta">'+CNPJ(l[0])+'</span></div><div class="os-anos os-jan" role="group" aria-label="Ano">'+botoes(l).replace('data-ano="'+ano+'"','data-ano="'+ano+'" aria-current="true"')+"</div>",'<div class="os-f">'+
@@ -192,7 +197,7 @@
       (p.trecho?'<h4>Trecho da página</h4><p>“'+E(p.trecho)+"” "+(U(p.url)?LK(p.url,"Fonte"):"")+"</p>":"")+"</div>");}
   function desenha(foco){
     var c=el(); if(!c)return;
-    c.innerHTML=abas()+(S.aba==="ent"?(D?entidades():'<p class="os-vazio">Carregando as entidades…</p>'):(F?financiadores():'<p class="os-vazio">Carregando os financiadores…</p>'));
+    c.innerHTML=abas()+(S.aba==="ent"?(D?entidades():'<p class="os-vazio">Carregando as entidades…</p>'):S.aba==="cam"?window.OscsTrilha.tela():(F?financiadores():'<p class="os-vazio">Carregando os financiadores…</p>'));
     if(foco){var i=document.getElementById(foco); if(i){i.focus();var n=i.value.length;i.setSelectionRange(n,n);}}
   }
   var espera;
@@ -222,5 +227,6 @@
     var falhou=function(){var c=el(); if(c)c.innerHTML=abas()+'<p class="os-vazio">A lista não carregou. Recarregue a página para tentar de novo.</p>';};
     if(S.aba==="ent"&&!D)baixa("oscs_goias.json").then(function(x){D=x;desenha();}).catch(falhou);
     if(S.aba==="fin"&&!F)baixa("financiadores.json").then(function(x){F=x;desenha();}).catch(falhou);}
+  window.OscsUtil={E:E,U:U,LK:LK,N:N,DIN:DIN,MAI:MAI,FRA:FRA,real:real,dia:dia,dobra:dobra,campos:campos,baixa:baixa,desenha:function(){desenha();},falhou:function(){var c=el(); if(c)c.innerHTML=abas()+'<p class="os-vazio">Os caminhos não carregaram. Recarregue a página para tentar de novo.</p>';}};
   window.desenhaOscs=function(){var c=el(); if(!c)return; liga(c); carrega();};
 })();
