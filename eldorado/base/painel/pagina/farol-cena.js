@@ -169,7 +169,7 @@ G.FarolCena=function(cv,op){
     else{v.x/=cheio;v.y/=cheio;v.l=cheio;v.ate=cheio*W*1.15;}
     v.A=A;return v;}
   /* o clarão na água sai da MESMA linha do feixe, projetada no mar: em qualquer ponto da volta, a mancha fica na vertical da luz, do mesmo comprimento e do
-     mesmo lado, e chega ao barco junto com ela (titular, 26/12/2026, 21h20, R93: «não estão sincronizados o brilho e a luz»). O mar é visto de cima e a lâmpada de
+     mesmo lado, e chega ao barco junto com ela (titular, 26/12/2026, 21h20, R94: «não estão sincronizados o brilho e a luz»). O mar é visto de cima e a lâmpada de
      baixo: quando o feixe se afasta, ele desce para o horizonte e a mancha sobe para o horizonte; quando vem para perto, o contrário */
   /* quando a lente aponta para quem olha, a lâmpada ofusca, e a água na frente da ilha acende junto */
   const frente=()=>{const v=Math.abs(sen(fi));return v>.72?Math.pow((v-.72)/.28,2):0;};

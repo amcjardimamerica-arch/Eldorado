@@ -383,7 +383,7 @@ def test_os_dois_feixes_brilham_na_agua_e_a_base_e_a_ilha_sao_detalhadas():
     """R87 (titular, 25/12, 19h02): «Um dos feixes do farol está sem apresentar brilho na agua» e «Corrija a base do farol e a ilha dele»."""
     js = (PAGINA / "farol-cena.js").read_text(encoding="utf-8")
     m = js[js.index("function mar(t){"):js.index("const TOPO=")]
-    assert "luz(sx,sy,X,Z)" in m and "a=Math.abs(at)" in js                               # o rastro vale para a frente e para as costas da luz (R93)
+    assert "luz(sx,sy,X,Z)" in m and "a=Math.abs(at)" in js                               # o rastro vale para a frente e para as costas da luz (R94)
     assert "raio(sg,sg>0?1:1-.3*mira)" in js                                              # e o segundo feixe tem a mesma força (R89)
     assert "m(B[k],B[i],t0)].reverse()" not in js                                         # as paredes não ficam mais do avesso
     for peca in ("torreao(FRENTE,0)", "BEIRA=[]", "function raso(t)", "function espuma(t)", "k.fora([a,b,c],C,w)"):
@@ -433,7 +433,7 @@ def test_os_feixes_formam_uma_linha_so_e_o_periodo_muda_so_os_barcos():
 
 
 def test_o_brilho_na_agua_anda_junto_com_o_feixe_na_volta_inteira():
-    """R93 (titular, 26/12, 21h20): «Observe que não estão sincronizados o brilho e a luz, devendo ser corrigido»."""
+    """R94 (titular, 26/12, 21h20): «Observe que não estão sincronizados o brilho e a luz, devendo ser corrigido»."""
     cena = (PAGINA / "farol-cena.js").read_text(encoding="utf-8")
     assert "facho" not in cena and "luzR" not in cena                                               # não há segunda conta para o ângulo da água
     prova = _node("""
