@@ -74,6 +74,15 @@ IGUAIS = {
     "ismael alexandrino": "Dr. Ismael Alexandrino",
     "vitor hugo": "Major Vitor Hugo",
     "luiz do carmo": "Luiz Carlos do Carmo",
+    "antonio roberto otoni gomid": "Antônio Gomide",
+    "emenda de relatoria": "Relator Geral",
+}
+SEM_MUNICIPIO = "Município não informado"
+CARGO_DA_FONTE = {
+    "vereador": "vereador ou vereadora de Goiânia",
+    "deputado estadual": "deputado ou deputada estadual",
+    "deputado federal": "deputado ou deputada federal",
+    "senador": "senador ou senadora",
 }
 CARGO = {"m": "vereador ou vereadora de Goiânia", "e": "deputado ou deputada estadual", "f": "deputado, deputada, senador ou senadora"}
 
@@ -116,11 +125,19 @@ def ler(raiz: Path = Path(".")) -> list[dict[str, Any]]:
     return [r for x in v.values() for r in x]
 
 
+def ler_partidos(raiz: Path = Path(".")) -> dict[str, list[str]]:
+    """O cargo e o partido mais recente na fonte (Câmara, Senado e TSE), pelo nome."""
+    v: dict[str, list[str]] = {}
+    for f in sorted((raiz / PASTA).glob("destinos-emendas-*.json.gz")):
+        v.update({chave(nome(k)): x for k, x in (json.loads(gzip.decompress(f.read_bytes())).get("partidos") or {}).items()})
+    return v
+
+
 def publicar(d: dict[str, Any], raiz: Path = Path(".")) -> dict[str, Any]:
-    return {"oscs_parlamentares.json": montar(d, ler(raiz))}
+    return {"oscs_parlamentares.json": montar(d, ler(raiz), ler_partidos(raiz))}
 
 
-def montar(d: dict[str, Any], destinos: list[dict[str, Any]]) -> dict[str, Any]:
+def montar(d: dict[str, Any], destinos: list[dict[str, Any]], partidos: dict[str, list[str]] | None = None) -> dict[str, Any]:
     from .oscs import _letras, grafia_dos_municipios
     muns: dict[str, int] = {}
     ibge = grafia_dos_municipios()
@@ -129,41 +146,52 @@ def montar(d: dict[str, Any], destinos: list[dict[str, Any]]) -> dict[str, Any]:
     quem: dict[str, int] = {}
 
     def lugar(m: str) -> int:
-        return muns.setdefault(ibge.get(_letras(m)) or grafia.get(chave(m), m), len(muns))
+        return muns.setdefault(SEM_MUNICIPIO, len(muns)) if not m else muns.setdefault(ibge.get(_letras(m)) or grafia.get(chave(m), m), len(muns))
 
     def dono(n: str) -> dict[str, Any]:
         k = chave(n)
         tipo = "sem" if n == SEM_NOME else "grupo" if COLETIVO.search(n) else "pessoa"
-        p = pess.setdefault(k, {"nome": n, "tipo": tipo, "osc": [], "pub": defaultdict(int)})
+        p = pess.setdefault(k, {"nome": n, "tipo": tipo, "osc": [], "pub": defaultdict(lambda: [0, 0])})
         if n != chave(n) and sum(ord(c) > 127 for c in n) > sum(ord(c) > 127 for c in p["nome"]):
             p["nome"] = n  # entre «Lucas Vergilio» e «Lucas Vergílio», fica a grafia com acento
         return p
 
     for e in d.get("entidades") or []:
-        g: dict[tuple[str, int, str, int], list[float]] = {}
+        g: dict[tuple[str, int, str, int, str], list[float]] = {}
         for r in e.get("recursos") or []:
             if r.get("tipo") != "emenda" or r.get("dup") or r["situacao"] in ("não acatada", "não contemplada", "suplente"):
                 continue
             ns, esf = nomes(r.get("autor") or r.get("origem") or ""), str(r.get("esfera") or "")[:1]
             pago = float(r.get("pago") or 0)
             falta = 0.0 if pago else float(r.get("empenhado") or r.get("destinado") or r.get("valor") or 0)
+            # o Estado ou a União mandou à Prefeitura, que repassou: na conta do parlamentar, esse dinheiro já está no que foi à Prefeitura
+            repasse = esf in "ef" and "goiania.go.gov.br" in str(r.get("fonte"))
+            onde = r.get("mun") or e["municipio"]
             for n in ns:
-                x = g.setdefault((n, r.get("ano") or 0, esf, int(len(ns) > 1)), [0, 0, 0])
+                if r.get("conf"):  # nunca aparece como certa
+                    q = quem.setdefault(e["nome"] + " (a conferir)", len(quem))
+                    k = (r.get("ano") or 0, esf, lugar(onde), "entidade achada só pelo nome, a conferir", q)
+                    dono(n)["pub"][k][1] += falta
+                    continue
+                x = g.setdefault((n, r.get("ano") or 0, esf, 2 if repasse else int(len(ns) > 1), onde), [0, 0, 0])
                 x[0] += pago
                 x[1] += falta
                 x[2] += 1
-        for (n, ano, esf, junto), v in g.items():
-            dono(n)["osc"].append([ano, esf, e["cnpj"], lugar(e["municipio"]), round(v[0]), round(v[1]), int(v[2]), junto])
+        for (n, ano, esf, junto, onde), v in g.items():
+            dono(n)["osc"].append([ano, esf, e["cnpj"], lugar(onde), round(v[0]), round(v[1]), int(v[2]), junto])
     for r in destinos:
         for n in nomes(r["autor"]):
-            dono(n)["pub"][r["ano"], r["esfera"], lugar(r["municipio"]), r["tipo"], quem.setdefault(r["quem"], len(quem))] += r["pago"]
+            x = dono(n)["pub"][r["ano"], r["esfera"], lugar(r["municipio"]), r["tipo"], quem.setdefault(r["quem"], len(quem))]
+            x[0] += r["pago"]
+            x[1] += r.get("falta") or 0
     tipos = sorted({k[3] for p in pess.values() for k in p["pub"]})
     linhas = [
         [
             p["nome"],
             p["tipo"],
             sorted(p["osc"], key=lambda x: (-x[0], -x[4], -x[5])),
-            sorted(([a, s, m, tipos.index(t), q, v] for (a, s, m, t, q), v in p["pub"].items()), key=lambda x: (-x[0], -x[5])),
+            sorted(([a, s, m, tipos.index(t), q, round(v[0]), round(v[1])] for (a, s, m, t, q), v in p["pub"].items()), key=lambda x: (-x[0], -x[5], -x[6])),
+            [CARGO_DA_FONTE.get(c[0], ""), c[1]] if p["tipo"] == "pessoa" and (c := (partidos or {}).get(chave(p["nome"]))) else [],
         ]
         for p in pess.values()
     ]
@@ -173,6 +201,7 @@ def montar(d: dict[str, Any], destinos: list[dict[str, Any]]) -> dict[str, Any]:
         "anos": list(range(DESDE, max(anos, default=DESDE) + 1)),
         "cargos": CARGO,
         "municipios": list(muns),
+        "sem_municipio": SEM_MUNICIPIO,
         "tipos": tipos,
         "quem": list(quem),
         "publico": {s: sorted({r["ano"] for r in destinos if r["esfera"] == s}) for s in sorted({r["esfera"] for r in destinos})},

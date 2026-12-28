@@ -45,7 +45,7 @@ def test_a_emenda_conjunta_vai_a_cada_um_marcada_sem_dividir():
 def test_o_orgao_publico_fica_a_parte_e_nunca_vira_entidade():
     r = {"autor": "FULANO DE TAL", "esfera": "f", "ano": 2020, "municipio": "Goiânia", "tipo": "prefeitura", "quem": "MUNICIPIO DE GOIANIA", "pago": 500}
     d = _d(_e(autor="Fulano de Tal", esfera="federal"), destinos=[r])
-    assert len(d["linhas"]) == 1 and d["linhas"][0][3] == [[2020, "f", 0, 0, 0, 500]] and d["linhas"][0][2][0][4] == 100
+    assert len(d["linhas"]) == 1 and d["linhas"][0][3] == [[2020, "f", 0, 0, 0, 500, 0]] and d["linhas"][0][2][0][4] == 100
     p = O.montar()
     pub = {x for x in p["oscs_parlamentares.json"]["quem"]}
     assert pub and not pub & {x[1] for x in p["oscs_goias.json"]["linhas"]}
@@ -86,7 +86,7 @@ const espera=()=>new Promise(r=>setTimeout(r,300)), clica=d=>ev.click({target:{c
   clica({cad:"par"}); await espera(); diz(/data-pl="/.test(caixa.innerHTML)&&!lixo.test(caixa.innerHTML),"a tela "+(caixa.innerHTML.match(/.{50}(undefined|NaN|null|\[object).{50}/)||[""])[0]);
   const L=JSON.parse(fs.readFileSync("ONDE/oscs_parlamentares.json","utf8"));
   for(let i=0;i<L.linhas.length;i++){modal="";pl({pl:String(i)});diz(modal.includes("Ano a ano")&&!lixo.test(modal),"parlamentar "+L.linhas[i][0]+(modal.match(/.{50}(undefined|NaN|null|\[object).{50}/)||[""])[0]);}
-  const FI=JSON.parse(fs.readFileSync("ONDE/oscs_fichas.json","utf8")); let t=0; for(const c in FI)for(const r of FI[c].recursos||[])if(r.tipo==="emenda"&&!r.dup&&(!/[;,]/.test(r.autor||"")||/^comiss/i.test(r.autor)))t+=r.pago||0;
+  const FI=JSON.parse(fs.readFileSync("ONDE/oscs_fichas.json","utf8")); let t=0; for(const c in FI)for(const r of FI[c].recursos||[])if(r.tipo==="emenda"&&!r.dup&&!(r.esfera!=="municipal"&&/goiania\.go\.gov\.br/.test(r.fonte))&&(!/[;,]/.test(r.autor||"")||/^comiss/i.test(r.autor)))t+=r.pago||0;
   const v=L.linhas.reduce((s,p)=>s+p[2].filter(x=>!x[7]).reduce((a,x)=>a+x[4],0),0); diz(Math.abs(v-t)<5e4,"soma "+v+" "+t);
   pl({plAno:"2020"}); diz(/em 2020/.test(caixa.innerHTML)&&/data-pl-ano="2020" aria-pressed="true"/.test(caixa.innerHTML),"o ano filtra"); pl({plEsf:"e"}); diz(/Nenhum parlamentar|data-pl="/.test(caixa.innerHTML),"a esfera filtra"); pl({plLimpa:"1"});
 })();
@@ -97,5 +97,47 @@ def test_o_municipio_com_e_sem_acento_e_um_so():
     from eldorado.base.painel import oscs as O
     ibge, d = set(O.grafia_dos_municipios().values()), O.montar()
     for nome in ("oscs_goias.json", "oscs_parlamentares.json"):
-        m = d[nome]["municipios"]
+        m = [x for x in d[nome]["municipios"] if x != L.SEM_MUNICIPIO]
         assert len({O._letras(x) for x in m}) == len(m) and set(m) <= ibge, sorted(set(m) - ibge)
+
+
+def test_o_que_a_prefeitura_repassou_e_o_nome_a_conferir_nao_entram_no_total_do_parlamentar():
+    """28/12/2026: a emenda do Estado ou da União que passou pela Prefeitura já está no que foi à Prefeitura; a ligação só pelo nome não é certa."""
+    fonte = "https://www10.goiania.go.gov.br/transweb/Portal_Despesas.aspx"
+    r = _d(_e(autor="Fulano", esfera="federal", fonte=fonte))["linhas"][0]
+    assert r[2] == [[2021, "f", "11222333000181", 0, 100, 0, 1, 2]]
+    r = _d({**_e(autor="Fulano", pago=0, destinado=70, situacao="indicado", conf=True), "nome": "Associação X"})["linhas"][0]
+    assert not r[2] and r[3][0][5:] == [0, 70]
+    assert O.historico({"recursos": [{"tipo": "emenda", "situacao": "indicado", "ano": 2020, "destinado": 5, "conf": True}]}) == []
+
+
+def test_o_destinado_do_estado_sem_pagamento_na_fonte_nunca_aparece_como_pago():
+    d = O.montar()
+    p = d["oscs_parlamentares.json"]["linhas"]
+    for ano in (2020, 2021, 2024, 2025):
+        assert not sum(x[5] for q in p for x in q[3] if x[0] == ano and x[1] == "e")
+        assert sum(x[6] for q in p for x in q[3] if x[0] == ano and x[1] == "e") > 3e8
+    for f in d["oscs_fichas.json"].values():
+        for r in f.get("recursos") or []:
+            if r.get("tipo") == "emenda" and r["situacao"] == "indicado":
+                assert not r.get("pago"), r
+
+
+def test_nenhum_pagamento_da_base_antiga_ficou_para_tras():
+    """O total recebido só sobe com a leitura nova: os números de 28/12/2026, antes dela, são o piso de cada esfera e ano."""
+    from collections import Counter
+    t = Counter()
+    for x in O.montar()["oscs_goias.json"]["linhas"]:
+        for ano, esf, emenda, v, _ in x[19]:
+            if emenda:
+                t[ano, esf] += v
+    piso = {(2020, "f"): 32.2, (2022, "f"): 25.4, (2023, "f"): 27.8, (2024, "f"): 57.3, (2025, "f"): 109.8, (2024, "m"): 126.5, (2025, "m"): 129.5, (2023, "m"): 50, (2022, "m"): 25}
+    assert not {k: t[k] for k, v in piso.items() if t[k] < v * 1e6}
+
+
+def test_o_termo_da_saude_feito_com_emenda_e_a_mesma_emenda():
+    from eldorado.base.painel.oscs_trilha import _termo_da_emenda
+    em = {"tipo": "emenda", "esfera": "estadual", "situacao": "indicado", "ano": 2025}
+    a, b = {**em, "destinado": 100.0, "fonte": "anexo"}, {**em, "valor": 100.0, "fonte": "https://goias.gov.br/saude/convenios-concedidos/", "inst": "ses:1"}
+    c = {**b, "inst": "ses:2"}
+    assert _termo_da_emenda({"recursos": [a, b, c]}) and b["dup"] and "dup" not in c and a["inst"] == "ses:1"

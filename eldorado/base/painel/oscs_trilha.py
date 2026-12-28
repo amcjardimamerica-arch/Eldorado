@@ -240,7 +240,26 @@ def incluir(d: dict[str, Any], t: dict[str, Any]) -> list[str]:
             r["dup"] = True
         rec.append(r)
         mudou.append(e["cnpj"])
-    return sorted(set(mudou))
+    return sorted({*mudou, *(c for c, e in por.items() if _termo_da_emenda(e))})
+
+
+def _termo_da_emenda(e: dict[str, Any]) -> bool:
+    """R102: o termo da Saúde do Estado feito com emenda é a mesma emenda que o orçamento já lista com o parlamentar. Mesmo valor, no ano do termo ou
+    no vizinho, um para um: o termo passa à emenda e não conta de novo."""
+    todos = [r for r in e.get("recursos") or [] if r.get("tipo") == "emenda" and r.get("esfera") == "estadual"]
+    rs = [r for r in todos if not r.get("dup") and r["situacao"] not in SEM_RECURSO]
+    termos = [r for r in rs if "goias.gov.br/saude" in str(r.get("fonte")) and not recebido(r)]
+    com_nome = [r for r in rs if "goias.gov.br/saude" not in str(r.get("fonte"))]
+    mudou = False
+    for x in termos:
+        v, ano = x.get("valor") or 0, x.get("ano") or 0
+        igual = next((r for r in com_nome if v and ano - (r.get("ano") or 0) in (-1, 0, 1) and abs((r.get("destinado") or r.get("valor") or 0) - v) < 1), None)
+        if igual:
+            com_nome.remove(igual)
+            x["dup"] = mudou = True
+            if x.get("inst") and not igual.get("inst"):
+                igual["inst"] = x["inst"]
+    return mudou
 
 
 def trilhar(d: dict[str, Any], t: dict[str, Any]) -> Counter[str]:

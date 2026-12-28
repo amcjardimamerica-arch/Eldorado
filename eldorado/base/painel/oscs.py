@@ -112,7 +112,7 @@ def _do_ano(e: dict[str, Any], ano: int, autores: dict[str, int]) -> list[Any]:
 def _parlamentares(rec: list[dict[str, Any]], autores: dict[str, int]) -> list[list[int]]:
     """[ano, parlamentar] de cada emenda, de todos os anos: o filtro da tela (R99)."""
     return sorted({(r.get("ano") or 0, autores.setdefault(r["autor"], len(autores))) for r in rec
-                   if r.get("tipo") == "emenda" and r.get("autor") and not r.get("dup") and r["situacao"] not in SEM_RECURSO}, reverse=True)  # type: ignore[arg-type]
+                   if r.get("tipo") == "emenda" and r.get("autor") and not (r.get("dup") or r.get("conf")) and r["situacao"] not in SEM_RECURSO}, reverse=True)  # type: ignore[arg-type]
 
 
 def recebido(r: dict[str, Any]) -> float:
@@ -125,7 +125,7 @@ def historico(e: dict[str, Any]) -> list[list[Any]]:
     marcado `dup` é o mesmo dinheiro visto em outra lista: nunca se soma."""
     g: dict[tuple[int, str, int], list[float]] = {}
     for r in e.get("recursos") or []:
-        if r.get("dup") or r["situacao"] in SEM_RECURSO:
+        if r.get("dup") or r.get("conf") or r["situacao"] in SEM_RECURSO:   # conf (R102): ligada à entidade só pelo nome, a conferir
             continue
         x = g.setdefault((r.get("ano") or 0, str(r.get("esfera") or "")[:1], int(r.get("tipo") == "emenda")), [0, 0])
         x[0] += recebido(r)
