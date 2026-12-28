@@ -132,4 +132,28 @@ def tabelas(qual):
             out += [[n] + [limpo(c) for c in x] for _y, x in sorted(l, key=lambda m: m[0])]; pg.close()
     (S / "celulas.json.gz").write_bytes(gzip.compress(json.dumps(out, ensure_ascii=False).encode())); p("linhas", len(out))
 
+def despesa(ano):
+    """Despesas da Prefeitura de Goiânia, a planilha de cada mês: ficam só os empenhos que citam emenda, impositiva ou vereador."""
+    import subprocess
+    O = T / "oni"; subprocess.run(["git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse", "https://github.com/amcjardimamerica-arch/onisciente.git", str(O)], check=True)
+    subprocess.run(["git", "-C", str(O), "sparse-checkout", "set", "onisciente", "alvos"], check=True); sys.path.insert(0, str(O))
+    from onisciente.coletores import base as B, goiania_transweb as G
+    portal = G.carregar_portal("alvos/portais/goiania.toml"); c = [x for x in portal.despesas if x.exportar.get("confirmado")][0]
+    ler = lambda url, formulario=None, cabecalhos=None: B.ler(url, tempo=180, formulario=formulario, cabecalhos=cabecalhos)
+    out = []
+    with G.sessao_de_cookies():
+        for m in range(1, 13):
+            exp = None
+            for k in range(3):
+                exp, url, erro = G.exportar_mes(ler, portal, c, f"{ano}-{m:02d}")
+                if exp is not None: break
+                p(ano, m, "erro", erro[:200]); time.sleep(20)
+                if "403" in erro: return
+            time.sleep(6)
+            if exp is None: continue
+            f = [e for e in exp.eventos if re.search(r"EMENDA|IMPOSITIV|VEREADOR|\bEPI\b", G.norm(e.get("historico"))) and len(re.sub(r"\D", "", e.get("documento") or "")) == 14 and not re.sub(r"\D", "", e.get("documento") or "").startswith("000")]
+            emp = {e["empenho"] for e in f}; f = [e for e in exp.eventos if e["empenho"] in emp]
+            p(ano, m, "linhas", exp.linhas, "empenhos", exp.empenhos, "ficaram", len(f), dict(exp.por_mes)); out += [{k: (limpo(v) if isinstance(v, str) else v) for k, v in e.items()} for e in f]
+            (S / f"despesa_{ano}.json.gz").write_bytes(gzip.compress(json.dumps(out, ensure_ascii=False).encode()))
+
 m = re.match(r"([a-z]+)_?(\d{4})?$", PARTE); f = globals()[m[1]]; f(int(m[2])) if m[2] else f()
