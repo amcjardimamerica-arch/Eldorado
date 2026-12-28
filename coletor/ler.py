@@ -117,4 +117,19 @@ def paginas():
         h = re.sub(r"(?is)<(script|style).*?</\1>", " ", h); t = re.sub(r"\s+", " ", H.unescape(re.sub(r"<[^>]+>", " ", h)))
         n = re.sub(r"\W+", "_", u)[-90:]; (S / f"{n}.json.gz").write_bytes(gzip.compress(json.dumps({"url": u, "final": q.url, "texto": limpo(t), "links": links}, ensure_ascii=False).encode())); p(u[-100:], len(t), len(links))
 
+def tabelas(qual):
+    """As tabelas dos anexos, célula por célula: página, unidade em que a linha está e as células."""
+    import pdfplumber
+    u = json.loads((Path(__file__).parent / "tabelas.json").read_text(encoding="utf-8"))[str(qual)]; q = pega(u, n=5); a = T / "t.pdf"; a.write_bytes(q.content); out = []
+    with pdfplumber.open(a) as doc:
+        p(u[-90:], "páginas", len(doc.pages)); marca = "EMENDAS APRESENTADAS" if "goiania" in u else ""; dentro = not marca
+        for n, pg in enumerate(doc.pages, 1):
+            if marca and not dentro:
+                dentro = marca in (pg.extract_text() or "")
+                if not dentro: pg.close(); continue
+            l = [(tb.bbox[1], ["linha"] + [re.sub(r"\s+", " ", c or "").strip() for c in r]) for tb in pg.find_tables() for r in tb.extract()]
+            l += [(x["top"], ["texto", x["text"].strip()]) for x in pg.extract_text_lines() if re.search(r"^\d{4} - |VEREADOR|TOTAL|DEP\.", x["text"].strip())]
+            out += [[n] + [limpo(c) for c in x] for _y, x in sorted(l, key=lambda m: m[0])]; pg.close()
+    (S / "celulas.json.gz").write_bytes(gzip.compress(json.dumps(out, ensure_ascii=False).encode())); p("linhas", len(out))
+
 m = re.match(r"([a-z]+)_?(\d{4})?$", PARTE); f = globals()[m[1]]; f(int(m[2])) if m[2] else f()
