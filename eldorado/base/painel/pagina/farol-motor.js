@@ -241,6 +241,19 @@ function montar(x,e,caso,est,c,G,hoje,T){
   if(ia)pj.texto_ia="sim";const K=criteriosDo(e.id,c,caso,G).criterios;if(K.length)pj.respostas=PL.respostas(K,{...X,pj});
   return pj;
 }
+/* R102: o projeto pronto, sem edital escolhido. É o mesmo texto das ideias de plano; o orçamento é só um exemplo de divisão e a tela diz isso */
+function pronto(m,est,G,hoje,comum){
+  const f=G.planos.formatos[m.formato],t=trajetoria(est,G,hoje),prox=t.eventos.filter(x=>proprias(m.palavras).some(w=>new RegExp(w).test(norm((x.titulo||"")+" "+(x.texto||""))))),meus=(prox.length?prox:t.eventos.filter(x=>m.areas.slice(0,2).includes(x.area))).slice(0,3);
+  const pj=montar({m,f,meus,parecido:prox.length>0,na:[]},{id:"",titulo:"",fim:""},comum?{preparo:{comum}}:null,est,{},G,hoje,{valor:null,moeda:"BRL",origem:"sem edital escolhido"});
+  pj._hipotese=`O orçamento reparte ${PADRAO.toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0})} só como exemplo. Troque pelo valor que a fonte aceita, com três cotações por item.`;
+  return {id:m.id,nome:m.nome,resumo:m.resumo,formato:f.nome,porque:[],encaixe:null,modo:meus.length?"com experiência":"estreia",experiencia:m.experiencia||f.experiencia,usa:meus.map(y=>y.titulo||y.texto),meses:pj._meses,pessoas:pj._pessoas,valor:null,valor_origem:pj._origem,cambio:"",
+    publico:m.publico,risco:f.risco,parceiros:m.parceiros,levantar:m.levantar,areas:m.areas,pontos:null,projeto:pj};
+}
+/* os da prateleira, com a fonte de cada um, e depois todos os outros modelos: nenhum fica de fora */
+function prateleira(est,G,hoje,comum){
+  const B=(G.planos||{}).modelos||[],K=(G.prontos||{}).projetos||[],usa=new Set(K.map(x=>x.modelo));
+  return [...K.map(x=>({...pronto(B.find(m=>m.id===x.modelo),est,G,hoje,comum),fonte:x.fonte,para:x.para,exige:x.exige,falta:x.falta})),...B.filter(m=>!usa.has(m.id)).map(m=>pronto(m,est,G,hoje,comum))];
+}
 /* o rascunho vira um projeto da associação */
 function adotar(plano,novoId){const p={...plano.projeto};for(const k of Object.keys(p))if(k[0]==="_")delete p[k];return {...p,id:novoId,origem:"plano do Farol",nome:plano.nome};}
 
@@ -474,6 +487,6 @@ async function preencherDoOrgao(dados,e,caso,est,c){
   const r=DOC.preencherArquivo(new TextDecoder().decode(z["word/document.xml"]),DOC.contexto(e,caso,est,c));z["word/document.xml"]=new TextEncoder().encode(r.xml);
   return {arquivo:L.zip(Object.entries(z)),postos:r.postos,faltas:r.faltas};
 }
-const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,radar,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,historicoDe,chance,teto,planos,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,destinacao,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
+const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,radar,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,historicoDe,chance,teto,planos,pronto,prateleira,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,destinacao,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
 if(typeof module!=="undefined"&&module.exports)module.exports=M;else raiz.FarolMotor=M;
 })(typeof window!=="undefined"?window:globalThis);
