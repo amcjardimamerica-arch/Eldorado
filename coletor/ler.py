@@ -156,4 +156,34 @@ def despesa(ano):
             p(ano, m, "linhas", exp.linhas, "empenhos", exp.empenhos, "ficaram", len(f), dict(exp.por_mes)); out += [{k: (limpo(v) if isinstance(v, str) else v) for k, v in e.items()} for e in f]
             (S / f"despesa_{ano}.json.gz").write_bytes(gzip.compress(json.dumps(out, ensure_ascii=False).encode()))
 
+def politicos():
+    """Cargo e partido dos parlamentares: Câmara dos Deputados, Senado e, para deputados estaduais e vereadores de Goiânia, o TSE. Sem documento de ninguém."""
+    out = []
+    for l in (55, 56, 57):
+        try:
+            d = s.get("https://dadosabertos.camara.leg.br/api/v2/deputados", params={"idLegislatura": l, "ordem": "ASC", "ordenarPor": "nome"}, headers={"Accept": "application/json"}, timeout=90).json()["dados"]
+            out += [{"cargo": "deputado federal", "leg": l, "nome": x["nome"], "partido": x["siglaPartido"], "uf": x["siglaUf"]} for x in d]; p("camara", l, len(d))
+        except Exception as e: p("camara", l, repr(e)[:150])
+        try:
+            d = s.get(f"https://legis.senado.leg.br/dadosabertos/senador/lista/legislatura/{l}", headers={"Accept": "application/json"}, timeout=90).json(); n = 0; f = [d]
+            while f:
+                x = f.pop()
+                if isinstance(x, list): f += x
+                elif isinstance(x, dict):
+                    if "NomeParlamentar" in x: n += 1; out.append({"cargo": "senador", "leg": l, "nome": x["NomeParlamentar"], "partido": x.get("SiglaPartidoParlamentar", ""), "uf": x.get("UfParlamentar", "")})
+                    f += list(x.values())
+            p("senado", l, n)
+        except Exception as e: p("senado", l, repr(e)[:150])
+    for a in (2018, 2020, 2022, 2024):
+        u = f"https://cdn.tse.jus.br/estatistica/sead/odsele/consulta_cand/consulta_cand_{a}.zip"; q = pega(u)
+        if not q: continue
+        z = zipfile.ZipFile(io.BytesIO(q.content)); n = [x for x in z.namelist() if x.endswith("_GO.csv")][0]; k = 0
+        for r in csv.DictReader(io.TextIOWrapper(z.open(n), encoding="latin1"), delimiter=";"):
+            if r["DS_CARGO"].upper() not in ("DEPUTADO ESTADUAL", "VEREADOR"): continue
+            if r["DS_CARGO"].upper() == "VEREADOR" and chato(r["NM_UE"]) != "GOIANIA": continue
+            if not re.search("ELEITO|SUPLENTE|MEDIA|QP", r["DS_SIT_TOT_TURNO"].upper()) or "NAO ELEITO" in chato(r["DS_SIT_TOT_TURNO"]): continue
+            out.append({"cargo": r["DS_CARGO"].lower(), "leg": a, "nome": r["NM_URNA_CANDIDATO"], "completo": r["NM_CANDIDATO"], "partido": r["SG_PARTIDO"], "uf": "GO", "sit": r["DS_SIT_TOT_TURNO"]}); k += 1
+        p("tse", a, k)
+    (S / "politicos.json.gz").write_bytes(gzip.compress(json.dumps(out, ensure_ascii=False).encode()))
+
 m = re.match(r"([a-z]+)_?(\d{4})?$", PARTE); f = globals()[m[1]]; f(int(m[2])) if m[2] else f()
