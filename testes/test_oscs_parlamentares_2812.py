@@ -91,3 +91,11 @@ const espera=()=>new Promise(r=>setTimeout(r,300)), clica=d=>ev.click({target:{c
   pl({plAno:"2020"}); diz(/em 2020/.test(caixa.innerHTML)&&/data-pl-ano="2020" aria-pressed="true"/.test(caixa.innerHTML),"o ano filtra"); pl({plEsf:"e"}); diz(/Nenhum parlamentar|data-pl="/.test(caixa.innerHTML),"a esfera filtra"); pl({plLimpa:"1"});
 })();
 """
+
+
+def test_o_municipio_com_e_sem_acento_e_um_so():
+    from eldorado.base.painel import oscs as O
+    ibge, d = set(O.grafia_dos_municipios().values()), O.montar()
+    for nome in ("oscs_goias.json", "oscs_parlamentares.json"):
+        m = d[nome]["municipios"]
+        assert len({O._letras(x) for x in m}) == len(m) and set(m) <= ibge, sorted(set(m) - ibge)

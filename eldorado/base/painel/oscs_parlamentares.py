@@ -121,13 +121,15 @@ def publicar(d: dict[str, Any], raiz: Path = Path(".")) -> dict[str, Any]:
 
 
 def montar(d: dict[str, Any], destinos: list[dict[str, Any]]) -> dict[str, Any]:
+    from .oscs import _letras, grafia_dos_municipios
     muns: dict[str, int] = {}
+    ibge = grafia_dos_municipios()
     grafia = {chave(e["municipio"]): e["municipio"] for e in d.get("entidades") or []}
     pess: dict[str, dict[str, Any]] = {}
     quem: dict[str, int] = {}
 
     def lugar(m: str) -> int:
-        return muns.setdefault(grafia.get(chave(m), m), len(muns))
+        return muns.setdefault(ibge.get(_letras(m)) or grafia.get(chave(m), m), len(muns))
 
     def dono(n: str) -> dict[str, Any]:
         k = chave(n)

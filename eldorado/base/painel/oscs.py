@@ -139,6 +139,15 @@ def anos_dos_botoes(hist: list[list[list[Any]]], ano: int, quantos: int = 5) -> 
     return list(range(fim - quantos + 1, fim + 1))
 
 
+def _letras(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", s.lower()) if c.isalnum())
+
+
+def grafia_dos_municipios(arquivo: Path = Path("config/missao/territorio_goias.json")) -> dict[str, str]:
+    """R102 (28/12/2026): o mesmo município com e sem acento é um só, com o nome do IBGE."""
+    return {_letras(m): m for m in json.loads(arquivo.read_text(encoding="utf-8"))["municipios"]} if arquivo.is_file() else {}
+
+
 def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     from . import oscs_parlamentares as parlamentares
     from . import oscs_trilha as trilha
@@ -149,7 +158,9 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
         refazer(d, trilha.incluir(d, t))
         trilha.trilhar(d, t)
     lido_em = max([str(d.get("levantado_em") or ""), *(x["em"] for x in (novos.get("leituras") or {}).values())]) or None
-    ents = d.get("entidades") or []
+    ents, ibge = d.get("entidades") or [], grafia_dos_municipios()
+    for e in ents:
+        e["municipio"] = ibge.get(_letras(e["municipio"]), e["municipio"])
     areas = [a for a, _ in Counter(e["area"] for e in ents).most_common()]
     muns = sorted({e["municipio"] for e in ents})
     nats = sorted({e.get("natureza") or "" for e in ents})
