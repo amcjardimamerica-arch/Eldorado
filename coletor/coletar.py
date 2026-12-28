@@ -302,6 +302,18 @@ def trilha():
             if not c: log("sem a chave", n); r = list(zip(r, range(3))); log(r); continue
             gravar(n.replace("siconv_", "") + "_go", cab, [l for l in r if any(len(l) > j and l[j] in alvo for j in c)])
         except Exception as e: log("falha", n, repr(e))
+def propostas_mun():
+    """Prefeituras, fundos e órgãos de Goiás: só as propostas ligadas a emenda, com o andamento."""
+    cab, r = tabela("siconv_emenda"); ix = {c: i for i, c in enumerate(cab)}; em = list(r); com = {l[ix["ID_PROPOSTA"]] for l in em}; cabe = cab
+    cab, r = tabela("siconv_proposta"); ix = {c: i for i, c in enumerate(cab)}; go = []; ids = set()
+    fora = {j for j, c in enumerate(cab) if c in ("CD_AGENCIA", "CD_CONTA", "NM_BANCO", "SITUACAO_CONTA")}
+    for l in r:
+        if len(l) < len(cab) - 2 or l[ix["UF_PROPONENTE"]] != "GO" or l[ix["ID_PROPOSTA"]] not in com or l[ix["ANO_PROP"]] < "2018": continue
+        go.append([x for j, x in enumerate(l) if j not in fora]); ids.add(l[ix["ID_PROPOSTA"]])
+    gravar("propostas_mun", [c for j, c in enumerate(cab) if j not in fora], go); i = cabe.index("ID_PROPOSTA"); gravar("emendas_mun", cabe, [l for l in em if l[i] in ids])
+    cab, r = tabela("siconv_convenio"); ix = {c: i for i, c in enumerate(cab)}; k = [l for l in r if l[ix["ID_PROPOSTA"]] in ids]; gravar("convenios_mun", cab, k); nrs = {l[ix["NR_CONVENIO"]] for l in k}
+    for n, chave, alvo in (("siconv_historico_situacao", "ID_PROPOSTA", ids), ("siconv_termo_aditivo", "NR_CONVENIO", nrs), ("siconv_prorroga_oficio", "NR_CONVENIO", nrs), ("siconv_desembolso", "NR_CONVENIO", nrs)):
+        cab, r = tabela(n); i = cab.index(chave); gravar(n.replace("siconv_", "") + "_mun", cab, [l for l in r if len(l) > i and l[i] in alvo])
 def emendas_cgu():
     """O arquivo das emendas da CGU traz o objeto do convênio e a ação do orçamento de cada emenda."""
     a = baixar("https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO", "em.zip", n=4)
