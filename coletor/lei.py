@@ -133,6 +133,7 @@ def api(qual):
     B = f"https://api.transferegov.gestao.gov.br/{qual}/"; q = pega(B, n=5)
     if not q: return
     d = q.json(); defs = d.get("definitions") or d.get("components", {}).get("schemas", {}); cols = {k: list(v.get("properties", {})) for k, v in defs.items()}; grava("colunas", cols)
+    cols = {k: v for k, v in cols.items() if not k.startswith("gestao_financeira")}      # extrato com nome de quem recebe: não interessa e não fica aqui
     for k, v in cols.items(): p(k, v)
     feito = {}
     def guarda(k, l): feito[k] = l; grava(k, [{a: (limpo(b) if isinstance(b, str) else b) for a, b in x.items() if not SENS.search(a)} for x in l])
