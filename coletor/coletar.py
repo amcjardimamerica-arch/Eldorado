@@ -323,6 +323,16 @@ def emendas_cgu():
         cab = [c.strip().strip("\ufeff") for c in next(r)]; log(n, cab); i = next((j for j, c in enumerate(cab) if "digo da Emenda" in c), 0)
         k = next((j for j, c in enumerate(cab) if c in ("UF", "UF do Beneficiário", "UF Favorecido")), None) if "Parcerias" in n or "PorFav" in n else None
         gravar("cgu_" + re.sub(r"\W+", "_", n.rsplit(".", 1)[0]), cab, [l for l in r if len(l) > i and (l[k] == "GO" if k is not None else l[i] in cod)])
+def emendas_cgu_todas():
+    """Os mesmos arquivos, agora para toda emenda que teve empenho, liquidação ou pagamento em Goiás de 2020 a 2026."""
+    a = baixar("https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO", "em.zip", n=4)
+    if not a: return
+    cod = set(json.loads((AQUI / "emendas_go_todas.json").read_text()))
+    for n, r in abre_zip(a, "latin-1"):
+        cab = [c.strip().strip("\ufeff") for c in next(r)]; log(n, cab); i = next((j for j, c in enumerate(cab) if "digo da Emenda" in c), 0)
+        if "PorFav" in n: continue
+        ge = [j for j, c in enumerate(cab) if re.search("UF|Munic|Localidade|Convenente|Benefici", c)]; go = lambda l: any(x == "GO" or x.endswith((" - GO", "/GO")) or "GOIÁS" in x.upper() or "GOIAS" in x.upper() for x in (l[j] for j in ge if j < len(l)))
+        gravar("cgu_" + re.sub(r"\W+", "_", n.rsplit(".", 1)[0]), cab, [l for l in r if len(l) > i and (l[i] in cod if "EmendasParlamentares" in n or "Especiais" in n else l[i] in cod and (go(l) or not ge))])
 def convenios_cgu():
     import datetime
     for d in range(0, 6):
