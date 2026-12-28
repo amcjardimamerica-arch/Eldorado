@@ -1621,7 +1621,8 @@
     "testes/test_oscs_completo_2712.py::test_a_escola_entra_e_o_orgao_publico_nao",
     "testes/test_oscs_completo_2712.py::test_o_que_o_documento_declara_vai_a_ficha_com_o_processo",
     "testes/test_oscs_completo_2712.py::test_o_que_e_pessoal_nunca_vai_a_pagina_aberta",
-    "testes/test_oscs_completo_2712.py::test_a_leitura_automatica_segue_o_mesmo_recorte", "testes/test_oscs_completo_2712.py::test_a_inapta_que_recebeu_entra_com_a_situacao"
+    "testes/test_oscs_completo_2712.py::test_a_leitura_automatica_segue_o_mesmo_recorte",
+    "testes/test_oscs_completo_2712.py::test_a_inapta_que_recebeu_entra_com_a_situacao"
    ]
   },
   {
@@ -1658,6 +1659,20 @@
     "testes/test_oscs_parlamentares_2812.py::test_o_que_vem_do_onisciente_substitui_o_ano_lido_e_nao_soma",
     "testes/test_oscs_parlamentares_2812.py::test_os_anos_do_filtro_comecam_em_2020_e_a_linha_segue_com_cinco",
     "testes/test_oscs_parlamentares_2812.py::test_a_tela_soma_o_mesmo_que_as_fichas"
+   ]
+  },
+  {
+   "id": "R103",
+   "data": "2026-12-28",
+   "tema": "os projetos prontos do Farol, para a associação pegar sem esperar edital",
+   "regra": "O Farol tem uma prateleira de projetos prontos, em Projetos e editais e no botão de projeto novo. Em cima ficam os que já têm uma fonte que recebe pedido em 2027, para associações de tipos diferentes, cada um com quem paga, quando, quanto, o que a fonte exige e o que falta para enviar; o prazo e o valor vêm da ficha da fonte. Embaixo ficam todos os outros modelos, por área: nenhum sai. Pegar um projeto cria o plano na associação em uso, sem abrir edital, com os dados dela e o que falta marcado. O projeto pronto nunca afirma experiência que a associação não cadastrou, o orçamento é dito como exemplo e a fonte que só abre por edital não entra.",
+   "porque": "titular, 28/12/2026, 18h01: «Faça uma verificação no farol de opções de projetos para ficar pré-prontos para associações pegarem». A verificação achou 56 modelos que só apareciam dentro de um edital aberto. Vale com a R81: «Tenho diversas associações. Coloque apenas programas que posso usar em 2027»",
+   "onde": "config/farol_gestao/prontos.json, eldorado/base/farol/gestao.py, eldorado/base/painel/pagina/farol-motor.js (pronto, prateleira) e farol-gestao.js (tProntos, pega)",
+   "travas": [
+    "testes/test_farol_prontos_2812.py::test_cada_projeto_pronto_tem_fonte_que_vale_em_2027",
+    "testes/test_farol_prontos_2812.py::test_nenhum_modelo_fica_fora_da_prateleira",
+    "testes/test_farol_prontos_2812.py::test_o_projeto_pronto_nao_inventa_nada_e_diz_o_que_falta",
+    "testes/test_farol_prontos_2812.py::test_pegar_o_projeto_nao_abre_edital"
    ]
   }
  ]
