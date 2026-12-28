@@ -1,0 +1,107 @@
+"""Leitura única das listas públicas de emendas de 2020 a 2025: União, Estado de Goiás e Prefeitura de Goiânia. CPF que apareça no texto é coberto."""
+import csv, gzip, io, json, re, subprocess, sys, time, unicodedata, zipfile
+from pathlib import Path
+from urllib.parse import urljoin, quote, unquote
+import requests
+
+PARTE, S, T = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
+S.mkdir(parents=True, exist_ok=True); T.mkdir(parents=True, exist_ok=True)
+s = requests.Session(); s.headers["User-Agent"] = "Mozilla/5.0 (leitura de dados abertos)"
+R = []
+def p(*a):
+    t = " ".join(map(str, a))[:400]; print(t, flush=True); R.append(t); (S / "registro.txt").write_text("\n".join(R), encoding="utf-8")
+def chato(t): return " ".join(unicodedata.normalize("NFKD", str(t or "")).encode("ascii", "ignore").decode().upper().split())
+CPF = re.compile(r"(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)")
+def limpo(t): return CPF.sub("[CPF]", t)
+def pega(u, n=3, pausa=5, tempo=300):
+    for i in range(n):
+        try: r = s.get(u, timeout=tempo)
+        except Exception as e: p("rede", u[-90:], repr(e)[:80]); time.sleep(pausa * (i + 1)); continue
+        if r.status_code == 200: return r
+        p("http", r.status_code, u[-110:])
+        if r.status_code in (403, 404): return None      # recusa não se repete
+        time.sleep(pausa * (i + 1) * 4)
+def grava(nome, cab, linhas):
+    with gzip.open(S / f"{nome}.csv.gz", "wt", encoding="utf-8", newline="") as f:
+        w = csv.writer(f); w.writerow(cab); w.writerows(linhas)
+    p("gravado", nome, len(linhas))
+def texto(b, nome):
+    a = T / (re.sub(r"\W+", "_", nome)[-80:] + ".pdf"); a.write_bytes(b); x = a.with_suffix(".txt")
+    subprocess.run(["pdftotext", "-layout", str(a), str(x)]); return x.read_text(encoding="utf-8", errors="replace") if x.exists() else "", a
+
+def uniao(ano):
+    base = "https://portaldatransparencia.gov.br/download-de-dados/"
+    for nome, rota in (("documentos", "emendas-parlamentares-documentos"), ("apoio", "apoiamento-emendas-parlamentares-documentos")):
+        r = pega(f"{base}{rota}/{ano}", tempo=600)
+        if not r: p("SEM", nome, ano); continue
+        z = zipfile.ZipFile(io.BytesIO(r.content)); linhas = csv.reader(io.TextIOWrapper(z.open(z.namelist()[0]), "cp1252", newline=""), delimiter=";")
+        cab = next(linhas); c = {x: i for i, x in enumerate(cab)}; p(nome, ano, len(r.content), cab)
+        ibge = c.get("Código IBGE do município de aplicação do recurso"); tf = c.get("Tipo Favorecido"); ufs = [c[k] for k in ("UF Favorecido", "UF de aplicação do recurso") if k in c]
+        fica = [l for l in linhas if len(l) >= len(cab) and ((ibge is not None and l[ibge].startswith("52")) or any(chato(l[k]) in ("GO", "GOIAS") for k in ufs))
+                and not (tf is not None and chato(l[tf]).startswith("PESSOA FISICA"))]
+        grava(f"{nome}_{ano}", cab, fica)
+
+def estado(ano):
+    E = "https://dadosabertos.go.gov.br/"
+    for conj in ("empenhos", "pagamentos"):
+        r = pega(E + "dataset/" + conj, pausa=20)
+        if not r: p("SEM pagina", conj); continue
+        achados = {}
+        for u, i, mes in re.findall(rf'(https?://[^"]+/resource/([0-9a-f-]{{36}})/download/[^"]*?_?{ano}_?-?(\d\d)?[^"/]*\.csv)', r.text): achados.setdefault((mes, u), i)
+        p(conj, ano, "arquivos", len(achados), [u.rsplit("/", 1)[-1] for _m, u in achados][:14])
+        if not achados: p("nomes na pagina:", sorted({x.rsplit("/", 1)[-1] for x in re.findall(r'https?://[^"]+\.csv', r.text)})[:40]); continue
+        for (mes, u), i in sorted(achados.items()):
+            time.sleep(8); q = pega(u, n=4, pausa=20, tempo=600)
+            if not q: p("SEM", u[-60:]); continue
+            t = q.content.decode("utf-8-sig", "replace"); sep = ";" if t[:2000].count(";") > t[:2000].count(",") else ","
+            ls = csv.reader(io.StringIO(t), delimiter=sep); cab = next(ls); n = 0; fica = []
+            for l in ls:
+                n += 1
+                if re.search(r"EMENDA|\bEPI\b", chato(" ".join(l))): fica.append([limpo(x) for x in l])
+            p(u[-50:], "linhas", n, "com emenda", len(fica), cab[:30]); grava(f"{conj}_{re.sub(r'[^0-9A-Za-z]+', '_', u.rsplit('/', 1)[-1])[:60]}", cab, fica)
+
+def anexos():
+    import openpyxl
+    r = pega("https://goias.gov.br/economia/wp-content/uploads/sites/45/2026/12/PortariasLOA.xlsx"); links = set()
+    if r:
+        (T / "a.xlsx").write_bytes(r.content); L = []
+        for ws in openpyxl.load_workbook(T / "a.xlsx"):
+            for row in ws.iter_rows():
+                L.append([str(c.value or "") + (f" -> {c.hyperlink.target}" if c.hyperlink else "") for c in row])
+        (S / "portarias.json").write_text(json.dumps(L, ensure_ascii=False, indent=0), encoding="utf-8"); links |= set(re.findall(r'https?://[^\s"\]>]+?\.pdf', json.dumps(L, ensure_ascii=False)))
+    links |= {"https://goias.gov.br/economia/wp-content/uploads/sites/45/2025/12/ANEXO-UNICO-Quinta-Atualizacao-do-Anexo-V-da-Lei-no-23.246-2025.pdf", "https://goias.gov.br/economia/wp-content/uploads/sites/45/2024/11/Port_399_2024.pdf"}
+    ind = {}
+    for u in sorted(links):
+        if re.search(r"/2026/0[2-9]|2026\.pdf", u): continue
+        q = pega(u)
+        if not q or q.content[:4] != b"%PDF": ind[u] = "não abriu"; continue
+        t, a = texto(q.content, unquote(u)); nome = a.stem
+        with gzip.open(S / f"{nome}.txt.gz", "wt", encoding="utf-8") as f: f.write(limpo(t))
+        ind[u] = [nome, len(q.content), len(t)]; p(u[-90:], len(q.content), len(t))
+    (S / "indice.json").write_text(json.dumps(ind, ensure_ascii=False, indent=0), encoding="utf-8")
+
+def goiania():
+    B = "https://www.goiania.go.gov.br/html/gabinete_civil/sileg/dados/legis/"; ind = {}
+    def baixa(u):
+        q = pega(u)
+        if not q: ind[u] = "não abriu"; return
+        if q.content[:4] == b"%PDF":
+            t, a = texto(q.content, u); ind[u] = [a.stem, len(q.content), len(t), len(re.findall("EMENDA", t))]
+            with gzip.open(S / f"{a.stem}.txt.gz", "wt", encoding="utf-8") as f: f.write(limpo(t))
+        else:
+            h = q.text; n = re.sub(r"\W+", "_", u)[-70:]; ind[u] = ["html", len(h)]
+            (S / f"{n}.html").write_text(limpo(h[:400000]), encoding="utf-8"); return h
+        p(u[-80:], ind[u])
+    for ano, lei in ((2022, "lo_20220107_000010729"), (2023, "lo_20230105_000010892"), (2024, "lo_20240110_000011134"), (2025, "lo_20250107_000011315"), (2026, "lo_20260109_000011590")):
+        h = baixa(f"{B}{ano}/{lei}.html") or ""; links = {urljoin(f"{B}{ano}/", x) for x in re.findall(r'href=["\']?([^"\'>\s]+)', h)}
+        p(lei, "links", len(links), [x.rsplit("/", 1)[-1] for x in links][:30])
+        alvo = {x for x in links if lei in x and x.lower().endswith(".pdf")} | {f"{B}{ano}/{lei}_EMENDAS.pdf"}
+        for u in sorted(alvo): baixa(u)
+    for ano in (2019, 2020, 2021): baixa(f"{B}{ano}/")
+    for ano in (2023, 2024, 2025, 2026):
+        h = baixa(f"https://www.goiania.go.gov.br/sing_transparencia/painel-emendas-parlamentares-{ano}/") or ""
+        p("painel", ano, re.findall(r'https://app\.powerbi\.com/view\?r=[^"\'\s<>]+', h)[:3])
+    baixa("https://www.goiania.go.gov.br/sing_transparencia/emendas-parlamentares/")
+    (S / "indice.json").write_text(json.dumps(ind, ensure_ascii=False, indent=0), encoding="utf-8")
+
+m = re.match(r"([a-z]+)_?(\d{4})?$", PARTE); f = globals()[m[1]]; f(int(m[2])) if m[2] else f()
