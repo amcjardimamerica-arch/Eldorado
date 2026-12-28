@@ -1,0 +1,40 @@
+gravado colunas 21
+programa ['id_programa', 'ano_programa', 'modalidade_programa', 'codigo_programa', 'nome_programa', 'id_unidade_gestora_programa', 'nome_institucional_programa', 'permite_transferencia_sem_fundo_programa', 'objetivo_programa', 'descricao_programa', 'situacao_programa', 'valor_global_programa', 'quantidade_parcelas_programa', 'id_orgao_superior_programa', 'sigla_orgao_superior_programa', 'cnpj_orgao_superior_programa', 'nome_orgao_superior_programa', 'id_fundo_programa', 'cnpj_fundo_programa', 'nome_fundo_programa', 'uf_fundo_programa', 'municipio_fundo_programa', 'codigo_ibge_fundo_programa', 
+programa_beneficiario ['id_beneficiario_programa', 'cnpj_beneficiario_programa', 'nome_beneficiario_programa', 'valor_beneficiario_programa', 'numero_emenda_beneficiario_programa', 'nome_parlamentar_beneficiario_programa', 'tipo_beneficiario_programa', 'uf_beneficiario_programa', 'id_programa']
+programa_gestao_agil ['id_programa_agil', 'id_programa_agil_bb', 'nome_programa_agil', 'codigo_programa_agil', 'codigo_siorg_orgao_programa_agil', 'sigla_orgao_programa_agil', 'cnpj_orgao_programa_agil', 'nome_orgao_programa_agil', 'id_programa']
+plano_acao ['id_plano_acao', 'codigo_plano_acao', 'data_inicio_vigencia_plano_acao', 'data_fim_vigencia_plano_acao', 'diagnostico_plano_acao', 'objetivos_plano_acao', 'situacao_plano_acao', 'valor_repasse_emenda_plano_acao', 'valor_repasse_especifico_plano_acao', 'valor_repasse_voluntario_plano_acao', 'valor_total_repasse_plano_acao', 'valor_recursos_proprios_plano_acao', 'valor_outros_plano_acao', 'valor_rendimentos_aplicacao_plano_acao', 'valor_total_plano_acao', 'valor_total_investimento_plano_acao', 'valor_total_custeio_plano_acao', 'valor_saldo_disponivel_plano_acao', 'id_orgao_repassador
+plano_acao_dado_bancario ['id_plano_acao_dado_bancario', 'id_agencia_conta', 'codigo_banco_plano_acao_dado_bancario', 'nome_banco_plano_acao_dado_bancario', 'numero_agencia_plano_acao_dado_bancario', 'dv_agencia_plano_acao_dado_bancario', 'numero_conta_plano_acao_dado_bancario', 'dv_conta_plano_acao_dado_bancario', 'situacao_conta_plano_acao_dado_bancario', 'data_abertura_conta_plano_acao_dado_bancario', 'nome_programa_agil_conta_plano_acao_dado_bancario', 'saldo_final_conta_plano_acao_dado_bancario', 'id_plano_acao']
+plano_acao_meta ['id_meta_plano_acao', 'numero_meta_plano_acao', 'nome_meta_plano_acao', 'descricao_meta_plano_acao', 'valor_meta_plano_acao', 'versao_meta_plano_acao', 'sequencial_meta_plano_acao', 'id_plano_acao']
+plano_acao_meta_acao ['id_acao_meta_plano_acao', 'numero_acao_meta_plano_acao', 'nome_acao_meta_plano_acao', 'descricao_acao_meta_plano_acao', 'valor_acao_meta_plano_acao', 'versao_acao_meta_plano_acao', 'sequencial_acao_meta_plano_acao', 'id_meta_plano_acao']
+plano_acao_destinacao_recursos ['id_destinacao_recursos_plano_acao', 'codigo_natureza_despesa_destinacao_recursos_plano_acao', 'descricao_natureza_despesa_destinacao_recursos_plano_acao', 'tipo_despesa_destinacao_recursos_plano_acao', 'valor_destinacao_recursos_plano_acao', 'id_plano_acao']
+plano_acao_analise ['id_analise_plano_acao', 'tipo_analise_plano_acao', 'tipo_analise_resultado_plano_acao', 'data_analise_plano_acao', 'parecer_analise_plano_acao', 'tipo_origem_analise_plano_acao', 'id_plano_acao', 'id_historico_plano_acao']
+plano_acao_analise_responsavel ['plano_acao_analise_fk', 'nome_responsavel_analise_plano_acao', 'cargo_responsavel_analise_plano_acao']
+plano_acao_historico ['id_historico_plano_acao', 'situacao_historico_plano_acao', 'data_historico_plano_acao', 'versao_historico_plano_acao', 'id_plano_acao']
+termo_adesao ['id_termo_adesao', 'numero_processo_termo_adesao', 'situacao_termo_adesao', 'objeto_termo_adesao', 'data_assinatura_termo_adesao', 'ano_termo_adesao', 'secao_publicacao_dou_termo_adesao', 'pagina_publicacao_dou_termo_adesao', 'data_publicacao_dou_termo_adesao', 'id_plano_acao']
+termo_adesao_historico ['id_historico_termo_adesao', 'situacao_historico_termo_adesao', 'data_historico_termo_adesao', 'id_termo_adesao']
+gestao_financeira_lancamentos ['id_lancamento_gestao_financeira', 'origem_solicitacao_gestao_financeira', 'descricao_origem_solicitacao_gestao_financeira', 'cnpj_ente_solicitante_gestao_financeira', 'nome_ente_solicitante_gestao_financeira', 'nome_personalizado_ente_solicitante_gestao_financeira', 'codigo_programa_agil_ente_solicitante_gestao_financeira', 'codigo_banco_gestao_financeira', 'codigo_agencia_gestao_financeira', 'dv_agencia_gestao_financeira', 'codigo_conta_gestao_financeira', 'dv_conta_gestao_financeira', 'tipo_operacao_gestao_financeira', 'descricao_tipo_operacao_gestao_financeir
+gestao_financeira_subtransacoes ['id_subtransacao_gestao_financeira', 'estado_subtransacao_gestao_financeira', 'situacao_pagamento_subtransacao_gestao_financeira', 'descricao_situacao_pagamento_subtransacao_gestao_financeira', 'data_pagamento_subtransacao_gestao_financeira', 'tipo_pessoa_beneficiario_subtransacao_gestao_financeira', 'descricao_tipo_pessoa_beneficiario_subtransacao_gestao_financei', 'numero_documento_beneficiario_subtransacao_gestao_financeira_ma', 'nome_beneficiario_subtransacao_gestao_financeira', 'codigo_banco_beneficiario_subtransacao_gestao_financeira', 'codigo_agencia_ben
+gestao_financeira_categorias_despesa ['id_categoria_despesa_gestao_financeira', 'id_nivel_pai_categoria_despesa_gestao_financeira', 'nome_nivel_atual_categoria_despesa_gestao_financeira', 'nivel_atual_categoria_despesa_gestao_financeira', 'nome_completo_niveis_categoria_despesa_gestao_financeira', 'codigo_programa_agil', 'nome_programa_agil']
+empenho ['id_empenho', 'numero_empenho', 'ano_empenho', 'gestao_emitente_empenho', 'ug_emitente_empenho', 'data_emissao_empenho', 'fonte_recurso_empenho', 'esfera_orcamentaria_empenho', 'descricao_esfera_orcamentaria_empenho', 'plano_interno_empenho', 'unidade_gestora_responsavel_empenho', 'observacao_empenho', 'cnpj_favorecido_empenho', 'numero_lista_empenho', 'unidade_gestora_referencia_empenho', 'gestao_referencia_empenho', 'numero_interno_empenho', 'objeto_empenho', 'numero_sistema_empenho', 'natureza_despesa_empenho', 'natureza_despesa_sub_item_empenho', 'tipo_empenho', 'descricao_tipo_em
+relatorio_gestao ['id_relatorio_gestao', 'data_relatorio_gestao', 'data_e_hora_relatorio_gestao', 'tipo_relatorio_gestao', 'situacao_relatorio_gestao', 'valor_executado_relatorio_gestao', 'valor_pendente_relatorio_gestao', 'resultados_alcancados_metas_relatorio_gestao', 'descritivo_relatorio_gestao', 'contrapartida_relatorio_gestao', 'endereco_eletronico_publicidade_acoes_relatorio_gestao', 'declaracao_conformidade_relatorio_gestao', 'id_plano_acao']
+relatorio_gestao_acoes ['id_acao_relatorio_gestao', 'percentual_execucao_fisica_acao_relatorio_gestao_acao', 'observacoes_justificativas_relatorio_gestao_acao', 'id_relatorio_gestao', 'id_acao_meta_plano_acao']
+relatorio_gestao_analise ['id_relatorio_gestao_analise', 'tipo_analise_relatorio_gestao_analise', 'resultado_analise_relatorio_gestao_analise', 'parecer_analise_relatorio_gestao_analise', 'origem_analise_relatorio_gestao_analise', 'data_analise_relatorio_gestao_analise', 'versao_analise_relatorio_gestao_analise', 'id_relatorio_gestao']
+relatorio_gestao_analise_responsavel ['relatorio_gestao_analise_fk', 'nome_responsavel_analise_relatorio_gestao_analise', 'cargo_responsavel_analise_relatorio_gestao_analise']
+gravado programa_beneficiario 1436
+gravado plano_acao 1019
+gravado plano_acao_dado_bancario 1239
+gravado plano_acao_meta 2192
+gravado plano_acao_destinacao_recursos 1174
+gravado plano_acao_analise 1657
+gravado plano_acao_historico 7591
+gravado termo_adesao 962
+gravado empenho 107
+gravado relatorio_gestao 733
+gravado plano_acao_meta_acao 3215
+gravado termo_adesao_historico 2844
+gravado gestao_financeira_lancamentos 20618
+gravado relatorio_gestao_acoes 2523
+gravado relatorio_gestao_analise 686
+gravado gestao_financeira_subtransacoes 325680
+gravado gestao_financeira_categorias_despesa 164
+sem ligação ['programa', 'programa_gestao_agil', 'plano_acao_analise_responsavel', 'relatorio_gestao_analise_responsavel']
