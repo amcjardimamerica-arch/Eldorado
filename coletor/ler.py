@@ -104,4 +104,17 @@ def goiania():
     baixa("https://www.goiania.go.gov.br/sing_transparencia/emendas-parlamentares/")
     (S / "indice.json").write_text(json.dumps(ind, ensure_ascii=False, indent=0), encoding="utf-8")
 
+def paginas():
+    """Páginas públicas da Câmara, da Prefeitura e do Estado: guarda o texto e os endereços que elas trazem."""
+    import html as H
+    for u in json.loads((Path(__file__).parent / "paginas.json").read_text(encoding="utf-8")):
+        q = pega(u, n=2, pausa=8, tempo=90); time.sleep(4)
+        if not q: continue
+        if q.content[:4] == b"%PDF":
+            t, a = texto(q.content, u); (S / f"{a.stem}.txt.gz").write_bytes(gzip.compress(limpo(t).encode())); p(u[-100:], "pdf", len(t)); continue
+        b = q.content; h = b.decode("utf-8", "replace") if b.count(b"\xc3") > 5 else b.decode("cp1252", "replace")
+        links = sorted({urljoin(u, x) for x in re.findall(r'(?:href|src)=["\']([^"\'#]+)', h) if not re.search(r"\.(css|js|png|jpg|svg|ico|woff2?)(\?|$)", x)})
+        h = re.sub(r"(?is)<(script|style).*?</\1>", " ", h); t = re.sub(r"\s+", " ", H.unescape(re.sub(r"<[^>]+>", " ", h)))
+        n = re.sub(r"\W+", "_", u)[-90:]; (S / f"{n}.json.gz").write_bytes(gzip.compress(json.dumps({"url": u, "final": q.url, "texto": limpo(t), "links": links}, ensure_ascii=False).encode())); p(u[-100:], len(t), len(links))
+
 m = re.match(r"([a-z]+)_?(\d{4})?$", PARTE); f = globals()[m[1]]; f(int(m[2])) if m[2] else f()
