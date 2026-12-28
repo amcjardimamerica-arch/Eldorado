@@ -172,13 +172,21 @@ def estado(ano):
             t = q.content.decode("utf-8-sig", "replace"); sep = ";" if t[:2000].count(";") > t[:2000].count(",") else ","; ls = csv.reader(io.StringIO(t), delimiter=sep); cab = next(ls)
             fica = [[limpo(x) for x in l] for l in ls if re.search(r"EMENDA|\bEPI\b", chato(" ".join(l)))]; p(u[-50:], "com emenda", len(fica), cab); grava(f"{conj}_{re.sub(r'[^0-9A-Za-z]+', '_', u.rsplit('/', 1)[-1])[:50]}", [cab] + fica)
 def conjuntos():
-    """O que os dados abertos do Estado e de Goiânia têm sobre emendas, convênios e parcerias."""
-    for t in ("emenda", "emendas", "convenio", "parceria", "fomento", "transferencia especial", "impositiva", "plano de trabalho", "chamamento"):
-        q = pega(f"https://dadosabertos.go.gov.br/api/3/action/package_search?q={t}&rows=100", n=2, pausa=10)
+    """Os conjuntos de dados abertos do Estado que podem trazer emenda, repasse, convênio ou parceria: lista e baixa o que é novo."""
+    E = "https://dadosabertos.go.gov.br/"; vistos = {}
+    for d in ("transferencias-voluntarias", "repasses", "emendas-parlamentares", "convenios", "empenhos", "pagamentos", "emendas-impositivas-via-transferencia-especial", "termos-de-fomento", "parcerias", "termos-de-parceria", "emendas-impositivas", "transferencias-especiais", "convenios-concedidos"):
+        q = pega(E + "dataset/" + d, n=2, pausa=10)
         if not q: continue
-        L = [[x["name"], x["title"], x.get("metadata_modified", "")[:10], [[r.get("name"), r.get("url"), r.get("id"), r.get("last_modified")] for r in x["resources"]]] for x in q.json()["result"]["results"]]; grava("ckan_" + re.sub(r"\W", "_", t), L)
-        for x in L: p(t, "|", x[0], "|", x[1][:80], x[2], len(x[3]))
-        time.sleep(5)
+        L = sorted(set(re.findall(r'https?://[^"\' ]+/download/[^"\' ]+', q.text))); vistos[d] = L; p(d, len(L), [x.rsplit("/", 1)[-1] for x in L][:60]); time.sleep(4)
+    for t in ("emenda", "impositiva", "fomento", "parceria", "transferencia"):
+        q = pega(f"{E}dataset?q={t}", n=2, pausa=10)
+        if q: k = sorted(set(re.findall(r'href="/dataset/([a-z0-9_-]+)"', q.text))); vistos["busca " + t] = k; p("busca", t, k)
+        time.sleep(4)
+    grava("conjuntos", vistos)
+    for d in ("transferencias-voluntarias", "emendas-parlamentares", "emendas-impositivas-via-transferencia-especial"):
+        for u in vistos.get(d, []):
+            q = pega(u, n=3, pausa=15, tempo=600); time.sleep(4)
+            if q: n = re.sub(r"[^0-9A-Za-z.]+", "_", u.rsplit("/", 1)[-1])[:70]; b = q.content if u.endswith((".xlsx", ".pdf", ".ods")) else limpo(q.content.decode("latin1")).encode("latin1"); (S / (d[:14] + "__" + n + ".gz")).write_bytes(gzip.compress(b, 9)); p(n, len(q.content))
 def receita():
     out = {}
     for c in json.loads((Path(__file__).parent / "receita_cnpjs.json").read_text()):
