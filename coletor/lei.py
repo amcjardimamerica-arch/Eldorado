@@ -188,6 +188,25 @@ def conjuntos():
         for u in vistos.get(d, []):
             q = pega(u, n=3, pausa=15, tempo=600); time.sleep(4)
             if q: n = re.sub(r"[^0-9A-Za-z.]+", "_", u.rsplit("/", 1)[-1])[:70]; b = q.content if u.endswith((".xlsx", ".pdf", ".ods")) else limpo(q.content.decode("latin1")).encode("latin1"); (S / (d[:14] + "__" + n + ".gz")).write_bytes(gzip.compress(b, 9)); p(n, len(q.content))
+def estadozip(a):
+    """Empenhos e pagamentos do Estado de um ano inteiro (zip): só o que cita emenda."""
+    conj, ano = a.split("_"); q = pega(f"https://dadosabertos.go.gov.br/dataset/{conj}", pausa=10)
+    u = [x for x in re.findall(r'https?://[^"\' ]+/download/[^"\' ]+', q.text) if f"ano_{ano}.zip" in x] if q else []
+    if not u: p("não achei", conj, ano); return
+    a = T / "z.zip"
+    with s.get(u[0], stream=True, timeout=900) as r, open(a, "wb") as f:
+        for b in r.iter_content(1 << 20): f.write(b)
+    p(u[0][-60:], a.stat().st_size); z = zipfile.ZipFile(a)
+    for n in z.namelist():
+        if n.endswith("/"): continue
+        with z.open(n) as f:
+            b = f.read(4000); enc = "utf-8" if b.count(b"\xc3") > 1 or not any(c > 127 for c in b) else "cp1252"
+        with z.open(n) as f:
+            tx = io.TextIOWrapper(f, enc, errors="replace", newline=""); c1 = tx.readline(); sep = ";" if c1.count(";") > c1.count(",") else ","; cab = next(csv.reader([c1], delimiter=sep)); k = 0; fica = []
+            for l in csv.reader(tx, delimiter=sep):
+                k += 1
+                if re.search(r"EMENDA|\bEPI\b", chato(" ".join(l))): fica.append([limpo(x) for x in l])
+        p(n, enc, "linhas", k, "com emenda", len(fica), cab); grava(f"{conj}_{ano}_" + re.sub(r"\W+", "_", n)[-40:], [cab] + fica)
 def receita():
     out = {}
     for c in json.loads((Path(__file__).parent / "receita_cnpjs.json").read_text()):
@@ -198,6 +217,6 @@ def receita():
     grava("receita", out)
 
 f, _, a = PARTE.partition("_")
-try: {"anexos": anexos, "originais": originais, "goiania": goiania, "uniao": uniao, "api": api, "estado": estado, "conjuntos": conjuntos, "receita": receita}[f](*([a] if a else []))
+try: {"anexos": anexos, "originais": originais, "goiania": goiania, "uniao": uniao, "api": api, "estado": estado, "estadozip": estadozip, "conjuntos": conjuntos, "receita": receita}[f](*([a] if a else []))
 except Exception as e:
     import traceback; p("ERRO", traceback.format_exc()[-500:])
