@@ -1642,6 +1642,23 @@
     "testes/test_farol_historico_2712.py::test_o_edital_parecido_da_a_nota_a_buscar_e_nunca_uma_porcentagem",
     "testes/test_farol_historico_2712.py::test_sem_lista_parecida_nada_e_dito"
    ]
+  },
+  {
+   "id": "R102",
+   "data": "2026-12-28",
+   "tema": "entidades de Goiás",
+   "regra": "A aba Entidades de Goiás tem a visão por parlamentar: para quais municípios e entidades cada um mandou emendas, quanto e em que ano, a partir de 2020. Pago e só indicado nunca se somam, o mesmo dinheiro não conta duas vezes, e a emenda de vários autores aparece em cada um, marcada como conjunta, sem dividir o valor. O que foi a prefeitura, fundo ou órgão público aparece só nessa visão e nunca entra na lista de entidades. Os filtros de ano começam em 2020; a linha da entidade segue com cinco botões. Um ano lido de novo substitui o anterior. O endereço, o bairro e o CEP das entidades são guardados para o Bússola.",
+   "porque": "titular, 28/12/2026, 17h59: «Verifique as emendas parlamentares de 2020 2021 2022 2023 2024 e 2025 para completar os dados do Eldorado / Quero que o Eldorado tenha informações suficientes para mapear onde cada parlamentar enviou emendas e para quais entidades»",
+   "onde": "eldorado/base/painel/oscs_parlamentares.py, oscs.py (filtro), eldorado/base/painel/pagina/oscs-parlamentares.js e verificacao/oscs/destinos-emendas-*.json.gz",
+   "travas": [
+    "testes/test_oscs_parlamentares_2812.py::test_uma_grafia_so_para_cada_parlamentar_e_a_comissao_nao_se_parte",
+    "testes/test_oscs_parlamentares_2812.py::test_o_mesmo_dinheiro_nao_conta_duas_vezes_e_pago_nao_se_soma_ao_indicado",
+    "testes/test_oscs_parlamentares_2812.py::test_a_emenda_conjunta_vai_a_cada_um_marcada_sem_dividir",
+    "testes/test_oscs_parlamentares_2812.py::test_o_orgao_publico_fica_a_parte_e_nunca_vira_entidade",
+    "testes/test_oscs_parlamentares_2812.py::test_o_que_vem_do_onisciente_substitui_o_ano_lido_e_nao_soma",
+    "testes/test_oscs_parlamentares_2812.py::test_os_anos_do_filtro_comecam_em_2020_e_a_linha_segue_com_cinco",
+    "testes/test_oscs_parlamentares_2812.py::test_a_tela_soma_o_mesmo_que_as_fichas"
+   ]
   }
  ]
 }

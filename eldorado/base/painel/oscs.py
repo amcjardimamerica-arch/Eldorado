@@ -140,6 +140,7 @@ def anos_dos_botoes(hist: list[list[list[Any]]], ano: int, quantos: int = 5) -> 
 
 
 def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
+    from . import oscs_parlamentares as parlamentares
     from . import oscs_trilha as trilha
     from .oscs_novos import ler_novos, refazer, somar  # R98: o que entrou depois do levantamento, lido pelo próprio Eldorado
     novos, t = ler_novos(raiz), trilha.ler(raiz)
@@ -172,12 +173,14 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
                        historico(e), _parlamentares(rec, autores)])
         if e.get("cadastro"):
             cadastro[e["cnpj"]] = [e["cadastro"].get(k) or "" for k in DO_CADASTRO]
+    anos = anos_dos_botoes([x[19] for x in linhas], ano)       # na linha, os cinco mais novos; no filtro, todos desde 2020 (R102)
     motores = fontes_dos_motores(config)
     fin = [{**{k: v for k, v in x.items() if v not in (None, "", [], {})}, "motores": motores_do_financiador(x, motores)} for x in f.get("financiadores") or []]
     return {
         "oscs_goias.json": {"levantado_em": lido_em, "regra": d.get("regra"), "fontes": d.get("fontes") or [],
                             "total": len(linhas), "areas": areas, "municipios": muns, "naturezas": nats, "ano": ano,
-                            "anos": anos_dos_botoes([x[19] for x in linhas], ano), "cobertura": d.get("cobertura") or [], "autores": list(autores),
+                            "anos": anos, "filtro": list(range(min(parlamentares.DESDE, anos[0]), anos[-1] + 1)),
+                            "cobertura": d.get("cobertura") or [], "autores": list(autores),
                             "linhas": linhas,
                             "contagem": {"com_site": sum(bool(x[10]) for x in linhas), "com_recurso": sum(x[8] > 0 for x in linhas),
                                          "com_valor_pago": sum(x[7] > 0 for x in linhas), "com_projeto": sum(x[9] > 0 for x in linhas),
@@ -186,6 +189,7 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
         "oscs_fichas.json": fichas,
         "oscs_cadastro.json": {"campos": list(DO_CADASTRO), "itens": cadastro},
         **trilha.publicar(d, t),
+        **parlamentares.publicar(d, raiz),
         "financiadores.json": {"levantado_em": f.get("levantado_em"), "total": len(fin), "com_motor": sum(bool(x["motores"]) for x in fin), "itens": fin},
     }
 
