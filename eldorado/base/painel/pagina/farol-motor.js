@@ -433,7 +433,63 @@ function empresas(lista,est,G){
     if(cid&&norm(x.municipio)===cid){s+=12;pq.push(`fica em ${p.municipio}`);}if(/lucro real/i.test(x.regime||"")){s+=10;pq.push("lucro real: pode deduzir doação e patrocínio");}
     if((x.porta||{}).via)s+=6;if(esg.instituto)s+=4;if(esg.canal)s+=4;if(x.telefone)s+=2;if(/goi[aâ]s|goi[aâ]nia/i.test((esg.resumo||"")+(esg.apoios||"")))s+=6;return {...x,afinidade:lim(s,0,100),porque:pq};}).sort((a,b)=>b.afinidade-a.afinidade||String(a.nome).localeCompare(b.nome));
 }
-function destinacao(G,ir,lucro,ano){const v=numero(ir)||0,l=numero(lucro)||0;return (G.incentivos||[]).filter(x=>/lucro_real/.test(x.quem)).map(x=>{const pc=+ano>=2027?x.percentual_efetivo_2027:x.percentual_efetivo_2026,b=/9249/.test(x.id)?l:v;return {...x,pc,valor:pc!=null&&b?b*pc/100:null,sobre:/9249/.test(x.id)?"lucro operacional":"imposto de renda devido"};}).filter(x=>x.pc!=null);}
+/* A CALCULADORA DAS LEIS DE INCENTIVO (R104): preencheu um campo, os outros se calculam. As tabelas vêm de tributos.json e o percentual de cada lei,
+   de incentivos.json. e = {quem, ano, lei, regime, fixo (deduções da pessoa ou margem da empresa), ajuste (o fixo que se deduziu dos dois valores
+   escritos), base:{c,v} (o campo que manda na conta), alvo:{c,v} (o percentual ou o valor destinado que a pessoa escolheu)}. */
+const cent=x=>Math.round((x+1e-9)*100)/100;
+function limiteDaLei(G,x,ano){if(x.limite!=null)return x.limite;const l=(G.incentivos||[]).find(y=>y.id===x.lei);return l?(+ano>=2027?l.percentual_efetivo_2027:l.percentual_efetivo_2026):null;}
+function opcoesTributo(G,quem,ano){
+  const T=G.tributos[quem],l=T.opcoes.map(x=>({...x,pct:x.lei||x.limite!=null?limiteDaLei(G,x,ano):null}));
+  if(quem==="pj"){const t={};l.forEach(x=>{if(x.teto&&x.pct!=null)t[x.teto]=Math.max(t[x.teto]||0,x.pct);});l.filter(x=>x.id==="todas").forEach(x=>{x.pct=+Object.values(t).reduce((a,b)=>a+b,0).toFixed(4);});}
+  return l;
+}
+function impostoPF(T,liquido,bruto){
+  if(!(liquido>0))return 0;const [,a,d]=T.faixas.find(f=>f[0]==null||liquido<=f[0]),r=T.reducao,red=bruto<=r.ate?r.valor:bruto<=r.fim?r.fixo-r.fator*bruto:0;
+  return Math.max(0,liquido*a/100-d-Math.max(0,red));
+}
+function rendaDoImposto(T,imposto,ded){let a=0,b=1e5;while(impostoPF(T,b,b+ded)<imposto&&b<1e13)b*=2;for(let i=0;i<120;i++){const m=(a+b)/2;if(impostoPF(T,m,m+ded)<imposto)a=m;else b=m;}return b;}
+const tributosPJ=(T,l)=>({imposto:l*T.irpj/100,adicional:Math.max(0,l-T.parcela_isenta_adicional)*T.adicional/100,csll:l*T.csll/100});
+function digita(e,c,texto){
+  const v=numero(texto),n={...e},vazio=!(v>0);
+  if(c==="fixo"){n.fixo=vazio?null:e.quem==="pj"?Math.min(100,v):v;n.ajuste=null;return n;}
+  if(vazio){if((n.base||{}).c===c)n.base=null;else if((n.alvo||{}).c===c)n.alvo=null;else if(c==="liquido")n.ajuste=null;return n;}
+  if(c==="pct"){n.alvo={c,v:Math.min(100,v)};return n;}
+  if(c==="destino"&&n.base&&n.base.c!=="destino"){n.alvo={c,v};return n;}
+  if(c==="liquido"&&n.base&&n.base.c==="bruto"&&v<=n.base.v){n.ajuste=e.quem==="pj"?v/n.base.v*100:n.base.v-v;return n;}
+  if(c==="liquido")n.ajuste=null;n.base={c,v};return n;
+}
+function calculaTributos(G,e){
+  const T=G.tributos[e.quem],pj=e.quem==="pj",ops=opcoesTributo(G,e.quem,e.ano),op=ops.find(x=>x.id===e.lei)||ops[0],dev=op.devolve/100,maxPct=op.pct/dev;
+  const fixo=e.ajuste!=null?e.ajuste:e.fixo!=null?e.fixo:pj?T.margem_exemplo:0,r={op,ops,fixo,exemplo:pj&&e.ajuste==null&&e.fixo==null,limitePct:op.pct,maxPct,avisos:[]};
+  if(pj&&e.regime&&e.regime!=="real")return {...r,sem:T.sem_abatimento};
+  if(!e.base)return r;
+  const {c,v}=e.base,alvoPct=(e.alvo||{}).c==="pct"?e.alvo.v:null;
+  if(c==="bruto"||c==="liquido"){
+    r.bruto=c==="bruto"?v:pj?v/(fixo/100):v+fixo;r.liquido=c==="liquido"?v:pj?v*fixo/100:Math.max(0,v-fixo);
+    r.imposto=cent(pj?tributosPJ(T,r.liquido).imposto:impostoPF(T,r.liquido,r.bruto));
+  }else{
+    r.imposto=c==="imposto"?v:cent(v/((alvoPct||maxPct)/100));
+    r.liquido=pj?r.imposto/(T.irpj/100):rendaDoImposto(T,r.imposto,fixo);r.bruto=pj?r.liquido/(fixo/100):r.liquido+fixo;
+  }
+  r.bruto=cent(r.bruto);r.liquido=cent(r.liquido);
+  r.limite=cent(r.imposto*op.pct/100);
+  r.destino=c==="destino"?v:(e.alvo||{}).c==="destino"?e.alvo.v:cent(alvoPct!=null?r.imposto*alvoPct/100:r.limite/dev);
+  r.pct=r.imposto?(alvoPct!=null?alvoPct:c==="destino"||e.alvo?r.destino/r.imposto*100:maxPct):null;
+  r.abate=Math.min(r.limite,cent(r.destino*dev));r.semVolta=cent(r.destino-r.abate);r.excede=cent(Math.max(0,r.destino-r.limite/dev));r.resta=cent(r.imposto-r.abate);
+  r.leis=ops.map(x=>{const l=cent(r.imposto*x.pct/100);return {...x,valor:l,doar:cent(l/(x.devolve/100))};});
+  if(pj){
+    Object.assign(r,(({adicional,csll})=>({adicional:cent(adicional),csll:cent(csll)}))(tributosPJ(T,r.liquido)));
+    const dl=limiteDaLei(G,{lei:"doacao_lei_9249"},e.ano),doar=dl==null?0:cent(r.liquido*dl/100),s=l=>{const t=tributosPJ(T,l);return t.imposto+t.adicional+t.csll;};
+    if(doar)r.direta={pct:dl,doar,volta:cent(s(r.liquido)-s(r.liquido-doar))};
+  }else{
+    if(!r.imposto)r.avisos.push("Com esta renda não há imposto devido, então não há o que abater.");
+    if((c==="bruto"||e.fixo!=null)&&r.imposto){const S=T.simplificado,simp=cent(impostoPF(T,r.bruto-Math.min(S.teto,r.bruto*S.percentual/100),r.bruto));
+      if(simp<r.imposto)r.avisos.push(`Só a declaração completa abate. Na simplificada o imposto seria de ${reais(simp)}, ou ${reais(cent(r.imposto-simp))} a menos. Com estas deduções, a completa sai mais cara, mesmo com a destinação.`);}
+    if(r.bruto>T.alta_renda)r.avisos.push("Renda acima de R$ 600.000,00 no ano pode cair no imposto mínimo das altas rendas. Quem paga esse complemento pode não ter ganho com a destinação. Confirme com o contador.");
+  }
+  if(r.excede)r.avisos.unshift(`O valor destinado passa do limite em ${reais(r.excede)}. Essa parte não volta do imposto.`);
+  return r;
+}
 
 /* ---------- os papéis que a gestão prepara (blocos para o Word de farol.js) ---------- */
 function papeis(tipo,ctx,hoje,x){
@@ -487,6 +543,6 @@ async function preencherDoOrgao(dados,e,caso,est,c){
   const r=DOC.preencherArquivo(new TextDecoder().decode(z["word/document.xml"]),DOC.contexto(e,caso,est,c));z["word/document.xml"]=new TextEncoder().encode(r.xml);
   return {arquivo:L.zip(Object.entries(z)),postos:r.postos,faltas:r.faltas};
 }
-const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,radar,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,historicoDe,chance,teto,planos,pronto,prateleira,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,destinacao,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
+const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,radar,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,historicoDe,chance,teto,planos,pronto,prateleira,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,calculaTributos,opcoesTributo,digita,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
 if(typeof module!=="undefined"&&module.exports)module.exports=M;else raiz.FarolMotor=M;
 })(typeof window!=="undefined"?window:globalThis);

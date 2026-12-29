@@ -1679,6 +1679,26 @@
     "testes/test_farol_prontos_2812.py::test_o_projeto_pronto_nao_inventa_nada_e_diz_o_que_falta",
     "testes/test_farol_prontos_2812.py::test_pegar_o_projeto_nao_abre_edital"
    ]
+  },
+  {
+   "id": "R104",
+   "data": "2026-12-29",
+   "tema": "a calculadora das leis de incentivo, para pessoa física e empresa",
+   "regra": "A tela Leis de incentivo do Farol abre com uma calculadora, com as opções Pessoa física e Empresa. A pessoa preenche qualquer campo (bruto, deduções ou margem, líquido, imposto devido, percentual destinado ou valor destinado) e os outros se calculam na hora. O resultado mostra o valor do imposto que pode ser abatido, quanto volta do que foi destinado, o que passa do limite e quanto cabe em cada lei, sem contar duas vezes o teto que duas leis dividem. Na empresa, o limite conta só sobre o imposto de renda de 15%, sem o adicional, e só no lucro real. Na pessoa física, a tela avisa quando a declaração simplificada sai mais barata. A tabela e as alíquotas ficam em arquivo de regras, com a fonte e a data, e o percentual de cada lei vem do mesmo arquivo da lista. O que não foi confirmado aparece dito. Nada do que se escreve na calculadora é guardado.",
+   "porque": "titular, 29/12/2026, 6h09: «quero que o farol tenha uma espécie de calculadora de tributos na parte \"Leis de incentivo quanto dá para abater\" para entender quanto da para destinar de pessoa fisica e juridica nas leis de incentivo. A calculadora deve ser automatica e indicar o valor exato do imposto que pode ser descontato. Deve ter opões de incluir o valor de faturamento bruto, liquido, imposto devido e percentual destinado. Preenchendo um campo os demais devem ser calculados»",
+   "onde": "config/farol_gestao/tributos.json, eldorado/base/farol/gestao.py, eldorado/base/painel/pagina/farol-motor.js (digita, calculaTributos, opcoesTributo) e farol-gestao.js (tCalculadora, calRes)",
+   "travas": [
+    "testes/test_farol_calculadora_2912.py::test_o_exemplo_oficial_da_receita",
+    "testes/test_farol_calculadora_2912.py::test_a_tabela_da_pessoa_fisica",
+    "testes/test_farol_calculadora_2912.py::test_qualquer_campo_devolve_a_mesma_conta",
+    "testes/test_farol_calculadora_2912.py::test_o_teto_conjunto_nao_conta_duas_vezes",
+    "testes/test_farol_calculadora_2912.py::test_o_adicional_nao_entra_no_limite",
+    "testes/test_farol_calculadora_2912.py::test_so_o_lucro_real_abate",
+    "testes/test_farol_calculadora_2912.py::test_dois_valores_escritos_acertam_o_terceiro",
+    "testes/test_farol_calculadora_2912.py::test_rouanet_artigo_26_devolve_so_uma_parte",
+    "testes/test_farol_calculadora_2912.py::test_avisa_quando_a_declaracao_simplificada_sai_mais_barata",
+    "testes/test_farol_calculadora_2912.py::test_a_tela_tem_os_campos_que_ele_pediu_e_nada_e_guardado"
+   ]
   }
  ]
 }

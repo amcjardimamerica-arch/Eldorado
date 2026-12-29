@@ -1,0 +1,65 @@
+{
+ "o_que_e": "A calculadora das leis de incentivo (R104): a tabela do imposto da pessoa física, as alíquotas da empresa no lucro real e as opções de destinação. O percentual de cada lei vem de incentivos.json; aqui fica só o que se soma e o que divide o mesmo teto.",
+ "conferido_em": "2026-12-29",
+ "anos": ["2027", "2026"],
+ "pf": {
+  "tabela_de": "2026",
+  "aviso_ano": "A tabela de 2027 é a mesma de 2026 até sair lei nova.",
+  "faixas": [[29145.60, 0, 0], [33919.80, 7.5, 2185.92], [45012.60, 15, 4729.91], [55976.16, 22.5, 8105.85], [null, 27.5, 10904.66]],
+  "reducao": {"ate": 60000, "valor": 2694.15, "fim": 88200, "fixo": 8429.73, "fator": 0.095575},
+  "simplificado": {"percentual": 20, "teto": 17640},
+  "alta_renda": 600000,
+  "opcoes": [
+   {"id": "todas", "nome": "Todas juntas, com esporte", "lei": "esporte_pf", "devolve": 100},
+   {"id": "sem_esporte", "nome": "Todas juntas, sem esporte", "lei": "rouanet_pf", "devolve": 100},
+   {"id": "esporte", "nome": "Lei de Incentivo ao Esporte", "lei": "esporte_pf", "devolve": 100},
+   {"id": "crianca", "nome": "Fundo da Criança, doação durante o ano", "lei": "fundo_crianca_pf", "devolve": 100},
+   {"id": "idoso", "nome": "Fundo da Pessoa Idosa, doação durante o ano", "lei": "fundo_idoso_pf", "devolve": 100},
+   {"id": "crianca_declaracao", "nome": "Fundo da Criança, direto na declaração", "limite": 3, "devolve": 100},
+   {"id": "idoso_declaracao", "nome": "Fundo da Pessoa Idosa, direto na declaração", "limite": 3, "devolve": 100},
+   {"id": "rouanet18", "nome": "Lei Rouanet, artigo 18", "lei": "rouanet_pf", "devolve": 100},
+   {"id": "rouanet26_doacao", "nome": "Lei Rouanet, artigo 26, doação", "lei": "rouanet_pf", "devolve": 80},
+   {"id": "rouanet26_patrocinio", "nome": "Lei Rouanet, artigo 26, patrocínio", "lei": "rouanet_pf", "devolve": 60},
+   {"id": "audiovisual", "nome": "Lei do Audiovisual", "lei": "audiovisual_pf", "devolve": 100}
+  ],
+  "teto": "Os 6% valem para todas as leis juntas. Só com projeto de esporte no meio o teto conjunto vai a 7%. O que é doado direto na declaração conta dentro desse teto.",
+  "fontes": [
+   {"norma": "Receita Federal, tributação de 2026", "url": "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026"},
+   {"norma": "Lei 9.250/1995, artigos 11-A e 12", "url": "https://www.planalto.gov.br/ccivil_03/leis/l9250compilado.htm"},
+   {"norma": "Lei 9.532/1997, artigo 22", "url": "https://www.planalto.gov.br/ccivil_03/leis/l9532.htm"},
+   {"norma": "Lei Complementar 222/2025, artigo 9º", "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp222.htm"}
+  ]
+ },
+ "pj": {
+  "irpj": 15,
+  "adicional": 10,
+  "parcela_isenta_adicional": 240000,
+  "csll": 9,
+  "margem_exemplo": 10,
+  "opcoes": [
+   {"id": "todas", "nome": "Todas juntas", "devolve": 100},
+   {"id": "rouanet18", "nome": "Lei Rouanet, artigo 18", "lei": "rouanet_art18_pj", "teto": "cultura", "devolve": 100},
+   {"id": "rouanet26_doacao", "nome": "Lei Rouanet, artigo 26, doação", "lei": "rouanet_art26_pj", "teto": "cultura", "devolve": 40},
+   {"id": "rouanet26_patrocinio", "nome": "Lei Rouanet, artigo 26, patrocínio", "lei": "rouanet_art26_pj", "teto": "cultura", "devolve": 30},
+   {"id": "audiovisual", "nome": "Lei do Audiovisual, patrocínio", "lei": "audiovisual_pj", "teto": "cultura", "devolve": 100},
+   {"id": "esporte", "nome": "Lei de Incentivo ao Esporte", "lei": "esporte_pj", "teto": "esporte", "devolve": 100},
+   {"id": "crianca", "nome": "Fundo da Criança", "lei": "fundo_crianca_pj", "teto": "crianca", "devolve": 100},
+   {"id": "idoso", "nome": "Fundo da Pessoa Idosa", "lei": "fundo_idoso_pj", "teto": "idoso", "devolve": 100},
+   {"id": "pronon", "nome": "PRONON, combate ao câncer", "lei": "pronon_pj", "teto": "pronon", "devolve": 100},
+   {"id": "pronas", "nome": "PRONAS/PCD, pessoa com deficiência", "lei": "pronas_pcd_pj", "teto": "pronas", "devolve": 100}
+  ],
+  "tetos": [["cultura", "Lei Rouanet e Audiovisual"], ["esporte", "Esporte"], ["crianca", "Fundo da Criança"], ["idoso", "Fundo da Pessoa Idosa"], ["pronon", "PRONON"], ["pronas", "PRONAS/PCD"]],
+  "teto": "A Lei Rouanet e a Lei do Audiovisual dividem o mesmo limite. O esporte de inclusão social também usa esse limite. Os demais contam em separado.",
+  "sem_abatimento": "Só a empresa no lucro real abate do imposto de renda. No lucro presumido e no Simples o abatimento federal é zero.",
+  "fontes": [
+   {"norma": "Lei 9.249/1995, artigos 3º e 13", "url": "https://www.planalto.gov.br/ccivil_03/leis/l9249.htm"},
+   {"norma": "Lei 9.532/1997, artigos 6º e 10", "url": "https://www.planalto.gov.br/ccivil_03/leis/l9532.htm"},
+   {"norma": "Receita Federal, perguntas sobre a redução de incentivos, 21, 21.1 e 36", "url": "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/beneficios-fiscais/perguntas-e-respostas-reducao-dos-incentivos-e-beneficios-tributarios-v5-final.pdf"},
+   {"norma": "Lei Complementar 239/2026, artigos 4º e 15", "url": "https://planalto.gov.br/ccivil_03/leis/lcp/lcp239.htm"}
+  ]
+ },
+ "nao_confirmado": [
+  "A lei não diz se os 6% da pessoa física contam antes ou depois da redução de quem ganha até R$ 88.200,00 no ano. A conta usa o imposto já reduzido, que dá o menor valor.",
+  "A Receita ainda não atualizou, para 2027, as perguntas e respostas sobre o corte dos incentivos da empresa."
+ ]
+}
