@@ -302,6 +302,21 @@ def trilha():
             if not c: log("sem a chave", n); r = list(zip(r, range(3))); log(r); continue
             gravar(n.replace("siconv_", "") + "_go", cab, [l for l in r if any(len(l) > j and l[j] in alvo for j in c)])
         except Exception as e: log("falha", n, repr(e))
+def etapas():
+    """As etapas de cada meta do plano de trabalho das propostas de OSC de Goiás: a tabela só traz o número da meta."""
+    import csv as _c, gzip as _g, io as _i
+    b = Path("saida/trilha/meta_crono_fisico_go.csv.gz"); metas = {l["ID_META"] for l in _c.DictReader(_i.StringIO(_g.decompress(b.read_bytes()).decode()))}
+    cab, r = tabela("siconv_etapa_crono_fisico"); i = cab.index("ID_META"); gravar("etapas_go", cab, [l for l in r if len(l) > i and l[i] in metas])
+    nrs = {l["NR_CONVENIO"] for l in _c.DictReader(_i.StringIO(_g.decompress(Path("saida/trilha/convenios_go.csv.gz").read_bytes()).decode()))}
+    for n in ("siconv_pagamento", "siconv_solicitacao_alteracao", "siconv_solicitacao_rendimento_aplicacao", "siconv_licitacao"):
+        try:
+            cab, r = tabela(n)
+            if not cab: log("sem", n); continue
+            c = next((j for j, x in enumerate(cab) if x == "NR_CONVENIO"), None); log(n, cab)
+            if c is None: continue
+            fora = {j for j, x in enumerate(cab) if re.search("IDENTIF_FORNECEDOR|CPF|CONTA|AGENCIA", x)}
+            gravar(n.replace("siconv_", "") + "_go", [x for j, x in enumerate(cab) if j not in fora], [[x for j, x in enumerate(l) if j not in fora] for l in r if len(l) > c and l[c] in nrs])
+        except Exception as e: log("falha", n, repr(e))
 def propostas_mun():
     """Prefeituras, fundos e órgãos de Goiás: só as propostas ligadas a emenda, com o andamento."""
     cab, r = tabela("siconv_emenda"); ix = {c: i for i, c in enumerate(cab)}; em = list(r); com = {l[ix["ID_PROPOSTA"]] for l in em}; cabe = cab

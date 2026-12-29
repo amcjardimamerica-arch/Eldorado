@@ -109,7 +109,8 @@ def empacota(nome, R, parte=40_000_000):
     for a in T.glob(nome + "-*.tar"): cifra(a, S / (a.name + ".p7")); log("pacote", a.name, a.stat().st_size)
 if __name__ == "__main__":
     P = csv.DictReader(io.StringIO(gzip.decompress((S.parent / "trilha" / "convenios_go.csv.gz").read_bytes()).decode()))
-    L = sorted((r for r in P if r["ANO"] >= "2022"), key=lambda r: r["ID_PROPOSTA"]); log("instrumentos de 2022 em diante", len(L)); modo = sys.argv[4] if len(sys.argv) > 4 else ""
+    modo = sys.argv[4] if len(sys.argv) > 4 else ""; velhos = modo.startswith("v"); modo = modo.lstrip("v")
+    L = sorted((r for r in P if (r["ANO"] in ("2020", "2021") if velhos else r["ANO"] >= "2022")), key=lambda r: r["ID_PROPOSTA"]); log("instrumentos", "de 2020 e 2021" if velhos else "de 2022 em diante", len(L))
     if modo == "amostra": L = L[:: max(1, len(L) // N)][:N]
     elif modo: k, de = map(int, modo.split("/")); L = L[k::de]
     med = [(200, .6), (150, .76), (130, .9), (110, 1.1), (96, 1.3)] if modo == "amostra" else None
