@@ -66,7 +66,7 @@ def um(p):
             if u in ja: continue
             ja.add(u); q, d = v.pagina(D + u)
             li = {k: z for k, z in li.items() if not re.search("(?i)respons|visualiz", k) and z}
-            reg["par"].append({"lista": tit, **li, "campos": campos(d) if d else {}, "texto": miolo(d)[-14000:] if d and MOSTRA else ""})
+            reg["par"].append({"lista": tit, **li, "campos": {k: z for k, z in campos(d).items() if not re.search("(?i)respons", k)} if d else {}, "texto": miolo(d)[-14000:] if d and MOSTRA else ""})
             if d and not MOSTRA and not reg["par"][-1]["campos"]: reg["par"][-1]["texto"] = miolo(d)[-14000:]
     if p.get("nr"):
         r, b = v.pagina(f"{V}/prestacao/prestacaocontas/ManterPrestacaoConta/manterPrestacaoContas.jsf")
@@ -84,16 +84,20 @@ def um(p):
                 n = 0; f0 = None
                 for a in c.select("a, input[type=submit], input[type=image]"):
                     tx = re.sub(r"\s+", " ", (a.get_text(" ", strip=True) or a.get("value") or a.get("title") or "")); f = a.find_parent("form")
-                    if not f or n >= 12 or not re.search(r"(?i)visualiz|detalh", tx) or "mainForm" not in str(f.get("id")): continue
+                    if not f or n >= 12 or not re.search(r"(?i)visualiz|detalh", tx): continue
                     dd = {i.get("name"): i.get("value") or "" for i in f.select("input[name]") if i.get("type") not in ("submit", "button", "image", "checkbox", "radio")}
                     m = re.search(r"oamSubmitForm\(\s*'([^']+)'\s*,\s*'([^']+)'", lig(a))
                     if m: dd[m.group(1) + ":_idcl"] = m.group(2)
                     elif a.name == "input": dd[a.get("name")] = a.get("value") or ""
                     for z in re.findall(r"\['([^']+)'\s*,\s*'([^']*)'\]", lig(a)): dd[z[0]] = z[1]
-                    q2, c2 = v.pagina(urllib.parse.urljoin(q.url, f.get("action") or ""), dd); n += 1
-                    if c2: reg.setdefault("pcp", []).append({"campos": campos(c2), "texto": miolo(c2)[-12000:]})
+                    n += 1; tr = a.find_parent("tr"); li = [re.sub(r"\s+", " ", z.get_text(" ", strip=True)) for z in tr.find_all("td", recursive=False)][:2] if tr else []; ac = f.get("action") or ""
+                    for u in (q.url, urllib.parse.urljoin(q.url, ac), urllib.parse.urljoin(q.url, ac.replace("/voluntarias/", "/voluntarias/prestacao/", 1))):
+                        q2, c2 = v.pagina(u, dd)
+                        if c2 and "listaPareceres:0:" not in str(c2) and re.search("(?i)parecer", c2.get_text()): break
+                        c2 = None
+                    if MOSTRA: log("    detalhe", li, u[-60:], bool(c2))
+                    if c2: ca = campos(BeautifulSoup(str(c2), "lxml")); reg.setdefault("pcp", []).append({"lista": li, "campos": {k: z for k, z in ca.items() if not re.search("(?i)respons", k)}, "texto": miolo(c2)[-9000:]}); q, c0 = v.pagina(q.url)
                     if MOSTRA and n == 1 and c2: reg["html_ver"] = str(c2)[-60000:]
-            if MOSTRA: reg["html_contas"] = str(b)[-90000:]
     log(idp, p.get("nr"), "pareceres", len(reg["par"]), "contas", len(reg.get("contas", "")), list(reg.get("abas", {})), len(reg.get("pcp", []))); return reg
 LOCAL = threading.local(); MOSTRA = ARG == "amostra"
 le = lambda n: list(csv.DictReader(io.StringIO(gzip.decompress((S.parent / "trilha" / (n + "_go.csv.gz")).read_bytes()).decode())))
