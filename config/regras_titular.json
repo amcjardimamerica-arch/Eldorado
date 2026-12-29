@@ -1720,6 +1720,26 @@
     "testes/test_oscs_processos_2912.py::test_o_que_o_dia_pagou_a_prefeitura_entra_no_parlamentar_uma_vez",
     "testes/test_oscs_processos_2912.py::test_a_tela_mostra_a_lei_a_mudanca_o_processo_e_o_pagamento"
    ]
+  },
+  {
+   "id": "R106",
+   "data": "2026-12-29",
+   "tema": "a calculadora de destinação na prática: o máximo de cada lei, a divisão e a meta do projeto",
+   "regra": "A calculadora das leis de incentivo segue quatro passos: quem vai doar, quanto paga de imposto, quanto vai para cada lei e quanto falta para o projeto. Cada lei mostra o valor máximo que aceita, com campo, régua e botão para usar o máximo, e o total máximo fica sempre à vista. As leis que dividem um limite aparecem juntas: ao aumentar uma, as outras cedem. As que têm limite próprio somam. A doação direta à associação fica fora do limite do imposto e soma por fora. Na pessoa física, tudo cabe em 6% do imposto e só o esporte leva o total a 7%. A margem de lucro da empresa começa na média do setor, tirada de balanços publicados, com fonte e data, e pode ser trocada. O valor do projeto vira número de doadores e o tamanho de um doador que paga tudo sozinho. A conta abre pela empresa de um pedido em andamento, com a estimativa pública do Eldorado, e sai em Word ou em resumo para copiar. O que a lei não deixa claro aparece dito. Nada do que se escreve é guardado.",
+   "porque": "titular, 29/12/2026, 19h08: «Quero que ela tenha UX design e indique os valores máximos que podem ser destinados para cada lei. Faça opções de destinação para cada lei e valor total máximo. Algumas leis não se somam ao limite de destinação, portanto quero algo que seja aplicável na prática / De lucro de empresas deixe na média do mercado para ter uma estimativa mas permitindo alteração. / Veja forma da calculadora ser aplicável na prática e não ser algo teórico. / veja formas de melhoria para o mundo real e adaptação aos casos de captação»",
+   "onde": "config/farol_gestao/tributos.json, eldorado/base/painel/pagina/farol-motor.js (reparte, divide, metaDoProjeto, setorDoCnae, papeis), farol-gestao.js (tCalculadora, calEmpresa), farol-gestao.css e empresas-pedido.js (estimativa)",
+   "travas": [
+    "testes/test_farol_calculadora_pratica_2912.py::test_cada_lei_mostra_o_seu_maximo_e_o_total_nao_conta_duas_vezes",
+    "testes/test_farol_calculadora_pratica_2912.py::test_quem_divide_o_limite_cede_e_quem_soma_fica_como_esta",
+    "testes/test_farol_calculadora_pratica_2912.py::test_a_pessoa_fisica_fica_em_seis_por_cento_e_so_o_esporte_leva_a_sete",
+    "testes/test_farol_calculadora_pratica_2912.py::test_o_total_escrito_se_divide_e_a_divisao_acompanha_a_renda",
+    "testes/test_farol_calculadora_pratica_2912.py::test_a_doacao_direta_soma_por_fora_e_so_parte_volta",
+    "testes/test_farol_calculadora_pratica_2912.py::test_a_margem_vem_do_setor_e_o_numero_da_empresa_vale_mais",
+    "testes/test_farol_calculadora_pratica_2912.py::test_a_meta_do_projeto_vira_numero_de_doadores",
+    "testes/test_farol_calculadora_pratica_2912.py::test_a_simulacao_em_word_leva_o_maximo_e_a_proposta",
+    "testes/test_farol_calculadora_pratica_2912.py::test_a_tela_segue_os_quatro_passos_e_nada_e_guardado",
+    "testes/test_farol_calculadora_pratica_2912.py::test_o_pedido_leva_a_estimativa_do_eldorado"
+   ]
   }
  ]
 }

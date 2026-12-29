@@ -32,9 +32,12 @@ const vivo=(id,L)=>(L||pedidos()).find(p=>p.empresa.id===id&&!FIM.includes(p.est
 /* ---------- a empresa do ranking, no mesmo formato das de Goiás: só o que é público ---------- */
 const din=v=>{v=Number(v||0);return v>=1e6?`R$ ${(v/1e6).toFixed(1).replace(".",",")} milhões`:v>=1e3?`R$ ${Math.round(v/1e3)} mil`:`R$ ${Math.round(v)}`;};
 const idDe=e=>{const c=so((e.cadastro||{}).cnpj);return c.length===14?c:"e-"+String(e.uid||e.nome).replace(/[^A-Za-z0-9-]+/g,"-").slice(0,60);};
+/* R106: a estimativa pública do Eldorado (receita, lucro e imposto por ano) viaja no pedido, para a calculadora do Farol já abrir com ela */
+const meio=x=>x&&x.max?Math.round((+x.min+ +x.max)/2):null;
+function estimativa(p){const f=meio((p||{}).faturamento),l=meio((p||{}).lucro_estimado),i=(p||{}).irpj||{};return p&&p.apurou&&l?{bruto:f,liquido:l,imposto:i.devido_max?meio({min:i.devido_min,max:i.devido_max}):null,de:p.base_do_calculo||""}:null;}
 function doRanking(e){const c=e.cadastro||{},g=e.esg||{},ir=((e.potencial||{}).irpj)||{},leis=((window.EMP||{}).catalogo_de_leis||[]),fez=(e.programas||[]).filter(p=>p.verificado||p.historico).map(p=>(leis.find(l=>l.chave===p.chave)||{}).curto||p.nome).filter(Boolean);
   return {id:idDe(e),nome:e.nome,razao_social:c.razao_social||"",cnpj:c.cnpj||"",cnae:c.cnae_principal||"",municipio:c.municipio||"",uf:c.uf||"",endereco:c.endereco||"",telefone:c.telefone||"",email:c.email||"",site:window._siteUrl?window._siteUrl(e):e.site||"",
-    esg:{classe:g.opcao||"",resumo:g.resumo||"",prova:g.prova||"",apoios:e.apoia||""},porta:{argumento:g.argumento||"",via:web(e.endereco_da_porta)?e.endereco_da_porta:""},pode:ir.direcionavel_max?`${din(ir.direcionavel_min)} a ${din(ir.direcionavel_max)}`:"",destinou:fez.join(", ")};}
+    esg:{classe:g.opcao||"",resumo:g.resumo||"",prova:g.prova||"",apoios:e.apoia||""},porta:{argumento:g.argumento||"",via:web(e.endereco_da_porta)?e.endereco_da_porta:""},pode:ir.direcionavel_max?`${din(ir.direcionavel_min)} a ${din(ir.direcionavel_max)}`:"",destinou:fez.join(", "),base:estimativa(e.potencial)};}
 const guarda=new Map(),lembra=x=>{guarda.set(x.id,x);return x.id;};
 
 /* ---------- o botão, igual em toda lista e ficha ---------- */
