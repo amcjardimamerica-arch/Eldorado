@@ -59,16 +59,16 @@ def test_qualquer_campo_devolve_a_mesma_conta(quem, campos, valor):
 
 def test_o_teto_conjunto_nao_conta_duas_vezes():
     p27, p26 = (conta(("imposto", "1.000.000,00"), quem="pj", ano=a) for a in ("2027", "2026"))
-    assert (p27["limitePct"], p27["limite"], p26["limitePct"], p26["limite"]) == (8, 80000, 9, 90000)
+    assert (p27["limitePct"], p27["limite"], p26["limitePct"], p26["limite"]) == (9.2, 92000, 9, 90000)
     cultura = {x["pct"] for x in p27["leis"] if x.get("teto") == "cultura"}
-    assert cultura == {3.2}
+    assert cultura == {4}                                                          # Lei Complementar 242/2026: cultura e esporte sem corte em 2027
     assert conta(("imposto", "10.000,00"))["limite"] == 700 and conta(("imposto", "10.000,00"), lei="sem_esporte")["limite"] == 600
     assert conta(("imposto", "10.000,00"), lei="crianca_declaracao")["limite"] == 300
 
 
 def test_o_adicional_nao_entra_no_limite():
     r = conta(("liquido", "1.000.000,00"), quem="pj")
-    assert (r["imposto"], r["adicional"], r["csll"], r["limite"]) == (150000, 76000, 90000, 12000)
+    assert (r["imposto"], r["adicional"], r["csll"], r["limite"]) == (150000, 76000, 90000, 13800)
     # doação direta (Lei 9.249): 1,6% do lucro, e o que volta é 15% + 10% + 9% dela
     assert (r["direta"]["doar"], r["direta"]["volta"]) == (16000, 5440)
 
@@ -94,7 +94,7 @@ def test_dois_valores_escritos_acertam_o_terceiro():
 
 def test_rouanet_artigo_26_devolve_so_uma_parte():
     r = conta(("imposto", "100.000,00"), quem="pj", lei="rouanet26_patrocinio")
-    assert (r["limite"], r["destino"], r["abate"], r["semVolta"], r["excede"]) == (3200, 10666.67, 3200, 7466.67, 0)
+    assert (r["limite"], r["destino"], r["abate"], r["semVolta"], r["excede"]) == (4000, 13333.33, 4000, 9333.33, 0)
     r = conta(("imposto", "10.000,00"), ("destino", "500,00"), lei="rouanet26_doacao")
     assert (r["abate"], r["semVolta"]) == (400, 100)
 
