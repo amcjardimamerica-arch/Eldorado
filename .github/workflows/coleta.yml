@@ -38,6 +38,8 @@ jobs:
             docs_amostra) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; python coletor/docs.py saida/docs_amostra "$RUNNER_TEMP/x" 24 amostra ;;
             docs_[0-9]*) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; p="${{ matrix.parte }}"; python coletor/docs.py "saida/$p" "$RUNNER_TEMP/x" 9999 "${p#docs_}/6" ;;
             docsv_[0-9]*) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; p="${{ matrix.parte }}"; python coletor/docs.py "saida/$p" "$RUNNER_TEMP/x" 9999 "v${p#docsv_}/3" ;;
+            par_amostra) python coletor/pareceres.py saida/par_amostra "$RUNNER_TEMP/x" amostra ;;
+            par_[0-9]*) p="${{ matrix.parte }}"; python coletor/pareceres.py "saida/$p" "$RUNNER_TEMP/x" "${p#par_}/8" ;;
             abas*) python coletor/abas.py saida/abas "$RUNNER_TEMP/x" ;;
             estado_dados) python coletor/estado_dados.py saida/estado_dados ;;
             diag) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; python coletor/diag2.py saida/diag "$RUNNER_TEMP/x" ;;
