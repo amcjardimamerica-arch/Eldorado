@@ -1720,6 +1720,26 @@
     "testes/test_oscs_processos_2912.py::test_o_que_o_dia_pagou_a_prefeitura_entra_no_parlamentar_uma_vez",
     "testes/test_oscs_processos_2912.py::test_a_tela_mostra_a_lei_a_mudanca_o_processo_e_o_pagamento"
    ]
+  },
+  {
+   "id": "R106",
+   "data": "2026-12-29",
+   "tema": "biblioteca de planos de trabalho e prestação de contas",
+   "regra": "Cada plano de trabalho federal aprovado de entidade de Goiás está inteiro no sistema: objeto, justificativa, metas com as etapas, itens com preço, cronograma, pareceres, aditivos, pagamentos e o fim das contas. O estudo do conjunto é refeito a cada publicação e responde pelo caso mais parecido (quem paga, o que o plano faz, de onde vem e o valor): quantos foram aprovados, quantos voltaram e por quê, quanto demorou, quantos precisaram de mais prazo, como terminaram as contas, o preço que já foi aceito e quando a emenda costuma sair. A amostra vem sempre junto, grupo com menos de 8 casos não vira porcentagem e a tela diz quando abriu o filtro: é o que aconteceu com outras entidades, nunca a chance de uma associação. O plano novo ou mudado entra sozinho toda segunda-feira e o parecer já lido não se perde. CPF, RG, conta, telefone e e-mail citados no texto não vão ao site. A mesma biblioteca aparece no Eldorado e na Biblioteca do Farol.",
+   "porque": "titular, 29/12/2026, 19h09: «O banco de dados está completo com todos planos de tabalho aprovados compactados? / Veja se a biblioteca tem material de estudo completo para que nas proximas emendas e prestações de contas seja tido um histórico para tomada de deciões pelo sistema»",
+   "onde": "eldorado/base/painel/oscs_biblioteca.py (estudo e publicação), oscs_planos.py (leitura da semana), eldorado/base/painel/pagina/biblioteca-historico.js, verificacao/oscs/planos-*.json.gz e .github/workflows/entidades-recursos.yml",
+   "travas": [
+    "testes/test_oscs_biblioteca_2912.py::test_todo_plano_aprovado_desde_2020_esta_inteiro_e_com_os_pareceres",
+    "testes/test_oscs_biblioteca_2912.py::test_nada_pessoal_nos_planos_nem_nos_pareceres",
+    "testes/test_oscs_biblioteca_2912.py::test_a_lista_leva_ao_plano_inteiro_e_ninguem_fica_de_fora",
+    "testes/test_oscs_biblioteca_2912.py::test_o_estudo_diz_a_amostra_e_nao_tira_porcentagem_de_grupo_pequeno",
+    "testes/test_oscs_biblioteca_2912.py::test_o_parecer_que_aprova_nao_vira_cobranca",
+    "testes/test_oscs_biblioteca_2912.py::test_o_resultado_das_contas_segue_a_decisao_do_orgao",
+    "testes/test_oscs_biblioteca_2912.py::test_a_leitura_da_semana_traz_o_plano_novo_e_guarda_o_que_ja_se_leu",
+    "testes/test_oscs_biblioteca_2912.py::test_o_fluxo_da_semana_le_os_planos",
+    "testes/test_oscs_biblioteca_2912.py::test_a_tela_esta_no_eldorado_e_no_farol",
+    "testes/test_oscs_biblioteca_2912.py::test_a_tela_responde_com_o_caso_mais_parecido"
+   ]
   }
  ]
 }

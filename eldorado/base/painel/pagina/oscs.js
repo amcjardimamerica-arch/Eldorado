@@ -47,7 +47,7 @@
   function op(v,t,s){return '<option value="'+E(v)+'"'+(String(v)===String(s)?" selected":"")+">"+E(t)+"</option>";}
   function pag(tot,at,nome){var ult=Math.max(0,Math.ceil(tot/POR)-1); if(!ult)return "";
     return '<nav class="os-pag" aria-label="Páginas"><button class="os-bt" data-pag="'+(at-1)+'" '+(at?"":"disabled")+'>Anterior</button><span>'+N(at*POR+1)+" a "+N(Math.min(tot,(at+1)*POR))+" de "+N(tot)+" "+nome+'</span><button class="os-bt" data-pag="'+(at+1)+'" '+(at<ult?"":"disabled")+">Próxima</button></nav>";}
-  function abas(){return '<div class="os-abas" role="group" aria-label="Qual cadastro"><button class="os-bt" data-cad="ent" aria-current="'+(S.aba==="ent")+'">Entidades de Goiás<b>'+(D?N(D.total):"")+'</b></button><button class="os-bt" data-cad="fin" aria-current="'+(S.aba==="fin")+'">Financiadores de projetos<b>'+(F?N(F.total):"")+'</b></button><button class="os-bt" data-cad="par" aria-current="'+(S.aba==="par")+'">Por parlamentar</button><button class="os-bt" data-cad="eme" aria-current="'+(S.aba==="eme")+'">Emendas e processos</button><button class="os-bt" data-cad="cam" aria-current="'+(S.aba==="cam")+'">Caminhos do dinheiro</button></div>';}
+  function abas(){return '<div class="os-abas" role="group" aria-label="Qual cadastro"><button class="os-bt" data-cad="ent" aria-current="'+(S.aba==="ent")+'">Entidades de Goiás<b>'+(D?N(D.total):"")+'</b></button><button class="os-bt" data-cad="fin" aria-current="'+(S.aba==="fin")+'">Financiadores de projetos<b>'+(F?N(F.total):"")+'</b></button><button class="os-bt" data-cad="par" aria-current="'+(S.aba==="par")+'">Por parlamentar</button><button class="os-bt" data-cad="eme" aria-current="'+(S.aba==="eme")+'">Emendas e processos</button><button class="os-bt" data-cad="cam" aria-current="'+(S.aba==="cam")+'">Caminhos do dinheiro</button><button class="os-bt" data-cad="bib" aria-current="'+(S.aba==="bib")+'">Biblioteca de planos e contas</button></div>';}
 
   function doAno(l,a){var v=l[19].filter(function(h){return h[0]===a;}), t=soma(v); return !v.length?0:t>0?2:1;}
   function botoes(l){return '<span class="os-anos">'+anosVistos().map(function(a){var k=doAno(l,a), t=k===2?DIN(soma(l[19].filter(function(h){return h[0]===a;})))+" recebidos":k?"destinado ou publicado, sem pagamento verificado":"nenhum recurso nos dados lidos";
@@ -199,7 +199,7 @@
       (p.trecho?'<h4>Trecho da página</h4><p>“'+E(p.trecho)+"” "+(U(p.url)?LK(p.url,"Fonte"):"")+"</p>":"")+"</div>");}
   function desenha(foco){
     var c=el(); if(!c)return;
-    c.innerHTML=abas()+(S.aba==="ent"?(D?entidades():'<p class="os-vazio">Carregando as entidades…</p>'):S.aba==="cam"?window.OscsTrilha.tela():S.aba==="par"?window.OscsParlamentares.tela():S.aba==="eme"?window.OscsEmendas.tela():(F?financiadores():'<p class="os-vazio">Carregando os financiadores…</p>'));
+    c.innerHTML=abas()+(S.aba==="ent"?(D?entidades():'<p class="os-vazio">Carregando as entidades…</p>'):S.aba==="cam"?window.OscsTrilha.tela():S.aba==="par"?window.OscsParlamentares.tela():S.aba==="eme"?window.OscsEmendas.tela():S.aba==="bib"?window.BibliotecaHistorico.tela():(F?financiadores():'<p class="os-vazio">Carregando os financiadores…</p>'));
     if(foco){var i=document.getElementById(foco); if(i){i.focus();var n=i.value.length;i.setSelectionRange(n,n);}}
   }
   var espera;
@@ -230,5 +230,6 @@
     if((S.aba==="ent"||S.aba==="par")&&!D)baixa("oscs_goias.json").then(function(x){D=x;desenha();}).catch(falhou);
     if(S.aba==="fin"&&!F)baixa("financiadores.json").then(function(x){F=x;desenha();}).catch(falhou);}
   window.OscsUtil={dados:function(){return D;},sobe:function(){return D?Promise.resolve(D):baixa("oscs_goias.json").then(function(x){D=x;return x;});},vai:function(a){S.aba=a;carrega();var c=el(); if(c)c.scrollIntoView({block:"start"});},letra:letra,ORI:ORI,abre:abre,LIMPO:LIMPO,lista:lista,op:op,pag:pag,POR:POR,E:E,U:U,LK:LK,N:N,DIN:DIN,MAI:MAI,FRA:FRA,real:real,dia:dia,dobra:dobra,campos:campos,baixa:baixa,desenha:function(){desenha();},falhou:function(){var c=el(); if(c)c.innerHTML=abas()+'<p class="os-vazio">Os caminhos não carregaram. Recarregue a página para tentar de novo.</p>';}};
+  if(window.BibliotecaHistorico)window.BibliotecaHistorico.liga({desenha:function(){if(S.aba==="bib")desenha();},abre:function(t,h){window.abreModal('<h3 style="margin:0">'+E(t)+"</h3>",h);}});
   window.desenhaOscs=function(){var c=el(); if(!c)return; liga(c); carrega();};
 })();

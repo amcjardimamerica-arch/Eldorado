@@ -150,6 +150,7 @@ def grafia_dos_municipios(arquivo: Path = Path("config/missao/territorio_goias.j
 
 
 def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
+    from . import oscs_biblioteca as biblioteca  # R106: os planos de trabalho inteiros e o que eles ensinam
     from . import oscs_emendas as emendas  # R105: o destino na lei, as mudanças e o processo de cada emenda
     from . import oscs_parlamentares as parlamentares
     from . import oscs_trilha as trilha
@@ -205,6 +206,7 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
         **trilha.publicar(d, t),
         **parlamentares.publicar(d, raiz, outros),
         **emendas.publicar(d, raiz, outros),
+        **biblioteca.publicar(biblioteca.ler(raiz), emendas.ler(raiz), {e["cnpj"]: e["area"] for e in ents}, ano),
         "financiadores.json": {"levantado_em": f.get("levantado_em"), "total": len(fin), "com_motor": sum(bool(x["motores"]) for x in fin), "itens": fin},
     }
 
