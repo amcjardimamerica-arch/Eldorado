@@ -314,7 +314,7 @@ def etapas():
             if not cab: log("sem", n); continue
             c = next((j for j, x in enumerate(cab) if x == "NR_CONVENIO"), None); log(n, cab)
             if c is None: continue
-            fora = {j for j, x in enumerate(cab) if re.search("IDENTIF_FORNECEDOR|CPF|CONTA|AGENCIA", x)}
+            fora = {j for j, x in enumerate(cab) if re.search("FORNECEDOR|CPF|DESC_DL|NR_DL|CONTA|AGENCIA", x)}
             gravar(n.replace("siconv_", "") + "_go", [x for j, x in enumerate(cab) if j not in fora], [[x for j, x in enumerate(l) if j not in fora] for l in r if len(l) > c and l[c] in nrs])
         except Exception as e: log("falha", n, repr(e))
 def propostas_mun():
