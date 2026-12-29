@@ -1699,6 +1699,27 @@
     "testes/test_farol_calculadora_2912.py::test_avisa_quando_a_declaracao_simplificada_sai_mais_barata",
     "testes/test_farol_calculadora_2912.py::test_a_tela_tem_os_campos_que_ele_pediu_e_nada_e_guardado"
    ]
+  },
+  {
+   "id": "R105",
+   "data": "2026-12-29",
+   "tema": "entidades de Goiás: a emenda, do destino na lei ao pagamento",
+   "regra": "Cada emenda da União, do Estado e de Goiânia, de 2020 em diante, mostra o destino que a lei do orçamento deu, cada mudança de destino com a portaria e a data, o número do processo, o plano de trabalho e as etapas de aprovação que a fonte publica, e cada pagamento com quem recebeu. Toda emenda do Estado e da União que foi a município diz o município. Toda entidade que recebeu emenda está na lista; a que tem sede em outro estado entra como «Fora de Goiás», com a cidade no endereço. Em Goiânia, a troca que a Prefeitura não publica é apontada comparando a lei com quem recebeu. O que a fonte não diz aparece como não informado. Pagamento novo entra sozinho na emenda, uma vez só, também o de prefeitura. CPF, conta, telefone e e-mail citados no texto das fontes não vão ao site.",
+   "porque": "titular, 28/12/2026, 19h30: «O endereçamento das emendas na LOA ou remanejamento deve ser indicado no sistema. Os dados devem ser atualizados. / Veja estas corresções e indique 100% das emendas parlamentares que foram para OSCs. Emendas estaduais e federais que foram para municípios devem indicar o município enviado. / Veja o histótico dos planos de trabalho e aprovações. Quero um banco de dados completo dos processos de aprovação das emendas»",
+   "revoga": {
+    "R102": "o Estado em 2020, 2021, 2024 e 2025 só como destinado: o pagamento desses anos foi achado nos repasses que o Estado publica, com o número do processo"
+   },
+   "onde": "eldorado/base/painel/oscs_emendas.py, oscs.py (ligação da ficha), oscs_parlamentares.py (novos_destinos), oscs_novos.py (para_outros), eldorado/base/painel/pagina/oscs-emendas.js e verificacao/oscs/processos-emendas-*.json.gz e destinos-emendas-*.json.gz",
+   "travas": [
+    "testes/test_oscs_processos_2912.py::test_toda_emenda_do_estado_diz_o_destino_na_lei_e_cada_mudanca_a_portaria",
+    "testes/test_oscs_processos_2912.py::test_a_emenda_do_estado_e_da_uniao_paga_a_municipio_diz_qual",
+    "testes/test_oscs_processos_2912.py::test_todo_pagamento_a_entidade_leva_a_uma_entidade_da_lista",
+    "testes/test_oscs_processos_2912.py::test_o_processo_e_as_etapas_aparecem_e_o_que_falta_e_dito",
+    "testes/test_oscs_processos_2912.py::test_nada_pessoal_no_banco_das_emendas",
+    "testes/test_oscs_processos_2912.py::test_a_leitura_do_dia_completa_a_emenda_sem_repetir_pagamento",
+    "testes/test_oscs_processos_2912.py::test_o_que_o_dia_pagou_a_prefeitura_entra_no_parlamentar_uma_vez",
+    "testes/test_oscs_processos_2912.py::test_a_tela_mostra_a_lei_a_mudanca_o_processo_e_o_pagamento"
+   ]
   }
  ]
 }

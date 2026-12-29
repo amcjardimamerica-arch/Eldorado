@@ -894,6 +894,9 @@ def ler_novos(raiz: Path = Path(".")) -> dict[str, Any]:
 # --- o programa ------------------------------------------------------------------------------------------------------------------------------
 
 
+PARA_OUTROS = ("cnpj", "credor", "chave", "ano", "esfera", "tipo", "mecanismo", "autor", "pago", "situacao", "valor", "data")
+
+
 def atualizar(
     d: dict[str, Any], antes: dict[str, Any], quais: list[str], hoje: datetime, pega: Baixar = baixar, consultas: int = 400
 ) -> tuple[dict[str, Any], list[str]]:
@@ -939,6 +942,12 @@ def atualizar(
         "a_conferir": len(set(peso) - set(receita)),
         "receita": receita,
         "guardado": guard,
+        # R105: a emenda paga a prefeitura, fundo e a outros fora da lista, só com o que a visão das emendas usa
+        "para_outros": [
+            {k: r[k] for k in PARA_OUTROS if r.get(k)}
+            for r in sorted(todos, key=lambda r: (r["cnpj"], r["chave"], r["ano"]))
+            if r["tipo"] == "emenda" and recebido(r) and not da_lista(r) and r["cnpj"] not in fica
+        ],
         # o que não é de entidade da lista não se guarda: o arquivo fica pequeno
         "por_fonte": {k: sorted((r for r in v if da_lista(r) or r["cnpj"] in fica), key=lambda r: (r["cnpj"], r["chave"], r["ano"])) for k, v in lidos.items()},
     }

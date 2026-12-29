@@ -97,7 +97,7 @@ def test_o_municipio_com_e_sem_acento_e_um_so():
     from eldorado.base.painel import oscs as O
     ibge, d = set(O.grafia_dos_municipios().values()), O.montar()
     for nome in ("oscs_goias.json", "oscs_parlamentares.json"):
-        m = [x for x in d[nome]["municipios"] if x != L.SEM_MUNICIPIO]
+        m = [x for x in d[nome]["municipios"] if x not in (L.SEM_MUNICIPIO, O.FORA_DE_GOIAS)]  # R105: a entidade de outro estado que recebeu emenda para Goiás
         assert len({O._letras(x) for x in m}) == len(m) and set(m) <= ibge, sorted(set(m) - ibge)
 
 
@@ -114,9 +114,12 @@ def test_o_que_a_prefeitura_repassou_e_o_nome_a_conferir_nao_entram_no_total_do_
 def test_o_destinado_do_estado_sem_pagamento_na_fonte_nunca_aparece_como_pago():
     d = O.montar()
     p = d["oscs_parlamentares.json"]["linhas"]
+    # 29/12/2026 (R105, que revoga a R102 neste ponto): o pagamento destes anos foi achado nos repasses do Estado; o que segue só destinado fica à parte
     for ano in (2020, 2021, 2024, 2025):
-        assert not sum(x[5] for q in p for x in q[3] if x[0] == ano and x[1] == "e")
-        assert sum(x[6] for q in p for x in q[3] if x[0] == ano and x[1] == "e") > 3e8
+        banco = sum(x[5] for v in d.items() if v[0].startswith("oscs_emendas_e") for e in v[1]["emendas"] for x in e.get("pg", [])
+                    if x[0][:4] == str(ano) and x[3] != "o" and not (len(x) > 9 and x[9]))
+        assert 0 < sum(x[5] for q in p for x in q[3] if x[0] == ano and x[1] == "e") <= banco * 1.2, ano
+        assert sum(x[6] for q in p for x in q[3] if x[0] == ano and x[1] == "e") > 2e7
     for f in d["oscs_fichas.json"].values():
         for r in f.get("recursos") or []:
             if r.get("tipo") == "emenda" and r["situacao"] == "indicado":

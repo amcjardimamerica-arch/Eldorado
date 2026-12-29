@@ -6,6 +6,7 @@
    contatos. O botão do ano abre a janela com quem enviou, o tipo e o valor.
    R99 (titular, 27/12/2026): os anos do alto são filtros, um ou vários ao mesmo tempo, e a lista, as letras, o total e a janela passam a
    mostrar só eles; sem nenhum, todo o período. A ficha traz todas as fontes de todos os anos. O clique fora fecha a janela.
+   R105 (titular, 28/12/2026): cada emenda leva ao destino na lei, às mudanças e ao processo (oscs-emendas.js).
    R102 (titular, 28/12/2026): os filtros de ano começam em 2020 (a linha segue com cinco botões) e há a visão por parlamentar (oscs-parlamentares.js).
    R101 (titular, 27/12/2026): cada recurso mostra o objeto e como veio, e a aba ganha os caminhos do dinheiro (oscs-trilha.js). */
 (function(){
@@ -46,7 +47,7 @@
   function op(v,t,s){return '<option value="'+E(v)+'"'+(String(v)===String(s)?" selected":"")+">"+E(t)+"</option>";}
   function pag(tot,at,nome){var ult=Math.max(0,Math.ceil(tot/POR)-1); if(!ult)return "";
     return '<nav class="os-pag" aria-label="Páginas"><button class="os-bt" data-pag="'+(at-1)+'" '+(at?"":"disabled")+'>Anterior</button><span>'+N(at*POR+1)+" a "+N(Math.min(tot,(at+1)*POR))+" de "+N(tot)+" "+nome+'</span><button class="os-bt" data-pag="'+(at+1)+'" '+(at<ult?"":"disabled")+">Próxima</button></nav>";}
-  function abas(){return '<div class="os-abas" role="group" aria-label="Qual cadastro"><button class="os-bt" data-cad="ent" aria-current="'+(S.aba==="ent")+'">Entidades de Goiás<b>'+(D?N(D.total):"")+'</b></button><button class="os-bt" data-cad="fin" aria-current="'+(S.aba==="fin")+'">Financiadores de projetos<b>'+(F?N(F.total):"")+'</b></button><button class="os-bt" data-cad="par" aria-current="'+(S.aba==="par")+'">Por parlamentar</button><button class="os-bt" data-cad="cam" aria-current="'+(S.aba==="cam")+'">Caminhos do dinheiro</button></div>';}
+  function abas(){return '<div class="os-abas" role="group" aria-label="Qual cadastro"><button class="os-bt" data-cad="ent" aria-current="'+(S.aba==="ent")+'">Entidades de Goiás<b>'+(D?N(D.total):"")+'</b></button><button class="os-bt" data-cad="fin" aria-current="'+(S.aba==="fin")+'">Financiadores de projetos<b>'+(F?N(F.total):"")+'</b></button><button class="os-bt" data-cad="par" aria-current="'+(S.aba==="par")+'">Por parlamentar</button><button class="os-bt" data-cad="eme" aria-current="'+(S.aba==="eme")+'">Emendas e processos</button><button class="os-bt" data-cad="cam" aria-current="'+(S.aba==="cam")+'">Caminhos do dinheiro</button></div>';}
 
   function doAno(l,a){var v=l[19].filter(function(h){return h[0]===a;}), t=soma(v); return !v.length?0:t>0?2:1;}
   function botoes(l){return '<span class="os-anos">'+anosVistos().map(function(a){var k=doAno(l,a), t=k===2?DIN(soma(l[19].filter(function(h){return h[0]===a;})))+" recebidos":k?"destinado ou publicado, sem pagamento verificado":"nenhum recurso nos dados lidos";
@@ -102,7 +103,7 @@
   function TRI(f,r){return window.OscsTrilha?window.OscsTrilha[f](r):"";}
   /* a janela do ano: quem enviou, de que tipo e quanto */
   function linhasRec(v,comAno){return '<div class="os-rol os-rec"><table><thead><tr><th>Quem enviou</th><th class="os-tp">Tipo de recurso</th>'+(comAno===1?"<th>Ano</th>":"")+'<th class="n">Valor</th></tr></thead><tbody>'+v.map(function(r){var p=recebido(r), k=(r.esfera||"").charAt(0), x=p||r.empenhado||r.destinado||r.valor;
-    return "<tr><td><b>"+E(r.autor||r.origem||"não informado")+"</b>"+(r.orgao&&r.orgao!==r.origem?'<br><span class="meta">'+E("pago por: "+r.orgao)+"</span>":"")+TRI("objeto",r)+TRI("resumo",r)+"</td><td>"+(ORI[k]?letra(k,1,"recurso "+ORI[k][1])+" ":"")+E(MAI(r.especie||r.tipo||""))+(comAno===2&&r.tipo==="emenda"?tres(r):"")+'<br><span class="meta">'+E(p<0?"Devolução ou estorno":MAI(SIT[r.situacao]||r.situacao||""))+(r.conf?" · ligada à entidade só pelo nome, a conferir":"")+(U(r.fonte)?" · "+LK(r.fonte,"fonte"):"")+"</span></td>"+(comAno===1?'<td class="os-an">'+E(r.ano||"sem ano")+"</td>":"")+'<td class="n">'+(x?real(x)+(r.por_ano?"<small>por ano, previsto</small>":""):"não informado")+"</td></tr>";}).join("")+"</tbody></table></div>";}
+    return "<tr><td><b>"+E(r.autor||r.origem||"não informado")+"</b>"+(r.orgao&&r.orgao!==r.origem?'<br><span class="meta">'+E("pago por: "+r.orgao)+"</span>":"")+TRI("objeto",r)+TRI("resumo",r)+(window.OscsEmendas?window.OscsEmendas.link(r):"")+"</td><td>"+(ORI[k]?letra(k,1,"recurso "+ORI[k][1])+" ":"")+E(MAI(r.especie||r.tipo||""))+(comAno===2&&r.tipo==="emenda"?tres(r):"")+'<br><span class="meta">'+E(p<0?"Devolução ou estorno":MAI(SIT[r.situacao]||r.situacao||""))+(r.conf?" · ligada à entidade só pelo nome, a conferir":"")+(U(r.fonte)?" · "+LK(r.fonte,"fonte"):"")+"</span></td>"+(comAno===1?'<td class="os-an">'+E(r.ano||"sem ano")+"</td>":"")+'<td class="n">'+(x?real(x)+(r.por_ano?"<small>por ano, previsto</small>":""):"não informado")+"</td></tr>";}).join("")+"</tbody></table></div>";}
   /* os três valores da emenda nunca se somam: destinado, empenhado e pago (R93) */
   function tres(r){var v=[["Destinado",r.destinado],["Empenhado",r.empenhado],["Pago",r.pago||(r.situacao==="pago"?r.valor:0)]].filter(function(x){return x[1];}).map(function(x){return x[0]+" "+real(x[1]);});
     var m=[/^emenda (federal|estadual|municipal) \S/.test(r.mecanismo||"")?r.mecanismo.replace(/^emenda \S+ /,"nº "):"",r.data?"empenho de "+dia(r.data):"",r.andamento?"na fonte: "+r.andamento.toLowerCase():"",r.processo?"processo "+r.processo:""].filter(Boolean).join(" · ");
@@ -173,7 +174,7 @@
       var cd={}, x=CA&&CA.itens[cnpj]; if(x)CA.campos.forEach(function(n,i){cd[n]=x[i];});
       var meus=P&&P.itens[cnpj]?P.colunas.map(function(n,i){return [n,P.itens[cnpj][i]];}).filter(function(y){return y[1]&&y[0]!=="Ordem";}):[];
       var pin=function(v,t){return '<div class="os-pin"><b>'+v+"</b><span>"+t+"</span></div>";};
-      window.abreModal('<h3 style="margin:0">'+E(l[1])+'</h3><div class="os-tags"><i class="os-et cl" style="--c:'+(COR[area]||"#7a7f88")+'">'+E(MAI(area))+'</i><span class="meta">'+E(D.municipios[l[3]])+", GO</span>"+"</div>",'<div class="os-f">'+
+      window.abreModal('<h3 style="margin:0">'+E(l[1])+'</h3><div class="os-tags"><i class="os-et cl" style="--c:'+(COR[area]||"#7a7f88")+'">'+E(MAI(area))+'</i><span class="meta">'+E(D.municipios[l[3]])+(D.municipios[l[3]]==="Fora de Goiás"?"":", GO")+"</span>"+"</div>",'<div class="os-f">'+
         '<div class="os-pins">'+pin(l[7]?DIN(l[7]):"–","recebido"+(an.length?de===ate?" em "+de:" de "+de+" a "+ate:"")+", todas as fontes")+pin(vem?DIN(vem):"–","em emendas parlamentares")+pin(l[7]-vem>0?DIN(l[7]-vem):"–","em outros recursos")+pin(sem?N(sem):"–",sem===1?"registro sem pagamento verificado":"registros sem pagamento verificado")+"</div>"+
         (meus.length?'<div class="os-meu"><h4>Da minha planilha <small class="meta">só neste navegador</small></h4>'+campos(meus.map(function(y){return y[0]==="Telefone"?[y[0],tel(y[1])+(/[;|]/.test(y[1])?E(y[1].slice(y[1].search(/[;|]/))):""),1]:y;}))+"</div>":"")+
         (f.presidente?"<h4>Presidente em exercício</h4>"+quem(f.presidente):"")+(f.declarado&&!(l[10]||c.telefones||c.emails||c.endereco||f.redes)?"":"<h4>Contato</h4>")+(l[10]||c.telefones||c.emails||c.endereco||f.redes?campos([["Telefone",vale(c.telefones,c.conferir),1],["WhatsApp",vale(c.whatsapp,c.conferir),1],["E-mail",vale(c.emails,c.conferir),1],["Site",l[10]?LK(l[10])+(l[11]?"":' <span class="meta">(a confirmar se é da entidade)</span>'):"",1],["Redes",Object.keys(f.redes||{}).map(function(n){return U(f.redes[n])?LK(f.redes[n],MAI(n)):E(MAI(n)+": "+f.redes[n]);}).join(" · "),1],["Endereço",c.endereco||""],["De onde veio",c.fonte?(U(c.pagina)?LK(c.pagina,c.fonte):E(c.fonte))+(c.data?", "+dia(c.data):""):"",1]]):(f.declarado?"":"<p>Nenhum contato publicado pela entidade nas fontes lidas.</p>"))+
@@ -198,7 +199,7 @@
       (p.trecho?'<h4>Trecho da página</h4><p>“'+E(p.trecho)+"” "+(U(p.url)?LK(p.url,"Fonte"):"")+"</p>":"")+"</div>");}
   function desenha(foco){
     var c=el(); if(!c)return;
-    c.innerHTML=abas()+(S.aba==="ent"?(D?entidades():'<p class="os-vazio">Carregando as entidades…</p>'):S.aba==="cam"?window.OscsTrilha.tela():S.aba==="par"?window.OscsParlamentares.tela():(F?financiadores():'<p class="os-vazio">Carregando os financiadores…</p>'));
+    c.innerHTML=abas()+(S.aba==="ent"?(D?entidades():'<p class="os-vazio">Carregando as entidades…</p>'):S.aba==="cam"?window.OscsTrilha.tela():S.aba==="par"?window.OscsParlamentares.tela():S.aba==="eme"?window.OscsEmendas.tela():(F?financiadores():'<p class="os-vazio">Carregando os financiadores…</p>'));
     if(foco){var i=document.getElementById(foco); if(i){i.focus();var n=i.value.length;i.setSelectionRange(n,n);}}
   }
   var espera;
@@ -228,6 +229,6 @@
     var falhou=function(){var c=el(); if(c)c.innerHTML=abas()+'<p class="os-vazio">A lista não carregou. Recarregue a página para tentar de novo.</p>';};
     if((S.aba==="ent"||S.aba==="par")&&!D)baixa("oscs_goias.json").then(function(x){D=x;desenha();}).catch(falhou);
     if(S.aba==="fin"&&!F)baixa("financiadores.json").then(function(x){F=x;desenha();}).catch(falhou);}
-  window.OscsUtil={dados:function(){return D;},letra:letra,ORI:ORI,abre:abre,LIMPO:LIMPO,lista:lista,op:op,pag:pag,POR:POR,E:E,U:U,LK:LK,N:N,DIN:DIN,MAI:MAI,FRA:FRA,real:real,dia:dia,dobra:dobra,campos:campos,baixa:baixa,desenha:function(){desenha();},falhou:function(){var c=el(); if(c)c.innerHTML=abas()+'<p class="os-vazio">Os caminhos não carregaram. Recarregue a página para tentar de novo.</p>';}};
+  window.OscsUtil={dados:function(){return D;},sobe:function(){return D?Promise.resolve(D):baixa("oscs_goias.json").then(function(x){D=x;return x;});},vai:function(a){S.aba=a;carrega();var c=el(); if(c)c.scrollIntoView({block:"start"});},letra:letra,ORI:ORI,abre:abre,LIMPO:LIMPO,lista:lista,op:op,pag:pag,POR:POR,E:E,U:U,LK:LK,N:N,DIN:DIN,MAI:MAI,FRA:FRA,real:real,dia:dia,dobra:dobra,campos:campos,baixa:baixa,desenha:function(){desenha();},falhou:function(){var c=el(); if(c)c.innerHTML=abas()+'<p class="os-vazio">Os caminhos não carregaram. Recarregue a página para tentar de novo.</p>';}};
   window.desenhaOscs=function(){var c=el(); if(!c)return; liga(c); carrega();};
 })();

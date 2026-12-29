@@ -78,6 +78,7 @@ IGUAIS = {
     "emenda de relatoria": "Relator Geral",
 }
 SEM_MUNICIPIO = "Município não informado"
+TIPO_DO_DIA = {"m": "prefeitura ou fundo municipal", "e": "órgão estadual", "s": "sindicato", "p": "empresa contratada", "x": "outro destino"}
 CARGO_DA_FONTE = {
     "vereador": "vereador ou vereadora de Goiânia",
     "deputado estadual": "deputado ou deputada estadual",
@@ -133,12 +134,43 @@ def ler_partidos(raiz: Path = Path(".")) -> dict[str, list[str]]:
     return v
 
 
-def publicar(d: dict[str, Any], raiz: Path = Path(".")) -> dict[str, Any]:
-    return {"oscs_parlamentares.json": montar(d, ler(raiz), ler_partidos(raiz))}
+def novos_destinos(destinos: list[dict[str, Any]], outros: list[dict[str, Any]], raiz: Path) -> list[dict[str, Any]]:
+    """R105: o que a leitura do dia pagou a prefeituras e a outros depois do levantamento: só o que passa do que já estava, por emenda e por quem recebeu."""
+    if not outros:
+        return destinos
+    from .oscs_emendas import completar
+    from .oscs_emendas import ler as bancos
+
+    antes = bancos(raiz)
+    depois, _ = completar(antes, {}, outros)
+    mais = []
+    for s, x in depois.items():
+        for y, v in x["anos"].items():
+            tinha = [len(e.get("pg", [])) for e in antes[s]["anos"].get(y, [])]  # a emenda nova vem no fim da lista
+            for i, e in enumerate(v):
+                for p in e.get("pg", [])[tinha[i] if i < len(tinha) else 0 :]:
+                    mais.append(
+                        {
+                            "autor": e.get("a") or "",
+                            "esfera": s,
+                            "ano": int(str(p[0])[:4]),
+                            "municipio": p[4],
+                            "tipo": TIPO_DO_DIA[p[3]],
+                            "quem": p[1],
+                            "pago": p[5],
+                            "falta": 0,
+                        }
+                    )
+    return destinos + mais
+
+
+def publicar(d: dict[str, Any], raiz: Path = Path("."), outros: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    return {"oscs_parlamentares.json": montar(d, novos_destinos(ler(raiz), outros or [], raiz), ler_partidos(raiz))}
 
 
 def montar(d: dict[str, Any], destinos: list[dict[str, Any]], partidos: dict[str, list[str]] | None = None) -> dict[str, Any]:
-    from .oscs import _letras, grafia_dos_municipios
+    from .oscs import FORA_DE_GOIAS, _letras, grafia_dos_municipios
+
     muns: dict[str, int] = {}
     ibge = grafia_dos_municipios()
     grafia = {chave(e["municipio"]): e["municipio"] for e in d.get("entidades") or []}
@@ -166,7 +198,7 @@ def montar(d: dict[str, Any], destinos: list[dict[str, Any]], partidos: dict[str
             falta = 0.0 if pago else float(r.get("empenhado") or r.get("destinado") or r.get("valor") or 0)
             # o Estado ou a União mandou à Prefeitura, que repassou: na conta do parlamentar, esse dinheiro já está no que foi à Prefeitura
             repasse = esf in "ef" and "goiania.go.gov.br" in str(r.get("fonte"))
-            onde = r.get("mun") or e["municipio"]
+            onde = r.get("mun") or (e["municipio"] if e["municipio"] != FORA_DE_GOIAS else "")
             for n in ns:
                 if r.get("conf"):  # nunca aparece como certa
                     q = quem.setdefault(e["nome"] + " (a conferir)", len(quem))
