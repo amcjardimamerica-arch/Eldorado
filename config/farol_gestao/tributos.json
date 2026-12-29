@@ -1,28 +1,28 @@
 {
- "o_que_e": "A calculadora das leis de incentivo (R104): a tabela do imposto da pessoa física, as alíquotas da empresa no lucro real e as opções de destinação. O percentual de cada lei vem de incentivos.json; aqui fica só o que se soma e o que divide o mesmo teto.",
+ "o_que_e": "A calculadora das leis de incentivo (R104 e R107): a tabela do imposto da pessoa física, as alíquotas da empresa no lucro real e as opções de destinação. O percentual de cada lei vem de incentivos.json; aqui fica só o que se soma e o que divide o mesmo teto.",
  "conferido_em": "2026-12-29",
  "anos": ["2027", "2026"],
  "pf": {
   "tabela_de": "2026",
   "aviso_ano": "A tabela de 2027 é a mesma de 2026 até sair lei nova.",
-  "faixas": [[29145.60, 0, 0], [33919.80, 7.5, 2185.92], [45012.60, 15, 4729.91], [55976.16, 22.5, 8105.85], [null, 27.5, 10904.66]],
+  "faixas": [[29145.6, 0, 0], [33919.8, 7.5, 2185.92], [45012.6, 15, 4729.91], [55976.16, 22.5, 8105.85], [null, 27.5, 10904.66]],
   "reducao": {"ate": 60000, "valor": 2694.15, "fim": 88200, "fixo": 8429.73, "fator": 0.095575},
   "simplificado": {"percentual": 20, "teto": 17640},
   "alta_renda": 600000,
   "opcoes": [
    {"id": "todas", "nome": "Todas juntas, com esporte", "lei": "esporte_pf", "devolve": 100},
    {"id": "sem_esporte", "nome": "Todas juntas, sem esporte", "lei": "rouanet_pf", "devolve": 100},
-   {"id": "esporte", "nome": "Lei de Incentivo ao Esporte", "lei": "esporte_pf", "devolve": 100},
-   {"id": "crianca", "nome": "Fundo da Criança, doação durante o ano", "lei": "fundo_crianca_pf", "devolve": 100},
-   {"id": "idoso", "nome": "Fundo da Pessoa Idosa, doação durante o ano", "lei": "fundo_idoso_pf", "devolve": 100},
-   {"id": "crianca_declaracao", "nome": "Fundo da Criança, direto na declaração", "limite": 3, "devolve": 100},
-   {"id": "idoso_declaracao", "nome": "Fundo da Pessoa Idosa, direto na declaração", "limite": 3, "devolve": 100},
-   {"id": "rouanet18", "nome": "Lei Rouanet, artigo 18", "lei": "rouanet_pf", "devolve": 100},
-   {"id": "rouanet26_doacao", "nome": "Lei Rouanet, artigo 26, doação", "lei": "rouanet_pf", "devolve": 80},
-   {"id": "rouanet26_patrocinio", "nome": "Lei Rouanet, artigo 26, patrocínio", "lei": "rouanet_pf", "devolve": 60},
-   {"id": "audiovisual", "nome": "Lei do Audiovisual", "lei": "audiovisual_pf", "devolve": 100}
+   {"id": "esporte", "nome": "Lei de Incentivo ao Esporte", "lei": "esporte_pf", "devolve": 100, "recebe": "Projeto esportivo aprovado no Ministério do Esporte.", "precisa": "Entidade sem fins lucrativos de natureza esportiva ou escola, com o valor autorizado já publicado e conta do projeto no Banco do Brasil ou na Caixa.", "faz": "Deposita na conta do projeto e guarda o recibo."},
+   {"id": "crianca", "nome": "Fundo da Criança, doação durante o ano", "lei": "fundo_crianca_pf", "devolve": 100, "recebe": "Fundo público da criança, do município, do Estado ou da União. Não vai direto para a associação.", "precisa": "Registro no conselho da criança e projeto escolhido no edital do conselho.", "faz": "Deposita na conta do fundo e pede o recibo ao conselho."},
+   {"id": "idoso", "nome": "Fundo da Pessoa Idosa, doação durante o ano", "lei": "fundo_idoso_pf", "devolve": 100, "recebe": "Fundo público da pessoa idosa, do município, do Estado ou da União. Não vai direto para a associação.", "precisa": "Projeto escolhido no edital do conselho da pessoa idosa.", "faz": "Deposita na conta do fundo e pede o recibo ao conselho."},
+   {"id": "crianca_declaracao", "nome": "Fundo da Criança, direto na declaração", "limite": 3, "devolve": 100, "recebe": "Fundo público da criança, do município, do Estado ou da União. Não vai direto para a associação.", "precisa": "Registro no conselho da criança e projeto escolhido no edital do conselho.", "faz": "Escolhe o fundo dentro da própria declaração e paga a guia até o vencimento da primeira quota."},
+   {"id": "idoso_declaracao", "nome": "Fundo da Pessoa Idosa, direto na declaração", "limite": 3, "devolve": 100, "recebe": "Fundo público da pessoa idosa, do município, do Estado ou da União. Não vai direto para a associação.", "precisa": "Projeto escolhido no edital do conselho da pessoa idosa.", "faz": "Escolhe o fundo dentro da própria declaração e paga a guia até o vencimento da primeira quota."},
+   {"id": "rouanet18", "nome": "Lei Rouanet, artigo 18", "lei": "rouanet_pf", "devolve": 100, "recebe": "Projeto de cultura aprovado no Ministério da Cultura, nas áreas do artigo 18.", "precisa": "Projeto aprovado para captar. Entram artes cênicas, música instrumental ou regional, livros e patrimônio cultural, entre outras.", "faz": "Deposita na conta do projeto e guarda o recibo."},
+   {"id": "rouanet26_doacao", "nome": "Lei Rouanet, artigo 26, doação", "lei": "rouanet_pf", "devolve": 80, "recebe": "Projeto de cultura aprovado no Ministério da Cultura, fora das áreas do artigo 18.", "precisa": "Projeto aprovado para captar.", "faz": "Deposita na conta do projeto e guarda o recibo."},
+   {"id": "rouanet26_patrocinio", "nome": "Lei Rouanet, artigo 26, patrocínio", "lei": "rouanet_pf", "devolve": 60, "recebe": "Projeto de cultura aprovado no Ministério da Cultura, fora das áreas do artigo 18.", "precisa": "Projeto aprovado para captar.", "faz": "Deposita na conta do projeto e guarda o recibo."},
+   {"id": "audiovisual", "nome": "Lei do Audiovisual", "lei": "audiovisual_pf", "devolve": 100, "recebe": "Obra ou projeto aprovado na Ancine.", "precisa": "Projeto aprovado na Ancine para captar.", "faz": "Deposita na conta do projeto e guarda o recibo."}
   ],
-  "teto": "Os 6% valem para todas as leis juntas. Só com projeto de esporte no meio o teto conjunto vai a 7%. O que é doado direto na declaração conta dentro desse teto.",
+  "teto": "Os 6% valem para todas as leis juntas. Só o que vai para o esporte passa disso, até 7%. O que é doado direto na declaração conta dentro desse limite, até 3% em cada fundo.",
   "fontes": [
    {"norma": "Receita Federal, tributação de 2026", "url": "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026"},
    {"norma": "Lei 9.250/1995, artigos 11-A e 12", "url": "https://www.planalto.gov.br/ccivil_03/leis/l9250compilado.htm"},
@@ -35,20 +35,20 @@
   "adicional": 10,
   "parcela_isenta_adicional": 240000,
   "csll": 9,
-  "margem_exemplo": 10,
   "opcoes": [
    {"id": "todas", "nome": "Todas juntas", "devolve": 100},
-   {"id": "rouanet18", "nome": "Lei Rouanet, artigo 18", "lei": "rouanet_art18_pj", "teto": "cultura", "devolve": 100},
-   {"id": "rouanet26_doacao", "nome": "Lei Rouanet, artigo 26, doação", "lei": "rouanet_art26_pj", "teto": "cultura", "devolve": 40},
-   {"id": "rouanet26_patrocinio", "nome": "Lei Rouanet, artigo 26, patrocínio", "lei": "rouanet_art26_pj", "teto": "cultura", "devolve": 30},
-   {"id": "audiovisual", "nome": "Lei do Audiovisual, patrocínio", "lei": "audiovisual_pj", "teto": "cultura", "devolve": 100},
-   {"id": "esporte", "nome": "Lei de Incentivo ao Esporte", "lei": "esporte_pj", "teto": "esporte", "devolve": 100},
-   {"id": "crianca", "nome": "Fundo da Criança", "lei": "fundo_crianca_pj", "teto": "crianca", "devolve": 100},
-   {"id": "idoso", "nome": "Fundo da Pessoa Idosa", "lei": "fundo_idoso_pj", "teto": "idoso", "devolve": 100},
-   {"id": "pronon", "nome": "PRONON, combate ao câncer", "lei": "pronon_pj", "teto": "pronon", "devolve": 100},
-   {"id": "pronas", "nome": "PRONAS/PCD, pessoa com deficiência", "lei": "pronas_pcd_pj", "teto": "pronas", "devolve": 100}
+   {"id": "rouanet18", "nome": "Lei Rouanet, artigo 18", "lei": "rouanet_art18_pj", "teto": "cultura", "devolve": 100, "recebe": "Projeto de cultura aprovado no Ministério da Cultura, nas áreas do artigo 18.", "precisa": "Projeto aprovado para captar. Entram artes cênicas, música instrumental ou regional, livros e patrimônio cultural, entre outras.", "faz": "Deposita na conta do projeto e guarda o recibo."},
+   {"id": "rouanet26_doacao", "nome": "Lei Rouanet, artigo 26, doação", "lei": "rouanet_art26_pj", "teto": "cultura", "devolve": 40, "recebe": "Projeto de cultura aprovado no Ministério da Cultura, fora das áreas do artigo 18.", "precisa": "Projeto aprovado para captar.", "faz": "Deposita na conta do projeto e guarda o recibo. O valor também entra como despesa, e essa economia a mais não está somada aqui."},
+   {"id": "rouanet26_patrocinio", "nome": "Lei Rouanet, artigo 26, patrocínio", "lei": "rouanet_art26_pj", "teto": "cultura", "devolve": 30, "recebe": "Projeto de cultura aprovado no Ministério da Cultura, fora das áreas do artigo 18.", "precisa": "Projeto aprovado para captar.", "faz": "Deposita na conta do projeto e guarda o recibo. O valor também entra como despesa, e essa economia a mais não está somada aqui."},
+   {"id": "audiovisual", "nome": "Lei do Audiovisual, patrocínio", "lei": "audiovisual_pj", "teto": "cultura", "devolve": 100, "recebe": "Obra ou projeto aprovado na Ancine.", "precisa": "Projeto aprovado na Ancine para captar.", "faz": "Deposita na conta do projeto e guarda o recibo."},
+   {"id": "esporte_inclusao", "nome": "Esporte de inclusão social", "limites": {"2026": 3.6, "2027": 4}, "teto": "cultura", "devolve": 100, "recebe": "Projeto esportivo de inclusão social, de preferência em comunidade vulnerável.", "precisa": "O mesmo do esporte, com o projeto voltado à inclusão social.", "faz": "Deposita na conta do projeto e guarda o recibo."},
+   {"id": "esporte", "nome": "Lei de Incentivo ao Esporte", "lei": "esporte_pj", "teto": "esporte", "devolve": 100, "recebe": "Projeto esportivo aprovado no Ministério do Esporte.", "precisa": "Entidade sem fins lucrativos de natureza esportiva ou escola, com o valor autorizado já publicado e conta do projeto no Banco do Brasil ou na Caixa.", "faz": "Deposita na conta do projeto e guarda o recibo."},
+   {"id": "crianca", "nome": "Fundo da Criança", "lei": "fundo_crianca_pj", "teto": "crianca", "devolve": 100, "recebe": "Fundo público da criança, do município, do Estado ou da União. Não vai direto para a associação.", "precisa": "Registro no conselho da criança e projeto escolhido no edital do conselho.", "faz": "Deposita na conta do fundo e pede o recibo ao conselho."},
+   {"id": "idoso", "nome": "Fundo da Pessoa Idosa", "lei": "fundo_idoso_pj", "teto": "idoso", "devolve": 100, "recebe": "Fundo público da pessoa idosa, do município, do Estado ou da União. Não vai direto para a associação.", "precisa": "Projeto escolhido no edital do conselho da pessoa idosa.", "faz": "Deposita na conta do fundo e pede o recibo ao conselho."},
+   {"id": "pronon", "nome": "PRONON, combate ao câncer", "lei": "pronon_pj", "teto": "pronon", "devolve": 100, "recebe": "Instituição de combate ao câncer com ação aprovada no Ministério da Saúde.", "precisa": "Certificação ou qualificação na área da saúde. Associação de bairro, em regra, não se enquadra.", "faz": "Deposita na conta da ação aprovada e guarda o recibo."},
+   {"id": "pronas", "nome": "PRONAS/PCD, pessoa com deficiência", "lei": "pronas_pcd_pj", "teto": "pronas", "devolve": 100, "recebe": "Instituição de saúde da pessoa com deficiência com ação aprovada no Ministério da Saúde.", "precisa": "Certificação ou qualificação na área da saúde. Associação de bairro, em regra, não se enquadra.", "faz": "Deposita na conta da ação aprovada e guarda o recibo."}
   ],
-  "tetos": [["cultura", "Lei Rouanet e Audiovisual"], ["esporte", "Esporte"], ["crianca", "Fundo da Criança"], ["idoso", "Fundo da Pessoa Idosa"], ["pronon", "PRONON"], ["pronas", "PRONAS/PCD"]],
+  "tetos": [["cultura", "Lei Rouanet, Audiovisual e esporte de inclusão"], ["esporte", "Esporte"], ["crianca", "Fundo da Criança"], ["idoso", "Fundo da Pessoa Idosa"], ["pronon", "PRONON"], ["pronas", "PRONAS/PCD"]],
   "teto": "A Lei Rouanet e a Lei do Audiovisual dividem o mesmo limite. O esporte de inclusão social também usa esse limite. Os demais contam em separado. No artigo 26 da Lei Rouanet, o valor doado também entra como despesa da empresa.",
   "sem_abatimento": "Só a empresa no lucro real abate do imposto de renda. No lucro presumido e no Simples o abatimento federal é zero.",
   "fontes": [
@@ -57,10 +57,46 @@
    {"norma": "Receita Federal, perguntas sobre a redução de incentivos, 21, 21.1 e 36", "url": "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/beneficios-fiscais/perguntas-e-respostas-reducao-dos-incentivos-e-beneficios-tributarios-v5-final.pdf"},
    {"norma": "Lei Complementar 242/2026, artigo 7º: cultura e esporte sem corte em 2027", "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp242.htm"},
    {"norma": "Lei Complementar 239/2026, artigos 4º e 15", "url": "https://planalto.gov.br/ccivil_03/leis/lcp/lcp239.htm"}
-  ]
+  ],
+  "direta": {"nome": "Doação direta à associação", "recebe": "A própria associação, na conta dela.", "precisa": "Associação sem fins lucrativos, em dia, com recibo no modelo da Receita. Não precisa de projeto aprovado em ministério.", "faz": "Deposita na conta da associação e lança como despesa. Só parte volta, porque reduz a base do imposto em vez de abater o imposto."},
+  "fora": [
+   "Goyazes: a empresa que paga ICMS em Goiás pode receber até 100% de volta como crédito, em qualquer regime, com inscrição regular e autorização da Economia. Não tem teto por empresa, e sim um total por ano para o Estado.",
+   "Patrocínio com marca: vale para qualquer regime, sem abater do imposto por estas leis."
+  ],
+  "trimestre": "Quem apura o imposto por trimestre usa o limite de cada trimestre, com depósito dentro dele.",
+  "setores": {
+   "lista": [
+    {"id": "geral", "nome": "Todos os setores juntos", "margem": 9.4, "liquida": 6.2, "empresas": 175},
+    {"id": "comercio", "nome": "Supermercado, farmácia, loja e atacado", "margem": 4.1, "liquida": 2.7, "empresas": 24, "cnae": ["45", "46", "47"]},
+    {"id": "construcao", "nome": "Construção e incorporação", "margem": 18.2, "liquida": 12.0, "empresas": 31, "cnae": ["41", "42", "43", "68"]},
+    {"id": "alimentos", "nome": "Alimentos e frigorífico", "margem": 7.8, "liquida": 5.1, "empresas": 14, "cnae": ["10", "11"]},
+    {"id": "agro", "nome": "Agronegócio, açúcar e etanol", "margem": 8.6, "liquida": 5.7, "empresas": 9, "cnae": ["01", "02", "03", "1071", "1072", "1931"]},
+    {"id": "transporte", "nome": "Transporte, logística e locação", "margem": 5.9, "liquida": 3.9, "empresas": 20, "cnae": ["49", "50", "51", "52", "53", "77"]},
+    {"id": "saude", "nome": "Hospital, clínica e plano de saúde", "margem": 11.7, "liquida": 7.7, "empresas": 8, "cnae": ["86", "87", "6550"]},
+    {"id": "escola", "nome": "Escola e faculdade", "margem": 14.2, "liquida": 9.3, "empresas": 8, "cnae": ["85"]},
+    {"id": "energia", "nome": "Energia elétrica", "margem": 14.4, "liquida": 9.5, "empresas": 19, "cnae": ["35"]},
+    {"id": "roupa", "nome": "Roupa, calçado e tecido", "margem": 16.4, "liquida": 10.8, "empresas": 12, "cnae": ["13", "14", "15"]},
+    {"id": "maquinas", "nome": "Máquinas, veículos e peças", "margem": 7.6, "liquida": 5.0, "empresas": 17, "cnae": ["25", "27", "28", "29", "30"]},
+    {"id": "remedio", "nome": "Remédio e higiene", "margem": 8.6, "liquida": 5.7, "empresas": 5, "cnae": ["21", "2063"]},
+    {"id": "tecnologia", "nome": "Tecnologia e informática", "margem": 18.0, "liquida": 11.9, "empresas": 8, "cnae": ["26", "62", "63"]}
+   ],
+   "o_que_e": "A margem do meio, antes do imposto de renda e da CSLL, das empresas da bolsa que tiveram lucro em 2025. É a margem líquida do balanço dividida por 0,66, porque os dois impostos somam 34%.",
+   "aviso": "É só um ponto de partida: empresa da bolsa costuma ser grande, e a margem da empresa que você visita pode ser bem diferente. Troque pelo número dela quando souber.",
+   "conferido_em": "2026-12-29",
+   "fontes": [
+    {"norma": "Balanços anuais de 2025 entregues à CVM, reunidos por setor", "url": "https://dadobruto.com/empresas/setores"},
+    {"norma": "IEDI, Carta 1375, para comparar: margem líquida de 6,8% em 350 empresas em 2025", "url": "https://www.iedi.org.br/cartas/carta_iedi_n_1375.html"}
+   ]
+  }
  },
  "nao_confirmado": [
   "A lei não diz se os 6% da pessoa física contam antes ou depois da redução de quem ganha até R$ 88.200,00 no ano. A conta usa o imposto já reduzido, que dá o menor valor.",
-  "A Receita ainda não atualizou as perguntas e respostas para 2027. O corte dos fundos da criança e do idoso, do PRONON e do PRONAS em 2027 vem do texto da lei."
- ]
+  "A Receita ainda não atualizou as perguntas e respostas para 2027. O corte dos fundos da criança e do idoso, do PRONON e do PRONAS em 2027 vem do texto da lei.",
+  "A lei não diz se a empresa pode usar os 2% do esporte comum e, no mesmo ano, os 4% do esporte de inclusão. A conta soma os dois, porque cada um tem seu limite. Confirme antes de usar os dois juntos.",
+  "PRONON e PRONAS para pessoa física ficam fora da conta: a lei atual só cita empresas, e a página da Receita ainda mostrava 1% em 26/10/2026."
+ ],
+ "prazos": {
+  "pj": "Depósito dentro do período do imposto: até 31/12/{ano} para quem apura por ano.",
+  "pf": "Depósito até 31/12/{ano}. Direto na declaração, até o vencimento da primeira quota, em {seguinte}."
+ }
 }

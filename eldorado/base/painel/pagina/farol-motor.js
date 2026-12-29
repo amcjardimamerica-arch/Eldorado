@@ -437,9 +437,9 @@ function empresas(lista,est,G){
    de incentivos.json. e = {quem, ano, lei, regime, fixo (deduções da pessoa ou margem da empresa), ajuste (o fixo que se deduziu dos dois valores
    escritos), base:{c,v} (o campo que manda na conta), alvo:{c,v} (o percentual ou o valor destinado que a pessoa escolheu)}. */
 const cent=x=>Math.round((x+1e-9)*100)/100;
-function limiteDaLei(G,x,ano){if(x.limite!=null)return x.limite;const l=(G.incentivos||[]).find(y=>y.id===x.lei);return l?(+ano>=2027?l.percentual_efetivo_2027:l.percentual_efetivo_2026):null;}
+function limiteDaLei(G,x,ano){if(x.limites)return x.limites[ano];if(x.limite!=null)return x.limite;const l=(G.incentivos||[]).find(y=>y.id===x.lei);return l?(+ano>=2027?l.percentual_efetivo_2027:l.percentual_efetivo_2026):null;}
 function opcoesTributo(G,quem,ano){
-  const T=G.tributos[quem],l=T.opcoes.map(x=>({...x,pct:x.lei||x.limite!=null?limiteDaLei(G,x,ano):null}));
+  const T=G.tributos[quem],l=T.opcoes.map(x=>({...x,pct:x.lei||x.limites||x.limite!=null?limiteDaLei(G,x,ano):null}));
   if(quem==="pj"){const t={};l.forEach(x=>{if(x.teto&&x.pct!=null)t[x.teto]=Math.max(t[x.teto]||0,x.pct);});l.filter(x=>x.id==="todas").forEach(x=>{x.pct=+Object.values(t).reduce((a,b)=>a+b,0).toFixed(4);});}
   return l;
 }
@@ -453,14 +453,18 @@ function digita(e,c,texto){
   const v=numero(texto),n={...e},vazio=!(v>0);
   if(c==="fixo"){n.fixo=vazio?null:e.quem==="pj"?Math.min(100,v):v;n.ajuste=null;return n;}
   if(vazio){if((n.base||{}).c===c)n.base=null;else if((n.alvo||{}).c===c)n.alvo=null;else if(c==="liquido")n.ajuste=null;return n;}
-  if(c==="pct"){n.alvo={c,v:Math.min(100,v)};return n;}
+  if(c==="pct"){n.alvo={c,v:Math.min(100,v)};n.div=null;return n;}
+  if(c==="destino")n.div=null;
   if(c==="destino"&&n.base&&n.base.c!=="destino"){n.alvo={c,v};return n;}
   if(c==="liquido"&&n.base&&n.base.c==="bruto"&&v<=n.base.v){n.ajuste=e.quem==="pj"?v/n.base.v*100:n.base.v-v;return n;}
   if(c==="liquido")n.ajuste=null;n.base={c,v};return n;
 }
+/* a margem de partida da empresa é a do setor; o número dela, quando escrito, vale mais */
+const setorDe=(T,id)=>T.setores.lista.find(x=>x.id===id)||T.setores.lista[0];
+function setorDoCnae(T,cnae){const c=String(cnae||"").replace(/\D/g,"");let r=null,n=0;if(c)T.setores.lista.forEach(x=>(x.cnae||[]).forEach(k=>{if(c.startsWith(k)&&k.length>n){r=x.id;n=k.length;}}));return r||"geral";}
 function calculaTributos(G,e){
   const T=G.tributos[e.quem],pj=e.quem==="pj",ops=opcoesTributo(G,e.quem,e.ano),op=ops.find(x=>x.id===e.lei)||ops[0],dev=op.devolve/100,maxPct=op.pct/dev;
-  const fixo=e.ajuste!=null?e.ajuste:e.fixo!=null?e.fixo:pj?T.margem_exemplo:0,r={op,ops,fixo,exemplo:pj&&e.ajuste==null&&e.fixo==null,limitePct:op.pct,maxPct,avisos:[]};
+  const fixo=e.ajuste!=null?e.ajuste:e.fixo!=null?e.fixo:pj?setorDe(T,e.setor).margem:0,r={op,ops,fixo,exemplo:pj&&e.ajuste==null&&e.fixo==null,limitePct:op.pct,maxPct,avisos:[]};
   if(pj&&e.regime&&e.regime!=="real")return {...r,sem:T.sem_abatimento};
   if(!e.base)return r;
   const {c,v}=e.base,alvoPct=(e.alvo||{}).c==="pct"?e.alvo.v:null;
@@ -491,6 +495,65 @@ function calculaTributos(G,e){
   return r;
 }
 
+/* ---------- o máximo de cada lei e a divisão do valor entre elas (R107; titular, 29/12/2026) ----------
+   e.div guarda a divisão: {n} é valor escrito em reais; {p} é parte do imposto e acompanha a renda. Sem e.div, a divisão é a do máximo ou a do total pedido.
+   Na empresa, cada teto é separado e os tetos se somam. Na pessoa física, tudo cabe em 6% do imposto e só o esporte passa disso, até 7%. */
+const DIRETA="direta";
+function gruposDe(T,e,ops,base){
+  const pj=e.quem==="pj",v=p=>cent(base*p/100),pc=id=>(ops.find(x=>x.id===id)||{}).pct||0;
+  if(!pj){const total=Math.max(...ops.map(x=>x.pct)),comum=Math.max(...ops.filter(x=>x.id!=="esporte").map(x=>x.pct));return {total,comum,l:[{id:"comum",nome:`Dividem o limite de ${pt(comum)}% do imposto`,pct:comum,limite:v(comum),leis:ops.filter(x=>x.id!=="esporte").map(x=>x.id)},{id:"esporte",nome:`O esporte passa dos ${pt(comum)}% e leva o total a ${pt(total)}%`,pct:total,limite:v(total),leis:["esporte"]}]};}
+  const l=T.tetos.map(([id,nome])=>{const x=ops.filter(y=>y.teto===id),pct=Math.max(...x.map(y=>y.pct));return {id,nome,pct,limite:v(pct),leis:x.map(y=>y.id)};});
+  return {total:+l.reduce((a,g)=>a+g.pct,0).toFixed(4),l,pc};
+}
+const pt=n=>String(+(+n).toFixed(4)).replace(".",",");
+function reparte(G,e){
+  const T=G.tributos[e.quem],pj=e.quem==="pj",r=calculaTributos(G,{...e,lei:"todas"}),ops=r.ops.filter(x=>x.id!=="todas"&&x.id!=="sem_esporte"),div=e.div||null;
+  if(r.sem)return r;
+  const imp=r.imposto||0,dv=div&&div[DIRETA]||{},dMax=pj&&r.direta?r.direta.doar:0,dir=dv.m?dMax:cent(dv.n||0),dDed=Math.min(dir,dMax);
+  const base=pj?cent(imp-dDed*T.irpj/100):imp,g=gruposDe(T,e,ops,base),max=pj?cent(g.l.reduce((a,x)=>a+x.limite,0)):cent(base*g.total/100);
+  const partes=ops.map(x=>({...x,limite:cent(base*x.pct/100),maximo:cent(base*x.pct/x.devolve),v:0})),de=id=>partes.find(x=>x.id===id);
+  if(div)partes.forEach(x=>{const d=div[x.id];x.v=!d?0:d.p!=null?cent(base*d.p/x.devolve):cent(d.n||0);});
+  else if(imp){
+    const pedido=e.alvo||(e.base||{}).c==="destino"?r.destino:max,k=max?Math.min(1,pedido/max):0,q=pj?g.l.map(x=>[x.leis[0],x.pct]):[["crianca",g.comum],["esporte",+(g.total-g.comum).toFixed(4)]];
+    q.forEach(([id,p])=>{de(id).v=cent(base*p/100*k);});de(q[0][0]).v=cent(de(q[0][0]).v+pedido-partes.reduce((a,x)=>a+x.v,0));
+  }
+  const usa=x=>x.v*x.devolve/100,soma=l=>l.reduce((a,b)=>a+b,0);
+  g.l.forEach(x=>{const l=x.leis.map(de);x.usado=cent(soma(l.map(usa)));x.abate=Math.min(x.limite,cent(soma(l.map(y=>Math.min(usa(y),y.limite)))));x.sobra=cent(Math.max(0,x.limite-x.usado));});
+  const abate=pj?cent(soma(g.l.map(x=>x.abate))):Math.min(max,cent(soma(g.l.map(x=>x.abate)))),destino=cent(soma(partes.map(x=>x.v))),usado=cent(soma(g.l.map(x=>x.usado)));
+  if(!pj){const f=g.l[1];f.limite=cent(Math.max(0,max-g.l[0].abate));f.sobra=cent(Math.max(0,f.limite-f.usado));}
+  const zero=v=>v<.05?0:cent(v),excede=zero(usado-abate),volta=dDed?cent(sTudo(T,r.liquido)-sTudo(T,r.liquido-dDed)):0,avisos=r.avisos.filter(a=>!/passa do limite/.test(a));
+  if(excede)avisos.unshift(`${reais(excede)} passam do limite. Essa parte não volta do imposto.`);
+  if(dir>dMax+.01)avisos.unshift(`A doação direta passa em ${reais(cent(dir-dMax))} do que a lei aceita como despesa.`);
+  if(de("esporte_inclusao")&&de("esporte_inclusao").v&&de("esporte").v)avisos.push("O esporte comum e o de inclusão estão juntos na divisão. A lei não diz se a empresa pode usar os dois limites no mesmo ano: confirme com o contador.");
+  return {...r,partes,grupos:g.l,avisos,destino,pct:imp?destino/imp*100:null,abate,excede,limite:max,limitePct:g.total,semVolta:cent(destino-abate),resta:cent(base-abate),
+    direta:pj&&r.direta?{...r.direta,v:dir,volta,voltaMax:r.direta.volta}:null,total:cent(destino+dir),economia:cent(abate+volta),bolso:cent(destino+dir-abate-volta)};
+}
+const sTudo=(T,l)=>{const t=tributosPJ(T,l);return t.imposto+t.adicional+t.csll;};
+/* mexeu em uma lei: ela fica com o valor pedido e as que dividem o mesmo limite cedem o que faltar */
+function divide(G,e,id,valor){
+  const r=reparte(G,e);if(r.sem||r.imposto==null)return e;
+  const m=valor==="max",v=m?null:typeof valor==="number"?valor:numero(valor)||0,pj=e.quem==="pj",div={},p100=x=>r.imposto?{p:x.v*x.devolve/r.imposto}:{n:x.v};
+  r.partes.forEach(x=>{if(x.v)div[x.id]=e.div&&e.div[x.id]?{...e.div[x.id]}:p100(x);});if(e.div&&e.div[DIRETA])div[DIRETA]={...e.div[DIRETA]};
+  const base=e.base.c==="destino"?{c:"imposto",v:r.imposto}:e.base,sai=()=>({...e,base,alvo:null,div});
+  const cede=(l,cabe)=>{const u=l.reduce((a,x)=>a+x.v*x.devolve/100,0);if(u<=cabe+.02)return;const k=Math.max(0,cabe)/u;l.forEach(x=>{const d=div[x.id];if(!d)return;if(k<1e-6)delete div[x.id];else if(d.p!=null)d.p*=k;else d.n=Math.floor(d.n*k*100)/100;});};
+  if(id===DIRETA){if(m)div[id]={m:1};else if(v)div[id]={n:v};else delete div[id];const q=reparte(G,sai());if(q.excede&&!r.excede)q.grupos.forEach(x=>cede(q.partes.filter(y=>x.leis.includes(y.id)),x.limite));return sai();}
+  const eu=r.partes.find(x=>x.id===id);if(m)div[id]={p:eu.pct};else if(v)div[id]={n:v};else delete div[id];
+  const meu=m?eu.limite:Math.min(eu.limite,v*eu.devolve/100);
+  if(pj)cede(r.partes.filter(x=>x.teto===eu.teto&&x!==eu),eu.limite-meu);
+  else{const [c,f]=r.grupos,comuns=r.partes.filter(x=>c.leis.includes(x.id)&&x!==eu),total=r.limite;
+    if(id==="esporte")cede(comuns,Math.min(c.limite,total-meu));
+    else{cede(comuns,c.limite-meu);const u=Math.min(c.limite-meu,comuns.reduce((a,x)=>a+x.v,0));cede(r.partes.filter(x=>x.id==="esporte"),total-meu-u);}}
+  return sai();
+}
+/* a meta do projeto: por uma lei só, quantos doadores deste tamanho, e de que tamanho seria um doador que paga tudo sozinho */
+function metaDoProjeto(G,e,lei,valor){
+  const T=G.tributos[e.quem],pj=e.quem==="pj",v=numero(valor),r=reparte(G,e);if(!(v>0)||r.sem)return null;
+  const dir=lei===DIRETA&&pj,x=dir?null:r.ops.find(y=>y.id===lei)||r.ops.find(y=>y.id==="esporte"),pct=dir?limiteDaLei(G,{lei:"doacao_lei_9249"},e.ano):x.pct,cada=r.imposto?(dir?r.direta?r.direta.doar:0:cent(r.imposto*x.pct/x.devolve)):0;
+  const lucro=dir?v/(pct/100):v*x.devolve/pct/(T.irpj||100)*100,imposto=dir?lucro*T.irpj/100:v*x.devolve/pct,m={valor:v,lei:dir?T.direta.nome:x.nome,pct,cada,n:cada?Math.ceil(v/cada-1e-9):null,cobre:cada?Math.min(100,cada/v*100):null,imposto:cent(imposto)};
+  if(pj)Object.assign(m,{lucro:cent(lucro),bruto:cent(lucro/(r.fixo/100))});else m.bruto=cent(rendaDoImposto(T,imposto,0));
+  return m;
+}
+
 /* ---------- os papéis que a gestão prepara (blocos para o Word de farol.js) ---------- */
 function papeis(tipo,ctx,hoje,x){
   const {est,G}=ctx,p=est.perfil||{},R=est.respostas||{},falta=new Set(),v=(a,r)=>{if(cheio(a))return ehData(a)?br(a):String(a).trim();falta.add(r);return `[preencher: ${r}]`;};
@@ -507,6 +570,14 @@ function papeis(tipo,ctx,hoje,x){
       ["h2","4. Equipe e estrutura"],...(cheio(p.equipe)?linhas(p.equipe).map(y=>["li",y]):[["p",v("","equipe")]]),...(cheio(p.estrutura)?linhas(p.estrutura).map(y=>["li",y]):[]),...assina]);}
   if(tipo==="plano_acao"){const ano=x.ano||String(+hoje.slice(0,4)+1),pj=(est.projetos||[]).filter(y=>cheio(y.objetivo));if(!pj.length)falta.add("projetos escritos");
     return fim(`Plano de ação ${ano}`,`Plano de ação de ${ano}`,[["h2","1. Identificação"],["p",`${quem()}.`],["h2","2. Ações previstas"],...pj.flatMap(y=>[["h3",y.nome||"Projeto"],["p",y.objetivo],["p",`Público: ${y.publico||"[preencher: público]"}`],["tabela",[["Meta","Como medir","Prazo"],...linhas(y.metas).map(z=>{const q=z.split("|").map(k=>k.trim());return [q[0]||"",q[1]||"",q[2]||""];})],[4500,3000,2000],true]]),["h2","3. Recursos"],["p","Recursos próprios, voluntários e os editais e parcerias aprovados no ano. Nenhum valor é dado como certo antes da assinatura."],...assina]);}
+  if(tipo==="destinacao"){const e=x.e,T=G.tributos[e.quem],pj=e.quem==="pj",r=reparte(G,e),nome=x.nome||"",usadas=r.partes.filter(y=>y.v),z=T.prazos||G.tributos.prazos,prazo=z[e.quem].replace("{ano}",e.ano).replace("{seguinte}",+e.ano+1),dir=r.direta&&r.direta.v;
+    const linha=y=>[y.nome,`${pt(y.pct)}%`,reais(y.maximo),y.v?reais(y.v):"não usada"];
+    return fim(`Destinação de imposto ${e.ano}${nome?` - ${nome}`:""}`.slice(0,80),`Quanto dá para destinar em ${e.ano}`,[...(nome?[["p",`À ${nome}`]]:[]),["p",`${quem()}, apresenta uma simulação do imposto de renda que pode virar apoio a projetos, dentro dos limites da lei.`],
+      ["h2","1. O que muda para quem doa"],["tabela",[["Imposto de renda devido"+(pj?", à alíquota de 15%":""),reais(r.imposto)],["Máximo que as leis deixam abater",`${reais(r.limite)}, ou ${pt(r.limitePct)}% do imposto`],["Destinação proposta",reais(r.total)],["Volta como imposto a menos",reais(r.economia)],["Sai do bolso",reais(r.bolso)]],[5200,4300]],
+      ["h2","2. A divisão entre as leis"],["tabela",[["Lei","Limite","Máximo","Proposta"],...r.partes.map(linha),...(r.direta?[[T.direta.nome,`${pt(r.direta.pct)}% do lucro`,reais(r.direta.doar),dir?reais(dir):"não usada"]]:[])],[4300,1500,1900,1800],true],["p",T.teto],
+      ...(x.meta?[["h2","3. O projeto"],["p",`${x.projeto?`${x.projeto}. `:""}Valor a captar: ${reais(x.meta.valor)}, por ${x.meta.lei}.${x.meta.cada?` O máximo de quem recebe esta simulação cobre ${pt(Math.floor(x.meta.cobre*10)/10)}% desse valor.`:""}`]]:[]),
+      ["h2",`${x.meta?4:3}. Como fazer`],...usadas.flatMap(y=>[["h3",y.nome],["li",`Quem recebe: ${y.recebe}`],["li",`O que faz quem doa: ${y.faz}`]]),...(dir?[["h3",T.direta.nome],["li",`Quem recebe: ${T.direta.recebe}`],["li",`O que faz quem doa: ${T.direta.faz}`]]:[]),["p",`Prazo: ${prazo}${pj?` ${T.trimestre}`:""}`],
+      ["p",`Esta é uma simulação${pj&&r.exemplo&&(e.base||{}).c==="bruto"?`, com margem de lucro estimada em ${pt(r.fixo)}% pelo setor`:""}. O contador de quem doa confirma os valores antes do depósito.`],["p",`Contato: ${v(p.telefone,"telefone")}, ${v(p.email,"e-mail")}.`],...assina]);}
   if(tipo==="requerimento"){const f=x.ficha,s=inscricao(f,est,hoje);s.itens.filter(y=>!y.ok).forEach(y=>falta.add(`juntar: ${y.texto}`));
     return fim(`Requerimento - ${f.nome}`.slice(0,80),`Requerimento: ${f.nome}`,[["p",`Ao ${f.orgao}`],["p",`${quem()}, vem requerer: ${f.nome}.`],["h2","Fundamento"],...f.base.map(y=>["li",y.norma.replace(/\s*\([^)]*não lid[^)]*\)/i,"")]),["h2","Sobre a associação"],["p",cheio(p.fundada_em)?`Em atividade desde ${br(p.fundada_em)}.`:v("","data de fundação")],...trajetoria(est,G,hoje).eventos.slice(0,5).map(y=>["li",`${y.data?br(y.data):y.ano||""}: ${nomeEv(y)}`]),["h2","Documentos juntados"],...s.itens.map(y=>["li",y.texto]),["p","Nestes termos, pede deferimento."],...assina]);}
   if(tipo==="recurso"){const c=x.c,ch=x.chance;v(c.motivo_negativa,"motivo publicado pelo órgão");
@@ -543,6 +614,6 @@ async function preencherDoOrgao(dados,e,caso,est,c){
   const r=DOC.preencherArquivo(new TextDecoder().decode(z["word/document.xml"]),DOC.contexto(e,caso,est,c));z["word/document.xml"]=new TextEncoder().encode(r.xml);
   return {arquivo:L.zip(Object.entries(z)),postos:r.postos,faltas:r.faltas};
 }
-const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,radar,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,historicoDe,chance,teto,planos,pronto,prateleira,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,calculaTributos,opcoesTributo,digita,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
+const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,radar,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,historicoDe,chance,teto,planos,pronto,prateleira,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,calculaTributos,opcoesTributo,digita,reparte,divide,metaDoProjeto,setorDoCnae,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
 if(typeof module!=="undefined"&&module.exports)module.exports=M;else raiz.FarolMotor=M;
 })(typeof window!=="undefined"?window:globalThis);
