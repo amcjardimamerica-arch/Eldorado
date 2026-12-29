@@ -72,24 +72,27 @@ def um(p):
         r, b = v.pagina(f"{V}/prestacao/prestacaocontas/ManterPrestacaoConta/manterPrestacaoContas.jsf")
         if b and "Prestação de Contas" in b.get_text():
             t = miolo(BeautifulSoup(str(b), "lxml")); i = t.find("Órgão Concedente"); reg["contas"] = t[max(i, 0):][:5000]; reg["abas"] = {}
-            for aba in ("Pareceres", "Cumprimento do Objeto", "Relatórios"):
-                q, c = post_jsf(v, r, b, aba)
+            for aba, pg_ in (("Pareceres", "manterPareceres"), ("Cumprimento do Objeto", "manterCumprimentoObjeto")):
+                q = c = None
+                for raiz in ("/prestacao/prestacaocontas", "/prestacaocontas"):
+                    q, c = v.pagina(f"{V}{raiz}/ManterPrestacaoConta/{pg_}.jsf")
+                    if c and re.search("Pareceres", c.get_text()): break
                 if c is None: continue
                 reg["abas"][aba] = miolo(BeautifulSoup(str(c), "lxml"))[-9000:]
-                if aba == "Pareceres":
-                    n = 0
-                    for a in c.select("a[onclick*=ubmitForm], input[type=submit]"):
-                        tx = re.sub(r"\s+", " ", (a.get_text(" ", strip=True) or a.get("value") or a.get("title") or ""))
-                        if MOSTRA: log("    contas/par", tx, lig(a)[:140])
-                        if re.search(r"(?i)visualiz|detalh", tx) and n < 12:
-                            f = a.find_parent("form"); dd = {i.get("name"): i.get("value") or "" for i in f.select("input[name]") if i.get("type") not in ("submit", "button", "image", "checkbox", "radio")}
-                            m = re.search(r"oamSubmitForm\('([^']+)','([^']+)'", lig(a))
-                            if m: dd[m.group(1) + ":_idcl"] = m.group(2)
-                            elif a.name == "input": dd[a.get("name")] = a.get("value") or ""
-                            for z in re.findall(r"\['([^']+)','([^']*)'\]", lig(a)): dd[z[0]] = z[1]
-                            q2, c2 = v.pagina(urllib.parse.urljoin(q.url, f.get("action") or ""), dd); n += 1
-                            if c2: reg.setdefault("pcp", []).append({"campos": campos(c2), "texto": miolo(c2)[-12000:]})
-                    if MOSTRA: reg["html_par"] = str(c)[-60000:]
+                if MOSTRA: reg["html_" + aba[:4]] = str(c)[-120000:]
+                if aba != "Pareceres": continue
+                n = 0; f0 = None
+                for a in c.select("a, input[type=submit], input[type=image]"):
+                    tx = re.sub(r"\s+", " ", (a.get_text(" ", strip=True) or a.get("value") or a.get("title") or "")); f = a.find_parent("form")
+                    if not f or n >= 12 or not re.search(r"(?i)visualiz|detalh", tx) or "mainForm" not in str(f.get("id")): continue
+                    dd = {i.get("name"): i.get("value") or "" for i in f.select("input[name]") if i.get("type") not in ("submit", "button", "image", "checkbox", "radio")}
+                    m = re.search(r"oamSubmitForm\(\s*'([^']+)'\s*,\s*'([^']+)'", lig(a))
+                    if m: dd[m.group(1) + ":_idcl"] = m.group(2)
+                    elif a.name == "input": dd[a.get("name")] = a.get("value") or ""
+                    for z in re.findall(r"\['([^']+)'\s*,\s*'([^']*)'\]", lig(a)): dd[z[0]] = z[1]
+                    q2, c2 = v.pagina(urllib.parse.urljoin(q.url, f.get("action") or ""), dd); n += 1
+                    if c2: reg.setdefault("pcp", []).append({"campos": campos(c2), "texto": miolo(c2)[-12000:]})
+                    if MOSTRA and n == 1 and c2: reg["html_ver"] = str(c2)[-60000:]
             if MOSTRA: reg["html_contas"] = str(b)[-90000:]
     log(idp, p.get("nr"), "pareceres", len(reg["par"]), "contas", len(reg.get("contas", "")), list(reg.get("abas", {})), len(reg.get("pcp", []))); return reg
 LOCAL = threading.local(); MOSTRA = ARG == "amostra"
