@@ -1757,8 +1757,24 @@
     "testes/test_farol_calculadora_pratica_2912.py::test_a_margem_vem_do_setor_e_o_numero_da_empresa_vale_mais",
     "testes/test_farol_calculadora_pratica_2912.py::test_a_meta_do_projeto_vira_numero_de_doadores",
     "testes/test_farol_calculadora_pratica_2912.py::test_a_simulacao_em_word_leva_o_maximo_e_a_proposta",
-    "testes/test_farol_calculadora_pratica_2912.py::test_a_tela_segue_os_quatro_passos_e_nada_e_guardado",
+    "testes/test_farol_calculadora_pratica_2912.py::test_a_tela_segue_os_passos_e_nada_e_guardado",
     "testes/test_farol_calculadora_pratica_2912.py::test_o_pedido_leva_a_estimativa_do_eldorado"
+   ]
+  },
+  {
+   "id": "R108",
+   "data": "2026-12-30",
+   "tema": "a calculadora separada por área, com o custo de cada forma de destinar e os projetos que entram em cada uma",
+   "regra": "A calculadora das leis de incentivo separa cultura, esporte, PRONON, PRONAS, fundos e outras doações dedutíveis, cada uma com o seu limite, as suas formas de destinar e os projetos que entram, com fonte e exemplos. Na Lei Rouanet, distingue o artigo 18, a doação e o patrocínio do artigo 26, pela lista oficial do Ministério da Cultura. No esporte, distingue o comum do de inclusão social, e a doação do patrocínio. O mesmo valor aparece lado a lado em todas as formas: o que chega ao projeto, o que abate do imposto, a economia por entrar como despesa e o custo final de quem doa. A tela explica por que o limite de 4% rende mais ou menos doação. No artigo 26 da empresa, a despesa entra na conta: baixa o custo e também o imposto que serve de base aos limites. Onde a CSLL não está confirmada, mostra o custo com e sem ela. As divisões prontas vão da que custa menos à que mais repassa, e cada uma se aplica com um botão. Os alertas mudam com a divisão, e os cuidados e o passo a passo são diferentes para empresa e pessoa física.",
+   "porque": "titular, 30/12/2026, 18h10: «Na rouanet existem 3 tipos de recursos na calculadora. com art. 18 e 26 com patrocínio e doação. Quero que indique quais projetos enquadram em cada na prática distinguindo um do outro para enquadrar. Quero entender na prática por que os 4% aumentam ou reduzem dependendo do caso / No esporte também quero que indique a diferença de destinação de uma lei para outra e quais projetos enquadram. / A calculadora deve apresentar cada tipo de recurso de forma que apresente melhor qual a modalidade de destinação e limite por áreas, separando cultura, esporte, pronon, pronas e demais doações dedutiveis / Aprimore a análise de alertas contábeis para empresas e pessoa fisica para otimizar a destinação de impostos e sugerir formas melhores de destinação que custem menos e repassem mais para a empresa e como é feita de forma resumida»",
+   "onde": "config/farol_gestao/tributos.json (areas, enquadra, sugestoes, cuidados, como), eldorado/base/painel/pagina/farol-motor.js (reparte, divide, lado, sugestoes, alertas, papeis), farol-gestao.js (calLeis, calEnquadra, calLado, calPorque, calSug, calAlertas) e farol-gestao.css",
+   "travas": [
+    "testes/test_farol_calculadora_areas_3012.py::test_o_mesmo_valor_lado_a_lado",
+    "testes/test_farol_calculadora_areas_3012.py::test_o_maximo_do_artigo_26_bate_com_o_limite_depois_da_despesa",
+    "testes/test_farol_calculadora_areas_3012.py::test_as_divisoes_prontas_vao_da_mais_barata_a_que_mais_repassa",
+    "testes/test_farol_calculadora_areas_3012.py::test_os_alertas_seguem_a_divisao",
+    "testes/test_farol_calculadora_areas_3012.py::test_cada_area_diz_quais_projetos_entram_com_fonte",
+    "testes/test_farol_calculadora_areas_3012.py::test_a_tela_explica_o_limite_e_mostra_as_areas"
    ]
   }
  ]

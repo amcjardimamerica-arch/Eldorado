@@ -36,7 +36,7 @@ def divide(*passos, quem="pj", ano="2027", setor="geral", regime="real", imposto
 
 def test_cada_lei_mostra_o_seu_maximo_e_o_total_nao_conta_duas_vezes():
     r = divide()
-    assert {x["id"]: x["maximo"] for x in r["partes"]} == {"rouanet18": 40000, "rouanet26_doacao": 100000, "rouanet26_patrocinio": 133333.33, "audiovisual": 40000,
+    assert {x["id"]: x["maximo"] for x in r["partes"]} == {"rouanet18": 40000, "rouanet26_doacao": 98522.17, "rouanet26_patrocinio": 130718.95, "audiovisual": 40000,
                                                          "esporte_inclusao": 40000, "esporte": 20000, "crianca": 8000, "idoso": 8000, "pronon": 8000, "pronas": 8000}
     assert (r["limite"], r["limitePct"], r["destino"], r["abate"], r["bolso"]) == (92000, 9.2, 92000, 92000, 0)
     assert divide(ano="2026")["limite"] == 90000
@@ -49,7 +49,7 @@ def test_quem_divide_o_limite_cede_e_quem_soma_fica_como_esta():
     r = divide(("audiovisual", "10.000,00"))
     assert r["d"] == {"rouanet18": 30000, "audiovisual": 10000, "esporte": 20000, "crianca": 8000, "idoso": 8000, "pronon": 8000, "pronas": 8000} and r["excede"] == 0
     r = divide(("rouanet26_patrocinio", "max"))
-    assert "rouanet18" not in r["d"] and (r["abate"], r["semVolta"], r["excede"]) == (92000, 93333.33, 0)
+    assert "rouanet18" not in r["d"] and (r["abate"], r["excede"]) == (90196.09, 0)    # a despesa baixa o imposto e, com ele, os limites
     r = divide(("esporte", "30.000,00"))                                          # passou do limite próprio: avisa e não conta
     assert (r["abate"], r["excede"]) == (92000, 10000) and "passam do limite" in r["avisos"][0]
     assert any("esporte comum e o de inclusão" in a for a in divide(("esporte_inclusao", "5.000,00"))["avisos"])
@@ -110,19 +110,21 @@ def test_a_simulacao_em_word_leva_o_maximo_e_a_proposta():
       const d=M.papeis("destinacao",{est:{perfil:{razao_social:"Associação Modelo"}},G},"2026-12-29",{e,nome:"Empresa Modelo",projeto:"Escolinha",meta:M.metaDoProjeto(G,e,"esporte","50.000,00")});sai(d)'''
     d = node(js, e={"quem": "pj", "ano": "2027", "regime": "real", "setor": "geral"})
     t = json.dumps(d["blocos"], ensure_ascii=False)
-    for x in ("À Empresa Modelo", "Associação Modelo", "Escolinha", "Lei de Incentivo ao Esporte", "Doação direta à associação", "31/12/2027", "contador"):
+    for x in ("À Empresa Modelo", "Associação Modelo", "Escolinha", "Esporte comum", "Passo a passo", "Doação direta à associação", "31/12/2027", "contador"):
         assert x in t, x
     assert "undefined" not in t and "NaN" not in t and "{ano}" not in t and d["nome"].startswith("RASCUNHO")
 
 
-def test_a_tela_segue_os_quatro_passos_e_nada_e_guardado():
+def test_a_tela_segue_os_passos_e_nada_e_guardado():
     cal = JS[JS.index("/* a calculadora (R104"): JS.index("const tLeis=()=>")]
-    for x in ("Quem vai doar", "Quanto paga de imposto", "Quanto vai para cada lei", "Quanto falta para o projeto", "Total máximo pelas leis", "Dividem um limite só", "soma com as outras",
+    for x in ("Quem vai doar", "Quanto paga de imposto", "O mesmo valor em cada forma de destinar", "Quanto vai para cada área", "Alertas contábeis e como fazer", "Quanto falta para o projeto", "Total máximo pelas leis",
               "Setor da empresa", "Usar o máximo", "Baixar a simulação em Word", "Escolher a empresa no Eldorado"):
         assert x in cal, x
     assert "salva(" not in cal and "poe(" not in cal and "localStorage" not in cal and "fetch(" not in cal and not re.search(r"—|–", cal)
-    for x in ("cal-max", "cal-tudo", "cal-zera", "cal-word", "cal-copia", "cal-emp"):
+    for x in ("cal-max", "cal-tudo", "cal-zera", "cal-word", "cal-copia", "cal-emp", "cal-sug"):
         assert f'"{x}":' in JS and f'bt("{x}"' in JS, x
+    areas = " ".join(a["explica"] for a in G["tributos"]["pj"]["areas"])
+    assert "dividem um limite só" in areas and "soma com as outras" in areas
     for q in ("pf", "pj"):
         for o in G["tributos"][q]["opcoes"]:
             assert o["id"] in ("todas", "sem_esporte") or all(o.get(k) for k in ("recebe", "precisa", "faz")), o["id"]
