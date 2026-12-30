@@ -153,6 +153,8 @@ def test_a_tela_esta_no_eldorado_e_no_farol():
     dash, farol, gestao, oscs = ((PAG / n).read_text(encoding="utf-8") for n in ("dashboard.html", "farol.html", "farol-gestao.js", "oscs.js"))
     for h in (dash, farol):
         assert "biblioteca-historico.js" in h and "biblioteca-historico.css" in h
+    # quem usa a biblioteca liga a tela ao carregar: ela precisa vir antes, senão fica «Carregando» para sempre
+    assert dash.index('src="biblioteca-historico.js') < dash.index('src="oscs.js') and farol.index('src="biblioteca-historico.js') < farol.index('src="farol-gestao.js')
     assert 'data-cad="bib"' in oscs and "BibliotecaHistorico" in oscs
     assert "historico:bHistorico" in gestao and "BH().noEdital(" in gestao and "BH().naFase(fase)" in gestao
 
