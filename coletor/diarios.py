@@ -1,0 +1,70 @@
+"""O que os Diários Oficiais do Estado e de Goiânia publicaram sobre parceria, emenda ou repasse que cita uma entidade ou um processo da lista.
+Uso: diarios.py saida tmp estado|goiania k/n [desde]   O trecho sai cifrado: o texto oficial pode trazer CPF de dirigente."""
+import datetime as dt, gzip, json, re, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import requests
+_a = sys.argv[1:]; sys.argv = ["x", _a[0], _a[1], "1", "amostra"]
+from docs import T, S, log, LOG, empacota
+esfera = _a[2]; k, n = map(int, _a[3].split("/")); desde = int(_a[4]) if len(_a) > 4 else 2020
+s = requests.Session(); s.headers["User-Agent"] = "Mozilla/5.0 (Eldorado; dados abertos)"
+A = json.load(open(Path(__file__).parent / "alvos.json")); CN = set(A["cnpjs"]); PR = set(A["processos"]); fim = time.time() + 4.5 * 3600
+TEMA = re.compile(r"(?i)foment|colabora[cç]|conv[eê]nio|parceri|emenda|plano de trabalho|repasse|subven|chamamento|inexigib|dispensa de|presta[cç][aã]o de contas|aux[ií]lio|contribui[cç]")
+def pega(u, t=180, **q):
+    for i in range(4):
+        try:
+            r = s.get(u, timeout=t, **q)
+            if r.status_code < 500: return r
+        except requests.RequestException as e: log("rede", u[-70:], repr(e)[:70])
+        time.sleep(6 * (i + 1))
+    return None
+def edicoes():
+    if esfera == "estado":
+        d = dt.date(desde, 1, 1); dias = []
+        while d <= dt.date.today():
+            if d.weekday() < 6: dias.append(d)
+            d += dt.timedelta(1)
+        for d in dias[k::n]:
+            r = pega(f"https://diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/{d}.json", 60)
+            for x in ((r.json() if r is not None and r.status_code == 200 else {}).get("itens") or []): yield str(d), f"https://diariooficial.abc.go.gov.br/portal/edicoes/download/{x['id']}", f"nº {x['numero']}" + (", suplemento" if x.get("suplemento") else "")
+    else:
+        V = {}
+        for a in range(desde, dt.date.today().year + 1):
+            r = pega(f"https://www.goiania.go.gov.br/shtml//portal/casacivil/lista_diarios.asp?ano={a}"); h = r.text if r is not None else ""; m = re.findall(r"(?i)(?:href|open)\s*[=(]\s*[\"']([^\"']*?do_(\d{8})_(\d+)\.pdf)", h); log(a, r is not None and r.status_code, len(h), "edições", len(m))
+            if not m: (S / f"lista-{a}.txt").write_text(h[:20000], encoding="utf-8")
+            for u, d, z in m: V[f"https://www.goiania.go.gov.br/Download/legislacao/diariooficial/{d[:4]}/do_{d}_{z}.pdf"] = (f"{d[:4]}-{d[4:6]}-{d[6:]}", "nº " + z.lstrip("0"))
+        for u in sorted(V)[k::n]: yield V[u][0], u, V[u][1]
+NUM = re.compile(r"\d(?:[.\-/]?\s?[.\-/]?\d){12,16}")
+def chaves(t):
+    sai = []
+    for q in (t, re.sub(r"[ \t]*\n[ \t]*", "", t)):
+        for m in re.finditer(r"(?<!\d)\d[\d.\-/ ]{11,24}\d(?!\d)", q):
+            z = re.sub(r"\D", "", m[0])
+            if z in CN or z in PR: sai.append((z, m.start() if q is t else None))
+    return sai
+def um(e):
+    d, u, nome = e
+    if time.time() > fim: return {"d": d, "u": u, "erro": "sem tempo"}
+    r = pega(u)
+    if r is None or r.status_code != 200 or b"%PDF-" not in r.content[:1024]: return {"d": d, "u": u, "erro": r is not None and r.status_code}
+    f = T / (re.sub(r"\W", "", u)[-40:] + ".pdf"); f.write_bytes(r.content)
+    try: t = subprocess.run(["pdftotext", str(f), "-"], capture_output=True, timeout=400).stdout.decode("utf-8", "replace")
+    except subprocess.TimeoutExpired: t = ""
+    f.unlink(); ps = t.split("\f"); sai = []
+    for i, p in enumerate(ps):
+        C = chaves(p)
+        if not C: continue
+        pos = sorted({(z, o if o is not None else p.find(z[:3])) for z, o in C}, key=lambda x: x[1]); jan = []
+        for z, o in pos:
+            o = max(o, 0)
+            if jan and o - jan[-1][1] < 900: jan[-1][1] = o; jan[-1][2].add(z)
+            else: jan.append([o, o, {z}])
+        for a, b, zs in jan:
+            x = p[max(0, a - 1500): b + 1900]
+            if TEMA.search(x): sai.append({"p": i + 1, "k": sorted(zs), "t": x + (("\n[página seguinte]\n" + ps[i + 1][:1200]) if b + 1900 > len(p) and i + 1 < len(ps) else "")})
+    return {"d": d, "u": u, "n": nome, "pg": len(ps), "mb": round(len(r.content) / 1e6, 1), "txt": len(t), "x": sai}
+with ThreadPoolExecutor(4) as ex: R = list(ex.map(um, edicoes()))
+achou = {z for r in R for x in r.get("x", []) for z in x["k"]}; p = T / "sai"; p.mkdir(parents=True, exist_ok=True)
+(p / "diario.json").write_text(json.dumps([r for r in R if r.get("x")], ensure_ascii=False), encoding="utf-8")
+log(esfera, "edições", len(R), "com texto", sum(r.get("txt", 0) > 5000 for r in R), "erro", sum("erro" in r for r in R), "GB", round(sum(r.get("mb", 0) for r in R) / 1e3, 1), "trechos", sum(len(r.get("x", [])) for r in R), "processos", len(achou & PR), "entidades", len(achou & CN))
+empacota("diario", [{q: r[q] for q in ("d", "u", "n", "pg", "txt", "erro") if q in r} for r in R]); (S / "registro.txt").write_text("\n".join(LOG), encoding="utf-8")
