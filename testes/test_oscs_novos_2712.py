@@ -185,3 +185,27 @@ def test_o_fluxo_le_todo_dia_e_nao_toca_no_onisciente():
     assert yaml.safe_load(y)["jobs"]["ler"] and 'cron: "35 9 * * *"' in y and "verificacao/oscs/recursos-novos.json.gz" in y
     assert "onisciente" not in y.lower().replace("onisciente publica", "")
     assert set(N.FREQUENCIA) == set(N.LEITURAS) == set(N.COBRE)
+
+
+def test_o_empenho_de_goiania_cumpre_a_indicacao_que_o_painel_ja_trazia():
+    """R111: a emenda indicada que depois foi empenhada é o mesmo dinheiro, mesmo quando o texto do empenho corta ou troca o número."""
+
+    def indica(n, v, autor):
+        return {"tipo": "emenda", "esfera": "municipal", "ano": 2026, "valor": v, "destinado": v, "situacao": "indicado", "autor": autor, "chaves": [f"p:2026:{n}"]}
+
+    def empenha(num, n, v, autor, pago=0):
+        x = {"tipo": "emenda", "esfera": "municipal", "ano": 2026, "chave": f"m:2026{num}", "autor": autor, "mecanismo": f"emenda municipal {n}", "destinado": v}
+        return {**x, "empenhado": v, "pago": pago, "valor": pago or v, "situacao": "pago" if pago else "empenhado"}
+
+    antes = [indica("14.01.03", 550000, "Heyler Leão"), indica("36.05", 50000, "Willian Veloso"), indica("12.02", 900, "Geverson Abel"), indica("9.09", 70, "Outro")]
+    novos = [
+        empenha("1", "14.01", 550000, "Heyler Luiz Leao"),  # número cortado, mesmo valor
+        empenha("2", "36.40", 50000, "Willian Veloso", 50000),  # número trocado, mesmo vereador e valor
+        empenha("3", "12.02", 1000, "Geverson Abel"),  # mesmo número, valor acertado depois
+        empenha("4", "3.01", 70, "Fulano"),  # só o valor coincide: é outra emenda
+    ]
+    depois, mudou = N._juntar(antes, novos, 2026)
+    assert mudou and len(depois) == 5
+    assert [r["situacao"] for r in depois] == ["empenhado", "pago", "empenhado", "indicado", "empenhado"]
+    assert depois[1]["chaves"] == ["p:2026:36.05", "m:20262"] and depois[1]["pago"] == 50000
+    assert N._juntar(depois, novos, 2026)[0] == depois  # ler de novo no dia seguinte não soma outra vez
