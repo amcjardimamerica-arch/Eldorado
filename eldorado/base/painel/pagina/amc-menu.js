@@ -384,7 +384,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   var MAPA={"Calendário": ["eldorado", "calendario"], "Oportunidades Abertas": ["eldorado", "editais"], "Bússola": ["eldorado", "bussola"], "Cartório": ["eldorado", "cartorio"], "Sala de controle": ["eldorado", "neural"], "Biblioteca": ["farol", "f-biblioteca"]},
   /* R73 (titular, 24/12/2026: «o botão central com sub botões é o padrão a ser seguido»): as telas do Farol ficam em farol.html, com este mesmo botão */
   /* R82 (25/12/2026): sete partes viraram quatro; nenhuma ferramenta saiu, as que tratam do mesmo assunto ficam na mesma tela */
-  /* R118 (31/12/2026): a quinta parte, com o Ranking de empresas e as Entidades de Goiás, que estavam nas Oportunidades abertas */
+  /* R128 (31/12/2026): a quinta parte, com o Ranking de empresas e as Entidades de Goiás, que estavam nas Oportunidades abertas */
   GESTAO={"Projetos e editais":"hoje","Agenda":"agenda","Associação":"associacao","Empresas e Entidades":"empresas","Biblioteca":"biblioteca"}, NO_FAROL=function(){return !document.getElementById('palco')}, TITULO={"v-inicio": "Início", "v-calendario": "Calendário", "v-editais": "Oportunidades abertas", "v-bussola": "Bússola", "v-cartorio": "Cartório", "v-neural": "Sala de controle", "v-f-editais": "Enquadramento", "v-f-documentos": "Documentos", "v-f-biblioteca": "Biblioteca"}, ESCURAS=["v-calendario","v-editais","v-neural", "v-cartorio"];
   function titulo(){
     var vis=[].slice.call(document.querySelectorAll('#palco > section[id^="v-"]')).filter(function(s){return !s.classList.contains('oculto')})[0];
@@ -430,7 +430,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   }
   /* quem vem do Farol pede a página pelo endereço (dashboard.html#bussola): o painel chama isto quando termina de abrir */
   window.amcPeloEndereco=function(){ var v=(location.hash||'').slice(1);
-    /* R118: as empresas ficam no Farol; o endereço antigo (#empresas, com ou sem o CNPJ) leva para lá */
+    /* R128: as empresas ficam no Farol; o endereço antigo (#empresas, com ou sem o CNPJ) leva para lá */
     if(/^empresas(\/|$)/.test(v)){ location.replace('farol.html#empresas/'+(v.slice(9)||'goias')); return; }
     /* 31/12/2026: o Voltar do navegador até o endereço sem página é o Início */
     if((!v||v==='inicio')&&window.vistaAtual&&window.vistaAtual()!=='inicio'&&window.irInicio){ window.irInicio(); setTimeout(titulo,300); return; }

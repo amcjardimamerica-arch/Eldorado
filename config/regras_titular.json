@@ -2258,7 +2258,7 @@
     ]
    },
    {
-    "id": "R118",
+    "id": "R128",
     "data": "2026-12-31",
    "tema": "empresas e entidades no Farol",
    "regra": "O Ranking de empresas e as Entidades de Goiás ficam no Farol, na parte Empresas e Entidades, que é o quinto botão do menu do Farol, com Projetos e editais, Agenda, Associação e Biblioteca. As empresas e as entidades não costumam gerar oportunidade sozinhas: pedem prospecção e parceria, que é tarefa do Farol, e não da busca ativa. As Oportunidades abertas do Eldorado ficam com Em andamento, Arquivados e Legislativo. Nada se perdeu na mudança: as listas, a ficha, o pergaminho, o histórico de doações, os filtros, o pedido de recursos e os dados são os mesmos, feitos pelos mesmos geradores; o endereço antigo leva ao lugar novo, com a mesma empresa. O pedido de recursos vira processo na mesma página. As telas desta parte e a lista das empresas só são baixadas quando ela abre; a lista das entidades também é lida pela Associação, quando há CNPJ, para mostrar o que já se sabe dela (R92). A empresa que o Interceptador qualificar (R66) aparece nesta parte.",
@@ -2316,7 +2316,26 @@
    ]
   },
   {
-   "id": "R119",
+   "id": "R118",
+   "data": "2026-12-31",
+   "tema": "a barra de valor em cada forma de envio, e o tanque com a soma delas",
+   "regra": "Na calculadora do Farol, o ano é sempre 2027 e a empresa é sempre do lucro real, sem botão para nenhum dos dois; ela abre em Empresa. O percentual do limite fica ao lado do nome de cada área. Cada forma de envio mostra três números: quanto o projeto, o fundo ou a associação recebe, quanto é descontado do imposto e quanto custa. A explicação da doação direta é uma nota no relatório, logo abaixo da mesa, com as hipóteses de custo e o tributo de onde sai cada parte do desconto, e com o aviso de que o 1,6% é conta nossa. O fundo do Farol, à noite, é o céu estrelado do Eldorado em todas as páginas, menos na Agenda, que segue com o fundo dela.",
+   "porque": "titular, 31/12/2026, 20h24: «Remova o icone de 2026 e 2027. o padrão será 2027 / Explique melhor na apresentação quanto a associação recebe e quanto é o custo e quanto é o imposto descontado nas hipoteses de destinação com custo / Nos nomes Cultura, esporte, pronon, pronas, fundos e doação direta coloque ao lado do nome o percentual que pode ser destinado de imposto ou deduzido. A doação direta quero que explique melhor na apresentação quanto custa e hipóteses e quanto deduz e de onde. essa explicação deve ser uma nota abaixo do dashboard no relatório / O botão de icone de lucro real deve ser removido e usado como padrão lucro real sem seleção. Simples e presumido não se aplicam / Coloque o fundo das paginas do farol com o mesmo fundo estrelado do Eldorado. Na parte de oportunidades abertas, painel de controle o fundo estrelado é o padrão. Aplique ele no Farol, exceto na agenda»",
+   "revoga": {
+    "R104": "a escolha do ano e do regime da empresa na tela",
+    "R113": "os quadros da doação direta dentro da mesa"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-gestao.js (calTres, calNota, calDetalhe, calTanque, tCalculadora, luz), farol-gestao.css (.ck, .ck-nt, body.ceu, #fg-ceu), ceu-estrelado.js e farol.html",
+   "travas": [
+    "testes/test_farol_calculadora_custos_3112.py::test_o_ano_e_o_regime_nao_tem_botao",
+    "testes/test_farol_calculadora_custos_3112.py::test_o_percentual_fica_ao_lado_do_nome_de_cada_area",
+    "testes/test_farol_calculadora_custos_3112.py::test_cada_forma_diz_quanto_chega_quanto_desconta_e_quanto_custa",
+    "testes/test_farol_calculadora_custos_3112.py::test_a_nota_da_doacao_direta_fica_no_relatorio_logo_abaixo_da_mesa",
+    "testes/test_farol_calculadora_custos_3112.py::test_o_ceu_do_farol_e_o_mesmo_do_eldorado_menos_na_agenda"
+    ]
+   },
+   {
+   "id": "R129",
    "data": "2026-12-31",
    "tema": "duas confirmações da titular sobre o que sai e o que fica",
    "regra": "O edital público de prefeitura do interior de outro estado sai do sistema também quando o Claude no Chrome já o leu e o deu por real (R52). O livro com o prazo de inscrição certificado, ou que a fonte diz estar aberto, conta como tendo dados para o selo e não sai pela regra dos livros sem dados (R27).",

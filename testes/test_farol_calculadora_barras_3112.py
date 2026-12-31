@@ -37,4 +37,4 @@ def test_a_doacao_direta_explica_o_que_volta_com_a_conta_certa():
     assert (r[0]["doar"], r[0]["voltaMax"]) == (16000, 5440) and "R$ 16.000,00" in q["conta"] and "R$ 5.440,00" in q["conta"] and "R$ 10.560,00" in q["conta"]
     assert round(r[1]["voltaMax"] / r[1]["doar"], 2) == 0.24 and "24%" in json.dumps(q["lados"], ensure_ascii=False)
     assert len(q["passos"]) == 5 and q["lados"][0]["nome"] != q["lados"][1]["nome"] and any("não publicou resposta" in f["norma"] for f in q["fontes"])
-    assert "Entender a doação direta" in CAL and not re.search(r"—|–", json.dumps([d, q], ensure_ascii=False))
+    assert "calExplica(r)" in CAL[CAL.index("function calNota(r)"):] and not re.search(r"—|–", json.dumps([d, q], ensure_ascii=False))

@@ -42,7 +42,7 @@ def test_o_botao_abre_so_a_pagina_que_ele_indica():
 
 
 def test_o_menu_e_o_endereco_pedem_a_pagina_direto():
-    assert "window.modulo(m[0],m[1])" in MENU and "location.replace('farol.html#empresas/'" in MENU      # R118: as empresas moram no Farol
+    assert "window.modulo(m[0],m[1])" in MENU and "location.replace('farol.html#empresas/'" in MENU      # R128: as empresas moram no Farol
     assert not re.search(r"window\.modulo\((m\[0\]|'eldorado')\)", MENU)                      # sem a página, o módulo abre a primeira dele
     inicio = HTML[HTML.index("function iniciar(){\n"):HTML.index("window.amcPeloEndereco)window")]
     assert 'modulo(v.startsWith("f-")?"farol":"eldorado",v,true)' in inicio                   # direto na do endereço, sem o Início antes
@@ -50,7 +50,7 @@ def test_o_menu_e_o_endereco_pedem_a_pagina_direto():
 
 def test_os_arquivos_grandes_so_vem_com_a_pagina_que_os_usa():
     """O ranking (27 MB), as empresas (23 MB) e o Cartório (4 MB) vinham na abertura de qualquer página."""
-    ranking = (PAGINA / "farol-empresas.js").read_text(encoding="utf-8")                      # R118: o ranking só é baixado no Farol, quando a parte abre
+    ranking = (PAGINA / "farol-empresas.js").read_text(encoding="utf-8")                      # R128: o ranking só é baixado no Farol, quando a parte abre
     assert 'cx.classList.contains("oculto")) return;' in ranking[ranking.index("window.desenhaApoiadores=function"):][:500]
     assert "ranking_apoiadores" not in HTML and 'fetch("dados/ranking_apoiadores.json",{cache:"no-cache"})' in ranking
     assert "IntersectionObserver" in HTML[HTML.index("if(!EMP){box.innerHTML"):][:500]

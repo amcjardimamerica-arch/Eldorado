@@ -1,4 +1,4 @@
-"""R118 (titular, 31/12/2026): «transfira estes ícones para o Farol criando um ícone novo […] onde o novo icone vai chamar Empresas e Entidades».
+"""R128 (titular, 31/12/2026): «transfira estes ícones para o Farol criando um ícone novo […] onde o novo icone vai chamar Empresas e Entidades».
 O Ranking de empresas e as Entidades de Goiás saíram das Oportunidades abertas do Eldorado e são a quinta parte do Farol."""
 import json
 import re

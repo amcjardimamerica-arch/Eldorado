@@ -172,7 +172,7 @@ def test_o_expurgo_nao_tira_o_que_o_claude_deu_por_real(linha):
 
 
 def test_a_prefeitura_do_interior_de_outro_estado_sai_mesmo_lida_pelo_claude(linha):
-    """R119 (titular, 31/12/2026, a decisão nº 10): a leitura do Claude guarda o livro de que nada se sabia, não o do interior de outro estado.
+    """R129 (titular, 31/12/2026, a decisão nº 10): a leitura do Claude guarda o livro de que nada se sabia, não o do interior de outro estado.
     A capital de outro estado e a cidade goiana ficam."""
     for lid, cidade, uf in (("campinas", "Campinas", "SP"), ("curitiba", "Curitiba", "PR"), ("anapolis", "Anápolis", "GO")):
         _publico(linha, lid, titulo=f"Prefeitura Municipal de {cidade}/{uf} — Chamamento cultural", link=f"https://{lid}.{uf.lower()}.gov.br/x", uf=uf, selo="bronze")
