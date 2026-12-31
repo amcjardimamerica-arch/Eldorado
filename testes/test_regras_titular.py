@@ -11,7 +11,7 @@ def test_toda_regra_tem_data_texto_e_trava():
     sem = [r["id"] for r in REGISTRO["regras"] if r.get("situacao") != "processo" and not r.get("travas")]
     assert not sem, f"regra sem trava: {sem}"
     for r in REGISTRO["regras"]:
-        assert re.fullmatch(r"R\d{2}", r["id"]) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", r["data"]) and len(r["regra"]) > 20, r["id"]
+        assert re.fullmatch(r"R\d{2,3}", r["id"]) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", r["data"]) and len(r["regra"]) > 20, r["id"]
     ids = [r["id"] for r in REGISTRO["regras"]]
     assert len(ids) == len(set(ids))
 

@@ -207,8 +207,9 @@ CATALOGO: dict[str, tuple[Alvo, ...]] = {
     # tentativa (os 17 eventos antigos numerados sempre como 1 abriam alarme); os emissores numeram pelas anteriores
     "tentativa.registrada": (Alvo(B, "tentativa", "inserir_se_novo"),),
     "certidao.gravada": (Alvo(B, "certidao", "inserir"),),
-    # 24/12/2026 (R62): a contestação leva o livro e a prova da certidão; o número da linha só vale no banco que o deu
-    "certidao.contestada": (Alvo(B, "certidao", "contestar", ("id",), _so("id", "situacao", "livro_id", "prova")),),
+    # 24/12/2026 (R62): a contestação leva o livro e a prova da certidão; o número da linha só vale no banco que o deu. As de 25 a 31/12 levam o
+    # livro, o item e o valor (gravador._certidao_pela_identidade), e as mais antigas, só o número
+    "certidao.contestada": (Alvo(B, "certidao", "contestar", ("id",), _so("id", "situacao", "livro_id", "prova", "item", "valor")),),
     "livro.legislacao": (Alvo(B, "livro_lei", "inserir_ou_atualizar", ("livro_id", "lei_id")),),
     "livro.decupado": (Alvo(B, "livro_dados", "inserir_ou_atualizar", ("livro_id",)),),
     "livro.origem": (Alvo(B, "livro_dados", "atualizar", ("livro_id",), _so("livro_id", "origem", "origem_motivo")),),

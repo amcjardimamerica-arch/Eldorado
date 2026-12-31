@@ -6,7 +6,9 @@ name: Sombra do Interceptador ESG (Fase 1)
 
 on:
   schedule:
-    - cron: "15 9 * * *"     # 06h15 em Brasília
+    # 24/12/2026: o GitHub atrasou o horário das 06h15 em cerca de 7 horas (23 e 24/12); a rodada agora é marcada para
+    # 03h47, num minuto fora da hora cheia, para terminar de manhã mesmo com atraso
+    - cron: "47 6 * * *"     # 03h47 em Brasília
   push:
     branches: [main]
     paths: ["estudos/interceptador_esg_sombra.py", "estudos/interceptador_esg_radar.py", "estudos/interceptador_esg_prospeccao.py",

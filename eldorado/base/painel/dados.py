@@ -965,8 +965,11 @@ def _tabelas(sis: Sistema, status: list[dict], descricao: dict, agora: str) -> d
 # código novo, mas a página carregava amc-menu.css e amc-menu.js SEM marcador de versão, e o navegador (e o GitHub Pages,
 # que guarda por 10 minutos) seguia servindo a cópia antiga. Agora cada arquivo leva a impressão digital do conteúdo:
 # mudou o arquivo, mudou o endereço, e o navegador busca a versão nova.
-VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "pergaminho.css", "pergaminho.js", "farol.css", "farol.js",
-               "giroscopio/giroscopio.html", "farol-motor.js", "farol-gestao.css", "farol-gestao.js")
+VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "pergaminho.css", "pergaminho.js", "oscs.css", "oscs-arquivo.js", "oscs.js",
+               "oscs-trilha.js", "oscs-parlamentares.js", "oscs-emendas.js", "biblioteca-historico.js", "biblioteca-historico.css",
+               "farol.css", "farol.js",
+               "giroscopio/giroscopio.html", "farol-documentos.js", "farol-plano.js", "farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js",
+               "farol-drive.js", "empresas-pedido.js")
 
 
 def _versionar(saida: Path) -> dict[str, str]:
@@ -1054,11 +1057,16 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     try:
         from ..farol import gestao as _gestao
         arquivos["farol_gestao.json"] = {"gerado_em": agora, **_gestao.para_a_pagina(raiz),
-                                        "leis": [{"id": x["id"], "titulo": x["titulo"], "link": x.get("link") or ""} for x in _L]}
+                                        # 25/12/2026 (R82): a Biblioteca abre dentro do Farol — a situação e o tema de cada lei e as épocas que se repetem
+                                        "leis": [{"id": x["id"], "titulo": x["titulo"], "link": x.get("link") or "", "tema": x.get("tema") or "",
+                                                  "situacao": x.get("situacao") or "", "conferida_em": x.get("conferida_em") or ""} for x in _L],
+                                        "aberturas": [{"data": x["data"], "titulo": x["titulo"], "base": x["base"]}
+                                                      for x in D["proximas_aberturas"] if (x.get("base") or 0) > 1]}
         arquivos["farol_empresas.json"] = {"gerado_em": agora, "empresas": _gestao.empresas(raiz)}
         arquivos["farol_resultados.json"] = _gestao.resultados(raiz)
         for _id, _cr in _gestao.criterios(sis.bib, list(farol["casos"]), raiz).items():
             farol["casos"][_id]["criterios_lidos"] = _cr
+        arquivos["farol_preparo.json"] = {"gerado_em": agora, **_gestao.preparo(farol["casos"], raiz)}      # R78: os modelos do órgão e o texto por edital
     except Exception as e:  # noqa: BLE001 — a gestão não derruba o painel; o motivo aparece na página do Farol
         arquivos.setdefault("farol_gestao.json", {"gerado_em": agora})["erro"] = f"{type(e).__name__}: {str(e)[:200]}"
         print(f"::warning::Farol, gestão: {type(e).__name__}: {str(e)[:200]}")
@@ -1114,6 +1122,9 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     # o ranking de empresas (titular, 25/10/2026: a aba estava zerada; montado das empresas e incentivos da Biblioteca)
     from .ranking import montar as ranking_montar
     arquivos["ranking_apoiadores.json"] = ranking_montar(sis.bib, _molde)
+    # R83 (titular, 24/12/2026): as OSCs de Goiás e os financiadores de projetos, do levantamento em verificacao/oscs/
+    from .oscs import montar as oscs_montar
+    arquivos.update(oscs_montar(raiz))
     for st in status_pilotos.values():                            # a hora no mesmo campo dos motores (os quadros leem ultima_leitura)
         st["ultima_leitura"] = st.get("ultima")
     # os arquivos herdados do painel que nunca eram preenchidos (25/10/2026): os dos motores e dos pilotos
@@ -1175,7 +1186,8 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     _f, _r = arquivos["fluxo_oportunidades.json"], arquivos.get("ranking_apoiadores.json") or {}
     arquivos["abas.json"] = {"em_andamento": sum(len(v) for v in (_f.get("itens_por_uf") or {}).values()), "encerrado": len(_f.get("arquivados") or []),
                              "ranking_empresas": sum((v or {}).get("total", 0) for v in (_r.get("listas") or {}).values()),
-                             "legislativo": arquivos["legislativo.json"].get("total", 0)}
+                             "legislativo": arquivos["legislativo.json"].get("total", 0),
+                             "oscs": arquivos["oscs_goias.json"]["total"], "financiadores": arquivos["financiadores.json"]["total"]}
     arquivos["mapa_arquivos.json"] = mapa_vivo                        # R53: o mapa medido pela produção, como está
     arquivos.update(_tabelas(sis, status, descricao, agora))
     for p in MOLDE.glob("*.json"):  # os demais arquivos: a estrutura, vazia (sem dado do Eldorado0)

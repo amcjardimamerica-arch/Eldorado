@@ -91,6 +91,7 @@ class Regencia:
                  especial=None):
         self.agenda, self.governador, self.registro, self.diario = agenda, governador, registro, diario
         self.notas = notas or {}
+        self.nao_iniciados: list[str] = []                          # os que uma implantação deixou para o ciclo novo
         self.especial = especial                                    # a base Especial (leitura), para o registro das empresas
 
     def planejar(self, agora_: datetime, acionadas: set[tuple[str, str]] = frozenset(),
@@ -135,7 +136,7 @@ class Regencia:
         _inicio_m: dict = {}
         _colhidos: dict[Any, list[Achado]] = {}
         folga = float(getattr(self, "folga_coleta_s", 300))
-        self.nao_iniciados: list[str] = []
+        self.nao_iniciados = []
         try:
             while fila or pendentes:
                 if fila and IMPLANTACAO_PEDIDA.is_set():
@@ -388,4 +389,8 @@ def no_acionar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
         _fechar_adiamentos(Path(parametros.get("dados", "dados")), rodaram, contexto.diario)
     if especial is not None:
         especial.close()
+    # 25/12/2026: a coleta longa (os PDFs e o OCR das prefeituras, 20 min) deixava o processo com 5.100 MB, contra 1.750 MB antes
+    # dela, e essa memória só voltava ao sistema no fim da passagem, 45 min depois: a parte já livre volta aqui
+    from .governador import liberar_memoria
+    liberar_memoria()
     return achados

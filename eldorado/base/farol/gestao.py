@@ -23,7 +23,10 @@ ARQUIVOS = {"questionario": "config/farol_gestao/questionario.json",
             "ferramentas": "config/farol_gestao/ferramentas.json",
             "feriados": "config/farol_gestao/feriados.json",
             "leituras": "config/farol_gestao/leituras.json",
-            "continuos": "config/farol_gestao/continuos.json"}
+            "continuos": "config/farol_gestao/continuos.json",
+            "historico": "config/farol_gestao/historico.json",
+            "prontos": "config/farol_gestao/prontos.json",
+            "tributos": "config/farol_gestao/tributos.json"}
 _EMPRESA = ("nome_fantasia", "municipio", "endereco", "telefone", "email", "regime", "site", "grupo")
 
 
@@ -79,3 +82,26 @@ def resultados(raiz: Path | str = ".") -> dict[str, Any]:
     except (OSError, ValueError):
         registro = {"casos": {}}
     return publicar(registro)
+
+
+def preparo(casos: dict[str, dict[str, Any]], raiz: Path | str = ".") -> dict[str, Any]:
+    """O preparo público de cada caso (R78): os modelos do órgão, o texto escrito para o edital, o que a leitura dele diz sobre valor, prazo e
+    critérios (para a conferência final), os números dos bairros e os preços de compras públicas. Nada da associação passa por aqui."""
+    from .preparo import PASTA, PLANOS, publicar
+    lidas = _ler(raiz, "leituras")["leituras"]
+    prontos = publicar(Path(raiz) / PASTA, list(casos), Path(raiz) / PLANOS)
+    for i, f in casos.items():
+        lt, ls = lidas.get(i) or {}, f.get("criterios_lidos") or {}
+        cr = lt.get("criterios") or ls.get("criterios") or []
+        leitura = {"criterios": [{"nome": c["nome"], "peso": c.get("peso")} for c in cr], "valor_projeto": lt.get("valor_projeto") or ls.get("valor_projeto"),
+                   "duracao_max_meses": lt.get("duracao_max_meses")}
+        leitura = {k: v for k, v in leitura.items() if v}
+        if leitura:
+            prontos.setdefault(i, {})["leitura"] = leitura
+    saida: dict[str, Any] = {"casos": prontos}
+    for nome in ("bairros", "precos"):
+        try:
+            saida[nome] = json.loads((Path(raiz) / f"verificacao/farol_{nome}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            saida[nome] = None
+    return saida

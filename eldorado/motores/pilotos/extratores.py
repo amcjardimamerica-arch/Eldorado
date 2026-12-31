@@ -14,7 +14,7 @@ from typing import Any, Callable
 
 from ...base.cartorio import datas_da_inscricao
 from ...base.cartorio.auditoria import conferir_certidao
-from ...base.missao.valor import VALOR as REAIS
+from ...base.missao.valor import VALOR as REAIS  # 27/12/2026: a mesma leitura do valor em todo o sistema
 
 DATA = r"\d{1,2}\s*(?:/|\.|-|de\s+[a-zç]+\s+de)\s*(?:\d{1,2}\s*(?:/|\.|-)\s*)?\d{2,4}"
 INTERVALO = re.compile(rf"({DATA})\s*(?:a|até|ate|à|ao|e|-|–)\s*({DATA})", re.I)

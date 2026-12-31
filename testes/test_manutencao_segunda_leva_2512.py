@@ -176,7 +176,7 @@ def test_o_mapa_lido_sem_nada_novo_continua_sem_mudanca(tmp_path, calendario):  
     (None, "edital de fomento 07 2026", None),
 ])
 def test_o_titulo_que_a_pagina_declara_vale_quando_fala_do_endereco(declarado, endereco, titulo):
-    assert M._titulo_da_pagina(declarado, endereco) == titulo
+    assert M._titulo_declarado(declarado, endereco) == titulo
 
 
 def achado_da_segunda(tmp_path, calendario, html: str, monkeypatch=None, lido=None) -> str:  # noqa: F811

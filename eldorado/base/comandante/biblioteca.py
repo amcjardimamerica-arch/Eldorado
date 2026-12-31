@@ -316,7 +316,7 @@ def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> 
     por real (válido, encerrada ou fora do perfil) fica no banco (titular, 04/11/2026): a regra é para o livro de que nada se sabe. Nem o que tem
     o prazo certificado: esta regra corre antes da validação, que lhe dá o selo na mesma passagem (R10, R13)."""
     from ..cartorio import prazo_da_fonte, resgate
-    from ..cartorio.identidade import unir
+    from ..cartorio.identidade import engole_catalogo, unir
     from .organizar import RANK_SELO, classificar, proprio
 
     agora = agora or datetime.now(timezone.utc)
@@ -345,7 +345,7 @@ def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> 
 
         fica = max(g, key=peso)
         for y in g:
-            if y["id"] != fica["id"] and y["fase"] != "farol" \
+            if y["id"] != fica["id"] and y["fase"] != "farol" and not engole_catalogo(fica["id"], y["id"]) \
                     and unir(con, diario, fica["id"], y["id"], f"o mesmo código ({y['codigo']}) e o mesmo nome (regra da titular, 26/10/2026)"):
                 conta["unidos"] += 1
                 unidos.add(y["id"])

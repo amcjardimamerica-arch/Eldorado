@@ -145,3 +145,9 @@ def test_o_painel_fica_com_o_melhor_documento_do_livro(monkeypatch):
     monkeypatch.setitem(sys.modules, "zstandard", falso)
     r = K.dos_livros(bib, ["L1", "L2", "L3"])
     assert list(r) == ["L1"] and r["L1"]["total"] == 100 and r["L1"]["corte"] == 60 and r["L1"]["recurso_dias"] == 3
+
+
+def test_a_tabela_de_medidas_nao_vira_criterio_e_o_cabecalho_grudado_sai():
+    from eldorado.base.farol.criterios import _so_criterio
+    assert _so_criterio([{"nome": "Veículo blindado 2.100 3.200", "peso": None}, {"nome": "Utilitário 2.050 3.150", "peso": None}]) == []
+    assert _so_criterio([{"nome": "Pergunta Pontos Elaboração de projetos", "peso": 5}])[0]["nome"] == "Elaboração de projetos"

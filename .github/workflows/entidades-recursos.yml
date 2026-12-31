@@ -1,0 +1,56 @@
+# O recurso novo das entidades de Goiás entra sozinho no histórico (titular, 27/12/2026: «Ao entrar emendas do novo ano inclua no histórico»; R98).
+# Todo dia, as despesas da Prefeitura de Goiânia; toda segunda, também a União (emendas e transferências), o Estado (emendas) e a Lei Rouanet. Só grava
+# verificacao/oscs/recursos-novos.json.gz e, às segundas, os planos de trabalho novos ou mudados (planos-novos.json.gz, R106); o painel junta na publicação seguinte. A fonte que falha deixa a leitura anterior e o fluxo fica vermelho.
+name: Entidades de Goiás — recursos novos
+
+on:
+  schedule:
+    - cron: "35 9 * * *"       # 06h35 em Brasília, depois da rodada da madrugada
+  workflow_dispatch:
+    inputs:
+      so: {description: "Fontes separadas por vírgula (vazio lê todas; planos lê só os planos de trabalho)", default: ""}
+  push:
+    branches: ["claude/oscs-novos-**"]
+    paths: [eldorado/base/painel/oscs_novos.py, eldorado/base/painel/oscs_planos.py, .github/workflows/entidades-recursos.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: entidades-recursos-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  ler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -e ".[leitura]"
+      - name: Ler as fontes
+        env:
+          SO: ${{ inputs.so }}
+          EVENTO: ${{ github.event_name }}
+        run: |
+          [ "$SO" != planos ] || exit 0
+          [ "$EVENTO" != schedule ] || [ "$(date -u +%u)" = 1 ] || SO=goiania
+          python -m eldorado.base.painel.oscs_novos --raiz . --so "$SO"
+      - name: Ler os planos de trabalho novos ou mudados
+        if: ${{ !cancelled() }}
+        env:
+          SO: ${{ inputs.so }}
+          EVENTO: ${{ github.event_name }}
+        run: |
+          [ "$EVENTO" != schedule ] || [ "$(date -u +%u)" = 1 ] || exit 0
+          [ -z "$SO" ] || [ "$SO" = planos ] || exit 0
+          python -m eldorado.base.painel.oscs_planos --raiz .
+      - name: Gravar, só se mudou
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "eldorado-entidades"
+          git config user.email "eldorado-entidades@users.noreply.github.com"
+          bash scripts/gravar_pasta.sh "Entidades de Goiás: recursos lidos em $(TZ=America/Sao_Paulo date +%d/%m/%Y)" verificacao/oscs/recursos-novos.json.gz verificacao/oscs/planos-novos.json.gz

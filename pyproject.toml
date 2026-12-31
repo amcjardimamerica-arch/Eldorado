@@ -55,7 +55,10 @@ select = ["E", "F", "W", "B", "I"]
 [tool.ruff.lint.per-file-ignores]
 "eldorado/banco/*/esquema.py" = ["E501"]   # o SQL das regras fica numa linha por gatilho, para ser lido inteiro
 "testes/*" = ["E501"]
+"eldorado/base/painel/oscs_biblioteca.py" = ["E501"]   # os padrões do que o parecer cobra ficam numa linha cada
 "eldorado/base/cartorio/certificacao.py" = ["E501"]   # os padrões de texto ficam numa linha cada, para serem lidos inteiros
 "eldorado/base/cartorio/leitura_corrida.py" = ["E501"]
+"eldorado/base/farol/modelos.py" = ["E501"]
+"eldorado/base/farol/escrita.py" = ["E501"]          # os textos dados à IA ficam inteiros na linha
 "eldorado/base/missao/itens.py" = ["E501"]
 "eldorado/base/migracao/*" = ["E501"]                  # módulo temporário (desligado com o Eldorado0)            # o padrão de justificativa, aproveitado do Eldorado0

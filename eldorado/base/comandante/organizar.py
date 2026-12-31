@@ -469,7 +469,7 @@ def no_organizar_livros(itens: list[dict[str, Any]], parametros: dict[str, Any],
     from datetime import datetime, timezone
     from pathlib import Path
 
-    from ..cartorio.identidade import unir
+    from ..cartorio.identidade import engole_catalogo, unir
     p = Path(parametros.get("dados", "dados")) / "biblioteca.db"
     if not p.exists():
         return []
@@ -478,6 +478,9 @@ def no_organizar_livros(itens: list[dict[str, Any]], parametros: dict[str, Any],
         livros = classificar(con)
         dec = organizar(livros)
         por_id = {x["id"]: x for x in livros}
+        poupados = {u for f, u, _m in dec["unir"] if engole_catalogo(f, u)}          # 27/12/2026 (R44): o catálogo segue vivo
+        dec["unir"] = [t for t in dec["unir"] if not engole_catalogo(t[0], t[1])]
+        dec["restantes"] = [*dec["restantes"], *(por_id[i] for i in sorted(poupados) if i not in {x["id"] for x in dec["restantes"]})]
         outros: dict[str, list[dict[str, Any]]] = defaultdict(list)
         reunidos = 0
         for fica, unido, motivo in dec["unir"]:

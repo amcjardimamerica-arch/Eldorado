@@ -132,6 +132,16 @@ def test_o_do_catalogo_fica(linha, fase_do_outro, fase_do_catalogo, fica):
     assert quem == fica and {quem, unido} == {"L-7", "captacao-971"}
 
 
+def test_o_do_catalogo_nao_entra_no_livro_de_fora_nem_no_do_farol(linha):
+    """27/12/2026 (R44): quando o que ficaria é o de fora, o passo não os reúne: o do catálogo segue vivo, e o repetido comum entra no do Farol."""
+    _livro(linha, "L-7", "Instituto Delta: parcerias com organizações", fase="farol", estrela="prata")
+    for lid in ("captacao-971", "L-8"):
+        _livro(linha, lid, "Instituto Delta: parcerias com organizações", fase="analise externa")
+    assert linha.no(D.no_unir_repetidos)[0]["unidos"] == 1
+    linha.gravar(list(ler(linha.pasta / f"no{linha.n}")))
+    assert _situacao(linha, "L-7", "captacao-971", "L-8") == ["em trabalho", "em trabalho", "unido"]
+
+
 def test_na_mesma_edicao_o_comandante_tambem_deixa_o_do_catalogo(linha):
     linha.gravar([])
     for lid, ano in (("L-8", ""), ("captacao-981", ""), ("L-9", " 2026"), ("captacao-991", " 2025")):

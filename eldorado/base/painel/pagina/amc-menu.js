@@ -381,10 +381,11 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
 /* O botão de navegação "Pássaro Guia" (titular, 01/11/2026): a logomarca no topo de todas as páginas; o clique leva à
    página principal; passar o mouse abre Eldorado (amarelo-ouro) e Farol de Alexandria (azul) com as páginas de cada um. */
 (function(){
-  window.AMCMenu.dados=[{"rotulo": "Eldorado", "resumo": "", "cor": "#F6EA07", "opcoes": ["Calendário", "Oportunidades Abertas", "Bússola", "Cartório", "Sala de controle"], "cores": ["#F6EA07", "#E3AB00", "#D17600", "#F6EA07", "#E3AB00"]}, {"rotulo": "Farol de Alexandria", "resumo": "", "cor": "#001D7E", "opcoes": ["Projetos", "Associação", "Editais", "Agenda", "Inscrições", "Captação", "Biblioteca"], "cores": ["#001D7E", "#4C75B4", "#85C1EA", "#001D7E", "#4C75B4", "#85C1EA", "#001D7E"]}];
+  window.AMCMenu.dados=[{"rotulo": "Eldorado", "resumo": "", "cor": "#F6EA07", "opcoes": ["Calendário", "Oportunidades Abertas", "Bússola", "Cartório", "Sala de controle"], "cores": ["#F6EA07", "#E3AB00", "#D17600", "#F6EA07", "#E3AB00"]}, {"rotulo": "Farol de Alexandria", "resumo": "", "cor": "#001D7E", "opcoes": ["Projetos e editais", "Agenda", "Associação", "Biblioteca"], "cores": ["#001D7E", "#4C75B4", "#85C1EA", "#001D7E"]}];
   var MAPA={"Calendário": ["eldorado", "calendario"], "Oportunidades Abertas": ["eldorado", "editais"], "Bússola": ["eldorado", "bussola"], "Cartório": ["eldorado", "cartorio"], "Sala de controle": ["eldorado", "neural"], "Biblioteca": ["farol", "f-biblioteca"]},
   /* R73 (titular, 24/12/2026: «o botão central com sub botões é o padrão a ser seguido»): as telas do Farol ficam em farol.html, com este mesmo botão */
-  GESTAO={"Projetos":"hoje","Associação":"associacao","Editais":"editais","Agenda":"agenda","Inscrições":"inscricoes","Captação":"captacao"}, NO_FAROL=function(){return !document.getElementById('palco')}, TITULO={"v-inicio": "Início", "v-calendario": "Calendário", "v-editais": "Oportunidades abertas", "v-bussola": "Bússola", "v-cartorio": "Cartório", "v-neural": "Sala de controle", "v-f-editais": "Enquadramento", "v-f-documentos": "Documentos", "v-f-biblioteca": "Biblioteca"}, ESCURAS=["v-calendario","v-editais","v-neural", "v-cartorio"];
+  /* R82 (25/12/2026): sete partes viraram quatro; nenhuma ferramenta saiu, as que tratam do mesmo assunto ficam na mesma tela */
+  GESTAO={"Projetos e editais":"hoje","Agenda":"agenda","Associação":"associacao","Biblioteca":"biblioteca"}, NO_FAROL=function(){return !document.getElementById('palco')}, TITULO={"v-inicio": "Início", "v-calendario": "Calendário", "v-editais": "Oportunidades abertas", "v-bussola": "Bússola", "v-cartorio": "Cartório", "v-neural": "Sala de controle", "v-f-editais": "Enquadramento", "v-f-documentos": "Documentos", "v-f-biblioteca": "Biblioteca"}, ESCURAS=["v-calendario","v-editais","v-neural", "v-cartorio"];
   function titulo(){
     var vis=[].slice.call(document.querySelectorAll('#palco > section[id^="v-"]')).filter(function(s){return !s.classList.contains('oculto')})[0];
     var t=document.getElementById('pv-titulo-txt'), caixa=document.getElementById('pv-titulo'); if(!t||!caixa) return;
@@ -395,7 +396,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   function contagens(){
     fetch('dados/abas.json?'+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(c){ if(!c) return;
       var n=function(v){return Number(v||0).toLocaleString('pt-BR')};
-      var T={em_andamento:' oportunidades abertas',encerrado:' inscritas, encerradas e descartadas',ranking_empresas:' empresas que destinam recursos',legislativo:' atos em três casas'};
+      var T={em_andamento:' oportunidades abertas',encerrado:' inscritas, encerradas e descartadas',ranking_empresas:' empresas que destinam recursos',legislativo:' atos em três casas',oscs:' entidades e quem financia projetos'};
       Object.keys(T).forEach(function(k){var e=document.querySelector('[data-pv-n="'+k+'"]'); if(e&&c[k]!=null) e.textContent=n(c[k])+T[k];});
     }).catch(function(){});
   }
@@ -404,10 +405,16 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
     var D=window.AMCVivos2['guia'], s=document.createElement('style'); s.textContent=window.AMCVivo.css+D.css; document.head.appendChild(s);
     stage.innerHTML=D.html(); D.init(stage.querySelector('#w'));
     var logo=stage.querySelector('[data-amc="logo"]');
-    if(logo) logo.addEventListener('click',function(e){ e.stopImmediatePropagation(); e.preventDefault(); if(NO_FAROL()){ location.href='dashboard.html'; return; } if(window.irInicio) window.irInicio(); setTimeout(titulo,250); },true);
+    if(logo) logo.addEventListener('click',function(e){ e.stopImmediatePropagation(); e.preventDefault(); if(e.detail&&encolhida&&(e.pointerType==='touch'||toque())){ logo.focus(); return; } /* no toque, com a página rolada, o primeiro toque só mostra os botões */ if(NO_FAROL()){ location.href='dashboard.html'; return; } if(window.irInicio) window.irInicio(); setTimeout(titulo,250); },true);
     /* passar o mouse abre os sub-botões; o clique no próprio «Farol de Alexandria» leva ao início do Farol (no teclado e no toque, o clique só abre os sub-botões) */
+    /* 25/12/2026: no teclado e no toque o menu nunca se abria (só o mouse o abria); agora o clique no botão abre os sub-botões, e tocar fora ou sair com o Tab fecha */
+    var pg=stage.querySelector('.pg'), toque=function(){ return !window.matchMedia('(hover:hover)').matches; }, encolhida=false;
+    if(pg&&logo){ pg.addEventListener('pointerdown',function(){ encolhida=document.body.classList.contains('amc-compacto')&&!pg.contains(document.activeElement); },true);
+      document.addEventListener('pointerdown',function(e){ if(pg.classList.contains('is-open')&&!pg.contains(e.target)) AMCMenu.toggle(false); });
+      pg.addEventListener('focusout',function(e){ if(e.relatedTarget&&!pg.contains(e.relatedTarget)&&pg.classList.contains('is-open')) AMCMenu.toggle(false); }); }
     var farol=stage.querySelector('[data-amc="main"][data-i="1"]');
-    if(farol) farol.addEventListener('click',function(e){ if(!e.detail||!window.matchMedia('(hover:hover)').matches) return; e.stopImmediatePropagation(); if(NO_FAROL()) location.hash='inicio'; else location.href='farol.html'; },true);
+    if(farol) farol.addEventListener('click',function(e){ if(!e.detail||e.pointerType==='touch'||!window.matchMedia('(hover:hover)').matches) return; e.stopImmediatePropagation(); if(NO_FAROL()) location.hash='inicio'; else location.href='farol.html'; },true);
+    stage.querySelectorAll('[data-amc="main"]').forEach(function(b){ b.addEventListener('click',function(){ if(!pg.classList.contains('is-open')) AMCMenu.toggle(true); },true); });
     /* os sub-botões nunca saem da tela em janela estreita */
     var cabe=function(){ stage.querySelectorAll('.amc-sub').forEach(function(u){ var p=u.parentNode.getBoundingClientRect(), w=u.scrollWidth, m=p.left+p.width/2, L=document.documentElement.clientWidth, d=0; if(m-w/2<8) d=8-(m-w/2); if(m+w/2>L-8) d=L-8-(m+w/2); u.style.setProperty('--dx',Math.round(d)+'px'); }); };
     window.addEventListener('resize',cabe); stage.addEventListener('pointerover',cabe,{passive:true}); setTimeout(cabe,400);
@@ -423,7 +430,10 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
     window.addEventListener('scroll',compacto,{passive:true}); compacto();
   }
   /* quem vem do Farol pede a página pelo endereço (dashboard.html#bussola): o painel chama isto quando termina de abrir */
-  window.amcPeloEndereco=function(){ var v=(location.hash||'').slice(1), k=Object.keys(MAPA).concat(['#']).filter(function(x){return MAPA[x]&&MAPA[x][1]===v})[0], m=k?MAPA[k]:{'f-editais':['farol','f-editais'],'f-documentos':['farol','f-documentos']}[v];
+  window.amcPeloEndereco=function(){ var v=(location.hash||'').slice(1);
+    /* R84: #empresas, com ou sem o CNPJ, abre o Ranking de empresas nas de Goiás */
+    if(/^empresas(\/|$)/.test(v)&&window.modulo){ window.modulo('eldorado'); setTimeout(function(){ var b=document.querySelector('.subnav button[data-v="editais"]'); if(b) b.click(); setTimeout(function(){ titulo(); if(window.AMCPedidos) window.AMCPedidos.chega(v.slice(9)); },300); },40); return; }
+    var k=Object.keys(MAPA).concat(['#']).filter(function(x){return MAPA[x]&&MAPA[x][1]===v})[0], m=k?MAPA[k]:{'f-editais':['farol','f-editais'],'f-documentos':['farol','f-documentos']}[v];
     if(!m||!window.modulo) return; window.modulo(m[0]); setTimeout(function(){ var b=document.querySelector('.subnav button[data-v="'+m[1]+'"]'); if(b) b.click(); setTimeout(titulo,300); },40); };
   window.addEventListener('hashchange',function(){ if(!NO_FAROL()) window.amcPeloEndereco(); });
   /* o painel abre antes de este arquivo carregar: o pedido do endereço é atendido também aqui */

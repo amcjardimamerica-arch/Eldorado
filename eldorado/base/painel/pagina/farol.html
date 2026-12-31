@@ -5,35 +5,46 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#001D7E">
+<meta name="theme-color" content="#070E2B">
 <title>Farol de Alexandria</title>
 <link rel="preload" href="arte/fonte-nunito-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="amc-menu.css">
 <link rel="stylesheet" href="farol.css">
 <link rel="stylesheet" href="farol-gestao.css">
+<link rel="stylesheet" href="biblioteca-historico.css">
 </head>
-<body class="fg">
+<body class="fg noite">
 <a class="fg-pular" href="#fg-corpo">Ir para o conteúdo</a>
-<!-- o topo é o mesmo do painel: a logomarca no centro, o Eldorado à esquerda e o Farol à direita, com os sub-botões (amc-menu.js) -->
+<!-- a cena da agenda (farol-cena.js): o mar à noite, atrás do topo; só aparece na agenda -->
+<div id="fg-mar" aria-hidden="true" hidden></div>
+<!-- o topo é só o botão central do painel: a logomarca, o Eldorado à esquerda e o Farol à direita, com os sub-botões, que são o único menu (R80, R82, amc-menu.js) -->
 <header class="fg-arte"><div id="amc-topo" data-theme="light"><div class="stage" id="amc-stage"></div><p class="amc-sr" id="status" aria-live="polite"></p></div></header>
 <main id="fg-corpo" tabindex="-1">
-  <div id="pv-titulo"><a class="fg-volta" href="dashboard.html"><i aria-hidden="true">‹</i><span>Voltar<em> para o painel</em></span></a><h1 id="fg-tit" tabindex="-1">Farol de Alexandria</h1><span class="pv-fio" aria-hidden="true"></span><button type="button" class="fg-bt forte" id="fg-novo" data-a="projeto-novo">+ Novo projeto</button></div>
-  <div id="fg-console"></div>
-  <!-- a mesa: a linha do tempo e a fase de cada projeto, de todas as associações. Ela não sai da tela -->
+  <!-- o Voltar e as ações, nos lados do botão central; com a página rolada, a barra leva também o nome da parte -->
+  <div id="fg-topo"><a class="fg-volta" id="fg-volta" href="dashboard.html"><i aria-hidden="true">‹</i><span>Voltar<em> para o painel</em></span></a><b id="fg-tit2" aria-hidden="true"></b><div class="fg-bts" id="fg-dir"></div></div>
+  <!-- o nome da página com o fio colorido, abaixo do botão central: as mesmas peças do painel (R84) -->
+  <div id="pv-titulo"><h1 id="fg-tit" tabindex="-1">Projetos e editais</h1><span class="pv-fio" aria-hidden="true"></span></div>
+  <!-- a mesa: a linha do tempo e a fase de cada projeto, de todas as associações -->
   <div id="fg-mesa"><p class="fg-carregando">Acendendo o farol…</p></div>
+  <!-- a parte em uso ocupa a tela inteira, no lugar da mesa -->
+  <section id="fg-parte" aria-labelledby="fg-tit" hidden>
+    <div id="fg-fase" hidden></div>
+    <!-- a conferência da inscrição (R78): o que ainda impede o envio, antes de tudo -->
+    <div id="fg-conf" hidden></div>
+    <div id="fg-tela"><div id="fg-pagina" aria-live="off"></div><div id="farol-caso"></div></div>
+  </section>
 </main>
-<!-- a gaveta: as ferramentas abrem aqui, ao lado da mesa -->
-<aside id="fg-gaveta" aria-labelledby="fg-gav" hidden>
-  <div class="fg-rumo" id="fg-rumo"></div>
-  <div id="fg-fase" hidden></div>
-  <div id="fg-tela"><div id="fg-pagina" aria-live="off"></div><div id="farol-caso"></div></div>
-</aside>
 <dialog id="fg-dialogo" aria-labelledby="fg-dialogo-tit"></dialog>
 <div id="fg-aviso" role="status" aria-live="polite"></div>
 <noscript><p class="fg-carregando">O Farol precisa de JavaScript para funcionar neste navegador.</p></noscript>
 <script src="amc-menu.js"></script>
+<script src="farol-documentos.js"></script>
+<script src="farol-plano.js"></script>
 <script src="farol.js"></script>
 <script src="farol-motor.js"></script>
+<script src="farol-cena.js"></script>
+<script src="farol-drive.js"></script>
+<script src="biblioteca-historico.js"></script>
 <script src="farol-gestao.js"></script>
 </body>
 </html>

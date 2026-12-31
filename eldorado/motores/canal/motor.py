@@ -7,6 +7,7 @@ entrega o achado; e aprende com o retorno da Pertinência. Uma fonte com problem
 from __future__ import annotations
 
 import hashlib
+import html
 import itertools
 import re
 import tomllib
@@ -132,6 +133,8 @@ class CfgFonte(_Base):
     # 24/12/2026 (Mapa das OSC): o edital publicado num bloco que abre na própria página, sem link (o da LBV foi lido 44 vezes
     # sem o motor perceber); cada bloco com título de edital e inscrição no texto vira uma pista da própria página
     blocos_sem_link: bool = False
+    # 25/12/2026: mudar este texto manda reler a página uma vez, mesmo sem mudança nela (quando o leitor do sistema melhora)
+    releitura: str = ""
 
 
 class CfgAcesso(_Base):
@@ -565,6 +568,21 @@ def _titulo_do_documento(documento: dict | None) -> str | None:
     return None
 
 
+CODIGO_DO_ENDERECO = re.compile(r"\s+[0-9a-f]{8}(?: [0-9a-f]{4}){3} [0-9a-f]{12}$")      # o identificador no fim do endereço, inteiro
+
+
+def _titulo_da_pagina(do_endereco: str, canivete: dict | None) -> str | None:
+    """27/12/2026: o mapa do site só dá o endereço, e o livro nascia com ele no título («capes edital no 28 2026 … 6a5c7819 a175 4»).
+    O título que a própria página publica (og:title) toma o lugar, quando fala da mesma coisa que o endereço."""
+    palavras = lambda t: {w for w in re.findall(r"[a-z]{4,}", _sem_acento(t)) if not re.fullmatch(r"[a-f]+", w)}  # noqa: E731
+    for m in (canivete or {}).get("metadados") or []:
+        t = re.sub(r"\s+", " ", html.unescape(str(m.get("og:title") or ""))).strip()
+        proprias = palavras(t)
+        if len(t) >= 12 and proprias and len(proprias & palavras(do_endereco)) >= max(1, len(proprias) * 0.3):
+            return t
+    return None
+
+
 def _sem_acento(t: str) -> str:
     import unicodedata
     return "".join(c for c in unicodedata.normalize("NFKD", t.lower()) if not unicodedata.combining(c))
@@ -578,7 +596,7 @@ class _SiteCalado(Exception):
 RESPONDEU = re.compile(r"não existe|status \d|desafio|quase vazia|em laço")
 
 
-def _titulo_da_pagina(titulo: str | None, endereco: str) -> str | None:
+def _titulo_declarado(titulo: str | None, endereco: str) -> str | None:
     """25/12/2026: o título que a própria página declara, sem o nome do site, para a página achada pelo endereço (a segunda etapa). Só vale
     quando fala do mesmo assunto do endereço: o de muitos portais é só o nome do site. A primeira linha do texto com «edital» ou «cadastro»
     podia ser uma frase do meio: a formação da 42 São Paulo entrou com o título «Não há prova teórica. Os exames são práticos…»."""
@@ -934,6 +952,26 @@ class MotorCanal(Motor):
                 return r, f.model_copy(update={"url": url})
         raise Indisponivel(f"{f.nome}: nenhum endereço")            # não chega aqui: o último endereço devolve ou levanta
 
+    # 25/12/2026 (validação diária): a página sem mudança não era relida nem quando a REGRA de leitura mudava. O filtro ou o
+    # leitor corrigido só valia no dia em que o site mudasse (a lista pública do Prosas ficou «sem mudança» em 45 de 46
+    # leituras, também depois da correção de 24/12). A assinatura passa a levar a regra: mudou a regra, a página é relida
+    def _regra_da_fonte(self, f: CfgFonte) -> str:
+        import hashlib
+        partes = [str(f.seletor), str(f.blocos_sem_link), repr(sorted(f.filtro.items())), f.releitura,
+                  (f.lexico or self.cfg.lexico).model_dump_json(exclude_defaults=True), self.cfg.leitura.model_dump_json(exclude_defaults=True)]
+        return hashlib.sha256("|".join(partes).encode()).hexdigest()[:12]
+
+    def _assinatura_com_a_regra(self, f: CfgFonte, conteudo: str) -> str:
+        return f"{conteudo} {self._regra_da_fonte(f)}"
+
+    def _pagina_ja_lida(self, f: CfgFonte, conteudo: str) -> bool:
+        antes = self.estado.assinatura(f.nome)
+        nova = self._assinatura_com_a_regra(f, conteudo)
+        if antes == conteudo and not f.releitura:      # a assinatura de antes de 25/12 não diz a regra: vale, e passa a dizer
+            self.estado.gravar_assinatura(f.nome, nova, _agora())
+            return True
+        return not vigilancia.mudou(antes, nova)
+
     def _descobrir_bruto(self, f: CfgFonte) -> list[Pista] | None:
         buscar = self.escada.buscar
         if f.tipo == "pagina":
@@ -942,7 +980,7 @@ class MotorCanal(Motor):
             f = f.model_copy(update={"url": preencher(f.url, hoje_local())})
         if f.tipo == "pagina":
             ass = vigilancia.assinatura(r.conteudo, f.seletor)
-            if not vigilancia.mudou(self.estado.assinatura(f.nome), ass):
+            if self._pagina_ja_lida(f, ass):
                 return None
             chave, regiao = (f.url, f.seletor or ""), f"região · {f.nome}"
             guardada = self.estado.assinatura(regiao) if f.seletor else None
@@ -955,7 +993,7 @@ class MotorCanal(Motor):
                 pistas = estrutura_site.blocos_sem_link(r.conteudo, f.url) + pistas
             if not pistas:
                 self._texto_da_ultima_pagina = estrutura_site.texto_visivel(r.conteudo)
-            self.estado.gravar_assinatura(f.nome, ass, _agora())
+            self.estado.gravar_assinatura(f.nome, self._assinatura_com_a_regra(f, ass), _agora())
             return pistas
         if f.tipo == "feed":
             return estrutura_site.feed(buscar, f.url)
@@ -1061,9 +1099,9 @@ class MotorCanal(Motor):
             return [p for p in pistas if p.titulo.strip() and p.link.startswith("http")]
         pistas, atrasadas = em_pistas(itens), em_pistas(atrasados)
         ass = hashlib.sha256("\n".join(sorted(p.link for p in pistas)).encode()).hexdigest()
-        if pistas and ass == self.estado.assinatura(f.nome):
+        if pistas and self._pagina_ja_lida(f, ass):
             return atrasadas or None
-        self.estado.gravar_assinatura(f.nome, ass, _agora())
+        self.estado.gravar_assinatura(f.nome, self._assinatura_com_a_regra(f, ass), _agora())
         return pistas + atrasadas
 
     def _fila(self, f: CfgFonte, hoje: date) -> dict[str, dict[str, Any]]:
@@ -1530,8 +1568,11 @@ class MotorCanal(Motor):
         chave = hashlib.sha256(pista.link.encode()).hexdigest()[:16]
         titulo = pista.titulo
         do_endereco = (pista.extra or {}).get("titulo_do_endereco")
-        if TITULO_GENERICO.search(titulo or "") or do_endereco:   # 08/11: do próprio documento
-            titulo = (_titulo_da_pagina(titulo_da_pagina, titulo) if do_endereco else None) or _titulo_do_documento(documento) or titulo
+        do_mapa = pista.origem == "mapa do site"                  # 27/12/2026: o endereço não é título
+        da_pagina = (_titulo_da_pagina(titulo, canivete) or _titulo_declarado(titulo_da_pagina, titulo)) if do_endereco or do_mapa else None
+        if not da_pagina and (TITULO_GENERICO.search(titulo or "") or do_endereco):   # 08/11: do próprio documento
+            da_pagina = _titulo_do_documento(documento)
+        titulo = da_pagina or CODIGO_DO_ENDERECO.sub("", titulo or "") or titulo
         org = orgao_real(m.orgao, self.cfg.motor.nome)   # C-11: o órgão nunca é o próprio motor
         return Achado(id=f"{m.id}-{chave}", motor=m.id, encontrado_em=_agora()[:10], link_divulgacao=divulgacao, link_oficial=oficial,
                       titulo=titulo[:300], publicado_em=_data_iso(pista.data),

@@ -106,7 +106,7 @@ def test_os_documentos_saem_em_word_e_o_que_falta_fica_marcado():
     r = _roda(_caso(publica=True, esfera="municipal", documentos=F.exigidos("", "", True)), {"perfil": {**PERFIL, "cnpj": ""}, "projetos": [PROJETO]}, {"projeto": "p1"})
     pecas = {p["nome"]: p for p in r["pecas"]}
     assert "RASCUNHO - Plano de trabalho" in pecas and pecas["RASCUNHO - Plano de trabalho"]["pendencias"] == ["CNPJ"]
-    assert [p["pasta"][:2] for p in r["pecas"]] == ["01", "02", "03", "04", "04", "04", "05", "06", "07"]
+    assert [p["pasta"][:2] for p in r["pecas"]] == ["00", "01", "02", "03", "04", "04", "04", "05", "06", "07"]
     for p in r["pecas"]:
         z = zipfile.ZipFile(io.BytesIO(base64.b64decode(p["docx"])))
         assert z.testzip() is None and {"word/document.xml", "word/styles.xml", "[Content_Types].xml"} <= set(z.namelist())
@@ -167,7 +167,7 @@ def test_a_lei_que_muda_de_redacao_avisa_e_o_texto_nao_e_guardado(tmp_path):
 
 def test_nada_da_associacao_vai_ao_site_nem_sai_do_navegador():
     js = (PAGINA / "farol.js").read_text(encoding="utf-8")
-    assert re.findall(r"fetch\((.{20})", js) == ['"dados/farol.json?t='] and "XMLHttpRequest" not in js and "sendBeacon" not in js
+    assert re.findall(r"fetch\((.{20})", js) == ['"dados/farol.json?t=', '"dados/farol_preparo'] and "XMLHttpRequest" not in js and "sendBeacon" not in js
     publicado = json.dumps(F.para_a_pagina(), ensure_ascii=False) + Path("config/farol.toml").read_text(encoding="utf-8")
     assert not re.search(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}|\d{3}\.\d{3}\.\d{3}-\d{2}", publicado + js)
     assert "Fica só neste navegador" in js and "Não digite CPF" in js

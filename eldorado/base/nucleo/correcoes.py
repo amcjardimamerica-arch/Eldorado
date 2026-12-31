@@ -214,10 +214,11 @@ def gerar_contestacoes(biblioteca: str | Path, eventos: str | Path = "eventos", 
             if ev["id"] in traduz or ev["id"] in sem_prova:
                 continue
             quem = identidade_da_certidao(con, ev["dados"]["id"])
-            if quem.get("prova") and livro in (None, quem["livro_id"]):
+            dito = ev["dados"].get("livro_id")               # as de 25 a 31/12/2026 já dizem o livro, o item e o valor
+            if quem.get("prova") and (dito or livro) in (None, quem["livro_id"]):
                 traduz[ev["id"]] = [quem["livro_id"], quem["prova"]]
                 novos += 1
-            else:
+            elif not dito:                                   # com o livro dito, o gravador acha a certidão pelo item e pelo valor
                 sem_prova[ev["id"]] = ev["dados"]["id"]
     finally:
         con.close()

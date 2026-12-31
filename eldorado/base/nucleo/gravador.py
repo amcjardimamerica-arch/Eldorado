@@ -280,6 +280,23 @@ class Gravador:
         dados["documento_id"] = linha[0]
         return True
 
+    @staticmethod
+    def _certidao_pela_identidade(con: sqlite3.Connection, dados: dict[str, Any]) -> int:
+        """25/12/2026 (o mesmo defeito do N-02): a contestação apontava a certidão pelo número do banco. Numa remontagem os números
+        divergem: 4.313 contestações não achavam a certidão, e as outras podiam mudar a certidão de outro livro. Com o livro, o item
+        e o valor no evento, o número só vale se for dessa certidão; senão vale a mais recente igual. O evento antigo segue pelo número."""
+        cid = dados["id"]
+        if "livro_id" not in dados or "item" not in dados:
+            return cid
+        quem = (dados["livro_id"], dados["item"], dados.get("valor"))
+        if con.execute("SELECT 1 FROM certidao WHERE id=? AND livro_id=? AND item=? AND valor IS ?", (cid, *quem)).fetchone():
+            return cid
+        linha = con.execute("SELECT id FROM certidao WHERE livro_id=? AND item=? AND valor IS ? ORDER BY situacao = ?, id DESC LIMIT 1",
+                            (*quem, dados["situacao"])).fetchone()
+        if linha is None:
+            raise LinhaAusente(f"linha não encontrada em certidao para {quem}")
+        return linha[0]
+
     def _executar(self, con: sqlite3.Connection, alvo: Alvo, dados: dict[str, Any]) -> None:
         if alvo.operacao in ("expurgar_leitura", "descartar_documento") and not self._documento_pela_assinatura(con, dados):
             return                                  # N-02: o documento dessa assinatura não está neste banco — nada a tirar
@@ -302,8 +319,10 @@ class Gravador:
             if "prova" in dados:                     # sem a certidão neste banco, não há o que contestar (e nenhuma outra é tocada)
                 for cid in certidoes_da_prova(con, dados["livro_id"], dados["prova"], dados.get("id")):
                     con.execute("UPDATE certidao SET situacao = ? WHERE id = ?", (dados["situacao"], cid))
-            elif con.execute("UPDATE certidao SET situacao = ? WHERE id = ?", (dados["situacao"], dados["id"])).rowcount == 0:
-                raise LinhaAusente(f"linha não encontrada em certidao para {{'id': {dados['id']}}}")
+                return
+            cid = self._certidao_pela_identidade(con, dados)
+            if con.execute("UPDATE certidao SET situacao = ? WHERE id = ?", (dados["situacao"], cid)).rowcount == 0:
+                raise LinhaAusente(f"linha não encontrada em certidao para {{'id': {cid!r}}}")
             return
         if alvo.operacao == "fechar":                # 24/12/2026 (R62): o alarme pela assinatura, o mesmo em qualquer banco
             numeros = alarmes_da_prova(con, dados)

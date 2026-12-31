@@ -60,16 +60,29 @@ def sem_codigo_do_agregador(t: str) -> str:
 _LIDO_DUAS_VEZES = re.compile("[ÃÂâ][^\x00-\x7f]")
 
 
+_PONTUACAO = "–—“”‘’…•"
+
+
+def _lido_certo(t: str) -> str:
+    """O texto em utf-8 lido como latin-1, de volta às letras dele; o texto certo, em que a conversão falha, fica como está. 31/12/2026: o motor já
+    entrega o «–» arrumado, e ele sozinho fazia a conversão do texto inteiro falhar: aí vale letra a letra, se todas as outras se convertem."""
+    try:
+        return t.encode("cp1252").decode("utf-8")
+    except UnicodeError:
+        pass
+    try:
+        return re.sub(rf"[^\x00-\x7f{_PONTUACAO}]+", lambda m: m.group(0).encode("cp1252").decode("utf-8"), t)
+    except UnicodeError:
+        return t
+
+
 def sem_codigo_de_pagina(texto: str | None) -> str:
     """O texto com as letras dele, sem o código da página: «&#8211;» é «–», «PrÃªmio» é «Prêmio».
 
     25/12/2026: 185 livros vivos tinham o título assim («Edital nº 001/2026 &#8211; Inscrições abertas»), 170 deles do Espião."""
     t = texto or ""
     if _LIDO_DUAS_VEZES.search(t):
-        try:                                      # só quando o texto inteiro é utf-8 lido como latin-1: num texto certo, a conversão falha
-            t = t.encode("cp1252").decode("utf-8")
-        except UnicodeError:
-            pass
+        t = _lido_certo(t)
     for _ in range(2):                            # «&amp;#8211;»: o código dentro do código
         if "&" in t:
             t = html.unescape(t)
@@ -661,6 +674,13 @@ def do_catalogo(livro: str) -> bool:
     return str(livro).startswith("captacao-")
 
 
+def engole_catalogo(fica: str, unido: str) -> bool:
+    """27/12/2026 (R44): o livro do catálogo das oportunidades conhecidas (captacao-*) nunca sai do sistema por ser reunido a um livro
+    comum. A página «Campaigns» do Global Fund for Women, achada pelo Espião, engoliu o captacao-254, e o livro que ficou foi ao
+    arquivo minutos depois. O catálogo ainda recebe os repetidos dele."""
+    return do_catalogo(unido) and not do_catalogo(fica)
+
+
 def com_o_catalogo(con: sqlite3.Connection) -> set[str]:
     """25/12/2026 (R44): os livros vivos do catálogo, e os que já guardam um dele. A titular listou essas oportunidades uma a uma: duas nunca se reúnem
     sozinhas. 89 das 256 estavam dentro de outros livros, várias só por um endereço geral em comum (a página do Conanda era o link oficial de seis),
@@ -781,7 +801,7 @@ def separar_os_da_mesma_edicao(con: sqlite3.Connection, diario, hoje: str) -> in
                                      (fica, titulo, f"interceptador-{unido}-%")).fetchall():
             diario.emitir("livro.vinculado", "identidade", {"achado_id": achado, "livro_id": unido})
         for c in copiadas:
-            diario.emitir("certidao.contestada", "identidade", identidade_da_certidao(con, c) | {"situacao": "contestado"})
+            diario.emitir("certidao.contestada", "identidade", {**identidade_da_certidao(con, c), "situacao": "contestado"})
         voltam += 1
     return voltam
 
@@ -814,7 +834,7 @@ def no_unir_repetidos(itens: list[dict[str, Any]], parametros: dict[str, Any], c
         n = 0
         for fica, unidos in grupos(con):
             for unido, motivo in unidos:
-                n += unir(con, contexto.diario, fica, unido, motivo)
+                n += not engole_catalogo(fica, unido) and unir(con, contexto.diario, fica, unido, motivo)
         voltam = sem_livro_vivo(con)
         for lid, etapa in voltam:
             contexto.diario.emitir("livro.situacao", "identidade", {"id": lid, "situacao": SITUACAO.get(etapa, "em trabalho"),

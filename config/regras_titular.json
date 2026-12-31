@@ -808,6 +808,7 @@
     "testes/test_catalogo_inteiro_2512.py::test_nem_quando_o_grupo_comeca_por_um_livro_de_fora",
     "testes/test_catalogo_inteiro_2512.py::test_o_comandante_tambem_nao_os_reune",
     "testes/test_catalogo_inteiro_2512.py::test_so_um_do_catalogo_entra_no_livro_de_fora",
+    "testes/test_catalogo_inteiro_2512.py::test_o_do_catalogo_nao_entra_no_livro_de_fora_nem_no_do_farol",
     "testes/test_catalogo_inteiro_2512.py::test_o_do_catalogo_que_sumiu_com_o_livro_descartado_volta",
     "testes/test_selo_ao_encerrar_2512.py::test_o_portao_nao_tira_o_que_o_claude_leu_nem_o_catalogo"
    ]
@@ -1483,7 +1484,7 @@
    "onde": "eldorado/base/painel/pagina/amc-menu.js e amc-menu.css (o topo das duas páginas), farol.html (mesa e gaveta), farol-gestao.js (daAssoc, trilho, linhaDoTempo, linhaProjeto, consoleHtml, mesa, janelaPasso, cabecalho, navega) e farol-gestao.css",
    "travas": [
     "testes/test_farol_gestao_2412.py::test_a_gestao_tem_pagina_propria_e_esta_no_menu",
-    "testes/test_farol_gestao_2412.py::test_o_farol_e_uma_tela_so_com_a_fase_de_cada_projeto"
+    "testes/test_farol_gestao_2412.py::test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira"
    ]
   },
   {
@@ -1516,6 +1517,534 @@
     "testes/test_farol_continuos_2412.py::test_o_que_so_abre_por_edital_ou_para_no_ano_eleitoral_nao_passa_por_continuo",
     "testes/test_farol_continuos_2412.py::test_a_lista_tem_aba_em_editais_e_a_ficha_mostra_os_criterios",
     "testes/test_farol_continuos_2412.py::test_nenhum_dado_de_associacao_ou_de_pessoa_nos_continuos"
+   ]
+  },
+  {
+   "id": "R78",
+   "data": "2026-12-24",
+   "tema": "o Farol com mais autonomia: o modelo do órgão, o plano por edital, o bairro, os preços e a conferência final",
+   "regra": "O Farol prepara cada edital aberto sem esperar pedido: (1) lê os anexos que o órgão manda preencher e devolve, na pasta do caso, o plano, a ficha e as declarações na ordem e com os títulos do órgão, preenchidos no navegador com o cadastro da associação; a minuta do termo, o recurso e o anexo só de leitura ficam de fora; (2) escreve o plano para os critérios daquele edital: a IA local faz o rascunho da justificativa, da metodologia e da resposta a cada critério, só com dado público, e a trava tira a frase com número, nome ou experiência que não esteja no edital nem na ideia; sem texto que se sustente, vale o da regra; (3) usa os números do Censo do IBGE para o bairro da associação, sempre com a fonte e o ano; (4) monta o orçamento com o preço de compras públicas, com a amostra e a faixa, sem passar do teto do edital; (5) confere a pasta contra o edital e só diz que está pronta quando nada impede: exigência, documento, valor, duração, limite de texto, trecho por completar, projeto de simulação; (6) abre a página montada por programa e o anexo digitalizado; o site que recusa a leitura fica recusado. CPF, identidade, conta bancária, assinatura e a escolha entre opções que dependem da situação da associação nunca são preenchidos: ficam marcados para a pessoa. O arquivo do órgão não é guardado (R35): fica o texto do modelo, com o endereço e a página, e ele sai quando o edital fecha. A IA não decide nada e não libera edital (R24); a experiência só vem do cadastro (R73).",
+   "porque": "titular, 24/12/2026: «O que ainda precisa fazer para o farol ter mais autonomia e especializar na criação de documentos e organização do plano de trabalho?» e «Construir nessa ordem». Até aqui o plano era o mesmo para todo edital, o órgão com modelo próprio recusaria a pasta e o orçamento era só uma divisão do teto.",
+   "onde": "eldorado/base/farol/modelos.py (o leitor dos anexos), preparo.py e preparo_junta.py (os editais abertos), escrita.py (o texto por edital), bairros.py e precos.py (os números), gestao.py (preparo); eldorado/base/painel/pagina/farol-documentos.js (o preenchimento e a conferência) e farol-plano.js (o plano); .github/workflows/farol-preparo.yml, farol-planos.yml e farol-numeros.yml; scripts/gravar_pasta.sh (a gravação que não traz o repositório inteiro)",
+   "travas": [
+    "testes/test_farol_autonomia_2412.py::test_o_leitor_acha_os_anexos_e_deixa_de_fora_a_minuta_e_a_lista",
+    "testes/test_farol_autonomia_2412.py::test_o_word_do_orgao_e_lido_com_as_tabelas_na_ordem",
+    "testes/test_farol_autonomia_2412.py::test_o_arquivo_do_orgao_volta_preenchido_no_lugar",
+    "testes/test_farol_autonomia_2412.py::test_a_pasta_traz_o_modelo_do_orgao_preenchido_e_nunca_o_dado_pessoal",
+    "testes/test_farol_autonomia_2412.py::test_sem_o_cadastro_o_modelo_sai_marcado_e_nada_e_inventado",
+    "testes/test_farol_autonomia_2412.py::test_o_arquivo_do_orgao_nunca_e_guardado_e_o_edital_fechado_sai",
+    "testes/test_farol_autonomia_2412.py::test_as_maquinas_do_preparo_juntam_sem_apagar_o_mais_novo",
+    "testes/test_farol_autonomia_2412.py::test_a_trava_da_escrita_tira_numero_nome_e_experiencia_que_nao_estao_no_edital",
+    "testes/test_farol_autonomia_2412.py::test_o_texto_escrito_entra_no_plano_com_o_bairro_da_associacao_e_a_resposta_a_cada_criterio",
+    "testes/test_farol_autonomia_2412.py::test_o_pedido_a_ia_so_leva_dado_publico",
+    "testes/test_farol_autonomia_2412.py::test_os_numeros_do_bairro_entram_com_a_fonte_e_so_do_municipio_certo",
+    "testes/test_farol_autonomia_2412.py::test_o_orcamento_usa_o_preco_publico_e_nao_passa_do_teto",
+    "testes/test_farol_autonomia_2412.py::test_a_conferencia_barra_o_que_contraria_o_edital",
+    "testes/test_farol_autonomia_2412.py::test_a_conferencia_libera_a_pasta_sem_pendencia_e_a_assinatura_segue_com_a_pessoa",
+    "testes/test_farol_autonomia_2412.py::test_nada_da_associacao_sai_do_navegador",
+    "testes/test_farol_autonomia_2412.py::test_a_testemunha_e_a_assinatura_nao_recebem_o_nome_do_presidente",
+    "testes/test_farol_autonomia_2412.py::test_o_formulario_de_uma_coluna_so_recebe_a_resposta_no_lugar",
+    "testes/test_farol_autonomia_2412.py::test_a_despesa_vai_para_a_tabela_da_sua_natureza",
+    "testes/test_farol_autonomia_2412.py::test_os_numeros_do_ibge_viram_o_bairro_com_a_unidade_dita",
+    "testes/test_farol_autonomia_2412.py::test_o_preco_publico_so_vale_com_a_mesma_coisa_e_compras_bastantes",
+    "testes/test_farol_autonomia_2412.py::test_o_texto_escrito_fica_em_arquivo_proprio_e_sai_com_o_edital",
+    "testes/test_farol_autonomia_2412.py::test_a_estrutura_de_cada_evento_tem_o_seu_preco_e_a_ideia_cara_diminui_em_vez_de_passar_do_teto"
+   ]
+  },
+  {
+   "id": "R79",
+   "data": "2026-12-24",
+   "tema": "as telas do Farol na largura toda, com um menu só",
+   "regra": "Nenhuma tela do Farol se divide ao meio. A tela inicial é a mesa: a linha do tempo de cada associação e uma linha por projeto com as cinco fases. A parte que se abre ocupa a largura toda, no lugar da mesa, e o Voltar leva de novo à linha do tempo, no ponto em que ela estava. Dentro de cada parte, uma coisa fica embaixo da outra; só o que é outra etapa fica em aba (a ficha de uma inscrição tem O que juntar, Passo a passo, Andamento e Regras). O menu é um só: os sub-botões do topo (Projetos, Associação, Editais, Agenda, Inscrições, Captação e Biblioteca); nenhum ícone nem botão de navegação se repete abaixo dele. No projeto, o número de pontos que ainda impedem o envio aparece em cada etapa, sem uma segunda fila de botões. A cópia de segurança fica ao lado de Novo projeto.",
+   "porque": "titular, 24/12/2026, 23h12: «O farol tem diversas telas divididas ao meio. Este design está ruim e dificulta a navegação. os icones do topo do farol está se repetindo abaixo e deve ser corrigido. Refaça todas paginas com separação ao meio. O design deve ser inteligente e com UX fácil. Deve ser visualmente intuitivo e so criando abas diferentes ou paginas de navegação caso necessário para a etapa»",
+   "revoga": {
+    "R75": "a gaveta ao lado da mesa e o segundo botão central com seis sub-botões; continuam a linha do tempo, as cinco fases, o topo do painel e o botão central, que é a logomarca",
+    "R78": "os botões por lugar na conferência; o número foi para as etapas"
+   },
+   "onde": "eldorado/base/painel/pagina/farol.html, farol-gestao.js (mostra, cabecalho, cabProjeto, poeSelos) e farol-gestao.css; farol.css (a Biblioteca em uma coluna)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira",
+    "testes/test_farol_gestao_2412.py::test_nenhuma_tela_do_farol_se_divide_ao_meio"
+   ]
+  },
+  {
+   "id": "R80",
+   "data": "2026-12-24",
+   "tema": "o topo do Farol é o do painel, inteiro, e é o único menu",
+   "regra": "O topo do Farol é o mesmo do painel: a mesma imagem, inteira e na mesma medida, com a logomarca no centro e os botões Eldorado e Farol de Alexandria. Os sub-botões que o Farol de Alexandria abre são o único menu das partes do Farol; nenhuma faixa, barra ou lista repete esses nomes na página. Quem está numa parte sabe onde está pelo título e pelo Voltar, que ficam presos no alto quando a página rola; a parte em uso fica marcada nos sub-botões. Os sub-botões abrem pelo mouse, pelo teclado e pelo toque, sobre o claro da imagem.",
+   "porque": "titular, 24/12/2026, 23h52: «O topo da tela com as imagens foi cortado e os botões replicam ainda os mesmos botões do botão central no topo padrão»",
+   "revoga": {
+    "R79": "a faixa com os sete botões sempre abertos sob a logomarca e a imagem recortada; continuam a largura toda, as abas por etapa e o Voltar"
+   },
+   "onde": "eldorado/base/painel/pagina/farol.html, farol-gestao.css (fg-arte, pv-titulo), farol-gestao.js (marcaMenu, mede) e amc-menu.js (teclado e toque)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira",
+    "testes/test_farol_gestao_2412.py::test_o_topo_do_farol_e_so_o_botao_central"
+   ]
+  },
+  {
+   "id": "R81",
+   "data": "2026-12-25",
+   "tema": "fonte contínua nova: só a que serve em 2027 e para qualquer associação",
+   "regra": "A fonte que entra na lista dos contínuos desde 25/12/2026 só entra com a prova, na norma ou na página oficial, de que pode ser usada em 2027. A que depende de sanção, de edital que ainda não saiu ou de lei com prazo vencendo fica fora do site até a confirmação. A ficha diz quais tipos de associação se enquadram e quais não, porque a titular cuida de diversas associações. A fonte que não dá dinheiro à entidade diz isso no nome. As fontes que já estavam na lista não saem por esta regra.",
+   "porque": "titular, 25/12/2026, 7h15: «Tenho diversas associações. Coloque apenas programas que posso usar em 2027», ao mandar incluir a Lei de Incentivo à Reciclagem e a compensação de obras. A lei da reciclagem esperava sanção naquele dia, e por isso ficou fora",
+   "revoga": {},
+   "onde": "config/farol_gestao/continuos.json (incluida_em e vale_2027) e config/farol_gestao/inscricoes.json (quem_pode)",
+   "travas": [
+    "testes/test_farol_continuos_2412.py::test_fonte_nova_so_entra_com_a_prova_de_que_vale_em_2027"
+   ]
+  },
+  {
+   "id": "R82",
+   "data": "2026-12-25",
+   "tema": "o Farol à noite, com o topo só no botão central e quatro partes",
+   "regra": "O topo do Farol não tem imagem: é só o botão central do painel, com o Voltar e o nome da parte à esquerda e as ações à direita, na mesma linha. O Farol tem perfil de noite; quem preferir o claro troca no botão do sol, e a escolha fica no navegador. A agenda abre no Farol de Alexandria desenhado em facetas, como o pássaro da logomarca, no meio do mar: cada data dos próximos 120 dias é um barco, a distância até a ilha é o tempo que falta, a vela vermelha é o prazo que elimina, e a luz, que gira sozinha, vai até o barco da data escolhida. As mesmas datas são botões na faixa à beira da água, para o teclado e o leitor de tela. A cena só anima quando está à vista e fica parada para quem pede menos movimento. O menu tem quatro partes: Projetos e editais (a faixa vai do edital aberto às contas), Agenda e inscrições (as datas, o que fica aberto o ano todo e o roteiro do Ministério Público), Associação (com a cópia de segurança) e Captação e biblioteca. Nenhuma ferramenta saiu e os endereços antigos continuam abrindo.",
+   "porque": "titular, 25/12/2026, 7h01: «Remova este topo da imagem e deixe so o botão central. Refaça o layout do topo da página […] A parte de agenda qero que desenhe melhor o farol e faça um estilo com movimento e mais detalhado. Use ferramentas para criar algo que tenha um layout parecido com o do Eldorado mas que tenha personalidade propria e design inovador. Use perfil de noite que algumas paginas do eldorado vou transformar em dia. Veja quais abas podem ser reunidas no farol para facilitar a navegação com menos locais de navegação mas sem perder nenhuma ferramenta. […] Projetos e editais podem ser unificados. Agenda e inscrições podem ser unificados»",
+   "revoga": {
+    "R80": "a imagem do painel no topo do Farol; continuam o botão central e o menu único",
+    "R79": "os sete sub-botões; são quatro. Continuam a largura toda e o Voltar"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-cena.js (a cena), farol.html, farol-gestao.js (MORA, faixa, horizonte, poeMar, grupoAg, tBiblioteca) e farol-gestao.css (os papéis de cor do dia e da noite); amc-menu.js (os quatro sub-botões); eldorado/base/painel/dados.py (as leis e as épocas para a Biblioteca do Farol)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_o_topo_do_farol_e_so_o_botao_central",
+    "testes/test_farol_gestao_2412.py::test_sete_partes_viraram_quatro_sem_perder_ferramenta",
+    "testes/test_farol_gestao_2412.py::test_a_agenda_e_o_farol_a_noite_e_as_datas_tem_botao_de_verdade"
+   ]
+  },
+  {
+   "id": "R83",
+   "data": "2026-12-24",
+   "tema": "as entidades de Goiás e os financiadores de projetos, na aba ao lado de empresas",
+   "regra": "A aba «Entidades de Goiás», ao lado do Ranking de empresas, tem dois cadastros que não se misturam: (1) as organizações da sociedade civil ativas com sede em Goiás, com área de atuação, dados da Receita, site, projetos, fontes de recursos e apoiadores; (2) os financiadores nacionais e internacionais que pagam projetos de outras entidades, com a página das chamadas, para servir de fonte aos motores de busca. O valor pago nunca se mistura com o aprovado, o declarado ou o indicado no orçamento, e cada registro leva à sua fonte. O que ninguém leu aparece como não verificado, nunca como inexistente. O motor que lê o financiador é medido na configuração dos motores a cada publicação. O repositório é público: só entram dados da entidade; telefone e e-mail só os que a própria entidade publica no site dela, e nenhuma anotação comercial. Com ela, as Oportunidades abertas passam de quatro para cinco abas.",
+   "porque": "titular, 24/12/2026, 21h22: «Quero uma lista completa do mapa das OSCs em Goiás e parametrizando área de atuação, cultura, assistencia social e demais áreas, cruzando com dados da receita federal. Faça uma busca de sites e informações de cada OSC e faça o mapeamento de fontes de recursos de cada uma delas, pesquisando trajetória e patrocinadores» e «implantar este terceiro cadastro no Eldorado em uma nova aba ao lado de empresas»; 21h25: «Inclua na pesquisa fundações nacionais e internacionais que fazem destinação de recursos e doação ou fomenta projetos de outras entidades. Este cadastro é mais selecionado como fontes para motores de busca»",
+   "onde": "eldorado/base/painel/oscs.py (a lista, as fichas e a ligação com os motores), eldorado/base/painel/pagina/oscs.js e oscs.css (a tela), dashboard.html (o botão) e verificacao/oscs/ (o levantamento)",
+   "travas": [
+    "testes/test_oscs_goias_2512.py::test_o_pago_nao_se_mistura_e_o_nao_lido_e_dito",
+    "testes/test_oscs_goias_2512.py::test_o_repositorio_publico_so_tem_dado_da_entidade",
+    "testes/test_oscs_goias_2512.py::test_o_motor_do_financiador_e_medido_na_configuracao",
+    "testes/test_oscs_goias_2512.py::test_a_aba_fica_ao_lado_do_ranking_de_empresas"
+   ]
+  },
+  {
+   "id": "R84",
+   "data": "2026-12-25",
+   "tema": "o Farol com o vidro do Eldorado, o título com o fio e as empresas só no Eldorado",
+   "regra": "Os quadros do Farol têm o fundo de vidro dos quadros do Eldorado, com as mesmas medidas. O nome da página fica embaixo do botão central, com o fio colorido, como no painel; o Voltar fica à esquerda e as ações à direita. Os botões e as abas seguem as abas de Oportunidades Abertas: vidro, ícone, nome e conta, com o fio azul e amarelo na escolhida. Só o Eldorado acompanha empresas: as de Goiás, que estavam no Farol, entraram no Ranking de empresas, com a afinidade, o argumento, as empresas perto e o contato. Toda empresa, de qualquer lista, tem Pedir recursos. O pedido é o que abre um processo no Farol, com as fases de pedido, resposta, aprovação, execução e contas, o acompanhamento, a visita, o pedido de visita e a proposta em Word. O pedido fica só no navegador de quem usa e nada é enviado à empresa. O pássaro no alto do farol da agenda é o da logomarca, com os mesmos movimentos, e vira para onde está o cursor.",
+   "porque": "titular, 25/12/2026, 9h10: «Os dashboards estão no eldorado com fundo estilo vidro. Copie este design nos dashboards do Farol. Abaixo do botão central do eldorado tem o nome da pagina com uma linha colorida. Faça este estilo no Farol também. Use como exemplo para os botões a aba de oportunidades abertas. As empresas do Farol devem ser transferidas para o Eldorado. Apenas o eldorado faz monitoramento de empresas e tendo a possibilidade de criar um pedido de destinação de recursos, apenas a partir dai gera um processo o Farol em que a empresa terá um pedido em andamento. O passaro no topo do farol na parte Agenda deve ter o mesmo movimento do ícone superior central, sem o icone e letras. Ao mover o mouse ele vai virar para onde está o cursor»",
+   "revoga": {
+    "R82": "o nome da parte à esquerda do botão central, a lista de empresas dentro da Captação e o pássaro parado no alto do farol; o resto continua"
+   },
+   "onde": "eldorado/base/painel/pagina/empresas-pedido.js (as empresas de Goiás, o pedido e a lista de pedidos no Ranking de empresas), dashboard.html (o botão na linha, na ficha e no pergaminho), farol.html e farol-gestao.css (o título e o vidro), farol-gestao.js (recebePedidos, tPedidos, pEmpresa), farol-cena.js (FarolAve), farol-motor.js (as datas do pedido na agenda)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_o_farol_usa_o_vidro_o_titulo_e_as_abas_do_eldorado",
+    "testes/test_farol_gestao_2412.py::test_as_empresas_ficam_no_eldorado_e_o_pedido_abre_o_processo_no_farol",
+    "testes/test_farol_gestao_2412.py::test_o_passaro_do_farol_olha_para_o_cursor"
+   ]
+  },
+  {
+   "id": "R85",
+   "data": "2026-12-25",
+   "tema": "a cena do farol na agenda: sem casas, com o enquadramento aberto e o pássaro reto",
+   "regra": "A cena da agenda não tem casas, nem na ilha nem na costa. O farol aparece no enquadramento aberto, com céu acima dele, e não aproximado. Os botões entre o farol e a lua são pequenos, e os barcos também. O pássaro, parado no alto do farol, fica no ângulo original do desenho, com os pés na ponta da cúpula; ele só vira de lado, para onde está o cursor.",
+   "porque": "titular, 25/12/2026, 14h11: «remova as casas do farol / Diminua os icones de opções entre a lua e o farol / Diminua os icones dos barcos / O passado está com o angulo errado ao parar no topo do farol. está torto e fora do design original de angulo. o resto funciona bem»; e às 14h13: «Antes o farol estava com mais espaço para mostrar e parece que foi aproximado a imagem e reduzido o espaço. deixe na perspectiva que tinha antes a imagem»",
+   "revoga": {
+    "R84": "a inclinação do corpo do pássaro parado, que acompanhava a altura do cursor; o resto continua"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-cena.js (constroi, barco, FarolAve), farol-gestao.js (medeMar), farol-gestao.css (.mar .ag .ag-barra)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_a_cena_do_farol_e_aberta_sem_casas_e_o_passaro_fica_reto"
+   ]
+  },
+  {
+   "id": "R86",
+   "data": "2026-12-25",
+   "tema": "associação de exemplo inventada fora do Farol, e excluir com volta",
+   "regra": "O Farol não cria associação inventada. A que existia, da Vila Nova, sai sozinha do navegador de quem a abriu; se a pessoa escreveu nela, vai para Excluídas. O exemplo é a própria A.M.C. Jardim América, com dados verdadeiros: antes de o perfil chegar, a página já mostra as emendas dela que estão nos dados oficiais; o resto vem do arquivo da associação, que fica só no navegador. Toda associação tem Excluir, ao lado do nome e na Cópia de segurança. Excluir baixa um arquivo com tudo, inclusive as provas, e guarda a associação em Excluídas, de onde ela volta com um toque; Recuperar de um arquivo a traz de volta em qualquer computador. Só Apagar de vez, dentro de Excluídas, remove do navegador. Trazer uma cópia por cima guarda antes o que havia.",
+   "porque": "titular, 25/12/2026, 14h15: «Remova exemplo da associação da vila nova / Não encontrei opção de excluir ela / Faça exemplos reais com a associação do jardim américa e opção de excluir. Ao excluir deve ter opção de recuperar caso seja excluido pro acidente, criando uma arquivo»",
+   "revoga": {},
+   "onde": "eldorado/base/painel/pagina/farol-gestao.js (excluir, volta, voltaDoArquivo, apagaDeVez, tiraExemplo, comNome)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_excluir_a_associacao_tem_arquivo_e_volta_e_nao_ha_exemplo_inventado"
+   ]
+  },
+  {
+   "id": "R87",
+   "data": "2026-12-25",
+   "tema": "cena da agenda: os dois feixes brilham na água, e a base e a ilha detalhadas",
+   "regra": "Os dois feixes do farol descem até o mar e deixam brilho na água: o rastro no caminho da luz e a mancha mais forte onde ela toca. A base tem três degraus de pedra, rodapé inclinado, muralha em fiadas, ameias, um torreão em cada canto e o portal de colunas, com escadaria e cais. A ilha tem rocha em degraus, escura na linha da água, praia, pedras soltas, água rasa mais clara, espuma que acompanha o contorno e respingo. As paredes são sempre desenhadas pelo lado de fora: a face virada para a lua é a clara.",
+   "porque": "titular, 25/12/2026, 19h02: «Um dos feixes do farol está sem apresentar brilho na agua / Corrija a base do farol e a ilha dele. Faça com detalhes e mais bem trabalhado o limite da ilha e base do farol»",
+   "revoga": {},
+   "onde": "eldorado/base/painel/pagina/farol-cena.js (constroi, mar, tau2, raso, espuma)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_os_dois_feixes_brilham_na_agua_e_a_base_e_a_ilha_sao_detalhadas"
+   ]
+  },
+  {
+   "id": "R88",
+   "data": "2026-12-25",
+   "tema": "o que fica em Projetos e editais, e a Biblioteca sozinha no último botão",
+   "regra": "O menu do Farol tem Projetos e editais, Agenda, Associação e Biblioteca. Projetos e editais reúne, na mesma linha, Projetos, Editais abertos, Abertas o ano todo, Emendas parlamentares, Pedidos a empresas e Leis de incentivo. Dentro de Abertas o ano todo ficam os cadastros e títulos, as fontes que recebem pedido o ano todo e o Roteiro do Ministério Público. A faixa das fases fica só na tela dos projetos. A Biblioteca tem o passo a passo de todos os procedimentos mapeados, a lei em cada fase, as leis de incentivo, as leis e normas, os parâmetros do Farol, o que os editais pedem e os sites de apoio, com uma busca só para tudo; ela lê os mesmos arquivos que o Farol usa para calcular.",
+   "porque": "titular, 25/12/2026, 19h05: «Roteiro do Ministerio Publico deve estar dentro do botão abertas o ano todo / O botão abertas o ano todo deve estar dentro de projetos e editais / [Emendas parlamentares, Pedidos a empresas e Leis de incentivo] devem estar na parte Projetos e editais. O último botão deve ser somente Biblioteca com todos parametros e leis aplicáveis ao Farol, tendo passo a passo de todos procedimentos mapeados e leis de incentivo para confugurações e parametros do Farol»",
+   "revoga": {
+    "R82": "os nomes Agenda e inscrições e Captação e biblioteca, e as abertas o ano todo dentro da agenda",
+    "R77": "o lugar da lista dos editais contínuos, que sai das abas dos editais e entra em Abertas o ano todo"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-gestao.js (AREAS, MORA, grupoPr, grupoAb, tBiblioteca e as sete partes dela), farol-gestao.css e amc-menu.js",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_projetos_e_editais_reune_a_captacao_e_o_ultimo_botao_e_so_a_biblioteca"
+   ]
+  },
+  {
+   "id": "R89",
+   "data": "2026-12-25",
+   "tema": "a cena da agenda: a lua, os dois feixes em linha reta, sem paralaxe, e o período que muda só os barcos",
+   "regra": "A lua da agenda é grande e clara, com clarão largo no céu e brilho no mar. Os dois feixes do farol saem da mesma lente em sentidos opostos e formam sempre uma linha reta só na tela, que passa pela lâmpada; a ponta anda numa elipse achatada, e com uma data escolhida a lente se inclina até o barco dela. A água brilha embaixo do caminho de cada feixe. A cena não se mexe com o mouse: só o pássaro acompanha o cursor. Semana, Mês e Tudo ficam na mesma cena e mudam só os barcos, que navegam até o lugar novo, e as marcas de dias. A Lista é a única que mostra as datas por escrito, da mais perto para a mais longe, com as inscrições, as visitas e os editais abertos que servem para a associação.",
+   "porque": "titular, 25/12/2026, 19h52: «aumente um pouco a lua e deixe ela mais em destaque / Veja os feixes de luz do farol e entenda o angulo deles para corrigir. Mantenha reflexo na agua / Remova o efeito paralaxe / Os icones de semana e mês devem apenas mudar os barcos do farol sem ter uma janela nova. Apenas a lista deve ter as agendas em ordem de proximidade de inscrição ou visitas»",
+   "revoga": {
+    "R87": "o segundo feixe inclinado para o mar por conta própria",
+    "R82": "a semana e o mês em janela própria e a cena que acompanha o mouse"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-cena.js (linha, raio, mar, gira, navega, mede), farol-gestao.js (PERIODO, horizonte, poeMar, tAgenda) e farol-gestao.css (.pt)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_os_feixes_formam_uma_linha_so_e_o_periodo_muda_so_os_barcos"
+   ]
+  },
+  {
+   "id": "R90",
+   "data": "2026-12-25",
+   "tema": "a ficha única da associação e o Google Drive como repositório",
+   "regra": "Tudo da associação fica em uma página só: no alto, quem ela é, o preparo e o que mais ajuda agora; embaixo, o questionário, a linha do tempo, os documentos, os planos e onde os dados ficam guardados, cada parte com um resumo à vista e o resto abrindo no próprio lugar. Dado de associação nunca vai ao GitHub, porque o repositório é público. O repositório das associações é o Google Drive da pessoa: ela liga o Farol com um código que fica só no navegador, e daí em diante a ficha e os arquivos sobem sozinhos, os cadastros feitos pelo link chegam em aviso, e outro computador recupera a ficha. O cadastro que chega só preenche o que está vazio e só entra com um toque da pessoa. O código do repositório não traz endereço, chave nem nome da página do cadastro, que não tem ligação com o Eldorado nem com o Farol.",
+   "porque": "titular, 25/12/2026, 19h52: «Reuna os icones Linha do tempo, Documentos, Planos, Cópia de segurança. Organize as informaçoes da associação para aparecer em um único local. Verifique se o envio de dados e documentos sobe no github, caso contrário envie para o Google Drive para servir como repositório das Associações […] sem qualquer vinculo direto com eldorado ou farol de alexandria […] que o Farol busque as Associações no Drive»",
+   "revoga": {
+    "R82": "as abas da Associação e a tela separada da cópia de segurança"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-drive.js (a ligação), farol-gestao.js (tAssociacao, pGuardado, enviaDrive, olhaDrive, trazCadastro) e farol-gestao.css (.ass)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_a_associacao_e_uma_ficha_so_e_o_drive_guarda_sem_expor_nada"
+   ]
+  },
+  {
+   "id": "R91",
+   "data": "2026-12-26",
+   "tema": "a associação em um painel só, com o radar da experiência comprovada e as ferramentas num ícone",
+   "regra": "A parte Associação é um painel só. Com mais de uma associação, um cartão para cada uma mostra o radar pequeno, o preparo, as provas, os documentos, os projetos e o aviso mais importante; um toque troca a que está em uso. No painel ficam à vista seis indicadores (preparo, experiência, documentos, projetos, dinheiro e próxima data), o radar, as áreas mais provadas, o que mais ajuda agora, os dados da associação, os últimos eventos, os documentos que faltam e os projetos. Tocar num indicador abre a parte inteira no lugar do radar, sem tirar os indicadores da vista. O radar tem 18 áreas: as 11 dos editais e 7 mais finas, que contam nos editais dentro da área maior. Só pontua a prova guardada num evento: 65 pontos ou mais de prova fazem o evento contar inteiro, e três eventos assim levam a área a 100; o evento sem prova vale zero e aparece como bolinha vazia. As três áreas mais fortes levam uma medalha dourada, 1, 2 e 3, na ponta delas, com o mesmo número na lista ao lado; nada é pintado para fora da forma do radar. Os botões de todo dia são quatro: Evento, Juntar prova, Guardar documento e Copiar dados. O que é raro fica no ícone de ferramentas: os papéis em Word, a cópia de segurança, o link do cadastro, o Drive e a pasta, incluir, recuperar e excluir associação.",
+   "porque": "titular, 26/12/2026, 8h10: «Na parte Associações do Farol todos os dados devem estar contemplados em um só dashboard com um gráfico tipo radar da experiência da Associação. O grafico radar deve ter todas as áreas possíveis em uma Associação, porém ele deve apresentar as áreas com maior experiência prévia comprovada. Veja como colocar todas as informações em apenas um painel de apresentação e ter os indicadores a vista de cada associação sem ocupar uma tela inteira com varias opções para cada. O painel deve ser funcional e objetivo. Um icone de ferramentas deve simplificar ações que são mais difíceis de acontecer e manter botões de ações comuns e que fazem sempre» 26/12/2026, 11h58: «No grafico radar, existe um feixe amarelo que está estranho e saindo da ponta do grafico (...) Faça de outro jeito que mantenha o indicador mas mude a apresentação».",
+   "revoga": {
+    "R90": "as cinco partes empilhadas, cada uma com o próprio quadro; continuam a página só, o Drive e o cadastro pelo link",
+    "R79": "só nesta tela, uma coisa embaixo da outra: o painel tem quadros lado a lado, nunca em duas metades"
+   },
+   "onde": "config/farol_gestao/questionario.json (areas_radar); eldorado/base/painel/pagina/farol-motor.js (radar), farol-gestao.js (tAssociacao, radarSvg, cartoes, areasDo, ferramentas, janProva, janDoc) e farol-gestao.css (.pa)",
+   "travas": [
+    "testes/test_farol_painel_associacao_2612.py::test_so_a_prova_guardada_acende_o_radar",
+    "testes/test_farol_painel_associacao_2612.py::test_o_radar_tem_todas_as_areas_dos_editais_e_as_mais_finas",
+    "testes/test_farol_painel_associacao_2612.py::test_a_associacao_e_um_painel_so_com_as_acoes_raras_nas_ferramentas"
+   ]
+  },
+  {
+   "id": "R92",
+   "data": "2026-12-26",
+   "tema": "o cadastro feito no site entra sozinho no Farol, com o que o sistema já sabe da associação",
+   "regra": "O cadastro de uma associação que já existe vai direto do site para o Google Drive da pessoa, numa subpasta só dela, e o Farol o busca sozinho ao abrir, ao voltar para a página e a cada dez minutos. O CNPJ que já está no Farol completa a ficha que existe: só o que está vazio é preenchido, e a resposta diferente fica esperando a escolha da pessoa. O CNPJ novo vira outra associação, sem trocar a que está em uso. Entram as respostas, os eventos, a diretoria, o conselho, os voluntários e o link de cada documento, que continua no Drive; identidade e comprovante de endereço não são copiados. Tudo o que entrou por um cadastro pode ser visto e desfeito. A ordem é guardar no navegador, guardar no Drive e só então marcar como recebido. O computador se liga por um link que vale uma vez, escrito num documento particular da mesma pasta, e nada é enviado antes do sim da pessoa. O painel da associação mostra ainda o que o Eldorado já levantou sobre ela em fontes públicas, achado pelo CNPJ dentro do navegador, sempre com a fonte: vira evento da linha do tempo só se a pessoa incluir, e entra sem prova.",
+   "porque": "titular, 26/12/2026, 18h44: «O cadastro de uma associação existente deve ir direto para o drive e criar uma subpasta na pasta de Associações. Esse cadastro deve ser puxado automaticamente pelo Farol e tendo as informações do sistema»",
+   "revoga": {
+    "R90": "o botão Trazer para o Farol em cada cadastro e o código colado como único jeito de ligar o Drive; continuam a página só e o Drive como repositório"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-drive.js (abreLink, ligaPor, junta, retira), farol-gestao.js (puxaCadastros, recebeCadastro, janCadastro, janPorta, trazFichas, pSistema), farol.js (trazer)",
+   "travas": [
+    "testes/test_farol_cadastro_sozinho_2612.py::test_o_cadastro_completa_mostra_a_diferenca_e_se_desfaz",
+    "testes/test_farol_cadastro_sozinho_2612.py::test_o_link_liga_uma_vez_e_so_no_endereco_do_drive",
+    "testes/test_farol_cadastro_sozinho_2612.py::test_nada_e_enviado_antes_do_sim_e_o_segredo_sai_do_endereco",
+    "testes/test_farol_cadastro_sozinho_2612.py::test_o_cnpj_nao_sai_do_navegador_e_o_que_e_de_fora_tem_fonte"
+   ]
+  },
+  {
+   "id": "R93",
+   "data": "2026-12-26",
+   "tema": "as entidades de Goiás com a emenda parlamentar do ano, o recurso declarado e a ficha completa",
+   "regra": "A lista das entidades segue a do Ranking de empresas: a posição, a entidade, a área, a emenda parlamentar do ano com o valor e o parlamentar, os recursos declarados no ano de qualquer fonte e o contato, com filtro próprio para a emenda recebida. Recebida é só a emenda com pagamento provado, com a fonte; a empenhada sem pagamento e a só indicada no orçamento aparecem com o nome certo, e os três valores (destinado, empenhado e pago) nunca se somam nem se trocam. A ficha mostra no alto a área, a situação da emenda e os totais, depois o contato e as emendas, e tem um campo que abre com os dados cadastrais completos. O dado novo se soma ao que já havia, sem apagar e sem contar duas vezes. O contato só entra no site quando está no site da entidade, em documento público ou em página pública com o endereço dela, com a fonte; o que não bateu por inteiro com o cadastro aparece como a conferir e não toma o lugar de um já confirmado; o particular fica fora. A pessoa pode abrir ali a planilha dela: é lida e guardada só no navegador, nunca enviada, e pode ser retirada.",
+   "porque": "titular, 26/12/2026, 21h13: «Quero que some às entidades que tem lá e inclua uma coluna de recebimento de emenda parlamentar, valor, parlamentar e dados de contato, criando um filtro para emendas que foram recebidas. Os dados atuais devem ser somados e criado um novo layout para cada entidade indicando a área, se recebeu emenda e demais informações. Dados cadastrais devem ter campo par abrir e apresentar eles completos. Faça algo parecido com o ranquing de empresas»",
+   "revoga": {
+    "R83": "o telefone e o e-mail só os que a entidade publica no site dela: passam a entrar também os que estão em documento público, com a fonte; continuam fora o contato particular e qualquer anotação"
+   },
+   "onde": "eldorado/base/painel/oscs.py (_do_ano, oscs_cadastro.json, so_publico), eldorado/base/painel/pagina/oscs.js e oscs.css (a lista e a ficha), oscs-arquivo.js (a planilha no navegador) e verificacao/oscs/ (o levantamento)",
+   "travas": [
+    "testes/test_oscs_emendas_2612.py::test_a_emenda_leva_os_tres_valores_e_o_parlamentar",
+    "testes/test_oscs_emendas_2612.py::test_recebida_e_so_a_paga_com_fonte",
+    "testes/test_oscs_emendas_2612.py::test_a_lista_tem_as_colunas_e_a_ficha_abre_o_cadastro_completo",
+    "testes/test_oscs_emendas_2612.py::test_o_site_publico_nao_traz_anotacao_comercial_e_a_planilha_nao_sai_do_navegador",
+    "testes/test_oscs_emendas_2612.py::test_a_planilha_da_pessoa_e_lida_no_navegador",
+    "testes/test_oscs_emendas_2612.py::test_contato_de_outra_pagina_leva_a_origem_e_a_marca"
+   ]
+  },
+  {
+   "id": "R94",
+   "data": "2026-12-26",
+   "tema": "o brilho na água da agenda anda junto com a luz do farol",
+   "regra": "Na cena da agenda, a mancha de luz no mar sai da mesma linha do feixe: em qualquer ponto da volta ela fica na vertical da luz, do mesmo lado e com o mesmo comprimento, para os dois feixes. Quando a luz se afasta, o feixe desce e a mancha sobe para o horizonte; quando vem para perto, o contrário; quando aponta para quem olha, a água na frente da ilha acende junto com a lâmpada. O barco acende quando a mancha passa por ele, e com uma data escolhida a luz e a mancha chegam ao mesmo barco.",
+   "porque": "titular, 26/12/2026, 21h20: «A parte Farol, Agenda, existe um farol que ilumina em volta e tem um brilho desta iluminação seguindo o movimento da luz na agua. Observe que não estão sincronizados o brilho e a luz, devendo ser corrigido»",
+   "revoga": {
+    "R89": "a conta própria do ângulo da água; continuam a linha reta dos dois feixes, a lua, a cena parada com o mouse e o período que muda só os barcos"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-cena.js (linhaMar, clarao, pega, voltaDe, frente)",
+   "travas": [
+    "testes/test_farol_gestao_2412.py::test_o_brilho_na_agua_anda_junto_com_o_feixe_na_volta_inteira"
+   ]
+  },
+  {
+   "id": "R95",
+   "data": "2026-12-26",
+   "tema": "na aba Entidades de Goiás, só organizações da sociedade civil",
+   "regra": "A lista traz só organizações da sociedade civil: associações, fundações privadas, organizações religiosas e organizações sociais, e a cooperativa social. Ficam fora, mesmo com emenda recebida, órgãos públicos e suas unidades executoras, sindicatos e outras entidades sindicais, serviços sociais autônomos, as demais cooperativas (a de catadores também, embora a Lei 13.019/2014 possa incluí-la: a pessoa decide se volta) e os conselhos, caixas e associações de pais e mestres de escola pública. A natureza da Receita não basta: há sindicato e conselho de escola registrados como associação, e o nome também decide. O conselho comunitário, de moradores ou de segurança que é associação privada fica. Na dúvida, a entidade fica e é apontada à pessoa. O que sai deixa a lista e as contagens, sem que o dado coletado se perca.",
+   "porque": "titular, 26/12/2026, 22h20: «orgãos publicos que receberam emenda parlamentar não devem ser incluidos / Deve ser OSCs apenas. Remova sindicatos também / Implante o restante»",
+   "revoga": {
+    "R93": "o dado novo se soma ao que já havia sem apagar: continua, menos para a entidade que não é organização da sociedade civil"
+   },
+   "onde": "eldorado/base/painel/oscs.py (FORA_DO_RECORTE, fora_do_recorte, so_publico) e verificacao/oscs/ (o levantamento)",
+   "travas": [
+    "testes/test_oscs_emendas_2612.py::test_a_lista_tem_so_organizacao_da_sociedade_civil"
+   ]
+  },
+  {
+   "id": "R96",
+   "data": "2026-12-27",
+   "tema": "as cooperativas e o Sistema S voltam à aba Entidades de Goiás",
+   "regra": "A lista das entidades de Goiás traz também as cooperativas, sociais ou não, e os serviços sociais autônomos (o Sistema S). Continuam fora órgãos públicos e suas unidades executoras, sindicatos e outras entidades sindicais, e os conselhos, caixas e associações de pais e mestres de escola pública.",
+   "porque": "titular, 27/12/2026, 7h51: «Volte as cooperativas e sistema S»",
+   "revoga": {
+    "R95": "ficam fora os serviços sociais autônomos e as demais cooperativas: voltam à lista; o resto do recorte continua"
+   },
+   "onde": "eldorado/base/painel/oscs.py (FORA_DO_RECORTE, fora_do_recorte) e verificacao/oscs/ (o levantamento)",
+   "travas": [
+    "testes/test_oscs_emendas_2612.py::test_a_lista_tem_so_organizacao_da_sociedade_civil"
+   ]
+  },
+  {
+   "id": "R97",
+   "data": "2026-12-27",
+   "tema": "as entidades de Goiás em seis colunas, com o histórico de recursos por ano",
+   "regra": "A lista das entidades tem seis colunas, nesta ordem: o nome com o CNPJ abaixo; a área de atuação; os botões dos cinco anos mais recentes, abreviados; a origem do recurso, com as letras M, E e F (municipal, estadual e federal) em cores distintas e com o nome por extenso para quem não vê a cor; o total recebido em todos os anos lidos; e um ícone que abre os dados e os contatos. O botão aceso é o do ano com recurso recebido; o contornado, o do ano em que só há recurso destinado ou publicado, sem pagamento verificado; o apagado, o do ano sem nada nos dados lidos. O clique no ano abre a janela com quem enviou, o tipo (emenda, Lei Rouanet, FIA, Goyazes e os demais) e o valor, o recebido no ano e o total. Os cinco anos avançam sozinhos quando entra recurso de um ano novo, e os anteriores continuam na janela e no total. Só o que a fonte mostra pago entra no total; o mesmo dinheiro visto em duas listas conta uma vez. O recurso de empresa ou de doador, sem esfera pública, não recebe letra. A tela diz o que foi lido em cada fonte, porque o ano apagado não prova que a entidade não recebeu. A lista abre pelo maior total e filtra por ano, origem e emenda parlamentar.",
+   "porque": "titular, 27/12/2026, 7h50: «Crie indicadores na coluna se o recurso foi municipal, estadual oi federal, com icones M E F de cores distintas. Coloque também os recursos recebidos durante todo o histórico, colocando uma coluna de ano, quando clicar apresentar o valor recebido naquele ano, e o valor total de recurso recebido nos dados que tem no sistema. A finalidade é ter completude dos dados e entender quais tem grandes volumes de emendas parlamentares»",
+   "revoga": {
+    "R93": "as colunas da lista (posição, emenda do ano, parlamentar, recursos do ano e contato) dão lugar às seis colunas; o filtro da emenda recebida, os três valores e a ficha continuam"
+   },
+   "onde": "eldorado/base/painel/oscs.py (recebido, historico, anos_dos_botoes), eldorado/base/painel/pagina/oscs.js (entidades, botoes, origem, abreAno) e oscs.css",
+   "travas": [
+    "testes/test_oscs_historico_2712.py::test_as_seis_colunas_na_ordem",
+    "testes/test_oscs_historico_2712.py::test_o_historico_soma_so_o_pago_e_uma_vez",
+    "testes/test_oscs_historico_2712.py::test_os_cinco_anos_avancam_sozinhos",
+    "testes/test_oscs_historico_2712.py::test_o_total_da_lista_e_a_soma_dos_anos",
+    "testes/test_oscs_historico_2712.py::test_a_janela_do_ano_fecha_com_a_lista"
+   ]
+  },
+  {
+   "id": "R98",
+   "data": "2026-12-27",
+   "tema": "o recurso novo das entidades de Goiás entra sozinho no histórico",
+   "regra": "O próprio Eldorado lê os recursos novos das entidades de Goiás e os soma ao histórico, sem nova pesquisa à mão: todo dia as despesas da Prefeitura de Goiânia, e toda segunda as emendas e as transferências da União, as emendas do Estado e a Lei Rouanet. O ano novo vira botão com o primeiro recurso dele; a lista continua com cinco botões, e o ano que sai deles continua na janela e no total. O mesmo dinheiro conta uma vez: a mesma chave (o empenho, o número da emenda, a ação federal, o projeto e o doador) no mesmo ano só completa o valor, e o empenho pago no ano seguinte passa ao ano do pagamento. A entidade nova entra se a Receita disser que é organização da sociedade civil, ativa e com sede em Goiás, no recorte de R95 e R96, e sem contato, que não é lido. A fonte que falha deixa a leitura anterior, e a tela diz, fonte a fonte, o que entra sozinho e o que depende de leitura à mão. O cadastro é do Eldorado: o que o Onisciente já publica pode ser lido, e nada lá é alterado.",
+   "porque": "titular, 27/12/2026, 7h50: «Ao entrar emendas do novo ano inclua no histórico. Coloque limite de até 5 botões de anos para pesquisar»; 8h39: «Esse cadastro é do eldorado e não do onisciente / Onisciente não deve mexer»",
+   "onde": "eldorado/base/painel/oscs_novos.py, .github/workflows/entidades-recursos.yml, eldorado/base/painel/oscs.py (montar) e eldorado/base/painel/pagina/oscs.js (lido_)",
+   "travas": [
+    "testes/test_oscs_novos_2712.py::test_2027_entra_sozinho_e_o_mesmo_dinheiro_conta_uma_vez",
+    "testes/test_oscs_novos_2712.py::test_a_segunda_leitura_nao_soma_de_novo",
+    "testes/test_oscs_novos_2712.py::test_a_entidade_nova_entra_so_se_for_osc_e_sem_contato",
+    "testes/test_oscs_novos_2712.py::test_2027_vira_botao_e_2022_sai_dos_cinco",
+    "testes/test_oscs_novos_2712.py::test_a_fonte_que_falha_deixa_a_leitura_anterior",
+    "testes/test_oscs_novos_2712.py::test_a_transferencia_federal_nao_conta_a_emenda_de_novo",
+    "testes/test_oscs_novos_2712.py::test_o_levantamento_diz_de_que_dinheiro_se_trata",
+    "testes/test_oscs_novos_2712.py::test_o_que_esta_gravado_soma_sem_estragar",
+    "testes/test_oscs_novos_2712.py::test_o_fluxo_le_todo_dia_e_nao_toca_no_onisciente",
+    "testes/test_oscs_novos_2712.py::test_a_parte_da_emenda_estadual_e_a_mesma_emenda"
+   ]
+  },
+  {
+   "id": "R99",
+   "data": "2026-12-27",
+   "tema": "os anos como filtro e a ficha completa das entidades de Goiás",
+   "regra": "Os anos no alto da lista são filtros: marca-se um ou vários, e entram as entidades com recurso em qualquer dos anos marcados. Com anos marcados, os botões da linha, as letras M, E e F, o total, a ordem e a janela mostram só esses anos; tirando todos, volta o período inteiro. O botão do ano na linha continua abrindo a janela daquele ano. A ficha traz todas as fontes de recurso, em todos os anos, com os três valores de cada emenda, o presidente em exercício pela última emenda conhecida (se a Receita traz outro nome, os dois, com a origem e a data) e os telefones da entidade. O celular que o documento não diz de quem é fica só na planilha da pessoa, e o ícone do WhatsApp só aparece quando o documento o declara. O clique fora da janela fecha. A legenda dos anos e das letras e a frase com o total de entidades saíram da tela; o significado fica no texto acessível.",
+   "porque": "titular, 27/12/2026, 9h15: «Os icones dos anos devem funcionar como filtros e selecionar as entidades conforme apresenta. Cada ano selecionado deve mostrar somente aquele ano. Permita selecionar mais de um ano simultaneamente. Ao retirar todos deve limpar o filtro e mostrar todo periodo. Ao selecionar os dados devem aparecer todas fontes de recursos rastreadas em todos os anos, não somente o ano 2026. Ao clicar fora do popup deve fechar ele. Coloque nos dados da entidade os numeros de telefone e whatsapp obtidos nos planos de trabalho e nome do presidente em exercicio baseado no ultimo ano de emenda conhecida declarada»",
+   "revoga": {
+    "R93": "os filtros da emenda e do parlamentar deixam de valer só para o ano corrente; a ficha mostra os três valores dentro de cada ano",
+    "R97": "saem a legenda e a frase do total; com anos marcados, o total da linha é o desses anos"
+   },
+   "onde": "eldorado/base/painel/pagina/oscs.js (noFiltro, botoes, entidades, anoAno, quem, liga), oscs.css e eldorado/base/painel/oscs.py (_parlamentares, so_publico)",
+   "travas": [
+    "testes/test_oscs_anos_2712.py::test_a_legenda_e_a_frase_do_total_sairam",
+    "testes/test_oscs_anos_2712.py::test_o_clique_fora_fecha_a_janela",
+    "testes/test_oscs_anos_2712.py::test_os_anos_marcados_mandam_na_lista_nas_letras_no_total_e_na_janela",
+    "testes/test_oscs_anos_2712.py::test_o_presidente_vem_com_a_origem_e_o_celular_fica_fora"
+   ]
+  },
+  {
+   "id": "R100",
+   "data": "2026-12-27",
+   "tema": "nas entidades de Goiás, nada sai sem o titular pedir: as escolas entram e a ficha traz o que foi declarado",
+   "regra": "A lista traz toda organização da sociedade civil de Goiás sem vínculo direto com o poder público. O vínculo indireto entra: conselhos, caixas e associações de pais e mestres de escola, unidades executoras registradas como associação e OSCIPs. Continuam as cooperativas e o Sistema S. Ficam fora só órgãos públicos (e os conselhos das coordenações regionais de educação e os conselhos municipais e estaduais de política pública), sindicatos e o que não é organização da sociedade civil: condomínio, partido, comissão de formatura, consórcio e fundo de pensão. Nenhuma outra entidade nem outro dado sai sem o titular pedir; na dúvida, fica e é apontado. A ficha mostra tudo o que a entidade declarou em documento público de recurso: nome e cargo do representante, telefones, celular incluído, e-mails, endereço, documento, processo e data, e o plano de trabalho quando for lido. Não vão à página aberta, por limite do sistema: CPF, RG, conta bancária e endereço de moradia de pessoas; e o celular que só a Receita traz, sem dizer de quem é, aparece pela planilha da pessoa. A inapta que recebeu entra, com a situação na ficha. A leitura automática (R98) segue o mesmo recorte.",
+   "porque": "titular, 27/12/2026, 10h26: «Então eu mandei retirar apenas orgãos publicos e sindicatos»; 10h27: «Não quero que retire nada do que eu não pedir. Se obteve os dados na internet e fazem parte de recursos publicos declarados pelo presidente não deve ser retirado nada. Tudo deve ser completo. As escolas devem ser OSCs. Qualquer outra entidade diferente de OSC deve ser retirada. Não quero vinculo direto com poder publico, apenas indireto como escolar e OSCIPs»; 10h28: «Quero nome completo do presidente e todos dados declarados no plano de trabalho. O Eldorado deve ser um sistema completo»",
+   "revoga": {
+    "R95": "ficam fora os conselhos, caixas e associações de escola pública e as unidades executoras: voltam à lista",
+    "R96": "continuam fora os conselhos, caixas e associações de escola: voltam à lista",
+    "R99": "o celular que o documento não diz de quem é fica só na planilha: o que o documento da emenda declara passa à ficha",
+    "R93": "o contato particular fica fora: o que o próprio documento público declara como contato da entidade entra, com o processo"
+   },
+   "onde": "eldorado/base/painel/oscs.py (FORA_DO_RECORTE, so_publico, DA_FICHA), eldorado/base/painel/oscs_novos.py (por_que_fica_fora), eldorado/base/painel/pagina/oscs.js (declarado, plano) e verificacao/oscs/ (o levantamento)",
+   "travas": [
+    "testes/test_oscs_completo_2712.py::test_a_escola_entra_e_o_orgao_publico_nao",
+    "testes/test_oscs_completo_2712.py::test_o_que_o_documento_declara_vai_a_ficha_com_o_processo",
+    "testes/test_oscs_completo_2712.py::test_o_que_e_pessoal_nunca_vai_a_pagina_aberta",
+    "testes/test_oscs_completo_2712.py::test_a_leitura_automatica_segue_o_mesmo_recorte",
+    "testes/test_oscs_completo_2712.py::test_a_inapta_que_recebeu_entra_com_a_situacao"
+   ]
+  },
+  {
+   "id": "R101",
+   "data": "2026-12-27",
+   "tema": "entidades de Goiás",
+   "regra": "Cada recurso da ficha traz o objeto e a trilha: por qual caminho veio, se houve concorrência, dispensa ou indicação, se é periódico, como captar e como prestar contas. O que o documento declara é separado do que é a regra geral daquele caminho, e o que ninguém diz aparece como não verificado. Quem foi inabilitado, desclassificado ou ficou suplente continua na ficha com essa situação e nunca conta como recurso. O valor anual da SEDS é o do ano, não o do termo multiplicado pelos meses. A aba tem a tela Caminhos do dinheiro, com a forma de destinar de cada ministério e secretaria, a chance histórica e a época dos editais, sempre com a amostra. O Farol mostra quantas propostas passaram em editais parecidos: isso é histórico de outras entidades, nunca uma probabilidade da associação.",
+   "porque": "titular, 27/12/2026, 11h44: «Cada recurso enviado deve ter um objeto para aplicação do recurso […] A modalidade que recebeu o recurso indica a forma de captação e prestação de contas, portanto estude e entenda cada recurso como foi obtido e inclua no banco de dados, fazendo a trilha […] fazer uma análise preditiva, histórica e permitindo a avaliação melhor do farol nas chances de conseguir ganhar os editais abertos»",
+   "onde": "eldorado/base/painel/oscs_trilha.py, oscs.py (SEM_RECURSO) e oscs_novos.py (refazer), eldorado/base/painel/pagina/oscs.js e oscs-trilha.js, verificacao/oscs/ (trilha, modalidades e historico-editais), config/farol_gestao/historico.json e eldorado/base/painel/pagina/farol-motor.js (historicoDe)",
+   "travas": [
+    "testes/test_oscs_trilha_2712.py::test_todo_recurso_sai_com_a_trilha_e_o_que_falta_e_dito",
+    "testes/test_oscs_trilha_2712.py::test_o_objeto_vem_do_termo_e_a_selecao_do_que_ele_declara",
+    "testes/test_oscs_trilha_2712.py::test_quem_nao_foi_selecionado_nao_conta_como_recurso",
+    "testes/test_oscs_trilha_2712.py::test_a_planilha_da_seds_que_multiplica_pelos_meses_e_corrigida",
+    "testes/test_oscs_trilha_2712.py::test_os_caminhos_dizem_a_fonte_e_a_previsao_diz_a_base",
+    "testes/test_oscs_trilha_2712.py::test_nada_pessoal_nos_arquivos_abertos",
+    "testes/test_oscs_trilha_2712.py::test_a_tela_mostra_o_objeto_a_trilha_e_os_caminhos",
+    "testes/test_farol_historico_2712.py::test_o_edital_parecido_da_a_nota_a_buscar_e_nunca_uma_porcentagem",
+    "testes/test_farol_historico_2712.py::test_sem_lista_parecida_nada_e_dito"
+   ]
+  },
+  {
+   "id": "R102",
+   "data": "2026-12-28",
+   "tema": "entidades de Goiás",
+   "regra": "A aba Entidades de Goiás tem a visão por parlamentar: para quais municípios e entidades cada um mandou emendas, quanto e em que ano, a partir de 2020. Pago e só indicado nunca se somam, o mesmo dinheiro não conta duas vezes, e a emenda de vários autores aparece em cada um, marcada como conjunta, sem dividir o valor. O que foi a prefeitura, fundo ou órgão público aparece só nessa visão e nunca entra na lista de entidades. Os filtros de ano começam em 2020; a linha da entidade segue com cinco botões. Um ano lido de novo substitui o anterior. O endereço, o bairro e o CEP das entidades são guardados para o Bússola. O valor que a fonte traz só como destinado (Estado em 2020, 2021, 2024 e 2025) nunca aparece como recebido. O que o Estado ou a União mandou à Prefeitura e ela repassou conta no histórico da entidade e não no total do parlamentar. A ligação achada só pelo nome aparece marcada, a conferir, e fora das contas.",
+   "porque": "titular, 28/12/2026, 17h59: «Verifique as emendas parlamentares de 2020 2021 2022 2023 2024 e 2025 para completar os dados do Eldorado / Quero que o Eldorado tenha informações suficientes para mapear onde cada parlamentar enviou emendas e para quais entidades»",
+   "onde": "eldorado/base/painel/oscs_parlamentares.py, oscs.py (filtro), eldorado/base/painel/pagina/oscs-parlamentares.js e verificacao/oscs/destinos-emendas-*.json.gz",
+   "travas": [
+    "testes/test_oscs_parlamentares_2812.py::test_uma_grafia_so_para_cada_parlamentar_e_a_comissao_nao_se_parte",
+    "testes/test_oscs_parlamentares_2812.py::test_o_mesmo_dinheiro_nao_conta_duas_vezes_e_pago_nao_se_soma_ao_indicado",
+    "testes/test_oscs_parlamentares_2812.py::test_a_emenda_conjunta_vai_a_cada_um_marcada_sem_dividir",
+    "testes/test_oscs_parlamentares_2812.py::test_o_orgao_publico_fica_a_parte_e_nunca_vira_entidade",
+    "testes/test_oscs_parlamentares_2812.py::test_o_que_vem_do_onisciente_substitui_o_ano_lido_e_nao_soma",
+    "testes/test_oscs_parlamentares_2812.py::test_os_anos_do_filtro_comecam_em_2020_e_a_linha_segue_com_cinco",
+    "testes/test_oscs_parlamentares_2812.py::test_a_tela_soma_o_mesmo_que_as_fichas",
+    "testes/test_oscs_parlamentares_2812.py::test_o_que_a_prefeitura_repassou_e_o_nome_a_conferir_nao_entram_no_total_do_parlamentar",
+    "testes/test_oscs_parlamentares_2812.py::test_o_destinado_do_estado_sem_pagamento_na_fonte_nunca_aparece_como_pago",
+    "testes/test_oscs_parlamentares_2812.py::test_nenhum_pagamento_da_base_antiga_ficou_para_tras",
+    "testes/test_oscs_parlamentares_2812.py::test_o_termo_da_saude_feito_com_emenda_e_a_mesma_emenda",
+    "testes/test_oscs_parlamentares_2812.py::test_o_municipio_com_e_sem_acento_e_um_so"
+   ]
+  },
+  {
+   "id": "R103",
+   "data": "2026-12-28",
+   "tema": "os projetos prontos do Farol, para a associação pegar sem esperar edital",
+   "regra": "O Farol tem uma prateleira de projetos prontos, em Projetos e editais e no botão de projeto novo. Em cima ficam os que já têm uma fonte que recebe pedido em 2027, para associações de tipos diferentes, cada um com quem paga, quando, quanto, o que a fonte exige e o que falta para enviar; o prazo e o valor vêm da ficha da fonte. Embaixo ficam todos os outros modelos, por área: nenhum sai. Pegar um projeto cria o plano na associação em uso, sem abrir edital, com os dados dela e o que falta marcado. O projeto pronto nunca afirma experiência que a associação não cadastrou, o orçamento é dito como exemplo e a fonte que só abre por edital não entra.",
+   "porque": "titular, 28/12/2026, 18h01: «Faça uma verificação no farol de opções de projetos para ficar pré-prontos para associações pegarem». A verificação achou 56 modelos que só apareciam dentro de um edital aberto. Vale com a R81: «Tenho diversas associações. Coloque apenas programas que posso usar em 2027»",
+   "onde": "config/farol_gestao/prontos.json, eldorado/base/farol/gestao.py, eldorado/base/painel/pagina/farol-motor.js (pronto, prateleira) e farol-gestao.js (tProntos, pega)",
+   "travas": [
+    "testes/test_farol_prontos_2812.py::test_cada_projeto_pronto_tem_fonte_que_vale_em_2027",
+    "testes/test_farol_prontos_2812.py::test_nenhum_modelo_fica_fora_da_prateleira",
+    "testes/test_farol_prontos_2812.py::test_o_projeto_pronto_nao_inventa_nada_e_diz_o_que_falta",
+    "testes/test_farol_prontos_2812.py::test_pegar_o_projeto_nao_abre_edital"
+   ]
+  },
+  {
+   "id": "R104",
+   "data": "2026-12-29",
+   "tema": "a calculadora das leis de incentivo, para pessoa física e empresa",
+   "regra": "A tela Leis de incentivo do Farol abre com uma calculadora, com as opções Pessoa física e Empresa. A pessoa preenche qualquer campo (bruto, deduções ou margem, líquido, imposto devido, percentual destinado ou valor destinado) e os outros se calculam na hora. O resultado mostra o valor do imposto que pode ser abatido, quanto volta do que foi destinado, o que passa do limite e quanto cabe em cada lei, sem contar duas vezes o teto que duas leis dividem. Na empresa, o limite conta só sobre o imposto de renda de 15%, sem o adicional, e só no lucro real. Na pessoa física, a tela avisa quando a declaração simplificada sai mais barata. A tabela e as alíquotas ficam em arquivo de regras, com a fonte e a data, e o percentual de cada lei vem do mesmo arquivo da lista. O que não foi confirmado aparece dito. Nada do que se escreve na calculadora é guardado.",
+   "porque": "titular, 29/12/2026, 6h09: «quero que o farol tenha uma espécie de calculadora de tributos na parte \"Leis de incentivo quanto dá para abater\" para entender quanto da para destinar de pessoa fisica e juridica nas leis de incentivo. A calculadora deve ser automatica e indicar o valor exato do imposto que pode ser descontato. Deve ter opões de incluir o valor de faturamento bruto, liquido, imposto devido e percentual destinado. Preenchendo um campo os demais devem ser calculados»",
+   "onde": "config/farol_gestao/tributos.json, eldorado/base/farol/gestao.py, eldorado/base/painel/pagina/farol-motor.js (digita, calculaTributos, opcoesTributo) e farol-gestao.js (tCalculadora, calRes)",
+   "travas": [
+    "testes/test_farol_calculadora_2912.py::test_o_exemplo_oficial_da_receita",
+    "testes/test_farol_calculadora_2912.py::test_a_tabela_da_pessoa_fisica",
+    "testes/test_farol_calculadora_2912.py::test_qualquer_campo_devolve_a_mesma_conta",
+    "testes/test_farol_calculadora_2912.py::test_o_teto_conjunto_nao_conta_duas_vezes",
+    "testes/test_farol_calculadora_2912.py::test_o_adicional_nao_entra_no_limite",
+    "testes/test_farol_calculadora_2912.py::test_so_o_lucro_real_abate",
+    "testes/test_farol_calculadora_2912.py::test_dois_valores_escritos_acertam_o_terceiro",
+    "testes/test_farol_calculadora_2912.py::test_rouanet_artigo_26_devolve_so_uma_parte",
+    "testes/test_farol_calculadora_2912.py::test_avisa_quando_a_declaracao_simplificada_sai_mais_barata",
+    "testes/test_farol_calculadora_2912.py::test_a_tela_tem_os_campos_que_ele_pediu_e_nada_e_guardado"
+   ]
+  },
+  {
+   "id": "R105",
+   "data": "2026-12-29",
+   "tema": "entidades de Goiás: a emenda, do destino na lei ao pagamento",
+   "regra": "Cada emenda da União, do Estado e de Goiânia, de 2020 em diante, mostra o destino que a lei do orçamento deu, cada mudança de destino com a portaria e a data, o número do processo, o plano de trabalho e as etapas de aprovação que a fonte publica, e cada pagamento com quem recebeu. Toda emenda do Estado e da União que foi a município diz o município. Toda entidade que recebeu emenda está na lista; a que tem sede em outro estado entra como «Fora de Goiás», com a cidade no endereço. Em Goiânia, a troca que a Prefeitura não publica é apontada comparando a lei com quem recebeu. O que a fonte não diz aparece como não informado. Pagamento novo entra sozinho na emenda, uma vez só, também o de prefeitura. CPF, conta, telefone e e-mail citados no texto das fontes não vão ao site.",
+   "porque": "titular, 28/12/2026, 19h30: «O endereçamento das emendas na LOA ou remanejamento deve ser indicado no sistema. Os dados devem ser atualizados. / Veja estas corresções e indique 100% das emendas parlamentares que foram para OSCs. Emendas estaduais e federais que foram para municípios devem indicar o município enviado. / Veja o histótico dos planos de trabalho e aprovações. Quero um banco de dados completo dos processos de aprovação das emendas»",
+   "revoga": {
+    "R102": "o Estado em 2020, 2021, 2024 e 2025 só como destinado: o pagamento desses anos foi achado nos repasses que o Estado publica, com o número do processo"
+   },
+   "onde": "eldorado/base/painel/oscs_emendas.py, oscs.py (ligação da ficha), oscs_parlamentares.py (novos_destinos), oscs_novos.py (para_outros), eldorado/base/painel/pagina/oscs-emendas.js e verificacao/oscs/processos-emendas-*.json.gz e destinos-emendas-*.json.gz",
+   "travas": [
+    "testes/test_oscs_processos_2912.py::test_toda_emenda_do_estado_diz_o_destino_na_lei_e_cada_mudanca_a_portaria",
+    "testes/test_oscs_processos_2912.py::test_a_emenda_do_estado_e_da_uniao_paga_a_municipio_diz_qual",
+    "testes/test_oscs_processos_2912.py::test_todo_pagamento_a_entidade_leva_a_uma_entidade_da_lista",
+    "testes/test_oscs_processos_2912.py::test_o_processo_e_as_etapas_aparecem_e_o_que_falta_e_dito",
+    "testes/test_oscs_processos_2912.py::test_nada_pessoal_no_banco_das_emendas",
+    "testes/test_oscs_processos_2912.py::test_a_leitura_do_dia_completa_a_emenda_sem_repetir_pagamento",
+    "testes/test_oscs_processos_2912.py::test_o_que_o_dia_pagou_a_prefeitura_entra_no_parlamentar_uma_vez",
+    "testes/test_oscs_processos_2912.py::test_a_tela_mostra_a_lei_a_mudanca_o_processo_e_o_pagamento"
+   ]
+  },
+  {
+   "id": "R106",
+   "data": "2026-12-29",
+   "tema": "biblioteca de planos de trabalho e prestação de contas",
+   "regra": "Cada plano de trabalho federal aprovado de entidade de Goiás está inteiro no sistema: objeto, justificativa, metas com as etapas, itens com preço, cronograma, pareceres, aditivos, pagamentos e o fim das contas. O estudo do conjunto é refeito a cada publicação e responde pelo caso mais parecido (quem paga, o que o plano faz, de onde vem e o valor): quantos foram aprovados, quantos voltaram e por quê, quanto demorou, quantos precisaram de mais prazo, como terminaram as contas, o preço que já foi aceito e quando a emenda costuma sair. A amostra vem sempre junto, grupo com menos de 8 casos não vira porcentagem e a tela diz quando abriu o filtro: é o que aconteceu com outras entidades, nunca a chance de uma associação. O plano novo ou mudado entra sozinho toda segunda-feira e o parecer já lido não se perde. CPF, RG, conta, telefone e e-mail citados no texto não vão ao site. A mesma biblioteca aparece no Eldorado e na Biblioteca do Farol.",
+   "porque": "titular, 29/12/2026, 19h09: «O banco de dados está completo com todos planos de tabalho aprovados compactados? / Veja se a biblioteca tem material de estudo completo para que nas proximas emendas e prestações de contas seja tido um histórico para tomada de deciões pelo sistema»",
+   "onde": "eldorado/base/painel/oscs_biblioteca.py (estudo e publicação), oscs_planos.py (leitura da semana), eldorado/base/painel/pagina/biblioteca-historico.js, verificacao/oscs/planos-*.json.gz e .github/workflows/entidades-recursos.yml",
+   "travas": [
+    "testes/test_oscs_biblioteca_2912.py::test_todo_plano_aprovado_desde_2020_esta_inteiro_e_com_os_pareceres",
+    "testes/test_oscs_biblioteca_2912.py::test_nada_pessoal_nos_planos_nem_nos_pareceres",
+    "testes/test_oscs_biblioteca_2912.py::test_a_lista_leva_ao_plano_inteiro_e_ninguem_fica_de_fora",
+    "testes/test_oscs_biblioteca_2912.py::test_o_estudo_diz_a_amostra_e_nao_tira_porcentagem_de_grupo_pequeno",
+    "testes/test_oscs_biblioteca_2912.py::test_o_parecer_que_aprova_nao_vira_cobranca",
+    "testes/test_oscs_biblioteca_2912.py::test_o_resultado_das_contas_segue_a_decisao_do_orgao",
+    "testes/test_oscs_biblioteca_2912.py::test_a_leitura_da_semana_traz_o_plano_novo_e_guarda_o_que_ja_se_leu",
+    "testes/test_oscs_biblioteca_2912.py::test_o_fluxo_da_semana_le_os_planos",
+    "testes/test_oscs_biblioteca_2912.py::test_a_tela_esta_no_eldorado_e_no_farol",
+    "testes/test_oscs_biblioteca_2912.py::test_a_tela_responde_com_o_caso_mais_parecido"
+   ]
+  },
+  {
+   "id": "R107",
+   "data": "2026-12-29",
+   "tema": "a calculadora de destinação na prática: o máximo de cada lei, a divisão e a meta do projeto",
+   "regra": "A calculadora das leis de incentivo segue quatro passos: quem vai doar, quanto paga de imposto, quanto vai para cada lei e quanto falta para o projeto. Cada lei mostra o valor máximo que aceita, com campo, régua e botão para usar o máximo, e o total máximo fica sempre à vista. As leis que dividem um limite aparecem juntas: ao aumentar uma, as outras cedem. As que têm limite próprio somam. A doação direta à associação fica fora do limite do imposto e soma por fora. Na pessoa física, tudo cabe em 6% do imposto e só o esporte leva o total a 7%. A margem de lucro da empresa começa na média do setor, tirada de balanços publicados, com fonte e data, e pode ser trocada. O valor do projeto vira número de doadores e o tamanho de um doador que paga tudo sozinho. A conta abre pela empresa de um pedido em andamento, com a estimativa pública do Eldorado, e sai em Word ou em resumo para copiar. O que a lei não deixa claro aparece dito. Nada do que se escreve é guardado.",
+   "porque": "titular, 29/12/2026, 19h08: «Quero que ela tenha UX design e indique os valores máximos que podem ser destinados para cada lei. Faça opções de destinação para cada lei e valor total máximo. Algumas leis não se somam ao limite de destinação, portanto quero algo que seja aplicável na prática / De lucro de empresas deixe na média do mercado para ter uma estimativa mas permitindo alteração. / Veja forma da calculadora ser aplicável na prática e não ser algo teórico. / veja formas de melhoria para o mundo real e adaptação aos casos de captação»",
+   "onde": "config/farol_gestao/tributos.json, eldorado/base/painel/pagina/farol-motor.js (reparte, divide, metaDoProjeto, setorDoCnae, papeis), farol-gestao.js (tCalculadora, calEmpresa), farol-gestao.css e empresas-pedido.js (estimativa)",
+   "travas": [
+    "testes/test_farol_calculadora_pratica_2912.py::test_cada_lei_mostra_o_seu_maximo_e_o_total_nao_conta_duas_vezes",
+    "testes/test_farol_calculadora_pratica_2912.py::test_quem_divide_o_limite_cede_e_quem_soma_fica_como_esta",
+    "testes/test_farol_calculadora_pratica_2912.py::test_a_pessoa_fisica_fica_em_seis_por_cento_e_so_o_esporte_leva_a_sete",
+    "testes/test_farol_calculadora_pratica_2912.py::test_o_total_escrito_se_divide_e_a_divisao_acompanha_a_renda",
+    "testes/test_farol_calculadora_pratica_2912.py::test_a_doacao_direta_soma_por_fora_e_so_parte_volta",
+    "testes/test_farol_calculadora_pratica_2912.py::test_a_margem_vem_do_setor_e_o_numero_da_empresa_vale_mais",
+    "testes/test_farol_calculadora_pratica_2912.py::test_a_meta_do_projeto_vira_numero_de_doadores",
+    "testes/test_farol_calculadora_pratica_2912.py::test_a_simulacao_em_word_leva_o_maximo_e_a_proposta",
+    "testes/test_farol_calculadora_pratica_2912.py::test_a_tela_segue_os_passos_e_nada_e_guardado",
+    "testes/test_farol_calculadora_pratica_2912.py::test_o_pedido_leva_a_estimativa_do_eldorado"
+   ]
+  },
+  {
+   "id": "R108",
+   "data": "2026-12-30",
+   "tema": "a calculadora separada por área, com o custo de cada forma de destinar e os projetos que entram em cada uma",
+   "regra": "A calculadora das leis de incentivo separa cultura, esporte, PRONON, PRONAS, fundos e outras doações dedutíveis, cada uma com o seu limite, as suas formas de destinar e os projetos que entram, com fonte e exemplos. Na Lei Rouanet, distingue o artigo 18, a doação e o patrocínio do artigo 26, pela lista oficial do Ministério da Cultura. No esporte, distingue o comum do de inclusão social, e a doação do patrocínio. O mesmo valor aparece lado a lado em todas as formas: o que chega ao projeto, o que abate do imposto, a economia por entrar como despesa e o custo final de quem doa. A tela explica por que o limite de 4% rende mais ou menos doação. No artigo 26 da empresa, a despesa entra na conta: baixa o custo e também o imposto que serve de base aos limites. Onde a CSLL não está confirmada, mostra o custo com e sem ela. As divisões prontas vão da que custa menos à que mais repassa, e cada uma se aplica com um botão. Os alertas mudam com a divisão, e os cuidados e o passo a passo são diferentes para empresa e pessoa física.",
+   "porque": "titular, 30/12/2026, 18h10: «Na rouanet existem 3 tipos de recursos na calculadora. com art. 18 e 26 com patrocínio e doação. Quero que indique quais projetos enquadram em cada na prática distinguindo um do outro para enquadrar. Quero entender na prática por que os 4% aumentam ou reduzem dependendo do caso / No esporte também quero que indique a diferença de destinação de uma lei para outra e quais projetos enquadram. / A calculadora deve apresentar cada tipo de recurso de forma que apresente melhor qual a modalidade de destinação e limite por áreas, separando cultura, esporte, pronon, pronas e demais doações dedutiveis / Aprimore a análise de alertas contábeis para empresas e pessoa fisica para otimizar a destinação de impostos e sugerir formas melhores de destinação que custem menos e repassem mais para a empresa e como é feita de forma resumida»",
+   "onde": "config/farol_gestao/tributos.json (areas, enquadra, sugestoes, cuidados, como), eldorado/base/painel/pagina/farol-motor.js (reparte, divide, lado, sugestoes, alertas, papeis), farol-gestao.js (calLeis, calEnquadra, calLado, calPorque, calSug, calAlertas) e farol-gestao.css",
+   "travas": [
+    "testes/test_farol_calculadora_areas_3012.py::test_o_mesmo_valor_lado_a_lado",
+    "testes/test_farol_calculadora_areas_3012.py::test_o_maximo_do_artigo_26_bate_com_o_limite_depois_da_despesa",
+    "testes/test_farol_calculadora_areas_3012.py::test_as_divisoes_prontas_vao_da_mais_barata_a_que_mais_repassa",
+    "testes/test_farol_calculadora_areas_3012.py::test_os_alertas_seguem_a_divisao",
+    "testes/test_farol_calculadora_areas_3012.py::test_cada_area_diz_quais_projetos_entram_com_fonte",
+    "testes/test_farol_calculadora_areas_3012.py::test_a_tela_explica_o_limite_e_mostra_as_areas"
    ]
   }
  ]

@@ -226,7 +226,7 @@ def resolver_fila(con: sqlite3.Connection, diario, hoje: date | None = None, ens
         if x["solucao"] == "chrome":       # da preparação ao Chrome quem leva é o Comandante (comandar), com a lista do que buscar
             continue
         for cid in x["reabilitar"]:          # a certidão do Chrome que a régua de hoje aceita volta a valer
-            diario.emitir("certidao.contestada", "comandante", identidade_da_certidao(con, cid) | {"situacao": "comprovado"})
+            diario.emitir("certidao.contestada", "comandante", {**identidade_da_certidao(con, cid), "situacao": "comprovado"})
             conta["certidoes_reabilitadas"] += 1
         if (x["prazo"], x["fim"]) != tuple(x["ficha"]):   # a ficha do livro passa a dizer o prazo lido hoje (sem laço no Farol)
             diario.emitir("livro.datas", "comandante", {"livro_id": x["id"], "inscricao_inicio": x["inicio"], "inscricao_fim": x["fim"],

@@ -77,7 +77,7 @@ class Cartorio:
         """25/12/2026 (R13, R25): a edição nova entra no livro que esperava por ela. As certidões do que muda a cada edição ficam como as da
         passada; o prazo que a provou é a primeira da nova; o link confirmado era o da outra; e as buscas recomeçam (R26)."""
         for numero in nova["certidoes"]:
-            self.diario.emitir("certidao.contestada", "cartorio", identidade_da_certidao(self.con, numero) | {"situacao": edicao.PASSADA})
+            self.diario.emitir("certidao.contestada", "cartorio", {**identidade_da_certidao(self.con, numero), "situacao": edicao.PASSADA})
         if nova["titulo"]:
             self.diario.emitir("livro.titulo", "cartorio", {"id": livro, "titulo": nova["titulo"], "atualizado_em": agora()})
         self.diario.emitir("livro.datas", "cartorio", {"livro_id": livro, "inscricao_inicio": None, "inscricao_fim": nova["fim"].isoformat(),

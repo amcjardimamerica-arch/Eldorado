@@ -598,7 +598,7 @@ def completar_valores(con: sqlite3.Connection, diario: Diario, limite: int = VAL
         inteiro = N.valor_inteiro(valor, trecho)
         if inteiro == (valor or "").strip():
             continue
-        diario.emitir("certidao.contestada", "auditoria", identidade_da_certidao(con, cid) | {"situacao": "contestado"})
+        diario.emitir("certidao.contestada", "auditoria", {**identidade_da_certidao(con, cid), "situacao": "contestado"})
         diario.emitir("certidao.gravada", "auditoria", {
             "livro_id": lid, "item": "Valor", "valor": inteiro, **({"documento_sha256": sha} if sha else {"documento_id": doc}), "pagina": pagina,
             "trecho": trecho, "fase": fase, "situacao": "comprovado", "justificativa": justificativa, "em": agora()})
@@ -839,9 +839,9 @@ def aplicar(resultados: list[Resultado], diario: Diario) -> None:
         ja_excluido = r.dados.pop("_ja_excluido")
         # 24/12/2026 (R62): a contestação e a reabertura vão com o livro e a prova, não só com o número da linha
         for certidao in r.dados.pop("_reabrir", ()):                # a que a régua errada contestou (`a_reabrir`)
-            diario.emitir("certidao.contestada", "auditoria", certidao | {"situacao": "comprovado"})
+            diario.emitir("certidao.contestada", "auditoria", {**certidao, "situacao": "comprovado"})
         for certidao in contestar:
-            diario.emitir("certidao.contestada", "auditoria", certidao | {"situacao": "contestado"})
+            diario.emitir("certidao.contestada", "auditoria", {**certidao, "situacao": "contestado"})
         # a mesma hora na validação e nas mudanças que ela causa: senão o livro parece alterado depois de validado e é
         # auditado de novo a cada ciclo (o defeito intermitente de 23/10/2026)
         t = r.dados.get("validado_em") or agora()
