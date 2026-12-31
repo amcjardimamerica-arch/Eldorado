@@ -236,6 +236,7 @@
     "test_motor_incentivos_empresas.py",
     "test_motor_modelo.py",
     "test_motor_prefeituras.py",
+    "test_motores_3112.py",
     "test_motores_api.py",
     "test_motores_bussola_1411.py",
     "test_motores_executivo_federal.py",
@@ -246,6 +247,7 @@
     "test_n04_governador_memoria_livre_2511.py",
     "test_n05_guarda_do_fim_2511.py",
     "test_n06_regua_unica_2511.py",
+    "test_navegacao_3112.py",
     "test_nome_que_nao_e_cidade_2512.py",
     "test_nota_social_2412.py",
     "test_nucleo_revisada_2512.py",
@@ -3628,6 +3630,7 @@
     "test_motor_incentivos_empresas.py",
     "test_motor_modelo.py",
     "test_motor_prefeituras.py",
+    "test_motores_3112.py",
     "test_motores_api.py",
     "test_motores_bussola_1411.py",
     "test_motores_executivo_federal.py",
@@ -3741,6 +3744,7 @@
     "test_motor_incentivos_empresas.py",
     "test_motor_modelo.py",
     "test_motor_prefeituras.py",
+    "test_motores_3112.py",
     "test_motores_api.py",
     "test_motores_executivo_federal.py",
     "test_organizacao_43.py",
@@ -3822,6 +3826,7 @@
     "test_manutencao_robustez_2512.py",
     "test_manutencao_segunda_leva_2512.py",
     "test_mapa_original.py",
+    "test_motores_3112.py",
     "test_motores_bussola_1411.py",
     "test_parecer_motores_2412.py",
     "test_passada_chrome.py",
@@ -3920,6 +3925,7 @@
     "test_manutencao_1611.py",
     "test_manutencao_cartorio_2412.py",
     "test_manutencao_robustez_2512.py",
+    "test_motores_3112.py",
     "test_parecer_certificacao_1412.py",
     "test_seguranca.py",
     "test_validacao_2712.py"
@@ -3935,16 +3941,19 @@
   },
   {
    "arquivo": "eldorado/motores/leitura/atos.py",
-   "linhas": 36,
+   "linhas": 52,
    "finalidade": "O recorte dos atos (canivete suíço): a edição inteira de um diário em PDF ou texto → um ato por cabeçalho.",
    "depende_de": [],
    "eventos": [],
    "acionado_por": [],
    "usado_por": [
-    "eldorado/motores/descoberta/cadeia.py"
+    "eldorado/motores/canal/motor.py",
+    "eldorado/motores/descoberta/cadeia.py",
+    "eldorado/motores/pilotos/interceptador.py"
    ],
    "testes": [
-    "test_manutencao_1611.py"
+    "test_manutencao_1611.py",
+    "test_motores_3112.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
@@ -4140,7 +4149,7 @@
   },
   {
    "arquivo": "eldorado/motores/descoberta/dados_abertos.py",
-   "linhas": 217,
+   "linhas": 220,
    "finalidade": "Forma 2: os dados abertos: as APIs oficiais (pela configuração de cada motor) e os portais CKAN (dados.gov.br e",
    "depende_de": [
     "eldorado/motores/descoberta/pistas.py"
@@ -4470,9 +4479,10 @@
   },
   {
    "arquivo": "eldorado/motores/descoberta/fonte_oficial.py",
-   "linhas": 91,
+   "linhas": 106,
    "finalidade": "Seguir até a fonte oficial: na página de DIVULGAÇÃO (notícia, post, agregador), o documento OFICIAL do edital.",
    "depende_de": [
+    "eldorado/base/cartorio/origem.py",
     "eldorado/motores/acesso/escada.py"
    ],
    "eventos": [],
@@ -4484,13 +4494,15 @@
     "eldorado/motores/pilotos/interceptador.py"
    ],
    "testes": [
-    "test_incentivos.py"
+    "test_incentivos.py",
+    "test_motores_3112.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "06 Coleta: os motores, o canivete suíço e a ponte BR",
    "parte": "MOTORES",
    "componente": "Coleta: os motores e o canivete suíço",
    "ligacoes": [
+    "eldorado/base/cartorio/origem.py",
     "eldorado/motores/acesso/escada.py"
    ],
    "critico": false,
@@ -4558,7 +4570,7 @@
   },
   {
    "arquivo": "eldorado/motores/canal/motor.py",
-   "linhas": 1652,
+   "linhas": 1697,
    "finalidade": "O motor genérico de canal: um motor é uma CONFIGURAÇÃO (um arquivo TOML), sem código próprio.",
    "depende_de": [
     "eldorado/base/missao/fora_de_goias.py",
@@ -4584,6 +4596,7 @@
     "eldorado/motores/descoberta/pistas.py",
     "eldorado/motores/descoberta/subpaginas.py",
     "eldorado/motores/descoberta/vigilancia.py",
+    "eldorado/motores/leitura/atos.py",
     "eldorado/motores/leitura/enriquecer.py",
     "eldorado/motores/leitura/leitores.py",
     "eldorado/motores/leitura/ocr.py",
@@ -4674,6 +4687,7 @@
     "test_motor_incentivos_empresas.py",
     "test_motor_modelo.py",
     "test_motor_prefeituras.py",
+    "test_motores_3112.py",
     "test_motores_api.py",
     "test_motores_executivo_federal.py",
     "test_organizacao_43.py",
@@ -4714,6 +4728,7 @@
     "eldorado/motores/descoberta/pistas.py",
     "eldorado/motores/descoberta/subpaginas.py",
     "eldorado/motores/descoberta/vigilancia.py",
+    "eldorado/motores/leitura/atos.py",
     "eldorado/motores/leitura/enriquecer.py",
     "eldorado/motores/leitura/leitores.py",
     "eldorado/motores/leitura/ocr.py",
@@ -4972,6 +4987,7 @@
     "test_leitor_universal.py",
     "test_leitura.py",
     "test_manutencao_cartorio_2412.py",
+    "test_motores_3112.py",
     "test_seguranca.py"
    ],
    "situacao": "em funcionamento",
@@ -5204,7 +5220,7 @@
     "test_aprendizado_chrome_2012.py",
     "test_portao_aprendizado_0511.py"
    ],
-   "linhas": 232,
+   "linhas": 238,
    "situacao": "em funcionamento",
    "ordem": 127
   },
@@ -5811,6 +5827,7 @@
     "eldorado/base/cartorio/identidade.py",
     "eldorado/base/cartorio/resgate.py",
     "eldorado/base/comandante/solucao.py",
+    "eldorado/motores/descoberta/fonte_oficial.py",
     "eldorado/motores/pilotos/interceptador.py"
    ],
    "testes": [
@@ -6197,6 +6214,7 @@
     "test_manutencao_cartorio_2412.py",
     "test_manutencao_comando_2412.py",
     "test_manutencao_sala_2412.py",
+    "test_motores_3112.py",
     "test_pagina_passada_2212.py",
     "test_parecer_sala_2910.py",
     "test_pilotos_aprendizado.py",
@@ -6368,7 +6386,7 @@
   },
   {
    "arquivo": "eldorado/motores/pilotos/interceptador.py",
-   "linhas": 823,
+   "linhas": 841,
    "finalidade": "O PILOTO INTERCEPTADOR (do Eldorado0, titular, 26/09/2026): \"o Espião descobre; o Interceptador comprova\".",
    "depende_de": [
     "eldorado/base/cartorio/auditoria.py",
@@ -6388,6 +6406,7 @@
     "eldorado/motores/acesso/escada.py",
     "eldorado/motores/descoberta/estrutura_site.py",
     "eldorado/motores/descoberta/fonte_oficial.py",
+    "eldorado/motores/leitura/atos.py",
     "eldorado/motores/leitura/leitores.py",
     "eldorado/motores/leitura/pdf.py",
     "eldorado/motores/pilotos/extratores.py"
@@ -6419,6 +6438,7 @@
     "test_manutencao_cartorio_2412.py",
     "test_manutencao_comando_2412.py",
     "test_manutencao_sala_2412.py",
+    "test_motores_3112.py",
     "test_parecer_sala_2910.py",
     "test_pilotos_aprendizado.py",
     "test_pilotos_no_painel.py",
@@ -6449,6 +6469,7 @@
     "eldorado/motores/acesso/escada.py",
     "eldorado/motores/descoberta/estrutura_site.py",
     "eldorado/motores/descoberta/fonte_oficial.py",
+    "eldorado/motores/leitura/atos.py",
     "eldorado/motores/leitura/leitores.py",
     "eldorado/motores/leitura/pdf.py",
     "eldorado/motores/pilotos/extratores.py"
@@ -7060,7 +7081,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 2155,
+   "linhas": 2158,
    "situacao": "em funcionamento",
    "ordem": 172
   },

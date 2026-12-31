@@ -508,18 +508,48 @@ def _prazo_estruturado_vigente(pista) -> bool:
     data = f"{m.group(1)}-{m.group(2)}-{m.group(3)}" if m.group(1) else f"{m.group(6)}-{m.group(5)}-{m.group(4)}"
     return data >= hoje_local().isoformat()[:10]
 
-def _prazo_vigente_no_texto(texto: str, horizonte_dias: int = 400) -> date | None:
+_MES_FORA = {**{m: i for i, m in enumerate(("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+                                            "november", "december"), 1)},
+             **{m: i for i, m in enumerate(("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+                                            "noviembre", "diciembre"), 1)}}
+_NOME_MES = "|".join(sorted({*_MESES, *_MES_FORA}, key=len, reverse=True))
+_DATA_NO_TEXTO = re.compile(
+    r"\b(?P<d1>\d{1,2})(?P<sep>[/.])(?P<m1>\d{1,2})(?P=sep)(?P<a1>20\d\d|\d\d)\b(?![/.]\d)|"                       # 31/01/2027, 05.01.2027, 31/01/27
+    rf"\b(?P<d2>\d{{1,2}})(?:o|st|nd|rd|th)?\.? (?:de |of )?(?P<m2>{_NOME_MES})\b(?:,? (?:de |del )?(?P<a2>20\d\d)\b)?|"   # 31 de janeiro [de 2027]
+    rf"\b(?P<m3>{_NOME_MES}) (?P<d3>\d{{1,2}})(?:st|nd|rd|th)?,? (?P<a3>20\d\d)\b")                                   # January 15, 2027
+
+
+def _texto_simples(conteudo: bytes | str | None) -> str:
+    """O texto da página, sem o código (para procurar o prazo)."""
+    from selectolax.lexbor import LexborHTMLParser
+    arvore = LexborHTMLParser(conteudo.decode("utf-8", errors="replace") if isinstance(conteudo, bytes) else conteudo or "")
+    for no in arvore.css("script, style, nav, aside, footer"):
+        no.decompose()
+    return arvore.body.text(separator="\n", strip=True) if arvore.body else ""
+
+
+def _prazo_vigente_no_texto(texto: str, horizonte_dias: int = 400, publicado: str | None = None) -> date | None:
     """10/11/2026: o prazo de inscrição vigente no texto — a data (dd/mm/aaaa, «dd de mês de aaaa») que vem até 160 caracteres
     depois de «inscrição/prazo/até/encerra/limite/período», de hoje a horizonte_dias (a vigência do projeto, anos à frente, não
-    conta). None se não houver."""
+    conta). None se não houver.
+    31/12/2026: também «31/01/27», «05.01.2027», o inglês e o espanhol. «Até 31 de janeiro», sem o ano, só vale com a data da publicação
+    (é a primeira 31/01 depois dela): sem ela, a notícia de anos atrás passaria por aberta."""
     hoje = hoje_local()
-    s = _sem_acento(texto or "")[:200000]
+    s = re.sub(r"[ \t\xa0]+", " ", _sem_acento(texto or "")[:200000])
+    base = date.fromisoformat(publicado[:10]) if re.match(r"20\d\d-\d\d-\d\d", publicado or "") else None
     melhor = None
-    for g in re.finditer(r"(inscri|prazo|\bate\b|encerr|limite|periodo)(.{0,160})", s):
-        for m in re.finditer(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b|\b(\d{1,2})o? de (" + "|".join(_MESES) + r") de (\d{4})\b", g.group(2), re.I):
+    for g in re.finditer(r"(inscri|prazo|\bate\b|encerr|limite|periodo|deadline|closing date|\bcloses\b|apply by|\bplazo|\bhasta\b)(.{0,160})", s):
+        for m in _DATA_NO_TEXTO.finditer(g.group(2)):
+            dia, mes, ano = m["d1"] or m["d2"] or m["d3"], m["m1"] or m["m2"] or m["m3"], m["a1"] or m["a2"] or m["a3"]
+            mes = int(mes) if mes.isdigit() else _MESES.get(mes) or _MES_FORA[mes]
             try:
-                d = date(int(m.group(3)), int(m.group(2)), int(m.group(1))) if m.group(1) else \
-                    date(int(m.group(6)), _MESES[m.group(5).lower()], int(m.group(4)))
+                if ano:
+                    d = date(int(ano) + (2000 if len(ano) == 2 else 0), mes, int(dia))
+                elif base:
+                    d = date(base.year, mes, int(dia))
+                    d = d if d >= base else date(base.year + 1, mes, int(dia))
+                else:
+                    continue
             except ValueError:
                 continue
             if 0 <= (d - hoje).days <= horizonte_dias and (melhor is None or d > melhor):
@@ -1291,10 +1321,20 @@ class MotorCanal(Motor):
             return None
         leitura = self.cfg.leitura.model_copy(update={"documentos": True, "paginas_dos_achados": True, "seguir_oficial": True,
                                                        "max_documentos": max(1, self.cfg.leitura.max_documentos)})
+        extra: dict[str, Any] = {}
+        if re.search(r"#ato-\d+$", link):                             # 31/12/2026: o ato, nunca a edição inteira do Diário
+            from ..leitura.atos import ato_do_endereco
+            try:
+                texto = ato_do_endereco(self.leitura.ler(self.escada.buscar(link).conteudo, link).texto, link, livro.get("titulo"))
+            except (Bloqueado, Indisponivel, Pendente, leitores.SemLeitor):
+                texto = None
+            if not texto:
+                return None
+            extra = {"documento_texto": texto}
         original, self.cfg = self.cfg, self.cfg.model_copy(update={"leitura": leitura})
         try:
             fonte = CfgFonte(nome="pesquisa focada", url=livro.get("link_divulgacao") or link)
-            a = self._achado(fonte, Pista(titulo=livro.get("titulo") or "", link=link, origem="pesquisa focada pedida pela rede neural"), 0)
+            a = self._achado(fonte, Pista(titulo=livro.get("titulo") or "", link=link, origem="pesquisa focada pedida pela rede neural", extra=extra), 0)
         finally:
             self.cfg = original
         if a is None or not a.documento:
@@ -1309,6 +1349,7 @@ class MotorCanal(Motor):
         try:
             pagina = self.escada.buscar(pista.link)
             _datar_pela_pagina(pista, pagina.conteudo)                # 08/11/2026: a data lida na própria divulgação
+            self._texto_da_divulgacao = _texto_simples(pagina.conteudo)
             cands = fonte_oficial.candidatos(pagina.conteudo, pista.link, pista.titulo)
         except (Bloqueado, Indisponivel, Pendente) as e:
             self.relatorio.append(f"seguir até o oficial: divulgação não lida ({pista.link}: {str(e)[:120]})")
@@ -1516,13 +1557,16 @@ class MotorCanal(Motor):
         ler = (self.cfg.leitura.documentos and DOCUMENTO.search(doc_link)) or (self.cfg.leitura.paginas_dos_achados and not DOCUMENTO.search(doc_link))
         texto_do_ato = (pista.extra or {}).get("documento_texto")
         html_bruto = titulo_da_pagina = None
+        divulgado = ""                                              # a página que levou ao oficial: o prazo pode estar só nela
         if texto_do_ato:                                            # o ato já recortado do documento oficial: é o próprio documento
             from ...base.nucleo.seguranca import injecao
             documento = {"url": pista.link, "sha256": hashlib.sha256(texto_do_ato.encode()).hexdigest(), "tipo": "ato", "leitor": "atos",
                          "oficial": False, "paginas": [texto_do_ato], "alertas": [], "injecao": injecao(texto_do_ato)}   # o ato como publicado
             ler = False
         if self.cfg.leitura.seguir_oficial and not texto_do_ato and not DOCUMENTO.search(doc_link) and n < self.cfg.leitura.max_documentos:
+            self._texto_da_divulgacao = ""
             achado_oficial = self._seguir_oficial(pista)
+            divulgado = self._texto_da_divulgacao if achado_oficial else ""
             if achado_oficial:
                 oficial, divulgacao, documento = achado_oficial
                 ler = False
@@ -1552,7 +1596,8 @@ class MotorCanal(Motor):
                 self._barradas_na_entrada[motivo] = self._barradas_na_entrada.get(motivo, 0) + 1
                 return None
         if self._lx().exige_prazo and not str(pista.origem or "").startswith("alvo ") and not _prazo_estruturado_vigente(pista) and \
-                not _prazo_vigente_no_texto("\n".join([pista.titulo or "", pista.resumo or "", *((documento or {}).get("paginas") or [])])):
+                not _prazo_vigente_no_texto("\n".join([pista.titulo or "", pista.resumo or "", *((documento or {}).get("paginas") or []), divulgado]),
+                                            publicado=_data_iso(pista.data)):
             motivo = "sem prazo de inscrição vigente na página lida (exige_prazo)"
             if not hasattr(self, "_barradas_na_entrada"):
                 self._barradas_na_entrada = {}

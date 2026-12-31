@@ -177,7 +177,10 @@ def siconv_programas(buscar: Buscar, url: str, hoje: str) -> list[Pista]:
             continue
     leitor = csv.DictReader(io.StringIO(txt), delimiter=";" if txt[:2000].count(";") >= txt[:2000].count(",") else ",")
     cab = leitor.fieldnames or []
-    c = {"cod": _col(cab, "cod", "programa"), "nome": _col(cab, "nome", "programa"), "orgao": _col(cab, "desc", "orgao"),
+    # 31/12/2026: o código do ÓRGÃO (COD_ORGAO_SUP_PROGRAMA) vem antes no arquivo e também casa com «cod» e «programa»: os 11 programas
+    # entregues saíram com o número do ministério, e os do mesmo ministério viravam um só
+    exato = lambda nome: next((x for x in cab if x.strip().upper() == nome), None)  # noqa: E731
+    c = {"cod": exato("COD_PROGRAMA") or exato("ID_PROGRAMA") or next((x for x in cab if "programa" in x.lower() and "cod" in x.lower() and "orgao" not in x.lower()), None), "nome": _col(cab, "nome", "programa"), "orgao": _col(cab, "desc", "orgao"),
          "sit": _col(cab, "sit", "programa"), "fim": _col(cab, "fim", "receb"), "fim_esp": _col(cab, "fim", "benef", "esp"),
          "nat": _col(cab, "natureza"), "uf": _col(cab, "uf", "programa"), "mod": _col(cab, "modalidade")}
     if not (c["cod"] and c["nome"] and (c["fim"] or c["fim_esp"])):

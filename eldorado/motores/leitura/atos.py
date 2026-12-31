@@ -34,3 +34,19 @@ def recortar(texto: str, cabecalho: str = CABECALHO, inicio: int = 400, localida
         atos.append({"ordem": len(atos) + 1, "titulo": re.sub(r"\s+", " ", m.group(1)).strip(), "orgao": orgao, "inicio": depois,
                      "texto": corpo, "localidade": lugar})
     return atos
+
+
+def ato_do_endereco(texto: str, url: str, titulo: str | None) -> str | None:
+    """31/12/2026: o texto só do ato que o endereço aponta (`…pdf#ato-390`). A releitura abria a edição inteira e trazia o prazo do edital
+    vizinho (67 dos 128 livros nascidos de atos tinham dado de página distante). None quando o recorte não confere com o título: sem a
+    certeza de que é o mesmo ato, nada se lê."""
+    m = re.search(r"#ato-(\d+)$", url or "")
+    if not m:
+        return None
+    ato = next((a for a in recortar(texto) if a["ordem"] == int(m.group(1))), None)
+    if ato is None:
+        return None
+    palavras = lambda t: set(re.findall(r"\d+|[^\W\d_]{4,}", (t or "").lower()))  # noqa: E731
+    proprias = palavras(titulo)
+    comuns = proprias & palavras(f"{ato['titulo']} {ato['orgao']} {ato['texto'][:1500]}")
+    return str(ato["texto"]) if proprias and len(comuns) * 2 >= len(proprias) else None

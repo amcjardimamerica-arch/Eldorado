@@ -141,6 +141,13 @@ class Livro:
     def balcao(self) -> str:
         return {"ouro": "prata"}.get(self.estrela, self.estrela if self.estrela in ("bronze", "prata") else "sem estrela")
 
+    @property
+    def orgao_certificado(self) -> str | None:
+        """31/12/2026: o órgão que o Cartório já comprovou, para o livro que chegou sem ele (os divulgadores não o informam): sem órgão, só
+        1 de 363 livros ganhava o endereço oficial; com órgão, 17 de 124."""
+        c = self.certidoes.get("Órgão / financiador") or {}
+        return None if self.orgao or c.get("situacao") != "comprovado" else c.get("valor")
+
     regime: str | None = None             # 29/10/2026: o regime do recurso (a matriz de dispensas por regime)
 
     @property
@@ -767,12 +774,23 @@ class Interceptador:
                 if lido is None:
                     continue
                 u, leitura, _ = lido
-            alheias += [self._de_outro_assunto(lv.titulo, leitura)] * len(leitura.paginas)
+            if re.search(r"#ato-\d+$", u):                            # 31/12/2026: só o ato do livro, nunca a edição inteira do Diário
+                from ..leitura.atos import ato_do_endereco
+                so_o_ato = ato_do_endereco(leitura.texto, u, lv.titulo)
+                if not so_o_ato:
+                    continue
+                leitura = leitores.Leitura(leitura.tipo, leitura.leitor, leitura.sha256, [leitores.Pagina(1, so_o_ato)], dados=leitura.dados,
+                                           alertas=leitura.alertas)
+            alheia = self._de_outro_assunto(lv.titulo, leitura)
+            alheias += [alheia] * len(leitura.paginas)
             paginas += [p.texto for p in leitura.paginas]
             enderecos += [f"{u}#page={k}" if k > 1 else u for k, _ in enumerate(leitura.paginas, 1)]
             alertas += leitura.alertas
             injecao = injecao or leitura.dados.get("injecao")
             oficial = oficial or (u if origem.evidencia(u, lv.orgao) else None)      # a origem pela evidência do livro, não pelo domínio
+            if not oficial and not alheia and origem.evidencia(u, lv.orgao_certificado) and not origem.eh_republicador(u) \
+                    and not origem.link_generico(u):                  # o órgão da certidão pode ser o do divulgador: aqui a exigência é maior
+                oficial = u
         if not paginas:
             return None
         itens_ia, ia_rel = {}, None

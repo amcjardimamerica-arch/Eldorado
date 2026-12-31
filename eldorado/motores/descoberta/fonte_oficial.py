@@ -21,6 +21,10 @@ NAO_FONTE = ("facebook.com", "instagram.com", "twitter.com", "x.com", "linkedin.
              "goo.gl", "bit.ly", "wa.me", "tiktok.com")
 PLATAFORMA_OFICIAL = ("prosas.com.br", "prosas.org", "mapacultural", "mapas.cultura", "mapa.cultura.gov.br", "editais.cultura.gov.br",
                       "editais.funarte.gov.br", "transferegov", "plataformamaisbrasil", "salic.cultura.gov.br")
+# 31/12/2026: a figura do anúncio («edital.png») passava por documento oficial e tomava o lugar da página que tinha o prazo (48 achados)
+FIGURA = re.compile(r"(?i)\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)($|[?#])")
+# o que o próprio divulgador chama de oficial: AltEditais e CapitaAI mostravam o endereço, e ele era descartado por não ser PDF (14% com link)
+ROTULO_OFICIAL = re.compile(r"\b(?:link|pagina|site|fonte|publicacao) oficial\b|\bedital (?:oficial|completo|na integra)\b")
 VAZIAS = {"para", "com", "edital", "editais", "abre", "aberta", "abertas", "inscricoes", "inscricao", "sobre", "pela", "pelo", "como", "mais", "sera", "serao"}
 
 
@@ -37,6 +41,13 @@ def numero(texto: str) -> str | None:
     return f"{int(m.group(1))}/{m.group(2)}" if m else None
 
 
+def _rotulado(texto: str, dica: str | None, href: str, pagina: str) -> bool:
+    """O link que o divulgador rotula como oficial, em outro site, que não seja outro divulgador nem uma página inicial."""
+    from ...base.cartorio.origem import eh_republicador, link_generico
+    return bool(ROTULO_OFICIAL.search(_sem(f"{texto} {dica or ''}"))) and not mesmo_site(href, pagina) and not eh_republicador(href) \
+        and not link_generico(href)
+
+
 def candidatos(html: bytes | str, url: str, titulo: str = "", limite: int = 3) -> list[dict]:
     """Os documentos oficiais prováveis da página, do mais forte ao mais fraco (só os com 3 pontos ou mais)."""
     texto = html.decode("utf-8", errors="replace") if isinstance(html, bytes) else html
@@ -49,18 +60,22 @@ def candidatos(html: bytes | str, url: str, titulo: str = "", limite: int = 3) -
             continue
         vistos.add(href)
         plataforma = any(p in h for p in PLATAFORMA_OFICIAL)
-        if not (DOCUMENTO.search(h) or plataforma):
+        rotulado = _rotulado(txt, a.attributes.get("title"), href, url)
+        if FIGURA.search(h) or not (DOCUMENTO.search(h) or plataforma or rotulado):
             continue
-        p = 0.0
+        p = 4.0 if rotulado else 0.0
         if re.search(r"\.pdf($|\?)", h):
             p += 2
         if CHAVE.search(txt) or CHAVE.search(h):
             p += 2
         if plataforma:
             p += 1.5
-        p += min(3, len(tk & tokens(txt, href)))
+        comuns = len(tk & tokens(txt, href))
+        p += min(3, comuns)
         if num and numero(f"{txt} {href}") == num:
             p += 5
+        elif comuns < 2 and not (CHAVE.search(txt) or CHAVE.search(h) or plataforma or rotulado):
+            continue            # 31/12/2026: o PDF do menu («presidentes-da-camara.pdf») só tem em comum o nome da casa
         if p >= 3:
             achados.append({"url": href, "texto": txt, "pontos": round(p, 1), "dominio": dominio(href)})
     return sorted(achados, key=lambda x: -x["pontos"])[:limite]

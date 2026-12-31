@@ -43,10 +43,10 @@ def pncp(pagina):
 
 
 def siconv_zip():
-    linhas = ["COD_PROGRAMA;NOME_PROGRAMA;DESC_ORGAO_SUP_PROGRAMA;SIT_PROGRAMA;DT_PROG_INI_RECEB_PROP;DT_PROG_FIM_RECEB_PROP;NATUREZA_JURIDICA_PROGRAMA;UF_PROGRAMA",
-              f"111;Fortalecimento de OSC;Ministério das Mulheres;DISPONIBILIZADO;2026-10-01;{FUTURO};Entidades Privadas Sem Fins Lucrativos;GO",
-              f"222;Obras municipais;Ministério das Cidades;DISPONIBILIZADO;2026-10-01;{FUTURO};Administração Pública Municipal;GO",
-              "333;Programa encerrado;Ministério X;DISPONIBILIZADO;2026-01-01;2026-02-01;Entidades Privadas Sem Fins Lucrativos;GO"]
+    linhas = ["COD_ORGAO_SUP_PROGRAMA;COD_PROGRAMA;NOME_PROGRAMA;DESC_ORGAO_SUP_PROGRAMA;SIT_PROGRAMA;DT_PROG_INI_RECEB_PROP;DT_PROG_FIM_RECEB_PROP;NATUREZA_JURIDICA_PROGRAMA;UF_PROGRAMA",
+              f"65000;111;Fortalecimento de OSC;Ministério das Mulheres;DISPONIBILIZADO;2026-10-01;{FUTURO};Entidades Privadas Sem Fins Lucrativos;GO",
+              f"56000;222;Obras municipais;Ministério das Cidades;DISPONIBILIZADO;2026-10-01;{FUTURO};Administração Pública Municipal;GO",
+              "56000;333;Programa encerrado;Ministério X;DISPONIBILIZADO;2026-01-01;2026-02-01;Entidades Privadas Sem Fins Lucrativos;GO"]
     b = io.BytesIO()
     with zipfile.ZipFile(b, "w") as z:
         z.writestr("siconv_programa.csv", "\n".join(linhas).encode("latin-1"))
