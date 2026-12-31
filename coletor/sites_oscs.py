@@ -12,6 +12,9 @@ UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.3
 CH = re.compile(r"transpar|parceri|fomento|colabora|presta\w*.{0,4}(de.)?contas|plano.{0,4}de.{0,4}trabalho|conv[eê]nio|emenda|termo|document|publica|projeto|13\.?019|lei-de-acesso|institucional", re.I)
 DOC = re.compile(r"plano.{0,6}(de.{0,4})?trabalho|termo.{0,6}(de.{0,4})?(fomento|colabora|parceria|coopera)|conv[eê]nio|presta\w*.{0,6}contas|emenda|parecer|relat[oó]rio.{0,12}(objeto|execu|cumpr)|plano.{0,6}aplica", re.I)
 def um(a):
+    try: return um_(a)
+    except Exception as e: return {"cnpj": a[0], "url": a[1], "paginas": 0, "docs": [], "erro": repr(e)[:80]}
+def um_(a):
     s = requests.Session(); s.headers["User-Agent"] = UA; cn, url = a; h = urlparse(url).netloc.replace("www.", ""); rb = RobotFileParser(); r = {"cnpj": cn, "url": url, "paginas": 0, "docs": [], "erro": ""}
     try: rb.parse(s.get(urljoin(url, "/robots.txt"), timeout=15).text.splitlines())
     except Exception: rb.parse([])
@@ -26,7 +29,9 @@ def um(a):
         except Exception as e: r["erro"] = r["erro"] or type(e).__name__; continue
         r["paginas"] += 1; b = BeautifulSoup(q.text, "lxml")
         for l in b.find_all("a", href=True):
-            v = urljoin(q.url, l["href"].strip()); n = re.sub(r"\s+", " ", l.get_text(" ", strip=True))[:160]; p = urlparse(v); alvo = unquote(v) + " " + n
+            try: v = urljoin(q.url, l["href"].strip()); urlparse(v).netloc
+            except ValueError: continue
+            n = re.sub(r"\s+", " ", l.get_text(" ", strip=True))[:160]; p = urlparse(v); alvo = unquote(v) + " " + n
             if p.scheme not in ("http", "https"): continue
             if re.search(r"\.(pdf|docx?|odt|xlsx?|zip)(\?|$)", v, re.I) or "drive.google.com/file" in v or "drive.google.com/open" in v:
                 if v not in dv: dv[v] = [n, u, bool(DOC.search(alvo))]
