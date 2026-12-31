@@ -53,6 +53,19 @@ def um(e):
     except subprocess.TimeoutExpired: t = ""
     f.unlink(); ps = t.split("\f"); sai = []
     pula = -1
+    if esfera == "estado" and (M := list(re.finditer(r"<#ABC#(\d+)#(\d+)#\d+(/?)>", t))):      # o Diário do Estado marca onde cada ato começa e termina
+        ab = []; txt = {}; pag = {}; fimt = 0
+        for m in M + [None]:
+            z = t[fimt: m.start() if m else len(t)]
+            if ab: txt[ab[-1]] = txt.get(ab[-1], "") + z
+            if m is None: break
+            fimt = m.end(); q = m[1]
+            if m[3]: ab = [a for a in ab if a != q]
+            else: ab.append(q); pag.setdefault(q, int(m[2])); txt.setdefault(q, "")
+        for q, z in txt.items():
+            z = z.strip(); K = sorted({c for c, _ in chaves(z) if c})
+            if len(z) > 120 and TEMA.search(z) and (K or ATO.search(z)): sai.append({"p": pag[q], "id": q, "k": K, "t": z[:60000]})
+        return {"d": d, "u": u, "n": nome, "pg": len(ps), "mb": round(len(r.content) / 1e6, 1), "txt": len(t), "x": sai}
     for i, p in enumerate(ps):
         if i <= pula: continue
         C = chaves(p) + [("", m.start()) for m in ATO.finditer(p)]
