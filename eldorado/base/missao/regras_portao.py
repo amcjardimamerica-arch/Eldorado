@@ -131,6 +131,11 @@ RUIDO_TITULO_1012 = [
     (re.compile(r"(?i)\b(?:remote (?:job|career)|job (?:opening|opportunit|vacanc)|career opportunit)|\bjobs 20\d\d\b|"
                 r"\b(?:meia[- ])?maratona de\b.{0,40}\binscri[çc][õo]es\b|\bbalan[çc]o individual\b|^\s*tributa[çc][ãa]o d[oa]\b.{0,40}\bguia\b"),
      "vaga de emprego, corrida, balanço ou guia contábil — não é edital"),
+    # 31/12/2026 (os 83 livros novos do dia): estágio no começo do título, termo de referência para contratar pessoa, concurso de
+    # provas, balanço publicado, podcast e a declaração de que não há entidade apta
+    (re.compile(r"(?i)^\W*est[áa]gio\s*[|:–—-]|^\W*tdr\b.{0,20}\b(?:analista|assistente|auxiliar|coordenador|consultor|gerente)|"
+                r"\bconcurso de provas e\b|:\s*balan[çc]o\s*(?:\||$)|^\W*podcast\b|^\W*declara[çc][ãa]o de inexist[êe]ncia\b"),
+     "vaga, concurso de provas, balanço, podcast ou declaração — não é edital"),
     (re.compile(r"(?i)^\W*(?:one moment, please|checking your browser|just a moment)\W*$"),
      "página de espera do site, não o edital — a fonte precisa ser lida de novo"),
 ]

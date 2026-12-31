@@ -54,3 +54,16 @@ def test_um_pico_da_maquina_nao_adia_a_fila_inteira_dos_motores():
     r = regencia([0.99, 0.99, 0.99, 0.10], 0)                   # sem espera (e a máquina cheia nas três leituras): adia
     assert r.acionar(plano)[1] == ["a", "b", "c"]
     assert "99%" in r.motivos_adiados["c"]                      # o motivo é o da hora do adiamento
+
+
+def test_o_ruido_novo_do_dia_nao_vira_livro_e_o_edital_parecido_passa():
+    """Entre os 83 livros de 30 e 31/12 havia estágio, contratação de analista, concurso de provas, balanço e podcast."""
+    from eldorado.base.missao.regras_portao import nao_e_oportunidade as v
+    for t in ("ESTÁGIO | Anglo American com inscrições abertas para Programa 2026", "TdR - Analista Administrativo de Projetos.docx - Conexsus",
+              "CONSELHO FEDERAL DE PSICOLOGIA - CFP XIV CONCURSO DE PROVAS E ...", "Podcast PavoniCast: A História da Fundação Balbina",
+              "CARUANA S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO: balanço | RendaFixa.finance",
+              "DECLARAÇÃO DE INEXISTÊNCIA DE ORGANIZAÇÕES DA SOCIEDADE CIVIL APTAS À COMPOSIÇÃO DO CACS-FUNDEB"):
+        assert "não é edital" in str(v({"titulo": t, "url": ""})), t
+    for t in ("Edital de apoio a podcasts de cultura popular 2027", "Chamada pública: projetos de estágio social para jovens em OSCs",
+              "Edital de chamamento público: seleção de OSC para balanço social do território", "TdR — chamada de projetos para associações"):
+        assert v({"titulo": t, "url": ""}) is None, t
