@@ -230,7 +230,14 @@ _GOIAS = re.compile(r"(?i)goi[áa]s|goi[âa]nia|an[áa]polis|aparecida de goi|ri
                     r"trindade|senador canedo|caldas novas|valpara[ií]so de goi|inhumas|goian[ée]sia|mineiros|quirin[óo]polis|silv[âa]nia"
                    r"|min[aá][çc]u|niquel[âa]ndia|urua[çc]u|porangatu|ceres|ipor[áa]|morrinhos|piracanjuba|"
                    r"pires do rio|cristalina|planaltina|[áa]guas lindas|novo gama"
-                   r"|cidade ocidental|goiatuba|acre[úu]na|em posse\b(?! d)|posse\s?[-/(]\s?go\b|campos belos|goian[áa]polis|ner[óo]polis|piren[óo]polis")
+                   r"|cidade ocidental|goiatuba|acre[úu]na|campos belos|goian[áa]polis|ner[óo]polis|piren[óo]polis|"
+                   # 31/12/2026: a cidade de Posse, e não a «posse» de um cargo; o gentílico, e não a cidade de Goiana (PE)
+                   r"(?:cidade|munic[ií]pio|comarca|regi[ãa]o|(?:prefeitura|c[âa]mara)(?: municipal)?|associa[çc][ãa]o(?: \w+)?|apae) de posse\b|"
+                   r"(?:moradores|habitantes|popula[çc][ãa]o|hospital(?: \w+)?|escola(?: \w+)?|col[ée]gio(?: \w+)?|feira) de (?-i:Posse)\b|"
+                   r"em posse\b(?! (?:d(?:[aeo]s?|el[ae]s?|es[st][ae]s?|aquel[ae]s?|uma?)|"
+                   r"ilegal|irregular)\b)|posse\s?[-/(]\s?go\b|goian[oa]s\b|goiano\b|"
+                   # «goiana» só como adjetivo («empresa goiana», «Federação Goiana»): sozinha, com maiúscula, é a cidade de Pernambuco
+                   r"(?-i:(?<=\w[ -])(?<!\b[Ee]m )(?<!\b[Dd]e )goiana|\b[A-ZÀ-Ý]\w{4,} (?:Goiana|GOIANA))\b(?!\s?[-/(,]\s?pe)")
 
 
 def _data_do_item(d: str) -> str:

@@ -15,7 +15,7 @@ from eldorado.base.painel.porte_fiscal import potencial
 from eldorado.base.painel.ranking import montar
 
 PASTA = Path("verificacao/empresas")
-PAGINA = Path("eldorado/base/painel/pagina/farol-empresas.js")   # R116 (31/12/2026): o Ranking mudou para o Farol, com o mesmo código
+PAGINA = Path("eldorado/base/painel/pagina/farol-empresas.js")   # R117 (31/12/2026): o Ranking mudou para o Farol, com o mesmo código
 
 
 def _rec(cnpj="11222333", **k):

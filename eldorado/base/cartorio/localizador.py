@@ -24,7 +24,7 @@ import sqlite3
 import unicodedata
 from collections import Counter, defaultdict
 from datetime import date
-from functools import cache
+from functools import cache, lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -61,9 +61,12 @@ politica aldir blanc pnab paulo gustavo ciclo convocacao descritas diversas form
 receberem celebracao linguagens voltados voltadas""".split())
 
 
+# 31/12/2026 (o teste de carga): os mesmos textos eram lidos de novo a cada comparação (183 mil vezes por etapa para 9 mil livros); as contas que só
+# dependem do texto ficam guardadas
+@lru_cache(maxsize=16384)
 def normal(t: str | None) -> str:
     t = unicodedata.normalize("NFKD", html.unescape(t or "").lower())
-    return re.sub(r"\s+", " ", "".join(c for c in t if not unicodedata.combining(c)))
+    return re.sub(r"\s+", " ", t if t.isascii() else "".join(c for c in t if not unicodedata.combining(c)))
 
 
 def _numero(bruto: str) -> float:
@@ -129,19 +132,24 @@ def local(sigla: str | None, uf: str | None, *textos: str | None) -> str:
         if nome == "goias":
             if re.search(r"(cidade|municipio|prefeitura( municipal)?) de goias\b", juntos):
                 return "GO-GOIAS"
-        elif re.search(rf"\b{re.escape(nome)}\b", juntos):
+        elif nome in juntos and re.search(rf"\b{re.escape(nome)}\b", juntos):     # são 246 nomes por livro de Goiás: a busca simples antes da outra
             return f"GO-{cod}"
     return "GO" if s == "GO-?" else s
 
 
 def palavras(t: str | None) -> list[str]:
     """As palavras próprias, na ordem do texto (sem as gerais, os números, os códigos e os lugares do sistema)."""
+    return list(_palavras(t))
+
+
+@lru_cache(maxsize=16384)
+def _palavras(t: str | None) -> tuple[str, ...]:
     saida: list[str] = []
     for w in re.findall(r"[a-z0-9]+", normal(t)):
         if len(w) < 3 or w in GERAIS or w in saida or w.isdigit() or re.fullmatch(r"(?=.*\d)[a-z0-9]{5,}|\d+[a-z]{1,2}|[0-9a-f]{6,}", w):
             continue
         saida.append(w)
-    return saida
+    return tuple(saida)
 
 
 def _titulo(t: str | None) -> str:
@@ -285,9 +293,14 @@ _ANO = re.compile(r"\b(20[12]\d)\b")
 AREAS = frozenset({"esporte", "saude", "educacao"})        # a notícia do patrocínio cita a área que quiser: sozinhas, não provam outro edital
 
 
+@lru_cache(maxsize=16384)
+def _linguagens(t: str | None) -> frozenset[str]:
+    return frozenset(x for w in re.findall(r"[a-z]+", normal(t)) if (x := _CONSELHO.get(w, w)) in IRMAOS)
+
+
 def irmaos(a: str | None, b: str | None, sem: frozenset[str] = frozenset()) -> bool:
     """Cada título tem a sua palavra das que distinguem os editais irmãos: «teatro» × «dança», «fomento» × «premiação», «idoso» × «criança»."""
-    ta, tb = ({x for w in re.findall(r"[a-z]+", normal(t)) if (x := _CONSELHO.get(w, w)) in IRMAOS and x not in sem} for t in (a, b))
+    ta, tb = _linguagens(a) - sem, _linguagens(b) - sem
     return bool(ta - tb and tb - ta)
 
 
@@ -330,7 +343,7 @@ def separa(a: dict[str, Any], b: dict[str, Any], abertura: bool = True) -> str |
     return None
 
 
-def mesmo_livro(a: dict[str, Any], b: dict[str, Any], peso: dict[str, float]) -> tuple[float, str] | None:
+def mesmo_livro(a: dict[str, Any], b: dict[str, Any], peso: dict[str, float], maior: float | None = None) -> tuple[float, str] | None:
     """(a semelhança, o motivo), se o índice mostra que b é o livro a: o prazo é o mesmo, o local e o valor são compatíveis e o
     objeto (o nome) confirma. Sem prazo, o índice não prova."""
     from .identidade import dois_documentos, toponimos
@@ -344,7 +357,9 @@ def mesmo_livro(a: dict[str, Any], b: dict[str, Any], peso: dict[str, float]) ->
     s = 2 * p / ((soma(a["nome"]) + soma(b["nome"])) or 1.0)
     valor = a["valores"] & b["valores"]
     continuo = pa["prazo"] == CONTINUO
-    livros = math.exp(max(peso.values(), default=0.0))               # quantos livros há (o peso da palavra de um livro só)
+    # quantos livros há (o peso da palavra de um livro só). 31/12/2026 (o teste de carga): `maior` vem de quem compara muitos pares; achá-lo aqui lia todas
+    # as palavras do acervo a cada par
+    livros = math.exp(max(peso.values(), default=0.0) if maior is None else maior)
     rara = any(livros / math.exp(peso.get(w, raro)) <= RARA_ATE for w in comum - toponimos())
     certo = rara and s >= NOME_RARO and any(v >= VALOR_DE_PESO for _m, v in valor)
     if valor:
@@ -374,6 +389,7 @@ def repetidos(livros: list[dict[str, Any]]) -> list[tuple[str, str, float, str]]
     """Os pares do mesmo livro pelo índice, do mais certo ao menos: [(a, b, semelhança, motivo)]. O catálogo (R44) e os
     mecanismos (R60: «nada é unido sem ela») ficam de fora."""
     peso = pesos(livros)
+    maior = max(peso.values(), default=0.0)
     por_prazo: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for lv in livros:
         if lv["partes"]["prazo"] != SEM and not lv["id"].startswith("captacao-") and lv.get("tipo_livro") != "mecanismo":
@@ -382,7 +398,7 @@ def repetidos(livros: list[dict[str, Any]]) -> list[tuple[str, str, float, str]]
     for lista in por_prazo.values():
         for k, a in enumerate(lista):
             for b in lista[k + 1:]:
-                if (a["nome"] & b["nome"] or a["valores"] & b["valores"]) and (m := mesmo_livro(a, b, peso)):
+                if (a["nome"] & b["nome"] or a["valores"] & b["valores"]) and (m := mesmo_livro(a, b, peso, maior)):
                     saida.append((a["id"], b["id"], *m))
     return sorted(saida, key=lambda x: (-x[2], x[0], x[1]))
 
@@ -395,6 +411,7 @@ class Fichario:
         self._con = con
         self._livros: list[dict[str, Any]] | None = None
         self._peso: dict[str, float] = {}
+        self._maior = 0.0
 
     def ficha(self, achado: Any) -> dict[str, Any]:
         d = achado.dados or {}
@@ -413,7 +430,8 @@ class Fichario:
         if self._livros is None:
             self._livros = [lv for lv in carregar_se_der(self._con) if not lv["id"].startswith("captacao-") and lv.get("tipo_livro") != "mecanismo"]
             self._peso = pesos(self._livros)
-        melhor = max(((*m, lv["id"]) for lv in self._livros if (m := mesmo_livro(f, lv, self._peso))), default=None)
+            self._maior = max(self._peso.values(), default=0.0)
+        melhor = max(((*m, lv["id"]) for lv in self._livros if (m := mesmo_livro(f, lv, self._peso, self._maior))), default=None)
         return (melhor[2], melhor[1]) if melhor else None
 
     def lembrar(self, livro: str, achado: Any) -> None:

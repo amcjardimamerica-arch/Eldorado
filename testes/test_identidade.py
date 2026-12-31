@@ -85,3 +85,10 @@ def test_a_pagina_ordena_por_area_e_pela_ordem_alfabetica_natural():
     from pathlib import Path
     p = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
     assert "porArea(conf)" in p and 'Intl.Collator("pt",{numeric:true' in p
+
+
+def test_a_comarca_guardada_nao_pode_ser_mudada_por_quem_a_recebe():
+    """31/12/2026: a mesma resposta vale para o próximo pedido do título; a lista podia ser alterada e estragar a comparação."""
+    from eldorado.base.cartorio import identidade as I
+    assert I.comarca("Comarca de Caldas Novas divulga edital") == ("caldas", "novas") and I.comarca("Edital 5") == ()
+    assert I.outra_comarca("Comarca de Vazante", "Comarca de Caldas Novas") and not I.outra_comarca("Comarca de Caldas Novas", "Comarca de Caldas Novas divulga")

@@ -1,4 +1,4 @@
-"""R116 (titular, 31/12/2026): «transfira estes ícones para o Farol criando um ícone novo […] onde o novo icone vai chamar Empresas e Entidades».
+"""R117 (titular, 31/12/2026): «transfira estes ícones para o Farol criando um ícone novo […] onde o novo icone vai chamar Empresas e Entidades».
 O Ranking de empresas e as Entidades de Goiás saíram das Oportunidades abertas do Eldorado e são a quinta parte do Farol."""
 import json
 import re
@@ -104,3 +104,16 @@ def test_os_dados_continuam_nos_mesmos_arquivos():
     assert 'fetch("dados/ranking_apoiadores.json",{cache:"no-cache"})' in EMPRESAS and 'json("farol_empresas")' in PEDIDO and 'pegar("abas")' in GESTAO
     for chave in ("ranking_empresas", "oscs"):
         assert f"CONTA_E.{chave}" in GESTAO, chave
+
+
+def test_as_cores_do_farol_nao_apagam_as_telas_que_vieram_do_painel():
+    """31/12/2026: «.fg h4» pintava de azul-marinho os títulos no céu azul-marinho, e «.fg table» cortava a ficha no celular."""
+    css = (PAG / "farol-empresas.css").read_text(encoding="utf-8")
+    assert "#oscs-caixa .bh :is(h4,th){color:inherit}" in css
+    assert "#modal :is(.ep-leis,.cfg-t){font-size:11.5px}" in css
+
+
+def test_quem_deixa_o_ranking_aberto_recebe_a_lista_nova_ao_voltar():
+    js = (PAG / "farol-empresas.js").read_text(encoding="utf-8")
+    trecho = js[js.index('"visibilitychange"'):][:420]
+    assert "36e5" in trecho and '$("modal").open' in trecho and 'AMCEmpresas.mostra("ranking")' in trecho

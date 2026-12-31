@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from functools import lru_cache
 from typing import Any
 
 from datasketch import MinHash, MinHashLSH
@@ -40,9 +41,14 @@ def _edicao(link: str | None) -> str | None:
     return re.sub(r"#ato-\d+$", "", _link(link)) if "#ato-" in (link or "") else None
 
 
+_VAZIO = MinHash(num_perm=128)
+
+
+@lru_cache(maxsize=65536)
 def _minhash(texto: str) -> MinHash:
-    """Semelhança pelas palavras do título normalizado (sem número do ato, ano e palavras vazias)."""
-    m = MinHash(num_perm=128)
+    """Semelhança pelas palavras do título normalizado (sem número do ato, ano e palavras vazias). 31/12/2026 (o teste de carga): só depende do
+    título, e quatro etapas da passagem refaziam a de todos os livros; quem a recebe só a lê."""
+    m = _VAZIO.copy()                             # as permutações são sempre as mesmas: sorteá-las de novo a cada título era metade da conta
     for p in set(normalizar(texto).split()) or {""}:
         m.update(p.encode())
     return m

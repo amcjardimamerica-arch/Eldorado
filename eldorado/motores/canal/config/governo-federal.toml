@@ -391,7 +391,7 @@ barra_encerrada = true
 
 termos = ["re:edital|chamada|convocat|programa|pr[êe]mio|sele[çc][ãa]o|fomento|mostra|resid[êe]ncia"]
 # 31/12/2026: os descartes que se repetiram na verificação do Claude: eleição de conselho, representante em comissão, ata e recurso
-vetos = ["re:resultado|homologa|habilita|selecionad|compartilhe|copiar", "re:\\b(convocacao n|ata d[ae]|extrato|homologacao|perit[oa]s|banco de curriculos|processo seletivo simplificado)\\b", "re:elei[çc][ãa]o d[oe]|portaria de institui[çc][ãa]o|recurso (.{0,3} )?fase de sele[çc]|^ata d|comiss[ãa]o nacional de|sele[çc][ãa]o de representantes|prazo recursal|prazo de recursos|minuta de termo"]
+vetos = ["re:resultado|homologa|habilita|selecionad|compartilhe|copiar", "re:\\b(convocacao n|ata d[ae]|extrato|homologacao|perit[oa]s|banco de curriculos|processo seletivo simplificado)\\b", "re:elei[çc][ãa]o d[oe]|portaria de institui[çc][ãa]o|recurso (.{0,3} )?fase de sele[çc]|^ata d|(representantes?|membros|composi[çc][ãa]o|elei[çc][ãa]o).{0,60}comiss[ãa]o nacional|inscri[çc][õo]es (para|n).{0,3} ?comiss[ãa]o nacional|sele[çc][ãa]o de representantes|prazo recursal|prazo de recursos|minuta de termo"]
 termos_em = "titulo"
 vetos_endereco = ["re:/modalidade-de-licitacoes/", "re:/convocacao", "re:/exame-de-aptidao", "re:banco_de_curriculos"]
 idade_maxima_dias = 120

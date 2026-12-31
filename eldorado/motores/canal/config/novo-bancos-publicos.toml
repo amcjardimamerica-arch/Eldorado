@@ -282,14 +282,16 @@ paginas_dos_achados = true
 seguir_oficial = true
 
 [lexico]
-# 31/12/2026: a palavra «programa» sozinha trazia dos mapas dos bancos o produto financeiro (programa de pontos, gás do povo, classe média)
-termos = ["re:chamada|edital|inscri[çc][õo]es abertas|sele[çc][ãa]o|apresenta[çc][ãa]o de projetos|programas? de (apoio|patroc|fomento)|apoio a projetos"]
-vetos = ["re:^anexo|minuta do termo|modelo de roteiro|\\bprogep\\b|^aviso de alteracao|selecao publica fi\\b|fundo de investimento|\\bfic\\b|diretor|linha de credito|taxa de juros|mobilidade urbana",
+# 31/12/2026: «programa» fica (é o nome dos programas da Caixa, do BB e do BNB); o produto financeiro e a página de menu saem pelo nome, nos vetos
+termos = ["re:chamada|edital|inscri[çc][õo]es abertas|sele[çc][ãa]o|apresenta[çc][ãa]o de projetos|programa|apoio a projetos"]
+vetos = ["re:^anexo|minuta do termo|modelo de roteiro|\\bprogep\\b|selecao publica fi\\b|\\bfic selecao|selecao (de |do )?diretor(es)?\\b",
+         "duvidoso[patrocin|chamada|apoio|cultur|selecao]:re:^aviso de alteracao", "duvidoso:re:automobilismo|programa (de )?financiamento a infraestrutura(?! social)|fundo de investimento|linha de credito|taxa de juros|mobilidade urbana",
+         "re:programa (de )?(pontos(?! de (cultura|leitura|memoria))|vantagens|compliance|financiamento a infraestrutura sustentavel|classe media|gas do povo|mpe fgo)|todos os programas|^acoes e programas|avaliacao de politicas e programas|monitoramento de programas|rede credenciada|programa amazonia geek|bolsa.escola",
          "re:resultado|selecionad|ler ?mais|e-?mail|@|bolsa fam|fies|p[ée]-de-meia|integridade", "re:notifica[çc][ãa]o|intima[çc][ãa]o|^edital de \\d+ de \\w+ de \\d{4}$"]
 termos_em = "titulo"
 
 # 08/11/2026 (parecer: um edital de 2018 aceito em 2026): a pista com data de mais de um ano não entra.
-vetos_endereco = ["re:/fundos-(de-)?investimento/|/trabalhe-na-|/financiamentos?/"]
+vetos_endereco = ["re:/fundos-(de-)?investimento/|/trabalhe-na-|bb\\.com\\.br/.*/financiamentos/"]   # o site do BNDES inteiro fica sob /home/financiamento/
 idade_maxima_dias = 365
 
 [aprendizado]

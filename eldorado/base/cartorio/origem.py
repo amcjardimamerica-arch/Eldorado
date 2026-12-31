@@ -52,11 +52,16 @@ def _referencias() -> dict:
     return json.loads((RAIZ / "config/missao/republicadores.json").read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=1)
+def _divulgadores() -> frozenset[str]:
+    ref = _referencias()
+    return frozenset(h.lower() for g in ("noticia", "agregador", "rede_social", "encurtador", "buscador") for h in ref.get(g, []))
+
+
 def eh_republicador(url: str | None) -> bool:
     """Um INDÍCIO de divulgação (notícia, agregador, rede social, encurtador, buscador); nunca decide sozinho."""
-    d, ref = dominio(url), _referencias()
-    lista = {h.lower() for g in ("noticia", "agregador", "rede_social", "encurtador", "buscador") for h in ref.get(g, [])}
-    return bool(d) and any(d == r or d.endswith("." + r) for r in lista)
+    d, lista = dominio(url), _divulgadores()                      # 31/12/2026 (o teste de carga): a lista era montada de novo a cada endereço
+    return bool(d) and (d in lista or any(d[i + 1:] in lista for i, c in enumerate(d) if c == "."))
 
 
 def _municipio_do_orgao(orgao: str) -> str | None:

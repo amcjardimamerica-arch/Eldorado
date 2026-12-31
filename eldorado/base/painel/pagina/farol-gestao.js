@@ -878,7 +878,7 @@ function umaInscricao(){
 /* =================== A CAPTAÇÃO E OS PEDIDOS A EMPRESAS ===================
    (titular, 25/12/2026, 9h10: «As empresas do Farol devem ser transferidas para o Eldorado. Apenas o eldorado faz monitoramento de empresas e tendo a
    possibilidade de criar um pedido de destinação de recursos, apenas a partir dai gera um processo o Farol em que a empresa terá um pedido em andamento».)
-   R116 (titular, 31/12/2026): a prospecção de empresas e entidades é tarefa do Farol: o Ranking e as Entidades voltaram para cá, na parte Empresas e Entidades.
+   R117 (titular, 31/12/2026): a prospecção de empresas e entidades é tarefa do Farol: o Ranking e as Entidades voltaram para cá, na parte Empresas e Entidades.
    O pedido nasce em empresas-pedido.js e passa pela chave amc_farol_pedidos deste navegador; aqui ele vira um processo como os outros. */
 const seg=id=>(est().empresas||{})[id]||{};
 const kPedidos="amc_farol_pedidos",AS_EMPRESAS="#empresas/goias",CAM={patrocinio:"patrocínio",doacao:"doação direta"},pedidosDe=()=>ctx().casos.filter(x=>x.c.empresa);
@@ -897,7 +897,7 @@ async function migraEmpresas(){const E=est(),ids=Object.entries(E.empresas||{}).
   let T;try{T=(await pegar("farol_empresas")).empresas||[];}catch(e){return;}
   for(const k of ids){const x=T.find(y=>y.id===k);if(!x)continue;const s=E.empresas[k],id="E-"+novoId("m");E.casos[id]=casoDoPedido({id,em:hoje(),empresa:x,caminho:"patrocinio",valor:s.valor||"",quando:s.retomar||"",nota:s.nota||""});if(s.estagio==="proposta")E.casos[id].estado="submetida";if(s.estagio==="apoia")E.casos[id].estado="selecionada";(E.agenda||[]).forEach(a=>{if(a.empresa===k&&!a.caso)a.caso=id;});}
   salva();desenhar();}
-/* =================== EMPRESAS E ENTIDADES (R116, titular, 31/12/2026) ===================
+/* =================== EMPRESAS E ENTIDADES (R117, titular, 31/12/2026) ===================
    As duas telas têm arquivos próprios (farol-empresas.js, empresas-pedido.js e oscs*.js), que só são baixados quando a parte abre. Aqui ficam as abas, a
    troca de uma para a outra e o caminho de volta. Endereços: #empresas, #empresas/goias, #empresas/entidades e #empresas/ com o CNPJ da empresa. */
 let CONTA_E=null,lendoE=null;

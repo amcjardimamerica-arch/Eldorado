@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -37,7 +38,8 @@ def _espiao(tmp_path, links, paginas, abertos=None, diario=None, seed=1):
 
 # ---------------------------------------------------------------- a memória dos endereços recusados
 LOJA, INICIAL = "https://loja.com.br/ofertas/sofa", "https://instituto-a.org.br/"
-RECUSADAS = {LOJA: ("Ofertas", "Compre agora."), INICIAL: ("Instituto A", "Bem-vindo.")}
+COMPRE = "Compre agora. " + "Sofá de três lugares com entrega em todo o país e pagamento em dez vezes. " * 8     # a página que se leu de fato
+RECUSADAS = {LOJA: ("Ofertas", COMPRE), INICIAL: ("Instituto A", "Bem-vindo. " + "Conheça a nossa história e a nossa equipe. " * 12)}
 
 
 def _envelhecer(e, dias):
@@ -98,13 +100,75 @@ def test_a_memoria_vai_por_evento_da_operacao_e_vale_no_mesmo_voo(tmp_path):
 def test_a_vaga_da_pagina_ja_recusada_fica_para_uma_nova(tmp_path):
     ruins = [f"https://loja{i}.com.br/ofertas" for i in range(8)]
     boa = f"https://institutobom.org.br/edital-{date.today().year}"
-    paginas = {u: ("Ofertas", "Compre agora.") for u in ruins} | {boa: ("Edital do Instituto Bom", BOA)}
+    paginas = {u: ("Ofertas", COMPRE) for u in ruins} | {boa: ("Edital do Instituto Bom", BOA)}
     e = _espiao(tmp_path, [*ruins, boa], paginas)
     assert e.missao()["achados"] == []                                        # as 8 vagas foram para as lojas
     assert [a.link_divulgacao for a in e.missao()["achados"]] == [boa]
 
 
+CASCAS = ["", "Carregando...", "Please enable JavaScript to view this page.", "Usamos cookies para melhorar a sua experiência. " * 20,
+          "Para continuar, habilite o JavaScript no seu navegador. " * 12, "Just a moment... Verify you are human. " * 15, "Access denied. " * 40,
+          "Carregando... " * 40, "Loading\n" * 90,
+          "Ao continuar navegando, você concorda com a nossa política de privacidade. " * 9]
+
+
+@pytest.mark.parametrize("casca", CASCAS)
+def test_a_pagina_que_abriu_sem_conteudo_nao_entra_na_memoria(tmp_path, casca):
+    u = "https://empresaficticia.com.br/investimento-social"
+    assert _espiao(tmp_path, [u], {u: ("Empresa", casca)}).missao()["achados"] == []
+    e = _espiao(tmp_path, [u], {u: ("Edital de patrocínio", BOA)})
+    assert not e.recusados
+    assert [a.link_divulgacao for a in e.missao()["achados"]] == [u]          # quando a página abre de verdade, o edital entra
+
+
+def test_a_varredura_tambem_nao_guarda_a_casca(tmp_path):
+    e = _espiao(tmp_path, [], {"https://empresaficticia.com.br/editais": ("Editais", CASCAS[2])})
+    e.varredura(["empresaficticia.com.br"])
+    assert not e.recusados
+
+
+def test_o_aviso_no_rodape_de_uma_pagina_comprida_nao_e_casca():
+    assert not E.sem_conteudo("Ofertas", COMPRE * 4 + " Este site é protegido pelo reCAPTCHA. Usamos cookies.")
+    assert not E.sem_conteudo("Ofertas", COMPRE + " Usamos cookies.")
+    assert not E.sem_conteudo("Ofertas", COMPRE + " Política de privacidade. Carregando...")
+
+
+@pytest.mark.parametrize("url", [
+    "https://fundacaocsn.org.br/envie-seu-projeto/", "https://flora.com.br/doacoes/", "https://patrocinios-petrobras.optimytool.com/pt",
+    "https://selecao.simbi.social/roche", "https://brazil.embassy.gov.au/bras/direct_aid_program.html", "https://www.havan.com.br/troco-solidario",
+    "https://empresa.com.br/programa-amigo-de-valor", "https://empresa.com.br/como-apoiamos", "https://www.snf.org/en/apply-now/",
+    "https://www.rainforesttrust.org/get-involved/apply-for-funding/", "https://fundinnovation.dev/en",
+    "https://empresa.com.br/conteudo.php?id=programa-amigo", "https://empresa.com.br/como-participar",
+    "https://jornal.com.br/noticia/premio-abre-inscricoes",
+    *[f"https://empresa.com.br{c}" for c in E.Espiao.CAMINHOS_VARREDURA]])
+def test_a_pagina_permanente_volta_em_7_dias(url):
+    assert E.recusa_curta(url)
+
+
+@pytest.mark.parametrize("url", [LOJA, "https://loja.com.br/ofertas", "https://jornal.com.br/2026/02/projeto-social-recebe-computadores/",
+                                 "https://jornal.com.br/noticias/cidade/programa-de-obras-no-centro", "https://empresa.com.br/produtos/tinta",
+                                 "https://jornal.com.br/noticia/projeto-social-ganha-premio-literario", "https://jornal.com.br/materia/12-05-2020-doacao-de-sangue",
+                                 "https://jornal.com.br/noticia.php?id=projeto-social", "https://loja.com.br/ofertas/sofa?utm_campaign=programa-social"])
+def test_a_noticia_antiga_e_a_loja_esperam_30_dias(url):
+    assert not E.recusa_curta(url)
+
+
 # ---------------------------------------------------------------- a escolha da busca
+def test_o_sorteio_de_reserva_continua_explorando(tmp_path):
+    """Com as contagens inteiras de 31/12 (milhares de missões), o rastro de patrocínio levava 4.992 de 5.000 e as associações de Goiás, 0."""
+    e = _espiao(tmp_path, [], {})
+    e.destino_familia = {f: [6.0, 1100.0] for f in e.fams} | {"rastro_de_patrocinio": [368.2, 6652.8], "publico_apoio_empresa": [312.5, 7113.5],
+                                                             "operador_avancado": [242.8, 6829.2], "associacoes_goias_eventos": [0.0, 292.0]}
+    a, b = e._crenca("rastro_de_patrocinio", 1, 1)
+    assert a + b == pytest.approx(102) and (a - 1) / 100 == pytest.approx(368.2 / 7021, abs=1e-6)       # a proporção não muda
+    assert e._crenca("sem_ciclo", 3, 4) == (3, 4)
+    e.destino_familia["pouca"] = [2.0, 8.0]
+    assert e._crenca("pouca", 1, 1) == (3, 9)                                 # a evidência pequena fica como é
+    n = Counter(e.escolher()[0] for _ in range(2000))
+    assert set(n) == set(e.fams) and n["associacoes_goias_eventos"] >= 10     # toda família continua medida
+    assert n.most_common(1)[0][0] == "rastro_de_patrocinio" and n["rastro_de_patrocinio"] < 1700
+
+
 def test_a_familia_e_sorteada_pelo_destino_dos_livros(tmp_path):
     e = _espiao(tmp_path, [], {})
     e.con.execute("UPDATE espiao_familia SET a = 60, b = 1 WHERE nome = 'internacional_ingles'")      # achou muita página…

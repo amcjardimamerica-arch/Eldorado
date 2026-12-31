@@ -166,12 +166,18 @@ vetos = ["re:habilitad|inabilitad|resultado (preliminar|final)|selecionad[ao]s n
 termos_em = "tudo"
 # 31/12/2026 (os descartes de 23 a 31/12): a primeira frase do ato diz o que o título não diz
 vetos_inicio = [
-    "re:generos alimenticios|\\bpnae\\b|chamada publica da agricultura familiar|kit ordenha|agricultores familiares produtores",
+    "re:agricultura familiar e (do |de )?empreendedor|generos alimenticios (diretamente )?(da|de) agricultura familiar para|chamada publica da agricultura familiar|kit ordenha|agricultores familiares produtores",
+    # o alimento também está no objeto da parceria (o acolhimento, a cozinha solidária): a marca «duvidoso:» poupa o chamamento a entidades
+    "duvidoso:re:generos alimenticios|\\bpnae\\b",
     # o andamento de um edital que já fechou, e o termo ou o contrato já firmado
-    "re:(divulgar?|·|torna(m)? publico|publica) (o |a )?(resultado|relacao) (preliminar|final)|^[^·]{0,120}resultado (preliminar|final)|resultado (preliminar|final).{0,40} da selecao|convocacao (de |d[oa]s? )?suplente|formalizou.{0,60}opcao pela premiacao|divulga a relacao preliminar",
-    "re:contratad[oa]\\s*:|clausula (primeira|segunda|terceira|quarta)|^termo de (credenciamento|fomento (celebrado|firmado))|^contrato de credenciamento|reuniram-se os membros|quer? celebram entre si",
+    # (o resultado seguido da data dele é o cronograma do edital aberto; a cláusula da minuta, idem)
+    "re:(divulgar?|·|torna(m)? publico|publica) (o |a )?(resultado|relacao) (preliminar|final)(?!((?!publicad|realizad|divulgad)[^.;]){0,60}( em| ate| dia|:| -| \\(| \\|) ?(\\b\\d{1,2}/\\d{1,2}(/\\d{2,4})?\\b|\\b\\d{1,2}[ºo]? de (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)))|^[^·]{0,120}resultado (preliminar|final)|resultado (preliminar|final)(?!((?!publicad|realizad|divulgad)[^.;]){0,60}( em| ate| dia|:| -| \\(| \\|) ?(\\b\\d{1,2}/\\d{1,2}(/\\d{2,4})?\\b|\\b\\d{1,2}[ºo]? de (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)))(?=.{0,40} da selecao)|formalizou.{0,60}opcao pela premiacao|divulga a relacao preliminar",
+    "duvidoso:re:convocacao (de |d[oa]s? )?suplente",
+    "re:contratad[oa]\\s*:|clausula (primeira|segunda|terceira|quarta)(?! d[ao] (minuta|edital|presente edital|termo [^.;]{0,60}\\banexo))|^termo de (credenciamento|fomento (celebrado|firmado))|^contrato de credenciamento|reuniram-se os membros|quer? celebram entre si",
     # o que não é para a associação: a moradia da família, o servidor, o concurso, o ponto de venda, o imóvel e o patrocinador da prefeitura
-    "re:selecao habitacional|moradia digna|morar com dignidade|familias constantes|abono pecuniario|^premio a servidor|concurso publico (municipal|do municipio)|candidatos aprovados|expositores|barraquinhas|permissao (eventual|de uso)|doacao com encargos de imovel|captacao de apoio|conselho de acompanhamento e controle social",
+    "re:selecao habitacional|morar com dignidade|familias constantes|abono pecuniario|^premio a servidor|concurso publico (municipal|do municipio)|candidatos aprovados|(selecao|chamamento( publico)?|credenciamento|cadastramento|inscricao|inscricoes) (de|dos|para( os)?) expositores|barraquinhas|permissao eventual|captacao de apoio (de|das|junto a) (pessoas?|empresas?)|conselho de acompanhamento e controle social",
+    # o imóvel cedido, a moradia e o apoio também são o objeto do chamamento a entidades
+    "duvidoso:re:programa habitacional|programa .{0,20}moradia digna|permissao de uso|doacao com encargos de imovel|captacao de apoio",
 ]
 
 vetos_pagina = ["re:termo de (fomento|colaboracao) que entre si celebram|extrato do termo de (fomento|colaboracao)", "re:permissao de uso|concessao de uso|quiosques|barracas|preco publico|extrato da decisao|declarad[ao]s selecionad|desistencia da premiacao"]

@@ -1,4 +1,4 @@
-/* R116 (titular, 31/12/2026): o Ranking de empresas voltou para o Farol, na parte Empresas e Entidades, e o pedido vira processo na mesma página.
+/* R117 (titular, 31/12/2026): o Ranking de empresas voltou para o Farol, na parte Empresas e Entidades, e o pedido vira processo na mesma página.
    AS EMPRESAS DE GOIÁS E O PEDIDO DE DESTINAÇÃO DE RECURSOS (titular, 25/12/2026, 9h10, R84: «As empresas do Farol devem ser transferidas para
    o Eldorado. Apenas o eldorado faz monitoramento de empresas e tendo a possibilidade de criar um pedido de destinação de recursos, apenas a partir dai
    gera um processo o Farol em que a empresa terá um pedido em andamento»).

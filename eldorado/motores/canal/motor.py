@@ -583,13 +583,46 @@ def _prazo_vigente_no_texto(texto: str, horizonte_dias: int = 400, publicado: st
 
 
 # 31/12/2026 (a revisão dos filtros): o veto com «duvidoso:» na frente usa uma palavra que também aparece em edital bom («capacitação»,
-# «bolsa», «compra de alimentos»). Ele não vale quando o título (ou o começo do ato, em vetos_inicio) chama ou seleciona entidades
+# «bolsa», «compra de alimentos»). Ele não vale quando o título (ou o começo do ato, em vetos_inicio) chama ou seleciona entidades, ou quando
+# abre edital de projetos ou de fomento (a PNAB, o patrocínio, a subvenção, o Fundo do Idoso), que quase nunca diz «entidade» no título.
+# Quando o motor precisa de uma exceção só dele, ela vai entre colchetes: «duvidoso[pecuniari|13.019]:re:/licitacao/» também não vale com
+# esse trecho no título (o edital da prefeitura e o da vara raramente dizem no título que chamam entidades)
 DUVIDOSO = "duvidoso:"
-_CHAMA = r"chamamentos?|editais|edital|chamadas?|selecao|seleciona\w*|inscric\w+|credenciamento de (?:entidades|osc|organizac)|cadastr\w+"
-_ENTIDADE = (r"oscs?|oscips?|ongs?|organizac(?:ao|oes) (?:da |de )?(?:sociedade civil|sociais|nao governamenta\w+)|entidades?|associac(?:ao|oes)"
-             r"|sem fins (?:lucrativos|economicos)|terceiro setor|termos? de (?:fomento|colaboracao)|acordos? de cooperacao"
-             r"|projetos? (?:soci\w+|cultura\w+|esportiv\w+|ambienta\w+|comunitari\w+)|institu\w+ (?:sociais|filantropicas|beneficentes)")
-CHAMADA_A_ENTIDADES = re.compile(rf"\b(?:{_CHAMA})\b.{{0,400}}?\b(?:{_ENTIDADE})\b|\b(?:{_ENTIDADE})\b.{{0,120}}?\b(?:{_CHAMA})\b", re.S)
+_DUVIDOSO_PROPRIO = re.compile(r"duvidoso\[(.+?)\]:(?=re:|\S)")
+# (a expressão foi medida contra os 427 títulos bons e os 9.039 descartados do banco de 31/12: o que chama e quem é chamado precisam estar na
+# mesma frase, sem outro chamado no meio — o parecerista, a empresa, a assembleia —, e a inscrição para o curso da entidade não é chamada a ela)
+_CHAMA = r"chamamentos?|editais|edital|chamadas?|selecao|credenciamento de (?:entidades|osc|organizac)"
+_INSCREVE = r"seleciona\w*|inscric\w+|inscrev\w+|cadastr\w+"
+_ENTIDADE = (r"oscs?|oscips?|ongs?(?! news)|organizac(?:ao|oes)[ -](?:da[ -]|de[ -])?(?:sociedade[ -]civil|sociais|nao[ -]governamenta\w+)"
+             r"|organizacoes(?! criminosas)"
+             r"|entidades|associacoes|(?:a|uma|de|da|por|com|para|seleciona\w*) (?:entidade|associacao)|cooperativas? de catador\w+"
+             r"|sem[ -]fins[ -](?:lucrativos|economicos)|terceiro[ -]setor|termos? de (?:fomento|colaboracao)|acordos? de cooperacao"
+             r"|(?:projetos?|iniciativas?) (?:soci\w+|cultura\w+|esportiv\w+|ambienta\w+|comunitari\w+)"
+             r"|pontos? de cultura|grupos? de cultura|comunidades terapeuticas|coletivos"
+             r"|instituicoes(?! (?:de (?:ensino|pesquisa|credito)|financeir|bancari|federa|publicas|cientific|de saude))"
+             r"|institu\w+ (?:sociais|filantropic\w+|beneficentes|comunitari\w+|conveniad\w+|de (?:longa permanencia|assistencia|acolhimento))"
+             r"|apaes?|santas? casas?|(?:creches?|escolas?|hospita\w+) (?:conveniad\w+|comunitari\w+|filantropic\w+)|clubes? (?:de servico|esportivos?)")
+# quem está sendo chamado é outro: a pessoa, a empresa ou os sócios
+_OUTRO = (r"(?:pareceristas?|bachare\w+|leiloeir\w+|peritos?|estagiari\w+|assembleia"
+          r"|(?:contratacao|credenciamento|selecao|cadastro) de (?:empresas?|pessoa\w*|profissiona\w+|professor\w*|instrutor\w*|medic\w+))\b")
+_AULA = r"(?:cursos?|oficinas?|palestras?|webinars?|seminarios?|encontros?)\b"
+_JA_FOI = r"(?:selecionad\w+|aprovad\w+|vencedor\w+|apoiad\w+|contemplad\w+)\b"
+CHAMADA_A_ENTIDADES = re.compile(
+    rf"\b(?!{_OUTRO})(?:{_CHAMA})\b(?:(?!\b{_OUTRO}).){{0,400}}?\b(?:{_ENTIDADE})\b"
+    rf"|\b(?:{_INSCREVE})\b(?:(?!\b(?:{_OUTRO}|{_AULA})).){{0,400}}?\b(?:{_ENTIDADE})\b"
+    rf"|\b(?:{_ENTIDADE})\b(?:(?!\b(?:{_OUTRO}|{_AULA}|{_JA_FOI})).){{0,120}}?\b(?:{_CHAMA}|{_INSCREVE})\b", re.S)
+# a chamada de projetos ou de fomento, sem citar entidade: o edital e o dinheiro (ou o verbo de quem apoia) na mesma frase
+_EDITAL = r"editais|edital|chamamentos?|chamadas? publicas?|chamadas? de projetos|inscric\w+|selecao publica"
+_FOMENTO = (r"pnab|aldir blanc|lei (?:\w+ )?de incentivo|patrocinios?|subvenc\w+|fomento (?:cultura\w*|a|ao|aos|as|para|de)"
+            r"|edital de premiacao|premiacao (?:d[aeo]s? )?(?:cultura\w*|mestres|grupos|pontos|coletivos|iniciativas|projetos|pnab)"
+            r"|fundos? (?:\w+ ){0,5}?(?:idos[oa]s?|infancia|crianca)|fia|tecnologias? socia\w+|edital de apoio|apoio a projetos"
+            r"|(?:selecao|financiamento|chamada publica) de (?:projetos|propostas|iniciativas)|(?:seleciona|financia|apoia)\w* (?:\w+ )?(?:projetos|iniciativas)")
+CHAMADA_DE_FOMENTO = re.compile(rf"\b(?=(?:{_EDITAL})\b)(?:(?!\b(?:{_OUTRO}|{_AULA})).){{0,120}}?\b(?:{_FOMENTO})\b"
+                                rf"|\b(?:{_FOMENTO})\b(?:(?!\b(?:{_OUTRO}|{_AULA}|{_JA_FOI})).){{0,80}}?\b(?:editais|edital|chamamentos?)\b", re.S)
+
+
+def _chama_entidades_ou_projetos(titulo: str) -> bool:
+    return bool(CHAMADA_A_ENTIDADES.search(titulo) or CHAMADA_DE_FOMENTO.search(titulo))
 
 
 # 31/12/2026 (R70): o contínuo dito da inscrição; o «contínuo» solto (o serviço, a formação) não vale por prazo
@@ -598,6 +631,18 @@ _INSCRICAO_CONTINUA = re.compile(r"(?:inscric|prazo|submiss|propost)[^.;\n]{0,60
                                  r"|inscric(?:ao|oes) (?:permanentes?|continuas?)\b")
 
 RELACIONADAS = re.compile(r"(?i)\b(?:conte[úu]dos?|not[íi]cias|posts|mat[ée]rias|artigos|publica[çc][õo]es) relacionad[oa]s?\b")
+_INSCRICAO_COM_DATA = re.compile(r"(?i)(?:inscri[çc]|prazo|prorrog|encerra|at[ée] )[^\n]{0,80}?(?:\d{1,2}/\d{1,2}/\d{4}|\d{1,2}º? de [a-zç]+ de \d{4})")
+
+
+def _sem_relacionadas(texto: str) -> str:
+    """O texto sem o bloco de notícias relacionadas. A mesma expressão no menu ou no alto da página não corta o edital que vem depois:
+    só é o bloco quando o edital já passou (a inscrição com data ficou para trás, ou já se leu mais da metade do texto). No meio da
+    página, sai só a lista de chamadas, e o resto do edital continua."""
+    for m in RELACIONADAS.finditer(texto):
+        inicio, no_fim = m.start(), m.start() * 2 >= len(texto)
+        if _INSCRICAO_COM_DATA.search(texto[:inicio]) or (no_fim and inicio >= 400):
+            return texto[:inicio] if no_fim else texto[:inicio] + "\n" + texto[m.end() + 1500:]
+    return texto
 
 
 def _cita_data_recente(texto: str, limite_dias: int) -> bool:
@@ -1241,6 +1286,7 @@ class MotorCanal(Motor):
         pistas: list[Pista] = []
         erros: list[str] = []
         fila, pedidos, abriu = self._fila(f, hoje), set(), False
+        vazias: list[bool] = []                                      # cada resposta trouxe a lista no lugar certo, e sem item?
         buscar = functools.partial(self.escada.buscar, serve=lambda r: dados_abertos.traz_os_dados(r.conteudo, f.json_em)) if f.json_em \
             else self.escada.buscar
 
@@ -1267,7 +1313,8 @@ class MotorCanal(Motor):
                 if doc is None:
                     break
                 novas = dados_abertos.pistas_da_api(doc, f.caminhos, f"{f.nome}")
-                self._lista_vazia = jmespath.search(f.caminhos["itens"], doc) == []
+                vazias.append(jmespath.search(f.caminhos["itens"], doc) == [])
+                self._lista_vazia = all(vazias)                      # a consulta que mudou de formato não se esconde atrás de outra vazia
                 pistas += novas
                 total = jmespath.search(f.paginacao.total, doc) if f.paginacao and f.paginacao.total else None
                 if not novas or pg is None or (total is not None and pg >= int(total)):
@@ -1284,14 +1331,22 @@ class MotorCanal(Motor):
                 fila[url] = fila.pop(url)
                 self.relatorio.append(f"{f.nome}: {erros[-1]}")
                 break
+            vazias.append(jmespath.search(f.caminhos["itens"], doc) == [])
+            self._lista_vazia = all(vazias)
             pistas += dados_abertos.pistas_da_api(doc, f.caminhos, f"{f.nome}")
         return pistas
 
     @staticmethod
     def _casa(texto: str, itens: list[str], titulo: str | None = None) -> bool:
-        poupa = CHAMADA_A_ENTIDADES.search(texto if titulo is None else titulo)
+        poupa = None
         for x in itens:
+            if m := _DUVIDOSO_PROPRIO.match(x):
+                if re.search(_sem_acento(m[1]), texto if titulo is None else titulo, re.I):
+                    continue
+                x = DUVIDOSO + x[m.end():]
             if x.startswith(DUVIDOSO):
+                if poupa is None:
+                    poupa = _chama_entidades_ou_projetos(texto if titulo is None else titulo)
                 if poupa:
                     continue
                 x = x[len(DUVIDOSO):]
@@ -1565,7 +1620,7 @@ class MotorCanal(Motor):
         if idade is None or idade <= lx.idade_maxima_dias:
             return False
         # 31/12/2026: a data do bloco de notícias relacionadas é de outra oportunidade (a notícia de 2015 passava por nova)
-        if documento and _cita_data_recente(RELACIONADAS.split("\n".join(documento.get("paginas") or []))[0], lx.idade_maxima_dias):
+        if documento and _cita_data_recente(_sem_relacionadas("\n".join(documento.get("paginas") or [])), lx.idade_maxima_dias):
             return False
         motivo = f"publicada há mais de {lx.idade_maxima_dias} dias (data lida na página)"
         if not hasattr(self, "_barradas_na_entrada"):

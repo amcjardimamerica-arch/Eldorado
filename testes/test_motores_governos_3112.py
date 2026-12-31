@@ -123,6 +123,41 @@ def test_a_api_de_lista_vazia_nao_e_suspeita_e_a_de_caminho_errado_continua_a_vi
     assert m.estado._fonte("vazia")["situacao"].startswith("vazia: a consulta respondeu")
 
 
+API = '[[fonte]]\nnome = "dou"\nurl = "https://dou.exemplo.gov.br/v2?s={s}"\ntipo = "api"\nvalores = { s = ["um", "dois"] }\n' \
+      'caminhos = { itens = "jsonArray[*]", titulo = "t", link = "l" }\n'
+
+
+@pytest.mark.parametrize("um,dois,situacao", [
+    (b'{"jsonArray": []}', b'{"jsonArray": []}', "vazia: a consulta respondeu"),
+    (b'{"erro": "formato novo"}', b'{"erro": "formato novo"}', "suspeita: nenhum item"),
+    (b'{"erro": "formato novo"}', b'{"jsonArray": []}', "suspeita: nenhum item"),      # a vazia não esconde a que mudou, em qualquer ordem
+    (b'{"jsonArray": []}', b'{"erro": "formato novo"}', "suspeita: nenhum item"),
+    (b'{"jsonArray": [{"t": "Edital", "endereco": "x"}]}', b'{"jsonArray": []}', "suspeita: nenhum item")])   # o campo do link mudou de nome
+def test_a_api_que_mudou_de_formato_aparece_mesmo_depois_de_render(tmp_path, relogio, um, dois, situacao):
+    m, _ = motor(tmp_path, API, {"s=um": (um, "application/json"), "s=dois": (dois, "application/json")})
+    m.estado.leitura("dou", "2026-12-28T12:00:00+00:00", achados=12)          # já rendeu: não é prova de que hoje está boa
+    list(m.buscar(None))
+    assert m.estado._fonte("dou")["situacao"].startswith(situacao)
+
+
+@pytest.mark.parametrize("corpo", [b'{"code": "erro"}', b'[{"titulo": "Edital", "endereco": "x"}]', b"<html>erro</html>"])
+def test_o_wordpress_que_mudou_de_formato_nao_e_busca_vazia(tmp_path, relogio, corpo):
+    m, _ = motor(tmp_path, WP, {"wp-json": (corpo, "application/json"), "cidade.go.gov.br/": (b"<html><body></body></html>", "text/html")})
+    list(m.buscar(None))
+    assert not str(m.estado._fonte("wp").get("situacao")).startswith("vazia")
+    assert m.relatorio and not any("· vazia" in x for x in m.relatorio)            # e o motivo fica no relatório do motor
+
+
+@pytest.mark.parametrize("corpo,situacao", [(b'{"atos": []}', "lida, sem publicação"), (b'{"publicacoes": []}', "suspeita: nenhum item")])
+def test_a_cadeia_vazia_e_a_que_mudou_de_formato(tmp_path, relogio, corpo, situacao):
+    cadeia = ('[[fonte]]\nnome = "diario"\nurl = "https://diario.exemplo.gov.br/v2"\ntipo = "cadeia"\npista = { titulo = "{t}", link = "{l}" }\n'
+              '[[fonte.cadeia]]\nformato = "json"\nitens = "atos[*]"\ncampos = { t = "t", l = "l" }\n')
+    m, _ = motor(tmp_path, cadeia, {"/v2": (corpo, "application/json")})
+    m.estado.leitura("diario", "2026-12-28T12:00:00+00:00", achados=3)
+    list(m.buscar(None))
+    assert m.estado._fonte("diario")["situacao"].startswith(situacao)
+
+
 def test_o_que_o_filtro_da_fonte_tirou_nao_e_pagina_vazia(tmp_path, relogio):
     api = ('[[fonte]]\nnome = "mapa"\nurl = "https://mapa.gov.br/v2"\ntipo = "api"\nfiltro = { orgao = "prefeitura" }\n'
            'caminhos = { itens = "@", titulo = "t", link = "l", orgao = "o" }\n')
@@ -144,6 +179,31 @@ def test_o_alvo_do_legislativo_abre_livro_so_para_o_titulo_de_edital(tmp_path, r
     achados = {a.titulo.split()[0]: a for a in m.buscar(None)}
     assert "sem_livro" not in achados["Vereadora"].dados                 # o edital participativo de emendas é oportunidade
     assert achados["Câmara"].dados["sem_livro"].startswith("só acompanhamento")   # o projeto de lei continua sem livro (R70)
+
+
+@pytest.mark.parametrize("abre,titulo", [
+    (True, "Vereadora abre 4º edital participativo de emendas parlamentares para projetos em Goiânia"),
+    (True, "Câmara lança edital de chamamento público para organizações da sociedade civil"),
+    (True, "Abertas as inscrições para o edital de emendas de 2027"),
+    (True, "Edital de Chamamento Público nº 001/2027"), (True, "Aviso de Chamamento Público"),
+    (True, "Câmara abre inscrições para entidades apresentarem projetos às emendas impositivas"),
+    (True, "Vereadora abre inscrições para entidades sociais receberem emendas"),
+    (True, "Edital participativo: entidades sociais podem inscrever projeto de cursos e oficinas"),
+    (True, "Edital participativo para entidades: emendas impositivas financiam cursos e oficinas"),
+    (True, "Vereador lança edital participativo para projeto de entidades sem fins lucrativos"),
+    (False, "Vereador abre inscrições para o curso de emendas para entidades"),
+    (False, "Projeto de lei abre edital participativo para entidades"),
+    (False, "Câmara abre inscrições para oficina de emendas"),
+    (False, "Vereadores aprovam projeto que exige chamamento público para uso de quiosques por entidades"),
+    (False, "Projeto altera lei do chamamento público de organizações da sociedade civil"),
+    (False, "Escola do Legislativo abre inscrições para curso de emendas e terceiro setor"),
+    (False, "Audiência pública debate edital de chamamento público"),
+    (False, "Agetul confirma inexigibilidade de chamamento público")])
+def test_so_o_titulo_que_abre_edital_cria_livro_no_alvo_da_camara(tmp_path, abre, titulo):
+    m = producao(tmp_path, "camara-goiania-pl")
+    for a in m.cfg.alvo:
+        f = M.CfgFonte(nome=a.nome, url=a.enderecos[0], cria_livro_se=a.cria_livro_se)
+        assert m._abre_livro(f, titulo) is abre                          # R70: projeto de lei e curso só são acompanhados
 
 
 # ---------------------------------------------------------------- o SUAP da Câmara
@@ -216,6 +276,140 @@ CASOS = [
     ("congresso-nacional", None, PASSA, "Matérias Novas/Relatórios Entregues e prazo de emendas"),
     ("plataforma-mapas-culturais", None, BARRA, "Cadastro Nacional de Pontos e Pontões de Cultura"),
     ("plataforma-mapas-culturais", None, PASSA, "Edital Cultura Viva: fomento a pontos de cultura"),
+    # a revisão dos filtros (a tarde de 31/12): o edital bom que cita o objeto continua entrando, e o ruído que motivou o veto não volta
+    ("prefeituras-50-go", None, PASSA, "Chamamento Público nº 02/2027 – seleção de OSC para execução de oficinas do Serviço de Convivência e Fortalecimento de Vínculos"),
+    ("prefeituras-50-go", None, PASSA, "Chamamento Público 03/2027: seleção de OSC para formação de conselheiros tutelares de Anápolis"),
+    ("prefeituras-50-go", None, PASSA, "Edital FMDCA 2027: seleção de projetos e regras de prestação de contas"),
+    ("prefeituras-50-go", None, PASSA, "Chamamento público para doação de áreas a entidades sem fins lucrativos"),
+    ("prefeituras-50-go", None, PASSA, "Edital de fomento à cultura: Mascarados de Pirenópolis"),
+    ("prefeituras-50-go", None, PASSA, "Chamamento Público nº 5/2027 para OSC que atue em programa de compra de alimentos e cozinha solidária"),
+    ("prefeituras-50-go", None, PASSA, "Chamamento público de OSC para organizar a corrida de rua do aniversário da cidade"),
+    ("prefeituras-50-go", None, PASSA, "Edital de chamamento de entidades: representação dos segmentos no conselho municipal"),
+    ("prefeituras-50-go", None, PASSA, "Chamamento público seleciona entidade para concluir obras de creche comunitária"),
+    ("prefeituras-50-go", None, BARRA, "chamamento publico para doacao de areas"),
+    ("prefeituras-50-go", None, BARRA, "inscricoes abertas para as oficinas do servico de convivencia e fortalecimento de vinculo"),
+    ("prefeituras-50-go", None, BARRA, "prazo para prestacao de contas da pnab se encerra em 30 de janeiro"),
+    ("prefeituras-50-go", None, BARRA, "inscricoes abertas para mascarados nas cavalhadinhas e cavalhadas"),
+    ("prefeituras-50-go", None, BARRA, "Prefeitura de Jataí abre chamada pública para compra de alimentos da agricultura familiar pelo PAA"),
+    ("prefeituras-50-go", None, BARRA, "probem publica edital com 5 mil bolsas universitarias"),
+    ("prefeituras-50-go", None, BARRA, "Abrir edital > EDITAL DE PRESTAÇÃO DE CONTAS DOS CANDIDATOS A CONSELHEIROS TUTELARES PARA QUADRIÊNIO 2024/2028"),
+    ("prefeituras-50-go", None, BARRA, "edital de abertura para inscricao de representacao dos segmentos que compoe o conselho municipal de educacao"),
+    ("prefeituras-50-go", None, BARRA, "inscricoes abertas para a 53a edicao dos jogos da primavera em anapolis"),
+    ("prefeitura-goiania", None, PASSA, "Chamamento Público nº 02/2027 – seleção de OSC para execução de oficinas do Serviço de Convivência e Fortalecimento de Vínculos"),
+    ("prefeitura-goiania", None, PASSA, "Chamamento Público 03/2027: seleção de OSC para formação de conselheiros tutelares de Anápolis"),
+    ("prefeitura-goiania", None, PASSA, "Edital FMDCA 2027: seleção de projetos e regras de prestação de contas"),
+    ("prefeitura-goiania", None, PASSA, "Chamamento público para doação de áreas a entidades sem fins lucrativos"),
+    ("prefeitura-goiania", None, PASSA, "Edital de fomento à cultura: Mascarados de Pirenópolis"),
+    ("prefeitura-goiania", None, PASSA, "Chamamento Público nº 5/2027 para OSC que atue em programa de compra de alimentos e cozinha solidária"),
+    ("prefeitura-goiania", None, PASSA, "Chamamento público de OSC para organizar a corrida de rua do aniversário da cidade"),
+    ("prefeitura-goiania", None, PASSA, "Edital de chamamento de entidades: representação dos segmentos no conselho municipal"),
+    ("prefeitura-goiania", None, PASSA, "Chamamento público seleciona entidade para concluir obras de creche comunitária"),
+    ("prefeitura-goiania", None, BARRA, "chamamento publico para doacao de areas"),
+    ("prefeitura-goiania", None, BARRA, "inscricoes abertas para as oficinas do servico de convivencia e fortalecimento de vinculo"),
+    ("prefeitura-goiania", None, BARRA, "prazo para prestacao de contas da pnab se encerra em 30 de janeiro"),
+    ("prefeitura-goiania", None, BARRA, "inscricoes abertas para mascarados nas cavalhadinhas e cavalhadas"),
+    ("prefeitura-goiania", None, BARRA, "Prefeitura de Jataí abre chamada pública para compra de alimentos da agricultura familiar pelo PAA"),
+    ("prefeitura-goiania", None, BARRA, "probem publica edital com 5 mil bolsas universitarias"),
+    ("prefeitura-goiania", None, BARRA, "Abrir edital > EDITAL DE PRESTAÇÃO DE CONTAS DOS CANDIDATOS A CONSELHEIROS TUTELARES PARA QUADRIÊNIO 2024/2028"),
+    ("prefeitura-goiania", None, BARRA, "edital de abertura para inscricao de representacao dos segmentos que compoe o conselho municipal de educacao"),
+    ("prefeitura-goiania", None, BARRA, "inscricoes abertas para a 53a edicao dos jogos da primavera em anapolis"),
+    ("prefeitura-goiania", "busca aberta", PASSA, "Edital de Chamamento Público 01/2027 para celebração de termo de fomento no município de Goiânia"),
+    ("prefeitura-goiania", "busca aberta", PASSA, "Chamamento público Goiânia: termo de fomento com OSCs no valor de R$ 500 mil"),
+    ("prefeitura-goiania", "busca aberta", PASSA, "Termo de Fomento: edital de chamamento público Goiânia abre inscrições"),
+    ("prefeitura-goiania", "busca aberta", PASSA, "Edital de concurso de projetos para OSCs de Goiânia – termo de fomento"),
+    ("prefeitura-goiania", "busca aberta", PASSA, "secult lanca edital de concurso para producao de audiovisual"),
+    ("prefeitura-goiania", "busca aberta", PASSA, "TERMO DE FOMENTO Nº 002/2026 - Prefeitura de Catalão"),
+    ("prefeitura-goiania", "busca aberta", PASSA, "Edital CAU/PR 2026: Captação e Regras da Chamada Pública"),
+    ("prefeitura-goiania", "busca aberta", BARRA, "TERMO DE ADESÃO E COMPROMISSO TERMO DE FOMENTO No 01/2026"),
+    ("prefeitura-goiania", "busca aberta", BARRA, "PDF TERMO DE FOMENTO Nº - ascudeg.esp.br"),
+    ("prefeitura-goiania", "busca aberta", BARRA, "Termo de Fomento - Instituto Esportivo Social"),
+    ("prefeitura-goiania", "busca aberta", BARRA, "Termos de Fomento – Secretaria de Estado da Cultura"),
+    ("prefeitura-goiania", "busca aberta", BARRA, "CHECKLIST-TERMO-DE-FOMENTO-2026.pdf"),
+    ("prefeitura-goiania", "busca aberta", BARRA, "Instituto Federal de Goiás - IFG publica edital de concurso ..."),
+    ("prefeitura-goiania", "busca aberta", BARRA, "Edital de Refomento nº 01/2026 – FGF - Federação Goiana de Futebol"),
+    ("estaduais-go-gov", None, PASSA, "Edital de ocupação do Centro Cultural Octo Marques 2027 recebe inscrições"),
+    ("estaduais-go-gov", None, PASSA, "Edital de chamamento público Semad: OSCs para projetos de serviços ambientais no Cerrado"),
+    ("estaduais-go-gov", None, PASSA, "Chamamento público seleciona OSC para curso de qualificação profissional"),
+    ("estaduais-go-gov", None, PASSA, "Programa Goyazes abre inscrições de projetos com benefícios fiscais"),
+    ("estaduais-go-gov", None, PASSA, "Goiás prorroga inscrições do edital de exposições do MAC"),
+    ("estaduais-go-gov", None, PASSA, "Edital Pontos de Cultura já tem mais de 300 inscrições e prazo vai até 20 de janeiro"),
+    ("estaduais-go-gov", None, PASSA, "Edital Mais Impacto Social da Goiás Social para entidades e startups"),
+    ("estaduais-go-gov", None, PASSA, "Programa Goiás Digital abre edital para projetos de inclusão"),
+    ("estaduais-go-gov", None, PASSA, "Secult recebe inscrições para o prêmio de culturas populares"),
+    ("estaduais-go-gov", None, PASSA, "Vila Cultural Cora Coralina prorroga inscrições do edital de ocupação"),
+    ("estaduais-go-gov", None, PASSA, "Nota Fiscal Goiana abre cadastro de entidades sociais e inscrições para 2027"),
+    ("estaduais-go-gov", None, BARRA, "prorrogada mostra de rosa berardo no centro cultural octo marques"),
+    ("estaduais-go-gov", None, BARRA, "secult goias prorroga exposicoes no centro cultural octo marques"),
+    ("estaduais-go-gov", None, BARRA, "Semad abre inscrições para o PSA; saiba como participar"),
+    ("estaduais-go-gov", None, BARRA, "Semad vai pagar brigadas comunitárias para prestar serviços ambientais e combater incêndios"),
+    ("estaduais-go-gov", None, BARRA, "escola de artes visuais abre inscricoes para curso de aquarela arterapia"),
+    ("estaduais-go-gov", None, BARRA, "governo prorroga adesao ao goias digital ate 05 de junho"),
+    ("estaduais-go-gov", None, BARRA, "mostra competitiva do fica recebe mais de 500 inscricoes de filmes"),
+    ("estaduais-go-gov", None, BARRA, "Governo de Goiás lança edital de R$ 2 milhões para incubação de startups de inteligência artificial"),
+    ("estaduais-go-gov", None, BARRA, "secult goias recebe selo ouro na 2 edicao do premio goias transparente"),
+    ("estaduais-go-gov", None, BARRA, "martim cerere sera reaberto nesta quarta feira"),
+    ("estaduais-go-gov", None, BARRA, "Nota Fiscal Goiana sorteia R$ 200 mil em prêmios na próxima quinta-feira"),
+    ("estaduais-go-gov", None, BARRA, "Exposição Art Déco no Museu Goiano Zoroastro Artiaga é prorrogada até 30 de novembro"),
+    ("governo-federal", None, PASSA, "Edital de seleção de projetos da Comissão Nacional de Incentivo à Cultura"),
+    ("governo-federal", None, BARRA, "Edital das Inscrições para a Comissão Nacional de Segurança Química (CONASQ) no biênio 2026-2028"),
+    ("governo-federal", None, BARRA, "Edital de escolha de representantes da sociedade civil na Comissão Nacional de Agroecologia"),
+    ("camara-goiania-pl", None, PASSA, "Chamamento público para entidades: banco de medicamentos comunitário"),
+    ("camara-goiania-pl", None, BARRA, "Goiás Social aumenta repasse do Auxílio Nutricional às entidades filantrópicas"),
+    # a segunda revisão: o edital de projetos ou de fomento que não cita entidade, e quem é chamado pelo nome (a APAE, a creche conveniada)
+    ("prefeituras-50-go", None, PASSA, "Edital PNAB Pirenópolis 2027 – Mascarados"),
+    ("prefeituras-50-go", None, PASSA, "Edital de apoio às festas de Mascarados de Pirenópolis"),
+    ("prefeituras-50-go", None, PASSA, "Edital de fomento cultural Mascarados e Cavalhadas"),
+    ("prefeituras-50-go", None, PASSA, "Edital CMDCA 2027 financia projetos: prestação de contas pelo sistema"),
+    ("prefeituras-50-go", None, PASSA, "Chamada pública de projetos do Fundo do Idoso – compra de alimentos"),
+    ("prefeituras-50-go", None, PASSA, "Edital FIA 2027: projetos de apoio aos conselheiros tutelares"),
+    ("prefeituras-50-go", None, PASSA, "Edital de patrocínio a eventos esportivos: corrida de rua"),
+    ("prefeituras-50-go", None, PASSA, "Edital de subvenção social 2027: inscrição e prestação de contas"),
+    ("prefeituras-50-go", None, PASSA, "Chamamento público: APAE e prestação de contas do Fundo da Infância"),
+    ("prefeituras-50-go", None, PASSA, "Edital de chamamento de instituições para oficinas do Serviço de Convivência"),
+    ("prefeituras-50-go", None, PASSA, "Chamamento público de OSC de educação infantil com recursos do Fundeb"),
+    ("prefeituras-50-go", None, PASSA, "Chamamento público de instituições comunitárias e filantrópicas conveniadas – Fundeb 2027"),
+    ("prefeituras-50-go", None, PASSA, "Chamamento Público nº 1/2027 – OSC – apoio à eleição do Conselho Tutelar"),
+    ("prefeituras-50-go", None, PASSA, "Chamamento Público Nº 01/2027 - OSC feira com expositores artesãos"),
+    ("prefeituras-50-go", None, PASSA, "Edital de seleção de entidades: construtoras sociais do MCMV Entidades"),
+    ("prefeituras-50-go", None, PASSA, "Edital para santas casas: prestação de contas"),
+    ("prefeituras-50-go", None, BARRA, "Edital de credenciamento de expositores para a feira de natal"),
+    ("prefeituras-50-go", None, BARRA, "Edital para eleição de diretores das escolas"),
+    ("prefeituras-50-go", None, BARRA, "Edital de eleição dos representantes de entidades do CMDCA"),
+    ("prefeituras-50-go", None, BARRA, "Conselho do Fundeb: edital de eleição de entidades"),
+    ("prefeituras-50-go", None, BARRA, "Prazo para prestação de contas do edital PNAB termina sexta"),
+    ("prefeituras-50-go", None, BARRA, "Edital credencia construtoras para moradia"),
+    ("prefeitura-goiania", None, PASSA, "Edital PNAB Pirenópolis 2027 – Mascarados"),
+    ("prefeitura-goiania", None, PASSA, "Edital de apoio às festas de Mascarados de Pirenópolis"),
+    ("prefeitura-goiania", None, PASSA, "Edital de fomento cultural Mascarados e Cavalhadas"),
+    ("prefeitura-goiania", None, PASSA, "Edital CMDCA 2027 financia projetos: prestação de contas pelo sistema"),
+    ("prefeitura-goiania", None, PASSA, "Chamada pública de projetos do Fundo do Idoso – compra de alimentos"),
+    ("prefeitura-goiania", None, PASSA, "Edital FIA 2027: projetos de apoio aos conselheiros tutelares"),
+    ("prefeitura-goiania", None, PASSA, "Edital de patrocínio a eventos esportivos: corrida de rua"),
+    ("prefeitura-goiania", None, PASSA, "Edital de subvenção social 2027: inscrição e prestação de contas"),
+    ("prefeitura-goiania", None, PASSA, "Chamamento público: APAE e prestação de contas do Fundo da Infância"),
+    ("prefeitura-goiania", None, PASSA, "Edital de chamamento de instituições para oficinas do Serviço de Convivência"),
+    ("prefeitura-goiania", None, PASSA, "Chamamento público de OSC de educação infantil com recursos do Fundeb"),
+    ("prefeitura-goiania", None, PASSA, "Chamamento público de instituições comunitárias e filantrópicas conveniadas – Fundeb 2027"),
+    ("prefeitura-goiania", None, PASSA, "Chamamento Público nº 1/2027 – OSC – apoio à eleição do Conselho Tutelar"),
+    ("prefeitura-goiania", None, PASSA, "Chamamento Público Nº 01/2027 - OSC feira com expositores artesãos"),
+    ("prefeitura-goiania", None, PASSA, "Edital de seleção de entidades: construtoras sociais do MCMV Entidades"),
+    ("prefeitura-goiania", None, PASSA, "Edital para santas casas: prestação de contas"),
+    ("prefeitura-goiania", None, BARRA, "Edital de credenciamento de expositores para a feira de natal"),
+    ("prefeitura-goiania", None, BARRA, "Edital para eleição de diretores das escolas"),
+    ("prefeitura-goiania", None, BARRA, "Edital de eleição dos representantes de entidades do CMDCA"),
+    ("prefeitura-goiania", None, BARRA, "Conselho do Fundeb: edital de eleição de entidades"),
+    ("prefeitura-goiania", None, BARRA, "Prazo para prestação de contas do edital PNAB termina sexta"),
+    ("prefeitura-goiania", None, BARRA, "Edital credencia construtoras para moradia"),
+    ("estaduais-go-gov", None, PASSA, "Edital de premiação PNAB: cada ponto de cultura recebe prêmio de R$ 30 mil"),
+    ("estaduais-go-gov", None, PASSA, "Secult lança edital: grupo de cultura popular recebe R$ 20 mil em prêmio"),
+    ("estaduais-go-gov", None, PASSA, "Inscrições do Prêmio Goyazes: entidade recebe prêmio de até R$ 100 mil"),
+    ("estaduais-go-gov", None, PASSA, "Edital Semad de serviços ambientais seleciona projetos"),
+    ("estaduais-go-gov", None, PASSA, "Edital de Apoio à Conferência Estadual de Cultura"),
+    ("estaduais-go-gov", None, PASSA, "Edital do Fundo de Meio Ambiente apoia projetos de ecopontos"),
+    ("estaduais-go-gov", None, PASSA, "Fapeg lança edital de startups e tecnologia social"),
+    ("estaduais-go-gov", None, BARRA, "Secretaria recebe prêmio nacional de gestão"),
+    ("estaduais-go-gov", None, BARRA, "Governo de Goiás recebe Prêmio por atuação de entidade"),
+    ("estaduais-go-gov", None, BARRA, "Edital de outorga de uso da água"),
 ]
 
 
@@ -237,6 +431,12 @@ def test_os_descartes_repetidos_nao_entram_e_os_bons_continuam(motores, nome, da
     ("congresso-nacional", "Senado — notícias (RSS)", BARRA, "PEC do Fundo Constitucional do DF está na pauta do Plenário"),
     ("congresso-nacional", "Senado — notícias (RSS)", PASSA, "Eduardo apresenta regras para emendas à LDO"),
     ("congresso-nacional", "Senado — notícias (RSS)", PASSA, "Projeto muda parcerias com organizações da sociedade civil"),
+    ("congresso-nacional", "Senado — notícias (RSS)", PASSA, "Orçamento: prazo para emendas é prorrogado"),
+    ("congresso-nacional", "Senado — notícias (RSS)", PASSA, "Comissão de Orçamento abre prazo para emendas"),
+    ("congresso-nacional", "Senado — notícias (RSS)", PASSA, "Senadores têm até sexta para apresentar emendas ao PLOA"),
+    ("congresso-nacional", "Senado — notícias (RSS)", PASSA, "Governo libera emendas Pix"),
+    ("congresso-nacional", "Senado — notícias (RSS)", BARRA, "Prazo para emendas à MP dos combustíveis termina hoje"),
+    ("congresso-nacional", "Senado — notícias (RSS)", BARRA, "Senado promulga emenda constitucional que amplia prazo de precatórios"),
     ("site-transferegov", "Transferegov — download", BARRA, "Mandatária da União"),
     ("site-transferegov", "Transferegov — download", PASSA, "Edital de chamamento público para organizações da sociedade civil"),
 ])
@@ -259,3 +459,24 @@ def test_a_noticia_do_gabinete_nao_e_ato_da_alego(motores):
     titulo = "Deputado entrega título a associações de bairro"
     assert m._motivo_entrada(Pista(titulo, "https://portal.al.go.leg.br/noticias-dos-gabinetes/1", "prova")) == "léxico"
     assert m._motivo_entrada(Pista(titulo, "https://portal.al.go.leg.br/noticias/1", "prova")) is None
+
+
+@pytest.mark.parametrize("motor", ["prefeituras-50-go", "prefeitura-goiania"])
+@pytest.mark.parametrize("titulo,entra", [
+    ("Chamamento Público nº 01/2027 – Fundo Municipal dos Direitos da Criança e do Adolescente – prestação de contas", True),
+    ("Edital do Fundo Municipal dos Direitos da Pessoa Idosa – oficinas e prestação de contas", True),
+    ("Edital de premiação de mestres da cultura popular recebe inscrições", True),
+    ("Edital da corrida de rua 2027: premiação e percurso", False),
+])
+def test_o_nome_inteiro_do_fundo_conta_e_a_premiacao_da_corrida_nao(tmp_path, motor, titulo, entra):
+    assert bool(producao(tmp_path, motor)._passa_lexico(titulo, "", "https://www.exemplo.go.gov.br/pagina/")) is entra
+
+
+@pytest.mark.parametrize("texto,fora", [
+    ("Chamamento Municipal de projetos – Itajaí/SC", True), ("Seleção pública municipal de projetos – Itajaí/SC", True),
+    ("Edital Público Municipal – Itajaí/SC", True), ("Editais culturais municipais – Itajaí/SC", True),
+    ("Edital Rede Cerrado: associações de todas as regiões do país. Lei Aldir Blanc. onde Diamantina · MG", False),
+])
+def test_o_edital_da_prefeitura_de_fora_dito_de_outro_jeito(texto, fora):
+    from eldorado.base.missao.fora_de_goias import cidade_de_fora
+    assert bool(cidade_de_fora(texto)) is fora

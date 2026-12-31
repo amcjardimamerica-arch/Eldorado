@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .._sqlite import abrir as _abrir
 
-VERSAO = 21
+VERSAO = 22
 
 DDL_V2 = r"""
 CREATE TABLE livro_dados (livro_id TEXT PRIMARY KEY REFERENCES livro(id),
@@ -270,7 +270,19 @@ CREATE INDEX IF NOT EXISTS achado_documento ON achado(documento_id);
 CREATE INDEX IF NOT EXISTS uniao_unido ON uniao(livro_unido)
 """
 
-MIGRACOES = {2: DDL_V2, 3: DDL_V3, 4: DDL_V4, 5: DDL_V5, 6: DDL_V6, 7: DDL_V7, 8: DDL_V8, 9: DDL_V9, 10: DDL_V10, 11: DDL_V11, 12: DDL_V12, 13: DDL_V13, 14: DDL_V14, 15: DDL_V15, 16: DDL_V16, 17: DDL_V17, 18: DDL_V18, 19: DDL_V19, 20: DDL_V20, 21: DDL_V21}   # 2: a decupagem (livro_dados); 3: o registro do expurgo; 4: a legislação (livro_lei);
+# 22 (31/12/2026, o teste de carga): «qual foi o veredito deste livro?» lia os 15 mil vereditos inteiros, livro a livro, em cinco etapas da passagem:
+# a conta crescia com o quadrado do acervo. Só pelo livro (sem a data): dentro dele, a ordem das linhas continua a mesma de antes.
+# As passagens de fase só crescem (227 mil), e três perguntas sobre elas (a edição que abriu, a volta do Claude, a ida ao Farol) liam todas, umas 30
+# vezes por passagem. Os índices parciais guardam só as linhas da pergunta, e o SQLite só os usa com a condição escrita igual (`para = 'recepcao'`)
+DDL_V22 = r"""
+CREATE INDEX IF NOT EXISTS veredito_livro ON veredito(livro_id);
+CREATE INDEX IF NOT EXISTS passagem_recepcao ON passagem(livro_id, em, motivo) WHERE para = 'recepcao';
+CREATE INDEX IF NOT EXISTS passagem_do_chrome ON passagem(livro_id, em) WHERE de = 'analise externa';
+CREATE INDEX IF NOT EXISTS passagem_farol ON passagem(livro_id, em) WHERE para = 'farol';
+CREATE INDEX IF NOT EXISTS passagem_da_titular ON passagem(em) WHERE motivo LIKE 'pela titular%'
+"""
+
+MIGRACOES = {2: DDL_V2, 3: DDL_V3, 4: DDL_V4, 5: DDL_V5, 6: DDL_V6, 7: DDL_V7, 8: DDL_V8, 9: DDL_V9, 10: DDL_V10, 11: DDL_V11, 12: DDL_V12, 13: DDL_V13, 14: DDL_V14, 15: DDL_V15, 16: DDL_V16, 17: DDL_V17, 18: DDL_V18, 19: DDL_V19, 20: DDL_V20, 21: DDL_V21, 22: DDL_V22}   # 2: a decupagem (livro_dados); 3: o registro do expurgo; 4: a legislação (livro_lei);
 # 5: as 5 fases do Cartório no passaporte (titular, 22/10/2026); 6: o arquivo (o livro aguardando nova oportunidade);
 # 7: a origem decidida por livro (confirmado, candidato, ausente) e o motivo (titular, 23/10/2026);
 # 9: as empresas (a antiga base Especial) dentro da Biblioteca;
@@ -278,4 +290,4 @@ MIGRACOES = {2: DDL_V2, 3: DDL_V3, 4: DDL_V4, 5: DDL_V5, 6: DDL_V6, 7: DDL_V7, 8
 
 
 def abrir(caminho: str | Path):
-    return _abrir(caminho, DDL + ";\n" + DDL_V2 + ";\n" + DDL_V3 + ";\n" + DDL_V4 + ";\n" + DDL_V5 + ";\n" + DDL_V6 + ";\n" + DDL_V7 + ";\n" + DDL_V8 + ";\n" + DDL_V9 + ";\n" + DDL_V11 + ";\n" + DDL_V12 + ";\n" + DDL_V13 + ";\n" + DDL_V14 + ";\n" + DDL_V15 + ";\n" + DDL_V16 + ";\n" + DDL_V17 + ";\n" + DDL_V18 + ";\n" + DDL_V19 + ";\n" + DDL_V20 + ";\n" + DDL_V21, VERSAO, MIGRACOES)
+    return _abrir(caminho, DDL + ";\n" + DDL_V2 + ";\n" + DDL_V3 + ";\n" + DDL_V4 + ";\n" + DDL_V5 + ";\n" + DDL_V6 + ";\n" + DDL_V7 + ";\n" + DDL_V8 + ";\n" + DDL_V9 + ";\n" + DDL_V11 + ";\n" + DDL_V12 + ";\n" + DDL_V13 + ";\n" + DDL_V14 + ";\n" + DDL_V15 + ";\n" + DDL_V16 + ";\n" + DDL_V17 + ";\n" + DDL_V18 + ";\n" + DDL_V19 + ";\n" + DDL_V20 + ";\n" + DDL_V21 + ";\n" + DDL_V22, VERSAO, MIGRACOES)

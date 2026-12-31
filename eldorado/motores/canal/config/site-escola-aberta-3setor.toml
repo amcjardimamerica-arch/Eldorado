@@ -44,7 +44,7 @@ exige_prazo = true   # 10/11/2026 (titular): só vira livro a página com prazo 
 termos = ["re:edital|chamada|chamamento|abre (selecao|inscric)|inscricoes abertas|premio|premiacao|selecao de (projetos|propostas|organizac|iniciativas)|seleciona (projetos|propostas|iniciativas)|fomento|fundo de apoio|lanca fundo|fundo de r\\$|abre (edital|inscric|chamada)|recebe (inscric|projetos|propostas)|apoiar projetos|financiar projetos|apoio a (projetos|iniciativas|organizac)"]
 termos_em = "titulo"            # site de notícias: o título de um edital diz que é edital
 # 31/12/2026: curso e imersão não são recurso para entidade (descartes do Claude)
-vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor", 're:\bimersao\b|(?:inscric\w*|vagas|desconto)\b.{0,60}\bcursos?\b|formacao de carreira']
+vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor", 're:inscric\w*(?: \w+){0,2} para (?:a |uma )?imersao\b|(?:inscric\w*|vagas|desconto)(?: \w+){0,2} (?:para|em|no|nos)(?: os?)? cursos?\b', 'duvidoso:re:^(?!.*\b(?:edital|editais|chamadas?|projetos?|oscs?|ongs?|organizac(?:ao|oes)|entidades?|associac(?:ao|oes))\b).*(?:\bimersao\b|(?:inscric\w*|vagas|desconto)\b.{0,60}\bcursos?\b|formacao de carreira)']
 # 08/11/2026: 25 editais de ano anterior em 30 d, quase todos do mapa do site — a idade (do mapa ou lida na página) barra o acervo
 idade_maxima_dias = 120
 

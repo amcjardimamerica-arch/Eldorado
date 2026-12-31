@@ -39,7 +39,7 @@ exige_prazo = true   # 10/11/2026 (titular): só vira livro a página com prazo 
 termos = ["re:edital|chamada|chamamento|abre (selecao|inscric)|inscricoes abertas|premio|premiacao|selecao de (projetos|propostas|organizac|iniciativas)|seleciona (projetos|propostas|iniciativas)|fomento|fundo de apoio|lanca fundo|fundo de r\\$|abre (edital|inscric|chamada)|recebe (inscric|projetos|propostas)|apoiar projetos|financiar projetos|apoio a (projetos|iniciativas|organizac)"]
 termos_em = "titulo"            # site de notícias: o título de um edital diz que é edital
 # 31/12/2026: os mesmos vetos do Prosas, de onde vem a lista que a página incorpora
-vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor", 're:\b(?:dex|proec|proppi|uems)\b|selecao simplificada|^central de editais\b|^fomento a cultura \(pnab\)$|(?:edital smct|chamamento publico|premiacao).{0,140}\b(?:uberlandia|ourinhos)\b|\bfranco da rocha\b']
+vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor", 're:\b(?:dex|proppi|uems)\b|^central de editais\b|^fomento a cultura \(pnab\)$|^(?!.*(?:\bgoias\b|goiania|brasil|nacional|todo o pais|\binstituto\b|fundacao (?!municipal|cultural|de cultura))).*(?:(?:edital smct|chamamento publico|premiacao).{0,140}\b(?:uberlandia|ourinhos)\b|\bfranco da rocha\b)', 'duvidoso:re:selecao simplificada']
 # 08/11/2026: 25 editais de ano anterior em 30 d, quase todos do mapa do site — a idade (do mapa ou lida na página) barra o acervo
 idade_maxima_dias = 120
 

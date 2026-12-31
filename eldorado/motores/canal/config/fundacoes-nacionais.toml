@@ -440,7 +440,8 @@ termos = ["re:edital|chamada|chamamento|abre (selecao|inscric)|inscricoes aberta
 termos_em = "titulo"            # site de notícias: o título de um edital diz que é edital
 vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor", "re:\\b(edital[- ]n[- ]?\\d+[- ]20(1\\d|2[0-4]))\\b|startup|\\bbolsa|doutor|\\bict\\b|residenc|\\bvaga|\\bcurso",
          # 31/12/2026: chamada de pesquisa e de empresa (o Instituto INAD divulga de tudo), leilão, eleição de conselho e a própria página de lista
-         "re:\\bcnpq\\b(?!.*eventos)|\\bfapesp\\b|bioinsumos|encomendas tecnologicas|dados veiculares|top managers|interconexoes em cti|adesao de empresas|anjo inovador|separtec|\\bmicsul\\b|programa centelha|conaveg|(selecao de|credenciamento de) (revisores|pareceristas)|leilao|\\baneel\\b|conselho federal de participacao|recebe premio|avanca em edital|^inscricoes abertas$|^ver chamadas|^chamamentos publicos - lancados"]
+         "duvidoso:re:\\bcnpq\\b(?!.*eventos)|\\bfapesp\\b",
+         "re:bndes bioinsumos|encomendas tecnologicas|dados veiculares|top managers|interconexoes em cti|adesao de empresas|anjo inovador|separtec|\\bmicsul\\b|programa centelha|conaveg|(selecao de|credenciamento de) (revisores|pareceristas)|leil(ao|oes) de (transmissao|energia)|conselho federal de participacao|recebe premio|avanca em edital|^ver chamadas|^chamamentos publicos - lancados"]
 # 08/11/2026: 191 de 219 pistas vinham do mapa do site e 30 eram de ano anterior ("Povos Indígenas Lutando por Justiça Climática", 2024, entregue quatro vezes)
 idade_maxima_dias = 180
 vetos_endereco = ["re:/app/uploads/.+\\.(webp|jpe?g|png|gif)$", "re:funbio\\.org\\.br/programas-e-projetos/editais/?$", "re:^(?!.*(sicredi\\.com\\.br/coop/|fadc\\.org\\.br/)).*/noticias?/",   # 31/12/2026: a Sicredi e a Abrinq publicam o edital na página de notícias, que é a própria fonte

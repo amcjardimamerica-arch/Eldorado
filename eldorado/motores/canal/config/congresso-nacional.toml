@@ -43,7 +43,7 @@ tipo = "feed"
 papel = "alternativa"
 # 31/12/2026: a notícia do dia passava por «prazo», «fundo» ou «emenda» soltos (ajuste fiscal, emenda constitucional); aqui só o terceiro setor
 # e a emenda parlamentar; os comunicados da CMO, que trazem o prazo das emendas, não têm este filtro
-filtro = { titulo = '(?i)^(?!.*(promulga|ajuste fiscal|emenda constitucional|meta fiscal|\bpec\b|imunidade parlamentar)).*(terceiro setor|sociedade civil|\boscs?\b|organiza[çc][õo]es (sociais|n[ãa]o governamentais)|entidades? (sociais|assistenciais|beneficentes|filantr|sem fins)|sem fins lucrativos|filantr[óo]p|cebas|13\.019|mrosc|utilidade p[úu]blica|associa[çc][õo]es|voluntári|emendas? (parlamentar|impositiv|individua|ao or[çc]amento|[àa] ldo|[àa] loa)|em emendas|incentivo (fiscal|[àa] cultura|ao esporte))' }
+filtro = { titulo = '(?i)^(?!.*(promulga|ajuste fiscal|emenda constitucional|meta fiscal|\bpec\b|imunidade parlamentar)).*(terceiro setor|sociedade civil|\boscs?\b|organiza[çc][õo]es (sociais|n[ãa]o governamentais)|entidades? (sociais|assistenciais|beneficentes|filantr|sem fins)|sem fins lucrativos|filantr[óo]p|cebas|13\.019|mrosc|utilidade p[úu]blica|associa[çc][õo]es|voluntári|emendas? (parlamentar|impositiv|individua|ao or[çc]amento|[àa] ldo|[àa] loa)|em emendas|prazos?\b.{0,30}\bemendas\b(?!.{0,20}(\bmp|medida provis))|\bemendas\b(?!.{0,20}(\bmp|medida provis)).{0,30}\bprazo|emendas? (ao |[àa] )?(ploa|pldo|pix)|incentivo (fiscal|[àa] cultura|ao esporte))' }
 
 # ---- os projetos de lei do terceiro setor nas duas casas, por termo (titular, 23/10/2026)
 [[fonte]]

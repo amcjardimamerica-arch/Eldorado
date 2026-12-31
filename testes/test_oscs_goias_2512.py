@@ -72,7 +72,7 @@ def test_o_motor_do_financiador_e_medido_na_configuracao(tmp_path):
 
 
 def test_a_aba_fica_ao_lado_do_ranking_de_empresas():
-    # R116 (titular, 31/12/2026): as duas abas foram juntas para o Farol, e continuam lado a lado
+    # R117 (titular, 31/12/2026): as duas abas foram juntas para o Farol, e continuam lado a lado
     farol, gestao, empresas = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol.html", "farol-gestao.js", "farol-empresas.js"))
     assert re.search(r'\["empresas","Ranking de empresas",.+?\],\["empresas/entidades","Entidades de Goiás",', gestao)
     assert 'id="oscs-caixa"' in farol and '"oscs.js"' in farol and "window.desenhaOscs()" in empresas and "window.desenhaOscs" in JS

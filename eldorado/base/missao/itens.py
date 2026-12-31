@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from functools import lru_cache
 
 DOZE = ("Objeto", "Prazo de inscrição", "Resultado", "Prazo de recurso", "Valor", "Órgão / financiador",
         "Território", "Esfera", "Requisitos", "Anexos", "Modalidade", "Área de atuação")
@@ -30,10 +31,15 @@ DO_EDITAL = re.compile(r"n[ãa]o cab(?:e|em|er[áa]|er[ãa]o|endo) |irrecorr[ií
 NAO_LIDA = re.compile(r"n[ãa]o (?:foi )?lid|visualizador|leitor de pdf|n[ãa]o p[ôo]de ser|n[ãa]o (?:foi )?encontrad|n[ãa]o extra[ií]ve|n[ãa]o leg[ií]ve|\bidem\b|conferir n", re.I)
 
 
+@lru_cache(maxsize=512)
+def _so_as_letras(item: str) -> str:
+    return re.sub(r"\W+", " ", item).strip().lower()
+
+
 def sem_o_dado(item: str, valor: str | None) -> bool:
     """O valor que só diz que o item falta («Não informado») ou que só repete o nome dele («Resultado» = «Resultado»)."""
     v = str(valor or "")
-    return bool(FALTA.search(v)) or re.sub(r"\W+", " ", v).strip().lower() == re.sub(r"\W+", " ", item).strip().lower()
+    return bool(FALTA.search(v)) or re.sub(r"\W+", " ", v).strip().lower() == _so_as_letras(item)
 
 
 # 24/12/2026: a IA copiava o prazo de INSCRIÇÃO como «Prazo de recurso» (506 dos 784 trechos dela desde outubro) e o item saía da lista do que buscar

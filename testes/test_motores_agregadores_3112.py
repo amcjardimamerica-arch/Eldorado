@@ -112,7 +112,7 @@ def test_o_continuo_sem_data_entra_e_o_que_nao_diz_prazo_continua_fora(nome, tmp
 
 def barra(nome: str, titulo: str = "", link: str = "", pagina: str = "") -> bool:
     lx = tomllib.loads((CONFIG / f"{nome}.toml").read_text(encoding="utf-8"))["lexico"]
-    return any(MotorCanal._casa(_sem_acento(t), lx.get(c, [])) for t, c in ((titulo, "vetos"), (link, "vetos_endereco"), (pagina, "vetos_pagina")) if t)
+    return any(MotorCanal._casa(_sem_acento(t), lx.get(c, []), _sem_acento(titulo)) for t, c in ((titulo, "vetos"), (link, "vetos_endereco"), (pagina, "vetos_pagina")) if t)
 
 
 @pytest.mark.parametrize("nome,titulo,link", [
@@ -169,3 +169,74 @@ def test_a_outra_pagina_do_divulgador_nao_e_documento_oficial():
     assert achados("https://capta.org.br/estrutura-do-projeto/anexos/") == []
     assert achados("https://editaisdobrasil.com/download/edital") == []
     assert achados("https://capta.org.br/wp-content/uploads/2026/12/edital.pdf") and achados("https://fundacao.org.br/download/edital")
+
+
+# 31/12/2026 (conferência dos filtros): o que os vetos novos barravam por engano
+@pytest.mark.parametrize("metas,texto,titulo", [
+    ([{"og:title": "Edital Instituto CPFL 2027: projetos culturais de todo o Brasil"}], "quando 30/01/2027 · onde Campinas · SP abrangência Nacional", ""),
+    ([{"og:title": "Prêmio Brasil Criativo 2027", "og:description": "Aberto a associações de todo o Brasil"}], "onde Paraty · RJ", ""),
+    ([{"og:title": "Prêmio Brasil Criativo 2027"}], "projetos para o público jovem · onde Paraty · RJ", ""),                       # só o lugar: nada diz prefeitura
+    ([{"og:title": "Chamada Instituto Embraer 2027 - São José dos Campos/SP", "og:description": "Para organizações de todo o país que atendem público vulnerável"}], "", ""),
+    ([{"og:title": "Edital Instituto Consulado da Mulher: municípios de todo o Brasil", "og:description": "Sede em Joinville/SC"}], "", ""),
+    ([{"og:title": "Ministério da Cultura: chamamento público nacional para municípios e OSC", "og:description": "Evento em Ouro Preto/MG"}], "", ""),
+    ([{"og:title": "Edital Fundação Empresa Viva 2027, em parceria com a Prefeitura de Betim/MG"}], "", ""),
+    ([], "", "Edital do Instituto Viva: chamamento público de projetos no município de Joinville/SC"),
+    ([{"og:title": "Chamamento público Itaipu Binacional: projetos de organizações de qualquer estado"}], "onde Foz do Iguaçu · PR", ""),
+    ([], "", "MinC - chamamento público Cultura Viva. Teia em Aracruz/ES"),
+    ([{"og:title": "Edital Rede Cerrado: associações de todas as regiões do país. Lei Aldir Blanc"}], "onde Diamantina · MG", ""),
+    ([{"og:title": "Edital Rede Viva, para todas as unidades da federação: chamamento público"}], "onde Betim · MG", ""),
+    ([{"og:title": "Chamamento público para organizações brasileiras"}], "onde Betim · MG", ""),
+    ([{"og:title": "Edital Weg 2027. Atende escolas municipais"}], "onde Jaraguá do Sul · SC", ""),
+    ([{"og:title": "Prefeitura de Itajaí/SC: chamamento público para OSC de todos os estados"}], "", "")])
+def test_o_edital_privado_ou_nacional_com_sede_no_interior_de_outro_estado_entra(metas, texto, titulo):
+    assert cidade_de_fora(cabecalho_da_pagina(metas, texto), "", titulo) is None
+
+
+@pytest.mark.parametrize("metas,texto,cidade", [
+    ([{"og:title": "Projetos culturais — MUNICIPIO DE ITAOCARA — FAROL"}], "onde Itaocara · RJ", "Itaocara (RJ)"),
+    ([{"og:title": "Serviços de Proteção Social 2026 – Indaiatuba/SP"}], "Pular para o conteúdo inscrições até 10/12/2026Público Edital", "Indaiatuba (SP)"),
+    ([{"og:title": "Edital PNAB 2026 – Riversul/SP", "og:description": "Recursos da Política Nacional Aldir Blanc, do Ministério da Cultura"}], "", "Riversul (SP)"),
+    ([{"og:title": "Edital de projetos – Prefeitura de Tubarão/SC", "og:description": "Com apoio do Instituto Viva. Veja editais de todo o Brasil"}], "", "Tubarão (SC)"),
+    ([{"og:title": "Secretaria de Cultura de Tangará da Serra/MT", "og:description": "Ministério da Cultura · PNAB · chamamento público"}], "", "Tangará da Serra (MT)"),
+    ([{"og:title": "Lei Aldir Blanc Município de Itajaí/SC Ministério da Cultura: edital"}], "", "Itajaí (SC)"),
+    ([{"og:title": "Edital de Chamamento Público nº 3/2026 do Município de Joinville/SC, gerido pelo Instituto Y"}], "", "Joinville (SC)"),
+    ([{"og:title": "Edital Municipal de Cultura de Itajaí/SC, no âmbito nacional da PNAB"}], "", "Itajaí (SC)"),
+    ([{"og:title": "Prefeitura de Itajaí/SC: projetos em todas as regiões do município"}], "", "Itajaí (SC)"),
+    ([{"og:title": "Prefeitura de Itajaí/SC: pessoas de qualquer estado civil"}], "", "Itajaí (SC)")])
+def test_a_prefeitura_do_interior_de_outro_estado_continua_fora(metas, texto, cidade):
+    assert cidade_de_fora(cabecalho_da_pagina(metas, texto)) == cidade
+
+
+def test_o_edital_de_instituto_entra_pelo_motor_de_verdade(tmp_path):
+    f = "<html><head><title>x</title><meta property='og:title' content='Edital Instituto CPFL 2027: projetos culturais'></head><body><main>" \
+        "<p>quando 30/01/2027 · onde Campinas · SP abrangência Nacional</p><p>Inscrições até 30/01/2027.</p></main></body></html>"
+    assert achar(motor("site-farol-cultural", tmp_path, f), "Edital Instituto CPFL 2027: projetos culturais", "https://farolcultural.com.br/editais/instituto-cpfl-2027")
+
+
+@pytest.mark.parametrize("nome,titulo,link", [
+    ("editais-do-brasil", "Chamamento SEDS", "https://editaisdobrasil.com/editais/go/chamamento-seds-001-2027"),
+    ("editais-do-brasil", "Edital SEDS 2027", "https://editaisdobrasil.com/editais/go/edital-seds-2027"),
+    ("editais-do-brasil", "Edital do Instituto Viva", "https://editaisdobrasil.com/editais/sp/edital-instituto-viva"),
+    ("site-alteditais", "Fundo de Cultura de Goiás: edital de residência artística", ""),
+    ("site-alteditais", "Edital de apoio a longa metragem de produção de entidades culturais – Secult Goiás", ""),
+    ("site-alteditais", "Chamada CNPq/MDS apoio a eventos técnicos de organizações sociais", ""),
+    ("site-alteditais", "Chamada 007/2026 – Eventos Técnico-Científicos FAPEMIG", ""),
+    ("site-farol-cultural", "Open Call Nacional: Prêmio de projetos culturais de associações", ""),
+    ("site-alteditais", "Edital Funarte de residência artística 2027", ""),
+    ("site-alteditais", "Edital Instituto Moreira Salles: residência artística para coletivos", ""),
+    ("site-farol-cultural", "Open call for artists collectives and organizations in Brazil", ""),
+    ("site-farol-cultural", "Edital de credenciamento de artistas e entidades culturais", "")])
+def test_o_edital_bom_que_o_veto_novo_barrava_continua_entrando(nome, titulo, link):
+    assert not barra(nome, titulo, link)
+
+
+@pytest.mark.parametrize("nome,titulo", [
+    ("site-alteditais", "sao paulo sp chamamento publico producao de longas metragens e obras seriadas 2026"),
+    ("site-alteditais", "brasil fomento eventos cientificos e tecnologicos 2026"), ("site-alteditais", "goias chamamento publico residencia em saude 2026"),
+    ("site-farol-cultural", "transartists dutchculture open call for palestinian artists in helsinki finland 2026"),
+    ("site-farol-cultural", "dgartes ultima chamada para a open call contextile 2026"),
+    ("site-farol-cultural", "Edital de Credenciamento de Artistas Culturais — FUNDACAO MUNICIPAL DE CULTURA- FUNDAC"),
+    ("site-alteditais", "Edital de residência artística em Lisboa 2027"), ("site-farol-cultural", "Open call for visual artists in Berlin"),
+    ("editais-do-brasil", "finep chamadas publicas de inovacao"), ("editais-do-brasil", "premio l oreal unesco abc para mulheres na ciencia")])
+def test_o_ruido_que_motivou_o_veto_continua_barrado(nome, titulo):
+    assert barra(nome, titulo)

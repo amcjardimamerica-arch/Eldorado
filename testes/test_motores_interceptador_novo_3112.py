@@ -3,7 +3,6 @@ notícia creditada à empresa errada, o voo repetido todo dia e a conferência q
 Nada aqui liga o estudo à produção."""
 import importlib.util
 import json
-import re
 from datetime import date
 from pathlib import Path
 
@@ -208,12 +207,136 @@ def test_a_rodada_inteira_sem_o_site_alheio_e_com_o_nome_da_candidata(tmp_path, 
     assert [e["fantasia"] for e in amostra["ativos_sem_conferencia"]] == ["ECOVIAS MODELO"]
 
 
-def test_a_fase_0_avisa_o_arquivo_da_receita_que_faltou():
-    fonte = Path("estudos/interceptador_esg_fase0.py").read_text(encoding="utf-8")
-    assert '"sem_cadastro": len(sem_cadastro)' in fonte and '"nome": nome_da.get(a_, "")' in fonte
+# -------------------------------------------------------------------------------- o que a revisão de 31/12/2026 achou (defeitos 36 a 39)
+U2 = R.Universo([
+    _x("60000001", "EQUATORIAL GOIAS DISTRIBUIDORA DE ENERGIA S.A.", "EQUATORIAL ENERGIA GOIAS", "2054"),
+    _x("60000002", "CARAMURU ALIMENTOS S/A.", "CARAMURU ALIMENTOS S/A", "2054"),
+    _x("60000003", "LATICINIOS BELA VISTA S.A.", "LATICINIOS BELA VISTA", "2054"),
+    _x("60000004", "JAEPEL PAPEIS E EMBALAGENS S.A", "", "2054"),
+    _x("60000005", "UNIMED GOIANIA COOPERATIVA DE TRABALHO MEDICO", "UNIMED GOIANIA", "2143", "0")])
+EQUATORIAL, CARAMURU, BELA_VISTA, JAEPEL = "60000001", "60000002", "60000003", "60000004"
 
 
-def test_o_interceptador_guarda_quais_enderecos_visitou():
-    """Hoje só ficava a quantidade: não dava para saber por que o endereço oficial não veio (só o endereço, R35)."""
-    fonte = Path("eldorado/motores/pilotos/interceptador.py").read_text(encoding="utf-8")
-    assert re.search(r'"visitados": \[u\[:200\] for u in urls if isinstance\(u, str\)\]\[:3\]', fonte)
+@pytest.mark.parametrize("trecho, certas", [
+    # 36: o crédito em lista com pontos, a frase seguinte que diz quem são e a abreviação
+    ("O festival de Goiânia conta com patrocinadores. Equatorial Goiás e Caramuru Alimentos estão entre eles.", {EQUATORIAL, CARAMURU}),
+    ("Festa do Divino em Pirenópolis. Patrocínio: Laboratório Teuto. Apoio: Caramuru Alimentos. Realização: Equatorial Goiás.",
+     {EQUATORIAL, CARAMURU}),
+    ("Evento da APAE em Goiânia teve apoio da Cia. Equatorial Goiás", {EQUATORIAL}),
+    ("Festival em Goiânia. Realização: Caramuru Alimentos.", {CARAMURU}),
+    ("A feira tem patrocínio da Jaepel S.A. e da Equatorial Goiás", {JAEPEL, EQUATORIAL}),
+    ("A feira tem patrocínio da Jaepel S.A., Equatorial Goiás e Caramuru Alimentos", {JAEPEL, EQUATORIAL, CARAMURU}),
+    ("Festa em Goiânia. Patrocínio: Jaepel S.A. Apoio: Caramuru Alimentos.", {JAEPEL, CARAMURU}),
+    ("O festival de Goiânia conta com patrocinadores. Equatorial Goiás e Caramuru Alimentos.", {EQUATORIAL, CARAMURU}),
+    ("O festival de Goiânia conta com patrocinadores. A Equatorial Goiás e a Caramuru Alimentos apoiam o evento.", {EQUATORIAL, CARAMURU}),
+    # 37: a doação do laticínio, a empresa na mesma lista do órgão público e o patrocínio que ela concede
+    ("Laticínios Bela Vista faz doação de leite para 20 entidades de Goiânia", {BELA_VISTA}),
+    ("Corrida solidária em Anápolis com apoio da Polícia Militar e da Equatorial Goiás", {EQUATORIAL}),
+    ("Campanha em Goiânia com o apoio da PRF, Caramuru Alimentos e Equatorial Goiás", {EQUATORIAL, CARAMURU}),
+    ("Projeto em Goiânia: patrocínio que a Equatorial Goiás concede a associações", {EQUATORIAL}),
+    ("O projeto tem parceria com a Secretaria de Estado de Cultura (Secult) e a Equatorial Goiás", {EQUATORIAL}),
+    ("Apoio: Prefeitura de Goiânia, Caramuru Alimentos, Equatorial Goiás. Informações: Jaepel", {CARAMURU, EQUATORIAL})])
+def test_o_credito_de_patrocinio_continua_entrando(trecho, certas):
+    assert R.empresas_no_trecho(U2, trecho) == certas
+    it = {"fonte": "feed:x", "url": "https://jornal/2", "titulo": "Notícia de Goiânia", "data": "2026-12-20", "texto": trecho}
+    novos = R.achados_de([it], U2)[0]
+    assert {a["cnpj_basico"] for a in novos} == certas
+    for a in novos:                                          # a prova guardada passa na reconferência de cada rodada da sombra
+        assert a["cnpj_basico"] in R.empresas_no_trecho(U2, a["trecho"])
+
+
+@pytest.mark.parametrize("trecho, certas", [
+    ("O simpósio terá 32 patrocinadores. O lançamento foi na reunião da Equatorial Goiás e da Caramuru Alimentos", set()),
+    ("A Equatorial Goiás abriu a semana. Patrocínio: Jaepel.", {JAEPEL}),
+    ("O jantar teve patrocínio da Jaepel S.A. O lançamento foi na sede da Equatorial Goiás", {JAEPEL}),
+    ("O evento terá patrocinadores. Equatorial Goiás e Procon discutem multa em Goiânia.", set()),
+    ("A festa não tem patrocinadores. Jaepel e Caramuru Alimentos negam participação.", set()),
+    ("A festa segue sem patrocinadores. Jaepel e Caramuru Alimentos.", set()),
+    ("Evento com patrocínio da Jaepel S.A. Caramuru Alimentos fecha fábrica em Goiânia", {JAEPEL}),
+    ("Com apoio do Governo de Goiás, a Equatorial Goiás inaugura subestação e linha", set()),
+    ("Com apoio da Prefeitura, Caramuru Alimentos e Equatorial Goiás inauguram fábrica", set()),
+    ("A obra teve apoio da Prefeitura e a Equatorial Goiás recebeu incentivos", set()),
+    ("A Equatorial Goiás inaugurou a obra em parceria com a Prefeitura de Goiânia", set()),
+    ("Unimed Goiânia faz campanha de doação de leite materno", set()),
+    ("Unimed Goiânia faz doação de leite ao banco de leite da maternidade", set()),
+    ("O atleta teve mais apoio do que a Equatorial Goiás esperava", set())])
+def test_o_ruido_do_radar_continua_barrado(trecho, certas):
+    assert R.empresas_no_trecho(U2, trecho) == certas
+
+
+@pytest.mark.parametrize("goias", [R.GOIAS, S.P._GOIAS])
+def test_a_cidade_de_posse_e_o_gentilico_contam_como_goias(goias):
+    for t in ("Prefeitura de Posse recebe patrocínio", "Festa em Posse durante a semana", "evento na cidade de Posse", "Posse, no nordeste goiano",
+              "Feira de Posse-GO", "prefeitura municipal de posse publica edital",
+              "utilidade pública para associação religiosa de Posse", "Campeonato Goiano", "empresa goiana patrocina corrida",
+              "moradores de Posse", "Hospital Municipal de Posse", "Associação dos Moradores de Posse", "Federação Goiana de Futebol", "a cooperativa é goiana"):
+        assert goias.search(t), t
+    for t in ("Presidente toma posse no clube", "cerimônia de posse da diretoria", "Procedimentos de Nomeação, Posse e Exercício", "flagrado em posse de documentos", "jogou em posse da bola",
+              "o carro estava em posse dele", "festival em Goiana, Pernambuco", "Prefeitura de Goiana (PE) patrocina festa",
+              "Goiana recebe fábrica da Jeep", "A fábrica chega a Goiana em março", "termo de Posse do diretor", "moradores de posse de documentos"):
+        assert not goias.search(t), t
+
+
+def test_a_fase_0_avisa_o_arquivo_da_receita_que_faltou(tmp_path, monkeypatch):
+    """O estudo inteiro, sem rede: um arquivo «Empresas» veio sem uma das empresas. O resumo e o registro dizem quantas e quais, e
+    o vínculo da entidade leva o nome dela."""
+    import zipfile
+    F = _modulo("interceptador_esg_fase0")
+
+    def estab(b, fantasia, cnae="1099699"):
+        c = [""] * 28
+        c[0], c[3], c[4], c[5], c[10], c[11], c[19], c[20], c[27] = b, "1", fantasia, "02", "20100101", cnae, "GO", "9373", "x@empresa.com.br"
+        return ";".join(c)
+
+    conteudo = {
+        "lucro_real.zip": "cnpj;ano;forma\n70000001000100;2025;LUCRO REAL\n70000002000100;2025;LUCRO REAL\n",
+        "Estabelecimentos0.zip": "\n".join([estab("70000001", "JAEPEL"), estab("70000002", "SEM NOME"), estab("70000003", "INSTITUTO JAEPEL", "9430800")]),
+        "Simples.zip": "",
+        "Empresas0.zip": "70000001;JAEPEL PAPEIS E EMBALAGENS S.A;2054;10;458679131,00;05\n70000003;INSTITUTO JAEPEL;3999;16;0,00;05",
+        "Empresas1.zip": ""}
+
+    def baixar(origem, destino, tentativas=4):
+        if not isinstance(origem, tuple):
+            raise RuntimeError("sem o Anexo I")
+        with zipfile.ZipFile(destino, "w") as z:
+            z.writestr("dados.csv", conteudo[origem[1].rsplit("/", 1)[1]].encode("latin-1"))
+        return destino
+
+    monkeypatch.setattr(F, "baixar", baixar)
+    monkeypatch.setattr(F, "descobrir", lambda: {"compartilhamentos": {}, "regime": [{"token": "t", "caminho": "/lucro_real.zip", "tamanho": 1}],
+                                                 "cnpj": {"token": "t", "pasta": "/m", "arquivos": [k for k in conteudo if k != "lucro_real.zip"]}})
+    monkeypatch.setattr("sys.argv", ["fase0", "--saida", str(tmp_path / "s"), "--tmp", str(tmp_path / "t"), "--pesquisa", str(tmp_path)])
+    assert F.main() == 0
+    resumo = json.loads((tmp_path / "s/resumo.json").read_text(encoding="utf-8"))
+    assert resumo["etapas"]["empresas"] == {"lidas": 2, "sem_cadastro": 1, "faixa_sem_cadastro": ["70000002", "70000002"]}
+    assert any("ATENÇÃO: 1 empresas sem razão" in x for x in resumo["registro"])
+    assert json.loads((tmp_path / "s/entidades_ligadas.json").read_text(encoding="utf-8")) == [
+        {"entidade": "70000003", "nome": "INSTITUTO JAEPEL", "mantenedora": "70000001"}]
+    assert F.conta_das_empresas({"1": {"inicio": "2010"}, "2": {}}, {"1": ()})["sem_cadastro"] == 0     # a que não tem prova não conta
+
+
+def test_o_interceptador_guarda_quais_enderecos_visitou(bancos, diario, tmp_path, monkeypatch):
+    """Antes só ficava a quantidade: não dava para saber por que o endereço oficial não veio (só o endereço, R35; três no máximo)."""
+    from eldorado.base.nucleo.eventos import ler
+    from eldorado.motores.pilotos import interceptador as I
+    it = I.Interceptador(bancos["biblioteca"], diario, I.Escada([], intervalo_padrao=0))
+    urls = [f"https://orgao.go.gov.br/{n}/" + "x" * 300 for n in range(5)]
+    monkeypatch.setattr(it, "_a1", lambda lv: urls, raising=True)
+    monkeypatch.setattr(it, "_achado", lambda *a, **k: None)
+    lv = I.Livro("L9", "Edital nº 7/2026", None, None, urls[0], "sem", None, {}, set())
+    it.investigar(lv, [1])
+    [reg] = [e for e in ler(tmp_path / "eventos") if e.tipo == "tentativa.registrada"]
+    dados = json.loads(reg.dados["resultado"])
+    assert dados["visitados"] == [u[:200] for u in urls[:3]] and dados["enderecos"] == 5
+
+
+@pytest.mark.parametrize("trecho,quantas", [
+    ("O evento é gratuito, sem fins lucrativos, e conta com patrocinadores. Equatorial Goiás e Caramuru Alimentos.", 2),
+    ("O evento não cobra ingresso e tem patrocinadores. Equatorial Goiás e Caramuru Alimentos.", 2),
+    ("O festival de Goiânia conta com patrocinadores. Equatorial Goiás e Caramuru Alimentos são os principais.", 2),
+    ("Patrocinadores: Jaepel S.A. Caramuru Alimentos S.A. Equatorial Goiás.", 3),
+    ("O festival não tem patrocinadores. Equatorial Goiás e Caramuru Alimentos.", 0),
+    ("Patrocínio: Jaepel S.A. Equatorial Goiás discute multa com a Aneel.", 1),
+])
+def test_a_negacao_de_outra_coisa_nao_tira_o_patrocinador(trecho, quantas):
+    assert len(R.empresas_no_trecho(U2, trecho)) == quantas

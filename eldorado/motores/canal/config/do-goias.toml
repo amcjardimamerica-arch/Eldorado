@@ -164,7 +164,7 @@ tipo = "mapa"
 papel = "alternativa"
 # 31/12/2026: os 34 livros que vieram deste mapa eram notícia (o prêmio que o governo ganhou), e todos foram descartados. Continua lido
 # todo dia; só entra a página que anuncia chamamento, edital ou inscrição, dos últimos seis meses
-lexico = { exige_na_pagina = ["re:inscricoes|periodo de inscric|prazo (de|para) (as? )?(inscric|envio|entrega|apresenta|receb)|edital de (chamamento|chamada|selecao|fomento|premia|credenciamento)|(aviso|abertura) (de|do) (edital|chamamento|credenciamento|chamada)|torna publico .{0,200}(chamamento|selecao|credenciamento|edital)|recebimento d(e|as) (propostas|projetos|envelopes)"], idade_maxima_dias = 180, termos_em = "titulo", termos = ["re:chamamento.*(organiza|entidade|sociedade civil|\\boscs?\\b|cultur|projetos|social)|edital|inscric|selecao de (projetos|entidades|organiza)"], vetos = ["re:premio (de|do|da) .*(setor publico|servidor|governanca|compliance|transparen)|conquista|\\bganha\\b|\\bvence\\b|recebe (selo|tres|premi)|finalista|credenciar empresas|operadoras|terminais rodoviarios|concurso|processo seletivo|resultado|licita|pregao|estagio"] }
+lexico = { exige_na_pagina = ["re:inscricoes|periodo de inscric|prazo (de|para) (as? )?(inscric|envio|entrega|apresenta|receb)|edital de (chamamento|chamada|selecao|fomento|premia|credenciamento)|(aviso|abertura) (de|do) (edital|chamamento|credenciamento|chamada)|torna publico .{0,200}(chamamento|selecao|credenciamento|edital)|recebimento d(e|as) (propostas|projetos|envelopes)"], idade_maxima_dias = 180, termos_em = "titulo", termos = ["re:chamamento.*(organiza|entidade|sociedade civil|\\boscs?\\b|cultur|projetos|social)|edital|inscric|selecao de (projetos|entidades|organiza)"], vetos = ["re:premio (de|do|da) .*(setor publico|servidor|governanca|compliance|transparen)|\\bganha\\b|\\bvence (o |a |em |\\d.{0,3})?(\\w+ )?(premi|concurso|ranking|categoria|lugar)|recebe (selo|tres|premi)|finalista|credenciar empresas|operadoras|terminais rodoviarios|concurso publico|processo seletivo|\\bresultado\\b|\\bresultados (d[aeo]|finais|preliminares|parciais)|\\blicitac|\\bpregao", "duvidoso:re:\\bconquista\\b|\\bconcursos?\\b(?!.{0,120}(projetos|cultura|audiovisual|premi|artes|cinema|literari|fotograf))|\\bestagio"] }
 
 [[alvo]]
 id = "f260-captacao-034"
@@ -200,8 +200,9 @@ vetos = ["re:aquisicao de generos alimenticios|agricultura familiar e do empreen
 termos_em = "titulo"
 # 31/12/2026 (os descartes): o título com a pasta do Diário em que o ato foi publicado (Concursos, Revogações, Termos de Convênios)
 vetos_inicio = [
-    "re:› (concursos|revogacoes de licitacoes|termos de convenios|acordos|beneficios previdenciarios)( |$)",
-    "re:^ext\\S* (termo|adj)|- ext adj homol|regularizacao fundiaria|casas habitacionais|barracas|vila gastronomica|limpeza de terrenos|rocage[mn]|estagio|- pe edital",
+    "re:› (concursos|revogacoes de licitacoes|termos de convenios|acordos|beneficios previdenciarios)\\s*(·|›|$)",
+    "re:^ext\\S* (termo|adj)|- ext adj homol|casas habitacionais|vila gastronomica|limpeza de terrenos|rocage[mn]|processo seletivo de estagio|- pe edital",
+    "duvidoso:re:regularizacao fundiaria|barracas|estagio",
 ]
 # o texto do ato: o serviço de saúde, o leiloeiro, o maestro e o cadastro de reserva do mercado entravam com o título «Chamamento 01»
 vetos_pagina = ["re:credenciamento d[ea]s? (pessoas? (fisicas?|juridicas?)|empresas?|profissionais|prestadores|clinicas|laboratorios)[^.]{0,160}servicos? (medicos?|de saude|laboratoria|odontolog|hospitalar)(?![^.]{0,200}(sem fins lucrativos|sociedade civil))|credenciamento de (leiloeir|maestro|regente)|permissao de uso de (boxe|quiosque|barraca)|convocacao do cadastro de reserva"]

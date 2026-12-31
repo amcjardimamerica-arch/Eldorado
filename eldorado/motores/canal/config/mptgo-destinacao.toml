@@ -82,7 +82,8 @@ seguir_oficial = false
 [lexico]
 termos = ["re:edital|destina|indica[çc][ãa]o|cadastr|entidade|bens|recursos"]
 # 31/12/2026: a notícia da doação já feita e os itens fixos do menu (notificações, tutorial, a lista de entidades) não são edital
-vetos = ["re:resultado da sele|homologa", "re:notificac(ao|oes) por edital|^tutorial|^entidades assistenciais$|inaugurad|viabiliza|\\bdestinou\\b|\\bdestina (recursos|r\\$|bens) (para|a|ao)\\b|^com recursos destinad"]
+vetos = ["re:resultado da sele|homologa", "re:notificac(ao|oes) por edital|^tutorial|^entidades assistenciais$|inaugurad|^com recursos destinad",
+         "re:^(?!.*(inscri|inscrev|edital|cadastr|chamamento|\\bprazo\\b|\\bselecao\\b|abert[ao]s?\\b)).*(viabiliza|\\bdestinou\\b|\\bdestina (recursos|r\\$|bens) (para|a|ao)\\b)"]
 termos_em = "titulo"
 
 [aprendizado]

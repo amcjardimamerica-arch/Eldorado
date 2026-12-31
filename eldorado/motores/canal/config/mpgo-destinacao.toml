@@ -86,11 +86,11 @@ seguir_oficial = true
 # 24/12/2026 (R70): a notícia só entra quando o título abre edital, cadastro ou chamamento (89% do ruído era notícia)
 vetos_endereco = ["re:/portal/noticia/(?!.*(edital|cadastr|chamamento|inscric))",
     # 31/12/2026: a marca do projeto em imagem e a página das compras não são edital
-    "re:\\.(jpe?g|png)$|/system/images/|/licitacao_contratos_convenios/"]
+    "re:\\.(jpe?g|png)$|/system/images/|/edital_chamamento_interessados/?$"]
 
 termos = ["re:destina|tac\\b|ajustamento de conduta|doa[çc][ãa]o|cadastr|chamamento|edital|entidade|compor|presta[çc][ãa]o pecuni"]
 vetos = ["re:empossa|\\bposse\\b|permuta|condenad|denunciad|\\bjuri\\b|prisao", "re:concurso|est[áa]gio|licita|preg[ãa]o|resultado final|nomea|exonera", "re:credenciamento (p[úu]blico )?(para cadastro )?de bachar|bachar[ée]is|capacita[çc][ãa]o|\\bcursos?\\b|\\bpalestras?\\b|semin[áa]rio|\\breuni[ãa]o|\\bvisitas?\\b|\\bcampanhas?\\b|como atuar",
-         "re:^marca do projeto|^(organograma )?compor$|^ato (pgj|spgjai)\\b(?!.*(destina[çc][ãa]o|entidade))|ajustamento de conduta firmados|elei[çc][ãa]o para o cargo|selecionar \\d+ munic|\\bconquista"]   # 31/12/2026: 11 descartes
+         "re:^marca do projeto|^(organograma )?compor$|^ato (pgj|spgjai)\\b(?!.*(\\bdestina\\b|destinac|entidade|organizac|associac|chamamento|projetos sociais|sociedade civil|\\boscs?\\b|sem fins|instituic|selecao de projetos|inscric\\w+ para projetos|fundo (estadual )?de direitos))|ajustamento de conduta firmados|elei[çc][ãa]o para o cargo|selecionar \\d+ munic|\\bconquista"]   # 31/12/2026: 11 descartes
 termos_em = "tudo"
 
 [aprendizado]

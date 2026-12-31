@@ -133,6 +133,153 @@ def test_o_bom_continua_entrando(motor, titulo, link):
     assert passa(motor, titulo, link or "https://site.exemplo.org.br/x")
 
 
+# 31/12/2026 (a revisão adversária dos vetos de hoje, defeitos 22 a 32): o edital bom que os vetos tinham passado a barrar
+GOIAS, BNDES = "https://goias.gov.br/", "https://www.bndes.gov.br/wps/portal/site/home/financiamento/produto/"
+BOM_DA_REVISAO = [
+    ("judiciario-tjgo", "edital de chamada pública nº 002/2026", "https://pncp.gov.br/pncp-api/v1/orgaos/01753722000180/compras/2026/176/arquivos/1"),
+    ("judiciario-tjgo", "Edital de Chamamento Público 03/2027", "https://x.go.gov.br/licitacao/1"),
+    ("judiciario-tjgo", "Edital de Chamamento Público MROSC 01/2027", "https://x.go.gov.br/licitacao/1"),
+    ("judiciario-tjgo", "Edital de Chamamento Público 01/2027 - Lei 13.019/2014", "https://x.go.gov.br/licitacao/1"),
+    ("judiciario-tjgo", "Edital de destinação de recursos de prestação pecuniária", "https://www.tjgo.jus.br/licitacao/edital.pdf"),
+    ("judiciario-tjgo", "Edital de cadastramento de instituições para prestação pecuniária", "https://www.tjgo.jus.br/licitacao/edital.pdf"),
+    ("judiciario-tjgo", "Edital de prestações pecuniárias 2027 - Comarca de Anápolis", "https://pncp.gov.br/pncp-api/v1/orgaos/1"),
+    ("judiciario-tjgo", "EDITAL CHAMAMENTO PUBLICO DOACAO GRATUITA DE BENS", "https://sescgo.com.br/licitacao/1"),
+    ("mpgo-destinacao", "Ato PGJ nº 14/2027 Abre edital para cadastro de OSCs", ""),
+    ("mpgo-destinacao", "Ato PGJ nº 16/2027 Edital de seleção de projetos para o Fundo de Direitos Difusos", ""),
+    ("mpgo-destinacao", "Ato PGJ 17/2027 Abre inscrições para projetos com recursos de TAC", ""),
+    ("mpgo-destinacao", "Ato PGJ 18/2027 edital de cadastramento de instituições sem fins lucrativos", ""),
+    ("empresas-editais-incentivados", "Edital do fundo da criança amplia em 15 dias inscrições para entidades", ""),
+    ("empresas-editais-incentivados", "Programa Goyazes amplia em 30 dias prazo de inscrições", ""),
+    ("empresas-editais-incentivados", "Convocação pública do Conselho Municipal do Idoso: chamamento de projetos ao Fundo do Idoso", ""),
+    ("empresas-editais-incentivados", "Edital de convocação do Conselho Municipal da Criança para seleção de projetos FIA", ""),
+    ("empresas-editais-incentivados", "Retificação do edital de chamamento público Conanda nº 1/2027", ""),
+    ("empresas-editais-incentivados", "Retificação do edital de chamamento do Conanda para organizações da sociedade civil", ""),
+    ("empresas-editais-incentivados", "Chamamento público Pronas recebe mais de 100 projetos", ""),
+    ("empresas-editais-incentivados", "Edital de incubadoras sociais 2027", ""),
+    ("empresas-editais-incentivados", "Secretaria esclarece dúvidas do edital de chamamento público Goyazes", ""),
+    ("novo-bancos-publicos", "Programa Pontos de Cultura BB 2027", ""),
+    ("novo-bancos-publicos", "Programa de pontos de cultura BNB", ""),
+    ("novo-bancos-publicos", "Programa Pontos de Leitura - Edital 2027", ""),
+    ("novo-bancos-publicos", "Aviso de alteração do edital de patrocínio 2027", ""),
+    ("novo-bancos-publicos", "Aviso de alteração - Chamada Pública BNDES Sementes 2027", ""),
+    ("novo-bancos-publicos", "Aviso de alteração - Edital CAIXA de Apoio ao Artesanato", ""),
+    ("novo-bancos-publicos", "Programa de financiamento à infraestrutura social de entidades filantrópicas", ""),
+    ("novo-bancos-publicos", "Edital de patrocínio ao automobilismo 2027", ""),
+    ("mptgo-destinacao", "MPT-GO destina bens a entidades: prazo aberto até 30 de janeiro", ""),
+    ("mptgo-destinacao", "MPT-GO destina recursos para projetos sociais: seleção pública aberta", ""),
+    ("novo-internacional", "Funding FAQ: request for applications 2027", ""),
+    ("novo-internacional", "Grant FAQ and application guidelines for NGOs", ""),
+    ("novo-internacional", "Global Society Fellowship open call for NGOs", ""),
+    ("novo-internacional", "International Fellowship for nonprofit leaders: grant applications open", ""),
+    ("novo-fundacoes-institutos", "Edital Prêmio Fundação BB de Tecnologia Social", "https://www.fbb.org.br/documento/premio-tecnologia-social-regulamento-2027/"),
+    *[("novo-bancos-publicos", t, "") for t in (
+        "Programa CAIXA de Apoio ao Artesanato Brasileiro 2027", "Programa CAIXA de Apoio a Festivais de Teatro e Dança",
+        "Programa de Ocupação dos Espaços da CAIXA Cultural 2027", "Programa CAIXA de Incentivo ao Esporte",
+        "Programa de Adoção de Entidades Culturais", "programa bnb de cultura 2027", "programa bb de patrocinios 2027",
+        "Programa Banco do Brasil Rouanet 2027/2028", "Edital de patrocínio 2027 - Diretoria de Marketing",
+        "Edital de seleção de projetos sociais de entidades: mobilidade urbana e acessibilidade")],
+    ("novo-bancos-publicos", "Chamada pública BNDES Periferias 7º ciclo", BNDES + "bndes-periferias"),
+    ("novo-bancos-publicos", "Seleção pública BNDES Fundo Socioambiental projetos de entidades sem fins lucrativos", BNDES + "fundo-socioambiental"),
+    *[("empresas-editais-incentivados", t, "") for t in (
+        "edital de chamamento publico 01 2027 conselho municipal dos direitos da crianca e do adolescente fia",
+        "Edital de Chamamento Público nº 03/2027 - Conselho Municipal dos Direitos da Pessoa Idosa - Fundo do Idoso",
+        "Edital de chamamento público para execução de atividades esportivas por organizações da sociedade civil",
+        "Edital Pontos de Cultura Goiás 2027 - Política Nacional Aldir Blanc",
+        "Edital de patrocínio Equatorial Goiás para projetos culturais em Porangatu",
+        "Retificação do edital de chamamento público do Goyazes - prazo prorrogado",
+        "inscricoes para o programa goyazes encerram na proxima sexta",
+        "Chamamento público para realização do Festival Internacional de Cinema Ambiental - FICA 2027",
+        "Chamamento público de organização da sociedade civil para realizar o Canto da Primavera 2027",
+        "Prefeitura de Quirinópolis abre inscrições para quatro editais da Política Nacional Aldir Blanc",
+        "CulturaAparecida abre inscrições para editais da Lei Aldir Blanc nesta quarta-feira (11)")],
+    ("fundacoes-nacionais", "edital de chamada publica de projetos gee 001 2026 programa de eficiencia energetica pee aneel", ""),
+    ("fundacoes-nacionais", "Inscrições abertas", "https://www.fundacaotoyotadobrasil.org.br/edital-2027"),
+    ("fundacoes-nacionais", "Chamada pública Instituto apoio a projetos de recuperação de nascentes bioinsumos agricultura familiar", ""),
+    ("fundacoes-nacionais", "Edital Fundação Abrinq recebe inscrições - leilao solidario", ""),
+    ("mpgo-destinacao", "Ato PGJ n. 12/2027 Institui o edital de cadastro de organizações da sociedade civil para receber recursos do Projeto Destina", ""),
+    ("mpgo-destinacao", "Ato PGJ n. 13/2027 Abre chamamento público de projetos sociais", ""),
+    ("mpgo-destinacao", "Edital de chamamento público 01/2027 para associações",
+     "https://www.mpgo.mp.br/transparencia/licitacao_contratos_convenios/edital_chamamento_01_2027"),
+    ("judiciario-tjgo", "Edital de Chamamento Público nº 02/2027 - organizações da sociedade civil - Senador Canedo",
+     "https://senadorcanedo.go.gov.br/licitacao/edital-02-2027.pdf"),
+    ("judiciario-tjgo", "Chamamento público entidades sociais MROSC Goiás",
+     GOIAS + "social/wp-content/uploads/sites/24/licitacao/chamamento-publico/2027/edital.pdf"),
+    ("judiciario-tjgo", "Edital de cadastramento de entidades", "https://www.tjgo.jus.br/licitacao/edital.pdf"),
+    ("judiciario-tjgo", "Edital de destinação de recursos de prestação pecuniária às entidades de Anápolis",
+     "https://pncp.gov.br/pncp-api/v1/orgaos/01067479000146/compras/2027/1/arquivos/1"),
+    ("judiciario-tjgo", "Comarca de Luziânia abre edital: prestações pecuniárias financiam reforma de entidades", ""),
+    ("mptgo-destinacao", "MPT-GO destina recursos a entidades sem fins lucrativos: veja como se inscrever no edital", ""),
+    ("mptgo-destinacao", "Edital do MPT-GO viabiliza cadastro de entidades para receber bens", ""),
+    ("mpu-destinacao", "Planilha de bens para doação - edital 03/2027 PR-GO", "https://www.mpf.mp.br/o-mpf/unidades/pr-go/transparencia/x"),
+    ("mpu-destinacao", "Edital de chamamento de entidades", "https://www.mpdft.mp.br/portal/pdf/servicos/edital_01_2027.pdf"),
+    ("novo-fundacoes-institutos", "Chamamento Público 2027/001 - edital completo", "https://fbb.org.br/documento/chamamento-publico-2027-001/"),
+    ("novo-fundacoes-institutos", "Edital Fundação Banco do Brasil Ecoforte Redes 2027", "https://www.fbb.org.br/documento/edital-ecoforte-redes-2027/"),
+    ("novo-internacional", "Call for proposals 2027 - guidelines and FAQ", ""),
+    ("novo-internacional", "Global Fellowship and grants for grassroots organizations 2027", ""),
+]
+# e o ruído que motivou cada veto, que continua fora
+RUIM_DA_REVISAO = [
+    ("novo-bancos-publicos", "Programa Pontos BB", ""),
+    ("novo-bancos-publicos", "Programa de Vantagens", ""),
+    ("judiciario-tjgo", "Credenciamento de clínicas", "https://x.go.gov.br/licitacao/1"),
+    ("empresas-editais-incentivados", "Pronas recebe mais de 100 projetos", ""),
+    ("mpgo-destinacao", "Ato PGJ nº 20/2027 Designa promotores para a comissão", ""),
+    ("mptgo-destinacao", "MPT destina recursos para compra de veículos da Polícia Civil", ""),
+    ("novo-internacional", "Fellowship FAQ", ""),
+    ("empresas-editais-incentivados", "governo de goias recebe premio pela lei aldir blanc", ""),
+    ("novo-fundacoes-institutos", "Chamada da mandioca", "https://www.fbb.org.br/documento/cartilha-da-mandioca/"),
+    ("novo-bancos-publicos", "Equipe de automobilismo do programa", ""),
+    *[("novo-bancos-publicos", t, "") for t in (
+        "programa pontos", "programa de vantagens nordeste mais", "programa de compliance publico pcp", "programa mpe fgo", "Todos os programas sociais",
+        "acoes e programas.aspx", "avaliacao de politicas e programas", "monitoramento de programas projetos acoes e atividades",
+        "programa de financiamento a infraestrutura sustentavel", "rede credenciada dos programas sociais", "selecao diretor funcef",
+        "fic selecao rf longo prazo", "Edital da Seleção Pública FI 01/2026(PDF - 202 kB)", "AVISO DE ALTERAÇÃO DE EDITAL",
+        "Chamada de projetos de mobilidade urbana sustentável para realização de estudos de pré-viabilidade")],
+    ("novo-bancos-publicos", "programa de credito imobiliario", "https://www.bb.com.br/site/pra-voce/financiamentos/financiamento-imobiliario/x/"),
+    *[("empresas-editais-incentivados", t, "") for t in (
+        "2o festival internacional de cinema de goiania abre inscricoes para filmes de todos os generos",
+        "9o anapolis festival de cinema esta com inscricoes abertas para oficinas e workshop",
+        "Comunicado de Revogação do Edital do Conselho da Juventude", "Edital de Convocação Pública do Conselho Municipal da Juventude",
+        "Edital de convocação do conselho municipal de promoção da igualdade racial", "Retificação do Edital nº 1/2026 (Eleição do Conanda)",
+        "com opcoes para todas as idades governo de goias abre inscricoes para atividades esportivas em 2026",
+        "goias amplia em 433 as inscricoes em atividades esportivas para pessoas com deficiencia",
+        "governo de goias ajuda artistas de rua a realizarem inscricao na lei aldir blanc",
+        "governo de goias recebe 6 282 inscricoes nos editais da lei aldir blanc",
+        "governo de goias abre inscricoes para editais da lei paulo gustavo",
+        "oficinas da mostra de teatro nacional de porangatu tenpo estao com as inscricoes abertas",
+        "movimento reciclar abre inscricoes para voluntarios que atuarao no motogp brasil 2026",
+        "secult goias abre inscricoes para oficina de pocket video", "inscricoes no programa goyazes serao paralisadas por 20 dias")],
+    ("fundacoes-nacionais", "ANEEL Envia Ao TCU Edital Do Leilão De Transmissão Nº 01/2026", ""),
+    ("fundacoes-nacionais", "bndes bioinsumos 2o ciclo chamada permanente", ""),
+    ("mpgo-destinacao", "Ato SPGJAI n. 1/2026 Revoga o Ato SPGJAI n. 1/2025 e aprova o Edital do Regimento Interno", ""),
+    ("mpgo-destinacao", "Edital de Chamamento de Interessados", "https://www.mpgo.mp.br/transparencia/licitacao_contratos_convenios/edital_chamamento_interessados"),
+    ("judiciario-tjgo", "edital de credenciamento n. 02/2026", "https://pncp.gov.br/pncp-api/v1/orgaos/10514375000123/compras/2026/3/arquivos/2"),
+    ("judiciario-tjgo", "GO OBJETO Contratação através de edital - DEMAE - Caldas Novas", "https://www.demae.go.gov.br/licitacao/arquivos/chamamento/001-2026/Edital.pdf"),
+    ("judiciario-tjgo", "Edital INSTRUMENTO DE CHAMAMENTO PÚBLICO Nº 01/2026 ... organizações sociais",
+     GOIAS + "saude/wp-content/uploads/sites/34/licitacao/chamamento-publico/2026/01-poli-mozarlandia/edital.pdf"),
+    ("judiciario-tjgo", "Verbas de prestação pecuniária financiam reforma da Casa ... - TJGO", ""),
+    ("mptgo-destinacao", "MPT/AL destina recursos para aquisição de veículos pela Vigilância da Saúde em Arapiraca", ""),
+    ("mptgo-destinacao", "Destinação de recursos pelo MPT e Justiça do Trabalho viabiliza aquisição de dois veículos para a ABIN no Amazonas", ""),
+    ("mpu-destinacao", "PLANILHA-DOACAO-BENS-NOVO.pdf", "https://www.mpf.mp.br/o-mpf/unidades/pr-ap/transparencia/arquivos/planilha-doacao-bens-novo.pdf"),
+    ("mpu-destinacao", "Planilha de Custos e Formacao de Precos - Anexo II do Edital.xls", ""),
+    ("mpu-destinacao", "Edital de projetos sociais", "https://www.mpdft.mp.br/portal/pdf/servicos/Caderno_BIM_MPDFT_Edicao_1_2020.pdf"),
+    ("novo-fundacoes-institutos", "selecao participativa de variedades de mandioca na agricultura familiar",
+     "https://fbb.org.br/documento/selecao-participativa-de-variedades-de-mandioca-na-agricultura-familiar/"),
+    ("novo-internacional", "Ford Global Fellowship", ""),
+    ("novo-internacional", "Fellowship Selection Criteria", ""),
+]
+
+
+@pytest.mark.parametrize("motor, titulo, link", BOM_DA_REVISAO)
+def test_o_edital_bom_que_o_veto_de_hoje_barrava_volta_a_entrar(motor, titulo, link):
+    assert passa(motor, titulo, link or "https://site.exemplo.org.br/x")
+
+
+@pytest.mark.parametrize("motor, titulo, link", RUIM_DA_REVISAO)
+def test_o_ruido_que_motivou_o_veto_continua_fora(motor, titulo, link):
+    assert not passa(motor, titulo, link or "https://site.exemplo.org.br/x")
+
+
 def test_a_noticia_de_outro_site_continua_fora():
     assert not passa("fundacoes-nacionais", "Fundação abre inscrições", "https://portal.exemplo.com.br/noticias/fundacao")
     assert not passa("novo-internacional", "Call for projects 2027", "https://site.exemplo.org/news/call")

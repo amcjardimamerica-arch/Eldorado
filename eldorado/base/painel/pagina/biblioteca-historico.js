@@ -1,5 +1,5 @@
 /* R106 (titular, 29/12/2026, 19h09): «Veja se a biblioteca tem material de estudo completo para que nas proximas emendas e prestações de contas seja tido um
-   histórico para tomada de deciões pelo sistema». A mesma tela serve às Entidades de Goiás e à Biblioteca, as duas no Farol (R116). O estudo vem pronto de
+   histórico para tomada de deciões pelo sistema». A mesma tela serve às Entidades de Goiás e à Biblioteca, as duas no Farol (R117). O estudo vem pronto de
    oscs_biblioteca.py; aqui só se escolhe o quadro mais parecido com o caso. Cada plano inteiro é baixado quando a pessoa abre. */
 (function(){
   var B=null, P=null, espera={}, desenha=function(){}, abre=function(){}, ERRO=false;

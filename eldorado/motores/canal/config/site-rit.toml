@@ -46,7 +46,7 @@ exige_prazo = true   # 10/11/2026 (titular): só vira livro a página com prazo 
 termos = ["re:edital|chamada|chamamento|abre (selecao|inscric)|inscricoes abertas|premio|premiacao|selecao de (projetos|propostas|organizac|iniciativas)|seleciona (projetos|propostas|iniciativas)|fomento|fundo de apoio|lanca fundo|fundo de r\\$|abre (edital|inscric|chamada)|recebe (inscric|projetos|propostas)|apoiar projetos|financiar projetos|apoio a (projetos|iniciativas|organizac)"]
 termos_em = "titulo"            # site de notícias: o título de um edital diz que é edital
 # 31/12/2026: as chamadas de pesquisa e as páginas de busca de outros portais, copiadas pela rede
-vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor", 're:\b(?:fapesp|faperj|fapergs|fapemig|fapesc|cnpq|capes|finep)\b|patentes|^categoria:|^busca de |^subsecretaria de|^politica nacional|gestores publicos|\ba pesquisas\b|licitario']
+vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor", 're:\b(?:fapesp|faperj)\b|fapergs/cnpq|^categoria:|^busca de |^subsecretaria de', 'duvidoso:re:^(?!.*(?:tecnologia social|extensao)).*(?:\bcapes\b|patentes|gestores publicos|\ba pesquisas\b)']
 # 08/11/2026: 25 editais de ano anterior em 30 d, quase todos do mapa do site — a idade (do mapa ou lida na página) barra o acervo
 idade_maxima_dias = 120
 

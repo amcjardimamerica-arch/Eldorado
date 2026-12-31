@@ -25,7 +25,7 @@ import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 from ...base.nucleo.contratos import Achado
 from . import pagina_passada
@@ -355,12 +355,14 @@ def _normal(q: str) -> str:
 # 31/12/2026 (parecer do Espião): a memória dos endereços ABERTOS e recusados (66.624 páginas em dezembro, 37.431 delas em missões
 # de consulta repetida). Fica no Cérebro por evento, uma linha por missão com os resumos dos links (o mesmo «espiao-…» do achado),
 # e sai sozinha com a retenção de 30 dias. O endereço que pode abrir edital a qualquer hora (a página inicial, a listagem, o que
-# fala de edital no próprio endereço) volta a ser aberto depois de 7 dias; a página que não abriu não entra (a falha é do momento).
+# fala de edital no próprio endereço) volta a ser aberto depois de 7 dias; a página que não abriu não entra (a falha é do momento),
+# e a que abriu sem conteúdo (casca de JavaScript, verificação de robô, só o aviso de cookies) é como a que não abriu.
 MARCA_RECUSADOS = "espiao:recusados"
 RECUSA_DIAS, RECUSA_CURTA_DIAS = 30, 7
 MOTIVO_RECUSADO = "já aberta e recusada nos últimos dias"
 MOTIVO_FRIO = "deixada para o fim da fila (domínio que o Claude só descartou)"
 MOTIVO_PORTUGAL = "página de Portugal que não fala do Brasil"
+EVIDENCIA_MAXIMA, CHANCE_IGUAL = 100.0, 0.05   # o sorteio da família: o teto do peso da evidência e o mínimo de cada uma
 CHANCE_FRIO = 0.10                      # o jeito de perguntar que rende pouco ainda é tentado 1 vez em 10, para continuar medido
 # 31/12/2026 (lição do Claude, R3): o apoio português (Santa Casa de Lisboa, Gulbenkian, BPI) exige sede em Portugal, e a língua engana
 # os outros filtros. A página .pt que fala do Brasil ou dos países de língua portuguesa segue («Brasileiros podem concorrer»)
@@ -372,9 +374,50 @@ def ident(url: str) -> str:
     return f"espiao-{hashlib.sha1(url.encode()).hexdigest()[:12]}"
 
 
+# 31/12/2026 (a revisão dos filtros): a página permanente em que o edital abre sem mudar de endereço. Dos 74 achados que o Claude deu como
+# válidos ou abertos, 32 ficariam 30 dias sem ser reabertos («/envie-seu-projeto», «/doacoes», «/troco-solidario», «selecao.simbi.social»)
+PAGINA_PERMANENTE = re.compile(
+    r"(?i)(program|projet|doa[cr]|donat|investimento|responsabilidade|sustentabilidade|solidari|social|apoi|parceri|incentiv|institut|assistencia|"
+    r"recurso|desenvolvimento|curadoria|oportunidad|regulament|mecenat|convocat|subven|particip(?:ar|e\b)|grant|funding|sponsor|opportunit|"
+    r"\b(?:apply|funds?|calls?|aid|esg|home|inicio|index|pt|en|es|pt-br)\b)")
+HOST_DE_EDITAL = re.compile(r"(?i)(edita(?:l|is)|patrocin|selecao|premio|fomento|chamada|grant|funds?\b|fundinn|embassy|embaixada)")
+# a notícia e o artigo com a data no endereço (/2026/02/…) não mudam: a espera longa é deles
+ARTIGO = re.compile(r"(?i)(?:^|/)(?:(?:19|20)\d\d/\d{1,2}/|(?:noticias?|materias?|news|blog|artigos?)(?:/|\.\w+\?))")
+JA_GANHOU = re.compile(r"(?i)\b(?:ganh|venc|conquist)\w+-(?:\w+-){0,3}premi")            # «projeto-social-ganha-premio»: a notícia de quem já recebeu
+
+
 def recusa_curta(url: str, titulo: str = "") -> bool:
-    caminho = urlsplit(url).path.strip("/")
-    return not caminho or bool(SINAL_NO_ENDERECO.search(caminho) or LISTAGEM.search(titulo or ""))
+    partes = urlsplit(url)
+    caminho = partes.path.strip("/")
+    if not caminho or LISTAGEM.search(titulo or ""):
+        return True
+    # a página pedida pelo parâmetro («conteudo.php?id=programa-amigo»); a marca de campanha (utm_…) não diz qual é a página
+    if pedido := " ".join(v for k, v in parse_qsl(partes.query) if not k.startswith("utm_")):
+        caminho += f"?{pedido}"
+    artigo = ARTIGO.search(caminho)
+    if SINAL_NO_ENDERECO.search(caminho):
+        return not (artigo and JA_GANHOU.search(caminho))
+    return not artigo and bool(PAGINA_PERMANENTE.search(caminho) or HOST_DE_EDITAL.search(partes.hostname or ""))
+
+
+# 31/12/2026: o que a página tem de texto para valer como lida (sem as frases do aviso de cookies ou de privacidade, nem o «Carregando...»).
+# A palavra «captcha» no rodapé de uma página comprida é comum: a marca de bloqueio só vale na página curta (a mesma medida da escada de acesso)
+TEXTO_UTIL = 400
+AVISO = re.compile(r"(?i)cookie|privacidade|continuar navegando|dados pessoais|\blgpd\b|^\W*(?:(?:carregando|loading|aguarde)\W*)+$")
+CASCA = re.compile(r"(?i)(?:enable|requires?|activate|turn on|without|habilit\w+|ativ[ae]\w*|necess\w+|precisa\w*|sem)\W+(?:\w+\W+){0,4}?java ?script|"
+                   r"java ?script (?:is |est[áa] )?(?:disabled|required|desabilitado|desativado)|n[ãa]o (?:sou|[ée]) um rob[ôo]|verifica[çc][ãa]o humana|"
+                   r"request rejected")
+
+
+def sem_conteudo(titulo: str | None, texto: str | None) -> bool:
+    """A página que abriu sem trazer o que ler: a recusa dela não ensina nada, e o edital pode estar atrás da casca."""
+    from ..acesso.escada import LETRAS_DE_PAGINA, SINAIS_BLOQUEIO
+    frases = [f for f in re.split(r"[.!?\n]", texto or "") if not AVISO.search(f)]
+    util = " ".join(" ".join(frases).split())
+    if len(util) < TEXTO_UTIL:
+        return True
+    tudo = f"{titulo or ''} {util}"
+    return len(util) < LETRAS_DE_PAGINA and bool(CASCA.search(tudo) or SINAIS_BLOQUEIO.search(tudo.encode()))
 
 
 def de_portugal(url: str, texto: str) -> bool:
@@ -465,7 +508,9 @@ class Espiao:
         with _VOO_TRAVA:                                # mais as deste voo, que ainda não foram aplicadas ao Cérebro
             return saida | _voo(self._chave_voo).setdefault("recusados", set())
 
-    def _recusar(self, url: str, titulo: str = "") -> None:
+    def _recusar(self, url: str, titulo: str, texto: str) -> None:
+        if sem_conteudo(titulo, texto):
+            return
         i = ident(url).removeprefix("espiao-")
         if i in self.recusados:
             return
@@ -561,7 +606,11 @@ class Espiao:
         sem ciclo, a da missão que achou página (era só esta: as cinco famílias mais usadas ficavam iguais, de 10% a 12%)."""
         d = self.destino_familia.get(familia)
         if d:
-            a, b = 1.0 + float(d[0]), 1.0 + float(d[1])
+            # 31/12/2026 (a revisão dos filtros): a proporção fica, o peso da evidência não passa de 100 missões. Com as contagens inteiras
+            # (6.653 erros), o sorteio virava quase fixo: em 5.000, o rastro de patrocínio levava 4.992 e as associações de Goiás, nenhuma
+            certo, errado = float(d[0]), float(d[1])
+            escala = min(1.0, EVIDENCIA_MAXIMA / max(certo + errado, 1.0))
+            a, b = 1.0 + certo * escala, 1.0 + errado * escala
         return max(0.1, a), max(0.1, b)
 
     def escolher(self) -> tuple[str, str]:
@@ -581,6 +630,9 @@ class Espiao:
             ),
             reverse=True,
         )
+        # 31/12/2026: o mínimo de cada família — 1 sorteio em 20 é igual para todas, sem olhar a crença (a que rende pouco continua medida)
+        if sorteio and self.rnd.random() < CHANCE_IGUAL:
+            sorteio.insert(0, self.rnd.choice(sorted(sorteio)))
         ano = date.today().year
         for _p, f in sorteio:
             for _ in range(6):
@@ -729,16 +781,16 @@ class Espiao:
                     lido2 = self.ler(u)
                     if lido2 and de_portugal(u, f"{lido2[0]} {lido2[1]}"):
                         motivos[MOTIVO_PORTUGAL] = motivos.get(MOTIVO_PORTUGAL, 0) + 1
-                        self._recusar(u, lido2[0])
+                        self._recusar(u, *lido2)
                         continue
                     if not lido2 or not (OPORT.search(f"{lido2[0]} {lido2[1][:6000]}") and OSC.search(f"{lido2[0]} {lido2[1][:6000]}")):
                         if lido2:
-                            self._recusar(u, lido2[0])
+                            self._recusar(u, *lido2)
                         continue
                     velha = pagina_passada.conferir(lido2[0], u, lido2[1])          # 22/12/2026: a página velha ou de resultado não vira livro
                     if velha:
                         motivos[velha] = motivos.get(velha, 0) + 1
-                        self._recusar(u, lido2[0])
+                        self._recusar(u, *lido2)
                         continue
                     candidatos += 1
                     h2 = urlsplit(u).hostname or ""
@@ -752,14 +804,14 @@ class Espiao:
             base = f"{p.titulo} {titulo} {texto[:6000]}"
             if not (OPORT.search(base) and OSC.search(base)):
                 motivos["sem sinal de oportunidade para OSC"] = motivos.get("sem sinal de oportunidade para OSC", 0) + 1
-                self._recusar(p.link, titulo)
+                self._recusar(p.link, titulo, texto)
                 continue
             velha = pagina_passada.conferir(titulo or p.titulo or "", p.link, texto)     # 22/12/2026 (auditoria)
             if not velha and de_portugal(p.link, f"{titulo} {texto}"):
                 velha = MOTIVO_PORTUGAL
             if velha:
                 motivos[velha] = motivos.get(velha, 0) + 1
-                self._recusar(p.link, titulo)
+                self._recusar(p.link, titulo, texto)
                 continue
             candidatos += 1
             h = urlsplit(p.link).hostname or ""
@@ -846,12 +898,12 @@ class Espiao:
                     continue
                 titulo, texto = lido
                 if not (OPORT.search(f"{titulo} {texto[:8000]}") and OSC.search(f"{titulo} {texto[:8000]}")):
-                    self._recusar(url, titulo)
+                    self._recusar(url, titulo, texto)
                     continue
                 velha = pagina_passada.conferir(titulo or "", url, texto)      # 22/12/2026 (auditoria)
                 if velha:
                     motivos[velha] = motivos.get(velha, 0) + 1
-                    self._recusar(url, titulo)
+                    self._recusar(url, titulo, texto)
                     continue
                 h = urlsplit(url).hostname or ""
                 achados.append(Achado(id=f"espiao-{__import__('hashlib').sha1(url.encode()).hexdigest()[:12]}", motor="espiao",

@@ -300,6 +300,21 @@ def precisao_em(ordem: list[str], rot: dict[str, bool], k: int) -> float | None:
 
 
 # ---------------------------------------------------------------- o estudo
+def conta_das_empresas(go: dict[str, dict], emp: dict[str, tuple]) -> dict:
+    """31/12/2026: no universo de 22/12, 744 empresas (6,4%, todas numa mesma faixa de CNPJ) ficaram sem razão, natureza e capital
+    porque um dos dez arquivos não foi lido, e nada avisou: iam ao fim da fila com capital zero. A conta fica no resumo e no registro."""
+    faltam = sorted(b for b, g in go.items() if "inicio" in g and b not in emp)
+    if faltam:
+        log(f"  ATENÇÃO: {len(faltam)} empresas sem razão, natureza e capital (de {faltam[0]} a {faltam[-1]}): falta ler um arquivo")
+    return {"lidas": len(emp), "sem_cadastro": len(faltam), "faixa_sem_cadastro": faltam[:1] + faltam[-1:]}
+
+
+def pares_com_nome(pares: list[tuple[str, str]], entidades: list) -> list[dict]:
+    """O vínculo da entidade com a mantenedora leva o nome da entidade (31/12/2026: sem o nome, ninguém confere o vínculo)."""
+    nome_da = {e.cnpj_basico: e.razao for e in entidades}
+    return [{"entidade": a, "nome": nome_da.get(a, ""), "mantenedora": m} for a, m in pares]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--saida", default=str(AQUI / "interceptador_esg_resultado"))
@@ -405,12 +420,7 @@ def main() -> int:
             if len(row) >= 6 and row[0] in go:
                 emp[row[0]] = (row[1], row[2], _num(row[4]), row[5])
         arq.unlink()
-    # 31/12/2026: no universo de 22/12, 744 empresas (6,4%, todas numa mesma faixa de CNPJ) ficaram sem razão, natureza e capital
-    # porque um dos dez arquivos não foi lido, e nada avisou: iam ao fim da fila com capital zero
-    sem_cadastro = sorted(b for b, g in go.items() if "inicio" in g and b not in emp)
-    resumo["etapas"]["empresas"] = {"lidas": len(emp), "sem_cadastro": len(sem_cadastro), "faixa_sem_cadastro": sem_cadastro[:1] + sem_cadastro[-1:]}
-    if sem_cadastro:
-        log(f"  ATENÇÃO: {len(sem_cadastro)} empresas sem razão, natureza e capital (de {sem_cadastro[0]} a {sem_cadastro[-1]}): falta ler um arquivo")
+    resumo["etapas"]["empresas"] = conta_das_empresas(go, emp)
     gravar()
 
     log("6. universo, ordem, entidades, nota e medidas")
@@ -479,8 +489,7 @@ def main() -> int:
                         e.estabelecimentos_go, e.inicio, prova_de[e.cnpj_basico], e.ano_ecf or "", json.dumps(e.deducoes, ensure_ascii=False),
                         n["total"] if n else "", P.classe(n, prm), e.sinais.get("dominio_email", "")])
     with open(saida / "entidades_ligadas.json", "w", encoding="utf-8") as f:
-        nome_da = {e.cnpj_basico: e.razao for e in entidades}      # 31/12/2026: sem o nome da entidade, ninguém confere o vínculo
-        json.dump([{"entidade": a_, "nome": nome_da.get(a_, ""), "mantenedora": m_} for a_, m_ in pares], f, ensure_ascii=False, indent=1)
+        json.dump(pares_com_nome(pares, entidades), f, ensure_ascii=False, indent=1)
     log(f"fim: {len(ordem)} empresas no universo")
     gravar()
     return 0

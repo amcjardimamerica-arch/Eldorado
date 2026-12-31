@@ -252,13 +252,13 @@ seguir_oficial = true
 
 [lexico]
 termos = ["re:pecuni|destina|edital|sele[çc][ãa]o de projetos|projetos? socia|entidade|cadastr|chamamento"]
-vetos = ["re:acordo direto|precatori|credores habilitados", "re:concurso|est[áa]gio|licita|preg[ãa]o|nomea|exonera|plant[ãa]o|resultado final", "re:edital (preliminar|definitivo) (pcd|pne)|isencao tjgo|retificacao .*edital tjgo|financiam reforma|^(comarcas gauchas|forum de sete lagoas)"]
+vetos = ["re:acordo direto|precatori|credores habilitados", "re:concurso|est[áa]gio|licita|preg[ãa]o|nomea|exonera|plant[ãa]o|resultado final", "re:edital (preliminar|definitivo) (pcd|pne)|isencao tjgo|retificacao .*edital tjgo|^(comarcas gauchas|forum de sete lagoas)", "duvidoso:re:financiam reforma"]
 termos_em = "titulo"
 
 # 31/12/2026: as listas dos concursos do tribunal («PCD Deferido», 2014), os dicionários que a busca aberta traz pela palavra «edital», os
 # documentos de licitação (o motor do PNCP e os diários já leem) e as comarcas do interior de outros estados. O tjrn.jus.br fica: tem mecanismo validado
 vetos_endereco = ["re:/files/concursos/|cebraspe\\.org|/concursos?/", "re:dictionary|linguee\\.|definitions\\.net|wiktionary|spanishdict|editalnetwork|editalacademy",
-                  "re:pncp-api/v1/orgaos/|/licitacao/|/lict/|odontologia|quiosque|_fiscais|-reurb|sestsenat\\.org|/concessoes/", "re:tj(mt|pb|rs|mg|am)\\.jus\\.br"]
+                  "duvidoso[(chamamento publico (mrosc )?|chamada publica )n?.{0,4}\\d|chamamento.{0,40}13[.]019|pecuniari|\\bmrosc\\b|doacao gratuita]:re:pncp-api/v1/orgaos/|/licitacao/|/lict/", "re:/chamamento-publico/\\d{4}/\\d+-(poli|hosp|hemo)|odontologia|quiosque|_fiscais|-reurb|sestsenat\\.org|/concessoes/", "re:tj(mt|pb|rs|mg|am)\\.jus\\.br"]
 idade_maxima_dias = 365                # 08/11/2026: a busca aberta traz o acervo; o edital de mais de um ano não entra
 territorio = "goias"                   # a busca aberta pode trazer comarcas de outros estados
 

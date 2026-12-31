@@ -60,33 +60,85 @@ UA = {"User-Agent": "Mozilla/5.0 (compatible; Eldorado-pesquisa-social/1.0)", "A
 
 # a leitura de patrocínio: o trecho em volta destas expressões é onde a notícia nomeia quem patrocinou ou apoiou
 PATROCINIO = re.compile(r"(?i)patrocinadores|apoiadores|patroc[ií]n\w*|patrocinad[oa]s? por|cotas? de patroc|apoio (?:cultural|institucional|de|da|do|das|dos)|"
-                        r"com (?:o )?apoio d[aeo]s?|apoiad[oa]s? por|parceria (?:com|d[aeo]s?)|realiza[çc][ãa]o d[aeo]s?|"
+                        r"com (?:o )?apoio d[aeo]s?|apoiad[oa]s? por|parceria (?:com|d[aeo]s?)|realiza[çc][ãa]o(?: d[aeo]s?|\s?:)|apoio\s?:|"
                         r"lei (?:rouanet|de incentivo|goyazes)|incentivo fiscal|investimento social|doa[çc][ãa]o d[aeo]s?")
 GOIAS = re.compile(r"(?i)goi[áa]s|goi[âa]nia|an[áa]polis|aparecida de goi|rio verde|catal[ãa]o|itumbiara|jata[ií]|luzi[âa]nia|"
                    r"formosa|trindade|senador canedo|caldas novas|valpara[ií]so de goi|inhumas|goian[ée]sia|mineiros|quirin[óo]polis"
                    r"|min[aá][çc]u|niquel[âa]ndia|urua[çc]u|porangatu|ceres|ipor[áa]|morrinhos|piracanjuba|"
                    r"pires do rio|cristalina|planaltina|[áa]guas lindas|novo gama"
-                   r"|cidade ocidental|goiatuba|acre[úu]na|em posse\b(?! d)|posse\s?[-/(]\s?go\b|campos belos|silv[âa]nia|goian[áa]polis|ner[óo]polis|"
-                   r"piren[óo]polis")
+                   r"|cidade ocidental|goiatuba|acre[úu]na|campos belos|silv[âa]nia|goian[áa]polis|ner[óo]polis|piren[óo]polis|"
+                   # 31/12/2026: a cidade de Posse, e não a «posse» de um cargo; o gentílico, e não a cidade de Goiana (PE)
+                   r"(?:cidade|munic[ií]pio|comarca|regi[ãa]o|(?:prefeitura|c[âa]mara)(?: municipal)?|associa[çc][ãa]o(?: \w+)?|apae) de posse\b|"
+                   r"(?:moradores|habitantes|popula[çc][ãa]o|hospital(?: \w+)?|escola(?: \w+)?|col[ée]gio(?: \w+)?|feira) de (?-i:Posse)\b|"
+                   r"em posse\b(?! (?:d(?:[aeo]s?|el[ae]s?|es[st][ae]s?|aquel[ae]s?|uma?)|"
+                   r"ilegal|irregular)\b)|posse\s?[-/(]\s?go\b|goian[oa]s\b|goiano\b|"
+                   # «goiana» só como adjetivo («empresa goiana», «Federação Goiana»): sozinha, com maiúscula, é a cidade de Pernambuco
+                   r"(?-i:(?<=\w[ -])(?<!\b[Ee]m )(?<!\b[Dd]e )goiana|\b[A-ZÀ-Ý]\w{4,} (?:Goiana|GOIANA))\b(?!\s?[-/(,]\s?pe)")
 # o trecho que fala de política (o «apoio» de lideranças a um candidato) ou de quem RECEBE (o extrato de patrocínio concedido
 # a cooperativas) não é patrocínio de empresa
 NAO_PATROCINIO = re.compile(r"(?i)deputad|vereador|candidat|elei[çc]|prefeit[oa] eleit|bolsonaro|\blula\b|apoiadores d[eo] |"
                             r"extrato:|patroc[ií]nio \d{3}\.\d{4}|benefici[áa]ri|contemplad|participantes:")
 GOVERNO_DEPOIS = re.compile(r"(?i)^\s*(?:o|a|os|as)?\s*(?:governo|minist[ée]rio|prefeitura|secretaria|programa|munic[ií]pio|estado|uni[ãa]o|"
                             r"c[âa]mara|assembleia|pol[ií]cia|prf|corpo de bombeiros|bombeiros)\b")
-# 31/12/2026: a «doação de órgãos» (Unimed Rio Verde) e o «apoio do que precisávamos» (Engecred) faziam patrocinador ativo
-NAO_E_APOIO = re.compile(r"(?i)^\s*(?:que\b|[óo]rg[ãa]os?\b|sangue\b|medula\b|plasma\b|leite\b)")
+# 31/12/2026: a «doação de órgãos» (Unimed Rio Verde) e o «apoio do que precisávamos» (Engecred) faziam patrocinador ativo. O leite só
+# é de fora quando é o materno: a doação de leite do laticínio é doação de empresa
+NAO_E_APOIO = re.compile(r"(?i)^\s*(?:[óo]rg[ãa]os?\b|sangue\b|medula\b|plasma\b|leite (?:materno|humano)\b)")
+LEITE_MATERNO = re.compile(r"(?i)materno|leite humano|banco de leite|lactante|amament|\bUTI neo|rec[ée]m-nascid")
 FIM_DE_FRASE = re.compile(r"[.!?]\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ“\"])")
+# o ponto que não fecha a frase: a abreviação. Depois de «Ltda.» e «S.A.» com maiúscula em seguida, a frase acabou (salvo a lista de rótulos)
+ABREVIACAO = re.compile(r"(?:\b(?:Cia|Dra?|Sra?|Prof[ªa]?|Eng|Av|Gov|Dep|Ver|Pe|Sto|Sta|n|n[ºo]|\d{1,2}[ªº])|\b[A-Z])$")
+FORMA_JURIDICA = re.compile(r"(?i)(?:\bLtda|\bS\.\s?A|\bS/A)$")
+# o crédito em lista: «Patrocínio: X. Apoio: Y. Realização: Z.»
+ROTULO = re.compile(r"(?i)(?:\w+\s)?(?:patroc[ií]nio|patrocinador\w*|apoio|apoiador\w*|(?:cor)?realiza[çc][ãa]o|promo[çc][ãa]o|organiza[çc][ãa]o|"
+                    r"produ[çc][ãa]o|parceria|parceiros)(?:\s[\w-]+){0,2}\s?:")
+# «…conta com patrocinadores. X e Y estão entre eles.»: a frase seguinte diz quem são, com todas as letras ou só com a lista dos nomes;
+# «X e Y discutem multa» é outra notícia, e «não tem patrocinadores» não anuncia ninguém
+ANUNCIA = re.compile(r"(?i)(?:patrocinador[ea]s|apoiador[ea]s|patroc[ií]nios?)$")
+_NOME = r"[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\w&.\-/]*(?:\s+(?:&\s+|d[aeo]s?\s+)?[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9][\w&\-/]*)*"
+ENUMERA = re.compile(rf"(?:[AO]s?\s+)?{_NOME}(?:,\s+(?:[ao]s?\s+)?{_NOME})*\s+e\s+(?:[ao]s?\s+)?{_NOME}")
+SO_A_LISTA = re.compile(r"(?i)\s*(?:[.!?;]|$|,? (?:entre outr|al[ée]m d)|(?:tamb[ée]m )?(?:apoiam|patrocinam)\b|s[ãa]o (?:os|as) (?:patrocin|apoiador|principais)|s[ãa]o parceir|(?:j[áa] )?confirmaram (?:o )?(?:apoio|patroc[íi]nio))")
+NEGA = re.compile(r"(?i)\b(?:(?:n[ãa]o|nunca) (?:t[eê]m|teve|ter[áa]|h[áa]|houve|conta(?:r[áa])? com|contou com|conseguiu|possui)|sem|nenhum)\b"
+                  r"(?:(?! e )[^.!?,;]){0,30}$")          # a negação tem de ser do patrocínio: «sem fins lucrativos, e conta com patrocinadores» não nega
+QUEM_SAO = re.compile(r"(?i)\bentre (?:eles|elas)\b|^s[ãa]o (?:eles|elas)\b|^(?:eles|elas) s[ãa]o\b|^entre os (?:patrocinador|apoiador)")
+
+
+def _mesma_leitura(antes: str, depois: str) -> bool:
+    """O ponto entre «antes» e «depois» NÃO separa quem patrocina da expressão de patrocínio (31/12/2026)."""
+    if ABREVIACAO.search(antes) and not FORMA_JURIDICA.search(antes):
+        return True
+    if ROTULO.match(depois):                         # «Patrocínio: X. Apoio: Y»: os dois lados são rótulos da mesma lista
+        frase = list(FIM_DE_FRASE.finditer(antes))
+        return any(ROTULO.match(antes, i) for i in ([0] + [f.end() for f in frase])[-3:])
+    if FORMA_JURIDICA.search(antes):                 # «Patrocinadores: X S.A. Y Alimentos S.A. Z.»: a lista do rótulo continua enquanto só há nomes
+        rotulos = [r for r in ROTULO.finditer(antes)]
+        resto = antes[rotulos[-1].end():] if rotulos else ""
+        fim = FIM_DE_FRASE.search(depois)
+        frase = FORMA_JURIDICA.sub("", (depois[: fim.start()] if fim else depois).rstrip(" .")).rstrip()
+        so_nome = re.compile(rf"{_NOME}(?:(?:\s+e\s+|,\s+){_NOME})*")
+        antes_so_nomes = all(so_nome.fullmatch(FORMA_JURIDICA.sub("", x.strip(" .")).rstrip()) for x in FIM_DE_FRASE.split(resto) if x.strip(" ."))
+        return bool(rotulos and len(frase) < 80 and antes_so_nomes and so_nome.fullmatch(frase))
+    if ANUNCIA.search(antes) and not NEGA.search(antes):
+        fim = FIM_DE_FRASE.search(depois)
+        frase = depois[: fim.start()] if fim else depois
+        lista = ENUMERA.match(frase)
+        return bool(QUEM_SAO.search(frase) or (lista and SO_A_LISTA.match(frase, lista.end())))
+    return False
 
 
 def na_mesma_frase(txt: str, m: re.Match, antes: int, depois: int) -> str:
     """31/12/2026: quem patrocina está na MESMA frase da expressão. «…e 32 patrocinadores. O lançamento… da Federação» dava a
-    notícia de um evento a quem só foi citado na frase seguinte."""
+    notícia de um evento a quem só foi citado na frase seguinte. A abreviação, a lista de rótulos e a frase que diz quem são os
+    patrocinadores não cortam."""
     ini, fim = max(0, m.start() - antes), min(len(txt), m.end() + depois)
-    for f in FIM_DE_FRASE.finditer(txt, ini, m.start()):
-        ini = f.end()
-    f = FIM_DE_FRASE.search(txt, m.end(), fim)
-    return txt[ini: f.start() if f else fim]
+    comeco = max(0, ini - 200)
+    for f in FIM_DE_FRASE.finditer(txt, ini, m.start() + 1):          # o +1: a frase que começa na própria expressão
+        if not _mesma_leitura(txt[comeco: f.start()], txt[f.end(): f.end() + 400]):
+            ini = f.end()
+    for f in FIM_DE_FRASE.finditer(txt, m.end(), fim):
+        if not _mesma_leitura(txt[comeco: f.start()], txt[f.end(): f.end() + 400]):
+            fim = f.start()
+            break
+    return txt[ini:fim]
 
 
 def gatilho_valido(txt: str, m: re.Match) -> bool:
@@ -94,12 +146,53 @@ def gatilho_valido(txt: str, m: re.Match) -> bool:
     o Governo, o Ministério, a Prefeitura…» é de quem RECEBE o apoio público, não de empresa que patrocina."""
     g, depois = m.group(0).lower(), txt[m.end(): m.end() + 40]
     if g.startswith("realiza"):
-        return bool(re.match(r"\s*[A-ZÁÉÍÓÚÂÊÔÃÕÇ]", depois))
-    if NAO_E_APOIO.match(depois):
+        return bool(re.match(r"\s*[A-ZÁÉÍÓÚÂÊÔÃÕÇ]", depois)) and not (g.endswith(":") and GOVERNO_DEPOIS.match(depois))
+    # o «apoio do que precisávamos» não nomeia ninguém; o «patrocínio que a empresa concede», sim
+    if NAO_E_APOIO.match(depois) or (re.match(r"\s*que\b", depois) and not g.startswith("patroc")):
         return False
-    if g.startswith(("parceria", "com o apoio", "com apoio", "apoio d", "doa")):
+    if re.match(r"(?i)\s*leite\b", depois) and LEITE_MATERNO.search(txt[max(0, m.start() - 200): m.end() + 200]):
+        return False
+    if g.startswith(("parceria", "com o apoio", "com apoio", "apoio d", "apoio:", "apoio :", "doa")):
         return not GOVERNO_DEPOIS.match(depois)
     return True
+
+
+_PUBLICO = (r"(?:governo|minist[ée]rio|prefeitura|secretaria|programa|munic[ií]pio|estado|uni[ãa]o|c[âa]mara|assembleia|pol[ií]cia|prf|"
+            r"corpo de bombeiros|bombeiros)\b(?:\s+(?!e\b)[\w./\-]+){0,8}?")
+_ITEM = rf"(?:(?i:{_PUBLICO})|{_NOME})(?:\s*\([^)]{{1,40}}\))?"
+_COM_PREPOSICAO = r"(?:,?\s+e\s+|,\s+|,?\s+(?:al[ée]m|assim como|bem como)\s+)(?:com\s+(?:[ao]s?\s+)?|d[aeo]s?\s+)"
+
+
+def depois_do_orgao(txt: str, m: re.Match) -> str:
+    """31/12/2026: a empresa que vem na MESMA lista do órgão público («com apoio da Polícia Militar e da Equatorial») apoia também.
+    Quem está fora da lista continua sendo quem recebe: «com apoio do Governo de Goiás, a Jaepel inaugura…»."""
+    g = m.group(0).lower()
+    p = re.compile(rf"\s*(?:(?i:[ao]s?)\s+)?{_PUBLICO}(?:\s*\([^)]{{1,40}}\))?(?={_COM_PREPOSICAO}|,?\s+e\s|,|[.;:)]|$)", re.I).match(txt, m.end())
+    if not p or not GOVERNO_DEPOIS.match(txt[m.end(): m.end() + 40]):
+        return ""
+    # no começo da frase, depois da vírgula vem o assunto da frase («Com apoio da Prefeitura, Jaepel e Unimed inauguram…»)
+    abre = not re.search(r"[^\s“\"'–—|.!?:-]\s*$", txt[: m.start()]) or bool(re.search(r"[.!?:–—|-]\s*[“\"]?$", txt[: m.start()]))
+    artigo = r"(?:[ao]s?\s+)?" if g.endswith("com") else ""
+    separa = [_COM_PREPOSICAO, rf"\s+e\s+{artigo}"]
+    if g.endswith(":"):                              # «Apoio: Prefeitura, X, Y»: no rótulo, a vírgula é sempre da lista
+        separa.append(r",\s+")
+    elif not abre:                                   # no texto, a lista por vírgulas só vale quando um « e » a fecha
+        separa.append(rf",\s+{artigo}(?={_ITEM}(?:,\s+{artigo}{_ITEM})*\s+e\s)")
+    prox = re.compile(rf"(?:{'|'.join(separa)})(?P<item>{_ITEM})(?=\W|$)")
+    nomes, pos = [], p.end()
+    while (n := prox.match(txt, pos)):
+        nomes.append(n.group("item"))
+        pos = n.end()
+    return " ; ".join(nomes)[:400]
+
+
+def onde_ler(txt: str, m: re.Match, antes: int, depois: int) -> tuple[str, str] | None:
+    """O trecho em que o nome da empresa vale como patrocinadora e a parte bem perto da expressão; None quando a expressão não
+    nomeia empresa nenhuma."""
+    if gatilho_valido(txt, m):
+        return na_mesma_frase(txt, m, antes, depois), na_mesma_frase(txt, m, 60, 100)
+    lista = depois_do_orgao(txt, m)
+    return (lista, lista) if lista else None
 
 
 def empresas_no_trecho(U: "Universo", trecho: str, df: dict[str, int] | None = None, n_docs: int = 0) -> set[str]:
@@ -109,8 +202,8 @@ def empresas_no_trecho(U: "Universo", trecho: str, df: dict[str, int] | None = N
         return set()
     achou: set[str] = set()
     for m in PATROCINIO.finditer(trecho):
-        if gatilho_valido(trecho, m):
-            achou |= {c for c, _ in U.achar(na_mesma_frase(trecho, m, 300, 400), df or {}, n_docs, perto=na_mesma_frase(trecho, m, 60, 100))}
+        if (partes := onde_ler(trecho, m, 300, 400)):
+            achou |= {c for c, _ in U.achar(partes[0], df or {}, n_docs, perto=partes[1])}
     return achou
 
 
@@ -613,9 +706,9 @@ def achados_de(itens: list[dict], U: Universo) -> tuple[list[dict], list[dict]]:
             # quem patrocina vem logo antes ou logo depois da expressão; a lista («patrocinadores e apoiadores: …») vai mais longe
             depois = 400 if re.match(r"(?i)patrocinadores|apoiadores|parceiros|cotas", m.group(0)) else 150
             tr = txt[max(0, m.start() - 70): m.end() + depois]
-            if NAO_PATROCINIO.search(tr) or not gatilho_valido(txt, m):
+            if NAO_PATROCINIO.search(tr) or not (partes := onde_ler(txt, m, 70, depois)):
                 continue
-            hits = U.achar(na_mesma_frase(txt, m, 70, depois), df, len(itens), perto=na_mesma_frase(txt, m, 60, 100))
+            hits = U.achar(partes[0], df, len(itens), perto=partes[1])
             # 23/12/2026: o patrocínio tem de ser em Goiás (o lugar no título ou perto do trecho); a notícia de fora do estado
             # (a arena do Corinthians num jornal goiano) não prova patrocínio aqui
             em_goias = bool(GOIAS.search(it["titulo"]) or GOIAS.search(txt[max(0, m.start() - 400): m.end() + 500]))

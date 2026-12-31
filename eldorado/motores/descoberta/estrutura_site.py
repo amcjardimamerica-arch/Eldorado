@@ -143,8 +143,11 @@ def wordpress(buscar: Buscar, api: str, busca: str | None = None, por_pagina: in
     itens = json_tolerante(buscar(url).conteudo)
     if not isinstance(itens, list):        # 17/11/2026 (C-10): o objeto de erro da API ({"code": ...}) não é a lista de publicações
         raise ValueError(f"a API do WordPress respondeu sem a lista de publicações ({str(itens)[:80]})")
-    return [Pista(titulo=_texto(i.get("title")), link=i.get("link", ""), origem="API do WordPress", data=i.get("date"),
-                  resumo=_texto(i.get("excerpt"))[:500]) for i in itens if i.get("link")]
+    pistas = [Pista(titulo=_texto(i.get("title")), link=i.get("link", ""), origem="API do WordPress", data=i.get("date"),
+                    resumo=_texto(i.get("excerpt"))[:500]) for i in itens if isinstance(i, dict) and i.get("link")]
+    if itens and not pistas:               # 31/12/2026: a lista cheia de itens sem link é formato novo, e não busca vazia
+        raise ValueError("a API do WordPress mudou de formato: publicações sem o endereço")
+    return pistas
 
 
 # 24/12/2026 (R17): a impressão digital da região do conteúdo de cada página, em (endereço, seletor). A biblioteca a escrevia direto no

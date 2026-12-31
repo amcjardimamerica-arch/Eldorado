@@ -116,16 +116,21 @@ vetos_endereco = ["re:/noticias?/", "re:/agora/", "re:/eventos?/", "re:/cursos?/
 idade_maxima_dias = 180
 # 31/12/2026 (195 descartados pelo Claude no Chrome passavam pelo título): o que o ato é está no tipo dele e na primeira frase
 vetos_inicio = [
-    # o tipo do ato: a portaria, a resolução, o decreto e a lei não são edital, salvo quando a primeira frase abre a inscrição
-    "re:^(portaria|resolucao|decreto|lei|medida provisoria|instrucao normativa|deliberacao)( [^—]{0,30})?\\s*—(?!.*(torna(m)? public[oa] (o edital|a abertura|o chamamento|a chamada)|inscricoes abertas|periodo de inscric|abre (o |a )?(chamamento|chamada|selecao|inscric)))",
+    # o tipo do ato: a portaria, a resolução, o decreto e a lei não são edital, salvo quando o ato abre, institui, aprova ou divulga o edital
+    # (o prêmio, a seleção) ou a inscrição. A designação do gestor e da comissão, a lista e o resultado continuam fora
+    "re:(?s)^(portaria|resolucao|decreto|lei|medida provisoria|instrucao normativa|deliberacao)( [^—]{0,30})?\\s*—(?!.*(\\b(torna(m)? public[oa]|divulga|publica|aprova|abre|abrem|lanca|institui|prorroga|retifica|estabelece as (regras|normas)|fi(ca|cam) (abert[oa]s?|instituid[oa]s?|prorrogad[oa]s?))\\b((?!\\b(resultado|relacao|lista|comissao|comite|gestor|designa|membros|homologa))[^.;]){0,60}\\b(edital|editais|chamamento|chamada publica|premio|selecao|inscricoes)\\b|inscricoes (estao |serao |ficam |sao |podem |poderao |estarao |vao )?(abertas|de|do dia|ate|ser|no periodo|a partir)\\b|(periodo|prazo) (de|das?|para( as?)?) inscric))(?![^—]{0,120} [-–] (edital|editais|chamamento|chamada publica|premio|selecao de projetos)\\b(?!.{0,300}\\b(design|comissao|comite|gestor|resultado|homolog)))",
     "re:^aviso de sorteio\\s*—",
     # o chamamento para comprar, alugar ou contratar
     "re:prospeccao (do|de|no) (mercado|solucoes|imove)|locacao (tradicional )?de imove|proprietarios de imove|disputa (aberta|na forma aberta)|operacao (de )?carro.?pipa",
-    "re:generos alimenticios|lei n?.{0,3}11\\.947|credenciamento de compra|credenciamento para contratacao de empresa|contratacao de empresa especializada|ramo da construcao civil|chamamento (publico )?deserto|desercao e encerramento",
+    "re:agricultura familiar e (do |de )?empreendedor|grupos formais, informais|programa nacional de alimentacao escolar.{0,40}pnae.{0,20}edital|credenciamento de compra|credenciamento para contratacao de empresa|ramo da construcao civil|chamamento (publico )?deserto|desercao e encerramento",
+    # a compra de alimento e a empresa contratada também aparecem no objeto da parceria (a cozinha solidária, a agricultura familiar)
+    "duvidoso:re:generos alimenticios|lei n?.{0,3}11\\.947|contratacao de empresa especializada",
     "re:subcomissao tecnica|lei n.{0,3}12\\.232|consulta publica reques|captacao de apoio (a |para |de pessoas )",
     # pessoal, bolsa e concurso
-    "re:recrutamento e chamamento|vagas temporarias|convocacao de candidat|selecao de candidato para concessao de bolsa|selecao de estudantes|recomposicao do quadro de conselheiros|premio capes de tese|vocacao para a diplomacia|submissao de manuscritos",
-    # o andamento de um edital que já fechou
-    "re:—(?!.*(cronograma|prorroga|inscricoes)).{0,140}((?<! o )resultado (final|preliminar|provisorio|definitivo|d[ao]s? (analise|edital|inscric))|homologacao da classificacao|relacao d[aeo]s? (inscritos|(associac|cooperativ)[^ ]* habilitad)|convocacao para a fase)|resultado da analise do credenciamento",
+    "re:recrutamento e chamamento|convocacao de candidat|selecao de candidato para concessao de bolsa|recomposicao do quadro de conselheiros|premio capes de tese|vocacao para a diplomacia|submissao de manuscritos",
+    "duvidoso:re:vagas temporarias|selecao de estudantes",
+    # o andamento de um edital que já fechou; a data do resultado no cronograma do edital aberto não conta
+    "re:—(?!.*(cronograma|prorroga|inscric|propostas (ate|de \\d|no periodo)|prazo (de|para) (envio|entrega|apresentacao))).{0,140}((?<! o )resultado (final|preliminar|provisorio|definitivo|d[ao]s? (analise|edital|inscric))(?!((?!publicad|realizad|divulgad)[^.;]){0,60}(\\b\\d{1,2}/\\d{1,2}(/\\d{2,4})?\\b|\\b\\d{1,2}[ºo]? de (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)))|homologacao da classificacao|relacao d[aeo]s? (inscritos|(associac|cooperativ)[^ ]* habilitad)|convocacao para a fase)|resultado da analise do credenciamento",
+    "re:^(?:(?!torna(m)? public[oa] (a |o )?(abertura|edital|chamamento|chamada|selecao)).)*\\b(torna(m)? public[oa]|divulga|publica|homologa) o resultado (final|preliminar|provisorio|definitivo|d[ao]s? )",
     "re:retificacao ao termo de (colaboracao|fomento)|errata do aviso de adjudicacao|avisos? de (alteracao|retificacao) pregao",
 ]

@@ -228,9 +228,14 @@ seguir_oficial = true
 # o léxico próprio dos mecanismos de incentivo (nos títulos dos links da região do conteúdo):
 termos = ["re:chamamento|chamada p[uú]blica|apresenta[çc][ãa]o de projetos|credenciamento|edital|projetos aptos|capta[çc][ãa]o|inscri[çc]|sele[çc][ãa]o de projetos"]
 vetos = ["re:resultado|homologa|habilitad|aprovad|ouvidoria|contatos?$|documenta[çc][ãa]o (geral|obrigat|espec)|marcos legais|encerrad|^inscri[çc][õo]es$|perguntas frequentes|\\bfaq\\b|manual|tutorial", "re:\\b(noticia|licitacao|pregao|credenciamento de (fornecedor|prestador)|processo seletivo|concurso|curso)\\b", "re:\\b(vaga|estagio|evento)\\b",
-         # 31/12/2026: o mapa da Secult trazia a notícia antiga de festival, oficina e aula (cem descartes): inscrição de pessoa, não de entidade
-         "re:oficinas?\\b|\\bcursos\\b|\\bturmas\\b|escola de artes|escola phoenix|canto (da primavera|kids)|tenpo|porangatu|gustav ritter|elenco|voluntarios|(aberta|abre|fecha|encerra|prorrog|editais|edital|inscric|lista).*(aldir blanc|paulo gustavo)",
-         "re:(recebe|recebem) (mais de|o dobro|\\d)|recebe inscric(ao|oes) (de \\d|para a feira)|numero expressivo|\\blives\\b|jogos (indigenas|paralimpicos)|atividades esportivas|divulga (lista|nova forma)|esclarece|\\badiado|paralisad|(encerra|encerram|termina|terminam) (em|nesta|neste|na proxima)|festival (de video|internacional|de cinema)|conferencia estadual|galerias|^retificacao|^comunicado|conselho (municipal|da)|comirma|em carater excepcional|incubadoras|auxilio emergencial|edital emergencial"]
+         # 31/12/2026: o mapa da Secult trazia a notícia antiga de festival, oficina e aula (cem descartes): inscrição de pessoa, não de entidade.
+         # Cada veto pede o caso (a inscrição do aluno, do filme, do artista): o edital do fundo, do esporte, do conselho e da Aldir Blanc fica
+         "duvidoso:re:inscric\\w+ (abertas )?(para|em) (as |os |novas )?(oficinas?|cursos|turmas|atividades esportivas|voluntarios)|^oficinas? (da|do) |escola de artes|escola phoenix|canto (da primavera|kids)|tenpo|teatro nacional de porangatu|gustav ritter|elenco|jogos (indigenas|paralimpicos)|conferencia estadual|expor nas galerias|auxilio emergencial|edital emergencial",
+         "re:^(?!.*(chamamento|edital|patrocin|realizacao)).*festival (de video|internacional|de cinema)",
+         "duvidoso:re:lei paulo gustavo|lei aldir blanc se encerram|mencoes honrosas", "re:^governo de goias (ajuda|encerra|realiza atendimento|recebe (?!inscric)).*lei aldir blanc",
+         "re:(recebe|recebem) (o dobro|inscricao de \\d|inscricoes para a feira)|numero expressivo|\\blives\\b|divulga lista|\\badiado|paralisad|prazo para captacao|credenciamento de imprensa|comunicado de revogacao|comirma",
+         "re:^(?!.*(edital|chamamento|projetos?\\b)).*((recebe|recebem) (mais de|\\d)|amplia em \\d(?!.*inscric)|incubadoras|esclarece)|divulga nova forma|fica recebe|lanca edital de incubadoras|esclarece duvidas sobre o novo edital do fundo de arte|escola phoenix de pirenopolis retorna",
+         "re:convocacao (publica )?do conselho(?!.*(projetos|fundo|entidades|organizac))|^retificacao (?!.*(prorrog|entidades|organizac|projetos|chamamento publico conanda n)).*conanda|^retificacao .*eleicao do conanda"]
 termos_em = "titulo"
 # 08/11/2026 (parecer: "Inscrições encerradas" e "Projetos aptos à captação" de 2024 viraram livro): o que está encerrado sai
 # pelo título e a pista com data de mais de um ano não entra.

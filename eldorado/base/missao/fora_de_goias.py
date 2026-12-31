@@ -70,9 +70,37 @@ _PALAVRAS = r"(?:[A-ZÀ-Ý][\wÀ-ÿ'’]+|d[aeo]s?|e)"
 _CIDADE_UF = re.compile(rf"({_PALAVRAS}(?:[ -]{_PALAVRAS}){{0,6}})\s*(?:/|\(|[-–—,] ?)\s*({'|'.join(sorted(R.UFS))})\b")
 _ONDE = re.compile(rf"\bonde\b[\s:–-]*([^·|]{{3,50}}?)\s*·\s*({'|'.join(sorted(R.UFS))})\b")                      # Farol Cultural: «onde Itambé · PR»
 _UF_MUNICIPAL = re.compile(rf"({'|'.join(sorted(R.UFS))}) \(Municipal\)")                                         # Licitário: «CE (Municipal)»
+_ABRANGENCIA = re.compile(r"(?i)\babrang[êe]ncia\s*:?\s*nacional\b")          # Farol Cultural: «abrangência Nacional»
 _NO_ENDERECO = re.compile(r"[-/](?:prefeitura-municipal|prefeitura|municipio)-(?:d[aeo]-)?([a-z][a-z-]{3,60})")
 _ESTANCIA = re.compile(r"(?i)\best[âa]ncia (?:tur[íi]stica|hidromineral|balne[áa]ria|clim[áa]tica) (?:d[aeo]s? )?")      # é o título da cidade, não o nome
-_E_PUBLICO = re.compile(r"(?i)prefeitura|munic[íi]p|chamamento p[úu]blico|\bpnab\b|aldir blanc|\bcmd|\bfmd|(?:\b|20\d\d)p[úu]blico\b")
+# o município no singular: «municípios de todo o Brasil» é a quem o edital serve, não quem publica;
+# «municipal» só junto do órgão ou do edital: as «escolas municipais» são quem o projeto atende
+_E_PUBLICO = re.compile(r"(?i)prefeitura(?!s)|\bmunic[íi]pio\b|\((?:municipal)\)|\b(?:secretarias?|sec\.?|governo|gest[ãa]o|edita(?:l|is)|funda[çc][ãa]o|"
+                        r"conselhos?|fundos?|c[âa]mara|lei|decreto|programa|concurso|pr[êe]mio|chamada|chamamento|sele[çc][ãa]o)(?: p[úu]blic[oa]| cultura(?:l|is)){0,2} municipa(?:l|is)\b"
+                        r"|chamamento p[úu]blico|\bpnab\b|aldir blanc|\bcmd|\bfmd")
+_ETIQUETA_PUBLICO = re.compile(r"20\d\dP[úu]blico\b")            # AltEditais: «até 09/11/2026Público»; o «público jovem» do texto não prova nada
+# quem publica é a prefeitura, dito com o nome: vale mesmo quando a ficha cita um instituto ou o ministério (não a mera parceria com ela)
+_DA_PREFEITURA = re.compile(r"(?i)(?<!com a )\bprefeitura(?!s)\b|\bsec(?:retaria|\.)? municipal|\bgoverno municipal|\(Municipal\)"
+                            r"|\bfunda[çc][ãa]o municipal|(?:^|[·|—:])\s*munic[íi]pio d[aeo]"
+                            # «Edital de Chamamento Público nº 3/2026 do Município de X» e «Secretaria de Cultura de X/UF»
+                            r"|\b(?:edital|chamamento p[úu]blico|aldir blanc|pnab)(?: de chamamento p[úu]blico| n[º°o.]*\s?[\d/.-]+| 20\d\d)*"
+                            r"[ ,:–-]+(?:do )?munic[íi]pio d[aeo]\b"
+                            rf"|(?<!com a )(?<!apoio da )\bsecretaria (?-i:(?:(?!Estad){_PALAVRAS},? ){{1,10}}?(?!Estad){_PALAVRAS})"
+                            rf"\s?[/(–-]\s?(?-i:{'|'.join(sorted(R.UFS))})\b")
+# aberto a todo o país: o lema do site («editais de todo o Brasil») e a Política Nacional Aldir Blanc não dizem isso do edital, nem o «estado
+# civil» ou «todas as regiões do município»
+_TODO_O_PAIS = re.compile(r"(?i)(?<!editais de )(?<!editais em )(?<!oportunidades de )\btodo (?:o )?(?:brasil|pa[íi]s|territ[óo]rio (?:nacional|brasileiro))\b"
+                          r"|\babrang[êe]ncia\s*:?\s*(?:nacional|brasil)\b|\b[âa]mbito nacional\b(?! d[ae] (?:pnab|pol[íi]tica|lei|aldir))"
+                          r"|(?<!editais de )(?<!editais em )(?<!oportunidades de )\b(?:todos os|qualquer|quaisquer) estados?\b"
+                          r"(?! (?:civil|civis|de |d[ao]s? (?!brasil|pa[íi]s|federa)))"
+                          r"|\b(?:todas as|qualquer) (?:cinco |5 )?(?:regi[õo]es|regi[ãa]o)(?: d[eo] (?:brasil|pa[íi]s)\b| brasileiras?\b)|\btodas as unidades da federa"
+                          r"|\b(?:organiza[çc][õo]es|associa[çc][õo]es|entidades|institui[çc][õo]es|oscs?|ongs?) brasileiras\b"
+                          r"|\b(?:edital|chamamento p[úu]blico|chamada p[úu]blica|chamada|"
+                          r"sele[çc][ãa]o|pr[êe]mio|concurso) nacional\b")
+_ORGAO_NACIONAL_OU_PRIVADO = re.compile(r"(?i)\binstituto (?!municipal|federal|estadual|de previd)"
+                                        r"|\bfunda[çc][ãa]o (?!municipal|cultural|de cultura|estadual|\w+ de cultura)"
+                                        r"|(?:^|[·|])\s*(?:minist[ée]rio\b"
+                                        r"|(?-i:M(?:in[A-Z]\w*|EC|CTI|DS|DHC?|DA|MA|JSP|IR|PI|TE|INC|Esp)\b))|\bminist[ée]rio [^·|:]{3,40}:")
 _DO_ESTADO = re.compile(r"(?i)governo (?:do estado|d[aeo] )|secretaria (?:de|do) estado|secretaria estadual|edital estadual|universidade|instituto federal"
                         r"|tribunal|minist[ée]rio p[úu]blico|\bse(?:sc|nac|brae|nai|si)\b")   # o do governo do estado entra
 _E_PRIVADO = re.compile(r"(?:\b|20\d\d)Privado\b")                                                                  # AltEditais: «até 11/01/2027Privado»
@@ -87,9 +115,11 @@ def cabecalho_da_pagina(metadados: list[dict[str, Any]], texto: str = "") -> str
         partes += [str(m[k]) for k in ("og:title", "headline", "og:description") if m.get(k)]
     t = " ".join((texto or "").split())
     if g := _ONDE.search(t):
-        partes.append(f"Município de {g.group(1)}/{g.group(2)}")
+        partes.append(f"Lugar: {g.group(1)}/{g.group(2)}")            # só o lugar: o edital de instituto ou de ministério também tem um
+    if g := _ABRANGENCIA.search(t[:3000]):
+        partes.append(g.group(0))
     if (g := _UF_MUNICIPAL.search(t[:1500])) and (cidade := _cidade_da_uf(" ".join(partes), g.group(1))):
-        partes.append(f"Município de {cidade}/{g.group(1)}")
+        partes.append(f"Município de {cidade}/{g.group(1)} (Municipal)")
     return " · ".join([*dict.fromkeys(partes), t[:300]])
 
 
@@ -110,10 +140,15 @@ def _sem_marca(nome: str) -> str:
 
 def cidade_de_fora(cabecalho: str, url: str = "", titulo: str = "") -> str | None:
     """«Aracati (CE)» quando a ficha é de prefeitura do interior de outro estado; None quando cita Goiás, uma capital, mais de uma cidade ou
-    nenhuma, e no edital privado. Só com o nome da cidade ao lado de «prefeitura», «município» ou da sigla: sem cidade nomeada não se elimina."""
+    nenhuma, no edital privado, no de instituto, fundação ou ministério e no aberto a todo o país.
+    Só com o nome da cidade ao lado de «prefeitura», «município» ou da sigla: sem cidade nomeada não se elimina."""
     from .territorio import cidade_citada, nome_de_cidade
     texto = _ESTANCIA.sub("", f"{titulo} · {cabecalho}")
-    if _E_PRIVADO.search(texto) or _DO_ESTADO.search(texto) or not _E_PUBLICO.search(f"{texto} {(url or '').replace('-', ' ')}"):
+    com_endereco = f"{texto} {(url or '').replace('-', ' ')}"
+    if _E_PRIVADO.search(texto) or _DO_ESTADO.search(texto) or _TODO_O_PAIS.search(texto) \
+            or not (_E_PUBLICO.search(com_endereco) or _ETIQUETA_PUBLICO.search(texto)):
+        return None
+    if _ORGAO_NACIONAL_OU_PRIVADO.search(texto) and not _DA_PREFEITURA.search(com_endereco):
         return None
     achadas: list[tuple[str, list[str]]] = []
     for m in _CIDADE_UF.finditer(texto):

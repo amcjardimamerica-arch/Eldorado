@@ -1,4 +1,4 @@
-/* EMPRESAS E ENTIDADES, NO FAROL (R116, titular, 31/12/2026: «na parte Eldorado, oportunidades abertas, existem 2 ícones de ranking de empresas e entidades de Goiás.
+/* EMPRESAS E ENTIDADES, NO FAROL (R117, titular, 31/12/2026: «na parte Eldorado, oportunidades abertas, existem 2 ícones de ranking de empresas e entidades de Goiás.
    transfira estes ícones para o Farol criando um ícone novo […] Como são empresas e entidades elas não costumam gerar oportunidades automaticamente e demanda
    prospecção e parcerias, sendo tarefa direto do Farol»).
    Este arquivo é o Ranking de empresas (a lista, a ficha e o pergaminho), que morava no dashboard.html. Os dados são os mesmos, feitos pelos mesmos geradores
@@ -409,7 +409,7 @@ window.htmlHistoricoRouanet=function(e,h){
   function carregar(){
     if(carga) return carga;
     carga=(async()=>{
-      /* R116: no Farol ficam os dados da associação, e nada vem de fora: o 3D é o do giroscópio, e as letras estão em arte/ */[ROLO[0]].forEach(h=>{const l=document.createElement("link");l.rel="stylesheet";l.href=h;document.head.appendChild(l);});
+      /* R117: no Farol ficam os dados da associação, e nada vem de fora: o 3D é o do giroscópio, e as letras estão em arte/ */[ROLO[0]].forEach(h=>{const l=document.createElement("link");l.rel="stylesheet";l.href=h;document.head.appendChild(l);});
       if(!window.THREE) await script("giroscopio/three.min.js");
       if(!window.THREE.RoomEnvironment) await script("giroscopio/RoomEnvironment.js");
       if(!window.PergaminhoPopup) await script(ROLO[1]);
@@ -458,4 +458,9 @@ mostra(aba,id){
   if(id)return window.AMCPedidos.chega(id==="goias"?"":id);
   window.desenhaApoiadores();
 }};
+/* quem deixa o Ranking aberto e volta à página depois de uma hora recebe a lista nova (são 27 MB: só na volta, e nunca por cima de uma ficha aberta) */
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden||!lidas||Date.now()-lidas<=36e5||$("fg-emp").hidden||$("emp-ranking-caixa").classList.contains("oculto")||$("modal").open||rolo())return;
+  window.AMCEmpresas.mostra("ranking");
+});
 })();

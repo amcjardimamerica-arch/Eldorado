@@ -89,6 +89,7 @@ def sem_codigo_de_pagina(texto: str | None) -> str:
     return t
 
 
+@lru_cache(maxsize=131072)                        # 31/12/2026 (o teste de carga): 86 mil chamadas por etapa para 9 mil títulos; o texto só depende do título
 def titulo_normal(t: str | None) -> str:
     t = sem_codigo_de_pagina(t)                   # 25/12/2026: «X &#8211; Y» e «X – Y» são o mesmo título (o código entrava como palavra: «8211»)
     t = re.sub(r"(?i)(?<=[a-zà-ú])(até\s+\d{1,2}\s+de\s)", r" \1", t)    # o "até" colado ("Centro de Teatroaté 30 de abr.")
@@ -234,7 +235,8 @@ def _host(u: str | None) -> str:
     return m.group(2) if m else ""
 
 
-def comarca(titulo: str | None) -> list[str]:
+@lru_cache(maxsize=65536)
+def comarca(titulo: str | None) -> tuple[str, ...]:
     """O nome da comarca no título («Comarca de Caldas Novas divulga edital…» → caldas, novas): a primeira palavra e as que seguem, enquanto
     forem de nome de lugar."""
     m = re.search(r"\bcomarca d[aeo]s? (.+)", titulo_normal(titulo))
@@ -245,7 +247,7 @@ def comarca(titulo: str | None) -> list[str]:
         if nome and w not in toponimos():
             break
         nome.append(w)
-    return nome
+    return tuple(nome)                               # fica guardado para o próximo pedido: quem recebe não pode mudar
 
 
 def outra_comarca(a: str | None, b: str | None) -> bool:
