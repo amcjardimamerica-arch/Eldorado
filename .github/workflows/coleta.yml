@@ -34,6 +34,7 @@ jobs:
           case "${{ matrix.parte }}" in
             sondagem2) python coletor/sondagem2.py saida/sondagem2 ;;
             sondagem3) python coletor/sondagem3.py saida/sondagem3 ;;
+            sondagem4) python coletor/sondagem4.py saida/sondagem4 ;;
             sondagem*) python coletor/sondagem.py "saida/${{ matrix.parte }}" ;;
             docs_amostra) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; python coletor/docs.py saida/docs_amostra "$RUNNER_TEMP/x" 24 amostra ;;
             docs_[0-9]*) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; p="${{ matrix.parte }}"; python coletor/docs.py "saida/$p" "$RUNNER_TEMP/x" 9999 "${p#docs_}/6" ;;
