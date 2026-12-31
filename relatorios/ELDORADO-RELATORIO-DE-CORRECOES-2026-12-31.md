@@ -1,7 +1,5 @@
 # Eldorado: relatório da manutenção preditiva
 
-> **Rascunho.** Os campos entre chaves esperam os números das últimas conferências.
-
 **Data:** 31/12/2026 · **Base:** estado real da produção de 31/12, 08:05 (UTC), e medições dos motores de 24/11 a 24/12
 **Onde está o trabalho:** no ramo `claude/trusting-maxwell-075qyx`. **Nada foi à produção**: isso depende da sua autorização (seção 6, decisão 1).
 
@@ -262,8 +260,8 @@ Datas lidas pelo sistema: **confira no edital antes de agir.**
 ## 10. Como foi conferido, e os limites
 
 - **Bateria inteira de testes:** todos os testes passaram.
-- **Bateria com o calendário 45 dias à frente:** {BATERIA45}
-- **Portão das regras com os bancos reais:** {PORTAO}
+- **Bateria com o calendário 45 dias à frente:** todos os testes passaram.
+- **Portão das regras com os bancos reais:** as 108 regras estão de pé.
 - **Ensaio com os dados de hoje:** quatro passagens seguidas da linha do Cartório. Na primeira mudam cerca de 1.700 livros; na quarta, só 7: o sistema assenta e não fica indo e voltando. Voltam 448 livros da exclusão, 18 deles abertos, e saem 169. Dos que saem, só 4 têm prazo aberto: três concursos públicos de emprego e um chamamento do conselho da criança de São José dos Campos/SP, que está com o prazo do edital de outra cidade. Nenhum livro do catálogo sai.
 - **Site gerado inteiro com esses dados:** todas as seções abrem, sem erro de script nem valor quebrado.
 - **Conferência final:** seis revisores independentes tentaram quebrar o código e acharam 13 defeitos, confirmados por outros conferentes e corrigidos.
