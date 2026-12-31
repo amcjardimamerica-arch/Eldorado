@@ -311,10 +311,19 @@ button.fg-passo{border:0;background:none;width:calc(100% + 20px);text-align:left
 @media(max-width:480px){.fg:not(.amc-compacto):has(#amc-topo :is(.exp-0,.exp-1)) #fg-topo{margin-top:200px}}
 @media(prefers-reduced-motion:reduce){.fg *{transition:none!important;animation:none!important}}
 @media print{.fg-volta,#fg-dir,.tp-s,#amc-topo,#fg-mar,.grupo,.ag-pe,.fg-bts,.fg-bt,#fg-aviso,.fg-abas,.fg-filtro{display:none!important}.fg main{padding:0;margin:0}.tp-l{flex-wrap:wrap}}
-/* as seis partes de Projetos e editais numa linha só, e as três das abertas o ano todo embaixo dela (R88) */
-.pr .fg-abas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:16px}.pr .fg-abas button{min-width:0;gap:10px;padding:9px 12px 11px 10px}.pr .fg-abas .pv-ic{width:40px;height:40px}.pr .fg-abas .pv-ic svg{width:29px;height:29px}.pr .fg-abas button b{font-size:14.5px;line-height:1.2}.pr2{justify-content:center;margin:0 0 16px}
-@container (max-width:1180px){.pr .fg-abas{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* a lista única (R114): o ícone de prazo ou de inscrição permanente em cada oportunidade; e os modelos de projeto com os casos do banco (R115) */
+.ed-d svg{display:block;width:26px;height:26px;margin:0 auto 3px}.ed-d.per svg{width:34px;height:34px}.ed-d.per b{font-size:14px;padding:0 0 2px}.ed-d.dia b{font-size:25px}.ed-d.ur svg{color:#fff}.ed-d.pau{background:var(--al-f)}.ed-d.fec{opacity:.8}
+.ed{grid-template-columns:104px minmax(0,1fr) 190px auto}.ed .ed-fic{position:relative;z-index:1}.ed-p .fi-c{margin-bottom:8px}.ed-p .fg-tag{white-space:normal}
+.ed-ab .fg-abas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.ed-ab .fg-abas button{min-width:0}
+.fg-filtro.ed-fi{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(4,minmax(0,1fr))}.ed-fi>*{min-width:0}
+.pj-g{grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr))}.pj-m h3{margin:0}.pj-s{font-size:12.5px;font-weight:700;color:var(--suave)}
+.pj-c{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:10px 14px;border-radius:14px;background:var(--nevoa);font-size:14px}.pj-c>b{font-size:29px;line-height:1;color:var(--tit);font-variant-numeric:tabular-nums}.pj-c span b{color:var(--tit)}
+.pj-f{display:flex;gap:6px;align-items:flex-start;margin:0 0 4px}.pj-f svg{width:19px;height:19px;flex:none}.pj-ex{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.pj-ex li{padding:7px 0;border-top:1px solid var(--linha)}
+/* as cinco partes de Projetos e editais numa linha só, e as três dos editais abertos embaixo dela (R88, R114) */
+.pr .fg-abas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}.pr .fg-abas button{min-width:0;gap:10px;padding:9px 12px 11px 10px}.pr .fg-abas .pv-ic{width:40px;height:40px}.pr .fg-abas .pv-ic svg{width:29px;height:29px}.pr .fg-abas button b{font-size:14.5px;line-height:1.2}.pr2{justify-content:center;margin:0 0 16px}
+@container (max-width:1180px){.pr .fg-abas{grid-template-columns:repeat(3,minmax(0,1fr))}.fg-filtro.ed-fi{grid-template-columns:repeat(4,minmax(0,1fr))}.ed-fi>input{grid-column:1/-1}}
 @container (max-width:620px){.pr .fg-abas{grid-template-columns:repeat(2,minmax(0,1fr))}.pr .fg-abas .pv-ic{display:none}}
+@container (max-width:760px){.ed-ab .fg-abas,.fg-filtro.ed-fi{grid-template-columns:repeat(2,minmax(0,1fr))}.ed-ab .fg-abas button{padding:9px 10px;gap:8px}.ed-ab .fg-abas .pv-ic{width:34px;height:34px}.ed{grid-template-columns:92px minmax(0,1fr)}.ed-d svg,.ed-d.per svg{width:24px;height:24px}.ed-d.per b{font-size:13.5px}.pr2 button{padding:9px 13px;font-size:14px}}
 /* a Biblioteca: a busca em tudo, os passos numerados e os parâmetros */
 .bb-q{display:flex;margin:0 auto 18px;max-width:820px}.bb-q input{flex:1;min-height:48px;font-size:16px}.bb ol{margin:8px 0 4px;padding-left:24px}.bb ol li{padding:4px 0 4px 4px}.bb ol li::marker{font-weight:800;color:var(--ambar)}.bb .fg-dob.li>summary{flex-wrap:wrap}.bb .fg-dob.li>summary>span:first-of-type{flex:1;min-width:0}.bb .bb-c{padding:4px 0 6px 18px;max-width:112ch}.bb .bb-c p{margin:6px 0 0}.bb .bb-c h3{margin:14px 0 2px}
 .bb-p{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr) 58px;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--linha)}.bb-p:first-of-type{border-top:0}.bb-p>b:last-child{text-align:right}

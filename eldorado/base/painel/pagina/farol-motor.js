@@ -175,7 +175,7 @@ function teto(e,caso,c,G){
 const cambio=t=>t.moeda&&t.moeda!=="BRL"?`O teto está em ${t.moeda}. Troque pelo valor em reais do dia antes de fechar o orçamento.`:"";
 
 /* ---------- AS DEZ IDEIAS DE PLANO para um edital e uma associação ---------- */
-const PADRAO=50000;
+const PADRAO=50000,TETO_EXEMPLO=300000;
 /* as palavras que provam trabalho parecido: as genéricas («criança», «saúde») não provam nada */
 const GENERICAS=/^(?:crianca|adolescente|jovem|jove|juventude|idos|saude|comunidade|comunitari|esport|cultura|educac?|educa|ambient|clima|servico|escola|familia|participac|qualidade de vida|bem.estar|direito|lazer|digita|tecnolog|renda|mulher|sustentab|convivencia|apresenta|oficina|formacao|urbano|atendimento|desenvolvimento local|infancia|cidadania|genero|igualdade|inclus|prevenc|vulnerab|assistencia|doac|risco|protec|energia|agua|dados|rua)$/;
 const proprias=p=>p.split("|").filter(w=>!GENERICAS.test(w));
@@ -241,18 +241,21 @@ function montar(x,e,caso,est,c,G,hoje,T){
   if(ia)pj.texto_ia="sim";const K=criteriosDo(e.id,c,caso,G).criterios;if(K.length)pj.respostas=PL.respostas(K,{...X,pj});
   return pj;
 }
-/* R103: o projeto pronto, sem edital escolhido. É o mesmo texto das ideias de plano; o orçamento é só um exemplo de divisão e a tela diz isso */
+/* R103: o projeto pronto, sem edital escolhido. É o mesmo texto das ideias de plano; o orçamento é só um exemplo de divisão e a tela diz isso.
+   R115: quando o banco tem casos deste tipo já pagos ou com plano aprovado, o exemplo parte do valor do meio deles, e não de um número qualquer */
+const milhar=v=>v>=100000?Math.round(v/5000)*5000:Math.round(v/1000)*1000;
 function pronto(m,est,G,hoje,comum){
-  const f=G.planos.formatos[m.formato],t=trajetoria(est,G,hoje),prox=t.eventos.filter(x=>proprias(m.palavras).some(w=>new RegExp(w).test(norm((x.titulo||"")+" "+(x.texto||""))))),meus=(prox.length?prox:t.eventos.filter(x=>m.areas.slice(0,2).includes(x.area))).slice(0,3);
-  const pj=montar({m,f,meus,parecido:prox.length>0,na:[]},{id:"",titulo:"",fim:""},comum?{preparo:{comum}}:null,est,{},G,hoje,{valor:null,moeda:"BRL",origem:"sem edital escolhido"});
-  pj._hipotese=`O orçamento reparte ${PADRAO.toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0})} só como exemplo. Troque pelo valor que a fonte aceita, com três cotações por item.`;
+  const f=(G.planos.formatos||{})[m.formato]||((G.feitos||{}).formatos||{})[m.formato],cs=((G.feitos_casos||{}).casos||{})[m.id]||null,base=cs?Math.max(5000,milhar(Math.min(cs.faixa[1],TETO_EXEMPLO))):PADRAO,t=trajetoria(est,G,hoje),prox=t.eventos.filter(x=>proprias(m.palavras).some(w=>new RegExp(w).test(norm((x.titulo||"")+" "+(x.texto||""))))),meus=(prox.length?prox:t.eventos.filter(x=>m.areas.slice(0,2).includes(x.area))).slice(0,3);
+  const pj=montar({m,f,meus,parecido:prox.length>0,na:[]},{id:"",titulo:"",fim:""},comum?{preparo:{comum}}:null,est,{},G,hoje,{valor:cs?base:null,moeda:"BRL",origem:"sem edital escolhido"});
+  pj._hipotese=`O orçamento reparte ${base.toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0})} só como exemplo${cs?cs.faixa[1]>TETO_EXEMPLO?", abaixo do que os casos do banco costumam receber":", perto do valor do meio dos casos do banco":""}. Troque pelo valor que a fonte aceita, com três cotações por item.`;
   return {id:m.id,nome:m.nome,resumo:m.resumo,formato:f.nome,porque:[],encaixe:null,modo:meus.length?"com experiência":"estreia",experiencia:m.experiencia||f.experiencia,usa:meus.map(y=>y.titulo||y.texto),meses:pj._meses,pessoas:pj._pessoas,valor:null,valor_origem:pj._origem,cambio:"",
-    publico:m.publico,risco:f.risco,parceiros:m.parceiros,levantar:m.levantar,areas:m.areas,pontos:null,projeto:pj};
+    publico:m.publico,risco:f.risco,parceiros:m.parceiros,levantar:m.levantar,areas:m.areas,pontos:null,projeto:pj,casos:cs,exemplo:base,para:m.para||"",fontes:m.fontes||[]};
 }
-/* os da prateleira, com a fonte de cada um, e depois todos os outros modelos: nenhum fica de fora */
+/* a prateleira inteira: os dez pares com fonte, os já feitos por associações e todos os outros modelos. Nenhum fica de fora */
 function prateleira(est,G,hoje,comum){
-  const B=(G.planos||{}).modelos||[],K=(G.prontos||{}).projetos||[],usa=new Set(K.map(x=>x.modelo));
-  return [...K.map(x=>({...pronto(B.find(m=>m.id===x.modelo),est,G,hoje,comum),fonte:x.fonte,para:x.para,exige:x.exige,falta:x.falta})),...B.filter(m=>!usa.has(m.id)).map(m=>pronto(m,est,G,hoje,comum))];
+  const B=[...((G.planos||{}).modelos||[]),...((G.feitos||{}).modelos||[])],K=(G.prontos||{}).projetos||[],usa=new Set(K.map(x=>x.modelo));
+  const l=[...K.map(x=>({...pronto(B.find(m=>m.id===x.modelo),est,G,hoje,comum),fonte:x.fonte,fontes:[x.fonte],para:x.para,exige:x.exige,falta:x.falta})),...B.filter(m=>!usa.has(m.id)).map(m=>pronto(m,est,G,hoje,comum))];
+  const n=x=>x.casos?x.casos.entidades:0;return l.sort((a,b)=>n(b)-n(a));
 }
 /* o rascunho vira um projeto da associação */
 function adotar(plano,novoId){const p={...plano.projeto};for(const k of Object.keys(p))if(k[0]==="_")delete p[k];return {...p,id:novoId,origem:"plano do Farol",nome:plano.nome};}

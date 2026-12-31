@@ -1845,6 +1845,40 @@
     "testes/test_farol_calculadora_barras_3112.py::test_encher_uma_forma_tira_das_outras_do_mesmo_limite",
     "testes/test_farol_calculadora_barras_3112.py::test_a_doacao_direta_explica_o_que_volta_com_a_conta_certa"
    ]
+  },
+  {
+   "id": "R114",
+   "data": "2026-12-31",
+   "tema": "os editais abertos e as inscrições permanentes numa lista só, com o ícone de prazo em cada uma",
+   "regra": "Editais abertos tem uma lista única: os editais lidos, com e sem data, e todas as fontes, títulos e cadastros que recebem pedido o ano todo. Cada linha mostra à esquerda o ícone do calendário, com os dias que faltam, ou o das setas, de inscrição permanente; a fonte em pausa mostra quando reabre, e a que não publica prazo diz isso. O que não recebe pedido hoje fica em Fechadas agora e não entra na conta das abertas. A mesma oportunidade não aparece duas vezes: o edital que é de uma fonte com ficha divide a linha com ela. Nada saiu: os filtros de tipo, área e situação guardam o que eram abas, e os endereços antigos abrem a lista já nas permanentes. Ao lado da lista ficam os projetos prontos e o Roteiro do Ministério Público.",
+   "porque": "titular, 31/12/2026, 17h25: «junte os editais abertos com abertos o ano todo como se fosse editais no momento, indicando o ícone de prazo ou inscrição permanente em cada oportunidade»",
+   "revoga": {
+    "R88": "a aba Abertas o ano todo, que entrou em Editais abertos, e o lugar do Roteiro do Ministério Público, que fica ao lado da lista única",
+    "R77": "a tela separada dos contínuos; o critério e a regra de cada fonte seguem na ficha dela"
+   },
+   "onde": "config/farol_gestao/continuos.json (fontes, outras, pausas e areas), eldorado/base/painel/pagina/farol-gestao.js (oportunidades, caixaDia, linhaOp, tEditais) e farol-gestao.css (.ed-d, .ed-ab)",
+   "travas": [
+    "testes/test_farol_juntos_3112.py::test_nenhuma_oportunidade_some_nem_se_repete_na_lista_unica",
+    "testes/test_farol_juntos_3112.py::test_o_que_nao_recebe_pedido_hoje_nao_aparece_como_aberto",
+    "testes/test_farol_juntos_3112.py::test_cada_linha_tem_o_icone_de_prazo_ou_de_inscricao_permanente"
+   ]
+  },
+  {
+   "id": "R115",
+   "data": "2026-12-31",
+   "tema": "os projetos prontos a partir do que as associações já fizeram e receberam",
+   "regra": "A prateleira de projetos prontos tem, além dos modelos que já existiam, ao menos 50 tipos de projeto tirados do banco: o que entidades de Goiás já receberam em emenda, convênio, termo ou lei de incentivo. Cada modelo diz quantas entidades já receberam por projeto assim, a faixa em que ficou metade dos valores, quem pagou, até três exemplos com a fonte e onde pedir em 2027. Só conta o que foi pago ou teve o plano aprovado, e a ligação é pelas palavras do objeto: é estimativa, não chance. A tela diz que são modelos de projeto, não editais, e que o texto e o orçamento são do Farol. O orçamento de exemplo parte do valor do meio dos casos, até R$ 300 mil. Nada pessoal, bancário nem de endereço entra nos modelos.",
+   "porque": "titular, 31/12/2026, 17h25: «Na parte de Editais abertos do Farol existe os projetos prontos sem edital. Veja no banco de dados os projetos ja feitos e comuns que podem ser executados pela maioria de associações para captação e coloque pelo menos 50 opções de editais prontos para captar»",
+   "revoga": {
+    "R103": "a ordem da prateleira, que passa a ser a de quantas entidades já receberam por projeto assim; os pares com fonte seguem marcados e têm filtro próprio"
+   },
+   "onde": "config/farol_gestao/feitos.json (os modelos), config/farol_gestao/feitos_casos.json (gerado por eldorado/base/farol/feitos.py), eldorado/base/farol/gestao.py, eldorado/base/painel/pagina/farol-motor.js (pronto, prateleira) e farol-gestao.js (tProntos)",
+   "travas": [
+    "testes/test_farol_juntos_3112.py::test_ha_ao_menos_50_projetos_novos_completos_e_de_todas_as_areas",
+    "testes/test_farol_juntos_3112.py::test_os_numeros_dos_casos_saem_do_banco_e_so_do_que_foi_pago_ou_aprovado",
+    "testes/test_farol_juntos_3112.py::test_a_tela_diz_que_sao_modelos_e_nao_editais",
+    "testes/test_farol_prontos_2812.py::test_nenhum_modelo_fica_fora_da_prateleira"
+   ]
   }
  ]
 }

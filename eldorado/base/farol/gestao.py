@@ -26,6 +26,8 @@ ARQUIVOS = {"questionario": "config/farol_gestao/questionario.json",
             "continuos": "config/farol_gestao/continuos.json",
             "historico": "config/farol_gestao/historico.json",
             "prontos": "config/farol_gestao/prontos.json",
+            "feitos": "config/farol_gestao/feitos.json",
+            "feitos_casos": "config/farol_gestao/feitos_casos.json",
             "tributos": "config/farol_gestao/tributos.json"}
 _EMPRESA = ("nome_fantasia", "municipio", "endereco", "telefone", "email", "regime", "site", "grupo")
 
@@ -38,6 +40,8 @@ def _ler(raiz: Path | str, nome: str) -> Any:
 def para_a_pagina(raiz: Path | str = ".") -> dict[str, Any]:
     """Tudo o que a gestão usa e que é público, num arquivo só."""
     saida: dict[str, Any] = {n: _ler(raiz, n) for n in ARQUIVOS}
+    saida["feitos"] = {"formatos": saida["feitos"]["formatos"],               # as palavras de busca ficam só no repositório (farol/feitos.py)
+                       "modelos": [{k: v for k, v in m.items() if k not in ("busca", "fora")} for m in saida["feitos"]["modelos"]]}
     saida["inscricoes"] = [*saida["inscricoes"], *cadastros_permanentes()]     # os do Ministério Público têm registro próprio
     saida["roteiro_mp"] = roteiro_do_mp()
     prm = parametros()
