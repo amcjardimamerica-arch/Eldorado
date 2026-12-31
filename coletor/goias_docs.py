@@ -1,6 +1,6 @@
 """Os termos, planos de trabalho e extratos que as secretarias de Goiás publicam em goias.gov.br e que citam uma entidade ou um processo da lista.
 Uso: goias_docs.py saida tmp site[,site]   O PDF nunca fica aberto aqui: sai cifrado."""
-import hashlib, html, json, re, sys, time, urllib.parse
+import hashlib, html, json, os, re, subprocess, sys, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import requests
@@ -45,6 +45,17 @@ for site in _a[2].split(","):
 for q in S.parent.glob("estadodocs_*/estado.json"):
     for z in json.loads(q.read_text()): alvo.pop(z["url"], None) if z.get("arquivo") else None
 log("candidatos", len(alvo), "publicações", len(R))
+def espia(o, n):
+    t = ""
+    for a in sorted({1, 2, 3, n}):
+        if a > n: continue
+        b = o.with_suffix(f".{a}"); subprocess.run(["pdftoppm", "-r", "170", "-gray", "-f", str(a), "-l", str(a), "-singlefile", str(o), str(b)], capture_output=True, timeout=90)
+        g = Path(str(b) + ".pgm")
+        if g.exists():
+            try: t += subprocess.run(["tesseract", str(g), "-", "-l", "por", "--psm", "6"], capture_output=True, timeout=90, env={**os.environ, "OMP_THREAD_LIMIT": "1"}).stdout.decode("utf-8", "replace")
+            except subprocess.TimeoutExpired: pass
+            g.unlink()
+    return t
 def um(x):
     h = hashlib.sha1(x["url"].encode()).hexdigest()[:10]; o = T / f"o-{h}.pdf"; r = pega(x["url"])
     if r is None or r.status_code != 200: return {**x, "erro": r is not None and r.status_code}
@@ -52,7 +63,9 @@ def um(x):
     if len(r.content) > 60_000_000: return {**x, "erro": "grande demais", "bytes": len(r.content)}
     o.write_bytes(r.content[r.content.index(b"%PDF-"):]); n = paginas(o); t = texto(o); c, p = acha(t + " " + x["nome"]); magro = len(re.sub(r"\s", "", t)) < 80 * max(n, 1)
     if len(c) > 6 or n > 400: o.unlink(); return {**x, "cnpjs": c[:400], "processos": p[:400], "paginas": n, "lista": True}
-    if not (c or p) and not (magro and n <= 60): o.unlink(); return {**x, "fora": True, "paginas": n}
+    if magro and not (c or p) and n <= 60:                    # digitalizado: lê só o começo e o fim para saber se é de alguém da lista
+        c, p = acha(espia(o, n) + " " + x["nome"])
+    if not (c or p): o.unlink(); return {**x, "fora": True, "paginas": n}
     try: y = compacta(o, pasta / f"{h}.pdf")
     except Exception as e: o.unlink(); return {**x, "erro": repr(e)[:200], "cnpjs": c, "processos": p}
     o.unlink()
@@ -60,8 +73,8 @@ def um(x):
     if magro: c, p = acha(y[1] + " " + x["nome"])
     if not (c or p): (pasta / f"{h}.pdf").unlink(); return {**x, "fora": True, "paginas": n, "lido_da_imagem": True}
     (pasta / f"{h}.txt").write_text(y[1], encoding="utf-8"); return {**x, **y[0], "bytes": len(r.content), "arquivo": h, "cnpjs": c, "processos": p}
-fim = time.time() + 4.4 * 3600
+fim = time.time() + 50 * 60
 def seguro(x): return um(x) if time.time() < fim else {**x, "erro": "sem tempo"}
-with ThreadPoolExecutor(3) as ex: R += list(ex.map(seguro, sorted(alvo.values(), key=lambda x: x["data"], reverse=True)))
+with ThreadPoolExecutor(5) as ex: R += list(ex.map(seguro, sorted(alvo.values(), key=lambda x: (bool(re.search(r"(?i)foment|colabora|conv[eê]ni|parceri|trabalho|emenda|termo|20\d{13}", x["nome"])), x["data"]), reverse=True)))
 log("guardados", sum("arquivo" in r for r in R), "listas", sum(bool(r.get("lista")) for r in R), "fora", sum(bool(r.get("fora")) for r in R), "erro", sum("erro" in r for r in R), "bytes", sum(r.get("final", 0) for r in R))
 empacota("goias", R); (S / "registro.txt").write_text("\n".join(LOG), encoding="utf-8")
