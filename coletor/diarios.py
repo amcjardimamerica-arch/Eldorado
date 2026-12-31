@@ -52,12 +52,16 @@ def um(e):
     try: t = subprocess.run(["pdftotext", str(f), "-"], capture_output=True, timeout=400).stdout.decode("utf-8", "replace")
     except subprocess.TimeoutExpired: t = ""
     f.unlink(); ps = t.split("\f"); sai = []
+    pula = -1
     for i, p in enumerate(ps):
+        if i <= pula: continue
         C = chaves(p) + [("", m.start()) for m in ATO.finditer(p)]
         if not C: continue
         if esfera == "goiania" and len(p) < 9000:          # em Goiânia cada ato tem a sua página: vai inteira
-            if TEMA.search(p): sai.append({"p": i + 1, "k": sorted({z for z, _ in C if z}), "t": p})
-            continue
+            if not TEMA.search(p): continue
+            j = i                                            # o ato segue até a página em que outro começa
+            while j + 1 < len(ps) and j - i < 45 and not re.search(r"Prefeitura de Goi|SECRETARIA MUNICIPAL|C[aâ]mara Municipal", ps[j + 1][:330]): j += 1
+            v = "\n".join(ps[i:j + 1]); sai.append({"p": i + 1, "ate": j + 1, "k": sorted({z for z, _ in chaves(v) if z}), "t": v}); pula = j; continue
         pos = sorted({(z, o if o is not None else p.find(z[:3])) for z, o in C}, key=lambda x: x[1]); jan = []
         for z, o in pos:
             o = max(o, 0)
