@@ -770,11 +770,18 @@ def _juntar(antes: list[dict[str, Any]], novos: list[dict[str, Any]], ano_base: 
             if not recebido(q) and not q.get("dup") and paga & set(q["chaves"]):
                 q["dup"] = mudou = True
     federal_antigo = any(r["tipo"] == "governo federal" and recebido(r) and (r.get("ano") or 0) >= 2022 and not r.get("chaves") for r in rec)
-    for x in novos:
+    for x in sorted(novos, key=lambda x: not x["chave"].startswith("p:")):  # a indicação entra antes do empenho dela
         k, v = x["chave"], recebido(x)
         if any((r.get("ano") or 0) == x["ano"] for r in dono[k]) or (not v and (dono[k] or k in paga)):
             continue
         if k.startswith("t:") and x["ano"] <= ano_base and federal_antigo:  # o convênio do Transferegov já conta esse dinheiro
+            continue
+        if k.startswith("m:") and x["tipo"] == "emenda" and (r := _da_indicacao(x, rec)):  # R111: o empenho da emenda que o painel já trazia
+            r.update({c: x[c] for c in ("empenhado", "pago", "situacao", "valor") if x.get(c)}, chaves=[*r["chaves"], k])
+            dono[k].append(r)
+            if v:
+                r.pop("andamento", None)
+            mudou = True
             continue
         mesmos = [
             r
@@ -805,6 +812,21 @@ def _juntar(antes: list[dict[str, Any]], novos: list[dict[str, Any]], ano_base: 
         rec.append({**{a: b for a, b in x.items() if a not in ("cnpj", "credor", "chave")}, "chaves": [k]})
         mudou = True
     return rec, mudou
+
+
+def _da_indicacao(x: dict[str, Any], rec: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """A indicação do painel de Goiânia que este empenho cumpre: o número da emenda, ou o mesmo vereador e o mesmo valor (o empenho corta e troca números)."""
+    n, v, melhor = numero_da_emenda(x.get("mecanismo") or ""), x.get("empenhado") or x.get("valor") or 0, (0, None)
+    for r in rec:
+        ks = r.get("chaves") or []
+        if not ks or r.get("dup") or recebido(r) or not all(k.startswith(f"p:{x['chave'][2:6]}:") for k in ks):
+            continue
+        nums, igual = {k.split(":")[2] for k in ks}, abs((r.get("destinado") or r.get("valor") or 0) - v) < 1
+        autor = bool(x.get("autor")) and chato(r.get("autor")) == chato(x["autor"])
+        pontos = (4 if n in nums else 0) + (2 if igual else 0) + (1 if autor or (n and any(k.startswith(n + ".") for k in nums)) else 0)
+        if pontos > max(2, melhor[0]):
+            melhor = (pontos, r)
+    return melhor[1]
 
 
 def recursos_de(novos: dict[str, Any]) -> list[dict[str, Any]]:

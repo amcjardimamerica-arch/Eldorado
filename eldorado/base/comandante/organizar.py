@@ -338,16 +338,20 @@ NO_DIARIO = re.compile(DIARIO.pattern + r"|sigpub|voxtecnologia")       # o Diá
 
 
 def endereco_do_documento(link: str | None) -> str:
-    """O documento oficial normalizado (sem o esquema, o www, a consulta e a barra final); a página inicial não conta."""
+    """O documento oficial normalizado (sem o esquema, o www, a consulta e a barra final); a página inicial não conta. No Diário Oficial
+    fica também o ato ou a página: 31/12/2026, a UPA Guanabara, a Central de Libras e o acolhimento de idosos saíram no mesmo Diário de
+    Goiânia (nº 8920) e viraram um livro só, com o prazo de um e o nome de outro."""
     u = urlsplit(link or "")
     h, caminho = (u.hostname or "").removeprefix("www."), (u.path or "").rstrip("/")
-    ato = f"#{u.fragment}" if u.fragment.startswith("ato-") else ""
+    ato = f"#{u.fragment}" if re.match(r"(?:ato-|page=)\d+$", u.fragment) else ""
+    if ato.startswith("#page=") and not DIARIO.search(caminho):
+        ato = ""                                                  # no edital comum, a página é a do mesmo documento
     return f"{h}{caminho}{ato}".lower() if h and caminho.count("/") >= 1 and len(caminho) > 6 else ""
 
 
 def um_so_edital(doc: str) -> bool:
-    """O endereço prova que é o mesmo edital: o arquivo dele ou, no Diário Oficial, o ato."""
-    return bool(re.search(r"#ato-\d+$" if DIARIO.search(doc) else r"\.(pdf|docx?|odt)(#ato-\d+)?$", doc))
+    """O endereço prova que é o mesmo edital: o arquivo dele ou, no Diário Oficial, o ato ou a página (o Diário inteiro traz os atos de todos)."""
+    return bool(re.search(r"#(?:ato-|page=)\d+$" if DIARIO.search(doc) else r"\.(pdf|docx?|odt)(#ato-\d+)?$", doc))
 
 
 # 24/12/2026: o número do edital no nome do arquivo, que o título nem sempre traz («edital-de-circo-no-09-2026.pdf», «…no-082026.pdf»)

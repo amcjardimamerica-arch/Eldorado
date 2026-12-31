@@ -383,6 +383,9 @@ def mesmo_link_especifico(a: dict[str, Any], b: dict[str, Any]) -> str | None:
     """17/11/2026 (C-14): o mesmo link oficial específico (o documento ou a página daquela oportunidade) — 33 links repetidos
     entre livros vivos, 9 no Farol (PRONON 06/2026 em 4 livros, APC Japão em 3). O conflito (datas, município, número do
     edital) continua impedindo a união."""
+    from ..comandante.organizar import DIARIO, um_so_edital
+    if DIARIO.search(a.get("oficial") or "") and not um_so_edital(_link_normal(a["oficial"])):
+        return None                                               # 31/12/2026: o Diário Oficial inteiro traz os atos de todos
     if link_especifico(a.get("oficial")) and _link_normal(a["oficial"]) == _link_normal(b.get("oficial") or ""):
         return "o mesmo link oficial específico (o mesmo documento da oportunidade)"
     return None

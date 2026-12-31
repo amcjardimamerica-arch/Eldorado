@@ -141,9 +141,49 @@ RUIDO_TITULO_1012 = [
      "vaga, concurso de provas, balanço, podcast ou declaração — não é edital"),
     (re.compile(r"(?i)^\W*(?:one moment, please|checking your browser|just a moment)\W*$"),
      "página de espera do site, não o edital — a fonte precisa ser lida de novo"),
+    # 31/12/2026 (a fila inteira: 474 livros lidos no edital oficial, 151 não eram oportunidade): os padrões que voltaram. Replay no
+    # banco (título, achados e endereço): nenhum livro válido, encerrado, arquivado ou do Farol pego
+    # o nome do órgão e a palavra de concurso para emprego; o concurso cultural, de projetos ou de fotografia não casa
+    (re.compile(r"(?i)^\W*concurso (?:anpd|receita federal|banco do (?:brasil|nordeste)|bnb|cgu|inss|ibge|ibama)\b"
+                r"(?!.*\b(?:cultur|fotogr|reda[çc]|liter|projetos?\b|desenho|pr[êe]mio|m[úu]sica|v[íi]deo|artes?\b))"
+                r".{0,80}\b(?:edital|vagas?|inscri|sal[áa]ri|apostila)|"
+                r"\bconcurso\b.{0,60}\bvagas (?:efetivas|tempor[áa]rias)\b|\bconcurso com \d+ vagas\b"),
+     "concurso para emprego — não é recurso para a associação"),
+    (re.compile(r"(?i)\bprocessos? seletivos? (?:para|de) (?:a )?(?:vagas?|assessor(?:ia|es|a)?|coordenador(?:es|a)?|analistas?|assistentes?|"
+                r"t[ée]cnicos?|estagi[áa]ri[oa]s?|est[áa]gio|educador(?:es|a)?|consultor(?:es|a)?|professor(?:es|a)?)\b"
+                r"(?!.{0,80}\b(?:oscs?\b|ongs?\b|organiza[çc]|associa[çc]|entidades?\b))"),
+     "seleção de pessoal — não é recurso para a associação"),
+    (re.compile(r"(?i)^\W*est[áa]gios?\b.{0,60}(?:\b20\d\d\b|\binscri[çc][õo]es\b|\bvagas\b)|"
+                r"^\W*empregos?\b.{0,40}\bvagas\b|\bvagas em todo o brasil\b"),
+     "estágio ou site de vagas — não é recurso para a associação"),
+    (re.compile(r"(?i)\bfuvest\b|\binscri[çc][õo]es\b.{0,30}\bsimulado\b|\bingresso no ensino superior com \d+ vagas\b"),
+     "vestibular, simulado ou vaga em universidade — é para estudante, não para a associação"),
+    (re.compile(r"(?i)\bcalend[áa]rio de editais\b|\bmapa de (?:doadores|financiadores)\b|\beditais para (?:ongs|oscs)(?:,| e) (?:ongs|oscs)\b|"
+                r"\bnot[íi]cias do terceiro setor\b"),
+     "página que lista editais ou notícias de terceiros — cada edital precisa entrar separado"),
+    (re.compile(r"(?i)\bchamada p[úu]blica\b\W*(?:n\W{0,3})?[\d./]*\W*(?:da |para )?agricultura familiar\b|"
+                r"\b(?:compra|aquisi[çc][ãa]o) de alimentos da agricultura familiar\b"),
+     "compra de alimentos da agricultura familiar — compra pública, não é fomento"),
+    (re.compile(r"(?i)\bedital de elei[çc][ãa]o\b"),
+     "eleição de conselho — não é recurso"),
+    (re.compile(r"(?i)\b(?:formaliza|oficializa) (?:o )?patroc[íi]nio\b"),
+     "notícia de patrocínio já contratado — não é seleção aberta"),
+    (re.compile(r"(?i)\bedital\b.{0,25}\b(?:camdp|progep)\b"),
+     "ato da área de pessoal de universidade ou instituto (concurso ou professor substituto) — não é edital de fomento"),
 ]
 # o arquivo guardado na pasta de concurso de servidor ou de juiz: vale mesmo quando o título diz «edital»
 CONCURSO_DE_SERVIDOR = re.compile(r"(?i)/concursos/(?:servidor|serventuari|juiz|magistrad|estagi|cartorio|notari)")
+# 31/12/2026: o endereço que já diz o que é, mesmo quando o título diz «edital»: site de cursinho ou banca, documento de pregão, organograma
+RUIDO_ENDERECO_3112 = [
+    (re.compile(r"(?i)^https?://(?:[\w-]+\.)*(?:qconcursos|grancursosonline|estrategia|estrategiaconcursos|certou|pciconcursos|acheconcursos|"
+                r"novaconcursos|direcaoconcursos|jcconcursos|concursosnobrasil)\.com(?:\.br)?(?:[:/?#]|$)|"
+                r"^https?://conhecimento\.fgv\.br/(?:concursos|sites/default/files/concursos)(?:/|$)"),
+     "site de curso ou banca de concurso — não é edital para a associação"),
+    (re.compile(r"(?i)/[^/?#]*(?:aviso[_-]de[_-]julgamento|preg[ãa]o[_-]eletr[ôo]nico)[^/?#]*\.pdf(?:[?#]|$)"),
+     "documento de pregão — compra pública, não é fomento"),
+    (re.compile(r"(?i)/organograma[^/?#]*(?:[?#]|/?$)"),
+     "organograma do órgão — não é edital"),
+]
 # o ENDEREÇO de página que não é edital (vale só quando o título não diz edital, chamada, prêmio ou PDF)
 RUIDO_ENDERECO_1012 = [
     (re.compile(r"(?i)https?://[^/]+/(?:[^?#]*/)?(?:trabalhe-conosco|carreiras|careers|jobs|vagas)(?:/|$|[?#])"), "página de carreiras — não é edital"),
@@ -341,6 +381,9 @@ def nao_e_oportunidade(r: dict) -> str | None:
             return motivo
     if any(CONCURSO_DE_SERVIDOR.search(str(r.get(k) or "")) for k in ("url", "link_oficial", "link_divulgacao")):
         return "ato de concurso para servidor — não é recurso para a associação"
+    for rx, motivo in RUIDO_ENDERECO_3112:
+        if any(rx.search(str(r.get(k) or "")) for k in ("url", "link_oficial", "link_divulgacao")):
+            return motivo
     for rx, motivo in RUIDO_ENDERECO_1012:
         if rx.search(_u) and not TITULO_DE_EDITAL.search(tit):
             return motivo
