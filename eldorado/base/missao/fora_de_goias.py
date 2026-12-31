@@ -76,7 +76,8 @@ _ESTANCIA = re.compile(r"(?i)\best[âa]ncia (?:tur[íi]stica|hidromineral|balne[
 # o município no singular: «municípios de todo o Brasil» é a quem o edital serve, não quem publica;
 # «municipal» só junto do órgão ou do edital: as «escolas municipais» são quem o projeto atende
 _E_PUBLICO = re.compile(r"(?i)prefeitura(?!s)|\bmunic[íi]pio\b|\((?:municipal)\)|\b(?:secretarias?|sec\.?|governo|gest[ãa]o|edita(?:l|is)|funda[çc][ãa]o|"
-                        r"conselhos?|fundos?|c[âa]mara|lei|decreto|programa|concurso|pr[êe]mio|chamada|chamamento|sele[çc][ãa]o)(?: p[úu]blic[oa]| cultura(?:l|is)){0,2} municipa(?:l|is)\b"
+                        r"conselhos?|fundos?|c[âa]mara|lei|decreto|programa|concurso|pr[êe]mio|chamada|chamamento|"
+                        r"sele[çc][ãa]o)(?: p[úu]blic[oa]| cultura(?:l|is)){0,2} municipa(?:l|is)\b"
                         r"|chamamento p[úu]blico|\bpnab\b|aldir blanc|\bcmd|\bfmd")
 _ETIQUETA_PUBLICO = re.compile(r"20\d\dP[úu]blico\b")            # AltEditais: «até 09/11/2026Público»; o «público jovem» do texto não prova nada
 # quem publica é a prefeitura, dito com o nome: vale mesmo quando a ficha cita um instituto ou o ministério (não a mera parceria com ela)
@@ -93,7 +94,8 @@ _TODO_O_PAIS = re.compile(r"(?i)(?<!editais de )(?<!editais em )(?<!oportunidade
                           r"|\babrang[êe]ncia\s*:?\s*(?:nacional|brasil)\b|\b[âa]mbito nacional\b(?! d[ae] (?:pnab|pol[íi]tica|lei|aldir))"
                           r"|(?<!editais de )(?<!editais em )(?<!oportunidades de )\b(?:todos os|qualquer|quaisquer) estados?\b"
                           r"(?! (?:civil|civis|de |d[ao]s? (?!brasil|pa[íi]s|federa)))"
-                          r"|\b(?:todas as|qualquer) (?:cinco |5 )?(?:regi[õo]es|regi[ãa]o)(?: d[eo] (?:brasil|pa[íi]s)\b| brasileiras?\b)|\btodas as unidades da federa"
+                          r"|\b(?:todas as|qualquer) (?:cinco |5 )?(?:regi[õo]es|regi[ãa]o)(?: d[eo] (?:brasil|pa[íi]s)\b| brasileiras?\b)"
+                          r"|\btodas as unidades da federa"
                           r"|\b(?:organiza[çc][õo]es|associa[çc][õo]es|entidades|institui[çc][õo]es|oscs?|ongs?) brasileiras\b"
                           r"|\b(?:edital|chamamento p[úu]blico|chamada p[úu]blica|chamada|"
                           r"sele[çc][ãa]o|pr[êe]mio|concurso) nacional\b")

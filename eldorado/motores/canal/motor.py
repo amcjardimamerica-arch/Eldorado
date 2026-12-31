@@ -616,7 +616,8 @@ _EDITAL = r"editais|edital|chamamentos?|chamadas? publicas?|chamadas? de projeto
 _FOMENTO = (r"pnab|aldir blanc|lei (?:\w+ )?de incentivo|patrocinios?|subvenc\w+|fomento (?:cultura\w*|a|ao|aos|as|para|de)"
             r"|edital de premiacao|premiacao (?:d[aeo]s? )?(?:cultura\w*|mestres|grupos|pontos|coletivos|iniciativas|projetos|pnab)"
             r"|fundos? (?:\w+ ){0,5}?(?:idos[oa]s?|infancia|crianca)|fia|tecnologias? socia\w+|edital de apoio|apoio a projetos"
-            r"|(?:selecao|financiamento|chamada publica) de (?:projetos|propostas|iniciativas)|(?:seleciona|financia|apoia)\w* (?:\w+ )?(?:projetos|iniciativas)")
+            r"|(?:selecao|financiamento|chamada publica) de (?:projetos|propostas|iniciativas)"
+            r"|(?:seleciona|financia|apoia)\w* (?:\w+ )?(?:projetos|iniciativas)")
 CHAMADA_DE_FOMENTO = re.compile(rf"\b(?=(?:{_EDITAL})\b)(?:(?!\b(?:{_OUTRO}|{_AULA})).){{0,120}}?\b(?:{_FOMENTO})\b"
                                 rf"|\b(?:{_FOMENTO})\b(?:(?!\b(?:{_OUTRO}|{_AULA}|{_JA_FOI})).){{0,80}}?\b(?:editais|edital|chamamentos?)\b", re.S)
 
@@ -1734,7 +1735,8 @@ class MotorCanal(Motor):
             return None
         if self._lx().vetos_pagina and documento:                     # 10/12/2026: o veto pelo texto da página lida
             corpo = _sem_acento(" ".join(str(x) for x in (documento.get("paginas") or []))[:60000] + " " + divulgado[:6000])
-            if self._casa(corpo, self._lx().vetos_pagina, _sem_acento(pista.titulo or "")) and not self._casa(_sem_acento(pista.titulo or ""), self._lx().salvos):
+            tit = _sem_acento(pista.titulo or "")
+            if self._casa(corpo, self._lx().vetos_pagina, tit) and not self._casa(tit, self._lx().salvos):
                 motivo = "a página lida casa com um veto do motor (vetos_pagina)"
                 if not hasattr(self, "_barradas_na_entrada"):
                     self._barradas_na_entrada = {}
@@ -1766,7 +1768,7 @@ class MotorCanal(Motor):
         titulo = da_pagina or CODIGO_DO_ENDERECO.sub("", titulo or "") or titulo
         org = orgao_real(m.orgao, self.cfg.motor.nome)   # C-11: o órgão nunca é o próprio motor
         if fonte.tipo == "metabusca" and not _mesmo_site(pista.link, self.cfg.fonte[0].url):
-            org = None                                   # 31/12/2026: a busca aberta traz qualquer site: a Prefeitura de Senador Canedo não é o Tribunal de Justiça
+            org = None                                   # 31/12/2026: a busca aberta traz qualquer site: a Prefeitura de Senador Canedo não é o Tribunal
         return Achado(id=f"{m.id}-{chave}", motor=m.id, encontrado_em=_agora()[:10], link_divulgacao=divulgacao, link_oficial=oficial,
                       titulo=titulo[:300], publicado_em=_data_iso(pista.data),
                       dados={"uf": m.uf, "orgao": org, **{k: v for k, v in pista.extra.items() if k != "documento_texto"}, "fonte": fonte.nome,

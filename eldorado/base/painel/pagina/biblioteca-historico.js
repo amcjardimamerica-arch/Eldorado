@@ -1,5 +1,5 @@
 /* R106 (titular, 29/12/2026, 19h09): «Veja se a biblioteca tem material de estudo completo para que nas proximas emendas e prestações de contas seja tido um
-   histórico para tomada de deciões pelo sistema». A mesma tela serve às Entidades de Goiás e à Biblioteca, as duas no Farol (R117). O estudo vem pronto de
+   histórico para tomada de deciões pelo sistema». A mesma tela serve às Entidades de Goiás e à Biblioteca, as duas no Farol (R118). O estudo vem pronto de
    oscs_biblioteca.py; aqui só se escolhe o quadro mais parecido com o caso. Cada plano inteiro é baixado quando a pessoa abre. */
 (function(){
   var B=null, P=null, espera={}, desenha=function(){}, abre=function(){}, ERRO=false;
@@ -50,7 +50,7 @@
   function consulta(){
     var e=B.estudo, c={orgao:S.orgao,tipo:S.tipo,via:S.via,valor:num(S.valor)}, v=parecidos(c,6);
     return '<form class="bh-form" onsubmit="return false">'+sel("orgao","Quem paga",[["","qualquer ministério"]].concat(e.orgaos.map(function(o){return [o,o];})))+sel("tipo","O que o plano faz",[["","qualquer tipo"]].concat(e.tipos.map(function(o){return [o,o];})))+sel("via","De onde vem",[["","qualquer caminho"]].concat(e.vias.slice().reverse().map(function(o){return [o,o];})))+
-      '<label class="bh-c"><span>Valor do repasse</span><input data-bh="valor" inputmode="decimal" value="'+E(S.valor)+'" placeholder="200.000"></label></form>'+conselho(c)+
+      '<label class="bh-c"><span>Valor do repasse</span><input data-bh="valor" value="'+E(S.valor)+'" placeholder="200.000"></label></form>'+conselho(c)+
       (v.length?'<h4>Planos aprovados para usar de modelo</h4><ul class="bh-ls">'+v.map(linha).join("")+"</ul>":"")+
       '<p class="bh-nota">É o que aconteceu com outras entidades de Goiás na União. Não é a chance de uma associação específica. Os tempos contam de '+e.desde+" em diante, quando a lei das parcerias passou a valer.</p>";}
   function contas(){

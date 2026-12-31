@@ -115,7 +115,6 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
 @keyframes v-sit{0%,100%{transform:none}25%{transform:rotate(-5deg) scale(1.04,.96)}75%{transform:rotate(5deg) scale(1.04,.96)}}
 .vnote{position:absolute;left:0;top:0;width:20px;height:20px;color:#001D7E;pointer-events:none;z-index:9;animation:v-note 1.4s ease-out forwards}
 @keyframes v-note{0%{opacity:0;transform:translate(var(--nx),var(--ny)) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(calc(var(--nx) + 24px),calc(var(--ny) - 58px)) rotate(14deg) scale(1)}}
-@media (max-width:640px){.lockup{gap:10px;padding:10px 20px 10px 12px}}
 `;
   V.lockupHTML = () => '<button type="button" class="lockup" data-amc="logo" aria-controls="amc-mains"><span class="slot"></span>' + A.nomeIMG() + '</button>';
   // something that flies: the bird, or a small carrier bird holding a tag
@@ -183,13 +182,13 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   const A = G.AMCMenu, V = G.AMCVivo, D = {}, rad = d => d * Math.PI / 180;
   const setXY = (el, x, y, s) => { el.style.setProperty('--x', x + 'px'); el.style.setProperty('--y', y + 'px'); if (s !== undefined) el.style.setProperty('--s', s); };
   const observe = (el, fn) => { if (G.ResizeObserver) new ResizeObserver(fn).observe(el); else G.addEventListener('resize', fn); if (document.fonts) document.fonts.ready.then(fn); };
-  const bwOf = w => w < 640 ? 76 : 98;
+  const BW = 98;
   function setup(root) {
-    const bird = new V.Bird(root, bwOf(root.clientWidth)); bird.rest = 1; let busy = false;
+    const bird = new V.Bird(root, BW); bird.rest = 1; let busy = false;
     const homeNow = () => { if (!bird.flying && !root.classList.contains('away')) { const h = V.home(root); bird.s = 1; bird.at(h[0], h[1]); } };
     V.life(root, bird, () => busy || root.classList.contains('is-open'), () => !root.classList.contains('is-open'));
     A.tilt(root.querySelector('.lockup'), 6);
-    return { bird, setBusy: v => busy = v, homeNow, resize() { root.style.setProperty('--bw', bwOf(root.clientWidth) + 'px'); bird.size(bwOf(root.clientWidth)); homeNow(); } };
+    return { bird, setBusy: v => busy = v, homeNow, resize() { root.style.setProperty('--bw', BW + 'px'); bird.size(BW); homeNow(); } };
   }
   const flourish = bird => { bird.chirp(); bird.flapOn(true); bird.anim('hop', 520); setTimeout(() => { if (!bird.flying && !bird.hovering) bird.flapOn(false); }, 420); };
   const topLock = `.lockup{position:absolute;left:50%;top:22px;transform:translateX(-50%) perspective(800px) rotateX(var(--rx)) rotateY(var(--ry))}.lockup:active{transform:translateX(-50%) scale(.98)}`;
@@ -361,7 +360,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
     init(root) {
       const S = setup(root), bird = S.bird, nodes = [...root.querySelectorAll('.mains .node')], subs = [0, 1].map(g => [...root.querySelectorAll('#amc-sub-' + g + ' li')]); let Gm, exp = -1;
       const geo = () => { const w = root.clientWidth, h = root.clientHeight, lb = V.rel(root.querySelector('.lockup'), root).b, C = [w / 2, lb + (h - lb) * 0.52], rx = Math.min(w * 0.36, 320), ry = Math.min((h - lb) * 0.3, 160, rx * 0.75), rr = Math.min(150, w * 0.34, (h - lb) * 0.33);
-        return { w, h, C, rx, ry, rr, pd: Math.min(120, w * 0.25), E: th => [C[0] + rx * Math.cos(th), C[1] + ry * Math.sin(th)], R: th => [C[0] + rr * Math.cos(th), C[1] + rr * Math.sin(th)], ang: [rad(w < 640 ? 150 : 160), rad(w < 640 ? 30 : 20)] }; };
+        return { w, h, C, rx, ry, rr, pd: Math.min(120, w * 0.25), E: th => [C[0] + rx * Math.cos(th), C[1] + ry * Math.sin(th)], R: th => [C[0] + rr * Math.cos(th), C[1] + rr * Math.sin(th)], ang: [rad(160), rad(20)] }; };
       const poly = f => { let d = ''; for (let i = 0; i <= 120; i++) { const p = f(rad(-90) + i / 120 * Math.PI * 2); d += (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); } return d; };
       const place = () => { Gm = geo(); root.style.setProperty('--pd', Gm.pd + 'px'); root.querySelectorAll('path.orb').forEach(p => p.setAttribute('d', poly(Gm.E))); root.querySelector('path.ring').setAttribute('d', poly(Gm.R));
         nodes.forEach((n, i) => { const sel = exp === i, dim = exp >= 0 && !sel, p = sel ? Gm.C : dim ? [i ? Gm.w - Gm.pd * 0.42 - 16 : Gm.pd * 0.42 + 16, Gm.h - Gm.pd * 0.42 - 16] : Gm.E(Gm.ang[i]); setXY(n, p[0], p[1]); n.classList.toggle('dim', dim); });
@@ -385,7 +384,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   var MAPA={"Calendário": ["eldorado", "calendario"], "Oportunidades Abertas": ["eldorado", "editais"], "Bússola": ["eldorado", "bussola"], "Cartório": ["eldorado", "cartorio"], "Sala de controle": ["eldorado", "neural"], "Biblioteca": ["farol", "f-biblioteca"]},
   /* R73 (titular, 24/12/2026: «o botão central com sub botões é o padrão a ser seguido»): as telas do Farol ficam em farol.html, com este mesmo botão */
   /* R82 (25/12/2026): sete partes viraram quatro; nenhuma ferramenta saiu, as que tratam do mesmo assunto ficam na mesma tela */
-  /* R117 (31/12/2026): a quinta parte, com o Ranking de empresas e as Entidades de Goiás, que estavam nas Oportunidades abertas */
+  /* R118 (31/12/2026): a quinta parte, com o Ranking de empresas e as Entidades de Goiás, que estavam nas Oportunidades abertas */
   GESTAO={"Projetos e editais":"hoje","Agenda":"agenda","Associação":"associacao","Empresas e Entidades":"empresas","Biblioteca":"biblioteca"}, NO_FAROL=function(){return !document.getElementById('palco')}, TITULO={"v-inicio": "Início", "v-calendario": "Calendário", "v-editais": "Oportunidades abertas", "v-bussola": "Bússola", "v-cartorio": "Cartório", "v-neural": "Sala de controle", "v-f-editais": "Enquadramento", "v-f-documentos": "Documentos", "v-f-biblioteca": "Biblioteca"}, ESCURAS=["v-calendario","v-editais","v-neural", "v-cartorio"];
   function titulo(){
     var vis=[].slice.call(document.querySelectorAll('#palco > section[id^="v-"]')).filter(function(s){return !s.classList.contains('oculto')})[0];
@@ -431,7 +430,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   }
   /* quem vem do Farol pede a página pelo endereço (dashboard.html#bussola): o painel chama isto quando termina de abrir */
   window.amcPeloEndereco=function(){ var v=(location.hash||'').slice(1);
-    /* R117: as empresas ficam no Farol; o endereço antigo (#empresas, com ou sem o CNPJ) leva para lá */
+    /* R118: as empresas ficam no Farol; o endereço antigo (#empresas, com ou sem o CNPJ) leva para lá */
     if(/^empresas(\/|$)/.test(v)){ location.replace('farol.html#empresas/'+(v.slice(9)||'goias')); return; }
     /* 31/12/2026: o Voltar do navegador até o endereço sem página é o Início */
     if((!v||v==='inicio')&&window.vistaAtual&&window.vistaAtual()!=='inicio'&&window.irInicio){ window.irInicio(); setTimeout(titulo,300); return; }

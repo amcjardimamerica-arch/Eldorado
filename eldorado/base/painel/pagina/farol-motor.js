@@ -376,7 +376,7 @@ function agenda(ctx,hoje){              // ctx: {est,G,casos:[{id,e,f,c,av}],prm
 }
 /* a distância no horizonte: perto ocupa muito, longe ocupa pouco (0 é hoje, 1 é o fim da vista) */
 const distancia=(dias,vista)=>dias<=0?0:Math.log(1+dias/3)/Math.log(1+(vista||120)/3);
-/* o arquivo de agenda (.ics) que o celular e o Google Agenda leem, com aviso antes */
+/* o arquivo de agenda (.ics) que o Google Agenda, o Outlook e os outros programas leem, com aviso antes */
 function ics(ev,nome){
   const x=t=>String(t||"").replace(/\\/g,"\\\\").replace(/([,;])/g,"\\$1").replace(/\r?\n/g,"\\n"),dob=l=>{const e=new TextEncoder();let s="",n=0,o="";for(const ch of l){const k=e.encode(ch).length;if(n+k>73){o+=s+"\r\n ";s="";n=1;}s+=ch;n+=k;}return o+s;};
   const d=s=>s.replace(/-/g,""),L_=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//AMC Jardim America//Farol de Alexandria//PT-BR","CALSCALE:GREGORIAN",`X-WR-CALNAME:${x(nome||"Farol de Alexandria")}`];

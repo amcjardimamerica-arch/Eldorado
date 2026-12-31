@@ -5,7 +5,7 @@
 
 #amc-topo[data-theme="dark"]{--bg:#070B18;--panel:#10162A;--panel2:#141B33;--ink:#F2F4F9;--muted:#A9AEBD;--line:#242C45;--accent:#85C1EA;--focus:#F6EA07;--code:#18203A;--shadow:0,0,0;color-scheme:dark}
 
-#amc-topo{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#amc-topo{box-sizing:border-box}
 
 .stage{position:relative;width:100%;height:clamp(500px,72vh,640px);border-radius:28px;background:radial-gradient(120% 90% at 50% 0%,var(--panel) 0%,var(--panel2) 100%);border:1px solid var(--line);overflow:hidden;isolation:isolate}
 
@@ -14,7 +14,7 @@
 .b3d{--c:#001D7E;--fg:#fff;--hi:color-mix(in srgb,var(--c) 74%,#fff);--lo:color-mix(in srgb,var(--c) 80%,#000);position:relative;border:0;cursor:pointer;color:var(--fg);font:800 15px/1.15 'Nunito Sans','Segoe UI',sans-serif;letter-spacing:.01em;
   background:radial-gradient(140% 90% at var(--gx,50%) var(--gy,0%),color-mix(in srgb,#fff 26%,transparent) 0%,transparent 55%),linear-gradient(180deg,var(--hi) 0%,var(--c) 48%,var(--lo) 100%);
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.16),inset 0 0 0 1px color-mix(in srgb,var(--lo) 60%,transparent),0 1px 2px rgba(var(--shadow),.18),0 10px 22px -8px rgba(var(--shadow),.38),0 22px 34px -22px var(--c);
-  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,opacity .3s,filter .2s;-webkit-tap-highlight-color:transparent}
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,opacity .3s,filter .2s}
 
 .b3d:hover{transform:translateY(-2px);filter:saturate(1.06)}
 
@@ -36,7 +36,6 @@ button:focus-visible,.b3d:focus-visible{outline:3px solid var(--focus);outline-o
 
 .amc-opt{padding:11px 16px;border-radius:14px;min-width:92px;text-align:center}
 
-@media (max-width:640px){.amc-main{min-width:0;gap:9px;padding:10px 14px 10px 10px;border-radius:16px}.amc-main .ic{width:30px;height:30px;border-radius:10px}.amc-main .ic svg{width:18px;height:18px}.amc-main b{font-size:15px}.amc-main small{font-size:11px}.amc-opt{min-width:0;padding:10px 13px;font-size:14px}}
 
 .amc-sub{list-style:none;margin:0;padding:0}
 

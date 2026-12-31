@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from eldorado.motores.canal.motor import hoje_local
 from eldorado.motores.canal.motor import _prazo_vigente_no_texto as prazo
+from eldorado.motores.canal.motor import hoje_local
 from eldorado.motores.descoberta.fonte_oficial import candidatos
 from eldorado.motores.leitura.atos import ato_do_endereco, recortar
 

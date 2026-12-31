@@ -6,7 +6,7 @@ import re
 from test_farol_calculadora_tela_3112 import CAL, CSS, T, node
 
 TANQUE = CAL[CAL.index("function calTanque(r,a)"): CAL.index("const calParteDe=")]
-DETALHE = CAL[CAL.index("function calDetalhe(r)"): CAL.index("function calMedida(r)")]
+DETALHE = CAL[CAL.index("function calDetalhe(r)"): CAL.index("function calRes(r)")]
 
 
 def test_a_barra_fica_na_forma_de_envio_e_nao_no_tanque():

@@ -65,13 +65,25 @@ def test_o_que_nao_recebe_pedido_hoje_nao_aparece_como_aberto():
 def test_cada_linha_tem_o_icone_de_prazo_ou_de_inscricao_permanente():
     c = JS[JS.index("const caixaDia="):JS.index("const pontos=")]
     assert all(f'caixa("{k}"' in c for k in ("prazo", "permanente", "pausa", "fechadas")) and "${sinal(k)}" in JS
-    assert JS.count("${caixaDia(o)}") == 2 and "caixaDia(e)" not in JS             # o edital e a inscrição usam a mesma caixa
+    assert JS.count("${caixaDia(o)}") == 3 and "caixaDia(e)" not in JS             # o edital, a inscrição e o roteiro (R117) usam a mesma caixa
     assert "prazo:IC.agenda" in JS and "IC.permanente=IC.continuos" in JS
     assert '["prazo","Com prazo"' in JS and '["permanente","Inscrição permanente"' in JS and '["fechadas","Fechadas agora"' in JS
     # nada do que havia nas duas telas de antes saiu: o começo sugerido, os dados para o portal, imprimir e os filtros
     t = JS[JS.index("function tEditais(){"):JS.index("const quantosProntos=")]
     assert all(x in t for x in ("Comece por estas", "Copiar os dados para um portal", '"imprime"', "ed-area", "ed-s", "ed-t", "ed-o")) and "Abertas o ano todo" not in JS
-    assert '["inscricoes/roteiro-mp","Roteiro do Ministério Público"]' in JS
+
+
+def test_o_roteiro_do_ministerio_publico_e_uma_linha_da_lista_sem_botao():
+    """R117 (titular, 31/12/2026, 19h13): «Roteiro do ministério público deve ser feito junto com as oportunidades aberta e excluído o botão. ele fica junto
+    com utilidades publicas e cadastros em portais e conselhos e demais sites de captação»."""
+    lista, _ = _lista()
+    r = [o for o in lista if o["k"] == "roteiro"]
+    assert [(o["id"], o["em"]) for o in r] == [("roteiro-mp", ["todas", "permanente"])]
+    assert {"mpf_goias", "mpgo_compor"} <= {o["id"] for o in lista} | {o["ficha"] for o in lista}                      # os dois cadastros seguem na lista
+    b = JS[JS.index("const grupoEd=at=>"):JS.index("function verEvento(")]
+    assert "roteiro" not in b.lower() and 'data-h="inscricoes/roteiro-mp"' not in JS                                  # não há mais botão
+    assert 'tipo:"cadastro",areas:[],s:{' in JS and 'if(o.k==="roteiro")return VALE.certificacao+110' in JS              # logo antes de utilidade pública, conselhos e portais
+    assert 'o.k!=="roteiro"&&DO_MODO[k](o)' in JS and JS.count('quantasOp("todas")') == 2                             # orienta dois cadastros já contados: não entra na conta
 
 
 def test_ha_ao_menos_50_projetos_novos_completos_e_de_todas_as_areas():

@@ -1,4 +1,4 @@
-/* R117 (titular, 31/12/2026): o Ranking de empresas voltou para o Farol, na parte Empresas e Entidades, e o pedido vira processo na mesma página.
+/* R118 (titular, 31/12/2026): o Ranking de empresas voltou para o Farol, na parte Empresas e Entidades, e o pedido vira processo na mesma página.
    AS EMPRESAS DE GOIÁS E O PEDIDO DE DESTINAÇÃO DE RECURSOS (titular, 25/12/2026, 9h10, R84: «As empresas do Farol devem ser transferidas para
    o Eldorado. Apenas o eldorado faz monitoramento de empresas e tendo a possibilidade de criar um pedido de destinação de recursos, apenas a partir dai
    gera um processo o Farol em que a empresa terá um pedido em andamento»).
@@ -101,7 +101,7 @@ function pedir(id){
   const x=guarda.get(id);if(!x)return;fechaJanela();const A=associacoes();if(!A.length)A.push({id:"principal",nome:"A.M.C. Jardim América",E:{},ativa:true});
   abre(`<h3 style="margin:0">Pedir recursos a ${esc(x.nome)}</h3><div class="meta">O pedido abre um processo em Projetos e editais. Nada é enviado à empresa: quem entrega é você.</div>`,
   `<form class="ped-f" id="ped-f" data-id="${esc(id)}" onsubmit="event.preventDefault();AMCPedidos.cria()"><label>Associação que pede<select name="assoc" onchange="AMCPedidos.troca(this.value)">${A.map(a=>`<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join("")}</select></label><label>Projeto<select name="projeto" id="ped-proj">${opProj(A[0])}</select></label>
-   <label>Como a empresa ajudaria<select name="caminho">${CAMINHOS.map(([k,r])=>`<option value="${k}">${r}</option>`).join("")}</select></label><label>Valor do pedido<input name="valor" inputmode="decimal" placeholder="opcional, por exemplo 30.000,00"></label>
+   <label>Como a empresa ajudaria<select name="caminho">${CAMINHOS.map(([k,r])=>`<option value="${k}">${r}</option>`).join("")}</select></label><label>Valor do pedido<input name="valor" placeholder="opcional, por exemplo 30.000,00"></label>
    <label>Com quem falar<input name="contato" placeholder="opcional"></label><label>Telefone ou e-mail<input name="meio" placeholder="opcional" value=""></label><label>Quando quer falar com ela<input type="date" name="quando" min="${hoje()}"></label><label>Observação<textarea name="nota" rows="1"></textarea></label>
    ${x.pode?`<p class="meta todo">Pela estimativa do Eldorado, ela pode direcionar ${esc(x.pode)} por ano.</p>`:""}<p class="meta todo">Fica só neste navegador e entra na cópia de segurança do Farol. Não escreva CPF, conta bancária nem senha.</p><p class="ped-pe todo"><button type="submit" class="ped-bt forte">Criar o pedido</button></p></form>`);
 }

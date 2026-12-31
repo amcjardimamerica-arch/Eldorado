@@ -209,7 +209,7 @@ def _numeros(t: str | None) -> set[str]:
     """Os números do edital no título ("nº 09/2026", "Edital 10", "02/2026", "Chamamento 001/2026")."""
     bruto = sem_a_lei(t)
     achados = {m.lstrip("0") or "0" for m in re.findall(r"\b(\d{1,6})\s*/\s*20\d{2}\b", bruto)}
-    achados |= {m.lstrip("0") or "0" for m in re.findall(r"\b(\d{6})\.20\d{2}\b(?!\.\d)", bruto)}    # 31/12/2026: o número do MPT (o do procedimento segue com «.18»)
+    achados |= {m.lstrip("0") or "0" for m in re.findall(r"\b(\d{6})\.20\d{2}\b(?!\.\d)", bruto)}    # 31/12/2026: o número do MPT (o do procedimento tem «.18»)
     rx = r"(?:\bn[º°o.]?\s*|\bnumero\s+|\bedital\s+|\bchamada\s+|\bchamamento\s+)(\d{1,4})\b"
     return achados | {m.lstrip("0") or "0" for m in re.findall(rx, bruto)}
 

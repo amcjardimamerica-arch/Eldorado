@@ -9,7 +9,7 @@ from eldorado.base.painel import impacto_social as I
 from eldorado.base.painel.dados import _molde
 from eldorado.base.painel.ranking import montar
 
-PAGINA = Path("eldorado/base/painel/pagina/farol-empresas.js").read_text(encoding="utf-8")   # R117 (31/12/2026): o Ranking mudou para o Farol, com o mesmo código
+PAGINA = Path("eldorado/base/painel/pagina/farol-empresas.js").read_text(encoding="utf-8")   # R118 (31/12/2026): o Ranking mudou para o Farol, com o mesmo código
 FORTE = "11222333000181"
 
 

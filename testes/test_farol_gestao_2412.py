@@ -165,7 +165,7 @@ def test_nada_da_gestao_sai_do_navegador():
     assert "fetch(" not in motor
     for proibido in ("XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "importScripts", ".action="):
         assert proibido not in js + motor + html, proibido
-    # R117: as telas de Empresas e Entidades rodam na mesma página: também não carregam programa, letra nem estilo de fora
+    # R118: as telas de Empresas e Entidades rodam na mesma página: também não carregam programa, letra nem estilo de fora
     for n in ("farol-empresas.js", "farol-empresas.css", "pergaminho.js", "pergaminho.css"):
         t = (PAGINA / n).read_text(encoding="utf-8")
         assert not re.search(r"googleapis|jsdelivr|unpkg|cdnjs|url\([\"']?https?:", t), n
@@ -193,7 +193,7 @@ def test_a_gestao_tem_pagina_propria_e_esta_no_menu():
     assert all(f"function {t}(" in js for t in ("mesa", "tAgenda", "tEditais", "tEdital", "tAssociacao", "tInscricoes", "tCaptacao", "pGuardado", "horizonte"))
     painel = re.search(r"/Android\|[^/]+/i\.test", p).group(0)
     assert painel in js and "O Farol abre só no computador, como o painel." in js                # a decisão de 24/09 vale para a página nova
-    assert "#fg-mar" in css and ".ag-fita" in css and "@media(max-width:760px)" in css and "@container (max-width:600px)" in css                               # a agenda tem desenho próprio e serve em janela estreita
+    assert "#fg-mar" in css and ".ag-fita" in css                               # a agenda tem desenho próprio; o formato de celular saiu (R117)
     from eldorado.base.painel import dados
     assert {"farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js", "farol-drive.js"} <= set(dados.VERSIONADOS)
 
@@ -204,7 +204,7 @@ def test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira():
     p, menu, html, js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html", "farol-gestao.js", "farol-gestao.css"))
     assert all(f'id="{i}"' in html and f'id="{i}"' in p for i in ("amc-topo", "amc-stage", "pv-titulo"))                     # o botão central é o mesmo do painel
     nomes = re.findall(r'\["(\w+)","([^"]+)"\]', re.search(r'const AREAS=\[(.+?)\];', js).group(1))
-    assert [n for _, n in nomes] == ["Projetos e editais", "Agenda", "Associação", "Empresas e Entidades", "Biblioteca"]     # R117: a quinta parte; R82: quatro partes; R88: o que cada uma reúne
+    assert [n for _, n in nomes] == ["Projetos e editais", "Agenda", "Associação", "Empresas e Entidades", "Biblioteca"]     # R118: a quinta parte; R82: quatro partes; R88: o que cada uma reúne
     assert all(f'"{n}":"{k}"' in menu for k, n in nomes)                                       # o sub-botão leva à parte de mesmo nome
     # R80 (24/12, 23h52): «os botões replicam ainda os mesmos botões do botão central no topo padrão». O menu é só o do topo; nenhuma faixa repete os nomes
     assert "fg-console" not in html + js + css and "<nav" not in html + js and "amc-sub-1{display:none" not in css and "birdSVG" not in js
@@ -289,7 +289,7 @@ def test_o_cronograma_do_plano_nao_sai_invertido():
 
 def test_o_painel_nao_trava_quando_a_lista_de_empresas_nao_vem():
     """Sem o arquivo da lista, desenhaApoiadores chamava carregaEmpresas de novo, sem fim (achado em 24/12)."""
-    painel = (PAGINA / "farol-empresas.js").read_text(encoding="utf-8")                       # R117
+    painel = (PAGINA / "farol-empresas.js").read_text(encoding="utf-8")                       # R118
     assert "return window.EMP=window.EMP||{empresas:[],erro:true}; };" in painel
 
 
@@ -336,7 +336,7 @@ def test_o_farol_usa_o_vidro_o_titulo_e_as_abas_do_eldorado():
 def test_a_empresa_vem_do_ranking_e_o_pedido_abre_o_processo():
     """R84 (titular, 25/12, 9h10): «Apenas o eldorado faz monitoramento de empresas e tendo a possibilidade de criar um pedido de destinação de recursos,
     apenas a partir dai gera um processo o Farol em que a empresa terá um pedido em andamento».
-    R117 (titular, 31/12): o Ranking, com as empresas de Goiás e o pedido, passou para o Farol, na parte Empresas e Entidades; o pedido continua o mesmo."""
+    R118 (titular, 31/12): o Ranking, com as empresas de Goiás e o pedido, passou para o Farol, na parte Empresas e Entidades; o pedido continua o mesmo."""
     js, painel, pedido, menu = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-empresas.js", "empresas-pedido.js", "amc-menu.js"))
     assert "function tEmpresas" not in js and "function umaEmpresa" not in js and "Buscar empresa" not in js          # a lista é uma só: a do Ranking
     assert '"empresas-pedido.js"' in (PAGINA / "farol.html").read_text(encoding="utf-8") and "AMCPedidos.tela(el,window.EMPV.lista)" in painel   # e está no Ranking de empresas
@@ -413,8 +413,8 @@ def test_projetos_e_editais_reune_a_captacao_e_o_ultimo_botao_e_so_a_biblioteca(
     assert re.findall(r'\["([\w/]+)","([^"]+)"', p) == [("hoje", "Projetos"), ("editais", "Editais abertos"),
         ("captacao/emendas", "Emendas parlamentares"), ("captacao/pedidos", "Pedidos a empresas"), ("captacao/leis", "Leis de incentivo")]
     b = js[js.index("const grupoEd=at=>"):js.index("function verEvento(")]
-    assert 'grupoPr("editais")' in b and '["inscricoes/roteiro-mp","Roteiro do Ministério Público"]' in b and '"editais/prontos"' in b
-    assert all(f'${{{x}}}' in js for x in ('grupoPr("hoje")', 'grupoPr("editais")', 'grupoEd("editais")', 'grupoEd("inscricoes/roteiro-mp")', 'grupoEd("editais/prontos")'))
+    assert 'grupoPr("editais")' in b and "roteiro-mp" not in b and '"editais/prontos"' in b      # R117: o roteiro é uma linha da lista, sem botão
+    assert all(f'${{{x}}}' in js for x in ('grupoPr("hoje")', 'grupoPr("editais")', 'grupoEd("editais")', 'grupoEd("editais/prontos")'))
     assert "grupoAg" not in js and "Partes da agenda" not in js and "Partes da captação" not in js
     # a Biblioteca: as leis, os parâmetros e o passo a passo saem dos arquivos que o Farol usa, e a busca olha todas as partes
     t = js[js.index("function bPassos("):js.index("function tBiblioteca(")]

@@ -1,5 +1,5 @@
 """As organizações da sociedade civil de Goiás e os financiadores de projetos (R83, titular, 24/12/2026), na aba ao lado do
-Ranking de empresas (R117, 31/12/2026: as duas no Farol, em Empresas e Entidades).
+Ranking de empresas (R118, 31/12/2026: as duas no Farol, em Empresas e Entidades).
 
 A origem são os arquivos de verificacao/oscs/ (o levantamento nas listas oficiais e nos sites); nenhum banco novo (R08). A lista
 do site é compacta e a ficha de cada entidade só é baixada ao abrir. O financiador ligado a um motor é MEDIDO na configuração

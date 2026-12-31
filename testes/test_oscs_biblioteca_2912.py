@@ -151,7 +151,7 @@ def test_o_fluxo_da_semana_le_os_planos():
 
 def test_a_tela_esta_nas_entidades_e_na_biblioteca_do_farol():
     farol, gestao, oscs = ((PAG / n).read_text(encoding="utf-8") for n in ("farol.html", "farol-gestao.js", "oscs.js"))
-    assert "biblioteca-historico.js" in farol and "biblioteca-historico.css" in farol      # R117: as duas telas moram na mesma página
+    assert "biblioteca-historico.js" in farol and "biblioteca-historico.css" in farol      # R118: as duas telas moram na mesma página
     # quem usa a biblioteca liga a tela ao carregar: ela precisa vir antes, senão fica «Carregando» para sempre
     assert farol.index('src="biblioteca-historico.js') < farol.index('src="farol-gestao.js')      # oscs.js só vem depois, quando a parte abre
     assert 'data-cad="bib"' in oscs and "BibliotecaHistorico" in oscs

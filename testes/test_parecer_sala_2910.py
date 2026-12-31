@@ -505,7 +505,7 @@ def test_as_oportunidades_abertas_no_design_novo():
     assert Path("eldorado/base/painel/pagina/logo-amc.png").exists() and '<script src="amc-menu.js"></script>' in p
     assert "body:has(#v-editais:not(.oculto))" in p and "#4C75B4,#85C1EA,#F6EA07,#E3AB00,#D17600" in p
     assert 'li.className="arq-mf"' in p and '"Encerradas em "+br(k)' in p and 'data-acao="recuperar"' in p
-    rk = "".join(Path("eldorado/base/painel/pagina", n).read_text(encoding="utf-8") for n in ("farol-empresas.js", "farol-empresas.css"))   # R117: a vitrine foi para o Farol
+    rk = "".join(Path("eldorado/base/painel/pagina", n).read_text(encoding="utf-8") for n in ("farol-empresas.js", "farol-empresas.css"))   # R118: a vitrine foi para o Farol
     assert "#emp-ranking-caixa .ep-sub,#emp-ranking-caixa .ep-resumo,#emp-ranking-caixa .ep-crit{display:none}" in rk
     assert 'class="leg-tubos"' in p and '/municipal|vereador/i.test(c)?["#4C75B4"' in p and '/assembleia|alego|estadual/i.test(c)?["#E3AB00"' in p
 
@@ -518,7 +518,7 @@ def test_em_andamento_no_azul_e_o_ranking_na_vitrine():
     p = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
     assert 'data-selo="${seloEsteira(x)||""}"' in p and '#v-editais .oa-c[data-selo="ouro"]' in p and "#v-editais .oa-resumo{display:none}" in p
     assert "comprovado|confirmado|conhecido" in p and "(x.livro_vinculado&&x.livro_vinculado.id)" in p
-    rk = "".join(Path("eldorado/base/painel/pagina", n).read_text(encoding="utf-8") for n in ("farol-empresas.js", "farol-empresas.css"))   # R117
+    rk = "".join(Path("eldorado/base/painel/pagina", n).read_text(encoding="utf-8") for n in ("farol-empresas.js", "farol-empresas.css"))   # R118
     assert "a paginação compacta, abaixo da lista" in rk and "#emp-ranking-caixa .ep-lei.fez" in rk
 
 
@@ -531,7 +531,7 @@ def test_o_ceu_do_calendario_e_o_ranking_em_uma_linha():
     # um nome só dela (.estrelas é o das estrelinhas de avaliação, que a regra do céu esticava sobre a tela inteira)
     assert 'ceuEm("sj-estrelas","sj");' in p and 'document.addEventListener("DOMContentLoaded",()=>ceuEm("oa-estrelas","v-editais",0.7))' in p
     assert '<canvas class="oa-ceu" id="oa-estrelas"' in p and "#v-editais .estrelas{" not in p
-    rk = "".join(Path("eldorado/base/painel/pagina", n).read_text(encoding="utf-8") for n in ("farol-empresas.js", "farol-empresas.css"))   # R117
+    rk = "".join(Path("eldorado/base/painel/pagina", n).read_text(encoding="utf-8") for n in ("farol-empresas.js", "farol-empresas.css"))   # R118
     assert "#emp-ranking-caixa .ep-nome .ep-nivel{order:-1" in rk and "#emp-ranking-caixa .ep-esg small{display:none!important}" in rk
     assert "critérios levantados" not in p + rk and "ep-quando" in rk and "_ve.dataset.aba=aba" in p
 
@@ -575,7 +575,7 @@ def test_o_botao_passaro_guia_e_o_topo_novo():
         'amc-main[data-i="0"]{background:linear-gradient(180deg,color-mix(in srgb,#F6EA07 72%,#fff) 0%,#F6EA07 42%' in css
         and ".amc-main .ic,#amc-topo .amc-main small{display:none" in css
     )
-    assert '<header class="oa-topo">' not in p and p.count('class="pv-aba') == 3 and 'data-pv-n="legislativo"' in p   # R117 (titular, 31/12/2026): o ranking e as entidades foram para o Farol; ficam três
+    assert '<header class="oa-topo">' not in p and p.count('class="pv-aba') == 3 and 'data-pv-n="legislativo"' in p   # R118 (titular, 31/12/2026): o ranking e as entidades foram para o Farol; ficam três
     assert 'arquivos["abas.json"]' in Path("eldorado/base/painel/dados.py").read_text(encoding="utf-8")
     # a página inicial também: o topo novo; a imagem do cabeçalho (a logomarca e os botões desenhados) sai
     assert "#v-inicio .hero-arte{display:none!important}" in css and "'Início'" in js
@@ -655,7 +655,7 @@ def test_a_empresa_no_pergaminho():
     pag = Path("eldorado/base/painel/pagina")
     js = (pag / "pergaminho.js").read_text(encoding="utf-8")
     css = (pag / "pergaminho.css").read_text(encoding="utf-8")
-    p = (pag / "farol-empresas.js").read_text(encoding="utf-8")                                      # R117
+    p = (pag / "farol-empresas.js").read_text(encoding="utf-8")                                      # R118
     assert 'b.textContent="Ficha completa"' in p
     assert "PergaminhoPopup" in js and "LivroPopup" not in js and "window.LOGO_DATA" not in js and ".pg-overlay" in css and ".lp-" not in css
     assert "window.abrirPergaminhoEmpresa=async function(e)" in p and "window.fichaEmpresa=async function(uid,opc)" in p
@@ -670,7 +670,7 @@ def test_o_prazo_do_calendario_abre_o_livro():
     p = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
     assert "const abrir=l=>{selecionar(l);const x=LISTA[+l.dataset.k];if(x&&window.fichaOportunidade)window.fichaOportunidade(x)};" in p
     assert 'l.addEventListener("click",()=>abrir(l))' in p and 'role="button" tabindex="0"' in p
-    p = Path("eldorado/base/painel/pagina/farol-empresas.js").read_text(encoding="utf-8")   # R117
+    p = Path("eldorado/base/painel/pagina/farol-empresas.js").read_text(encoding="utf-8")   # R118
     assert 'linha2:faixa?"Até "+din(ir.direcionavel_max)+" por ano"' in p and "grande:faixa?din(ir.direcionavel_max)" in p
 
 
