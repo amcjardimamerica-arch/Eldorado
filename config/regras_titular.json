@@ -2280,6 +2280,21 @@
     "testes/test_empresas_entidades_3112.py::test_as_duas_bibliotecas_convivem_na_mesma_pagina",
     "testes/test_empresas_entidades_3112.py::test_os_dados_continuam_nos_mesmos_arquivos"
    ]
+  },
+  {
+   "id": "R116",
+   "data": "2026-12-31",
+   "tema": "o plano de trabalho de todas as fontes de captação das entidades de Goiás",
+   "regra": "O Eldorado lê também os portais de transparência das prefeituras do sistema NucleoGov (convênios e transferências concedidas, parcerias e termos, com os anexos) e o módulo Gestão de Parcerias do Transferegov (Pronon, Pronas/PCD e Lei de Incentivo à Reciclagem). Cada termo é um processo da entidade, com o aditivo junto do termo que ele muda, a peça que se achou e o endereço da página pública. O valor do termo publicado não conta como recebido: só conta quando o portal mostra o repasse. O projeto de incentivo aprovado entra na biblioteca com metas, itens e parecer, e o rejeitado entra com o motivo. O PDF, que traz documento de pessoa, nunca vai ao site: fica na pasta particular do titular.",
+   "porque": "titular, 31/12/2026, 17h14: «Verifique os arquivos do drive se estão repetidos ou incompletos e quais podem ser compactados / Veja quais ainda faltam buscar para ter acesso ao plano de trabalho de todas fontes de captação»",
+   "onde": "verificacao/oscs/termos-lidos-*.json.gz e planos-p-*.json.gz, eldorado/base/painel/oscs_trilha.py (ler, incluir), oscs_biblioteca.py (ler), pagina/oscs-processos.js e biblioteca-historico.js",
+   "travas": [
+    "testes/test_oscs_prefeituras_3112.py::test_cada_termo_lido_tem_dono_ano_fonte_publica_e_nenhum_dado_pessoal",
+    "testes/test_oscs_prefeituras_3112.py::test_o_termo_so_conta_como_dinheiro_recebido_quando_o_portal_mostra_o_repasse",
+    "testes/test_oscs_prefeituras_3112.py::test_o_termo_entra_na_ficha_uma_vez_e_nao_soma_de_novo_o_valor_que_ja_estava",
+    "testes/test_oscs_prefeituras_3112.py::test_os_projetos_de_incentivo_estao_na_biblioteca_com_itens_e_parecer",
+    "testes/test_oscs_prefeituras_3112.py::test_os_dois_caminhos_novos_estao_explicados"
+   ]
   }
  ]
 }

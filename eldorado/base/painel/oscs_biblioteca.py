@@ -82,7 +82,7 @@ def ler(raiz: Path = Path("."), com_novos: bool = True) -> dict[str, Any]:
     d: dict[str, Any] = {"planos": [], "situacoes": [], "naturezas": [], "fontes": [], "lido_em": None}
     por: dict[tuple[str, str], dict[str, Any]] = {}
     arqs = []
-    for esf in "femg":
+    for esf in "femgp":  # p: os projetos do Pronon, do Pronas e da Lei da Reciclagem, do módulo novo do Transferegov (R116)
         arqs += sorted((raiz / PASTA).glob(f"planos-{esf}-*.json.gz"))[-1:]
     if com_novos and (raiz / PASTA / NOVOS).is_file():
         arqs.append(raiz / PASTA / NOVOS)
