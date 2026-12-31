@@ -35,6 +35,9 @@ _FUSO = r",?\s*\b(?:no\s+)?hor[áa]rio(?:\s+oficial)?\s+d[eo]\s+(?:Bras[íi]lia|
 _APARTE = r"\((?![^()]{0,80}\d\s*(?:/|de\s+[a-z]))[^()]{0,70}\)"
 _SOBRA = re.compile(rf"(?:{_HORA}|{_SEMANA}|{_FUSO}|{_APARTE}|\bmeia[- ]noite\b|[\s\u200b\"“”'‘’*_|·•●▪\[\]]+)", re.I)
 
+# «das 8h de 11 de novembro às 17h59 de 25 de novembro»: sem a hora sobrava «11 de novembro de 25 de novembro», e o começo saía como fim
+_HORA_DE = re.compile(rf"({_DATA}\s*,?\s*(?:at[ée]\s+)?(?=[àáa]s?\s*\d){_HORA}\s*(?:(?:{_FUSO}|{_APARTE})\s*)?)de(?=\s+{_DATA})", re.I)
+
 _LIGA = r"(?:[\s,:;.–-]|\b(?:o|a|em|no|na|de|do|da|dia|dias|data|dos|os|este|esta|as|às?|pr[óo]xim[oa]|impreterivelmente|limite)\b)*"
 _FECHA = r"(?:se\s+)?(?:encerr\w+|t[ée]rmin\w+|finaliz\w+|fecha\w*|estende\w*|segue\w*|vai|v[ãa]o|vigora\w*|fim|final)(?:-se)?"
 _PERIODO = re.compile(
@@ -60,17 +63,24 @@ _INSCRICAO = re.compile(
 _OUTRA = re.compile(
     r"resultad|recurs[oa]s?\b|interposi|impugna|esclareciment|\ban[áa]lise|avalia|homologa|divulga|publica|presta[çc][ãa]o\s+de\s+contas|"
     r"vig[êe]ncia|vigor\b|execu[çc][ãa]o|executad|habilita|selecionad|sele[çc][ãa]o\s+d[aeo]s|aprovad|assinatura|sess[ãa]o|abertura\s+d[oe]s?\s+envelopes|"
-    r"oficina|semin[áa]rio|\blives?\b|webin|evento|\bR\$|\bn[º°.]\s*\d|\b(?:decreto|portaria|resolu[çc][ãa]o|instru[çc][ãa]o\s+normativa|of[íi]cio)\b|"
+    r"oficina|semin[áa]rio|congresso|simp[óo]sio|f[óo]rum|confer[êe]ncia|\bencontro\b|an[úu]ncio|\blives?\b|webin|evento|\bR\$|\bn[º°.]\s*\d|\b(?:decreto|portaria|resolu[çc][ãa]o|instru[çc][ãa]o\s+normativa|of[íi]cio)\b|"
     r"\b(?:lei|processo)\b(?=[^.;]{0,40}\d)|nascid|fundad|constitu[íi]d|criad[ao]|lan[çc]a|julgament|reuni[ãa]o|entrevista|pagament|repass|contrata|celebra|"
     r"capta[çc]|conclus|conclu[íi]|sorteio|premia[çc][ãa]o|cerim[ôo]nia|pitch|visita|complementa|dilig[êe]ncia|vencedor|contemplad|classifica|convoca|"
     r"comprova|confirma|elabora|estread|filmad|produzid|finalizad|exibid|valid(?:ade|a[çc])|posse|elei[çc]|vota[çc]|audi[êe]ncia|festival|exposi[çc]|contrarraz|emendas?\b|"
     r"ano-base|exerc[íi]cio|contrato|relat[óo]rio|deferi|lista\b|ouvinte|reconsidera|anteced|"
-    r"(?<!\bser )(?<!ser[ãa]o )(?<!ser[áa] )(?<!\bforam )(?<!\bfoi )(?<!\bs[ãa]o )(?<![õo]es )(?<![ãa]o )realizad", re.I)
+    r"(?<!\bser )(?<!ser[ãa]o )(?<!ser[áa] )(?<!\bforam )(?<!\bfoi )(?<!\bs[ãa]o )(?<![õo]es )(?<![ãa]o )(?<!gratuitas, )(?<!gratuitas e )realizad", re.I)
 # «as propostas selecionadas devem ser enviadas», «apresentação e avaliação dos projetos»: não é a entrega da inscrição
 _QUALIFICA = re.compile(r"selecionad|aprovad|habilitad|classificad|contemplad|vencedor|premiad|convocad|deferid|homologa|avalia|an[áa]lise|julga|divulga|"
                         r"\bemendas?\b", re.I)                             # «apresentação de emendas a projeto»: a lei em votação, não o edital
-# «análise das propostas», «divulgação e homologação das inscrições»: quem manda é a primeira palavra
-_DE_OUTRA = re.compile(r"\s*(?:[^\s\d]+\s+){0,3}?(?:d[aeo]s?|e|para|sobre|contra|[àa]s?)\s*", re.I)
+# «análise das propostas», «divulgação e homologação das inscrições»: quem manda é a primeira palavra. Os dois-pontos fecham o rótulo («Não
+# divulgada Quando ocorre: Período de Inscrição: Até 05/01/2027»)
+_DE_OUTRA = re.compile(r"\s*(?:[^\s\d:]+\s+){0,3}?(?:d[aeo]s?|e|para|sobre|contra|[àa]s?)\s*", re.I)
+# a segunda etapa é de quem já foi escolhido: «as instituições habilitadas deverão apresentar o projeto detalhado», «54 pré-propostas, que serão
+# convidadas a apresentar propostas finais». O convite geral («ficam convidadas») e o registro («habilitadas no CMDCA») continuam a ser a inscrição
+_JA_ESCOLHIDOS = re.compile(
+    r"\b(?:pr[ée]-?\s*)?(?:(?:selecionad|classificad|aprovad|contemplad|habilitad(?![ao]s\s+(?:n[ao]s?|junto|perante|para|pel[ao])\b))[ao]s|"
+    r"(?:semi)?finalistas)\s*,?\s+(?:[^\s\d.;:]+\s+){0,6}?(?:dever[ãa]o|devem|ter[ãa]o|ser[ãa]o|poder[ãa]o|podem|precisam)\b[^.;:]{0,60}$|"
+    r"\b(?:ser[ãa]o|sejam|forem)\s+(?:convidad|convocad)[ao]s\b[^.;:]{0,60}$", re.I)
 # «as inscrições para o festival X foram prorrogadas até»: o verbo é das inscrições, qualquer que seja o nome da chamada
 _NOME_DA_CHAMADA = re.compile(r"inscri[çc][õo]es\s+(?:para|d[aeo]s?|n[ao]s?|à|às|aos?)\s", re.I)
 _VERBO = re.compile(r"\b(?:est[ãa]o|estar[ãa]o|ficam|ficar[ãa]o|seguem|permanecem|continuam|foram|s[ãa]o|ser[ãa]o|dever[ãa]o\s+ser|devem\s+ser|podem\s+ser|"
@@ -88,8 +98,20 @@ _SO_PRORROGA = re.compile(r"\W*(?:e\s+)?(?:foi\s+|foram\s+)?(?:prorrog\w+|estend
 _ERRATA = re.compile(r"onde\s+se\s+l[êe]\b.{0,900}?(?=leia-?\s*se\b)", re.I | re.S)
 _DA_PUBLICACAO = re.compile(r"\bd[ao]\s+(?:data\s+d[ae]\s+)?(?:sua\s+)?publica[çc][ãa]o(?:\s+d[eo](?:st[ea])?\s+\w+)?", re.I)      # o começo, por extenso
 _AS_INSCRICOES = re.compile(r"\s*,?\s*(?:as\s+)?inscri[çc][õo]es\b", re.I)                         # «estão abertas, até 28 de agosto, as inscrições»
+# «no período de 10 de janeiro de 2027 a 27 de março de 2027, estarão abertas as inscrições»: a fórmula de abertura dos editais
+_ABREM_DEPOIS = re.compile(r"\s*,?\s*(?:est[ãa]o|estar[ãa]o|est[áa]|estar[áa]|ficam|ficar[ãa]o|ser[ãa]o)\s+(?:\w+\s+){0,2}?"
+                           r"(?:(?:abert|recebid)\w*\s+(?:(?:as?|os?|d[aeo]s?|para|prazo|per[íi]odo|novas?)\s+){0,5}(?:inscri|credenciamento|propostas|projetos)|"
+                           r"realizad\w*\s+(?:as?\s+|o\s+)?(?:inscri|credenciamento))", re.I)
 _ABERTAS_ATE = re.compile(r"\b(?:abert[ao]s|prorrogad[ao]s)\s*,?\s*at[ée]\s+(?:o\s+)?(?:pr[óo]ximo\s+)?(?:dia\s+)?$", re.I)
 _MAIS_UM = re.compile(r"\s*(?:,|;|\be\b|,\s*e\b)\s*(?:de|do\s+dia|entre(?:\s+os\s+dias)?)?\s*", re.I)    # «de 15 a 30 de abril, de 1º a 30 de junho»
+
+# a data sozinha é o começo de um período que não se fechou quando o texto segue para outra data ou para o que a encerra («até o preenchimento das
+# vagas»). A hora já saiu do texto («até as 17h») e a frase seguinte pode começar por «A»: isso não faz dela um começo. Colado nela, «até» diz o fim
+_NAO_FECHOU = re.compile(rf"\s*,?\s*(?:(?:at[ée]|à|às|a)\b(?:\s+[^\s\d]+){{0,4}}\s+(?:{_DATA}|definir)|(?:at[ée]|enquanto)\s+(?:[^\s\d,.;:]+\s+){{0,4}}?"
+                         r"(?:preench|esgot|complet|atingi|limite|final|fim\b|t[ée]rmin|encerra|houver|dur(?:ar|em)))", re.I)
+_ATE_O_DIA = re.compile(r"\bat[ée]\s+(?:(?:o|do|de)\s+)?(?:dia\s+)?$", re.I)
+_DO_DIA = re.compile(r"\b(?:de|desde|do\s+dia)\s+$", re.I)                                             # «de 16 de abril até as 23h do dia…»
+_ATE_ALGO = re.compile(r"\s*,?\s*(?:at[ée]|às?|(?-i:a))\b", re.I)                                       # o «A» maiúsculo começa outra frase
 
 # a direção da tabela: a data antes da etapa («DATA ETAPA») ou depois dela («ETAPA DATA»)
 _NOME = r"(?:etapas?|fases?|atividades?|eventos?|a[çc][õo]es|a[çc][ãa]o|descri[çc][ãa]o|marcos?|procedimentos?|ocorr[êe]ncias?)"
@@ -279,6 +301,8 @@ def _etapa(rotulo: str, primeira: bool = False) -> re.Match | None:
         return None
     outras = [m for m in _OUTRA.finditer(rotulo) if not any(x.start() <= m.start() < x.end() for x in ins)]
     m = ins[0] if primeira else ins[-1]
+    if not primeira and not re.match("ins?cri", m.group(0), re.I) and _JA_ESCOLHIDOS.search(rotulo[ins[-2].start() if len(ins) > 1 else 0:m.start()]):
+        return None
     if any(o.start() < m.start() if primeira else o.start() > m.start() for o in outras):
         verbo = None if primeira or not _NOME_DA_CHAMADA.match(rotulo, m.start()) else _ultimo(_VERBO, rotulo)
         if verbo is None or any(o.start() >= verbo.end() for o in outras) or _QUALIFICA.search(rotulo[m.start():m.end() + 25]):
@@ -318,8 +342,9 @@ def _ler(e: str, marcas: list[int]) -> list[Prazo]:
                 ultimo = i
                 continue
         if etapa is None:
-            if _ABERTAS_ATE.search(rot) and _AS_INSCRICOES.match(e, x.fim):
-                saida.append(Prazo(None, x.ate, max(antes, x.ini - 40), x.fim + 25, bool(_PRORROGA.search(rot[-40:]))))
+            if (_ABERTAS_ATE.search(rot) and _AS_INSCRICOES.match(e, x.fim)) or (
+                    (x.de or _ATE_O_DIA.search(rot)) and _ABREM_DEPOIS.match(e, x.fim) and not _OUTRA.search(rot[-60:])):
+                saida.append(Prazo(x.de, x.ate, max(antes, x.ini - 40), x.fim + 25, bool(_PRORROGA.search(rot[-40:]))))
                 ultimo = i
             continue
         comeca = x.ini - len(rot) + etapa.start()
@@ -332,7 +357,7 @@ def _ler(e: str, marcas: list[int]) -> list[Prazo]:
             saida.append(Prazo(x.de, x.ate, comeca, x.fim, prorrogado))
             ultimo = i
             continue
-        if re.match(r"\s*,?\s*(?:at[ée]|à|às|a)\b", e[x.fim:x.fim + 12], re.I):          # a data é o começo de um período que não se fechou
+        if not _ATE_O_DIA.search(rot) and (_NAO_FECHOU.match(e, x.fim) or (_DO_DIA.search(rot) and _ATE_ALGO.match(e, x.fim))):
             continue
         limite = _ATE.search(rot)
         if (_COMECO.search(entre) or re.search(r"(?:in[íi]cio|abertura|come[çc]o)\s+d", prefixo, re.I)) and not re.search(
@@ -348,6 +373,7 @@ def _ler(e: str, marcas: list[int]) -> list[Prazo]:
 def prazos(texto: str) -> list[Prazo]:
     """Todos os prazos de inscrição do texto, na ordem, com a posição da prova no texto recebido."""
     limpo = _ERRATA.sub(lambda m: re.sub(r"\S", " ", m.group(0)), texto)      # o que a errata riscou; as posições continuam as mesmas
+    limpo = _HORA_DE.sub(lambda m: m.group(1) + "a ", limpo)
     e, onde, marcas = enxuto(limpo)
     return [Prazo(p.inicio, p.fim, onde(p.ini), onde(min(p.ate, len(e)) - 1) + 1, p.prorrogado) for p in _ler(e, marcas)]
 
