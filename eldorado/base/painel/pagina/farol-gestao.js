@@ -934,7 +934,7 @@ function calNivel(r,a,g){
   const pj=tela.cal.quem==="pj",d=a.id==="dedutiveis",L0=calOpcoes(r,a.id),x=calForma(r,a.id,g),y=calLei(r,x),gr=pj&&!d?r.grupos.find(z=>z.id===x.teto):null,peso=z=>calLei(r,z).v*(d?1:z.devolve/100);
   const meus=L0.filter(z=>(!g||(pj?z.teto===g:z.id.startsWith(g)))&&calLei(r,z).v),fora=gr?r.partes.filter(z=>z.teto===gr.id&&z.area!==a.id&&z.v):[],so=meus.reduce((s,z)=>s+peso(z),0),f=fora.reduce((s,z)=>s+peso(z),0),lim=gr?gr.limite:d?y.max:y.max*x.devolve/100,uso=!lim?0:gr?gr.usado/lim:so/lim;
   return {uso,meu:lim?so/lim:0,alem:uso>1.0005||!pj&&r.excede>.05&&uso>0,txt:[...meus.map(z=>`${z.curto} ${reais(calLei(r,z).v)}`),...fora.map(z=>`${z.area==="esporte"?"esporte de inclusão":z.curto} ${reais(z.v)}, no mesmo limite`)].join("; ")||"nada ainda",
-    cam:meus.map(z=>`<i class="c${L0.indexOf(z)+1}" style="flex-grow:${peso(z).toFixed(2)}"><span>${esc(z.curto)}</span></i>`).join("")+(f?`<i class="cx" style="flex-grow:${f.toFixed(2)}"><span>${a.id==="cultura"?"Inclusão":"Cultura"}</span></i>`:"")};
+    cam:meus.map(z=>`<i class="cor${L0.indexOf(z)+1}" style="flex-grow:${peso(z).toFixed(2)}"><span>${esc(z.curto)}</span></i>`).join("")+(f?`<i class="corx" style="flex-grow:${f.toFixed(2)}"><span>${a.id==="cultura"?"Inclusão":"Cultura"}</span></i>`:"")};
 }
 /* os tanques: mostram a soma das formas de envio da área até o limite da lei. Quem manda valor são as barras de baixo (R113) */
 function calTanque(r,a){
@@ -955,7 +955,7 @@ function calExplica(r){
 function calDetalhe(r){
   const a=calArea(),pj=tela.cal.quem==="pj",d=a.id==="dedutiveis",ops=calOpcoes(r,a.id),lim=pj&&a.teto?`Limite de ${porc(r.grupos.find(g=>g.id===a.teto).pct)} do imposto${a.id==="esporte"?` no comum e ${porc(r.grupos.find(g=>g.id==="cultura").pct)} no de inclusão, este junto com a cultura`:""}. `:"";
   return `<header><h3>${esc(a.nome)}</h3><p>${lim}${esc(a.explica)}</p>${bt("cal-proj",d?"Entender a doação direta":a.id==="cultura"?"Artigo 18 ou 26? Ver os projetos":"Ver os projetos que entram",{id:a.id},"mini")}</header>
-  ${calMedida(r)}<ul>${ops.map((x,i)=>{const y=calLei(r,x),[im,de]=calCem(x),k=calParteDe(y);return `<li class="c${i+1}${y.v?" on":""}" id="cl-${x.id}"><div class="ck-o"><b>${esc(x.curto)}</b><small>${esc(x.tipo)}</small></div>
+  ${calMedida(r)}<ul>${ops.map((x,i)=>{const y=calLei(r,x),[im,de]=calCem(x),k=calParteDe(y);return `<li class="cor${i+1}${y.v?" on":""}" id="cl-${x.id}"><div class="ck-o"><b>${esc(x.curto)}</b><small>${esc(x.tipo)}</small></div>
   <input type="range" class="ck-r" data-m="cal-r" data-id="${x.id}" min="0" max="1000" step="5" value="${Math.round(k*1000)}" style="--k:${k.toFixed(3)}" aria-label="Quanto enviar por ${esc(x.nome)}" aria-valuetext="${y.v?reais(y.v):"nada"}">
   <div class="ck-i"><input data-m="cal-d" data-id="${x.id}" aria-label="Destinar em reais: ${esc(x.nome)}" inputmode="decimal" autocomplete="off" value="${y.v?num2(y.v):""}" placeholder="0,00">${bt("cal-max",r.imposto==null?"Máximo":`Máx. ${redondo(y.max)}`,{id:x.id},"mini")}</div>
   <p class="ck-s"><span>volta${de?" até":""} <b>${im+de}%</b></span><span>custa <b>${100-im-de}%</b></span></p><p class="ck-x">Entra: ${esc(x.entra)}</p></li>`;}).join("")}${d?calExplica(r):""}</ul>`;

@@ -17,9 +17,9 @@ def test_a_barra_fica_na_forma_de_envio_e_nao_no_tanque():
 
 def test_a_barra_e_a_camada_do_tanque_tem_a_mesma_cor():
     nivel = CAL[CAL.index("function calNivel(r,a,g)"): CAL.index("function calTanque(r,a)")]
-    assert 'class="c${L0.indexOf(z)+1}"' in nivel and 'class="c${i+1}' in DETALHE
+    assert 'class="cor${L0.indexOf(z)+1}"' in nivel and 'class="cor${i+1}' in DETALHE
     por_area = [sum(o.get("area") == a["id"] for o in T[q]["opcoes"]) for q in ("pf", "pj") for a in T[q]["areas"]]
-    assert all(f".ck .c{i}{{--c:" in CSS for i in range(1, max(por_area) + 1))             # nenhuma forma fica sem cor
+    assert all(f".ck .cor{i}{{--c:" in CSS for i in range(1, max(por_area) + 1))             # nenhuma forma fica sem cor
 
 
 def test_encher_uma_forma_tira_das_outras_do_mesmo_limite():
