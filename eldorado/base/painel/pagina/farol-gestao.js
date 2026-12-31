@@ -912,8 +912,9 @@ function umParlamentar(){
   <section class="fg-cx"><h2>Para quem já destinou</h2>${l.slice(0,tela.em.n).map(e=>linhaEm(e,"ent")).join("")}${l.length>tela.em.n?`<p class="fg-centro">${bt("em-mais","Mostrar mais")}</p>`:""}</section>`;
 }
 /* a calculadora (R104, R107, R108 e R109; titular, 29 a 31/12/2026: «mais objetiva e com um layout que caiba na tela sem precisar ficar subindo e descendo a página»).
-   Uma mesa só: em cima, o que se sabe de quem doa; no meio, um tanque de vidro para cada área, que enche até o limite da lei e se arrasta com o dedo;
-   embaixo dele, as formas de destinar da área escolhida; no pé, o resultado. O relatório fica no fim da página, uma parte por vez.
+   Uma mesa só: em cima, o que se sabe de quem doa; no meio, um tanque de vidro para cada área, que enche até o limite da lei;
+   embaixo dele, as formas de envio da área escolhida, cada uma com a sua barra (R113: «Quero que a barra de envio de recurso seja nas possibilidades de envio
+   de recurso [...] e referenciando nos recipientes maiores»); no pé, o resultado. O relatório fica no fim da página, uma parte por vez.
    Preencheu um campo, os outros se calculam. Nada do que se escreve aqui é guardado nem enviado. */
 const CAL={pf:[["bruto","Rendimento bruto no ano","Salário, aluguel e outros tributáveis, sem o 13º."],["fixo","Deduções no ano","INSS, dependentes, saúde e educação."],["liquido","Rendimento líquido no ano","O bruto menos as deduções."],["imposto","Imposto de renda devido no ano","Se já souber este, basta ele."]],
   pj:[["bruto","Faturamento bruto no ano","Sem a CBS e o IBS, que vêm por fora."],["fixo","Margem de lucro",""],["liquido","Lucro líquido no ano","O lucro real, antes do imposto de renda e da CSLL."],["imposto","Imposto de renda devido no ano","Só os 15%. O adicional de 10% não aceita abatimento."]]};
@@ -928,25 +929,39 @@ const calLei=(r,x)=>{const d=x.id==="direta",y=d?r.direta||{}:x,v=y.v||0,volta=y
 const calCem=x=>x.id==="direta"?[0,34]:[x.devolve,x.despesa?34:0],calOpcoes=(r,a)=>[...r.partes,...(tela.cal.quem==="pj"?[calDireta(r)]:[])].filter(x=>x.area===a),calArea=()=>{const A=G.tributos[tela.cal.quem].areas;return A.find(a=>a.id===tela.cal.area)||A[0];};
 /* a forma em uso na área: a que já recebeu valor ou a primeira */
 const calForma=(r,a,g)=>{const l=calOpcoes(r,a).filter(x=>!g||(tela.cal.quem==="pj"?x.teto===g:x.id.startsWith(g)));return l.find(x=>calLei(r,x).v)||l[0];};
-/* os tanques: o nível é a parte do limite já usada; arrastar destina pela forma em uso */
+/* quanto do limite já foi usado, e por quais formas: uma camada para cada uma. O que outra área usou do mesmo limite entra riscado */
+function calNivel(r,a,g){
+  const pj=tela.cal.quem==="pj",d=a.id==="dedutiveis",L0=calOpcoes(r,a.id),x=calForma(r,a.id,g),y=calLei(r,x),gr=pj&&!d?r.grupos.find(z=>z.id===x.teto):null,peso=z=>calLei(r,z).v*(d?1:z.devolve/100);
+  const meus=L0.filter(z=>(!g||(pj?z.teto===g:z.id.startsWith(g)))&&calLei(r,z).v),fora=gr?r.partes.filter(z=>z.teto===gr.id&&z.area!==a.id&&z.v):[],so=meus.reduce((s,z)=>s+peso(z),0),f=fora.reduce((s,z)=>s+peso(z),0),lim=gr?gr.limite:d?y.max:y.max*x.devolve/100,uso=!lim?0:gr?gr.usado/lim:so/lim;
+  return {uso,meu:lim?so/lim:0,alem:uso>1.0005||!pj&&r.excede>.05&&uso>0,txt:[...meus.map(z=>`${z.curto} ${reais(calLei(r,z).v)}`),...fora.map(z=>`${z.area==="esporte"?"esporte de inclusão":z.curto} ${reais(z.v)}, no mesmo limite`)].join("; ")||"nada ainda",
+    cam:meus.map(z=>`<i class="c${L0.indexOf(z)+1}" style="flex-grow:${peso(z).toFixed(2)}"><span>${esc(z.curto)}</span></i>`).join("")+(f?`<i class="cx" style="flex-grow:${f.toFixed(2)}"><span>${a.id==="cultura"?"Inclusão":"Cultura"}</span></i>`:"")};
+}
+/* os tanques: mostram a soma das formas de envio da área até o limite da lei. Quem manda valor são as barras de baixo (R113) */
 function calTanque(r,a){
-  const e=tela.cal,pj=e.quem==="pj",um=(g,rot)=>{const x=calForma(r,a.id,g),y=calLei(r,x),gr=r.grupos.find(z=>z.id===(pj?x.teto:x.id==="esporte"?"esporte":"comum")),uso=a.id==="dedutiveis"?(y.max?y.v/y.max:0):!gr||!gr.limite?0:pj?gr.usado/gr.limite:calOpcoes(r,a.id).filter(z=>!g||z.id.startsWith(g)).reduce((s,z)=>s+z.v*z.devolve/100,0)/(y.max*x.devolve/100||1),alem=uso>1.0005||!pj&&r.excede>.05&&uso>0,n=Math.max(0,Math.min(100,uso*100));
-    return `<div class="ck-q${alem?" passa":n<.05?" vazio":n<20?" raso":""}"><i class="ck-l" style="height:${(alem?100:n*.92).toFixed(1)}%"></i>${rot?`<em>${rot}</em>`:""}<input type="range" data-m="cal-r" data-id="${x.id}" min="0" max="1000" value="${y.max?Math.min(1000,Math.round(y.v/y.max*1000)):0}" aria-label="Quanto destinar: ${esc(x.nome)}" aria-valuetext="${y.v?reais(y.v):"nada"}"></div>`;};
+  const pj=tela.cal.quem==="pj",um=(g,rot)=>{const u=calNivel(r,a,g),n=Math.max(0,Math.min(100,u.uso*100));
+    return `<div class="ck-q${u.alem?" passa":n<.05?" vazio":n<20?" raso":""}${u.meu?"":" alheio"}${rot?" meio":""}" role="img" aria-label="${esc(`${rot||a.curto}: ${u.txt}`)}" title="${esc(u.txt)}"><div class="ck-l" style="height:${(u.alem?100:n*.92).toFixed(1)}%">${u.cam}</div>${rot?`<em>${rot}</em>`:""}</div>`;};
   const l=calOpcoes(r,a.id).map(x=>calLei(r,x)),v=l.reduce((s,x)=>s+x.v,0),custo=l.reduce((s,x)=>s+x.custo,0),de=calForma(r,a.id),cap=a.id==="fundos"&&pj?r.partes.filter(x=>x.area==="fundos").reduce((s,x)=>s+x.maximo,0):calLei(r,de).max,pct=a.id==="fundos"&&pj?de.pct*2:de.pct,mista=a.id!=="fundos"&&l.filter(x=>x.v).length>1;
   return `<div class="ck-a${a.id===calArea().id?" on":""}" id="ck-${a.id}"><button type="button" data-a="cal-area" data-id="${a.id}" aria-pressed="${a.id===calArea().id}"><svg viewBox="0 0 48 48" aria-hidden="true">${CAL_IC[a.id]}</svg><b>${esc(a.curto)}</b></button>
-  <div class="ck-v">${a.id==="fundos"?um("crianca","criança")+um("idoso","idoso"):um(pj&&a.id==="cultura"?"cultura":pj&&a.id==="esporte"?"esporte":"")}</div>
-  <p><b>${r.imposto==null?porc(pct):reais(v)}</b><small>${r.imposto==null?(a.id==="dedutiveis"?"do lucro":"do imposto"):mista?"em mais de uma forma":`de ${reais(cap)}`}</small><span class="ck-c ${v?custo>.05?"cu":"ze":""}">${v?custo>.05?`custa ${reais(custo)}`:"custo zero":"nada ainda"}</span></p></div>`;
+  <div class="ck-v">${a.id==="fundos"?um("crianca","criança")+um("idoso","idoso"):pj&&a.id==="esporte"?um("esporte","comum")+um("cultura","inclusão"):um("")}</div>
+  <p><b>${r.imposto==null?porc(pct):reais(v)}</b><small>${r.imposto==null?(a.id==="dedutiveis"?"do lucro":"do imposto"):mista?(a.id==="esporte"?"somando as duas":`${Math.round(calNivel(r,a,"").meu*100)}% do limite`):`de ${reais(cap)}`}</small><span class="ck-c ${v?custo>.05?"cu":"ze":""}">${v?custo>.05?`custa ${reais(custo)}`:"custo zero":"nada ainda"}</span></p></div>`;
 }
-/* as formas de destinar da área escolhida, com o que volta de cada R$ 100,00 e os projetos que entram */
+/* cada forma de envio tem a sua barra, com a cor da camada dela no tanque */
+const calParteDe=y=>y.max?Math.min(1,y.v/y.max):0;
+/* a doação direta, explicada com os números desta conta */
+function calExplica(r){
+  const D=G.tributos.pj.direta,y=r.direta||{},v=y.v||1e4,t=y.v?y.volta/y.v:y.doar?y.voltaMax/y.doar:.34,k={doa:reais(v),volta:reais(v*t),fica:reais(v-v*t),ate:y.doar?"":"até ",pct:porc(calDireta(r).pct),ano:tela.cal.ano,cabe:y.doar?` Nesta conta, até ${reais(y.doar)}.`:""};
+  return D.explica.map(([a,b])=>`<li class="ck-ex"><b>${esc(a)}</b><p>${esc(b.replace(/\{(\w+)\}/g,(m,c)=>k[c]))}</p></li>`).join("");
+}
 function calDetalhe(r){
-  const a=calArea(),pj=tela.cal.quem==="pj",lim=pj&&a.teto?`Limite de ${porc(r.grupos.find(g=>g.id===a.teto).pct)} do imposto${a.id==="esporte"?` no comum e ${porc(r.grupos.find(g=>g.id==="cultura").pct)} no de inclusão, este junto com a cultura`:""}. `:"";
-  return `<header><h3>${esc(a.nome)}</h3><p>${lim}${esc(a.explica)}</p>${bt("cal-proj",a.id==="cultura"?"Artigo 18 ou 26? Ver os projetos":"Ver os projetos que entram",{id:a.id},"mini")}</header>
-  <ul>${calOpcoes(r,a.id).map(x=>{const y=calLei(r,x),[im,de]=calCem(x);return `<li class="${y.v?"on":""}" id="cl-${x.id}"><div class="ck-o"><b>${esc(x.curto)}</b><small>${esc(x.tipo)}</small></div>
-  <div class="cl-f" role="img" aria-label="De cada R$ 100,00, voltam ${im+de} e custam ${100-im-de}"><i class="v1" style="width:${im}%"></i>${de?`<i class="v2" style="width:${de}%"></i>`:""}</div><p class="ck-s"><span>volta${de?" até":""} <b>${im+de}%</b></span><span>custa <b>${100-im-de}%</b></span></p>
-  <p class="ck-x">Entra: ${esc(x.entra)}</p>
-  <div class="ck-i"><input data-m="cal-d" data-id="${x.id}" aria-label="Destinar em reais: ${esc(x.nome)}" inputmode="decimal" autocomplete="off" value="${y.v?num2(y.v):""}" placeholder="0,00">${bt("cal-max",r.imposto==null?"Máximo":`Máx. ${redondo(y.max)}`,{id:x.id},"mini")}</div></li>`;}).join("")}</ul>`;
+  const a=calArea(),pj=tela.cal.quem==="pj",d=a.id==="dedutiveis",ops=calOpcoes(r,a.id),lim=pj&&a.teto?`Limite de ${porc(r.grupos.find(g=>g.id===a.teto).pct)} do imposto${a.id==="esporte"?` no comum e ${porc(r.grupos.find(g=>g.id==="cultura").pct)} no de inclusão, este junto com a cultura`:""}. `:"";
+  return `<header><h3>${esc(a.nome)}</h3><p>${lim}${esc(a.explica)}</p>${bt("cal-proj",d?"Entender a doação direta":a.id==="cultura"?"Artigo 18 ou 26? Ver os projetos":"Ver os projetos que entram",{id:a.id},"mini")}</header>
+  ${calMedida(r)}<ul>${ops.map((x,i)=>{const y=calLei(r,x),[im,de]=calCem(x),k=calParteDe(y);return `<li class="c${i+1}${y.v?" on":""}" id="cl-${x.id}"><div class="ck-o"><b>${esc(x.curto)}</b><small>${esc(x.tipo)}</small></div>
+  <input type="range" class="ck-r" data-m="cal-r" data-id="${x.id}" min="0" max="1000" step="5" value="${Math.round(k*1000)}" style="--k:${k.toFixed(3)}" aria-label="Quanto enviar por ${esc(x.nome)}" aria-valuetext="${y.v?reais(y.v):"nada"}">
+  <div class="ck-i"><input data-m="cal-d" data-id="${x.id}" aria-label="Destinar em reais: ${esc(x.nome)}" inputmode="decimal" autocomplete="off" value="${y.v?num2(y.v):""}" placeholder="0,00">${bt("cal-max",r.imposto==null?"Máximo":`Máx. ${redondo(y.max)}`,{id:x.id},"mini")}</div>
+  <p class="ck-s"><span>volta${de?" até":""} <b>${im+de}%</b></span><span>custa <b>${100-im-de}%</b></span></p><p class="ck-x">Entra: ${esc(x.entra)}</p></li>`;}).join("")}${d?calExplica(r):""}</ul>`;
 }
-/* o pé da mesa: o que chega, o que volta, o que custa */
+/* no celular, o tanque deitado acompanha as barras */
+function calMedida(r){const a=calArea(),n=document.createElement("div");n.innerHTML=calTanque(r,a);const p=n.querySelector("p");return `<div class="ck-m" id="cal-med" aria-hidden="true"><div>${[...n.querySelectorAll(".ck-q")].map(q=>{const l=q.querySelector(".ck-l");return `<span class="${q.className.replace("ck-q","ck-h")}"><span class="ck-hl" style="width:${l.style.height}">${l.innerHTML}</span></span>`;}).join("")}</div><p><b>${p.querySelector("b").innerHTML}</b> ${p.querySelector("small").innerHTML}</p></div>`;}
 function calRes(r){
   const pj=tela.cal.quem==="pj",n=(v,t,c)=>`<div class="${c||""}"><dt>${t}</dt><dd>${reais(v)}</dd></div>`,al=calAvisos(r).length;
   if(r.imposto==null)return `<div><h3>Total máximo pelas leis</h3><b class="cl-t">${porc(r.limitePct)}</b><p>do imposto. Preencha um valor em cima.</p></div>`;
@@ -961,7 +976,8 @@ const calFora=r=>r.csll==null||r.imposto==null?"":`Também a pagar, sem abatimen
 function calProjetos(id){
   const q=(G.tributos.enquadra||{})[id];if(!q)return "";
   const o=[...G.tributos[tela.cal.quem].opcoes,...(tela.cal.quem==="pj"?[{id:"direta",...G.tributos.pj.direta}]:[])].filter(x=>x.area===id&&x.recebe);
-  return `<p>${esc(q.regra)}</p><div class="cl-eg">${q.grupos.map(g=>`<div><h5>${esc(g.nome)}</h5><ul>${g.itens.map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div>`).join("")}</div>
+  const cols=l=>`<div class="cl-eg">${l.map(g=>`<div><h5>${esc(g.nome)}</h5><ul>${g.itens.map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+  return `<p>${esc(q.regra)}</p>${q.lados?`<h5>Qual a diferença</h5>${cols(q.lados)}`:""}${q.conta?`<p class="fg-nota"><b>Um exemplo:</b> ${esc(q.conta)}</p>`:""}${q.passos?`<h5>Passo a passo</h5>${ol(q.passos)}<h5>Quem pode receber</h5>`:""}${cols(q.grupos)}
   ${o.length?`<h5>Quem recebe e como faz</h5><div class="cl-eg">${o.map(x=>`<div><h5>${esc(x.nome)}</h5><p><b>Quem recebe:</b> ${esc(x.recebe)}</p><p><b>O que precisa ter:</b> ${esc(x.precisa)}</p><p><b>O que faz quem doa:</b> ${esc(x.faz)}</p></div>`).join("")}</div>`:""}<h5>Na prática</h5><dl class="cl-ex">${q.exemplos.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>${q.dica?`<p><b>Como aproveitar:</b> ${esc(q.dica)}</p>`:""}${q.aviso?`<p class="meta">${esc(q.aviso)}</p>`:""}<ul class="meta" style="padding-left:18px">${ligaBase(q.fontes)}</ul>${id==="dedutiveis"?`<p class="meta">${G.tributos.pj.fora.map(esc).join(" ")}</p>`:""}`;
 }
 /* sem valor escrito, compara com R$ 10.000,00 ou com o que cabe na cultura e no esporte desta pessoa ou empresa */
@@ -1007,11 +1023,12 @@ const calRel=r=>`<header><h2>Relatório</h2><div class="fg-bts">${bt("cal-word",
 function calPoe(menos){
   const r=calConta(),C=$("fg-cal");if(!C||r.sem)return;const e=tela.cal,A=G.tributos[e.quem].areas;
   C.querySelectorAll('input[data-m="cal"]').forEach(x=>{if(x!==menos&&x.dataset.c!=="isentos")x.value=calVal(r,x.dataset.c);});
-  /* o que a pessoa está mexendo continua na mão dela: no tanque e no campo em uso muda só o que está em volta */
-  const feito=h=>{const n=document.createElement("div");n.innerHTML=h;return n;};
-  A.forEach(a=>{const c=$("ck-"+a.id),n=feito(calTanque(r,a)).firstElementChild;if(!c)return;if(!menos||!c.contains(menos))return c.replaceWith(n);
-    c.className=n.className;c.querySelector("p").innerHTML=n.querySelector("p").innerHTML;const q=n.querySelectorAll(".ck-q");c.querySelectorAll(".ck-q").forEach((x,i)=>{x.className=q[i].className;x.querySelector(".ck-l").style.height=q[i].querySelector(".ck-l").style.height;});});
-  const D=$("cal-det");if(!menos||!D.contains(menos))D.innerHTML=calDetalhe(r);else calOpcoes(r,calArea().id).forEach(x=>{const li=$("cl-"+x.id),y=calLei(r,x);if(!li)return;li.classList.toggle("on",!!y.v);const i=li.querySelector("input");if(i!==menos)i.value=y.v?num2(y.v):"";li.querySelector("button").textContent=`Máx. ${redondo(y.max)}`;});
+  /* os tanques sobem e descem no lugar; na área escolhida, a barra ou o campo em uso continua na mão da pessoa */
+  A.forEach(a=>{const c=$("ck-"+a.id),n=document.createElement("div");if(!c)return;n.innerHTML=calTanque(r,a);const o=n.firstElementChild,q=o.querySelectorAll(".ck-q");c.className=o.className;c.querySelector("button").setAttribute("aria-pressed",a.id===calArea().id);c.querySelector("p").innerHTML=o.querySelector("p").innerHTML;
+    c.querySelectorAll(".ck-q").forEach((x,i)=>{const y=q[i],l=x.querySelector(".ck-l"),m=y.querySelector(".ck-l");x.className=y.className;x.title=y.title;x.setAttribute("aria-label",y.getAttribute("aria-label"));l.style.height=m.style.height;l.innerHTML=m.innerHTML;});});
+  const D=$("cal-det");if(!menos||!D.contains(menos))D.innerHTML=calDetalhe(r);else{$("cal-med").outerHTML=calMedida(r);
+    calOpcoes(r,calArea().id).forEach(x=>{const li=$("cl-"+x.id),y=calLei(r,x),k=calParteDe(y);if(!li)return;li.classList.toggle("on",!!y.v);const i=li.querySelector(".ck-i input"),b=li.querySelector(".ck-r");if(i!==menos)i.value=y.v?num2(y.v):"";if(b!==menos)b.value=Math.round(k*1000);b.style.setProperty("--k",b===menos?b.value/1000:k.toFixed(3));b.setAttribute("aria-valuetext",y.v?reais(y.v):"nada");li.querySelector("button").textContent=`Máx. ${redondo(y.max)}`;});
+    if(calArea().id==="dedutiveis"){D.querySelectorAll(".ck-ex").forEach(x=>x.remove());D.querySelector("ul").insertAdjacentHTML("beforeend",calExplica(r));}}
   $("cal-prontas").innerHTML=calProntas();$("cal-res").innerHTML=calRes(r);if(!(menos&&$("cal-parte").contains(menos)))$("cal-parte").innerHTML=calParte(r);const m=$("cal-aj-fixo");if(m)m.title=calAjuda(r,"fixo","");
 }
 /* ao sair do campo só o texto dele se acerta: refazer a tela aqui faria sumir o botão que a pessoa está tocando */
@@ -1019,7 +1036,7 @@ function calFecha(t){const r=calConta(),{m,c,id}=t.dataset;if(r.sem)return;if(m=
 function calMuda(t){
   const d=t.dataset,c=d.c,e=tela.cal;
   if(d.m==="cal-d"){tela.cal=M.divide(G,e,d.id,t.value);return calPoe(t);}
-  if(d.m==="cal-r"){const r=calConta();if(r.imposto==null){t.value=0;return avisa("Preencha primeiro o imposto ou o faturamento.");}const x=d.id==="direta"?r.direta&&r.direta.doar:(r.partes.find(y=>y.id===d.id)||{}).maximo;tela.cal=M.divide(G,e,d.id,+t.value>=1000?"max":Math.round((x||0)*t.value/1000));return calPoe(t);}
+  if(d.m==="cal-r"){const r=calConta();if(r.imposto==null){t.value=0;t.style.setProperty("--k",0);return avisa("Preencha primeiro o imposto ou o faturamento.");}const x=d.id==="direta"?r.direta&&r.direta.doar:(r.partes.find(y=>y.id===d.id)||{}).maximo;tela.cal=M.divide(G,e,d.id,+t.value>=1000?"max":Math.round((x||0)*t.value/1000));return calPoe(t);}
   if(d.m==="cal-t"&&c==="comp"){e.comp=t.value;$("cal-lado").innerHTML=calLado(calConta());return;}
   if(d.m==="cal-t"){e.meta={...calMeta(),[c]:t.value};if(c==="projeto"){const p=(est().projetos||[]).find(y=>y.id===t.value),v=p&&L.orcamento(p.orcamento).total;if(v)e.meta.valor=num2(v);return desenhar();}$("cal-alvo").innerHTML=calAlvo(calConta());return;}
   if(c==="isentos"){e.isentos=L.numero(t.value)||0;return calPoe(t);}
