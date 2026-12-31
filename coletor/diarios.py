@@ -10,6 +10,7 @@ esfera = _a[2]; k, n = map(int, _a[3].split("/")); desde = int(_a[4]) if len(_a)
 s = requests.Session(); s.headers["User-Agent"] = "Mozilla/5.0 (Eldorado; dados abertos)"
 A = json.load(open(Path(__file__).parent / "alvos.json")); CN = set(A["cnpjs"]); PR = set(A["processos"]); fim = time.time() + 4.5 * 3600
 TEMA = re.compile(r"(?i)foment|colabora[cç]|conv[eê]nio|parceri|emenda|plano de trabalho|repasse|subven|chamamento|inexigib|dispensa de|presta[cç][aã]o de contas|aux[ií]lio|contribui[cç]")
+ATO = re.compile(r"(?i)(?:extrato|termo)\s+d[eo]s?\s+(?:[^\n]{0,40}\s)?(?:fomento|colabora[cç][aã]o|compromisso|conv[eê]nio)|organiza[cç](?:[aã]o|[oõ]es)\s+d[ae]\s+sociedade\s+civil|dispensa\s+de\s+chamamento|inexigibilidade\s+de\s+chamamento|emendas?\s+(?:parlamentar|impositiva)")
 def pega(u, t=180, **q):
     for i in range(4):
         try:
@@ -52,8 +53,11 @@ def um(e):
     except subprocess.TimeoutExpired: t = ""
     f.unlink(); ps = t.split("\f"); sai = []
     for i, p in enumerate(ps):
-        C = chaves(p)
+        C = chaves(p) + [("", m.start()) for m in ATO.finditer(p)]
         if not C: continue
+        if esfera == "goiania" and len(p) < 9000:          # em Goiânia cada ato tem a sua página: vai inteira
+            if TEMA.search(p): sai.append({"p": i + 1, "k": sorted({z for z, _ in C if z}), "t": p})
+            continue
         pos = sorted({(z, o if o is not None else p.find(z[:3])) for z, o in C}, key=lambda x: x[1]); jan = []
         for z, o in pos:
             o = max(o, 0)
@@ -61,7 +65,7 @@ def um(e):
             else: jan.append([o, o, {z}])
         for a, b, zs in jan:
             x = p[max(0, a - 1500): b + 1900]
-            if TEMA.search(x): sai.append({"p": i + 1, "k": sorted(zs), "t": x + (("\n[página seguinte]\n" + ps[i + 1][:1200]) if b + 1900 > len(p) and i + 1 < len(ps) else "")})
+            if TEMA.search(x): sai.append({"p": i + 1, "k": sorted(z for z in zs if z), "t": x + (("\n[página seguinte]\n" + ps[i + 1][:1200]) if b + 1900 > len(p) and i + 1 < len(ps) else "")})
     return {"d": d, "u": u, "n": nome, "pg": len(ps), "mb": round(len(r.content) / 1e6, 1), "txt": len(t), "x": sai}
 with ThreadPoolExecutor(4) as ex: R = list(ex.map(um, edicoes()))
 achou = {z for r in R for x in r.get("x", []) for z in x["k"]}; p = T / "sai"; p.mkdir(parents=True, exist_ok=True)
