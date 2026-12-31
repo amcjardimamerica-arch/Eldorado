@@ -46,6 +46,7 @@ jobs:
             diag) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; python coletor/diag2.py saida/diag "$RUNNER_TEMP/x" ;;
             estado_tabelas) python coletor/estado_tabelas.py saida/estado_tabelas ;;
             seds_xlsx) python coletor/seds_xlsx.py saida/seds_xlsx ;;
+            goias_*) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; p="${{ matrix.parte }}"; q="${p#goias_}"; python coletor/goias_docs.py "saida/$p" "$RUNNER_TEMP/x" "${q//+/,}" ;;
             fontes_pdf) sudo apt-get update -qq; sudo apt-get install -yqq poppler-utils >/dev/null; python coletor/fontes_pdf.py saida/fontes_pdf "$RUNNER_TEMP/x" ;;
             estadodocs_[0-9]*) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; p="${{ matrix.parte }}"; python coletor/estado_docs.py "saida/$p" "$RUNNER_TEMP/x" "${p#estadodocs_}/5" ;;
             estado_planilhas) python coletor/estado_planilhas.py saida/estado_planilhas ;;
