@@ -60,8 +60,7 @@ Tudo isso está corrigido no ramo e protegido pelo registro das regras, que hoje
 - **O ciclo que cai deve voltar em cerca de 2 minutos** (estimativa, a confirmar depois da implantação).
 - **O disco cheio não apaga mais nada.** Numa simulação, um script de gravação apagaria 3.001 dos 3.002 arquivos do repositório de teste.
 - O ciclo que esperava na fila partia de uma cópia velha: isso apagou 49 lotes do Claude do repositório em dezembro.
-- **Travas que venceriam sozinhas.** Nove testes de proteção deste ramo tinham datas fixas e, em cerca de dez dias, parariam o sistema sem defeito nenhum. Foram consertados antes de chegar à produção.
-- **Parada de mais de uma hora.** Com o medidor do Interceptador parado, uma trava da Sala impedia o sistema de partir de novo. Corrigido.
+- **Dois defeitos do próprio ramo, consertados antes de chegar à produção.** Alguns testes de proteção tinham datas fixas e, em cerca de dez dias, parariam o sistema sem defeito nenhum. E, depois de uma parada de mais de uma hora, um mostrador novo da Sala impediria o sistema de partir.
 - O painel deixa de guardar cerca de 150 cópias inúteis dos bancos por dia.
 
 ### Telas

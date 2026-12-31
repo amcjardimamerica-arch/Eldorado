@@ -57,4 +57,4 @@
 - **O ensaio com o estado real do dia é indispensável.** Os arquivos de recuperação feitos em 24/12 já estavam velhos em 31/12.
 - **Duas conversas no mesmo código** gastaram trabalho em dobro.
 - **Rotina sugerida:** medir o leitor de prazos uma vez por mês nos 157 editais já provados, e rodar toda semana a bateria com o calendário 45 dias à frente. Ela está pronta no ramo e começa a rodar sozinha quando ele for à produção.
-- **Teste com data fixa é bomba-relógio.** O calendário adiantado achou nove travas que, em dez dias, parariam o sistema sem defeito nenhum.
+- **Teste com data fixa é bomba-relógio.** O calendário adiantado achou travas deste ramo que, em dez dias, parariam o sistema sem defeito nenhum.
