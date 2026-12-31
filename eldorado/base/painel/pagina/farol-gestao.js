@@ -1014,6 +1014,8 @@ function calPoe(menos){
   const D=$("cal-det");if(!menos||!D.contains(menos))D.innerHTML=calDetalhe(r);else calOpcoes(r,calArea().id).forEach(x=>{const li=$("cl-"+x.id),y=calLei(r,x);if(!li)return;li.classList.toggle("on",!!y.v);const i=li.querySelector("input");if(i!==menos)i.value=y.v?num2(y.v):"";li.querySelector("button").textContent=`Máx. ${redondo(y.max)}`;});
   $("cal-prontas").innerHTML=calProntas();$("cal-res").innerHTML=calRes(r);if(!(menos&&$("cal-parte").contains(menos)))$("cal-parte").innerHTML=calParte(r);const m=$("cal-aj-fixo");if(m)m.title=calAjuda(r,"fixo","");
 }
+/* ao sair do campo só o texto dele se acerta: refazer a tela aqui faria sumir o botão que a pessoa está tocando */
+function calFecha(t){const r=calConta(),{m,c,id}=t.dataset;if(r.sem)return;if(m==="cal")t.value=c==="isentos"?tela.cal.isentos?num2(tela.cal.isentos):"":calVal(r,c);else if(m==="cal-d"){const x=calOpcoes(r,calArea().id).find(y=>y.id===id),v=x?calLei(r,x).v:0;t.value=v?num2(v):"";}}
 function calMuda(t){
   const d=t.dataset,c=d.c,e=tela.cal;
   if(d.m==="cal-d"){tela.cal=M.divide(G,e,d.id,t.value);return calPoe(t);}
@@ -1205,7 +1207,7 @@ function ligar(){
     else if(d.q){const q=G.questionario.perguntas.find(x=>x.id===d.q);M.responder(est(),q,t.value);F.depois();}
     else if(["ed-q","ct-q","pr-q","insc-q","em-q","bib-q"].includes(d.m)){if(d.m==="insc-q")tela.iq=t.value;else tela[d.m.slice(0,-2)].q=t.value;clearTimeout(ligar.t);ligar.t=setTimeout(()=>{const p=t.selectionStart;desenhar();const n=document.querySelector(`[data-m="${d.m}"]`);if(n){n.focus();n.setSelectionRange(p,p);}},260);}
     else if(/^cal(-|$)/.test(d.m||"")&&t.tagName!=="SELECT")calMuda(t);else if(d.m==="du")$("fg-du").innerHTML=diasUteis($("fg-du-de").value,+$("fg-du-n").value);});
-  document.addEventListener("change",async ev=>{const t=ev.target,d=t.dataset||{};if(/^cal(-|$)/.test(d.m||"")){if(t.tagName==="SELECT")calMuda(t);else if(d.m!=="cal-t")calPoe();return;}
+  document.addEventListener("change",async ev=>{const t=ev.target,d=t.dataset||{};if(/^cal(-|$)/.test(d.m||"")){if(t.tagName==="SELECT")calMuda(t);else if(d.m!=="cal-t")calFecha(t);return;}
     if(d.g){poe(d.g,t.type==="checkbox"?t.checked:t.value);if(/^docs\/.*\/tem$/.test(d.g)){const k=d.g.split("/")[1];(est().respostas=est().respostas||{})["doc_"+k]=t.checked?"sim":"nao";}const ri=(d.g.match(/^inscricoes\/(\w+)\/estado$/)||[])[1];if(ri&&L.REGISTROS.some(x=>x[0]===ri))(est().perfil.registros=est().perfil.registros||{})[ri]=t.value==="ativa"?"tem":t.value==="negada"?"nao":"";if(/\/item$/.test(d.g)&&d.g.startsWith("cotacoes"))return salva();salva();if(t.type==="checkbox"||t.type==="date"||t.tagName==="SELECT")desenhar();else redesenhaDepois();return;}
     if(d.q){const q=G.questionario.perguntas.find(x=>x.id===d.q);M.responder(est(),q,t.value);salva();if(q.id==="razao_social")registra();if(brutoEm&&["razao_social","cnpj","areas"].includes(q.id))cruzaEmendas();redesenhaDepois();return;}
     if(d.a2==="insc-item"){const s=(est().inscricoes=est().inscricoes||{})[d.id]=est().inscricoes[d.id]||{};(s.itens=s.itens||{})[d.i]=t.checked;salva();return desenhar();}

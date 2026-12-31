@@ -77,3 +77,10 @@ def test_a_mesa_cabe_na_tela_e_o_relatorio_fica_no_pe():
     for x in ("Alertas", "Impostos novos", "Quais projetos entram", "De onde vem a conta", "Quem recebe e como faz"):
         assert x in CAL, x
     assert "salva(" not in CAL and "localStorage" not in CAL and "fetch(" not in CAL and not re.search(r"—|–", CAL)
+
+
+def test_sair_do_campo_nao_refaz_a_tela():
+    # visto no site em 31/12: refazer a tela ao sair do campo engolia o primeiro clique no botão ao lado
+    assert "calFecha(t);return;}" in JS and "calPoe();return;}" not in JS[JS.index('document.addEventListener("change"'):]
+    f = CAL[CAL.index("function calFecha(t)"): CAL.index("function calMuda(t)")]
+    assert "calPoe" not in f and "desenhar" not in f
