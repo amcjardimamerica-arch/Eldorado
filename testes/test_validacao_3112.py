@@ -20,3 +20,37 @@ def test_a_empresa_procurada_so_e_financiadora_se_a_pagina_a_nomeia():
               ("Itaú", "Edital Itaú Social", "https://x.com.br", "")]
     for empresa, titulo, url, texto in certas:
         assert n(empresa, titulo, url, texto), empresa
+
+
+def test_um_pico_da_maquina_nao_adia_a_fila_inteira_dos_motores():
+    """Um pico de segundos adiava todos os motores da vez, e o alarme trazia a carga lida depois do pico."""
+    from eldorado.base.cerebro.governador import Governador, Leitura
+    from eldorado.base.cerebro.regencia import Regencia
+    from eldorado.base.fluxo.agenda import Agenda
+
+    class Diario:
+        def emitir(self, *a, **k):
+            pass
+
+    class Motor:
+        def buscar(self, plano):
+            return []
+
+    class Registro:
+        def obter(self, m):
+            return Motor()
+
+        def ids(self):
+            return {"a", "b", "c"}
+    plano = {"passagem": "p", "motores": [{"modulo": m, "janela_inicio": "", "janela_fim": "", "motivo": "x"} for m in "abc"]}
+
+    def regencia(cargas, espera):
+        fila = list(cargas)
+        r = Regencia(Agenda([]), Governador(lambda: Leitura(fila.pop(0) if len(fila) > 1 else fila[0], 0.3, 0.3)), Registro(), Diario())
+        r.espera_folga_s = espera
+        return r
+    r = regencia([0.99, 0.10], 0.02)                            # o pico passa durante a espera: ninguém é adiado
+    assert r.acionar(plano)[1] == []
+    r = regencia([0.99, 0.99, 0.99, 0.10], 0)                   # sem espera (e a máquina cheia nas três leituras): adia
+    assert r.acionar(plano)[1] == ["a", "b", "c"]
+    assert "99%" in r.motivos_adiados["c"]                      # o motivo é o da hora do adiamento
