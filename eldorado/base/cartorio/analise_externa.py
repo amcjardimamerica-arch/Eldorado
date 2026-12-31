@@ -686,6 +686,13 @@ def receber_paginas(paginas: list[PaginaLida], con: sqlite3.Connection, diario: 
     return n
 
 
+def motor_de_origem(con: sqlite3.Connection, livro_id: str) -> str:
+    """31/12/2026: quem trouxe o livro (o primeiro achado, sem o Interceptador, que só completa): a lição do Chrome sai com o motor
+    que precisa aprender, e não só com o número do livro."""
+    r = con.execute("SELECT motor FROM achado WHERE livro_id = ? ORDER BY motor = 'interceptador', encontrado_em, id LIMIT 1", (livro_id,)).fetchone()
+    return str(r[0]) if r and r[0] else "não registrado"
+
+
 def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exigir_completo: bool = True) -> list[dict[str, Any]]:
     """Valida e armazena o veredito do Chrome; o livro segue na linha. Item fora dos 12, sem trecho ou de livro fora da
     etapa 5 é recusado com o motivo (nada entra sem prova)."""
@@ -725,7 +732,8 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
                                                      "como_encontrou": v.como_encontrou, "em": agora()})
         if v.aprendizado:
             diario.emitir("aprendizado.registrado", "chrome", {"modulo": "analise externa", "o_que": v.aprendizado[:2000],
-                                                               "evidencia": f"veredito do Chrome para {v.livro_id} ({r.lote or 'sem lote'})",
+                                                               "evidencia": f"veredito do Chrome para {v.livro_id} ({r.lote or 'sem lote'}; "
+                                                                            f"motor {motor_de_origem(con, v.livro_id)})",
                                                                "criado_em": agora(), "expira_em": (date.today() + timedelta(days=29)).isoformat()})
         # R44 (titular, 05/11/2026): o catálogo das oportunidades conhecidas (captacao-*) nunca sai do sistema: o descarte vira arquivo
         if v.decisao == "descartar" and str(v.livro_id).startswith("captacao-"):
