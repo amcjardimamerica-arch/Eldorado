@@ -25,11 +25,11 @@ P = tudo("parcerias/proposta", sg_uf_recebedor="GO"); PUB = re.compile(r"públic
 log("propostas GO", len(P)); Q = [p for p in P if not PUB.search(p.get("nm_natureza_juridica") or "")]; log("de entidades", len(Q))
 def det(p):
     i = p["id_proposta"]; o = {"p": p}
-    for k, e in (("metas", "meta-proposta"), ("crono", "cronograma-desembolso"), ("analise", "analise-proposta"), ("indic", "proposta-resultado-indicador"), ("dist", "distribuicao-recurso-proposta"), ("parceria", "parceria"), ("hist", "historico-proposta")): o[k] = tudo("parcerias/" + e, id_proposta=i)
-    et = {e.get("id_etapa_proposta") for m in o["metas"] for e in (m.get("etapas") or m.get("etapa") or []) if isinstance(e, dict)} - {None}
+    for k, e in (("metas", "meta-proposta"), ("crono", "cronograma-desembolso"), ("analise", "analise-proposta"), ("indic", "proposta-resultado-indicador"), ("dist", "distribuicao-recurso-proposta"), ("parceria", "parceria")): o[k] = tudo("parcerias/" + e, id_proposta=i)
+    et = {e.get("id_etapa_proposta") for m in o["metas"] for e in (m.get("etapas_proposta") or []) if isinstance(e, dict)} - {None}
     o["itens"] = [x for e in sorted(et) for x in tudo("parcerias/item-proposta", id_etapa_proposta=e)]
     for q in o["parceria"]:
-        for k, e in (("empenho", "empenho-parceria"), ("dh", "documento-habil"), ("hist", "historico-parceria")): q["_" + k] = tudo("parcerias/" + e, id_parceria=q["id_parceria"])
+        for k, e in (("empenho", "empenho-parceria"), ("dh", "documento-habil")): q["_" + k] = tudo("parcerias/" + e, id_parceria=q["id_parceria"])
     return o
 with ThreadPoolExecutor(10) as ex: R = list(ex.map(det, Q))
 M = [{k: p.get(k) for k in ("id_proposta", "cnpj_ente_recebedor", "nm_ente_recebedor", "nm_natureza_juridica", "ds_objeto", "ano_proposta", "cnpj_executor", "nm_executor", "cnpj_terceiro_signatario", "nm_terceiro_signatario")} for p in P]
