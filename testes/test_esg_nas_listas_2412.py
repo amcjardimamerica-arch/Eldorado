@@ -8,7 +8,7 @@ from pathlib import Path
 from eldorado.base.painel.dados import _molde
 from eldorado.base.painel.ranking import ESG_OPCOES, esg_da_empresa, montar
 
-PAGINA = "".join(Path("eldorado/base/painel/pagina", n).read_text(encoding="utf-8") for n in ("farol-empresas.js", "farol-empresas.css"))   # R112 (31/12/2026): o Ranking mudou para o Farol, com o mesmo código
+PAGINA = "".join(Path("eldorado/base/painel/pagina", n).read_text(encoding="utf-8") for n in ("farol-empresas.js", "farol-empresas.css"))   # R116 (31/12/2026): o Ranking mudou para o Farol, com o mesmo código
 
 
 def _banco():

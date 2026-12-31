@@ -2158,7 +2158,7 @@
    "id": "R109",
    "data": "2026-12-31",
    "tema": "a calculadora numa tela só, com o relatório embaixo e os impostos novos",
-   "regra": "A calculadora das leis de incentivo cabe numa tela só, no computador: em cima, os números de quem doa; no meio, um tanque para cada área, que mostra o limite e se enche arrastando; abaixo dele, só as formas de destinar da área escolhida; no pé, o resultado sempre à vista. O relatório fica no fim da página, uma parte por vez, e abre nos alertas. Nada do que a tela mostrava foi retirado: passou para o relatório ou para a janela dos projetos. Os impostos novos entram como alerta e não como limite: a CBS e o IBS não mudam nenhum percentual das leis de incentivo, mas o patrocínio com marca pode ser tratado como serviço, a partir de março de 2027; e na pessoa física de renda acima de R$ 600.000,00, contados os isentos, o imposto mínimo pode anular o ganho da destinação. O que não tem resposta oficial aparece como não confirmado.",
+   "regra": "A calculadora das leis de incentivo cabe numa tela só, no computador: em cima, os números de quem doa; no meio, um tanque para cada área, que mostra o limite e enche com o valor enviado (a barra fica em cada forma de envio, R113); abaixo dele, só as formas de destinar da área escolhida; no pé, o resultado sempre à vista. O relatório fica no fim da página, uma parte por vez, e abre nos alertas. Nada do que a tela mostrava foi retirado: passou para o relatório ou para a janela dos projetos. Os impostos novos entram como alerta e não como limite: a CBS e o IBS não mudam nenhum percentual das leis de incentivo, mas o patrocínio com marca pode ser tratado como serviço, a partir de março de 2027; e na pessoa física de renda acima de R$ 600.000,00, contados os isentos, o imposto mínimo pode anular o ganho da destinação. O que não tem resposta oficial aparece como não confirmado.",
    "porque": "titular, 31/12/2026: «veja um repositório no github de calculo da receita federal sobre novos impostos / Veja os impactos na calculadora / A calculadora deve ser mais objetiva e com um layout que caiba na tela sem precisar ficar subindo e descendo a página. Coloque um relatorio na parte inferior da pagina como está e indique os alertas que devem ser indicados como ja ocorre atualmente / A calculadora deve ter novo design aplucando UX para um layout fácil de mexer e identificar os recursos. seja criativo e crie algo digno de premio internadional»",
    "onde": "config/farol_gestao/tributos.json (novos, minimo, entra, curto), eldorado/base/painel/pagina/farol-motor.js (consumo, minimo, alertas), farol-gestao.js (tCalculadora, calTanque, calDetalhe, calRel, calNovos) e farol-gestao.css (.ck)",
    "travas": [
@@ -2201,6 +2201,65 @@
   {
    "id": "R112",
    "data": "2026-12-31",
+   "tema": "o convênio que já tem plano nunca aparece como sem plano",
+   "regra": "O dinheiro que duas listas trazem é somado uma vez só, mas o instrumento da lista que sai da soma não se perde: ele entra no processo da emenda ou do pagamento correspondente, com o plano, os pareceres e o termo que tem; sem par, é um processo próprio, com o valor já contado em outro lugar.",
+   "porque": "pedido do titular de 31/12/2026, 17h14 («Verifique os arquivos do drive se estão repetidos ou incompletos … Veja quais ainda faltam buscar para ter acesso ao plano de trabalho de todas fontes de captação»): 56 instrumentos de 2020 em diante estavam fora dos processos, e parte deles aparecia como «falta o plano» com o plano já lido.",
+   "onde": "eldorado/base/painel/oscs_processos.py (agrupar e _instrumentos)",
+   "travas": [
+    "testes/test_oscs_repositorio_3112.py::test_o_instrumento_da_lista_repetida_leva_o_plano_ao_processo"
+   ]
+  },
+  {
+   "id": "R113",
+   "data": "2026-12-31",
+   "tema": "a barra de valor em cada forma de envio, e o tanque com a soma delas",
+   "regra": "Na calculadora das leis de incentivo, quem manda o valor é a barra de cada forma de envio da área escolhida (artigo 18, artigo 26, audiovisual e as outras), junto do campo em reais e do botão do máximo. O tanque de cada área só mostra: ele soma as formas até o limite da lei, com uma camada da mesma cor da barra para cada uma, e risca o que outra área já usou do mesmo limite. No celular, essa medida acompanha as barras. A doação direta à associação é explicada na própria mesa, com os números da conta: o que é, quanto a empresa recupera, até quanto pode doar e o que a associação entrega.",
+   "porque": "titular, 31/12/2026, 17h25: «ao indicar o valor aparecem o limite de cada área. Ao selecionar uma area aparece embaixo as possibilidades de envio do recurso. Quero que a barra de envio de recurso seja nas possibilidades de envio de recurso, como audiovisual, artigo 18 ou artigo 26. Ali que devem selecionar a quantidade da barra e referenciando nos recipientes maiores. / Melhore a explicação da doação direta»",
+   "onde": "eldorado/base/painel/pagina/farol-gestao.js (calNivel, calTanque, calDetalhe, calExplica, calMedida, calPoe), farol-gestao.css (.ck) e config/farol_gestao/tributos.json (pj.direta.explica, enquadra.dedutiveis)",
+   "travas": [
+    "testes/test_farol_calculadora_barras_3112.py::test_a_barra_fica_na_forma_de_envio_e_nao_no_tanque",
+    "testes/test_farol_calculadora_barras_3112.py::test_a_barra_e_a_camada_do_tanque_tem_a_mesma_cor",
+    "testes/test_farol_calculadora_barras_3112.py::test_encher_uma_forma_tira_das_outras_do_mesmo_limite",
+    "testes/test_farol_calculadora_barras_3112.py::test_a_doacao_direta_explica_o_que_volta_com_a_conta_certa"
+   ]
+  },
+  {
+   "id": "R114",
+   "data": "2026-12-31",
+   "tema": "os editais abertos e as inscrições permanentes numa lista só, com o ícone de prazo em cada uma",
+   "regra": "Editais abertos tem uma lista única: os editais lidos, com e sem data, e todas as fontes, títulos e cadastros que recebem pedido o ano todo. Cada linha mostra à esquerda o ícone do calendário, com os dias que faltam, ou o das setas, de inscrição permanente; a fonte em pausa mostra quando reabre, e a que não publica prazo diz isso. O que não recebe pedido hoje fica em Fechadas agora e não entra na conta das abertas. A mesma oportunidade não aparece duas vezes: o edital que é de uma fonte com ficha divide a linha com ela. Nada saiu: os filtros de tipo, área e situação guardam o que eram abas, e os endereços antigos abrem a lista já nas permanentes. Ao lado da lista ficam os projetos prontos e o Roteiro do Ministério Público.",
+   "porque": "titular, 31/12/2026, 17h25: «junte os editais abertos com abertos o ano todo como se fosse editais no momento, indicando o ícone de prazo ou inscrição permanente em cada oportunidade»",
+   "revoga": {
+    "R88": "a aba Abertas o ano todo, que entrou em Editais abertos, e o lugar do Roteiro do Ministério Público, que fica ao lado da lista única",
+    "R77": "a tela separada dos contínuos; o critério e a regra de cada fonte seguem na ficha dela"
+   },
+   "onde": "config/farol_gestao/continuos.json (fontes, outras, pausas e areas), eldorado/base/painel/pagina/farol-gestao.js (oportunidades, caixaDia, linhaOp, tEditais) e farol-gestao.css (.ed-d, .ed-ab)",
+   "travas": [
+    "testes/test_farol_juntos_3112.py::test_nenhuma_oportunidade_some_nem_se_repete_na_lista_unica",
+    "testes/test_farol_juntos_3112.py::test_o_que_nao_recebe_pedido_hoje_nao_aparece_como_aberto",
+    "testes/test_farol_juntos_3112.py::test_cada_linha_tem_o_icone_de_prazo_ou_de_inscricao_permanente"
+   ]
+  },
+  {
+   "id": "R115",
+   "data": "2026-12-31",
+   "tema": "os projetos prontos a partir do que as associações já fizeram e receberam",
+   "regra": "A prateleira de projetos prontos tem, além dos modelos que já existiam, ao menos 50 tipos de projeto tirados do banco: o que entidades de Goiás já receberam em emenda, convênio, termo ou lei de incentivo. Cada modelo diz quantas entidades já receberam por projeto assim, a faixa em que ficou metade dos valores, quem pagou, até três exemplos com a fonte e onde pedir em 2027. Só conta o que foi pago ou teve o plano aprovado, e a ligação é pelas palavras do objeto: é estimativa, não chance. A tela diz que são modelos de projeto, não editais, e que o texto e o orçamento são do Farol. O orçamento de exemplo parte do valor do meio dos casos, até R$ 300 mil. Nada pessoal, bancário nem de endereço entra nos modelos.",
+   "porque": "titular, 31/12/2026, 17h25: «Na parte de Editais abertos do Farol existe os projetos prontos sem edital. Veja no banco de dados os projetos ja feitos e comuns que podem ser executados pela maioria de associações para captação e coloque pelo menos 50 opções de editais prontos para captar»",
+   "revoga": {
+    "R103": "a ordem da prateleira, que passa a ser a de quantas entidades já receberam por projeto assim; os pares com fonte seguem marcados e têm filtro próprio"
+   },
+   "onde": "config/farol_gestao/feitos.json (os modelos), config/farol_gestao/feitos_casos.json (gerado por eldorado/base/farol/feitos.py), eldorado/base/farol/gestao.py, eldorado/base/painel/pagina/farol-motor.js (pronto, prateleira) e farol-gestao.js (tProntos)",
+   "travas": [
+    "testes/test_farol_juntos_3112.py::test_ha_ao_menos_50_projetos_novos_completos_e_de_todas_as_areas",
+    "testes/test_farol_juntos_3112.py::test_os_numeros_dos_casos_saem_do_banco_e_so_do_que_foi_pago_ou_aprovado",
+    "testes/test_farol_juntos_3112.py::test_a_tela_diz_que_sao_modelos_e_nao_editais",
+    "testes/test_farol_prontos_2812.py::test_nenhum_modelo_fica_fora_da_prateleira"
+    ]
+   },
+   {
+    "id": "R116",
+    "data": "2026-12-31",
    "tema": "empresas e entidades no Farol",
    "regra": "O Ranking de empresas e as Entidades de Goiás ficam no Farol, na parte Empresas e Entidades, que é o quinto botão do menu do Farol, com Projetos e editais, Agenda, Associação e Biblioteca. As empresas e as entidades não costumam gerar oportunidade sozinhas: pedem prospecção e parceria, que é tarefa do Farol, e não da busca ativa. As Oportunidades abertas do Eldorado ficam com Em andamento, Arquivados e Legislativo. Nada se perdeu na mudança: as listas, a ficha, o pergaminho, o histórico de doações, os filtros, o pedido de recursos e os dados são os mesmos, feitos pelos mesmos geradores; o endereço antigo leva ao lugar novo, com a mesma empresa. O pedido de recursos vira processo na mesma página. As telas desta parte e a lista das empresas só são baixadas quando ela abre; a lista das entidades também é lida pela Associação, quando há CNPJ, para mostrar o que já se sabe dela (R92). A empresa que o Interceptador qualificar (R66) aparece nesta parte.",
    "porque": "titular, 31/12/2026: «na parte Eldorado, oportunidades abertas, existem 2 ícones de ranking de empresas e entidades de Goiás. transfira estes ícones para o Farol criando um ícone novo junto com projetos e editais, agenda, associação e biblioteca, onde o novo icone vai chamar Empresas e Entidades / Organize o restante do sistema que funciona com estes ícones como interceptador, para não ter quebra do sistema e processos ao mudar a localização dos dados. Como são empresas e entidades elas não costumam gerar oportunidades automaticamente e demanda prospecção e parcerias, sendo tarefa direto do Farol e não de busca ativa do eldorado que é um CRM do sistema inteiro»",

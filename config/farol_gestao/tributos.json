@@ -569,11 +569,29 @@
    "nome": "Doação direta à associação",
    "recebe": "A própria associação, na conta dela.",
    "precisa": "Associação sem fins lucrativos, em dia, que atende de graça a comunidade, com recibo no modelo da Receita. Não precisa de projeto aprovado em ministério nem de título de OSCIP.",
-   "faz": "Deposita na conta da associação e lança como despesa. Só parte volta, porque reduz a base do imposto em vez de abater o imposto.",
-   "tipo": "Doação lançada como despesa",
+   "faz": "Deposita na conta da associação e lança o valor como despesa. O lucro diminui, e com ele o imposto: por isso volta só uma parte, e não o valor inteiro.",
+   "tipo": "Vira despesa",
    "area": "dedutiveis",
    "entra": "qualquer trabalho gratuito: aluguel, equipe, material, manutenção.",
-   "curto": "Direto na conta da associação"
+   "curto": "Doação direta",
+   "explica": [
+    [
+     "O que é",
+     "A empresa deposita o dinheiro direto na conta da associação. Não passa por ministério nem conselho, e não espera aprovação de projeto."
+    ],
+    [
+     "Quanto a empresa recupera",
+     "A doação vira despesa e diminui o lucro que paga imposto. Doando {doa}, ela paga {ate}{volta} a menos de imposto. Os outros {fica} saem do caixa dela."
+    ],
+    [
+     "Até quanto pode doar",
+     "Até {pct} do lucro operacional em {ano}. É um limite à parte: dá para usar este e o das leis juntos. Só vale para empresa no lucro real.{cabe}"
+    ],
+    [
+     "O que a associação entrega",
+     "Uma declaração no modelo da Receita a cada doação, guardada pela empresa. O dinheiro serve para qualquer trabalho gratuito, até aluguel e equipe."
+    ]
+   ]
   },
   "fora": [
    "Goyazes: a empresa que paga ICMS em Goiás pode receber até 100% de volta como crédito, em qualquer regime, com inscrição regular e autorização da Economia. Não tem teto por empresa, e sim um total por ano para o Estado.",
@@ -791,7 +809,7 @@
     "id": "dedutiveis",
     "nome": "Outras doações dedutíveis",
     "teto": null,
-    "explica": "Não abatem do imposto: entram como despesa e baixam o lucro. Por isso volta só uma parte, mas o dinheiro vai direto para a associação.",
+    "explica": "A empresa dá o dinheiro direto à associação, sem projeto aprovado. O valor não sai do imposto, como nas leis: vira despesa, baixa o lucro, e só uma parte volta.",
     "curto": "Doação direta"
    }
   ],
@@ -1161,7 +1179,37 @@
    ]
   },
   "dedutiveis": {
-   "regra": "Serve para qualquer trabalho gratuito da associação, até para o que nenhuma lei de incentivo cobre, como aluguel, equipe e manutenção.",
+   "regra": "Na doação direta, a empresa escolhe a associação, deposita na conta dela e pronto: não há projeto em ministério nem espera por aprovação. Em troca dessa facilidade, o governo devolve só uma parte, porque o valor não sai do imposto, e sim do lucro sobre o qual o imposto é calculado. Serve para qualquer trabalho gratuito da associação, até para o que nenhuma lei de incentivo cobre, como aluguel, equipe e manutenção.",
+   "lados": [
+    {
+     "nome": "Pela lei de incentivo",
+     "itens": [
+      "O dinheiro vai para um projeto aprovado, ou para um fundo",
+      "A empresa desconta a doação do próprio imposto",
+      "Pode voltar até 100% do valor, conforme a lei",
+      "Demora: o projeto precisa ser aprovado antes",
+      "O gasto segue o orçamento aprovado"
+     ]
+    },
+    {
+     "nome": "Pela doação direta",
+     "itens": [
+      "O dinheiro vai para a conta da associação",
+      "A empresa lança a doação como despesa, e o lucro diminui",
+      "Voltam até 34%: 25% do imposto de renda, com o adicional, e 9% da CSLL. Com lucro de até R$ 240.000,00 no ano, 24%",
+      "É rápida: basta o depósito e a declaração",
+      "A associação usa onde precisar, dentro do que o estatuto prevê"
+     ]
+    }
+   ],
+   "conta": "empresa com lucro de R$ 1.000.000,00 em 2027 pode doar até R$ 16.000,00. Ela paga até R$ 5.440,00 a menos de imposto, e R$ 10.560,00 saem do caixa. A associação recebe os R$ 16.000,00 inteiros.",
+   "passos": [
+    "Confirme que a empresa está no lucro real. No presumido e no Simples, ela pode doar, mas nada volta.",
+    "Confira se o estatuto não permite distribuir lucro e tem finalidade social.",
+    "Passe à empresa a conta bancária no nome da associação. Dinheiro vivo e conta de pessoa não valem.",
+    "Depois do depósito, entregue à empresa a declaração no modelo da Receita (Anexo I da Instrução Normativa 2.335/2026), assinada.",
+    "Use o valor inteiro no trabalho da associação e registre na contabilidade."
+   ],
    "grupos": [
     {
      "nome": "Entra",
@@ -1210,8 +1258,17 @@
     {
      "norma": "Solução de Consulta SRRF09 9.002/2020: não precisa de título de OSCIP",
      "url": "https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=125517"
+    },
+    {
+     "norma": "Instrução Normativa RFB 2.335/2026, Anexo I: o modelo da declaração, lido em reprodução privada",
+     "url": "https://www.normaslegais.com.br/legislacao/instrucao-normativa-rfb-2335-2026.htm"
+    },
+    {
+     "norma": "Lei Complementar 239/2026, artigos 4º e 15: o corte que leva o limite de 2% para 1,6% em 2027. A conta foi deduzida da lei; a Receita não publicou resposta específica",
+     "url": "https://planalto.gov.br/ccivil_03/leis/lcp/lcp239.htm"
     }
-   ]
+   ],
+   "dica": "ofereça primeiro o que volta inteiro, pelas leis. A doação direta entra depois, para quem já usou o limite, para quem tem pressa ou para pagar o que a lei não cobre."
   }
  },
  "novos": {

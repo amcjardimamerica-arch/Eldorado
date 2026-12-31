@@ -165,7 +165,7 @@ def test_nada_da_gestao_sai_do_navegador():
     assert "fetch(" not in motor
     for proibido in ("XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "importScripts", ".action="):
         assert proibido not in js + motor + html, proibido
-    # R112: as telas de Empresas e Entidades rodam na mesma página: também não carregam programa, letra nem estilo de fora
+    # R116: as telas de Empresas e Entidades rodam na mesma página: também não carregam programa, letra nem estilo de fora
     for n in ("farol-empresas.js", "farol-empresas.css", "pergaminho.js", "pergaminho.css"):
         t = (PAGINA / n).read_text(encoding="utf-8")
         assert not re.search(r"googleapis|jsdelivr|unpkg|cdnjs|url\([\"']?https?:", t), n
@@ -204,7 +204,7 @@ def test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira():
     p, menu, html, js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html", "farol-gestao.js", "farol-gestao.css"))
     assert all(f'id="{i}"' in html and f'id="{i}"' in p for i in ("amc-topo", "amc-stage", "pv-titulo"))                     # o botão central é o mesmo do painel
     nomes = re.findall(r'\["(\w+)","([^"]+)"\]', re.search(r'const AREAS=\[(.+?)\];', js).group(1))
-    assert [n for _, n in nomes] == ["Projetos e editais", "Agenda", "Associação", "Empresas e Entidades", "Biblioteca"]     # R112: a quinta parte; R82: quatro partes; R88: o que cada uma reúne
+    assert [n for _, n in nomes] == ["Projetos e editais", "Agenda", "Associação", "Empresas e Entidades", "Biblioteca"]     # R116: a quinta parte; R82: quatro partes; R88: o que cada uma reúne
     assert all(f'"{n}":"{k}"' in menu for k, n in nomes)                                       # o sub-botão leva à parte de mesmo nome
     # R80 (24/12, 23h52): «os botões replicam ainda os mesmos botões do botão central no topo padrão». O menu é só o do topo; nenhuma faixa repete os nomes
     assert "fg-console" not in html + js + css and "<nav" not in html + js and "amc-sub-1{display:none" not in css and "birdSVG" not in js
@@ -289,7 +289,7 @@ def test_o_cronograma_do_plano_nao_sai_invertido():
 
 def test_o_painel_nao_trava_quando_a_lista_de_empresas_nao_vem():
     """Sem o arquivo da lista, desenhaApoiadores chamava carregaEmpresas de novo, sem fim (achado em 24/12)."""
-    painel = (PAGINA / "farol-empresas.js").read_text(encoding="utf-8")                       # R112
+    painel = (PAGINA / "farol-empresas.js").read_text(encoding="utf-8")                       # R116
     assert "return window.EMP=window.EMP||{empresas:[],erro:true}; };" in painel
 
 
@@ -326,17 +326,17 @@ def test_o_farol_usa_o_vidro_o_titulo_e_as_abas_do_eldorado():
     for medida in ("rgba(255,255,255,.045)", "rgba(255,255,255,.12)", "rgba(255,255,255,.15)", "linear-gradient(90deg,#85C1EA,#F6EA07)"):
         assert medida in menu and medida in css, medida
     assert '<span class="pv-ic"><svg viewBox="0 0 48 48"' in js and 'class="pv-tx"' in js
-    abas = set(re.findall(r'\["((?:captacao|associacao)/\w+|inscricoes|agenda|servem|conferir|continuos|posso|chance|ideias|juntar|passos|andamento|regras)","', js))
-    icones = re.search(r"const IC=\{(.+?)\};IC\.inscricoes", js, re.S).group(1)
+    abas = set(re.findall(r'\["((?:captacao|associacao)/\w+|agenda|todas|prazo|permanente|fechadas|posso|chance|ideias|juntar|passos|andamento|regras)","', js))
+    icones = re.search(r"const IC=\{(.+?)\n?const icone=", js, re.S).group(1)       # R114: a lista única trouxe as abas todas, prazo, permanente e fechadas
     assert len(abas) >= 13                                                                      # as cinco da Associação viraram uma ficha só (R90)
-    for k in abas - {"inscricoes"}:
-        assert re.search(rf"(?<![\w-]){k.split('/')[-1]}:", icones), k
+    for k in abas:
+        assert re.search(rf"(?<![\w-]){k.split('/')[-1]}[:=]", icones), k
 
 
 def test_a_empresa_vem_do_ranking_e_o_pedido_abre_o_processo():
     """R84 (titular, 25/12, 9h10): «Apenas o eldorado faz monitoramento de empresas e tendo a possibilidade de criar um pedido de destinação de recursos,
     apenas a partir dai gera um processo o Farol em que a empresa terá um pedido em andamento».
-    R112 (titular, 31/12): o Ranking, com as empresas de Goiás e o pedido, passou para o Farol, na parte Empresas e Entidades; o pedido continua o mesmo."""
+    R116 (titular, 31/12): o Ranking, com as empresas de Goiás e o pedido, passou para o Farol, na parte Empresas e Entidades; o pedido continua o mesmo."""
     js, painel, pedido, menu = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-empresas.js", "empresas-pedido.js", "amc-menu.js"))
     assert "function tEmpresas" not in js and "function umaEmpresa" not in js and "Buscar empresa" not in js          # a lista é uma só: a do Ranking
     assert '"empresas-pedido.js"' in (PAGINA / "farol.html").read_text(encoding="utf-8") and "AMCPedidos.tela(el,window.EMPV.lista)" in painel   # e está no Ranking de empresas
@@ -408,12 +408,13 @@ def test_projetos_e_editais_reune_a_captacao_e_o_ultimo_botao_e_so_a_biblioteca(
     """R88 (titular, 25/12, 19h05): «Roteiro do Ministerio Publico deve estar dentro do botão abertas o ano todo», «O botão abertas o ano todo deve estar dentro de
     projetos e editais», emendas, pedidos e leis «devem estar na parte Projetos e editais» e «O último botão deve ser somente Biblioteca»."""
     js = (PAGINA / "farol-gestao.js").read_text(encoding="utf-8")
-    p = js[js.index("const grupoPr=at=>"):js.index("const grupoAb=at=>")]
-    assert re.findall(r'\["([\w/]+)","([^"]+)"', p) == [("hoje", "Projetos"), ("editais", "Editais abertos"), ("inscricoes", "Abertas o ano todo"),
+    p = js[js.index("const grupoPr=at=>"):js.index("const grupoEd=at=>")]
+    # R114 (titular, 31/12/2026): «junte os editais abertos com abertos o ano todo»: a aba das abertas entrou em Editais abertos
+    assert re.findall(r'\["([\w/]+)","([^"]+)"', p) == [("hoje", "Projetos"), ("editais", "Editais abertos"),
         ("captacao/emendas", "Emendas parlamentares"), ("captacao/pedidos", "Pedidos a empresas"), ("captacao/leis", "Leis de incentivo")]
-    b = js[js.index("const grupoAb=at=>"):js.index("function verEvento(")]
-    assert 'grupoPr("inscricoes")' in b and '["inscricoes/roteiro-mp","Roteiro do Ministério Público"]' in b and '"editais/continuos"' in b
-    assert all(f'${{{x}}}' in js for x in ('grupoPr("hoje")', 'grupoPr("editais")', 'grupoAb("inscricoes")', 'grupoAb("inscricoes/roteiro-mp")', 'grupoAb("editais/continuos")'))
+    b = js[js.index("const grupoEd=at=>"):js.index("function verEvento(")]
+    assert 'grupoPr("editais")' in b and '["inscricoes/roteiro-mp","Roteiro do Ministério Público"]' in b and '"editais/prontos"' in b
+    assert all(f'${{{x}}}' in js for x in ('grupoPr("hoje")', 'grupoPr("editais")', 'grupoEd("editais")', 'grupoEd("inscricoes/roteiro-mp")', 'grupoEd("editais/prontos")'))
     assert "grupoAg" not in js and "Partes da agenda" not in js and "Partes da captação" not in js
     # a Biblioteca: as leis, os parâmetros e o passo a passo saem dos arquivos que o Farol usa, e a busca olha todas as partes
     t = js[js.index("function bPassos("):js.index("function tBiblioteca(")]

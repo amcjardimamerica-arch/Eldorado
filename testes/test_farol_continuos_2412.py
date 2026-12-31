@@ -32,15 +32,16 @@ def test_o_que_so_abre_por_edital_ou_para_no_ano_eleitoral_nao_passa_por_continu
     assert FONTES["tjgo_pecuniarias"]["situacao"] == FONTES["caixa_bens_moveis"]["situacao"] == "por_edital"          # a vara recebe só no prazo do edital
     assert FONTES["receita_mercadorias"]["situacao"] == "com_pausa" and "eleição" in FONTES["receita_mercadorias"]["quando"]
     assert not {"fac_goias", "pnab", "goyazes", "pronon_pronas", "utilidade_federal", "cnas"} & set(FONTES)
-    assert 'x.situacao!=="por_edital"' in JS and '"sem prazo publicado"' in JS and "Não são contínuos." in JS
+    # R114 (31/12/2026): a lista é uma só; o que só abre por edital fica em «Fechadas agora» e não entra na conta das abertas
+    assert '["por_edital","extinta","nao_confirmada"].includes(o.modo)' in JS and '"sem prazo publicado"' in JS and "Estas não recebem pedido hoje." in JS
 
 
 def test_a_lista_tem_aba_em_editais_e_a_ficha_mostra_os_criterios():
-    # R88 (25/12/2026): a lista fica em Projetos e editais, dentro de Abertas o ano todo
-    assert "function tContinuos(" in JS and '["editais/continuos",`Fontes que recebem o ano todo' in JS and 'vai("editais/continuos")' in JS and 'new Set(["roteiro-mp","continuos"' in JS
+    # R114 (31/12/2026): os contínuos ficam na mesma lista dos editais abertos; o endereço antigo abre a lista já nas permanentes
+    assert 'rota.a==="continuos"?"permanente":t.f' in JS and '["permanente","Inscrição permanente"' in JS and 'new Set(["roteiro-mp","continuos"' in JS
     assert "<h2>Critérios e regras</h2>" in JS and "Como escolhem" in JS and "O que juntar" in JS
     livros = [x for c in FONTES.values() for x in c["livros"]]
-    assert len(livros) == len(set(livros)) and "L-339b1ac4add060f9" in livros and "ja.has(e.id)" in JS     # a mesma fonte não aparece duas vezes
+    assert len(livros) == len(set(livros)) and "L-339b1ac4add060f9" in livros and "juntas.has(f.id)" in JS     # a mesma fonte não aparece duas vezes
 
 
 def test_nenhum_dado_de_associacao_ou_de_pessoa_nos_continuos():

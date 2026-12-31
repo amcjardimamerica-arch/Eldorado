@@ -1,4 +1,4 @@
-/* R83 (titular, 24/12/2026): as OSCs de Goiás e os financiadores de projetos, na aba ao lado do Ranking de empresas.
+/* R83 (titular, 24/12/2026): as OSCs de Goiás e os financiadores de projetos, na aba ao lado do Ranking de empresas (R116: as duas no Farol, em Empresas e Entidades).
    A lista é compacta e a ficha de cada entidade só é baixada ao abrir.
    R93 (titular, 26/12/2026): a lista como a do ranking, com a emenda do ano, os recursos do ano e o contato; a ficha nova, com os dados
    cadastrais completos num campo que abre; e a planilha da pessoa, lida só neste navegador (oscs-arquivo.js).

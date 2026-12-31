@@ -41,8 +41,12 @@ def test_cada_projeto_pronto_tem_fonte_que_vale_em_2027():
 
 def test_nenhum_modelo_fica_fora_da_prateleira():
     P = _prateleira(PERFIL)["P"]
-    assert [x["id"] for x in P[: len(PRONTOS)]] == [p["modelo"] for p in PRONTOS]
-    assert {x["id"] for x in P} == set(MODELOS) and len(P) == len(MODELOS)
+    # R115 (titular, 31/12/2026): entram os já feitos por associações, e a ordem é a de quantas entidades já receberam por projeto assim; a fonte segue em cada par
+    todos = [*MODELOS, *(m["id"] for m in G["feitos"]["modelos"])]
+    assert {x["id"] for x in P} == set(todos) and len(P) == len(todos)
+    assert {x["id"]: x["fonte"] for x in P if x.get("fonte")} == {p["modelo"]: p["fonte"] for p in PRONTOS}
+    n = [(x["casos"] or {"entidades": 0})["entidades"] for x in P]
+    assert n == sorted(n, reverse=True) and n[0] >= 4
 
 
 def test_o_projeto_pronto_nao_inventa_nada_e_diz_o_que_falta():
