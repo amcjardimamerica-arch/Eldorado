@@ -15,19 +15,14 @@ def pega(u, t=180, **q):
     for i in range(4):
         try:
             r = s.get(u, timeout=t, **q)
-            if r.status_code < 500: return r
+            if r.status_code < 500 and r.status_code not in (403, 429): return r
+            log("espera", r.status_code, u[-40:])
         except requests.RequestException as e: log("rede", u[-70:], repr(e)[:70])
-        time.sleep(6 * (i + 1))
+        time.sleep((25 if esfera == "estado" else 6) * (i + 1))
     return None
 def edicoes():
-    if esfera == "estado":
-        d = dt.date(desde, 1, 1); dias = []
-        while d <= dt.date.today():
-            if d.weekday() < 6: dias.append(d)
-            d += dt.timedelta(1)
-        for d in dias[k::n]:
-            r = pega(f"https://diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/{d}.json", 60)
-            for x in ((r.json() if r is not None and r.status_code == 200 else {}).get("itens") or []): yield str(d), f"https://diariooficial.abc.go.gov.br/portal/edicoes/download/{x['id']}", f"nº {x['numero']}" + (", suplemento" if x.get("suplemento") else "")
+    if esfera == "estado":                                     # as edições são numeradas em sequência; a data vem da própria capa
+        for i in list(range(7515, 4040, -1))[k::n]: yield "", f"https://diariooficial.abc.go.gov.br/portal/edicoes/download/{i}", ""
     else:
         V = {}
         for a in range(desde, dt.date.today().year + 1):
@@ -52,6 +47,10 @@ def um(e):
     try: t = subprocess.run(["pdftotext", str(f), "-"], capture_output=True, timeout=400).stdout.decode("utf-8", "replace")
     except subprocess.TimeoutExpired: t = ""
     f.unlink(); ps = t.split("\f"); sai = []
+    if esfera == "estado":
+        m = re.search(r"(\d{1,2})[ºo°]?\s+DE\s+([A-ZÇ]+)\s+DE\s+(20\d\d)", t[:6000].upper()); q = re.search(r"DI[ÁA]RIO OFICIAL/GO\s*N[°º]\s*([\d.]+)", t[:9000].upper()); MES = "JANEIRO FEVEREIRO MARÇO ABRIL MAIO JUNHO JULHO AGOSTO SETEMBRO OUTUBRO NOVEMBRO DEZEMBRO".split()
+        d = f"{m[3]}-{MES.index(m[2]) + 1:02d}-{int(m[1]):02d}" if m and m[2] in MES else ""; nome = ("nº " + q[1].replace(".", "") if q else "") + (", suplemento" if "SUPLEMENTO" in t[:3000].upper() else "")
+        if d and d < "2020": return {"d": d, "u": u, "fora": True}
     pula = -1
     if esfera == "estado" and (M := list(re.finditer(r"<#ABC#(\d+)#(\d+)#\d+(/?)>", t))):      # o Diário do Estado marca onde cada ato começa e termina
         ab = []; txt = {}; pag = {}; fimt = 0
@@ -84,7 +83,7 @@ def um(e):
             x = p[max(0, a - 1500): b + 1900]
             if TEMA.search(x): sai.append({"p": i + 1, "k": sorted(z for z in zs if z), "t": x + (("\n[página seguinte]\n" + ps[i + 1][:1200]) if b + 1900 > len(p) and i + 1 < len(ps) else "")})
     return {"d": d, "u": u, "n": nome, "pg": len(ps), "mb": round(len(r.content) / 1e6, 1), "txt": len(t), "x": sai}
-with ThreadPoolExecutor(4) as ex: R = list(ex.map(um, edicoes()))
+with ThreadPoolExecutor(2 if esfera == "estado" else 4) as ex: R = list(ex.map(um, edicoes()))
 achou = {z for r in R for x in r.get("x", []) for z in x["k"]}; p = T / "sai"; p.mkdir(parents=True, exist_ok=True)
 (p / "diario.json").write_text(json.dumps([r for r in R if r.get("x")], ensure_ascii=False), encoding="utf-8")
 log(esfera, "edições", len(R), "com texto", sum(r.get("txt", 0) > 5000 for r in R), "erro", sum("erro" in r for r in R), "GB", round(sum(r.get("mb", 0) for r in R) / 1e3, 1), "trechos", sum(len(r.get("x", [])) for r in R), "processos", len(achou & PR), "entidades", len(achou & CN))
