@@ -950,7 +950,7 @@ const calParteDe=y=>y.max?Math.min(1,y.v/y.max):0;
 /* a doação direta, explicada com os números desta conta */
 function calExplica(r){
   const D=G.tributos.pj.direta,y=r.direta||{},v=y.v||1e4,t=y.v?y.volta/y.v:y.doar?y.voltaMax/y.doar:.34,k={doa:reais(v),volta:reais(v*t),fica:reais(v-v*t),ate:y.doar?"":"até ",pct:porc(calDireta(r).pct),ano:tela.cal.ano,cabe:y.doar?` Nesta conta, até ${reais(y.doar)}.`:""};
-  return D.explica.map(([a,b])=>`<li class="ck-ex"><b>${esc(a)}</b><p>${esc(b.replace(/\{(\w+)\}/g,(m,c)=>k[c]))}</p></li>`).join("");
+  return D.explica.map(([a,b])=>`<li class="ck-ex"><b>${esc(a)}</b><p>${esc(b.replace(/\{(\w+)\}/g,(m,c)=>k[c])).replace(/R\$ /g,"R$\u00a0")}</p></li>`).join("");
 }
 function calDetalhe(r){
   const a=calArea(),pj=tela.cal.quem==="pj",d=a.id==="dedutiveis",ops=calOpcoes(r,a.id),lim=pj&&a.teto?`Limite de ${porc(r.grupos.find(g=>g.id===a.teto).pct)} do imposto${a.id==="esporte"?` no comum e ${porc(r.grupos.find(g=>g.id==="cultura").pct)} no de inclusão, este junto com a cultura`:""}. `:"";
