@@ -67,14 +67,16 @@ paginas_dos_achados = true
 seguir_oficial = true
 
 [lexico]
-termos = ["re:edital|sele[çc]|projetos|destina|cadastr|entidade|recursos de presta"]
-vetos = ["re:encontro de apenados|^continue lendo|resultados da pesquisa|(^| )curso( |$)|semin[áa]rio|webin|pr[êe]mio cnj", "re:repass(a|ou|aram)\\b|repasse de R\\$|destin(a|ou|am) R\\$|entreg(a|ou|am) (R\\$|recursos)|balan[çc]o|relat[óo]rio|auditori|a[çc][õo]es coordenadas|gest[ãa]o e destina[çc][ãa]o de valores|(juizado|vara|comarca|tribunal|justi[çc]a) .{0,40}\\bfinancia(m|ram|ou)?\\b"]
+# 31/12/2026: as palavras eram as do Judiciário (edital, seleção, cadastro), e o tribunal só avisava de seleção de instrutor. O motor vigia
+# norma: a instrução, a resolução, a prestação e a tomada de contas, a parceria com a OSC, a emenda e a transferência
+termos = ["re:(instrucao|resolucao|decisao) normativa|\\bin tc|prestac(ao|oes) de contas|tomada de contas|termos? de (fomento|colaboracao)|acordo de cooperacao|parcerias?\\b|organizac(ao|oes) (da sociedade civil|socia)|sociedade civil|terceiro setor|\\boscs?\\b|sem fins lucrativos|13\\.?019|mrosc|emendas? (parlamentar|impositiva|pix)|transferencias? (voluntaria|especia)|subvenc|convenios?\\b|chamamento publico"]
+vetos = ["re:instrutor|mentor|selecao interna|assinatura gratuita|toma posse|^continue lendo|resultados da pesquisa|concurso|estagi|pregao|homologa|resultado_?( |d[aeo]|edital)"]
 termos_em = "titulo"
 # 08/11/2026: a notícia de edital de vara com mais de um ano sai na entrada (a data é lida na página da notícia)
 idade_maxima_dias = 365
 
 [aprendizado]
-licoes = ["24/12/2026 (titular, «Aplicar assim», R70): só vigia: continua lido todo dia, e o que achar fica registrado sem criar livro (tribunal de contas não publica edital de apoio; vale como aviso de mudança nas normas de prestação de contas)", "09/11/2026: organização dos 43 motores (titular) — motor 16, grupo «Tribunais de Contas»", "09/11/2026: motor criado na organização dos 43 motores (titular); as seções técnicas vieram do motor irmão judiciario-cnj."]
+licoes = ["31/12/2026: as palavras de busca eram as do Judiciário, e o motor só achava seleção de instrutor e mentor; agora procura norma (instrução, resolução, prestação e tomada de contas, parceria com OSC, emenda). O papel não mudou: só vigia.", "24/12/2026 (titular, «Aplicar assim», R70): só vigia: continua lido todo dia, e o que achar fica registrado sem criar livro (tribunal de contas não publica edital de apoio; vale como aviso de mudança nas normas de prestação de contas)", "09/11/2026: organização dos 43 motores (titular) — motor 16, grupo «Tribunais de Contas»", "09/11/2026: motor criado na organização dos 43 motores (titular); as seções técnicas vieram do motor irmão judiciario-cnj."]
 bloqueios_conhecidos = []
 alternativas_para_bloqueio = []
 rotas_que_falharam = []

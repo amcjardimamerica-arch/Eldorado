@@ -50,6 +50,8 @@ nome = "Transferegov — download de dados abertos"
 url = "https://www.gov.br/transferegov/pt-br/ferramentas-gestao/dados-abertos/download-dados"
 tipo = "pagina"
 papel = "alternativa"
+# 31/12/2026: sem filtro, a página entregava o menu do portal como oportunidade (22 livros, todos descartados pelo Claude)
+filtro = { titulo = '(?i)edital|chamamento|chamada p[uú]blica|sele[çc][ãa]o de (propostas|projetos|entidades)|programa .{0,40}(aberto|dispon[íi]vel)' }
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — mapa do site do local
 [[alvo]]

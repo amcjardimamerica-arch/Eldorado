@@ -12,6 +12,7 @@ import itertools
 import re
 import tomllib
 import unicodedata
+import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Literal
@@ -130,11 +131,17 @@ class CfgFonte(_Base):
     lexico: CfgLexico | None = None
     # 24/12/2026 (R70): num motor que só acompanha ou vigia, a fonte que ainda abre livro (o aviso do prazo das emendas)
     cria_livro: bool = False
+    # 31/12/2026 (R70, «menos nas fontes que abrem edital ou chamamento»): no portal que mistura notícia e edital, só abre livro o título
+    # que casa com esta expressão (o 4º edital participativo de emendas da Câmara de Goiânia entrou só como acompanhamento)
+    cria_livro_se: str | None = None
     # 24/12/2026 (Mapa das OSC): o edital publicado num bloco que abre na própria página, sem link (o da LBV foi lido 44 vezes
     # sem o motor perceber); cada bloco com título de edital e inscrição no texto vira uma pista da própria página
     blocos_sem_link: bool = False
     # 25/12/2026: mudar este texto manda reler a página uma vez, mesmo sem mudança nela (quando o leitor do sistema melhora)
     releitura: str = ""
+    # 31/12/2026 (Prosas): os outros sites cujos links também são da lista. A central de editais fica num subdomínio e abre cada edital em
+    # prosas.com.br: só os links do próprio subdomínio contavam, e a lista vinha vazia
+    links_de: list[str] = Field(default_factory=list)
 
 
 class CfgAcesso(_Base):
@@ -184,12 +191,22 @@ class CfgLexico(_Base):
     # 10/12/2026 (verificação externa da fila inteira no Chrome): vetos_pagina — o veto aplicado ao TEXTO da página lida (a ficha
     # do agregador que diz «Status: Edital encerrado» ou «[Encerrado]», a ficha de outro território), quando o título não mostra
     vetos_pagina: list[str] = Field(default_factory=list)
+    # 31/12/2026 (os descartes dos diários): vetos_inicio — o veto aplicado ao título JUNTO com o começo do ato. Nos diários o título é só
+    # «Aviso de Chamamento Público Nº 3», e o objeto (a compra, a locação de imóvel, o resultado) está na primeira frase. Os salvos, que
+    # olham só o título, não valem aqui
+    vetos_inicio: list[str] = Field(default_factory=list)
     # 24/12/2026 (parecer dos motores, R70): exige_na_pagina — o ato ou a página lida só vira livro com uma destas expressões no
     # texto (nos diários, o chamamento ou a inscrição; o termo já firmado e a compra citavam o assunto e entravam)
     exige_na_pagina: list[str] = Field(default_factory=list)
     # 24/12/2026 (R70): barra_encerrada — o período de inscrição é lido ANTES de criar o livro; a página que só fala de inscrição
     # já vencida não entra (metade do que o Governo de Goiás trazia). Sem período legível, com reabertura ou contínuo, entra
     barra_encerrada: bool = False
+    # 31/12/2026 (parecer dos motores, R27/R52): lugar_da_pagina — a prefeitura do interior de outro estado também sai quando só a ficha do
+    # site de divulgação (o órgão, o título da página) ou o endereço dizem a cidade; lugar_poupa: o que fica mesmo assim
+    lugar_da_pagina: bool = False
+    lugar_poupa: list[str] = Field(default_factory=list)
+    # 31/12/2026 (R70, «contínuo sem fim é aberto»): com exige_prazo, a página que diz inscrição em fluxo contínuo entra sem a data
+    aceita_continuo: bool = False
 
 
 CfgFonte.model_rebuild()        # 09/11/2026: o léxico por fonte (CfgLexico é declarado depois de CfgFonte)
@@ -219,6 +236,7 @@ class CfgAlvo(_Base):
     orgao: str | None = None
     previsao_meses: list[int] = Field(default_factory=list)
     seletor: str | None = None                        # a região do conteúdo (portais grandes: os menus não entram)
+    cria_livro_se: str | None = None                  # 31/12/2026: o mesmo da fonte (o título que abre livro num motor que só acompanha)
 
 
 class CfgCanivete(_Base):
@@ -495,6 +513,13 @@ def orgao_real(orgao: str | None, motor: str) -> str | None:
     sa = lambda t: unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower().split("—")[0].strip()  # noqa: E731
     return None if sa(orgao).startswith(sa(motor)) or sa(motor).startswith(sa(orgao)) else orgao
 
+
+def _mesmo_site(a: str | None, b: str | None) -> bool:
+    """O mesmo endereço ou o mesmo órgão por trás dele: www.tjgo.jus.br e corregedoria.tjgo.jus.br."""
+    x, y = ((urllib.parse.urlsplit(u or "").hostname or "").split(".")[-3:] for u in (a, b))
+    return bool(x) and x == y
+
+
 def _prazo_estruturado_vigente(pista) -> bool:
     """17/11/2026 (relatório de aprendizado de 16/11): o prazo que a própria fonte informa (o fim da inscrição na API, em
     pista.extra["fim"]) vale antes do texto — o Agente Cultural tinha 2 chamamentos de Goiás abertos e não entregava nenhum,
@@ -555,6 +580,24 @@ def _prazo_vigente_no_texto(texto: str, horizonte_dias: int = 400, publicado: st
             if 0 <= (d - hoje).days <= horizonte_dias and (melhor is None or d > melhor):
                 melhor = d
     return melhor
+
+
+# 31/12/2026 (a revisão dos filtros): o veto com «duvidoso:» na frente usa uma palavra que também aparece em edital bom («capacitação»,
+# «bolsa», «compra de alimentos»). Ele não vale quando o título (ou o começo do ato, em vetos_inicio) chama ou seleciona entidades
+DUVIDOSO = "duvidoso:"
+_CHAMA = r"chamamentos?|editais|edital|chamadas?|selecao|seleciona\w*|inscric\w+|credenciamento de (?:entidades|osc|organizac)|cadastr\w+"
+_ENTIDADE = (r"oscs?|oscips?|ongs?|organizac(?:ao|oes) (?:da |de )?(?:sociedade civil|sociais|nao governamenta\w+)|entidades?|associac(?:ao|oes)"
+             r"|sem fins (?:lucrativos|economicos)|terceiro setor|termos? de (?:fomento|colaboracao)|acordos? de cooperacao"
+             r"|projetos? (?:soci\w+|cultura\w+|esportiv\w+|ambienta\w+|comunitari\w+)|institu\w+ (?:sociais|filantropicas|beneficentes)")
+CHAMADA_A_ENTIDADES = re.compile(rf"\b(?:{_CHAMA})\b.{{0,400}}?\b(?:{_ENTIDADE})\b|\b(?:{_ENTIDADE})\b.{{0,120}}?\b(?:{_CHAMA})\b", re.S)
+
+
+# 31/12/2026 (R70): o contínuo dito da inscrição; o «contínuo» solto (o serviço, a formação) não vale por prazo
+_INSCRICAO_CONTINUA = re.compile(r"(?:inscric|prazo|submiss|propost)[^.;\n]{0,60}(?:fluxo|carater) continuo"
+                                 r"|fluxo continuo[^.;\n]{0,60}(?:inscric|prazo|submiss|propost)"
+                                 r"|inscric(?:ao|oes) (?:permanentes?|continuas?)\b")
+
+RELACIONADAS = re.compile(r"(?i)\b(?:conte[úu]dos?|not[íi]cias|posts|mat[ée]rias|artigos|publica[çc][õo]es) relacionad[oa]s?\b")
 
 
 def _cita_data_recente(texto: str, limite_dias: int) -> bool:
@@ -711,7 +754,8 @@ class MotorCanal(Motor):
         import time as _t
         self._inicio_leitura = _t.monotonic()
         # as fontes lidas há mais tempo primeiro: o motor que parou pelo tempo máximo continua de onde parou
-        fontes = sorted(self.cfg.fonte, key=lambda f: self._ultima(f.nome))
+        # 31/12/2026: com nenhuma atrasada, as que já trouxeram achado vêm antes, na primeira passada do dia (nas prefeituras, 97 de 688)
+        fontes = sorted(self.cfg.fonte, key=lambda f: (self._vez(f.nome), self._ultima(f.nome)))
         self.incompleto = False                  # 27/10/2026: o trabalho do dia não terminou; o Comandante aciona de novo
         self._barradas_na_entrada: dict[str, int] = {}
         for fonte in fontes:
@@ -798,6 +842,15 @@ class MotorCanal(Motor):
         fixa, num dia de poucos acionamentos, a sobra seria sempre a mesma)."""
         return str(self.estado._fonte(nome).get("ultima") or "")
 
+    def _vez(self, nome: str) -> int:
+        """31/12/2026: 0, a atrasada (não lida nem ontem nem hoje): sempre a primeira, para nenhuma deixar de ser lida (R49); 1, a que já
+        trouxe achado e ainda não foi tentada hoje, para o tempo do acionamento não acabar antes dela; 2, as outras."""
+        f = self.estado._fonte(nome)
+        dia = _dia_local(f.get("ultima"))
+        if dia is None or dia < hoje_local() - timedelta(days=1):
+            return 0
+        return 1 if f.get("achados") and dia != hoje_local() else 2
+
     def _acabou_o_tempo(self, resto: str) -> bool:
         """O tempo do acionamento, olhado a cada fonte e, desde 24/12/2026, a cada alvo e a cada domínio da segunda etapa: o motor das
         prefeituras entrava nas subpáginas de 103 domínios com o tempo no fim, e a Regência o abandonava quase todo dia."""
@@ -813,11 +866,19 @@ class MotorCanal(Motor):
         a página vazia parecia igual à página que não carregou. O motivo vai à situação da fonte, no Cérebro."""
         if pistas:
             return "lida, sem item novo do tema"
+        if fonte.tipo == "cadeia" and self.__dict__.get("_vazia_da_cadeia"):
+            return f"lida, sem publicação: {self.__dict__.pop('_vazia_da_cadeia')}"
         texto = self.__dict__.pop("_texto_da_ultima_pagina", None) if fonte.tipo == "pagina" else None
         if texto is not None and PAGINA_VAZIA.search(texto):
             return "vazia, dito pela própria página"
         if texto is not None and len(texto) < 400:
             return "suspeita: a página veio quase sem texto"
+        # 31/12/2026: a consulta que respondeu direito e não tinha nada (a busca do WordPress por «chamamento», a API da Câmara com o que
+        # andou ontem) aparecia como suspeita todo dia; as três cidades quebradas de verdade se perdiam no meio de vinte normais
+        if self.__dict__.pop("_antes_do_filtro", 0):
+            return "lida, sem item novo do tema"
+        if self.__dict__.pop("_lista_vazia", False):                 # só quando a resposta trouxe mesmo a lista, e ela veio sem item
+            return "vazia: a consulta respondeu, sem publicação do tema"
         return "suspeita: nenhum item na resposta"
 
     def _registro_especial(self, fonte: CfgFonte, pista: Pista) -> Achado | None:
@@ -864,7 +925,8 @@ class MotorCanal(Motor):
             if not self._na_janela(alvo, mes):                     # R49 (titular, 08/11/2026): a janela prevista não impede a
                 self.relatorio.append(f"alvo {alvo.nome}: fora da janela prevista — lido assim mesmo (R49)")   # leitura diária
             for n, url in enumerate(alvo.enderecos):
-                fonte = CfgFonte(nome=f"alvo · {alvo.id}", url=url, tipo="pagina", papel="principal" if n == 0 else "alternativa", seletor=alvo.seletor)
+                fonte = CfgFonte(nome=f"alvo · {alvo.id}", url=url, tipo="pagina", papel="principal" if n == 0 else "alternativa", seletor=alvo.seletor,
+                                 cria_livro_se=alvo.cria_livro_se)
                 try:
                     pistas = self._descobrir(fonte)
                     url = self.endereco_lido                        # 24/12/2026: o endereço lido (com a data preenchida), nunca o modelo:
@@ -949,7 +1011,9 @@ class MotorCanal(Motor):
                                  "paginas": textos, "alertas": alertas, "injecao": next((x for x in injecoes if x), None)})
 
     def _descobrir(self, f: CfgFonte) -> list[Pista] | None:
+        self._lista_vazia = False
         pistas = self._descobrir_bruto(f)
+        self._antes_do_filtro = len(pistas or [])
         if pistas is None or not f.filtro:
             return pistas
         def campo(p: Pista, nome: str) -> str:
@@ -1016,7 +1080,7 @@ class MotorCanal(Motor):
             guardada = self.estado.assinatura(regiao) if f.seletor else None
             if guardada:
                 estrutura_site.REGIOES[chave] = guardada
-            pistas = estrutura_site.links(lambda _u, r=r: r, f.url, seletor=f.seletor)
+            pistas = estrutura_site.links(lambda _u, r=r: r, f.url, seletor=f.seletor, tambem=f.links_de)
             if (aprendida := estrutura_site.REGIOES.get(chave)) and aprendida != guardada:
                 self.estado.gravar_assinatura(regiao, aprendida, _agora())
             if f.blocos_sem_link:
@@ -1031,7 +1095,9 @@ class MotorCanal(Motor):
             return estrutura_site.mapa_do_site(buscar, f.url)
         if f.tipo == "wordpress":
             try:
-                return estrutura_site.wordpress(buscar, f.url, f.termos)
+                pistas = estrutura_site.wordpress(buscar, f.url, f.termos)
+                self._lista_vazia = not pistas                # a API respondeu com a lista, e a lista é vazia
+                return pistas
             except ValueError as e:
                 # 17/11/2026 (C-10): a API do WordPress que responde sem JSON (página de erro, bloqueio, site que deixou de ser
                 # WordPress) cai, na mesma leitura, para os links da página inicial do site — e fica registrado
@@ -1059,10 +1125,11 @@ class MotorCanal(Motor):
         import hashlib
         import time
 
-        from ..descoberta.cadeia import Elo, Falha, formatar, percorrer
+        from ..descoberta.cadeia import Elo, Falha, Vazia, formatar, percorrer
         if not f.cadeia or f.pista is None:
             raise ValueError("fonte em cadeia sem elos ou sem o modelo da pista")
         relato: list[str] = []
+        self.__dict__.pop("_vazia_da_cadeia", None)
         elos = [Elo(**e.model_dump()) for e in f.cadeia]
         hoje, inicio = hoje_local(), time.monotonic()
         fila, pedidos = self._fila(f, hoje), set()
@@ -1085,6 +1152,7 @@ class MotorCanal(Motor):
                 n = comeco + x.elo
                 if "não existe" in str(x.motivo) and (x.endereco in fila if guardado else de_um_dia and not n):
                     fila.pop(x.endereco, None)                       # não houve edição, a de hoje ainda não saiu ou o documento saiu do site
+                    relato.append(Vazia("a edição desse dia não existe ou ainda não saiu"))
                     continue
                 motivos.append(x.motivo)
                 if n and x.endereco and not elos[n].corpo:
@@ -1116,6 +1184,8 @@ class MotorCanal(Motor):
                     fila[url] = fila.pop(url)
                 break
         self.relatorio.extend(f"{f.nome}: {x}" for x in relato[:10])
+        if not itens and any(isinstance(x, Vazia) for x in relato):     # 31/12/2026: o dia sem publicação não é defeito da fonte
+            self._vazia_da_cadeia = next(str(x) for x in relato if isinstance(x, Vazia))
 
         def em_pistas(itens: list[dict[str, Any]]) -> list[Pista]:
             pistas = [Pista(titulo=formatar(f.pista.titulo, i), link=formatar(f.pista.link, i), origem=f.nome,
@@ -1197,6 +1267,7 @@ class MotorCanal(Motor):
                 if doc is None:
                     break
                 novas = dados_abertos.pistas_da_api(doc, f.caminhos, f"{f.nome}")
+                self._lista_vazia = jmespath.search(f.caminhos["itens"], doc) == []
                 pistas += novas
                 total = jmespath.search(f.paginacao.total, doc) if f.paginacao and f.paginacao.total else None
                 if not novas or pg is None or (total is not None and pg >= int(total)):
@@ -1217,8 +1288,13 @@ class MotorCanal(Motor):
         return pistas
 
     @staticmethod
-    def _casa(texto: str, itens: list[str]) -> bool:
+    def _casa(texto: str, itens: list[str], titulo: str | None = None) -> bool:
+        poupa = CHAMADA_A_ENTIDADES.search(texto if titulo is None else titulo)
         for x in itens:
+            if x.startswith(DUVIDOSO):
+                if poupa:
+                    continue
+                x = x[len(DUVIDOSO):]
             if x.startswith("re:"):
                 if re.search(_sem_acento(x[3:]), texto, re.I):
                     return True
@@ -1350,6 +1426,7 @@ class MotorCanal(Motor):
             pagina = self.escada.buscar(pista.link)
             _datar_pela_pagina(pista, pagina.conteudo)                # 08/11/2026: a data lida na própria divulgação
             self._texto_da_divulgacao = _texto_simples(pagina.conteudo)
+            self._html_da_divulgacao = pagina.conteudo.decode("utf-8", errors="replace") if isinstance(pagina.conteudo, bytes) else pagina.conteudo
             cands = fonte_oficial.candidatos(pagina.conteudo, pista.link, pista.titulo)
         except (Bloqueado, Indisponivel, Pendente) as e:
             self.relatorio.append(f"seguir até o oficial: divulgação não lida ({pista.link}: {str(e)[:120]})")
@@ -1364,7 +1441,7 @@ class MotorCanal(Motor):
             doc = {"url": c["url"], "sha256": lido.sha256, "tipo": lido.tipo, "leitor": lido.leitor, "oficial": not r.copia_arquivada,
                    "paginas": [p.texto for p in lido.paginas], "alertas": lido.alertas + [f"achado a partir da divulgação ({c['pontos']} pontos)"],
                    "injecao": lido.dados.get("injecao")}
-            return c["url"], pista.link, doc
+            return fonte_oficial.endereco_que_fica(c["url"], pista.link), pista.link, doc
         return None
 
     def _lida_hoje(self, nome: str) -> bool:
@@ -1487,7 +1564,8 @@ class MotorCanal(Motor):
         idade = _idade_dias(pista.data)
         if idade is None or idade <= lx.idade_maxima_dias:
             return False
-        if documento and _cita_data_recente("\n".join(documento.get("paginas") or []), lx.idade_maxima_dias):
+        # 31/12/2026: a data do bloco de notícias relacionadas é de outra oportunidade (a notícia de 2015 passava por nova)
+        if documento and _cita_data_recente(RELACIONADAS.split("\n".join(documento.get("paginas") or []))[0], lx.idade_maxima_dias):
             return False
         motivo = f"publicada há mais de {lx.idade_maxima_dias} dias (data lida na página)"
         if not hasattr(self, "_barradas_na_entrada"):
@@ -1542,7 +1620,9 @@ class MotorCanal(Motor):
         t, tudo = _sem_acento(titulo), _sem_acento(f"{titulo} {resumo}")
         if lx.termos and not self._casa(t if lx.termos_em == "titulo" else tudo, lx.termos):
             return False
-        if lx.vetos_endereco and link and self._casa(link.lower(), lx.vetos_endereco) and not self._casa(t, lx.salvos):
+        if lx.vetos_endereco and link and self._casa(link.lower(), lx.vetos_endereco, tudo) and not self._casa(t, lx.salvos):
+            return False
+        if lx.vetos_inicio and self._casa(tudo, lx.vetos_inicio):      # 31/12/2026: o objeto está no começo do ato, não no título
             return False
         return not (lx.vetos and self._casa(t, lx.vetos) and not self._casa(t, lx.salvos))
 
@@ -1558,6 +1638,10 @@ class MotorCanal(Motor):
         texto_do_ato = (pista.extra or {}).get("documento_texto")
         html_bruto = titulo_da_pagina = None
         divulgado = ""                                              # a página que levou ao oficial: o prazo pode estar só nela
+        self._html_da_divulgacao = None
+        if fora := self._lugar_de_fora(pista, None):                # o endereço já diz a cidade: nem se gasta a leitura
+            self._barrar(fora)
+            return None
         if texto_do_ato:                                            # o ato já recortado do documento oficial: é o próprio documento
             from ...base.nucleo.seguranca import injecao
             documento = {"url": pista.link, "sha256": hashlib.sha256(texto_do_ato.encode()).hexdigest(), "tipo": "ato", "leitor": "atos",
@@ -1570,6 +1654,9 @@ class MotorCanal(Motor):
             if achado_oficial:
                 oficial, divulgacao, documento = achado_oficial
                 ler = False
+            else:                                                   # 31/12/2026: o edital publicado no Prosas é a própria página dele
+                from ..descoberta.fonte_oficial import edital_do_prosas
+                oficial = edital_do_prosas(pista.link)
         if ler and n < self.cfg.leitura.max_documentos:
             try:
                 r = self.escada.buscar(doc_link)
@@ -1587,15 +1674,19 @@ class MotorCanal(Motor):
                     _datar_pela_pagina(pista, html_bruto)             # 08/11/2026: a data lida na própria página
         if self._velha_pela_pagina(pista, documento):
             return None
+        if fora := self._lugar_de_fora(pista, self._html_da_divulgacao or html_bruto):
+            self._barrar(fora)
+            return None
         if self._lx().vetos_pagina and documento:                     # 10/12/2026: o veto pelo texto da página lida
-            corpo = _sem_acento(" ".join(str(x) for x in (documento.get("paginas") or []))[:60000])
-            if self._casa(corpo, self._lx().vetos_pagina) and not self._casa(_sem_acento(pista.titulo or ""), self._lx().salvos):
+            corpo = _sem_acento(" ".join(str(x) for x in (documento.get("paginas") or []))[:60000] + " " + divulgado[:6000])
+            if self._casa(corpo, self._lx().vetos_pagina, _sem_acento(pista.titulo or "")) and not self._casa(_sem_acento(pista.titulo or ""), self._lx().salvos):
                 motivo = "a página lida casa com um veto do motor (vetos_pagina)"
                 if not hasattr(self, "_barradas_na_entrada"):
                     self._barradas_na_entrada = {}
                 self._barradas_na_entrada[motivo] = self._barradas_na_entrada.get(motivo, 0) + 1
                 return None
         if self._lx().exige_prazo and not str(pista.origem or "").startswith("alvo ") and not _prazo_estruturado_vigente(pista) and \
+                not self._continuo(pista, documento, divulgado) and \
                 not _prazo_vigente_no_texto("\n".join([pista.titulo or "", pista.resumo or "", *((documento or {}).get("paginas") or []), divulgado]),
                                             publicado=_data_iso(pista.data)):
             motivo = "sem prazo de inscrição vigente na página lida (exige_prazo)"
@@ -1619,15 +1710,21 @@ class MotorCanal(Motor):
             da_pagina = _titulo_do_documento(documento)
         titulo = da_pagina or CODIGO_DO_ENDERECO.sub("", titulo or "") or titulo
         org = orgao_real(m.orgao, self.cfg.motor.nome)   # C-11: o órgão nunca é o próprio motor
+        if fonte.tipo == "metabusca" and not _mesmo_site(pista.link, self.cfg.fonte[0].url):
+            org = None                                   # 31/12/2026: a busca aberta traz qualquer site: a Prefeitura de Senador Canedo não é o Tribunal de Justiça
         return Achado(id=f"{m.id}-{chave}", motor=m.id, encontrado_em=_agora()[:10], link_divulgacao=divulgacao, link_oficial=oficial,
                       titulo=titulo[:300], publicado_em=_data_iso(pista.data),
                       dados={"uf": m.uf, "orgao": org, **{k: v for k, v in pista.extra.items() if k != "documento_texto"}, "fonte": fonte.nome,
                              "origem": pista.origem,
-                             **({"sem_livro": self._sem_livro()} if self._sem_livro() and not fonte.cria_livro else {}),
+                             **({"sem_livro": self._sem_livro()} if self._sem_livro() and not self._abre_livro(fonte, titulo) else {}),
                              **(self._extrair(documento["paginas"]) if documento and self.cfg.extracao.itens else {}),
                              **({"leis": self.cfg.legislacao.leis} if self.cfg.legislacao.leis else {}),
                              **({"resumo": pista.resumo} if pista.resumo else {}),
                              **({"canivete": canivete} if canivete else {}), "escada": escada}, documento=documento)
+
+    def _abre_livro(self, fonte: CfgFonte, titulo: str) -> bool:
+        """No motor que só acompanha: a fonte que abre edital, ou, na que mistura, o título que diz que é edital."""
+        return fonte.cria_livro or bool(fonte.cria_livro_se and re.search(_sem_acento(fonte.cria_livro_se), _sem_acento(titulo or ""), re.I))
 
     def _sem_livro(self) -> str | None:
         """R70: o motivo pelo qual o achado deste motor não vira livro; None no motor que busca."""
@@ -1638,6 +1735,30 @@ class MotorCanal(Motor):
     def _barrar(self, motivo: str) -> None:
         barradas = self.__dict__.setdefault("_barradas_na_entrada", {})
         barradas[motivo] = barradas.get(motivo, 0) + 1
+
+    def _lugar_de_fora(self, pista: Pista, html: str | None) -> str | None:
+        """31/12/2026 (R27/R52): a cidade do interior de outro estado dita só na ficha ou no endereço da divulgação (lugar_da_pagina)."""
+        lx = self._lx()
+        if not lx.lugar_da_pagina or str(pista.origem or "").startswith(("alvo ", "pesquisa focada")) or (pista.extra or {}).get("uf") == "GO":
+            return None
+        from ...base.missao import fora_de_goias
+        cabecalho = ""
+        if html:
+            from ..leitura.enriquecer import metadados
+            try:
+                metas = metadados(html, pista.link)
+            except Exception:  # noqa: BLE001 — a marcação quebrada da página não derruba o achado: fica só o texto dela
+                metas = []
+            cabecalho = fora_de_goias.cabecalho_da_pagina(metas, _texto_simples(html))
+        cidade = fora_de_goias.cidade_de_fora(cabecalho, pista.link, pista.titulo or "")
+        if not cidade or self._casa(_sem_acento(f"{pista.titulo} {cabecalho} {pista.link}"), lx.lugar_poupa):
+            return None
+        return "prefeitura do interior de outro estado, dita na ficha ou no endereço da divulgação (lugar_da_pagina)"
+
+    def _continuo(self, pista: Pista, documento: dict | None, divulgado: str) -> bool:
+        """31/12/2026 (R70): a página diz que a inscrição é em fluxo contínuo (aceita_continuo)."""
+        return self._lx().aceita_continuo and bool(_INSCRICAO_CONTINUA.search(_sem_acento("\n".join(
+            [pista.titulo or "", pista.resumo or "", *((documento or {}).get("paginas") or []), divulgado])[:60000])))
 
     def _motivo_da_leitura(self, pista: Pista, documento: dict | None) -> str | None:
         """24/12/2026 (R70): os dois filtros pelo texto lido, antes de criar o livro. Sem texto lido, nada é barrado aqui (o livro

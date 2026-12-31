@@ -36,10 +36,11 @@ paginas_dos_achados = true
 seguir_oficial = true
 
 [lexico]
+vetos_endereco = ["re:/embassy-grants", "re:fundingcalls\\.org/?$"]
 idade_maxima_dias = 120
 exige_prazo = true   # 10/11/2026 (titular): só vira livro a página com prazo de inscrição vigente
 termos = ["re:edital|editais|chamad|chamamento|sele[çc][ãa]o|pr[êe]mio|inscri[çc]|fomento|apoio a projetos|financiamento|programa de (apoio|acelera)|doa[çc][ãa]o|grant|call for|proposals?|funding|fellowship|how to apply|oportunidades"]
-vetos = ["re:^(editais|oportunidades|editais abertos|editais em curso|editais e projetos|nossos editais|central de editais|veja os editais abertos|grants and fellowships|grants|fellowship|financiamento e entrega|apply for funding|processo de sele[çc][ãa]o|projetos e editais|chamadas|chamadas p[úu]blicas|editais do ano|portal de chamadas|our grants|grant-making)$|presta[çc][ãa]o de contas?|resultado|selecionad|homologa|vagas|emprego|trabalhe conosco|licita[çc]|preg[ãa]o|awarded|past grants|newsletter|privacidade|cookies|^entrar$|^login|imprensa|podcast|concurso p[úu]blico|est[áa]gio", "re:contrata[çc][ãa]o|presta[çc][ãa]o de servi[çc]os|prestadores de servi|microempreendedor|\\bmei\\b|pessoas? jur[íi]dicas? especializad|ocupa[çc][ãa]o de estandes|^of[íi]cio|pol[íi]tica de cotas"]
+vetos = ["re:^(editais|oportunidades|editais abertos|editais em curso|editais e projetos|nossos editais|central de editais|veja os editais abertos|grants and fellowships|grants|fellowship|financiamento e entrega|apply for funding|processo de sele[çc][ãa]o|projetos e editais|chamadas|chamadas p[úu]blicas|editais do ano|portal de chamadas|our grants|grant-making)$|presta[çc][ãa]o de contas?|resultado|selecionad|homologa|vagas|emprego|trabalhe conosco|licita[çc]|preg[ãa]o|awarded|past grants|newsletter|privacidade|cookies|^entrar$|^login|imprensa|podcast|concurso p[úu]blico|est[áa]gio", "re:contrata[çc][ãa]o|presta[çc][ãa]o de servi[çc]os|prestadores de servi|microempreendedor|\\bmei\\b|pessoas? jur[íi]dicas? especializad|ocupa[çc][ãa]o de estandes|^of[íi]cio|pol[íi]tica de cotas", "re:funding page changed|check for new calls|^embassy grants"]
 termos_em = "titulo"
 # 08/11/2026: a municipal de outro estado sai na entrada, pela UF do item (R27)
 territorio = "goias"
@@ -50,7 +51,7 @@ cadencia_h = 24
 periodo_dias = 14
 
 [aprendizado]
-licoes = ["24/12/2026 (titular, «Aplicar assim», R70): lido pelo Claude na verificação externa: a lista de chamadas internacionais só aparece no navegador", "09/11/2026: criado pela decisão da titular (R51) — motor 61, grupo «Sites de divulgação — internacional»; site de divulgação (replicador): o motor segue até o edital oficial", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 5 livros: 0 válidos, 1 encerradas, 4 descartes — sem mudança no léxico: os vetos propostos não barravam nenhum descarte deste lote (só risco)"]
+licoes = ["31/12/2026 (parecer dos motores): o aviso «a página mudou» e o índice das embaixadas viravam livro; só a chamada com ficha própria entra", "24/12/2026 (titular, «Aplicar assim», R70): lido pelo Claude na verificação externa: a lista de chamadas internacionais só aparece no navegador", "09/11/2026: criado pela decisão da titular (R51) — motor 61, grupo «Sites de divulgação — internacional»; site de divulgação (replicador): o motor segue até o edital oficial", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 5 livros: 0 válidos, 1 encerradas, 4 descartes — sem mudança no léxico: os vetos propostos não barravam nenhum descarte deste lote (só risco)"]
 
 # 24/12/2026 (R70): as páginas que o Claude lê na verificação externa; com «depende», esperam a titular
 [claude]

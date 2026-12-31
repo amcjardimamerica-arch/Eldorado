@@ -83,12 +83,24 @@ def _itens_json(conteudo: bytes, elo: Elo) -> list[dict[str, Any]]:
     return saida
 
 
+def _lista_vazia(conteudo: bytes, elo: Elo) -> bool:
+    """A lista veio, e vazia ([]): é diferente da resposta sem a lista (o formato que mudou), que continua suspeita."""
+    import jmespath
+
+    from .estrutura_site import json_tolerante
+    return jmespath.search(elo.itens, json_tolerante(conteudo)) == []
+
+
 class Falha(str):
     """A linha do relatório do elo que não abriu, com o que se precisa para ler aquele item depois (24/12/2026)."""
     endereco: str
     elo: int
     item: dict[str, Any]
     motivo: Exception
+
+
+class Vazia(str):
+    """31/12/2026: a linha do relatório da consulta que respondeu no formato certo e não tinha publicação no período, ou nenhuma do assunto."""
 
 
 def percorrer(buscar: Callable[[str], Any], url: str, elos: list[Elo], relatorio: list[str] | None = None,
@@ -126,6 +138,8 @@ def percorrer(buscar: Callable[[str], Any], url: str, elos: list[Elo], relatorio
                     loc = elo.campos.get("localidade")              # o padrão do nome que abre cada bloco (o município)
                     filhos = recortar(texto, elo.itens, localidade=loc) if elo.itens else recortar(texto, localidade=loc)
                     filhos = filhos[:elo.limite]
+                    if not loc:                                     # 31/12/2026: o vazio apagava o município que a lista já trazia
+                        filhos = [{k: v for k, v in x.items() if k != "localidade"} for x in filhos]
                 else:
                     filhos = _itens_json(r.conteudo, elo) if elo.formato == "json" else _itens_html(r.conteudo, endereco, elo)
             except Exception as e:  # noqa: BLE001 — a cadeia segue com os outros itens; a falha fica registrada
@@ -133,9 +147,14 @@ def percorrer(buscar: Callable[[str], Any], url: str, elos: list[Elo], relatorio
                 falha.endereco, falha.elo, falha.item, falha.motivo = endereco, n, {k: v for k, v in pai.items() if k != "_url"}, e
                 relatorio.append(falha)
                 continue
+            antes = len(proximos)
             for f in filhos:
                 item = {**{k: v for k, v in pai.items() if k != "_url"}, **f, "_url": endereco}
                 if all(re.search(rx, str(item.get(campo) or ""), re.I) for campo, rx in elo.filtro.items()):
                     proximos.append(item)
+            if filhos and len(proximos) == antes:
+                relatorio.append(Vazia(f"elo {n + 1}: {len(filhos)} publicação(ões) lida(s), nenhuma do assunto"))
+            elif not filhos and elo.formato == "json" and _lista_vazia(r.conteudo, elo):
+                relatorio.append(Vazia(f"elo {n + 1}: a consulta respondeu, sem publicação no período"))
         atuais = proximos
     return atuais

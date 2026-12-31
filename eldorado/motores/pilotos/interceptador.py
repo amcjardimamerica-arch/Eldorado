@@ -767,7 +767,9 @@ class Interceptador:
             self.diario.emitir("tentativa.registrada", "interceptador", {
                 "livro_id": lv.id, "fase": "preparacao", "ferramenta": ferr, "numero": numero, "em": agora(),
                 "resultado": json.dumps({"abordagem": ABORDAGENS[n], "ferramenta": FERRAMENTAS.get(n), "para": para, "balcao": lv.balcao,
-                                         "enderecos": len(urls), "faltam": lv.faltam,
+                                         "enderecos": len(urls),
+                                         # 31/12/2026: quais endereços visitou (três, só o endereço), para se saber por que o oficial não veio
+                                         "visitados": [u[:200] for u in urls if isinstance(u, str)][:3], "faltam": lv.faltam,
                                          "documentos": len((achado.documento or {}).get("paginas") or []) if achado else 0,
                                          "ia": (achado.dados or {}).get("ia") if achado else None, "nota": nota}, ensure_ascii=False),
                 "proxima_em": None})

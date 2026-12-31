@@ -230,7 +230,7 @@ _GOIAS = re.compile(r"(?i)goi[áa]s|goi[âa]nia|an[áa]polis|aparecida de goi|ri
                     r"trindade|senador canedo|caldas novas|valpara[ií]so de goi|inhumas|goian[ée]sia|mineiros|quirin[óo]polis|silv[âa]nia"
                    r"|min[aá][çc]u|niquel[âa]ndia|urua[çc]u|porangatu|ceres|ipor[áa]|morrinhos|piracanjuba|"
                    r"pires do rio|cristalina|planaltina|[áa]guas lindas|novo gama"
-                   r"|cidade ocidental|goiatuba|acre[úu]na|posse|campos belos|goian[áa]polis|ner[óo]polis|piren[óo]polis")
+                   r"|cidade ocidental|goiatuba|acre[úu]na|em posse\b(?! d)|posse\s?[-/(]\s?go\b|campos belos|goian[áa]polis|ner[óo]polis|piren[óo]polis")
 
 
 def _data_do_item(d: str) -> str:

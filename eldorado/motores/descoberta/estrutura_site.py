@@ -190,9 +190,11 @@ def json_tolerante(conteudo: bytes | str):
         return json.loads(t[i:])
 
 
-def links(buscar: Buscar, url: str, mesmo_dominio: bool = True, seletor: str | None = None) -> list[Pista]:
+def links(buscar: Buscar, url: str, mesmo_dominio: bool = True, seletor: str | None = None,
+          tambem: list[str] | None = None) -> list[Pista]:
     """Os links da página (com o texto de cada um), pelo leitor de páginas; com seletor, só os da região do conteúdo
-    (em portais grandes, como o gov.br, os menus trazem centenas de links que não são da fonte)."""
+    (em portais grandes, como o gov.br, os menus trazem centenas de links que não são da fonte). tambem: os outros
+    sites cujos links também são da lista (e os subdomínios deles)."""
     from selectolax.lexbor import LexborHTMLParser
     r = buscar(url)
     html = r.conteudo.decode("utf-8", errors="replace")
@@ -211,7 +213,8 @@ def links(buscar: Buscar, url: str, mesmo_dominio: bool = True, seletor: str | N
         if not href or href.startswith(("#", "javascript:", "mailto:", "tel:")):
             continue
         u = urljoin(url, href)
-        if mesmo_dominio and urlsplit(u).hostname != dom:
+        casa = urlsplit(u).hostname or ""
+        if mesmo_dominio and casa != dom and not any(casa == d or casa.endswith("." + d) for d in tambem or []):
             continue
         texto = a.text(strip=True)
         if u in posicao:                    # o mesmo endereço de novo: o link com texto substitui o do ícone, sem texto (Plone)

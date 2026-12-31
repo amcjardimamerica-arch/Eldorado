@@ -7,6 +7,7 @@ grupo: segue o caminho normal, e o que o texto do edital diz aberto a todo o pa�
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Any
 
 from . import regras_portao as R
@@ -60,3 +61,87 @@ def so_guardado(livro_id: str, abrangencia: str | None, esfera: str | None, text
     if ufs or (_AMPARO.search(nome) and not _NACIONAL.search(nome)):
         return "GO" not in ufs
     return bool(re.search(r"(?i)estadual|municipal", esfera or "") and _GOVERNO.search(nome))
+
+
+# 31/12/2026 (parecer dos motores, R27/R52): a cidade de fora pela própria ficha do site de divulgação. O achado nascia «BR» e sem órgão, e a
+# prefeitura só aparecia no título da página, no resumo, na ficha ou no endereço cortado (Aracati, do Ceará, entrou como Brasil)
+_COMO_APLICAR = re.compile(r"(?i)^como aplicar no edital (.{3,120})")
+_PALAVRAS = r"(?:[A-ZÀ-Ý][\wÀ-ÿ'’]+|d[aeo]s?|e)"
+_CIDADE_UF = re.compile(rf"({_PALAVRAS}(?:[ -]{_PALAVRAS}){{0,6}})\s*(?:/|\(|[-–—,] ?)\s*({'|'.join(sorted(R.UFS))})\b")
+_ONDE = re.compile(rf"\bonde\b[\s:–-]*([^·|]{{3,50}}?)\s*·\s*({'|'.join(sorted(R.UFS))})\b")                      # Farol Cultural: «onde Itambé · PR»
+_UF_MUNICIPAL = re.compile(rf"({'|'.join(sorted(R.UFS))}) \(Municipal\)")                                         # Licitário: «CE (Municipal)»
+_NO_ENDERECO = re.compile(r"[-/](?:prefeitura-municipal|prefeitura|municipio)-(?:d[aeo]-)?([a-z][a-z-]{3,60})")
+_ESTANCIA = re.compile(r"(?i)\best[âa]ncia (?:tur[íi]stica|hidromineral|balne[áa]ria|clim[áa]tica) (?:d[aeo]s? )?")      # é o título da cidade, não o nome
+_E_PUBLICO = re.compile(r"(?i)prefeitura|munic[íi]p|chamamento p[úu]blico|\bpnab\b|aldir blanc|\bcmd|\bfmd|(?:\b|20\d\d)p[úu]blico\b")
+_DO_ESTADO = re.compile(r"(?i)governo (?:do estado|d[aeo] )|secretaria (?:de|do) estado|secretaria estadual|edital estadual|universidade|instituto federal"
+                        r"|tribunal|minist[ée]rio p[úu]blico|\bse(?:sc|nac|brae|nai|si)\b")   # o do governo do estado entra
+_E_PRIVADO = re.compile(r"(?:\b|20\d\d)Privado\b")                                                                  # AltEditais: «até 11/01/2027Privado»
+
+
+def cabecalho_da_pagina(metadados: list[dict[str, Any]], texto: str = "") -> str:
+    """O que a página diz de si: o órgão da ficha, o título e o resumo que ela publica para os buscadores, e o lugar marcado na ficha."""
+    partes = []
+    for m in metadados or []:
+        if m.get("@type") == "HowTo" and (g := _COMO_APLICAR.match(str(m.get("name") or ""))):       # CapitaAI
+            partes.insert(0, g.group(1))
+        partes += [str(m[k]) for k in ("og:title", "headline", "og:description") if m.get(k)]
+    t = " ".join((texto or "").split())
+    if g := _ONDE.search(t):
+        partes.append(f"Município de {g.group(1)}/{g.group(2)}")
+    if (g := _UF_MUNICIPAL.search(t[:1500])) and (cidade := _cidade_da_uf(" ".join(partes), g.group(1))):
+        partes.append(f"Município de {cidade}/{g.group(1)}")
+    return " · ".join([*dict.fromkeys(partes), t[:300]])
+
+
+def _cidade_da_uf(texto: str, uf: str) -> str | None:
+    """O nome de cidade daquele estado escrito no título («Natal da Família – Coreaú 2026»)."""
+    from .territorio import nome_de_cidade
+    palavras = re.findall(r"[\wÀ-ÿ'’]+", texto)
+    for i, p in enumerate(palavras):
+        c = nome_de_cidade(palavras[i:]) if p[0].isupper() else None
+        if c and uf in c[1] and _sem_marca(c[0]) not in R._nomes_que_nao_provam():
+            return c[0]
+    return None
+
+
+def _sem_marca(nome: str) -> str:
+    return R._sem_acento(nome).replace("-", " ")
+
+
+def cidade_de_fora(cabecalho: str, url: str = "", titulo: str = "") -> str | None:
+    """«Aracati (CE)» quando a ficha é de prefeitura do interior de outro estado; None quando cita Goiás, uma capital, mais de uma cidade ou
+    nenhuma, e no edital privado. Só com o nome da cidade ao lado de «prefeitura», «município» ou da sigla: sem cidade nomeada não se elimina."""
+    from .territorio import cidade_citada, nome_de_cidade
+    texto = _ESTANCIA.sub("", f"{titulo} · {cabecalho}")
+    if _E_PRIVADO.search(texto) or _DO_ESTADO.search(texto) or not _E_PUBLICO.search(f"{texto} {(url or '').replace('-', ' ')}"):
+        return None
+    achadas: list[tuple[str, list[str]]] = []
+    for m in _CIDADE_UF.finditer(texto):
+        palavras = m.group(1).split()
+        for i in range(len(palavras)):                               # «Cultura de Tangará da Serra/MT»: o nome que termina na sigla
+            c = nome_de_cidade(palavras[i:])
+            if c and len(c[0].split()) == len(palavras) - i and m.group(2) in c[1]:
+                achadas.append((c[0], [m.group(2)]))
+                break
+    if c := cidade_citada(texto):
+        achadas.append(c)
+    elif not achadas and (m := _NO_ENDERECO.search(url or "")) and (c := nome_de_cidade(m.group(1).split("-"))):
+        # o endereço vem cortado e sem as preposições: o começo do nome de uma cidade goiana não prova nada («itu…» pode ser Itumbiara)
+        if any(g.startswith(_sem_marca(c[0])) for g in _goianas()):
+            return None
+        achadas.append(c)
+    if not achadas or R._municipio_goiano(texto) or R.capital_citada(texto):
+        return None
+    for nome, ufs in achadas:
+        if {"GO", "DF"} & set(ufs) or re.sub(r"[^a-z]", "", _sem_marca(nome)) in R._CAPITAIS_SEM_ESPACO \
+                or _sem_marca(nome) in R._nomes_curtos_de_goias():
+            return None
+    if len({_sem_marca(n) for n, _ in achadas}) > 1:
+        return None
+    return f"{achadas[0][0]} ({'/'.join(achadas[0][1])})"
+
+
+@lru_cache(maxsize=1)
+def _goianas() -> tuple[str, ...]:
+    from .territorio import _municipios
+    return tuple(_sem_marca(n) for n, ufs in _municipios().items() if "GO" in ufs)

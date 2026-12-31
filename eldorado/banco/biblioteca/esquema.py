@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .._sqlite import abrir as _abrir
 
-VERSAO = 20
+VERSAO = 21
 
 DDL_V2 = r"""
 CREATE TABLE livro_dados (livro_id TEXT PRIMARY KEY REFERENCES livro(id),
@@ -262,7 +262,15 @@ CREATE INDEX IF NOT EXISTS analise_rede_livro ON analise_rede(livro_id);
 CREATE INDEX IF NOT EXISTS vinculo_livro_livro ON vinculo_livro(livro_id)
 """
 
-MIGRACOES = {2: DDL_V2, 3: DDL_V3, 4: DDL_V4, 5: DDL_V5, 6: DDL_V6, 7: DDL_V7, 8: DDL_V8, 9: DDL_V9, 10: DDL_V10, 11: DDL_V11, 12: DDL_V12, 13: DDL_V13, 14: DDL_V14, 15: DDL_V15, 16: DDL_V16, 17: DDL_V17, 18: DDL_V18, 19: DDL_V19, 20: DDL_V20}   # 2: a decupagem (livro_dados); 3: o registro do expurgo; 4: a legislação (livro_lei);
+# 21 (31/12/2026, o teste de carga): antes de descartar um documento, o sistema confere se alguma certidão ou achado o usa, e o banco confere
+# de novo ao apagar. Sem índice, cada documento lia as 104 mil certidões inteiras (com os 27 estados simulados, 187 ms; com ele, 0,02 ms)
+DDL_V21 = r"""
+CREATE INDEX IF NOT EXISTS certidao_documento ON certidao(documento_id);
+CREATE INDEX IF NOT EXISTS achado_documento ON achado(documento_id);
+CREATE INDEX IF NOT EXISTS uniao_unido ON uniao(livro_unido)
+"""
+
+MIGRACOES = {2: DDL_V2, 3: DDL_V3, 4: DDL_V4, 5: DDL_V5, 6: DDL_V6, 7: DDL_V7, 8: DDL_V8, 9: DDL_V9, 10: DDL_V10, 11: DDL_V11, 12: DDL_V12, 13: DDL_V13, 14: DDL_V14, 15: DDL_V15, 16: DDL_V16, 17: DDL_V17, 18: DDL_V18, 19: DDL_V19, 20: DDL_V20, 21: DDL_V21}   # 2: a decupagem (livro_dados); 3: o registro do expurgo; 4: a legislação (livro_lei);
 # 5: as 5 fases do Cartório no passaporte (titular, 22/10/2026); 6: o arquivo (o livro aguardando nova oportunidade);
 # 7: a origem decidida por livro (confirmado, candidato, ausente) e o motivo (titular, 23/10/2026);
 # 9: as empresas (a antiga base Especial) dentro da Biblioteca;
@@ -270,4 +278,4 @@ MIGRACOES = {2: DDL_V2, 3: DDL_V3, 4: DDL_V4, 5: DDL_V5, 6: DDL_V6, 7: DDL_V7, 8
 
 
 def abrir(caminho: str | Path):
-    return _abrir(caminho, DDL + ";\n" + DDL_V2 + ";\n" + DDL_V3 + ";\n" + DDL_V4 + ";\n" + DDL_V5 + ";\n" + DDL_V6 + ";\n" + DDL_V7 + ";\n" + DDL_V8 + ";\n" + DDL_V9 + ";\n" + DDL_V11 + ";\n" + DDL_V12 + ";\n" + DDL_V13 + ";\n" + DDL_V14 + ";\n" + DDL_V15 + ";\n" + DDL_V16 + ";\n" + DDL_V17 + ";\n" + DDL_V18 + ";\n" + DDL_V19 + ";\n" + DDL_V20, VERSAO, MIGRACOES)
+    return _abrir(caminho, DDL + ";\n" + DDL_V2 + ";\n" + DDL_V3 + ";\n" + DDL_V4 + ";\n" + DDL_V5 + ";\n" + DDL_V6 + ";\n" + DDL_V7 + ";\n" + DDL_V8 + ";\n" + DDL_V9 + ";\n" + DDL_V11 + ";\n" + DDL_V12 + ";\n" + DDL_V13 + ";\n" + DDL_V14 + ";\n" + DDL_V15 + ";\n" + DDL_V16 + ";\n" + DDL_V17 + ";\n" + DDL_V18 + ";\n" + DDL_V19 + ";\n" + DDL_V20 + ";\n" + DDL_V21, VERSAO, MIGRACOES)

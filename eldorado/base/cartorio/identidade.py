@@ -104,8 +104,13 @@ def titulo_normal(t: str | None) -> str:
     return sem_codigo_do_agregador(re.sub(r"[^a-z0-9]+", " ", t).strip())
 
 
+_TABELA_MPT = re.compile(r"\bdestinacao de recursos ou bens n?o? ?\d{6} 20\d\d\b")
+
+
 def generico(t: str) -> bool:
     """Título que não identifica a oportunidade sozinho (poucas palavras próprias)."""
+    if _TABELA_MPT.search(t):                     # 31/12/2026: na tabela do MPT o título só muda no número («nº 010657.2025»): 30 editais viraram 1 livro
+        return True
     proprias = [w for w in t.split() if w not in PALAVRAS_VAZIAS and not w.isdigit() and len(w) > 2]
     return len(proprias) < 3
 
@@ -132,6 +137,8 @@ def ato_do_generico(titulo: str | None, link: str | None, lugar: str | None = No
     u = _link(link)
     if NUMERO_DO_ATO.search(titulo or ""):
         u = re.sub(r"#ato-\d+$", "", u)
+    if _TABELA_MPT.search(t):                     # o número e o procedimento já estão no título; o «arq=» do endereço é um código do site
+        u = u.split("?")[0]
     return f"{t}|{lugar_normal(lugar)}|{u}"
 
 
@@ -201,6 +208,7 @@ def _numeros(t: str | None) -> set[str]:
     """Os números do edital no título ("nº 09/2026", "Edital 10", "02/2026", "Chamamento 001/2026")."""
     bruto = sem_a_lei(t)
     achados = {m.lstrip("0") or "0" for m in re.findall(r"\b(\d{1,6})\s*/\s*20\d{2}\b", bruto)}
+    achados |= {m.lstrip("0") or "0" for m in re.findall(r"\b(\d{6})\.20\d{2}\b(?!\.\d)", bruto)}    # 31/12/2026: o número do MPT (o do procedimento segue com «.18»)
     rx = r"(?:\bn[º°o.]?\s*|\bnumero\s+|\bedital\s+|\bchamada\s+|\bchamamento\s+)(\d{1,4})\b"
     return achados | {m.lstrip("0") or "0" for m in re.findall(rx, bruto)}
 

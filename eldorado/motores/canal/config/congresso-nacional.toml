@@ -41,6 +41,9 @@ nome = "Senado — notícias (RSS)"
 url = "https://www12.senado.leg.br/noticias/feed/todasnoticias/rss"
 tipo = "feed"
 papel = "alternativa"
+# 31/12/2026: a notícia do dia passava por «prazo», «fundo» ou «emenda» soltos (ajuste fiscal, emenda constitucional); aqui só o terceiro setor
+# e a emenda parlamentar; os comunicados da CMO, que trazem o prazo das emendas, não têm este filtro
+filtro = { titulo = '(?i)^(?!.*(promulga|ajuste fiscal|emenda constitucional|meta fiscal|\bpec\b|imunidade parlamentar)).*(terceiro setor|sociedade civil|\boscs?\b|organiza[çc][õo]es (sociais|n[ãa]o governamentais)|entidades? (sociais|assistenciais|beneficentes|filantr|sem fins)|sem fins lucrativos|filantr[óo]p|cebas|13\.019|mrosc|utilidade p[úu]blica|associa[çc][õo]es|voluntári|emendas? (parlamentar|impositiv|individua|ao or[çc]amento|[àa] ldo|[àa] loa)|em emendas|incentivo (fiscal|[àa] cultura|ao esporte))' }
 
 # ---- os projetos de lei do terceiro setor nas duas casas, por termo (titular, 23/10/2026)
 [[fonte]]
@@ -250,7 +253,8 @@ seguir_oficial = true
 
 [lexico]
 termos = ["re:terceiro setor|sociedade civil|(^| )oscs?( |$|,)|organiza[çc][õo]es? (da sociedade civil|sociais|n[ãa]o governamentais)|entidades?|sem fins lucrativos|filantr[óo]p|cebas|13.019|mrosc|utilidade p[úu]blica|subven[çc]|termo de (fomento|colabora)|fomento|voluntari|imunidade|isen[çc][ãa]o|emenda|fundo|chamamento|edital|doa[çc][ãa]o|associa[çc][õo]es|cooperativas? (sociais|solid)|economia solid|projetos? socia|prazo|cronograma|of[íi]cio de apoio|destina"]   # o léxico comum do Legislativo: todo ato do terceiro setor (titular, 23/10/2026)
-vetos = ["re:informativo|emendas apresentadas|leis? destina|credito (suplementar|especial)|\\bpropoe\\b", "re:denomina|t[íi]tulo de cidad[ãa]o|honra ao m[ée]rito|medalha|comenda|sess[ãa]o solene|homenage|campanhas? de utilidade p|informa[çc][õo]es de utilidade p|emissoras de (r[áa]dio|televis)|nota t[ée]cnica|raio x|relatores|admissibilidade|an[áa]lise do relat[óo]rio|setoriais|preliminar|instru[çc][õo]es do lexor", "re:^\\s*(áudio|audio|vídeo|video|rádio|radio|tv senado|ao vivo|podcast)\\b", "re:^\\s*(rqs|req|rqn|rcm)\\s*\\d"]
+# 31/12/2026: serviço de doação de sangue e contratação de brigadistas do mapa do gov.br
+vetos = ["re:informativo|emendas apresentadas|leis? destina|credito (suplementar|especial)|\\bpropoe\\b", "re:denomina|t[íi]tulo de cidad[ãa]o|honra ao m[ée]rito|medalha|comenda|sess[ãa]o solene|homenage|campanhas? de utilidade p|informa[çc][õo]es de utilidade p|emissoras de (r[áa]dio|televis)|nota t[ée]cnica|raio x|relatores|admissibilidade|an[áa]lise do relat[óo]rio|setoriais|preliminar|instru[çc][õo]es do lexor", "re:^\\s*(áudio|audio|vídeo|video|rádio|radio|tv senado|ao vivo|podcast)\\b", "re:^\\s*(rqs|req|rqn|rcm)\\s*\\d", "re:doa[çc][ãa]o de sangue|brigadistas|isen[çc][ãa]o de imposto de renda|^editor de emendas"]
 termos_em = "titulo"
 
 [aprendizado]

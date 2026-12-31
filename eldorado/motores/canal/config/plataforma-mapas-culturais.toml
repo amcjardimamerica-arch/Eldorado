@@ -61,9 +61,13 @@ lexico = { termos = ["re:edital|editais|chamad|chamamento|sele[çc][ãa]o|pr[êe
 # 09/11/2026: local novo (proposto (v2)) — fonte
 [[fonte]]
 nome = "CultBR Editais — oportunidades da PNAB nacional (API do Mapas Culturais)"
-url = "https://culteditais.cultura.gov.br/api/opportunity/find"
-tipo = "pagina"
+# 31/12/2026: o endereço é o da API, e era lido como página (o resto das plataformas já passou a API em 24/12): agora com a mesma consulta, só
+# das inscrições abertas e de dono institucional, como no Mapa da Cultura (conferir ao vivo)
+url = "https://culteditais.cultura.gov.br/api/opportunity/find?@select=id,name,shortDescription,registrationFrom,registrationTo,singleUrl,owner.name&registrationTo=GTE({hoje:%Y-%m-%d})&@order=registrationTo%20ASC&@limit=200"
+tipo = "api"
 papel = "alternativa"
+filtro = { orgao = '(?i)secretari|minist[ée]ri|prefeitur|munic[íi]pio|governo|funda[çc][ãa]o|instituto|universidade|conselho|funarte|iphan|ancine|secult|cultura viva|rede |associa[çc][ãa]o|f[óo]rum|fundo |programa ' }
+caminhos = { itens = "@", titulo = "name", link = "singleUrl", resumo = "shortDescription", data = "registrationFrom.date || registrationFrom", inicio = "registrationFrom.date || registrationFrom", fim = "registrationTo.date || registrationTo", orgao = "owner.name" }
 
 # 09/11/2026: local novo (proposto (v2)) — fonte
 # 24/12/2026 (MOT-4, R54): as três plataformas de Goiás abaixo passam de página a API, como as duas do Mapa Goiano: a página delas é montada
@@ -112,8 +116,10 @@ exige_prazo = true   # 10/11/2026 (titular): só vira livro a página com prazo 
 # O Mapa da Cultura mistura editais com chamadas para artistas, vagas, cursos e oficinas: só passa o que é seleção
 # de projetos, prêmio, fomento ou edital.
 termos = ["re:edital|chamamento|chamada publica|premio|premiacao|fomento|selecao de (projetos|propostas|iniciativas)|subsidio|bolsa|pnab|aldir blanc|paulo gustavo|cultura viva|pontos? de cultura|pontos e pontoes|termo de execucao cultural"]
-vetos = ["re:^(editais|oportunidades|editais abertos|editais em curso|editais e projetos|nossos editais|central de editais|veja os editais abertos|grants and fellowships|grants|fellowship|financiamento e entrega|apply for funding|processo de sele[çc][ãa]o|projetos e editais|chamadas|chamadas p[úu]blicas|editais do ano|portal de chamadas|our grants|grant-making)$|presta[çc][ãa]o de contas?|\\bvagas?\\b|\\bcurso\\b|\\boficinas?\\b|arte-?educador|contratacao|processo seletivo para|resultado|homologa|\\bteste\\b|ficha de avaliacao|prestacao de informac|\\bguia\\b|mapeamento|formulario|escuta", "re:^((fase|interposi[çc][ãa]o) de )?(recursos?|contrarraz[ãa]o|contrarraz[õo]es)\\s*[-–:]"]
+# 31/12/2026: o cadastro permanente dos pontos de cultura não é edital
+vetos = ["re:^(editais|oportunidades|editais abertos|editais em curso|editais e projetos|nossos editais|central de editais|veja os editais abertos|grants and fellowships|grants|fellowship|financiamento e entrega|apply for funding|processo de sele[çc][ãa]o|projetos e editais|chamadas|chamadas p[úu]blicas|editais do ano|portal de chamadas|our grants|grant-making)$|presta[çc][ãa]o de contas?|\\bvagas?\\b|\\bcurso\\b|\\boficinas?\\b|arte-?educador|contratacao|processo seletivo para|resultado|homologa|\\bteste\\b|ficha de avaliacao|prestacao de informac|\\bguia\\b|mapeamento|formulario|escuta", "re:^((fase|interposi[çc][ãa]o) de )?(recursos?|contrarraz[ãa]o|contrarraz[õo]es)\\s*[-–:]", "re:^cadastro nacional de pontos"]
 termos_em = "titulo"
+vetos_endereco = ["re:#\\("]   # 31/12/2026: o botão de filtro do mapa («…#(global:…»), que entrava como «Edital»
 # 08/11/2026: a oportunidade municipal de outro estado (Macarani-BA, Morro do Chapéu-BA) sai na entrada (R27)
 territorio = "goias_nacional"   # 24/12/2026 (R70): só Goiás e nacional; o governo de outro estado não entra
 

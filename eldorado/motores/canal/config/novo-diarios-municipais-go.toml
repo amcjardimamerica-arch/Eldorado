@@ -35,7 +35,8 @@ limite = 1
 [[fonte.cadeia]]
 formato = "atos"
 url = "{pdf}"
-campos = { localidade = '(?m)^\s*(?:PREFEITURA\s+)?MUNIC(?:IPAL|ÍPIO)\s+DE\s+([A-ZÀ-Ú][A-ZÀ-Ú \-]{2,40}?)\s*$' }
+# 31/12/2026: o município é o do cabeçalho do bloco («ESTADO DE GOIÁS / MUNICÍPIO DE X»). O nome no corpo ou na assinatura dava «Saúde», «Nerópolis Extrato De Termo» e a cidade errada
+campos = { localidade = '(?m)(?:\A|^[ \t]*ESTADO DE GOIÁS[ \t]*\n)\s*(?:PREFEITURA\s+)?MUNIC(?:IPAL|ÍPIO)\s+(?:DE\s+)?([A-ZÀ-Ú][A-ZÀ-Ú \-]{2,40}?)(?:\s*[\-–]\s*GO(?:IÁS)?)?\s*$' }
 limite = 800
 
 [fonte.pista]
@@ -111,14 +112,30 @@ url = "https://publicacoes.goias.go.gov.br/editais"
 tipo = "pagina"
 papel = "alternativa"
 
-# 09/11/2026 (titular): ligado — lido todo dia pela ponte BR (IP do Brasil); não abriu na nuvem nem no Chrome em 09/11
-# 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
+# 31/12/2026: a resposta (dados, e não página) era lida como página, sem o código dos municípios e só pelo IP do Brasil: 245 falhas em 260
+# leituras. Agora pede os dois municípios goianos que o Querido Diário cobre, como as outras fontes do mesmo endereço, e recorta os atos
 [[fonte]]
 nome = "Querido Diário — busca por termo em todos os municípios goianos cobertos (territory_ids = códigos IBGE de GO)"
-url = "https://api.queridodiario.org.br/gazettes?querystring=chamamento"
-tipo = "pagina"
+url = "https://api.queridodiario.org.br/gazettes?territory_ids=5201405&territory_ids=5208707&querystring=chamamento&published_since={hoje-10:%Y-%m-%d}&size=4&sort_by=descending_date"
+tipo = "cadeia"
 papel = "alternativa"
-exige_brasil = true
+
+[[fonte.cadeia]]
+formato = "json"
+itens = "gazettes"
+campos = { pdf = "url", edicao = "edition", data = "date", localidade = "territory_name" }
+limite = 4
+
+[[fonte.cadeia]]
+formato = "atos"
+url = "{pdf}"
+limite = 400
+
+[fonte.pista]
+titulo = "{titulo}"
+link = "{pdf}#ato-{ordem}"
+resumo = "{localidade} · {orgao} · {inicio}"
+texto = "{texto}"
 
 # 09/11/2026: local novo (novo — sondagem 09/11) — mapa do site do local
 [[fonte]]
@@ -147,10 +164,19 @@ termos = ["re:chamamento|chamada p[uú]blica|credenciamento|termo de (fomento|co
 vetos = ["re:habilitad|inabilitad|resultado (preliminar|final)|selecionad[ao]s na etapa|convocad[ao]|pnab-\\d{4}-\\d{2}-(premio|fomento)-\\d+|^premio-\\d+", "re:licen[çc]a.{0,3}pr[êe]mio|rescis[ãa]o|ratifica|aviso de licita|preg[ãa]o|licen[çc]as? ambienta|requereu|extrato|contrato n|aditivo|apostila|portaria|decreto|nomea|exonera|f[ée]rias|aposentadoria|pens[ãa]o|homologa|resultado|tomada de pre[çc]os|concorr[êe]ncia|leil[ãa]o|inexigibilidade|dispensa|cita[çc][ãa]o|intima[çc][ãa]o|processo seletivo|concurso"
          , "re:^\\s*(termo de (aditamento|extin|rescis|ajuste|homolog|apostil)|aditamento|resolu[çc][ãa]o|despacho|decreto|portaria|lei\\b|ata\\b|errata|extrato)|feira|ambulante|natal|carnaval|festa|reveillon|aquisi[çc][ãa]o de (g[êe]neros|alimentos|bens)"]
 termos_em = "tudo"
+# 31/12/2026 (os descartes de 23 a 31/12): a primeira frase do ato diz o que o título não diz
+vetos_inicio = [
+    "re:generos alimenticios|\\bpnae\\b|chamada publica da agricultura familiar|kit ordenha|agricultores familiares produtores",
+    # o andamento de um edital que já fechou, e o termo ou o contrato já firmado
+    "re:(divulgar?|·|torna(m)? publico|publica) (o |a )?(resultado|relacao) (preliminar|final)|^[^·]{0,120}resultado (preliminar|final)|resultado (preliminar|final).{0,40} da selecao|convocacao (de |d[oa]s? )?suplente|formalizou.{0,60}opcao pela premiacao|divulga a relacao preliminar",
+    "re:contratad[oa]\\s*:|clausula (primeira|segunda|terceira|quarta)|^termo de (credenciamento|fomento (celebrado|firmado))|^contrato de credenciamento|reuniram-se os membros|quer? celebram entre si",
+    # o que não é para a associação: a moradia da família, o servidor, o concurso, o ponto de venda, o imóvel e o patrocinador da prefeitura
+    "re:selecao habitacional|moradia digna|morar com dignidade|familias constantes|abono pecuniario|^premio a servidor|concurso publico (municipal|do municipio)|candidatos aprovados|expositores|barraquinhas|permissao (eventual|de uso)|doacao com encargos de imovel|captacao de apoio|conselho de acompanhamento e controle social",
+]
 
 vetos_pagina = ["re:termo de (fomento|colaboracao) que entre si celebram|extrato do termo de (fomento|colaboracao)", "re:permissao de uso|concessao de uso|quiosques|barracas|preco publico|extrato da decisao|declarad[ao]s selecionad|desistencia da premiacao"]
 [aprendizado]
-licoes = ["24/12/2026 (titular, «Aplicar assim», R70): só vira livro o ato que abre chamamento ou inscrição, conferido no texto do ato", "09/11/2026: organização dos 43 motores (titular) — motor 02, grupo «Diários oficiais»", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): o Querido Diário mudou de endereço (queridodiario.ok.org.br/api → 302 → api.queridodiario.org.br/gazettes) e estava 503 em 08/11 no Chrome e na nuvem; endereço trocado e rotas alternativas mantidas.", "08/11/2026 (parecer): a precisão 0% era herança da busca nacional do Querido Diário (retirada antes de 26/10); território de Goiás na entrada e nos alvos (Arapongas-PR não é lido); atos de expediente e feiras vetados pelo título.", "Ler primeiro pela API do Querido Diário; as páginas ficam como reserva.", "Os 1 alvos são vigiados só na janela prevista da próxima edição.", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 5 livros: 1 válidos, 0 encerradas, 4 descartes — sem mudança no léxico: os vetos propostos não barravam nenhum descarte deste lote (só risco)", "10/12/2026 (verificação externa no Chrome): 18 livros, 0 válidos, 89% de ruído — quase tudo ato de execução, resultado ou ato vizinho no diário (extrato, homologação, termo de fomento já assinado). Ajuste indicado: só criar livro com «chamamento», «edital de seleção» ou «inscrições» no próprio ato.", "10/12/2026 (256 livros da fila, no Chrome): 10 livros, 9 descartes — um único resultado de habilitação da PNAB de Águas Lindas virou 6 livros, um por inscrito, e uma permissão de uso de quiosques entrou como chamamento. Agora: vetos de habilitação, resultado, convocação e códigos PNAB-AAAA-NN-PREMIO no título, e vetos_pagina para permissão de uso, quiosques, barracas e extrato da decisão."]
+licoes = ["31/12/2026 (histórico e as edições guardadas): o cabeçalho cortado pela quebra de linha virava livro; o pedaço volta para o ato de onde saiu, o município vem do cabeçalho do bloco, e o veto lê também o começo do ato (resultado, contrato firmado, compra de alimentos, moradia, servidor).", "24/12/2026 (titular, «Aplicar assim», R70): só vira livro o ato que abre chamamento ou inscrição, conferido no texto do ato", "09/11/2026: organização dos 43 motores (titular) — motor 02, grupo «Diários oficiais»", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): o Querido Diário mudou de endereço (queridodiario.ok.org.br/api → 302 → api.queridodiario.org.br/gazettes) e estava 503 em 08/11 no Chrome e na nuvem; endereço trocado e rotas alternativas mantidas.", "08/11/2026 (parecer): a precisão 0% era herança da busca nacional do Querido Diário (retirada antes de 26/10); território de Goiás na entrada e nos alvos (Arapongas-PR não é lido); atos de expediente e feiras vetados pelo título.", "Ler primeiro pela API do Querido Diário; as páginas ficam como reserva.", "Os 1 alvos são vigiados só na janela prevista da próxima edição.", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 5 livros: 1 válidos, 0 encerradas, 4 descartes — sem mudança no léxico: os vetos propostos não barravam nenhum descarte deste lote (só risco)", "10/12/2026 (verificação externa no Chrome): 18 livros, 0 válidos, 89% de ruído — quase tudo ato de execução, resultado ou ato vizinho no diário (extrato, homologação, termo de fomento já assinado). Ajuste indicado: só criar livro com «chamamento», «edital de seleção» ou «inscrições» no próprio ato.", "10/12/2026 (256 livros da fila, no Chrome): 10 livros, 9 descartes — um único resultado de habilitação da PNAB de Águas Lindas virou 6 livros, um por inscrito, e uma permissão de uso de quiosques entrou como chamamento. Agora: vetos de habilitação, resultado, convocação e códigos PNAB-AAAA-NN-PREMIO no título, e vetos_pagina para permissão de uso, quiosques, barracas e extrato da decisão."]
 bloqueios_conhecidos = []
 alternativas_para_bloqueio = []
 rotas_que_falharam = ["https://www.diariomunicipal.com.br/agm/pesquisar (a busca não devolve resultados sem sessão, 23/10/2026)", "o XML da edição em www-storage.voxtecnologia.com.br (página vazia no acesso direto, 23/10/2026)", "https://api.queridodiario.ok.org.br (endereço antigo: o certo é queridodiario.ok.org.br/api)"]

@@ -36,7 +36,7 @@ formato = "json"
 url = "https://www.prt18.mpt.mp.br/index.php"
 itens = "aaData"
 campos = { regiao = "[0]", data = "[1]", numero = "[2]", procedimento = "[3]", arquivo = "[4]" }
-corpo = { option = "com_mpt", task = "editaisdestinacaorecursosoubens", format = "raw", "{codigo}" = "1", sEcho = "1", iDisplayStart = "0", iDisplayLength = "30", iSortCol_0 = "1", sSortDir_0 = "desc" }
+corpo = { option = "com_mpt", task = "editaisdestinacaorecursosoubens", format = "raw", "{codigo}" = "1", sEcho = "1", iDisplayStart = "0", iDisplayLength = "30", iSortingCols = "1", iSortCol_0 = "1", sSortDir_0 = "desc", iColumns = "5", sColumns = "", bSortable_0 = "true", bSortable_1 = "true", bSortable_2 = "true", bSortable_3 = "true", bSortable_4 = "true" }   # 31/12/2026: sem iSortingCols a tabela não ordena, e vinham os 30 mais ANTIGOS (dez/2025 a maio/2026)
 limite = 30
 
 [fonte.pista]
@@ -81,11 +81,12 @@ seguir_oficial = false
 
 [lexico]
 termos = ["re:edital|destina|indica[çc][ãa]o|cadastr|entidade|bens|recursos"]
-vetos = ["re:resultado da sele|homologa"]
+# 31/12/2026: a notícia da doação já feita e os itens fixos do menu (notificações, tutorial, a lista de entidades) não são edital
+vetos = ["re:resultado da sele|homologa", "re:notificac(ao|oes) por edital|^tutorial|^entidades assistenciais$|inaugurad|viabiliza|\\bdestinou\\b|\\bdestina (recursos|r\\$|bens) (para|a|ao)\\b|^com recursos destinad"]
 termos_em = "titulo"
 
 [aprendizado]
-licoes = ["09/11/2026: organização dos 43 motores (titular) — motor 12, grupo «Ministério Público»", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): na tabela da PRT18 o link do edital se chama \"abrir/salvar\": o título vem da linha (Região + Data + Número) — ferramenta nova (título do item quando o link é genérico). 30 d: Goiânia 27/10 (094312.2026) e Anápolis 23/10 (010513.2026). O RSS nacional mistura datas dd/mm/aaaa e aaaa/mm/dd.", "08/11/2026 (parecer): o RSS nacional do MPT traz editais de outras regionais (MPT-SE, MPT/AL, MPT-CE): ficam (R27: a estadual de outro estado fica; R38: por último na ordem); a cláusula de quem pode participar é lida no edital (R30). O título que era nome de arquivo (\"edital...Gerado-em...pdf\") e o \"arquivo.pdf/view\" do Plone agora são lidos como o próprio edital.", "Rota de acesso única para os domínios com bloqueio (mpt.mp.br, www.gov.br): ponte pelo Brasil, navegador do titular ou espelho.", "robots_proibe: None", "ponte_brasil_aprendida: None", "alternativas_conhecidas: None", "rotas_quebradas: ['https://www.gov.br/receitafederal/pt-br/assuntos/leiloes-e-destinacao-de-mercadorias']"]
+licoes = ["31/12/2026 (parecer do motor): o número do edital passou a contar na identidade do livro (30 editais tinham virado um só), e a tabela passou a pedir os mais novos (faltava o campo que manda ordenar): conferir ao vivo", "09/11/2026: organização dos 43 motores (titular) — motor 12, grupo «Ministério Público»", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): na tabela da PRT18 o link do edital se chama \"abrir/salvar\": o título vem da linha (Região + Data + Número) — ferramenta nova (título do item quando o link é genérico). 30 d: Goiânia 27/10 (094312.2026) e Anápolis 23/10 (010513.2026). O RSS nacional mistura datas dd/mm/aaaa e aaaa/mm/dd.", "08/11/2026 (parecer): o RSS nacional do MPT traz editais de outras regionais (MPT-SE, MPT/AL, MPT-CE): ficam (R27: a estadual de outro estado fica; R38: por último na ordem); a cláusula de quem pode participar é lida no edital (R30). O título que era nome de arquivo (\"edital...Gerado-em...pdf\") e o \"arquivo.pdf/view\" do Plone agora são lidos como o próprio edital.", "Rota de acesso única para os domínios com bloqueio (mpt.mp.br, www.gov.br): ponte pelo Brasil, navegador do titular ou espelho.", "robots_proibe: None", "ponte_brasil_aprendida: None", "alternativas_conhecidas: None", "rotas_quebradas: ['https://www.gov.br/receitafederal/pt-br/assuntos/leiloes-e-destinacao-de-mercadorias']"]
 bloqueios_conhecidos = ["mpt.mp.br", "www.gov.br"]
 alternativas_para_bloqueio = []
 rotas_que_falharam = ["a tabela da PRT 18 por GET (404): só por POST, na sessão da página (23/10/2026)", "https://www.gov.br/receitafederal/pt-br/assuntos/leiloes-e-destinacao-de-mercadorias (quebrada, no Eldorado0)"]

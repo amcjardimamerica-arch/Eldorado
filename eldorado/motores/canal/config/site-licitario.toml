@@ -35,6 +35,9 @@ seguir_oficial = true               # a busca cega: do post de divulgação a um
 max_documentos = 20
 
 [lexico]
+vetos_endereco = ["re:licitario\\.com\\.br/fomento/?$"]
+# 31/12/2026 (R27/R52): a prefeitura do interior de outro estado também sai quando só a ficha ou o endereço dizem a cidade
+lugar_da_pagina = true
 territorio = "goias"
 exige_prazo = true   # 10/11/2026 (titular): só vira livro a página com prazo de inscrição vigente
 termos = ["re:edital|chamada|chamamento|abre (selecao|inscric)|inscricoes abertas|premio|premiacao|selecao de (projetos|propostas|organizac|iniciativas)|seleciona (projetos|propostas|iniciativas)|fomento|fundo de apoio|lanca fundo|fundo de r\\$|abre (edital|inscric|chamada)|recebe (inscric|projetos|propostas)|apoiar projetos|financiar projetos|apoio a (projetos|iniciativas|organizac)"]
@@ -44,7 +47,7 @@ vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscrico
 idade_maxima_dias = 120
 
 [aprendizado]
-licoes = ["24/12/2026 (titular, «Aplicar assim», R70): lido pelo Claude na verificação externa: a página por estado só mostra os editais no navegador", "09/11/2026: criado pela decisão da titular (R51) — motor 46, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 6 livros: 0 válidos, 2 encerradas, 4 descartes — sem mudança no léxico: os vetos propostos não barravam nenhum descarte deste lote (só risco)"]
+licoes = ["31/12/2026 (parecer dos motores): a ficha diz «Órgão: Prefeitura de …» e «CE (Municipal)», e a pista entrava como Brasil: 7 de 18 eram de cidade do interior do Ceará e do Espírito Santo; a página de entrada do site deixa de virar livro", "24/12/2026 (titular, «Aplicar assim», R70): lido pelo Claude na verificação externa: a página por estado só mostra os editais no navegador", "09/11/2026: criado pela decisão da titular (R51) — motor 46, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 6 livros: 0 válidos, 2 encerradas, 4 descartes — sem mudança no léxico: os vetos propostos não barravam nenhum descarte deste lote (só risco)"]
 
 [metrica]
 esporadica = true

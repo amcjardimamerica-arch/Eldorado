@@ -38,12 +38,13 @@ territorio = "goias"
 exige_prazo = true   # 10/11/2026 (titular): só vira livro a página com prazo de inscrição vigente
 termos = ["re:edital|chamada|chamamento|abre (selecao|inscric)|inscricoes abertas|premio|premiacao|selecao de (projetos|propostas|organizac|iniciativas)|seleciona (projetos|propostas|iniciativas)|fomento|fundo de apoio|lanca fundo|fundo de r\\$|abre (edital|inscric|chamada)|recebe (inscric|projetos|propostas)|apoiar projetos|financiar projetos|apoio a (projetos|iniciativas|organizac)"]
 termos_em = "titulo"            # site de notícias: o título de um edital diz que é edital
-vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor"]
+# 31/12/2026: os mesmos vetos do Prosas, de onde vem a lista que a página incorpora
+vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor", 're:\b(?:dex|proec|proppi|uems)\b|selecao simplificada|^central de editais\b|^fomento a cultura \(pnab\)$|(?:edital smct|chamamento publico|premiacao).{0,140}\b(?:uberlandia|ourinhos)\b|\bfranco da rocha\b']
 # 08/11/2026: 25 editais de ano anterior em 30 d, quase todos do mapa do site — a idade (do mapa ou lida na página) barra o acervo
 idade_maxima_dias = 120
 
 [aprendizado]
-licoes = ["24/12/2026 (titular, «Aplicar assim», R70): o edital publicado num bloco da própria página, sem link, passa a ser lido; a lista do Prosas que a página incorpora é do motor do Prosas", "09/11/2026: criado pela decisão da titular (R51) — motor 56, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial", "15/11/2026 (titular, D3 do parecer da Sala): vigilância de fonte esporádica (R48) — rende pouco por natureza; lê todo dia, sem alerta por falta de novidade"]
+licoes = ["31/12/2026 (parecer do motor): os avisos internos de universidade, a seleção de pessoal e o edital público de cidade do interior de outro estado, que vinham pela lista do Prosas, saem pelo título também aqui.", "24/12/2026 (titular, «Aplicar assim», R70): o edital publicado num bloco da própria página, sem link, passa a ser lido; a lista do Prosas que a página incorpora é do motor do Prosas", "09/11/2026: criado pela decisão da titular (R51) — motor 56, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial", "15/11/2026 (titular, D3 do parecer da Sala): vigilância de fonte esporádica (R48) — rende pouco por natureza; lê todo dia, sem alerta por falta de novidade"]
 
 [metrica]
 esporadica = true

@@ -66,13 +66,27 @@ GOIAS = re.compile(r"(?i)goi[áa]s|goi[âa]nia|an[áa]polis|aparecida de goi|rio
                    r"formosa|trindade|senador canedo|caldas novas|valpara[ií]so de goi|inhumas|goian[ée]sia|mineiros|quirin[óo]polis"
                    r"|min[aá][çc]u|niquel[âa]ndia|urua[çc]u|porangatu|ceres|ipor[áa]|morrinhos|piracanjuba|"
                    r"pires do rio|cristalina|planaltina|[áa]guas lindas|novo gama"
-                   r"|cidade ocidental|goiatuba|acre[úu]na|posse|campos belos|silv[âa]nia|goian[áa]polis|ner[óo]polis|piren[óo]polis")
+                   r"|cidade ocidental|goiatuba|acre[úu]na|em posse\b(?! d)|posse\s?[-/(]\s?go\b|campos belos|silv[âa]nia|goian[áa]polis|ner[óo]polis|"
+                   r"piren[óo]polis")
 # o trecho que fala de política (o «apoio» de lideranças a um candidato) ou de quem RECEBE (o extrato de patrocínio concedido
 # a cooperativas) não é patrocínio de empresa
 NAO_PATROCINIO = re.compile(r"(?i)deputad|vereador|candidat|elei[çc]|prefeit[oa] eleit|bolsonaro|\blula\b|apoiadores d[eo] |"
                             r"extrato:|patroc[ií]nio \d{3}\.\d{4}|benefici[áa]ri|contemplad|participantes:")
 GOVERNO_DEPOIS = re.compile(r"(?i)^\s*(?:o|a|os|as)?\s*(?:governo|minist[ée]rio|prefeitura|secretaria|programa|munic[ií]pio|estado|uni[ãa]o|"
-                            r"c[âa]mara|assembleia)\b")
+                            r"c[âa]mara|assembleia|pol[ií]cia|prf|corpo de bombeiros|bombeiros)\b")
+# 31/12/2026: a «doação de órgãos» (Unimed Rio Verde) e o «apoio do que precisávamos» (Engecred) faziam patrocinador ativo
+NAO_E_APOIO = re.compile(r"(?i)^\s*(?:que\b|[óo]rg[ãa]os?\b|sangue\b|medula\b|plasma\b|leite\b)")
+FIM_DE_FRASE = re.compile(r"[.!?]\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ“\"])")
+
+
+def na_mesma_frase(txt: str, m: re.Match, antes: int, depois: int) -> str:
+    """31/12/2026: quem patrocina está na MESMA frase da expressão. «…e 32 patrocinadores. O lançamento… da Federação» dava a
+    notícia de um evento a quem só foi citado na frase seguinte."""
+    ini, fim = max(0, m.start() - antes), min(len(txt), m.end() + depois)
+    for f in FIM_DE_FRASE.finditer(txt, ini, m.start()):
+        ini = f.end()
+    f = FIM_DE_FRASE.search(txt, m.end(), fim)
+    return txt[ini: f.start() if f else fim]
 
 
 def gatilho_valido(txt: str, m: re.Match) -> bool:
@@ -81,6 +95,8 @@ def gatilho_valido(txt: str, m: re.Match) -> bool:
     g, depois = m.group(0).lower(), txt[m.end(): m.end() + 40]
     if g.startswith("realiza"):
         return bool(re.match(r"\s*[A-ZÁÉÍÓÚÂÊÔÃÕÇ]", depois))
+    if NAO_E_APOIO.match(depois):
+        return False
     if g.startswith(("parceria", "com o apoio", "com apoio", "apoio d", "doa")):
         return not GOVERNO_DEPOIS.match(depois)
     return True
@@ -94,7 +110,7 @@ def empresas_no_trecho(U: "Universo", trecho: str, df: dict[str, int] | None = N
     achou: set[str] = set()
     for m in PATROCINIO.finditer(trecho):
         if gatilho_valido(trecho, m):
-            achou |= {c for c, _ in U.achar(trecho, df or {}, n_docs, perto=trecho[max(0, m.start() - 60): m.end() + 100])}
+            achou |= {c for c, _ in U.achar(na_mesma_frase(trecho, m, 300, 400), df or {}, n_docs, perto=na_mesma_frase(trecho, m, 60, 100))}
     return achou
 
 
@@ -118,15 +134,17 @@ GDELT_CONSULTAS = [
     '(patrocínio OR patrocinadores) (Anápolis OR "Rio Verde" OR "Aparecida de Goiânia" OR Catalão OR Itumbiara) sourcelang:portuguese sourcecountry:brazil',
 ]
 # os jornais e portais de Goiás (feed RSS público; os em WordPress aceitam a busca por RSS)
+# 31/12/2026: O Hoje (ohoje.com), o Goiás Agora (hoje goias.gov.br) e a FIEG (fieg.com.br) mudaram de endereço; os antigos não
+# respondiam. Os endereços novos aparecem na busca; o feed de cada um fica por conferir na próxima rodada
 FEEDS_GO = {
     "Jornal Opção": "https://www.jornalopcao.com.br/feed/",
     "Mais Goiás": "https://www.maisgoias.com.br/feed/",
     "A Redação": "https://www.aredacao.com.br/feed",
     "Diário da Manhã": "https://www.dm.com.br/feed",
-    "O Hoje": "https://ohoje.com.br/feed/",
+    "O Hoje": "https://ohoje.com/feed/",
     "Curta Mais": "https://www.curtamais.com.br/feed/",
     "Portal 6": "https://portal6.com.br/feed/",
-    "Goiás Agora": "https://goiasagora.go.gov.br/feed/",
+    "Goiás Agora": "https://goias.gov.br/feed/",
     "Diário de Goiás": "https://diariodegoias.com.br/feed/",
     "O Popular": "https://opopular.com.br/rss",
     "Folha Z": "https://www.folhaz.com.br/feed/",
@@ -147,7 +165,7 @@ SITES_EVENTOS = {
     "Sistema OCB/GO": "https://www.goiascooperativo.coop.br/feed/",
     "Sistema FAEG": "https://sistemafaeg.com.br/feed/",
     "Fecomércio GO": "https://www.fecomerciogo.com.br/feed/",
-    "Sistema FIEG": "https://sistemafieg.org.br/feed/",
+    "Sistema FIEG": "https://fieg.com.br/feed/",
     "ACIEG": "https://acieg.com.br/feed/",
     "Federação Goiana de Futebol": "https://www.fgf.esp.br/feed/",
     "Sebrae Goiás": "https://sebraego.com.br/feed/",
@@ -262,10 +280,16 @@ class Leitor:
 
 def itens_rss(xml: str) -> list[dict]:
     """Os itens de um feed RSS ou Atom (título, endereço, data, descrição e o conteúdo completo quando o feed traz)."""
+    # 31/12/2026: a linha em branco antes do «<?xml» e o caractere de controle derrubavam a leitura do feed inteiro (o jornal
+    # respondia 200 e contava zero); a codificação declarada não vale mais, porque o texto já foi decodificado
+    xml = re.sub(r"^[^<]*(?:<\?xml[^>]*\?>)?", "", re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", xml), count=1)
     try:
         raiz = ET.fromstring(xml.encode("utf-8", errors="replace"))
-    except ET.ParseError:
-        return []
+    except ET.ParseError:                    # o «&» solto no título («Arte & Vida», «&nbsp;»): só na segunda tentativa
+        try:
+            raiz = ET.fromstring(re.sub(r"&(?!#\d+;|#x[0-9a-fA-F]+;|(?:amp|lt|gt|quot|apos);)", "&amp;", xml).encode("utf-8", errors="replace"))
+        except ET.ParseError:
+            return []
     saida = []
     for it in raiz.iter():
         tag = it.tag.rsplit("}", 1)[-1]
@@ -290,6 +314,7 @@ class Universo:
     def __init__(self, linhas: list[dict]) -> None:
         self.linhas = {x["cnpj_basico"]: x for x in linhas}
         self.frases: dict[str, set[str]] = {}       # o nome núcleo normalizado → as empresas
+        self.inteiros: dict[str, set[str]] = {}     # o nome INTEIRO (sem os sufixos) → as empresas (31/12/2026)
         self.freq: dict[str, int] = {}
         for x in linhas:
             for nome in {x.get("fantasia") or "", x.get("razao") or ""}:
@@ -309,13 +334,16 @@ class Universo:
                                        (x.get("fantasia") or "", cap >= 1_000_000 or coop, True)):
                 for nucleo in self.nucleos(nome, grande, fant):
                     self.frases.setdefault(nucleo, set()).add(x["cnpj_basico"])
+                self.inteiros.setdefault(" ".join(self._todas(nome)), set()).add(x["cnpj_basico"])
         self.primeira: dict[str, list[str]] = {}
         for f in self.frases:
             self.primeira.setdefault(f.split()[0], []).append(f)
 
+    def _todas(self, nome: str) -> list[str]:
+        return [w for w in re.sub(r"[^a-z0-9 ]", " ", norm(SUFIXOS.sub(" ", nome or ""))).split() if len(w) >= 2]
+
     def _palavras(self, nome: str) -> list[str]:
-        n = re.sub(r"[^a-z0-9 ]", " ", norm(SUFIXOS.sub(" ", nome or "")))
-        return [w for w in n.split() if len(w) >= 2][:3]
+        return self._todas(nome)[:3]
 
     def nucleos(self, nome: str, grande: bool = True, fantasia: bool = False) -> list[str]:
         """Os nomes que a notícia usaria: as 3 primeiras palavras sem os sufixos, as 2 primeiras quando só uma ou duas
@@ -341,14 +369,22 @@ class Universo:
         # a palavra sozinha só vale escrita como nome próprio no texto (com a inicial maiúscula)
         maiusculas = {norm(w): w for w in re.findall(r"\b\w+\b", perto if perto is not None else trecho) if w[:1].isupper()}
         saida = []
-        for w in set(t.split()):
-            for f in self.primeira.get(w, []):
-                if f" {f} " not in t:
-                    continue
-                if " " not in f and ((n_docs >= 30 and df.get(f, 0) / n_docs > 0.03) or f not in maiusculas):
-                    continue
-                for c in self.frases[f]:
-                    saida.append((c, f))
+        presentes = [f for w in set(t.split()) for f in self.primeira.get(w, []) if f" {f} " in t]
+
+        def vezes(f: str) -> int:
+            return len(re.findall(f"(?= {re.escape(f)} )", t))
+
+        for f in presentes:
+            # 31/12/2026: o nome mais comprido manda: em «Sicoob Centro-Sul», o começo «Sicoob Centro» creditava também a Sicoob
+            # Centro-Oeste, e «Sicoob UniCentro Br» creditava a UniCentro Norte, de outro município
+            maiores = [g for g in presentes if g.startswith(f + " ")]
+            if maiores and vezes(f) <= sum(vezes(g) for g in maiores if not any(g.startswith(h + " ") for h in maiores)):
+                continue
+            if " " not in f and ((n_docs >= 30 and df.get(f, 0) / n_docs > 0.03) or f not in maiusculas):
+                continue
+            # quem se chama exatamente assim vem antes de quem só começa assim («Sicoob Uni» não é a «Sicoob Uni Corretora»)
+            for c in (self.frases[f] & self.inteiros.get(f, set())) or self.frases[f]:
+                saida.append((c, f))
         return saida
 
 
@@ -367,7 +403,9 @@ def fonte_gdelt(L: Leitor, maximo: int) -> list[dict]:
             arts = json.loads(corpo).get("articles", []) if cod == 200 and corpo.strip().startswith("{") else []
         except json.JSONDecodeError:
             arts = []
-        log(f"GDELT {cod}: {len(arts)} notícias · {q[:60]}")
+        # 31/12/2026: o GDELT responde 200 com um aviso em texto quando recusa a consulta; sem o aviso, parecia «sem notícia»
+        aviso = "" if arts or cod != 200 else " · resposta: " + re.sub(r"\s+", " ", texto_de(corpo))[:120]
+        log(f"GDELT {cod}: {len(arts)} notícias · {q[:60]}{aviso}")
         for a in arts:
             saida.append({"fonte": "gdelt", "url": a.get("url", ""), "titulo": a.get("title", ""), "data": a.get("seendate", ""),
                           "veiculo": a.get("domain", ""), "texto": ""})
@@ -410,7 +448,9 @@ def _um_site(L: Leitor, nome: str, url: str, prefixo: str) -> list[dict]:
                 saida += [{**it, "fonte": f"busca:{nome}", "veiculo": nome} for it in i2]
                 if len(i2) < 10:
                     break
-    log(f"{prefixo} {nome} {cod}: {len(its)} no feed, {len(saida) - len(its)} na busca")
+    # 31/12/2026: o site que responde 200 sem nenhum item (página comum no lugar do feed) diz o começo do que respondeu
+    aviso = "" if its or cod != 200 else " · resposta: " + re.sub(r"\s+", " ", corpo[:100])
+    log(f"{prefixo} {nome} {cod}: {len(its)} no feed, {len(saida) - len(its)} na busca{aviso}")
     return saida
 
 
@@ -575,7 +615,7 @@ def achados_de(itens: list[dict], U: Universo) -> tuple[list[dict], list[dict]]:
             tr = txt[max(0, m.start() - 70): m.end() + depois]
             if NAO_PATROCINIO.search(tr) or not gatilho_valido(txt, m):
                 continue
-            hits = U.achar(tr, df, len(itens), perto=txt[max(0, m.start() - 60): m.end() + 100])
+            hits = U.achar(na_mesma_frase(txt, m, 70, depois), df, len(itens), perto=na_mesma_frase(txt, m, 60, 100))
             # 23/12/2026: o patrocínio tem de ser em Goiás (o lugar no título ou perto do trecho); a notícia de fora do estado
             # (a arena do Corinthians num jornal goiano) não prova patrocínio aqui
             em_goias = bool(GOIAS.search(it["titulo"]) or GOIAS.search(txt[max(0, m.start() - 400): m.end() + 500]))
@@ -641,12 +681,13 @@ def main() -> int:
         for x in todos:
             f.write(json.dumps(x, ensure_ascii=False) + "\n")
     for nome, lista in (("gdelt", gd), ("google_noticias", gn), ("feeds_go", fg)):
-        cs = {x["cnpj_basico"] for x in achados if (x["fonte"] == nome or (nome == "feeds_go" and x["fonte"].startswith(("feed:", "busca:"))))}
+        cs = {x["cnpj_basico"] for x in achados if (x["fonte"] == nome or (nome == "feeds_go" and x["fonte"].startswith(("feed:", "busca:", "evento:"))))}
         medidas["fontes"][nome] = {"itens": len(lista), "com_texto": sum(1 for i in lista if len(i.get("texto") or "") >= 400),
                                    "empresas_do_universo": len(cs)}
     medidas["fontes"]["salic"] = {"codigo": cod_sal, "incentivadores_pj_go": len(sal),
                                   "empresas_do_universo": len({x["cnpj_basico"] for x in achados if x["fonte"] == "salic"})}
     medidas["feeds_go"] = {n: sum(1 for i in fg if i.get("veiculo") == n) for n in FEEDS_GO}
+    medidas["sites_de_eventos"] = {n: sum(1 for i in fg if i.get("veiculo") == n) for n in SITES_EVENTOS}   # 31/12/2026: não eram contados
     medidas["empresas_com_prova"] = len({x["cnpj_basico"] for x in todos})
     medidas["empresas_novas_hoje"] = len({x["cnpj_basico"] for x in novos} - {x["cnpj_basico"] for x in antigos})
     medidas["a_conferir"] = conferir[:300]

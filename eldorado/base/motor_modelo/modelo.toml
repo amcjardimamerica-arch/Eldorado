@@ -37,7 +37,9 @@ nomes_anteriores = «nomes_anteriores»       # os motores antigos reunidos nest
 # lexico = { termos = ["re:edital|chamada"], vetos = ["re:resultado"], termos_em = "titulo" }   # o léxico desta fonte
 # blocos_sem_link = true                    # 24/12/2026 (R70): o edital descrito num bloco da página, sem link próprio, vira achado
 # releitura = ""   # 25/12/2026: mudar este texto manda reler a página uma vez, mesmo sem mudança no site
+# links_de = ["outro-site.org.br"]          # 31/12/2026: na lista de links, os outros sites (e os subdomínios deles) cujos links também contam
 # cria_livro = true                         # 24/12/2026 (R70): no motor que só acompanha ou só vigia, a fonte que abre edital
+# cria_livro_se = 'edital|chamamento'         # 31/12/2026 (R70): o mesmo, só para o título que casa (o portal que mistura notícia e edital); vale também no alvo
 
 # ---------------------------------------------------------------------------------------------------------------------
 # AS ROTAS: [[fonte]]. Só entra rota que respondeu na sondagem (eldorado gravar / o fluxo Gravar páginas). Ao menos duas
@@ -152,8 +154,13 @@ territorio = "livre"                        # (08/11/2026) livre | goias | goias
 exige_prazo = false                         # (10/11/2026) true nos sites de divulgação: só vira livro a página lida com o prazo de inscrição vigente
 vetos_endereco = []                          # (14/11/2026) o veto pelo endereço do achado: "re:/blog/", "/estagio/", "/noticias/"
 vetos_pagina = []                            # (10/12/2026) o veto pelo texto da página lida: "re:status:? edital encerrado", "re:\\[encerrad"
+# O veto de palavra que também aparece em edital bom leva duvidoso: na frente ("duvidoso:re:capacitacao"): não vale para chamamento a entidades (31/12/2026)
+# vetos_inicio = []                          # (31/12/2026) o veto pelo título junto com o começo do ato (diários): "re:locacao de imovel"; os salvos não valem aqui
 # exige_na_pagina = []                       # (24/12/2026, R70) o texto lido precisa dizer um destes: "re:chamamento|edital de sele"; sem texto lido, segue
 # barra_encerrada = false                    # (24/12/2026, R70) true: a inscrição vencida, escrita na página, é barrada antes de criar o livro
+# lugar_da_pagina = false                    # (31/12/2026, R27/R52) true, nos sites de divulgação: a prefeitura do interior de outro estado sai pela ficha ou pelo endereço
+# lugar_poupa = []                           # (31/12/2026) o que fica mesmo com a cidade de fora na ficha
+# aceita_continuo = false                    # (31/12/2026, R70) true: com exige_prazo, a página que diz inscrição em fluxo contínuo entra sem a data
 # Sempre ligado (08/11/2026): o texto de link genérico ("Clique aqui", "Saiba mais", "arquivo.pdf") não é título — na página
 # a pista sai na entrada; no documento, o título vem da primeira linha que diz o que ele é. Sem termos, o alvo entrega só a página.
 

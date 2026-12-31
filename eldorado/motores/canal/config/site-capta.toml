@@ -41,6 +41,9 @@ seguir_oficial = true               # a busca cega: do post de divulgação a um
 max_documentos = 20
 
 [lexico]
+vetos_endereco = ["re:/estrutura-do-projeto/"]
+# 31/12/2026 (R70): o Claude lê aqui «inscrição aberta ou contínua»; a página que diz inscrição em fluxo contínuo entra sem a data
+aceita_continuo = true
 territorio = "goias"
 exige_prazo = true   # 10/11/2026 (titular): só vira livro a página com prazo de inscrição vigente
 termos = ["re:edital|chamada|chamamento|abre (selecao|inscric)|inscricoes abertas|premio|premiacao|selecao de (projetos|propostas|organizac|iniciativas)|seleciona (projetos|propostas|iniciativas)|fomento|fundo de apoio|lanca fundo|fundo de r\\$|abre (edital|inscric|chamada)|recebe (inscric|projetos|propostas)|apoiar projetos|financiar projetos|apoio a (projetos|iniciativas|organizac)"]
@@ -50,7 +53,7 @@ vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscrico
 idade_maxima_dias = 120
 
 [aprendizado]
-licoes = ["24/12/2026 (titular, «Passar os dois», R76): lido pelo Claude na verificação externa: o site recusa o robô e só abre no navegador; a lista traz a região e o fim da inscrição", "09/11/2026: criado pela decisão da titular (R51) — motor 44, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial"]
+licoes = ["31/12/2026 (parecer dos motores): o guia «estrutura do projeto» deixa de virar livro, e o edital em fluxo contínuo deixa de ser barrado por não ter a data do fim", "24/12/2026 (titular, «Passar os dois», R76): lido pelo Claude na verificação externa: o site recusa o robô e só abre no navegador; a lista traz a região e o fim da inscrição", "09/11/2026: criado pela decisão da titular (R51) — motor 44, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial"]
 
 [metrica]
 esporadica = true

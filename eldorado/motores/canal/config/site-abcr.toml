@@ -31,6 +31,8 @@ nome = "mapa do site (captadores.org.br)"
 url = "https://captadores.org.br/wp-sitemap.xml"
 tipo = "mapa"
 papel = "alternativa"
+# 31/12/2026: fora de /editais/ o mapa traz o acervo de notícias da associação; o edital novo já vem pela categoria Editais
+filtro = { link = "/editais/" }
 
 # 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
 [[fonte]]
@@ -59,9 +61,10 @@ territorio = "goias"
 exige_prazo = true   # 10/11/2026 (titular): só vira livro a página com prazo de inscrição vigente
 termos = ["re:edital|chamada|chamamento|abre (selecao|inscric)|inscricoes abertas|premio|premiacao|selecao de (projetos|propostas|organizac|iniciativas)|seleciona (projetos|propostas|iniciativas)|fomento|fundo de apoio|lanca fundo|fundo de r\\$|abre (edital|inscric|chamada)|recebe (inscric|projetos|propostas)|apoiar projetos|financiar projetos|apoio a (projetos|iniciativas|organizac)"]
 termos_em = "titulo"            # site de notícias: o título de um edital diz que é edital
-vetos = ["re:submissao de palestras|palestrantes|ingressos|resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor"]
+# 31/12/2026: o evento, o curso, o prêmio já ganho e o assunto interno da associação não são edital para entidade
+vetos = ["re:submissao de palestras|palestrantes|ingressos|resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor", 're:(?:inscric\w*|vagas|desconto)\b.{0,60}\bcursos?\b|\bcongresso\b|\bconferencia (?:de captacao|afp)|\bafp\b|\bpalestrar\b|profissionais que desejam compartilhar|formacao em captacao|encontro paulista|semana do investimento social|sessao especial|liderancas dos grupos|conselhos? curador|queiram oferecer|captador emerito|(?:ganha|fatura) premio|\bfinalista\b|\bvencem\b|segundo lugar|^alerta abcr|para contratar']
 # 08/11/2026: 25 editais de ano anterior em 30 d, quase todos do mapa do site — a idade (do mapa ou lida na página) barra o acervo
 idade_maxima_dias = 120
 
 [aprendizado]
-licoes = ["09/11/2026: organização dos 43 motores (titular) — motor 31, grupo «Sites de divulgação — terceiro setor»", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): wp-json 30 d: 8 editais (Cerbranorte, SP idosos, Floresta Viva, Pague Menos, Plan, Brasilcap, BB reciclagem, apoio em comunicação) — 6 casaram com o motor depois do ajuste de léxico.", "08/11/2026 (estudo Claude × motores, 30 d): navegando, o Claude achou 5 editais recentes na categoria Editais e o motor achou 4; o que faltou (Plan Brasil, \"lança fundo de R$ 600 mil\") caía pela busca \"edital\" da API e pelo léxico: a busca saiu (a categoria já é a curadoria) e o léxico ganhou \"lança fundo\", \"abre edital/inscrições\", \"recebe projetos\".", "08/11/2026 (parecer): 144 de 217 pistas vinham do mapa do site (o acervo) e 25 eram editais de ano anterior. Agora a rota principal é a categoria Editais do WordPress (categories=162), pelos mais novos, e a idade máxima é de 120 dias."]
+licoes = ["31/12/2026 (parecer do motor): curso, congresso, conferência, sessão on-line, vaga em grupo ou conselho e notícia de prêmio já ganho saem pelo título; do mapa do site só entra o que está em /editais/ (os 41 livros que ele trouxe de fora dali não tinham nenhum válido).", "09/11/2026: organização dos 43 motores (titular) — motor 31, grupo «Sites de divulgação — terceiro setor»", "08/11/2026 (passada completa no Chrome, Claude × motores 30 d): wp-json 30 d: 8 editais (Cerbranorte, SP idosos, Floresta Viva, Pague Menos, Plan, Brasilcap, BB reciclagem, apoio em comunicação) — 6 casaram com o motor depois do ajuste de léxico.", "08/11/2026 (estudo Claude × motores, 30 d): navegando, o Claude achou 5 editais recentes na categoria Editais e o motor achou 4; o que faltou (Plan Brasil, \"lança fundo de R$ 600 mil\") caía pela busca \"edital\" da API e pelo léxico: a busca saiu (a categoria já é a curadoria) e o léxico ganhou \"lança fundo\", \"abre edital/inscrições\", \"recebe projetos\".", "08/11/2026 (parecer): 144 de 217 pistas vinham do mapa do site (o acervo) e 25 eram editais de ano anterior. Agora a rota principal é a categoria Editais do WordPress (categories=162), pelos mais novos, e a idade máxima é de 120 dias."]

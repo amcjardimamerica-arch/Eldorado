@@ -14,6 +14,7 @@ o Cérebro (cerebro.db, tabelas espiao_*; só o Espião escreve nelas); o descan
 
 from __future__ import annotations
 
+import hashlib
 import json
 import random
 import re
@@ -282,6 +283,10 @@ TIPO_FAMILIA = {"empresa do cadastro": "empresa_semente", "financiador conhecido
                 "outros estados": "setor_apoio_regiao", "prêmios": "operador_avancado", "edital nomeado": "operador_avancado"}
 TIPO_NA_EPOCA = "edição na época"       # 23/12/2026: o objetivo que a previsão cria (eldorado/base/analise/programas.py)
 TIPO_FAMILIA[TIPO_NA_EPOCA] = "operador_avancado"
+# 31/12/2026 (parecer do Espião): três tipos da fila não tinham família e só voavam por acaso (38 das 40 distribuidoras de energia
+# nunca foram buscadas; as cooperativas e as embaixadas, uma vez cada uma, com 3 achados em 10 missões contra 1 em 10 na média)
+TIPO_FAMILIA |= {"distribuidoras de energia": "publico_apoio_empresa", "cooperativas, conselhos e entidades de classe": "publico_apoio_empresa",
+                 "embaixadas e cooperação": "internacional_financiador"}
 
 # 17/11/2026 (C-20, parte 3): os objetivos de empresa — o achado leva a empresa como financiador e o vínculo empresa–livro a liga
 TIPOS_EMPRESARIAIS = ("empresa do cadastro", "institutos e fundações do Brasil", "estatais e bancos públicos")
@@ -347,6 +352,41 @@ def _normal(q: str) -> str:
     return re.sub(r"\s+", " ", str(q or "")).strip().lower()
 
 
+# 31/12/2026 (parecer do Espião): a memória dos endereços ABERTOS e recusados (66.624 páginas em dezembro, 37.431 delas em missões
+# de consulta repetida). Fica no Cérebro por evento, uma linha por missão com os resumos dos links (o mesmo «espiao-…» do achado),
+# e sai sozinha com a retenção de 30 dias. O endereço que pode abrir edital a qualquer hora (a página inicial, a listagem, o que
+# fala de edital no próprio endereço) volta a ser aberto depois de 7 dias; a página que não abriu não entra (a falha é do momento).
+MARCA_RECUSADOS = "espiao:recusados"
+RECUSA_DIAS, RECUSA_CURTA_DIAS = 30, 7
+MOTIVO_RECUSADO = "já aberta e recusada nos últimos dias"
+MOTIVO_FRIO = "deixada para o fim da fila (domínio que o Claude só descartou)"
+MOTIVO_PORTUGAL = "página de Portugal que não fala do Brasil"
+CHANCE_FRIO = 0.10                      # o jeito de perguntar que rende pouco ainda é tentado 1 vez em 10, para continuar medido
+# 31/12/2026 (lição do Claude, R3): o apoio português (Santa Casa de Lisboa, Gulbenkian, BPI) exige sede em Portugal, e a língua engana
+# os outros filtros. A página .pt que fala do Brasil ou dos países de língua portuguesa segue («Brasileiros podem concorrer»)
+FALA_DO_BRASIL = re.compile(r"(?i)\bbra[sz]il|luso-brasileir|\bcplp\b|\bpalop\b|pa[íi]ses de (?:l[íi]ngua|express[ãa]o) portuguesa|ibero-?america|"
+                            r"am[ée]rica latina|qualquer (?:pa[íi]s|nacionalidade)|latin america|worldwide")
+
+
+def ident(url: str) -> str:
+    return f"espiao-{hashlib.sha1(url.encode()).hexdigest()[:12]}"
+
+
+def recusa_curta(url: str, titulo: str = "") -> bool:
+    caminho = urlsplit(url).path.strip("/")
+    return not caminho or bool(SINAL_NO_ENDERECO.search(caminho) or LISTAGEM.search(titulo or ""))
+
+
+def de_portugal(url: str, texto: str) -> bool:
+    return (urlsplit(url).hostname or "").lower().endswith(".pt") and not FALA_DO_BRASIL.search(texto or "")
+
+
+def _fonte_propria(url: str) -> bool:
+    """31/12/2026: o documento lido no jornal ou no agregador conhecido não é o «documento oficial» (440 achados saíam com o selo)."""
+    from ...base.cartorio.origem import eh_republicador
+    return not eh_republicador(url)
+
+
 class Espiao:
     def __init__(
         self,
@@ -385,6 +425,14 @@ class Espiao:
                 "AND lower(decisao) NOT IN ('aceito', 'aceita', 'aceitar', 'pertinente', 'manter')", (desde,))}
         except sqlite3.Error:
             self.barrados = set()
+        self.recusados = self._memoria_dos_recusados()
+        self._novas_recusas: dict[str, list[str]] = {"l": [], "c": []}
+        # 31/12/2026: o que o último ciclo mediu pelo destino dos livros (R57) e os domínios que o Claude só descartou
+        from ...base.cerebro.aprendizado import dominios_frios
+        from ...base.cerebro.ciclo_pilotos import ultimo
+        orient = ultimo(self.con, "espiao")[1]
+        self.destino_familia, self.moldes_frios = orient.get("destino") or {}, orient.get("moldes_frios") or {}
+        self.frios = dominios_frios(self.con)
         from ...base.comandante.descartes import ruido as _ruido
         self.ruido = _ruido(self.con)                             # K3 (R57): a lista de ruído do crivo
         existentes = {r[0] for r in self.con.execute("SELECT nome FROM espiao_familia")}
@@ -399,6 +447,61 @@ class Espiao:
             self.diario.emitir(tipo, "espiao", dados)
         else:
             self.con.execute(sql, args)
+
+    # ------------------------------------------------------------------ a memória dos endereços recusados (31/12/2026)
+    def _memoria_dos_recusados(self) -> set[str]:
+        agora_ = datetime.now(timezone.utc)
+        curta = (agora_ - timedelta(days=RECUSA_CURTA_DIAS)).isoformat()
+        saida: set[str] = set()
+        try:
+            for em, motivo in self.con.execute("SELECT em, motivo FROM medicao WHERE marcador = ? AND nivel = 'componente' AND em >= ?",
+                                               (MARCA_RECUSADOS, (agora_ - timedelta(days=RECUSA_DIAS)).isoformat())):
+                d = json.loads(motivo or "{}")
+                saida.update(d.get("l") or [])
+                if em >= curta:
+                    saida.update(d.get("c") or [])
+        except (sqlite3.Error, ValueError, AttributeError):
+            pass
+        with _VOO_TRAVA:                                # mais as deste voo, que ainda não foram aplicadas ao Cérebro
+            return saida | _voo(self._chave_voo).setdefault("recusados", set())
+
+    def _recusar(self, url: str, titulo: str = "") -> None:
+        i = ident(url).removeprefix("espiao-")
+        if i in self.recusados:
+            return
+        self.recusados.add(i)
+        self._novas_recusas["c" if recusa_curta(url, titulo) else "l"].append(i)
+
+    def _gravar_recusas(self, em: str) -> None:
+        novas, self._novas_recusas = self._novas_recusas, {"l": [], "c": []}
+        if not (novas["l"] or novas["c"]):
+            return
+        with _VOO_TRAVA:
+            _voo(self._chave_voo).setdefault("recusados", set()).update(novas["l"] + novas["c"])
+        dados = {"marcador": MARCA_RECUSADOS, "nivel": "componente", "em": em, "valor": len(novas["l"]) + len(novas["c"]),
+                 "motivo": json.dumps({k: v for k, v in novas.items() if v}, separators=(",", ":"))}
+        self._gravar("medicao.registrada", dados, "INSERT OR REPLACE INTO medicao(marcador, nivel, em, valor, motivo) VALUES (?,?,?,?,?)",
+                     tuple(dados.values()))
+
+    def _frio(self, url: str) -> bool:
+        return (urlsplit(url).hostname or "").lower().removeprefix("www.") in self.frios
+
+    def consultas_uteis(self, obj: dict, novas: list[str], opcoes: list[str]) -> list[str]:
+        """31/12/2026: de um objetivo, as consultas que valem a missão. Sai a busca dentro de um site que o próprio Espião recusa
+        (governo ou já vigiado: 819 missões em dezembro, tudo recusado sem ler) e, quando há outro jeito de perguntar, sai o que rende
+        menos da metade dos outros pelo destino dos livros («edições anteriores vencedores»: 1.403 missões, nenhum livro no Farol)."""
+        def recusada(q: str) -> bool:
+            m = re.match(r"site:([\w.-]+)", q)
+            return bool(m) and not self.fora_dos_motores(f"https://{m.group(1)}/edital")[0]
+        if not all(recusada(q) for q in opcoes):          # o objetivo que só tem essa pergunta continua com ela
+            novas = [q for q in novas if not recusada(q)]
+        frios = set(self.moldes_frios.get(obj["tipo"]) or [])
+        if not frios or not novas:
+            return novas
+        from ...base.cerebro.ciclo_pilotos import molde
+        if self.rnd.random() < CHANCE_FRIO or all(molde(q) in frios for q in opcoes):
+            return novas
+        return [q for q in novas if molde(q) not in frios]
 
     # ------------------------------------------------------------------ a escolha (Thompson) e o bloqueio
     def bloqueado(self) -> bool:
@@ -434,7 +537,9 @@ class Espiao:
                 for linha in json.loads(rotas or "[]"):
                     if linha.split(":")[0] != rota:
                         continue
-                    resp += "pista" in linha
+                    # 31/12/2026: «0 pista(s)» não é resposta que sirva — o Marginalia (953 falhas em 4 dias, nenhuma pista) e o
+                    # DuckDuckGo (336 esperas até o limite de tempo, nenhuma pista) eram tentados a cada missão por causa dela
+                    resp += bool(re.search(r": [1-9]\d* pista", linha))
                     falhas += "falhou" in linha
         except (sqlite3.Error, ValueError):
             return False
@@ -451,6 +556,14 @@ class Espiao:
             voo = set(_voo(self._chave_voo)["consultas"])
         return banco | voo | {_normal(q) for q in banco}
 
+    def _crenca(self, familia: str, a: float, b: float) -> tuple[float, float]:
+        """31/12/2026 (R57): a crença da família é o destino final dos livros dela (a mesma conta do Comandante), medida no último ciclo;
+        sem ciclo, a da missão que achou página (era só esta: as cinco famílias mais usadas ficavam iguais, de 10% a 12%)."""
+        d = self.destino_familia.get(familia)
+        if d:
+            a, b = 1.0 + float(d[0]), 1.0 + float(d[1])
+        return max(0.1, a), max(0.1, b)
+
     def escolher(self) -> tuple[str, str]:
         if getattr(self, "preferida", None) in self.fams:                        # a família escolhida pelo Comandante (25/10/2026)
             ano = date.today().year
@@ -462,7 +575,7 @@ class Espiao:
         ruins = {q for (q,) in self.con.execute("SELECT texto FROM espiao_consulta WHERE usos >= 3 AND achados = 0")} | self._recentes()
         sorteio = sorted(
             (
-                (self.rnd.betavariate(max(0.1, a), max(0.1, b)) * peso_espiao(f) * _fator_real(self.con, f), f)   # 06/11: o fator real
+                (self.rnd.betavariate(*self._crenca(f, a, b)) * peso_espiao(f) * _fator_real(self.con, f), f)   # 06/11: o fator real
                 for f, a, b in self.con.execute("SELECT nome, a, b FROM espiao_familia")
                 if f in self.fams
             ),
@@ -550,7 +663,7 @@ class Espiao:
             # 23/12/2026: de outubro em diante, também o ano que vem (o edital «2027» abre em novembro e dezembro de 2026)
             anos = [date.today().year] + ([date.today().year + 1] if date.today().month >= 10 else [])
             opcoes = [re.sub(r"\s+", " ", c.replace("{ano}", str(a))).strip() for c in obj["consultas"] for a in (anos if "{ano}" in c else anos[:1])]
-            novas = [c for c in opcoes if c not in recentes and _normal(c) not in recentes]
+            novas = self.consultas_uteis(obj, [c for c in opcoes if c not in recentes and _normal(c) not in recentes], opcoes)
             if novas:
                 fam, q = TIPO_FAMILIA.get(obj["tipo"], "setor_apoio_regiao"), self.rnd.choice(novas)
                 break
@@ -573,6 +686,10 @@ class Espiao:
         motivos: dict[str, int] = {}
         achados: list[Achado] = []
         candidatos = lidas = 0
+        # 31/12/2026 (as lições do Claude em uso): a pista do domínio que ele só descartou é aberta por último — nunca barrada
+        if any(self._frio(p.link) for p in pistas):
+            pistas = sorted(pistas, key=lambda p: self._frio(p.link))
+            motivos[MOTIVO_FRIO] = sum(self._frio(p.link) for p in pistas)
         for p in pistas:
             if lidas >= 8:                              # 24/12/2026: a vaga é da página aberta; a pista recusada sem ler não a gasta
                 break
@@ -580,8 +697,11 @@ class Espiao:
             if not ok:
                 motivos[porque] = motivos.get(porque, 0) + 1
                 continue
-            if f"espiao-{__import__('hashlib').sha1(p.link.encode()).hexdigest()[:12]}" in self.barrados:   # C6
+            if ident(p.link) in self.barrados:   # C6
                 motivos["barrada pela Pertinência nos últimos 30 dias"] = motivos.get("barrada pela Pertinência nos últimos 30 dias", 0) + 1
+                continue
+            if ident(p.link).removeprefix("espiao-") in self.recusados:     # 31/12/2026: não abre de novo, e a vaga fica para outra
+                motivos[MOTIVO_RECUSADO] = motivos.get(MOTIVO_RECUSADO, 0) + 1
                 continue
             lidas += 1
             lido = self.ler(p.link)
@@ -598,17 +718,27 @@ class Espiao:
                 motivos["listagem aberta"] = motivos.get("listagem aberta", 0) + 1
                 for u in filhos:
                     ok2, porque2 = self.fora_dos_motores(u)
-                    aid = f"espiao-{__import__('hashlib').sha1(u.encode()).hexdigest()[:12]}"
+                    aid = ident(u)
                     if not ok2 or aid in self.barrados:
                         chave = porque2 or "barrada pela Pertinência nos últimos 30 dias"
                         motivos[chave] = motivos.get(chave, 0) + 1
                         continue
+                    if aid.removeprefix("espiao-") in self.recusados:
+                        motivos[MOTIVO_RECUSADO] = motivos.get(MOTIVO_RECUSADO, 0) + 1
+                        continue
                     lido2 = self.ler(u)
+                    if lido2 and de_portugal(u, f"{lido2[0]} {lido2[1]}"):
+                        motivos[MOTIVO_PORTUGAL] = motivos.get(MOTIVO_PORTUGAL, 0) + 1
+                        self._recusar(u, lido2[0])
+                        continue
                     if not lido2 or not (OPORT.search(f"{lido2[0]} {lido2[1][:6000]}") and OSC.search(f"{lido2[0]} {lido2[1][:6000]}")):
+                        if lido2:
+                            self._recusar(u, lido2[0])
                         continue
                     velha = pagina_passada.conferir(lido2[0], u, lido2[1])          # 22/12/2026: a página velha ou de resultado não vira livro
                     if velha:
                         motivos[velha] = motivos.get(velha, 0) + 1
+                        self._recusar(u, lido2[0])
                         continue
                     candidatos += 1
                     h2 = urlsplit(u).hostname or ""
@@ -616,22 +746,26 @@ class Espiao:
                                           titulo=(lido2[0] or h2)[:200], dados={"familia": fam, "consulta": q, "dominio": h2,
                                                                                 "origem": "missão do piloto Espião (edital de uma listagem)"},
                                           documento={"url": u, "sha256": __import__("hashlib").sha256(lido2[1].encode()).hexdigest(), "tipo": "html",
-                                                     "leitor": "espiao", "oficial": True, "paginas": [lido2[1]]}))
+                                                     "leitor": "espiao", "oficial": _fonte_propria(u), "paginas": [lido2[1]]}))
                     self.conhecidos.add(u.rstrip("/"))
                 continue
             base = f"{p.titulo} {titulo} {texto[:6000]}"
             if not (OPORT.search(base) and OSC.search(base)):
                 motivos["sem sinal de oportunidade para OSC"] = motivos.get("sem sinal de oportunidade para OSC", 0) + 1
+                self._recusar(p.link, titulo)
                 continue
             velha = pagina_passada.conferir(titulo or p.titulo or "", p.link, texto)     # 22/12/2026 (auditoria)
+            if not velha and de_portugal(p.link, f"{titulo} {texto}"):
+                velha = MOTIVO_PORTUGAL
             if velha:
                 motivos[velha] = motivos.get(velha, 0) + 1
+                self._recusar(p.link, titulo)
                 continue
             candidatos += 1
             h = urlsplit(p.link).hostname or ""
             achados.append(
                 Achado(
-                    id=f"espiao-{__import__('hashlib').sha1(p.link.encode()).hexdigest()[:12]}",
+                    id=ident(p.link),
                     motor="espiao",
                     encontrado_em=date.today().isoformat(),
                     link_divulgacao=p.link,
@@ -643,7 +777,7 @@ class Espiao:
                         "sha256": __import__("hashlib").sha256(texto.encode()).hexdigest(),
                         "tipo": "html",
                         "leitor": "espiao",
-                        "oficial": True,
+                        "oficial": _fonte_propria(p.link),
                         "paginas": [texto],
                     },
                 )
@@ -666,6 +800,7 @@ class Espiao:
         linha_m["objetivo"] = obj["id"] if obj else None            # C-07: o objetivo da missão
         self._gravar("espiao.missao", linha_m, "INSERT INTO espiao_missao(em, familia, consulta, resultados, candidatos, achados, motivos, rotas, "
                      "bloqueada, objetivo) VALUES (?,?,?,?,?,?,?,?,?,?)", tuple(linha_m.values()))
+        self._gravar_recusas(em)
         if obj:                                                   # o objetivo: mais um uso, a data e os achados
             dados_o = {"id": obj["id"], "usos": obj["usos"] + 1, "achados": obj["achados"] + len(achados), "ultima": em}
             self._gravar("espiao.objetivo", dados_o, "UPDATE espiao_objetivo SET usos = ?, achados = ?, ultima = ? WHERE id = ?",
@@ -702,16 +837,21 @@ class Espiao:
                 if not ok or f"espiao-{__import__('hashlib').sha1(url.encode()).hexdigest()[:12]}" in self.barrados:
                     motivos[porque or "barrada"] = motivos.get(porque or "barrada", 0) + 1
                     break
+                if ident(url).removeprefix("espiao-") in self.recusados:         # 31/12/2026: segue para o caminho seguinte do site
+                    motivos[MOTIVO_RECUSADO] = motivos.get(MOTIVO_RECUSADO, 0) + 1
+                    continue
                 lido = self.ler(url)
                 lidas += 1
                 if not lido:
                     continue
                 titulo, texto = lido
                 if not (OPORT.search(f"{titulo} {texto[:8000]}") and OSC.search(f"{titulo} {texto[:8000]}")):
+                    self._recusar(url, titulo)
                     continue
                 velha = pagina_passada.conferir(titulo or "", url, texto)      # 22/12/2026 (auditoria)
                 if velha:
                     motivos[velha] = motivos.get(velha, 0) + 1
+                    self._recusar(url, titulo)
                     continue
                 h = urlsplit(url).hostname or ""
                 achados.append(Achado(id=f"espiao-{__import__('hashlib').sha1(url.encode()).hexdigest()[:12]}", motor="espiao",
@@ -726,6 +866,7 @@ class Espiao:
                    "achados": len(achados), "motivos": json.dumps(motivos, ensure_ascii=False), "rotas": json.dumps(["varredura direta"]), "bloqueada": 0}
         self._gravar("espiao.missao", linha_m, "INSERT INTO espiao_missao(em, familia, consulta, resultados, candidatos, achados, motivos, rotas, "
                      "bloqueada) VALUES (?,?,?,?,?,?,?,?,?)", tuple(linha_m.values()))
+        self._gravar_recusas(em)
         self.con.commit()
         return {"familia": fam, "consulta": linha_m["consulta"], "resultados": lidas, "achados": achados, "motivos": motivos, "bloqueada": False}
 

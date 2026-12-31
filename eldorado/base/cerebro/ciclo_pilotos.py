@@ -21,6 +21,7 @@ motivo = as orientações em JSON) e vira uma lição do Aprendizado para o Coma
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections import defaultdict
 from pathlib import Path
@@ -46,6 +47,51 @@ def resultado_real(bib: sqlite3.Connection, raiz: Path = RAIZ) -> dict[str, str]
         elif dec == "descartar" or (dec is None and sit == "excluido"):
             out[lid] = "erro"
     return out
+
+
+FRIO_MIN_MISSOES, FRIO_FRACAO = 200, 0.5   # 31/12/2026: a partir de quantas missões um jeito de perguntar é julgado, e o corte
+# só os prêmios, por enquanto: usar menos os modelos fracos das empresas do cadastro é decisão da titular ainda aberta (as consultas
+# fracas do Espião); eles são medidos e ficam escritos no ciclo («moldes_a_decidir»), sem efeito na busca
+FRIO_APLICA = ("prêmios",)
+
+
+def molde(consulta: str) -> str:
+    """O jeito de perguntar, sem o nome procurado nem o ano: «"Prêmio X" edital 2027» → «"…" edital {ano}»."""
+    m = re.sub(r"\b20\d\d\b", "{ano}", re.sub(r"\s+", " ", str(consulta or "")).strip())
+    m = re.sub(r'"[^"]*"', '"…"', m, count=1) if m.startswith('"') else m
+    return re.sub(r"site:\S+", "site:…", m)
+
+
+def pelo_destino(bib: sqlite3.Connection, cer: sqlite3.Connection, familias: list[str]) -> dict[str, Any]:
+    """31/12/2026 (R57; parecer do Espião): a crença de cada família pelo destino dos livros (a conta do Comandante) e, em cada tipo de
+    objetivo, os jeitos de perguntar que rendem menos da metade dos outros, com 200 missões ou mais e nenhum livro no Farol — o
+    Espião passa a usá-los 1 vez em 10 (continuam medidos: o que melhorar sai da lista no ciclo seguinte)."""
+    from ..comandante.destino import destinos
+    from ..comandante.politica import contagens_espiao
+    try:
+        crenca = {f: [round(a, 1), round(e, 1)] for f, (a, e) in contagens_espiao(bib, cer, familias).items() if a + e}
+        dest = destinos(bib)
+        tipos = dict(cer.execute("SELECT id, tipo FROM espiao_objetivo"))
+        missoes: dict[tuple, int] = defaultdict(int)
+        for q, o in cer.execute("SELECT consulta, objetivo FROM espiao_missao WHERE objetivo IS NOT NULL"):
+            missoes[(tipos.get(o), molde(q))] += 1
+        livros: dict[tuple, set] = defaultdict(set)
+        for dados, lid in bib.execute("SELECT dados, livro_id FROM achado WHERE motor = 'espiao' AND livro_id IS NOT NULL"):
+            d = json.loads(dados or "{}")
+            if d.get("objetivo"):
+                livros[(tipos.get(d["objetivo"]), molde(d.get("consulta")))].add(lid)
+    except (sqlite3.Error, ValueError):                 # os bancos de ensaio, sem estas colunas: sem a medida, nada muda
+        return {"destino": {}, "moldes_frios": {}, "moldes_a_decidir": {}}
+    valor = {k: sum(dest.get(x, 0.0) for x in livros[k]) for k in missoes}
+    frios: dict[str, list[str]] = {}
+    for (tipo, m), n in sorted((k, n) for k, n in missoes.items() if k[0] and n >= FRIO_MIN_MISSOES):
+        outros = [k for k in missoes if k[0] == tipo and k[1] != m]
+        n_outros = sum(missoes[k] for k in outros)
+        if n_outros >= FRIO_MIN_MISSOES and valor[(tipo, m)] / n < FRIO_FRACAO * sum(valor[k] for k in outros) / n_outros \
+                and not any(dest.get(x) == 1.0 for x in livros[(tipo, m)]):
+            frios.setdefault(tipo, []).append(m)
+    return {"destino": crenca, "moldes_frios": {t: m for t, m in frios.items() if t in FRIO_APLICA},
+            "moldes_a_decidir": {t: m for t, m in frios.items() if t not in FRIO_APLICA}}
 
 
 def avaliar_espiao(bib: sqlite3.Connection, cer: sqlite3.Connection, raiz: Path = RAIZ) -> dict[str, Any]:
@@ -230,7 +276,8 @@ def ciclo(bib: sqlite3.Connection, cer: sqlite3.Connection, diario, raiz: Path =
             diario.emitir("espiao.consulta", "ciclo-pilotos", {"texto": q, "usos": 99, "achados": 0, "ultima": agora()})
         novo = aprendizado_novo(cer, bib, ult_em)
         orient = {"fatores": {f: x["fator_real"] for f, x in av["familias"].items()}, "preferir": av["preferir"], "evitar": av["evitar"],
-                  "aposentadas": len(av["aposentar"]), "media_real": av["media_real"], "em": agora(), "novo": novo}
+                  "aposentadas": len(av["aposentar"]), "media_real": av["media_real"], "em": agora(), "novo": novo,
+                  **pelo_destino(bib, cer, sorted(av["familias"]))}
         diario.emitir("medicao.registrada", "ciclo-pilotos", {"marcador": "ciclo:espiao", "nivel": "componente", "em": agora(),
                                                               "valor": missoes, "motivo": json.dumps(orient, ensure_ascii=False)})
         falta = "; ".join(novo["falta_no_aceite"]) or "nada — o aceite atingido"

@@ -481,6 +481,13 @@ def municipal_fora_de_goias(r: dict, uf_agregador: str | None = None) -> str | N
     if _do and _do.group(2).upper() not in ("GO", "DF") and \
             re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", _do.group(1)).encode("ascii", "ignore").decode().lower()) not in _CAPITAIS_SEM_ESPACO:
         return f"município de outro estado ({_do.group(2).upper()}, não capital)"
+    # 31/12/2026: o órgão do Diário da União diz o estado e a cidade («Prefeituras/Estado de São Paulo/Prefeitura Municipal de Jales»); o nome
+    # do estado passava por capital (São Paulo, Rio de Janeiro), e 47 avisos dessas cidades entraram
+    _pr = re.search(r"(?i)prefeituras/estado d[eoa]s? ([^/]+)/prefeitura municipal\s+(?:d[eoa]s? )?([^/]+)", str(r.get("orgao") or ""))
+    _est = next((sig for nome, sig in _ESTADOS if _pr and re.fullmatch(nome, _pr.group(1).strip().lower())), "")
+    if _pr and _est not in ("", "GO", "DF") and \
+            re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", _pr.group(2)).encode("ascii", "ignore").decode().lower()) not in _CAPITAIS_SEM_ESPACO:
+        return f"município de outro estado ({_est}, não capital)"
     # 16/10/2026: órgão ESTADUAL nunca é municipal (a menos que o texto traga a prefeitura); o DF inteiro é a capital
     if re.search(r"(?i)secretaria (?:de|da) estado|governo d[eo] estado|governo de (?!munic)|do estado d[eo]|\bestadual\b|"
                  r"\bsecult[- ](?:[a-z]{2})\b|assembleia legislativa|tribunal de justi[çc]a|minist[ée]rio p[úu]blico", t) \

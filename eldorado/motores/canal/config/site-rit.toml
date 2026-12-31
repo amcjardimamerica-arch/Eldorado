@@ -45,12 +45,13 @@ territorio = "goias"
 exige_prazo = true   # 10/11/2026 (titular): só vira livro a página com prazo de inscrição vigente
 termos = ["re:edital|chamada|chamamento|abre (selecao|inscric)|inscricoes abertas|premio|premiacao|selecao de (projetos|propostas|organizac|iniciativas)|seleciona (projetos|propostas|iniciativas)|fomento|fundo de apoio|lanca fundo|fundo de r\\$|abre (edital|inscric|chamada)|recebe (inscric|projetos|propostas)|apoiar projetos|financiar projetos|apoio a (projetos|iniciativas|organizac)"]
 termos_em = "titulo"            # site de notícias: o título de um edital diz que é edital
-vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor"]
+# 31/12/2026: as chamadas de pesquisa e as páginas de busca de outros portais, copiadas pela rede
+vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor", 're:\b(?:fapesp|faperj|fapergs|fapemig|fapesc|cnpq|capes|finep)\b|patentes|^categoria:|^busca de |^subsecretaria de|^politica nacional|gestores publicos|\ba pesquisas\b|licitario']
 # 08/11/2026: 25 editais de ano anterior em 30 d, quase todos do mapa do site — a idade (do mapa ou lida na página) barra o acervo
 idade_maxima_dias = 120
 
 [aprendizado]
-licoes = ["24/12/2026 (titular, «Aplicar assim», R70): só vigia: continua lido todo dia, e o que achar fica registrado sem criar livro (é uma rede de apoio a entidades de crianças e jovens, não uma lista de editais)", "09/11/2026: criado pela decisão da titular (R51) — motor 52, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial"]
+licoes = ["31/12/2026 (parecer do motor): as chamadas de pesquisa das fundações estaduais e da Finep e as páginas de busca copiadas de outros portais saem pelo título. Continua só vigiando.", "24/12/2026 (titular, «Aplicar assim», R70): só vigia: continua lido todo dia, e o que achar fica registrado sem criar livro (é uma rede de apoio a entidades de crianças e jovens, não uma lista de editais)", "09/11/2026: criado pela decisão da titular (R51) — motor 52, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial"]
 
 [metrica]
 esporadica = true

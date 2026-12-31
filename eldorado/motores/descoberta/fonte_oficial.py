@@ -26,6 +26,26 @@ FIGURA = re.compile(r"(?i)\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)($|[?#])")
 # o que o próprio divulgador chama de oficial: AltEditais e CapitaAI mostravam o endereço, e ele era descartado por não ser PDF (14% com link)
 ROTULO_OFICIAL = re.compile(r"\b(?:link|pagina|site|fonte|publicacao) oficial\b|\bedital (?:oficial|completo|na integra)\b")
 VAZIAS = {"para", "com", "edital", "editais", "abre", "aberta", "abertas", "inscricoes", "inscricao", "sobre", "pela", "pelo", "como", "mais", "sera", "serao"}
+ARQUIVO = re.compile(r"(?i)\.(pdf|docx?|odt|xlsx?|zip)($|[?#])")
+
+
+# 31/12/2026 (Prosas): a página pública do edital é /editais/<número>. O botão de editar, que ela também traz, pede senha, e o arquivo sai de um
+# endereço que vence em horas: os dois eram guardados como o link oficial (18 e 13 achados do Mapa das OSC)
+_EDITAL_PROSAS = re.compile(r"(?i)^https?://(?:www\.)?prosas\.com\.br/(?:users/oportunidades|editais)/(\d+)")
+_ARQUIVO_QUE_VENCE = re.compile(r"(?i)[?&]X-Amz-Expires=|//objectstorage\.[\w.-]*oraclecloud\.com/p/")
+
+
+def edital_do_prosas(url: str | None) -> str | None:
+    """O endereço público do edital no Prosas (da página dele ou da tela de edição); None se não for um edital do Prosas."""
+    m = _EDITAL_PROSAS.search(url or "")
+    return f"https://prosas.com.br/editais/{m.group(1)}" if m else None
+
+
+def endereco_que_fica(url: str, pagina: str) -> str:
+    """O link oficial a guardar: o arquivo de endereço que vence dá lugar à página da plataforma que o mostra."""
+    if _ARQUIVO_QUE_VENCE.search(url) and any(p in (urlsplit(pagina).hostname or "") for p in PLATAFORMA_OFICIAL):
+        return edital_do_prosas(pagina) or pagina
+    return url
 
 
 def _sem(t: str) -> str:
@@ -52,15 +72,23 @@ def candidatos(html: bytes | str, url: str, titulo: str = "", limite: int = 3) -
     """Os documentos oficiais prováveis da página, do mais forte ao mais fraco (só os com 3 pontos ou mais)."""
     texto = html.decode("utf-8", errors="replace") if isinstance(html, bytes) else html
     tk, num, achados, vistos = tokens(titulo), numero(titulo), [], set()
+    from ...base.cartorio.origem import eh_republicador
     for a in LexborHTMLParser(texto).css("a[href]"):
         href = urljoin(url, (a.attributes.get("href") or "").strip())
         txt = a.text(strip=True)
+        if "/users/oportunidades/" in href and edital_do_prosas(href):
+            href = edital_do_prosas(href)
+            if href == edital_do_prosas(url):          # a própria página lida
+                continue
         h = href.lower()
         if href in vistos or not h.startswith("http") or any(n in h for n in NAO_FONTE):
             continue
         vistos.add(href)
         plataforma = any(p in h for p in PLATAFORMA_OFICIAL)
         rotulado = _rotulado(txt, a.attributes.get("title"), href, url)
+        # 31/12/2026: a outra página do próprio divulgador («/estrutura-do-projeto/anexos/», da Capta) não é documento oficial; o arquivo é
+        if not plataforma and eh_republicador(href) and not ARQUIVO.search(h):
+            continue
         if FIGURA.search(h) or not (DOCUMENTO.search(h) or plataforma or rotulado):
             continue
         p = 4.0 if rotulado else 0.0

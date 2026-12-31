@@ -43,9 +43,10 @@ territorio = "goias"
 exige_prazo = true   # 10/11/2026 (titular): só vira livro a página com prazo de inscrição vigente
 termos = ["re:edital|chamada|chamamento|abre (selecao|inscric)|inscricoes abertas|premio|premiacao|selecao de (projetos|propostas|organizac|iniciativas)|seleciona (projetos|propostas|iniciativas)|fomento|fundo de apoio|lanca fundo|fundo de r\\$|abre (edital|inscric|chamada)|recebe (inscric|projetos|propostas)|apoiar projetos|financiar projetos|apoio a (projetos|iniciativas|organizac)"]
 termos_em = "titulo"            # site de notícias: o título de um edital diz que é edital
-vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor"]
+# 31/12/2026: curso e imersão não são recurso para entidade (descartes do Claude)
+vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor", 're:\bimersao\b|(?:inscric\w*|vagas|desconto)\b.{0,60}\bcursos?\b|formacao de carreira']
 # 08/11/2026: 25 editais de ano anterior em 30 d, quase todos do mapa do site — a idade (do mapa ou lida na página) barra o acervo
 idade_maxima_dias = 120
 
 [aprendizado]
-licoes = ["09/11/2026: criado pela decisão da titular (R51) — motor 48, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 5 livros: 1 válidos, 1 encerradas, 3 descartes — sem mudança no léxico: os vetos propostos não barravam nenhum descarte deste lote (só risco)"]
+licoes = ["31/12/2026 (parecer do motor): curso, imersão e formação de carreira saem pelo título. O fundo só para Campinas (Casa Hacker) e o de creches do Norte e Nordeste (Abrinq) foram arquivados pelo Claude em 31/12: o lugar só aparece no texto, e a decisão continua dele.", "09/11/2026: criado pela decisão da titular (R51) — motor 48, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial", "14/11/2026 (análise externa em 3 grupos, pelo Claude no Chrome): 5 livros: 1 válidos, 1 encerradas, 3 descartes — sem mudança no léxico: os vetos propostos não barravam nenhum descarte deste lote (só risco)"]

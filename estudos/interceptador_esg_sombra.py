@@ -25,6 +25,7 @@ import html
 import importlib.util
 import io
 import json
+import math
 import re
 import sqlite3
 import sys
@@ -111,22 +112,91 @@ def trecho(texto: str, m: re.Match) -> str:
 FREQ: dict[str, int] = {}          # quantas empresas do universo têm cada termo no nome (23/12/2026: só termo raro vira endereço)
 
 
+REGRA_DO_VOO = 2                   # 31/12/2026: a regra do site mudou; o voo da regra antiga com site em dúvida é refeito UMA vez
+_JURIDICO = {"ltda", "s", "a", "sa", "eireli", "me", "epp", "em", "recuperacao", "judicial"}
+
+
+def dominio_do_cadastro(e: dict) -> str:
+    """O domínio próprio do e-mail do CNPJ (vazio: sem e-mail, provedor comum ou contador)."""
+    dom = (e.get("dominio_email") or "").lower().strip(". ")
+    return "" if "." not in dom or GENERICOS.search(dom) else dom
+
+
+def _nomes(e: dict) -> list[str]:
+    """Os nomes inteiros da empresa (sem a forma jurídica), só com letras e números."""
+    return [" ".join(w for w in re.sub(r"[^a-z0-9]+", " ", _norm(e.get(k) or "")).split() if w not in _JURIDICO) for k in ("razao", "fantasia")]
+
+
+def site_do_cadastro(e: dict, host: str) -> bool:
+    """O endereço é o do e-mail que a própria empresa declarou no CNPJ (e não um palpite pelo nome)."""
+    dom, host = dominio_do_cadastro(e), host.lower().split(":")[0].removeprefix("www.")
+    return bool(dom) and (host == dom or host.endswith("." + dom) or dom.endswith("." + host))
+
+
+def pagina_e_da_empresa(e: dict, texto: str, do_cadastro: bool) -> bool:
+    """31/12/2026: a prova de que o site é DESTA empresa: o CNPJ dela na página ou o nome inteiro dela. No domínio do e-mail do
+    CNPJ basta um termo raro do nome. O palpite «<termo>.com.br» se provava sozinho (o termo está no endereço): Rio Claro
+    Minerals ganhou o site da Claro, Safra Forte o do Banco Safra, e 86 empresas levaram sinais de sites alheios."""
+    c, limpo = e["cnpj_basico"], _norm(texto)[:300000]
+    if re.search(rf"\b{c[:2]}\.?{c[2:5]}\.?{c[5:8]}\s?/", limpo):
+        return True
+    palavras = f" {re.sub(r'[^a-z0-9]+', ' ', limpo)} "
+    if any(" " in n and len(n) >= 10 and f" {n} " in palavras for n in _nomes(e)):
+        return True
+    if not do_cadastro:
+        return False
+    raros = [t.lower() for t in P._tokens(e["fantasia"]) + P._tokens(e["razao"]) if FREQ.get(t, 0) <= 3]
+    return any(f" {t}" in palavras for t in raros)
+
+
 def achar_site(e: dict) -> tuple[str, str] | None:
-    """O site oficial: o domínio do e-mail do cadastro, se não for genérico e trouxer um termo RARO do nome; senão, o termo raro
-    .com.br. 23/12/2026: com termos comuns («energia», «usina», «investimentos»), 158 empresas caíram em sites alheios."""
-    tokens = [t.lower() for t in (P._tokens(e["fantasia"]) or P._tokens(e["razao"])) if FREQ.get(t, 0) <= 3]
-    dom = (e.get("dominio_email") or "").lower()
-    candidatos = []
-    if dom and not GENERICOS.search(dom) and any(t[:6] in dom.replace("-", "") for t in tokens if len(t) >= 4):
-        candidatos += [f"https://{dom}", f"https://www.{dom}"]
-    for t in tokens[:2]:
+    """O site oficial: o domínio do e-mail do cadastro; senão, o termo raro do nome .com.br. Os dois só com a prova na página
+    (pagina_e_da_empresa). 23/12/2026: com termos comuns («energia», «usina», «investimentos»), 158 empresas caíram em sites
+    alheios. 31/12/2026: o domínio do e-mail só era tentado quando trazia o nome da empresa; 1.554 das voadas sem site têm
+    domínio próprio nunca tentado (Laticínios Bela Vista em piracanjuba.com.br, a CRV Industrial em crvindustrial.com.br)."""
+    dom = dominio_do_cadastro(e)
+    candidatos = [f"https://{dom}", f"https://www.{dom}"] if dom else []
+    for t in [t.lower() for t in (P._tokens(e["fantasia"]) or P._tokens(e["razao"])) if FREQ.get(t, 0) <= 3][:2]:
         if len(t) >= 5:
             candidatos += [f"https://www.{t}.com.br", f"https://{t}.com.br"]
     for u in candidatos:
         r = buscar(u)
-        if r and any(t in _norm(texto_de(r[1]))[:200000] for t in tokens[:2] if len(t) >= 4):
+        if r and pagina_e_da_empresa(e, texto_de(r[1]), site_do_cadastro(e, urllib.parse.urlsplit(u).netloc)):
             return r
     return None
+
+
+def site_em_duvida(e: dict, v: dict) -> bool:
+    """O voo da regra antiga cujo site é só palpite pelo nome: os sinais dele não contam até o voo ser refeito."""
+    site = (v.get("provas") or {}).get("site")
+    return bool(site) and v.get("regra", 1) < REGRA_DO_VOO and not site_do_cadastro(e, urllib.parse.urlsplit(site).netloc)
+
+
+def a_refazer(universo: list[dict], voadas: dict[str, dict]) -> set[str]:
+    """Os voos da regra antiga que a regra nova pode melhorar: o site em dúvida, o site usado por outra empresa e a empresa sem
+    site que tem domínio próprio no cadastro. Cada um volta UMA vez: até 31/12/2026, 148 voos com site compartilhado voltavam
+    todo dia e tomavam 37% da rodada."""
+    hosts: dict[str, int] = {}
+    for v in voadas.values():
+        if (site := (v.get("provas") or {}).get("site")):
+            h = urllib.parse.urlsplit(site).netloc.lower().removeprefix("www.")
+            hosts[h] = hosts.get(h, 0) + 1
+    saida = set()
+    for e in universo:
+        v = voadas.get(e["cnpj_basico"])
+        if not v or v.get("regra", 1) >= REGRA_DO_VOO:
+            continue
+        site = (v.get("provas") or {}).get("site")
+        if site_em_duvida(e, v) or (not site and dominio_do_cadastro(e)) or (
+                site and hosts[urllib.parse.urlsplit(site).netloc.lower().removeprefix("www.")] > 1):
+            saida.add(e["cnpj_basico"])
+    return saida
+
+
+def tamanho_do_lote(minimo: int, faltam: int, hoje: date) -> int:
+    """31/12/2026: a rodada de 400 empresas acaba em menos de 2 dos 95 minutos e deixaria metade do universo sem voo no fim da
+    sombra; o lote divide o que falta pelos dias que restam (o limite de minutos continua valendo)."""
+    return max(minimo, math.ceil(faltam / max(1, (FIM - hoje).days + 1)))
 
 
 def voo(e: dict, sancionados: set[str], entidades: dict[str, str], incentivos: dict[str, dict]) -> dict:
@@ -166,7 +236,7 @@ def voo(e: dict, sancionados: set[str], entidades: dict[str, str], incentivos: d
             paginas += 1
             if r:
                 textos.append((r[0], texto_de(r[1])))
-        marcas = [t for t in P._tokens(e["fantasia"]) + P._tokens(e["razao"]) if len(t) >= 4][:3]
+        marcas = [t for t in P._tokens(e["fantasia"]) + P._tokens(e["razao"]) if FREQ.get(t, 0) <= 20][:3]   # «posto» não é marca
         proprio = re.compile(r"(?i)\b(instituto|funda[çc][ãa]o)\s+(\w+\s+){0,2}(" + "|".join(map(re.escape, marcas)) + r")\b") if marcas else None
         for url, tx in textos:
             if "pagina_esg" not in provas and PAGINA_ESG.search(urllib.parse.urlsplit(url).path) and (m := TEXTO_ESG.search(tx)):
@@ -187,7 +257,8 @@ def voo(e: dict, sancionados: set[str], entidades: dict[str, str], incentivos: d
     if temas:
         sinais["temas"] = sorted(temas)
     inc = incentivos.get(e["cnpj_basico"], {})
-    return {"sinais": sinais, "provas": provas, "incentivos": inc, "paginas": paginas + bool(site), "segundos": round(time.time() - t0, 1)}
+    return {"regra": REGRA_DO_VOO, "sinais": sinais, "provas": provas, "incentivos": inc,
+            "paginas": paginas + bool(site), "segundos": round(time.time() - t0, 1)}
 
 
 def sancionados() -> set[str]:
@@ -264,6 +335,17 @@ def radar_por_empresa(universo: list[dict] | None = None) -> dict[str, list[dict
     return saida
 
 
+CANAL_DE_PROJETO = re.compile(r"(?i)projeto|patroc|edital|chamada|inscri|prosas|fundo social|doa[çc]|apoiar|incentiv|parceria|instituto|funda[çc]")
+CONTATO_COMUM = re.compile(r"(?i)gen[ée]ric|\(geral|contato|fale[- ]?conosco|\bsac\b|e-?mail|comercial|imprensa")
+
+
+def canal_e_so_contato(texto: str) -> bool:
+    """31/12/2026: a régua da titular é o «canal de projeto». O «fale conosco» que a própria conferência anota como genérico
+    («página de contato; não há canal específico para projetos») contava como atuação social em 31 empresas."""
+    sem_negacao = re.sub(r"(?i)https?://\S+|\b(n[ãa]o|sem)\b[^.;)]*", " ", texto)
+    return bool(CONTATO_COMUM.search(texto)) and not CANAL_DE_PROJETO.search(sem_negacao)
+
+
 def rotulos() -> dict[str, bool]:
     """As empresas já pesquisadas no Claude no Chrome (verificacao/empresas): atuação social ou canal de projeto."""
     neg = re.compile(r"(?i)^\s*(n[ãa]o\b|nenhum|sem\b|n/?d\b|—|-\s*$)")
@@ -274,12 +356,38 @@ def rotulos() -> dict[str, bool]:
         if arq.name.endswith("-relatorio.json"):
             continue
         for emp in json.loads(arq.read_text(encoding="utf-8")).get("empresas", []):
-            pos = any((v := (emp.get("campos") or {}).get(k)) and not neg.search(str(v)) for k in campos)
+            pos = any((v := (emp.get("campos") or {}).get(k)) and not neg.search(str(v))
+                      and not (k == "canal_para_projeto" and canal_e_so_contato(str(v))) for k in campos)
             for c in emp.get("cnpjs") or []:
                 d = re.sub(r"\D", "", c)
                 if len(d) == 14:
                     rot[d[:8]] = rot.get(d[:8], False) or pos
     return rot
+
+
+def conferencia_do_cadastro(classes: dict[str, str]) -> dict:
+    """31/12/2026: a leitura de 24/12 das empresas da tela «Empresas» (site a site, com prova) ao lado das classes da sombra. É
+    informação, não conta para a troca. Mostra o que a conferência de novembro não viu: «ESG a construir» que já tem ESG."""
+    lida: dict[str, str] = {}
+    for arq in sorted(Path("verificacao/empresas").glob("cadastro-*.json")):
+        for emp in json.loads(arq.read_text(encoding="utf-8")).get("empresas", []):
+            lida[re.sub(r"\D", "", emp.get("cnpj") or "")[:8]] = (emp.get("esg") or {}).get("classe") or "não verificado"
+    saida = {}
+    for k in ("patrocinador_ativo", "esg_a_construir"):
+        vistas = [lida[c] for c, v in classes.items() if v == k and lida.get(c, "não verificado") != "não verificado"]
+        saida[k] = {"lidas": len(vistas), "ja_tem_esg_ou_acao_social": sum(v != "nada encontrado" for v in vistas)}
+    return {**saida, "aviso": "não conta para o critério da troca; as empresas lidas não são sorteio (são as maiores e as já conhecidas)"}
+
+
+def conferidas_desde(dia: date) -> int:
+    """Quantas empresas o Claude no Chrome conferiu desde o dia (pela data no nome do arquivo da pesquisa)."""
+    raizes: set[str] = set()
+    for arq in Path("verificacao/empresas").glob("pesquisa-empresas-*.json"):
+        m = re.search(r"(\d{4}-\d{2}-\d{2})", arq.name)
+        if m and m.group(1) >= dia.isoformat() and not arq.name.endswith("-relatorio.json"):
+            for emp in json.loads(arq.read_text(encoding="utf-8")).get("empresas", []):
+                raizes |= {re.sub(r"\D", "", c)[:8] for c in emp.get("cnpjs") or []}
+    return len(raizes)
 
 
 def rotulos_nuvem() -> dict[str, bool]:
@@ -316,16 +424,9 @@ def main() -> int:
     for x in universo:
         for t in set(P._tokens(x["razao"])) | set(P._tokens(x["fantasia"])):
             FREQ[t] = FREQ.get(t, 0) + 1
-    # o voo que caiu num site usado por outra empresa volta para a fila (é voado de novo com a regra do termo raro)
-    hosts: dict[str, list[str]] = {}
-    for c, v in estado["voadas"].items():
-        if (site := (v.get("provas") or {}).get("site")):
-            hosts.setdefault(urllib.parse.urlsplit(site).netloc.lower().removeprefix("www."), []).append(c)
-    refazer = [c for cs in hosts.values() if len(cs) > 1 for c in cs]
-    for c in refazer:
-        estado["voadas"].pop(c, None)
+    refazer = a_refazer(universo, estado["voadas"])            # o voo antigo fica até o novo chegar
     if refazer:
-        log(f"{len(refazer)} voos com site compartilhado voltam para a fila")
+        log(f"{len(refazer)} voos da regra antiga voltam para a fila, uma vez só")
     rot = rotulos()
     rot_nuvem = rotulos_nuvem()
     ent = {}
@@ -337,9 +438,10 @@ def main() -> int:
     radar = radar_por_empresa(universo)
     n_rot = sum(1 for x in universo if x["cnpj_basico"] in rot)
     log(f"universo {len(universo)}, rotuladas {n_rot}, já voadas {len(estado['voadas'])}, sancionadas {len(sanc)}")
-    calib = [x for x in universo if x["cnpj_basico"] in rot and x["cnpj_basico"] not in estado["voadas"]]
-    resto = [x for x in universo if x["cnpj_basico"] not in rot and x["cnpj_basico"] not in estado["voadas"]]
-    lote = (calib + resto)[: max(a.empresas, len(calib))]
+    fila = [x for x in universo if x["cnpj_basico"] not in estado["voadas"] or x["cnpj_basico"] in refazer]
+    calib = [x for x in fila if x["cnpj_basico"] in rot]
+    resto = [x for x in fila if x["cnpj_basico"] not in rot]
+    lote = (calib + resto)[: max(tamanho_do_lote(a.empresas, len(fila), hoje), len(calib))]
     limite = time.time() + a.minutos * 60
     feitos = 0
     with ThreadPoolExecutor(a.simultaneos) as ex:
@@ -349,7 +451,7 @@ def main() -> int:
             try:
                 r = f.result()
             except Exception as er:   # noqa: BLE001
-                r = {"sinais": {}, "provas": {"erro": str(er)[:200]}, "incentivos": {}, "paginas": 0, "segundos": 0}
+                r = {"regra": REGRA_DO_VOO, "sinais": {}, "provas": {"erro": str(er)[:200]}, "incentivos": {}, "paginas": 0, "segundos": 0}
             estado["voadas"][x["cnpj_basico"]] = {"em": hoje.isoformat(), **r}
             feitos += 1
             if time.time() > limite:
@@ -371,11 +473,11 @@ def main() -> int:
     for x in universo:                       # o universo está na ordem do capital: a primeira de cada site é a maior
         v = estado["voadas"].get(x["cnpj_basico"])
         site = ((v or {}).get("provas") or {}).get("site")
-        if site:
+        if site and not site_em_duvida(x, v):
             do_site.setdefault(urllib.parse.urlsplit(site).netloc.lower().removeprefix("www."), x["cnpj_basico"])
     DO_SITE = {"pagina_esg", "relatorio_sustentabilidade", "programa_proprio", "patrocinio_declarado", "projeto_go_declarado", "pacto_global",
                "pro_etica", "temas"}
-    compartilhadas = 0
+    compartilhadas = em_duvida = 0
     for x in universo:
         v = estado["voadas"].get(x["cnpj_basico"])
         provas_radar = radar.get(x["cnpj_basico"], [])
@@ -388,11 +490,13 @@ def main() -> int:
                 ded.setdefault("salic_rouanet", {}).update({int(a_): float(b) for a_, b in anos.items()})
         sinais = dict(v.get("sinais") or {})
         site = (v.get("provas") or {}).get("site")
-        if site and do_site.get(urllib.parse.urlsplit(site).netloc.lower().removeprefix("www.")) != x["cnpj_basico"]:
-            sinais = {k: val for k, val in sinais.items() if k not in DO_SITE}
-            if (v.get("provas") or {}).get("instituto", {}).get("url"):
-                sinais.pop("instituto", None)
-            compartilhadas += 1
+        duvida = site_em_duvida(x, v)                  # o site é só palpite pelo nome (31/12/2026)
+        if site and (duvida or do_site.get(urllib.parse.urlsplit(site).netloc.lower().removeprefix("www.")) != x["cnpj_basico"]):
+            alheias = {k for k, p in v["provas"].items() if k in DO_SITE or k == "site" or (k == "instituto" and p.get("url"))}
+            sinais = {k: val for k, val in sinais.items() if k not in alheias | DO_SITE}
+            v["provas"] = {k: p for k, p in v["provas"].items() if k not in alheias}    # a prova do site alheio não vai com a candidata
+            compartilhadas += not duvida
+            em_duvida += duvida
         noticias = [r for r in provas_radar if P.prova_de_noticia_valida(r, hoje, prm)]   # recente e em Goiás (23/12/2026)
         salic = [r for r in provas_radar if r.get("tipo") == "salic"]
         if noticias or salic:
@@ -413,7 +517,11 @@ def main() -> int:
         if x["natureza"] in prm["universo"]["naturezas_estatais"]:     # estatal: os motores e o Espião já buscam os editais dela (proposta, 4.5)
             classes[x["cnpj_basico"]] = classes_antigas[x["cnpj_basico"]] = "fora"
         if classes[x["cnpj_basico"]] in ("patrocinador_ativo", "esg_a_construir"):
-            candidatas.append({"cnpj_basico": x["cnpj_basico"], "razao": x["razao"], "capital": emp.capital, "classe": classes[x["cnpj_basico"]],
+            # 31/12/2026: 744 empresas do universo vieram sem razão social, natureza e capital (um arquivo da Receita não foi lido
+            # na Fase 0); a candidata leva o nome fantasia e o aviso, em vez de aparecer sem nome e com capital zero
+            aviso = {} if x["razao"] else {"cadastro_incompleto": "sem razão social, natureza e capital no universo da Fase 0: conferir o CNPJ"}
+            candidatas.append({**aviso, "cnpj_basico": x["cnpj_basico"], "razao": x["razao"] or x["fantasia"],
+                               "capital": emp.capital, "classe": classes[x["cnpj_basico"]],
                                "nota": n, "provas": v.get("provas", {}), "em": v.get("em")})
     voadas = [c for c in notas]
     por_nota = sorted(voadas, key=lambda c: -(notas[c]["total"] if notas[c] else -1))
@@ -456,16 +564,24 @@ def main() -> int:
         "precisao_nas_faixas": faixas, "rotuladas_voadas": sum(1 for c in voadas if c in rot),
         "precisao_das_candidatas": prec_cand, "candidatas_rotuladas": len(cand_rot), "a_frente_@50": a_frente, "dias_seguidos_a_frente": seguidos,
         "sancionadas_no_universo": sum(1 for x in universo if x["cnpj_basico"] in sanc),
-        "conferencia_na_nuvem": nuvem,
-        "site_compartilhado_sem_sinais": compartilhadas,
+        "conferencia_na_nuvem": nuvem, "leitura_do_cadastro_de_24_12": conferencia_do_cadastro(classes),
+        "site_compartilhado_sem_sinais": compartilhadas, "site_por_palpite_sem_sinais": em_duvida,
+        "sem_cadastro_no_universo": sum(1 for x in universo if not x["razao"]),
         "candidatas_por_classe": por_classe,
     }
     medidas["rodadas"] = [r for r in medidas["rodadas"] if r["dia"] != hoje.isoformat()] + [rodada]
     # 23/12/2026 (titular: «Mude a regra dos 60% e faça todos ajustes necessários»): cada classe pela sua régua, só pelo Chrome
     acertos = {"patrocinador_ativo": [rot[c["cnpj_basico"]] for c in candidatas if c["classe"] == "patrocinador_ativo" and c["cnpj_basico"] in rot],
                "esg_a_construir": [not rot[c["cnpj_basico"]] for c in candidatas if c["classe"] == "esg_a_construir" and c["cnpj_basico"] in rot]}
+    novas = conferidas_desde(INICIO)
     medidas["criterios_da_troca"] = {**P.criterios_da_troca(acertos, seguidos, prm), "fim_da_sombra": FIM.isoformat(),
                                      "precisao_das_duas_classes_somadas": prec_cand,
+                                     # 31/12/2026: o que a titular precisa saber antes de decidir (não muda o critério)
+                                     "conferidas_no_chrome_desde_o_inicio_da_sombra": novas,
+                                     "aviso": "" if novas else "todas as conferidas são da pesquisa de antes da sombra: nenhuma candidata foi conferida "
+                                              "depois de indicada, e os dias seguidos à frente repetem a mesma conta",
+                                     "esg_a_construir_com_capital_abaixo_de_1_milhao": sum(
+                                         1 for c in candidatas if c["classe"] == "esg_a_construir" and c["capital"] < 1_000_000),
                                      "regra": "a troca (Fase 2) só depois do fim da sombra, com os critérios cumpridos, e com aviso à titular (R66; "
                                               "regra dos 60% por classe desde 23/12/2026)"}
     # 24/12/2026 (titular: «Aplicar no Interceptor»): a conta antiga (sem exigir o sinal próprio) fica ao lado até o relatório final
@@ -488,7 +604,10 @@ def main() -> int:
                    "canal de projeto. O resultado entra como pesquisa de empresas (verificacao/empresas/pesquisa-empresas-*.json) e vira rótulo.",
         "dia": hoje.isoformat(), "sorteio": "os 20 primeiros das voadas sem conferência, pela ordem do sha256(cnpj+dia), sem olhar a nota",
         "empresas": [{"cnpj_basico": c, "razao": universo[pos[c]]["razao"], "fantasia": universo[pos[c]]["fantasia"],
-                      "municipio_rfb": universo[pos[c]]["municipio"], "cnae": universo[pos[c]]["cnae"]} for c in sorteio]},
+                      "municipio_rfb": universo[pos[c]]["municipio"], "cnae": universo[pos[c]]["cnae"]} for c in sorteio],
+        # 31/12/2026: o sorteio traz quase só empresa sem classe; a troca depende da conferência do patrocinador ativo, todos à vista
+        "ativos_sem_conferencia": [{"cnpj_basico": c["cnpj_basico"], "razao": c["razao"], "fantasia": universo[pos[c["cnpj_basico"]]]["fantasia"]}
+                                   for c in candidatas if c["classe"] == "patrocinador_ativo" and c["cnpj_basico"] not in rot]},
         ensure_ascii=False, indent=1), encoding="utf-8")
     with open(PASTA / "candidatas.jsonl", "w", encoding="utf-8") as f:
         for c in sorted(candidatas, key=lambda c: -c["nota"]["total"]):

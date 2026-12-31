@@ -34,13 +34,15 @@ territorio = "goias"
 exige_prazo = true   # 10/11/2026 (titular): só vira livro a página com prazo de inscrição vigente
 termos = ["re:edital|chamada|chamamento|abre (selecao|inscric)|inscricoes abertas|premio|premiacao|selecao de (projetos|propostas|organizac|iniciativas)|seleciona (projetos|propostas|iniciativas)|fomento|fundo de apoio|lanca fundo|fundo de r\\$|abre (edital|inscric|chamada)|recebe (inscric|projetos|propostas)|apoiar projetos|financiar projetos|apoio a (projetos|iniciativas|organizac)"]
 termos_em = "titulo"            # site de notícias: o título de um edital diz que é edital
-vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor"]
+# 31/12/2026: a página da categoria («Edital») virava livro
+vetos = ["re:resultado|selecionad[ao]s|contemplad|^confira|editais (com inscricoes )?abert|oportunidades (do|da|de) (mes|semana)|finalistas|vencedor", 're:^edita(?:l|is)$']
+vetos_endereco = ['re:/category/']
 # 08/11/2026: 25 editais de ano anterior em 30 d, quase todos do mapa do site — a idade (do mapa ou lida na página) barra o acervo
 idade_maxima_dias = 120
 
 [aprendizado]
 rotas_que_falharam = ["https://i3s.org.br/edital/ — retirada em 24/12/2026 (404 em 168 de 176 leituras; o site novo mostra «Editais e oportunidades» na página inicial, que segue sendo lida)"]
-licoes = ["24/12/2026 (titular, «Aplicar assim», R70): lido pelo Claude na verificação externa: o site pede confirmação de que há uma pessoa; espera a confirmação de que há uma pessoa, que é da titular, no navegador dela", "09/11/2026: criado pela decisão da titular (R51) — motor 50, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial"]
+licoes = ["31/12/2026 (parecer do motor): a página da categoria «Edital» não vira mais livro. A leitura dos editais continua à espera da confirmação de que há uma pessoa.", "24/12/2026 (titular, «Aplicar assim», R70): lido pelo Claude na verificação externa: o site pede confirmação de que há uma pessoa; espera a confirmação de que há uma pessoa, que é da titular, no navegador dela", "09/11/2026: criado pela decisão da titular (R51) — motor 50, grupo «Sites de divulgação — terceiro setor»; site de divulgação (replicador): o motor segue até o edital oficial"]
 
 [metrica]
 esporadica = true
