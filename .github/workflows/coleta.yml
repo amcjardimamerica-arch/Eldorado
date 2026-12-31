@@ -27,6 +27,7 @@ jobs:
         parte: ${{ fromJson(needs.ler.outputs.partes) }}
     steps:
       - uses: actions/checkout@v5
+        with: {sparse-checkout: "coletor\nsaida/trilha", sparse-checkout-cone-mode: true, filter: "blob:none"}
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
       - run: pip install -q openpyxl xlrd requests beautifulsoup4 lxml pdfplumber python-docx
@@ -36,6 +37,7 @@ jobs:
             sondagem3) python coletor/sondagem3.py saida/sondagem3 ;;
             sondagem4) python coletor/sondagem4.py saida/sondagem4 ;;
             parcerias_novas) python coletor/parcerias_novas.py saida/parcerias_novas "$RUNNER_TEMP/x" ;;
+            nucleogov) python coletor/nucleogov.py saida/nucleogov "$RUNNER_TEMP/x" ;;
             sondagem9) python coletor/sondagem9.py saida/sondagem9 ;;
             sondagem8) python coletor/sondagem8.py saida/sondagem8 ;;
             sondagem7) python coletor/sondagem7.py saida/sondagem7 ;;
@@ -67,7 +69,7 @@ jobs:
         run: |
           git config user.name "eldorado-estudo"
           git config user.email "eldorado-estudo@users.noreply.github.com"
-          git add saida || true
+          git add --sparse saida || true
           git diff --cached --quiet && exit 0
           git commit -qm "OSCs de Goiás: coleta ${{ matrix.parte }}"
           for n in 1 2 3 4 5 6; do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep $((n*7)); done
