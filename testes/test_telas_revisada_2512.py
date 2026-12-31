@@ -19,7 +19,7 @@ import subprocess
 import sys
 import threading
 import tomllib
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from importlib import metadata
 from pathlib import Path
 from types import SimpleNamespace
@@ -173,11 +173,12 @@ def test_a_publicacao_importa_o_veredito_so_com_o_que_ela_instala(linha, tmp_pat
 def test_a_ficha_acompanha_a_certidao_gravada_depois_da_validacao(linha, monkeypatch):
     """R40, R46, R69: o valor completado depois da validação ficava só na certidão, em 386 livros do ensaio, 5 deles no Farol. A validação volta ao livro
     na passagem seguinte, também quando as duas gravações caem no mesmo segundo, e uma vez só."""
-    relogio = {"agora": "2026-12-25T10:00:00+00:00"}
+    dia = (date.fromisoformat(auditoria.VERSAO_DO_PRAZO[:10]) + timedelta(days=1)).isoformat()      # depois da versão, que manda validar tudo uma vez
+    relogio = {"agora": f"{dia}T10:00:00+00:00"}
     monkeypatch.setattr(auditoria, "agora", lambda: relogio["agora"])                # a passagem inteira num segundo só: o pior caso
 
     def passagem():
-        relogio["agora"] = f"2026-12-25T1{(n := int(relogio['agora'][12]) + 1)}:00:00+00:00"
+        relogio["agora"] = f"{dia}T1{(n := int(relogio['agora'][12]) + 1)}:00:00+00:00"
         return n, linha.no(auditoria.no_auditar)[0]["auditados"], *linha.b.execute("SELECT valor_max, recurso_dias FROM livro_dados WHERE livro_id = 'P'").fetchone()
     trecho = "o edital destina R$ 4,17 milhões a projetos"
     linha.gravar([*_aberto("P"), *_aberto("UNIDO"), *_aberto("DESCARTADO"), *(_item(x, i, v) for x in ("P", "UNIDO", "DESCARTADO") for i, v in
