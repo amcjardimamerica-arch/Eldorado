@@ -33,7 +33,7 @@ button:hover{border-color:var(--marca)}
 .oculto{display:none!important}
 /* transição entre páginas: a vista atual desaparece (fade-out) e a
    selecionada reaparece (fade-in) */
-#palco{transition:opacity .18s ease}
+#palco{transition:opacity .12s ease}
 #palco.apaga{opacity:0}
 @media(prefers-reduced-motion:reduce){#palco{transition:none}}
 .legenda{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -1049,11 +1049,11 @@ footer{color:var(--suave);font-size:12px;text-align:center;padding-top:26px}
 .mt-obs{font-size:12px;background:#fbf7ec;border:1px solid #efe2bf;border-radius:8px;padding:6px 10px;margin:6px 0}
 .mt-obs ul{margin:4px 0 0 16px;padding:0}.mt-obs li{margin:2px 0}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Outfit:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="amc-menu.css"><link rel="stylesheet" href="oscs.css"><link rel="stylesheet" href="biblioteca-historico.css">
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@700&family=Nunito+Sans:wght@400;700;800&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@700&family=Nunito+Sans:wght@400;700;800&family=Outfit:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="livro-paginas.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&family=Saira+Semi+Condensed:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&family=Saira+Semi+Condensed:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="farol.css">
 </head>
 <body>
@@ -1115,7 +1115,7 @@ footer{color:var(--suave);font-size:12px;text-align:center;padding-top:26px}
 <!-- ============ PÁGINA INICIAL (arte aprovada) ============ -->
 <section id="v-inicio">
 <div class="hero-arte">
-<img src="arte/cabecalho.png" alt="A.M.C. Jardim América — Eldorado e Farol de Alexandria" id="img-cab">
+<img src="arte/cabecalho.png" alt="A.M.C. Jardim América — Eldorado e Farol de Alexandria" id="img-cab" loading="lazy">
 <div class="hotzona" id="hot-eldorado">
   <button class="hot" onclick="modulo('eldorado')" aria-label="Abrir Eldorado"></button>
   <nav class="submenu" aria-label="Seções do Eldorado">
@@ -1243,7 +1243,7 @@ se fecha; nada inserido nas outras páginas. -->
 })();
 </script>
 <section id="v-calendario" style="margin-top:0">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <!-- SERPENTES DE JADE · O CALENDÁRIO (titular, 28/10/2026): o giroscópio 3D à esquerda, em 2/3 da tela (giroscopio/giroscopio.html,
 embutido; recebe a lista de prazos uma vez e se move sozinho, sem interferência do site); os raios radiais girando atrás
 dele, centrados na esfera; à direita, em 1/3, o calendário: por área, as 10 oportunidades que vencem primeiro, cada uma com
@@ -1334,7 +1334,7 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
   <div class="duas">
     <div class="palco">
       <div class="raios" aria-hidden="true"></div><div class="raios2" aria-hidden="true"></div><div class="halo" aria-hidden="true"></div>
-      <iframe id="sj-objeto" src="giroscopio/giroscopio.html?v=20261030d" title="O giroscópio Serpentes de Jade: o anel dos meses e dos dias, com a seta do início e a do fim do prazo" loading="eager"></iframe>
+      <iframe id="sj-objeto" src="giroscopio/giroscopio.html?v=20261030d" title="O giroscópio Serpentes de Jade: o anel dos meses e dos dias, com a seta do início e a do fim do prazo" loading="lazy"></iframe>
     </div>
     <section class="agenda" aria-label="O calendário das oportunidades, por área">
       <div class="agenda-topo"><button type="button" id="sj-ant" aria-label="Mês anterior">‹</button><h2 id="sj-mes"></h2><button type="button" id="sj-seg" aria-label="Mês seguinte">›</button></div>
@@ -1408,7 +1408,7 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
     }
     let ult=0;
     function quadro(ms){ requestAnimationFrame(quadro);
-      if(document.hidden||!raiz.offsetParent||ms-ult<33) return; ult=ms; pintar(ms/1000); }
+      if(document.hidden||ms-ult<33||raiz.closest(".oculto")||!raiz.offsetParent) return; ult=ms; pintar(ms/1000); }
     montar(); pintar(0);
     if(!parado) requestAnimationFrame(quadro);
     addEventListener("resize",()=>{montar();pintar(performance.now()/1000);});
@@ -1465,7 +1465,8 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
   }
   $("sj-ant").onclick=()=>{mes--;if(mes<0){mes=11;ano--}desenhar()};$("sj-seg").onclick=()=>{mes++;if(mes>11){mes=0;ano++}desenhar()};
   document.addEventListener("amc-fora",()=>{if(TODOS.length)desenhar()});
-  fetch("dados/fluxo_oportunidades.json?v="+Date.now()).then(r=>r.ok?r.json():null).then(F=>{
+  (window._CEDO=window._CEDO||{})["dados/fluxo_oportunidades.json"]=fetch("dados/fluxo_oportunidades.json?v="+Date.now());   // o mapa usa esta mesma leitura
+  window._CEDO["dados/fluxo_oportunidades.json"].then(r=>r.ok?r.clone().json():null).then(F=>{
     const vistos=new Set();TODOS=Object.values((F&&F.itens_por_uf)||{}).flat().filter(x=>x.fim&&x.fim>=HJ&&!(x.inicio&&x.inicio>x.fim)).filter(x=>{const k=x.id||x.titulo;if(vistos.has(k))return false;vistos.add(k);return true});
     desenhar()}).catch(()=>{$("sj-lista").innerHTML='<div class="vazio">As oportunidades não puderam ser carregadas.</div>'});
 })();
@@ -1993,8 +1994,9 @@ window.IndiceLivro=(()=>{
     else if(e.key==="/"&&document.activeElement.tagName!=="INPUT"){e.preventDefault();q.focus()}
     else if((e.key==="ArrowRight"||e.key==="ArrowLeft")&&document.activeElement.tagName!=="INPUT"){const gs=[...document.querySelectorAll("#c2-fluxo g.alvo")];foco=Math.max(0,Math.min(gs.length-1,foco+(e.key==="ArrowRight"?1:-1)));gs[foco]&&gs[foco].focus()}});
   let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if($("cl2").offsetParent!==null)desenhar()},180)});
-  new MutationObserver(()=>{if($("cl2").offsetParent!==null&&L.length&&!$("c2-fluxo").innerHTML)desenhar()}).observe(document.body,{attributes:true,subtree:true,attributeFilter:["class"]});
-  fetch("dados/cartorio.json?v="+AGORA).then(r=>r.ok?r.json():null).then(D=>{
+  document.addEventListener("amc-vista",e=>{if(e.detail==="cartorio"){ler();if(L.length&&!$("c2-fluxo").innerHTML)desenhar()}});
+  /* 31/12/2026: a lista dos livros (4 MB) vem quando o Cartório abre, ou com a página já parada; antes, vinha na abertura de todas */
+  let lido=false;const ler=()=>{if(lido)return;lido=true;fetch("dados/cartorio.json?v="+AGORA).then(r=>r.ok?r.json():null).then(D=>{
     L=((D&&D.certidoes)||[]).map(x=>({id:x.id,titulo:x.titulo||x.id,codigo:x.codigo,indice:x.indice,lugar:x.lugar,orgao:x.orgao,uf:x.uf,etapa:x.etapa,degrau:x.degrau,selo:x.selo,estrela:x.estrela,aberta:x.aberta,prazo:x.prazo,desde:x.desde,
       itens:x.itens||{},dispensas:x.dispensas||{},balcao:x.balcao}));
     window.c2={livros:L,dados:D,gaveta:(t,o,xs,ordem)=>gaveta(t,o,xs,ordem),selecionar:id=>selecionar(id)};   // o painel "O que o Cartório já sabe" usa a gaveta e a trajetória
@@ -2002,7 +2004,8 @@ window.IndiceLivro=(()=>{
     F=(D&&D.fluxos)||[];
     $("c2-lista").innerHTML=L.slice(0,5000).map(x=>`<option value="${E(x.titulo)}">${E(x.codigo||"")}</option>`).join("");
     if($("cl2").offsetParent!==null)desenhar(); else kpis();
-  }).catch(()=>{$("c2-fluxo").innerHTML='<p style="color:#5E6672">A esteira aparece quando o Cartório publicar os dados.</p>'});
+  }).catch(()=>{$("c2-fluxo").innerHTML='<p style="color:#5E6672">A esteira aparece quando o Cartório publicar os dados.</p>'});};
+  addEventListener("load",()=>setTimeout(ler,6000));
 })();
 </script>
 
@@ -3343,7 +3346,10 @@ const REPO_API="";
 window.tokenLeitura=()=>""; window._tokenLeituraAntigo=()=>{ try{ return (Date.now()>(window._apiDescansa||0)&&localStorage.getItem("eldorado_gh_token"))||""; }catch(e){ return ""; } };
 /* UMA LEITURA POR ARQUIVO A CADA 20 s: vários quadros pedem o mesmo arquivo ao mesmo tempo (158 consultas só
    para abrir a página); os pedidos simultâneos passam a compartilhar a mesma leitura. */
-const _lendo={};
+const _lendo={}; for(const k in window._CEDO||{}) _lendo[k]={t:Date.now(),p:window._CEDO[k].then(r=>r.ok?r:null,()=>null)};
+/* 31/12/2026: os arquivos grandes, refeitos poucas vezes por dia, são conferidos com o servidor (ETag) e só baixam de novo se
+   mudaram; os outros continuam lidos na hora. E cada um só é pedido quando a página que o usa abre. */
+const GRANDES=/^dados\/(ranking_apoiadores|empresas|achados_pilotos|achados_dia|descricao_motores)\.json$/;
 window.fetch=async function(u,o){
   if(typeof u==="string"&&/^(dados\/|dashboard-dados\.js)/.test(u)){
     const cam=u.split("?")[0];
@@ -3366,7 +3372,7 @@ async function _lerFonte(cam,u){
           const et=r.headers.get("ETag"); if(et){ const corpo=await r.text(); _ETAG[cam]={etag:et,corpo}; return new Response(corpo,{status:200}); } return r; }
         if(r.status===401||r.status===403||r.status===429){ window._apiDescansa=Date.now()+10*60*1000; window._apiMotivo="API recusou ("+r.status+"): usando a cópia pública por 10 min"; }
       }catch(e){} }
-    try{ const r=await _fetchOriginal(REPO_RAW+cam+"?t="+Date.now(),{cache:"no-store"});
+    try{ const r=await (GRANDES.test(cam)?_fetchOriginal(cam,{cache:"no-cache"}):_fetchOriginal(REPO_RAW+cam+"?t="+Date.now(),{cache:"no-store"}));
       if(r.ok){ _FONTES[cam]={fonte:tok||window._apiMotivo?"dados do próprio site (gerados pelo sistema)":"dados do próprio site (gerados pelo sistema)",lido_em:new Date(),ok:true}; return r; } }catch(e){}
     try{ const r=await _fetchOriginal(cam+"?v="+Date.now(),{cache:"no-cache"});
       _FONTES[cam]={fonte:r.ok?"cópia do site (reserva)":"falhou nas três fontes",lido_em:new Date(),ok:r.ok}; return r; }
@@ -3464,7 +3470,7 @@ async function portao(){
     $("senha").addEventListener("keydown",e=>{if(e.key==="Enter")window.entrar();});
     return;
   }
-  if(window.DADOS){ D=window.DADOS; iniciar(); setTimeout(()=>atualizarAgora(true),800); return; }
+  if(window.DADOS){ D=window.DADOS; iniciar(); setTimeout(()=>atualizarAgora(true),5000); return; }   // 31/12/2026: a releitura espera a página abrir
   if(window.DADOS_ENC && await tentarSessao()){ iniciar(); return; }
   $("portao-msg").textContent="Os dados do painel não foram encontrados nesta publicação.";
 }
@@ -3536,6 +3542,7 @@ const escondeTip=()=>{if(typeof tip!=="undefined")tip.style.display="none";};
 /* ================= NAVEGAÇÃO ================= */
 const VISTAS=["inicio","calendario","editais","bussola","cartorio","f-documentos","f-editais","f-biblioteca","neural"];
 let vAtual=null;
+window.vistaAtual=()=>vAtual;
 window.trocaVista=function(v){VISTAS.forEach(x=>$("v-"+x).classList.toggle("oculto",x!==v));
   // O posto do Piloto não é uma vista: é um rodapé. Aparece SÓ no fim da página inicial
   // (na Bússola ele tem a própria cópia, #pil-posto-bussola, dentro da seção dela).
@@ -3549,11 +3556,20 @@ window.trocaVista=function(v){VISTAS.forEach(x=>$("v-"+x).classList.toggle("ocul
   document.querySelectorAll(".subnav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   $("bt-inicio").classList.toggle("on",v==="inicio");vAtual=v;
   if(v==="cartorio"&&window.desenhaCartorio) window.desenhaCartorio();
-  if(v==="neural"&&window.desenhaNeural) window.desenhaNeural();}
+  if(v==="neural"&&window.desenhaNeural) window.desenhaNeural();
+  document.dispatchEvent(new CustomEvent("amc-vista",{detail:v}));}   // quem só trabalha com a página aberta espera este aviso
+/* 31/12/2026 (titular: «abrem algumas paginas antes da pagina que o botão indica»): o módulo abria o Calendário e só depois
+   vinha a página pedida. Agora vale o ÚLTIMO pedido: o anterior, ainda não atendido, é cancelado. O endereço acompanha a
+   página, e o Voltar do navegador volta à página de antes. */
+let _trocando=0;
+function _endereco(v){ const h=(location.hash||"").slice(1), novo=v==="inicio"?"":v;
+  if(h===novo||(v==="inicio"&&h==="inicio")||(v==="editais"&&/^empresas(\/|$)/.test(h))) return;
+  try{ history.pushState(null,"",novo?"#"+novo:location.pathname+location.search); }catch(e){} }
 window.mostra=function(v,imediato){
-  if(imediato||vAtual===null||vAtual===v){trocaVista(v);return;}
-  const palco=$("palco");palco.classList.add("apaga");
-  setTimeout(()=>{trocaVista(v);requestAnimationFrame(()=>palco.classList.remove("apaga"));},180);
+  const palco=$("palco"); clearTimeout(_trocando);
+  if(imediato||vAtual===null||vAtual===v){palco.classList.remove("apaga");trocaVista(v);_endereco(v);return;}
+  palco.classList.add("apaga");
+  _trocando=setTimeout(()=>{trocaVista(v);_endereco(v);if(window.scrollTo)window.scrollTo(0,0);requestAnimationFrame(()=>palco.classList.remove("apaga"));},120);
 };
 const mostra=window.mostra;
 window.irInicio=function(){
@@ -3562,14 +3578,14 @@ window.irInicio=function(){
   $("nav-eldorado").classList.add("oculto");$("nav-farol").classList.add("oculto");
   $("topo-modulos").classList.add("oculto");
   mostra("inicio");};
-window.modulo=function(m){
+window.modulo=function(m,v,imediato){   /* v: a página pedida; sem ela, a primeira do módulo */
   document.body.classList.remove("inicial");
   $("topo-modulos").classList.remove("oculto");
   $("bt-eldorado").classList.toggle("on",m==="eldorado");
   $("bt-farol").classList.toggle("on",m==="farol");
   $("nav-eldorado").classList.toggle("oculto",m!=="eldorado");
   $("nav-farol").classList.toggle("oculto",m!=="farol");
-  mostra(m==="eldorado"?"calendario":"f-editais");
+  mostra(v||(m==="eldorado"?"calendario":"f-editais"),imediato);
 };
 document.querySelectorAll(".subnav button").forEach(b=>b.onclick=()=>mostra(b.dataset.v));
 document.querySelectorAll("#ed-abas button").forEach(b=>b.onclick=()=>{
@@ -4711,7 +4727,10 @@ window.empLimpar=function(){["emp-mun","emp-pot","emp-dest","emp-lucro"].forEach
 window.empMais=function(){empPagina+=40;desenhaEmpresas();};
 function desenhaEmpresas(){
   const box=$("emp-lista"); if(!box)return;
-  if(!EMP){box.innerHTML='<div class=meta>carregando o motor de empresas…</div>';garanteEmpresas().then(()=>desenhaEmpresas());return;}
+  if(!EMP){box.innerHTML='<div class=meta>carregando o motor de empresas…</div>';
+    /* 31/12/2026: o arquivo tem 23 MB e só este quadro o usa: vem quando o quadro se aproxima da tela */
+    if(!window._empOlho){ window._empOlho=new IntersectionObserver(es=>{ if(!es.some(x=>x.isIntersecting)) return; window._empOlho.disconnect(); garanteEmpresas().then(()=>desenhaEmpresas()); },{rootMargin:"500px"}); window._empOlho.observe($("emp-caixa")); }
+    return;}
   const sel=$("emp-uf"); if(!sel.options.length){Object.entries(EMP.estados).sort((a,b)=>(b[1].ativo-a[1].ativo)||a[1].nome.localeCompare(b[1].nome,"pt")).forEach(([uf,e])=>{const o=document.createElement("option");o.value=uf;o.textContent=`${e.nome} (${uf})${e.ativo?"":" — motor não ativado"}`;sel.appendChild(o);});
     ["emp-uf","emp-mun","emp-pot","emp-dest","emp-lucro","emp-busca"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="emp-uf")$("emp-mun").value="";empPagina=40;desenhaEmpresas();}));}
   const uf=sel.value||"GO", E=EMP.estados[uf]||{ativo:false,empresas:[]};
@@ -5095,7 +5114,7 @@ let ACHADOS_DIA=null;
 async function carregaAchadosDia(){ if(ACHADOS_DIA)return ACHADOS_DIA; try{const r=await fetch("dados/achados_dia.json?v="+Date.now());if(r.ok)ACHADOS_DIA=await r.json();}catch(e){} return ACHADOS_DIA||{dias:{}}; }
 const MOTOR_ROTULO={"pncp-api":"PNCP (descoberta)","diarios-municipais":"Diários municipais (Querido Diário)","plat-observatorio-3setor":"Observatório do Terceiro Setor","plat-abcr":"ABCR / Captadores","plat-gife":"GIFE","plat-prosas":"Prosas","dou":"Diário Oficial da União","alego-pl":"ALEGO","empresas-incentivadas":"Empresas incentivadas","do-goias":"Diário Oficial de Goiás","do-goiania":"Diário Oficial de Goiânia"};
 function desenhaMapaMonitor(){
-  carregaAchadosDia().then(()=>{ if(window._mpMonitorPronto)return; window._mpMonitorPronto=true; desenhaMapaMonitor(); });
+  if(vAtual==="bussola") carregaAchadosDia().then(()=>{ if(window._mpMonitorPronto)return; window._mpMonitorPronto=true; desenhaMapaMonitor(); });
   const CAT=(D.bussola&&D.bussola.categorias)||{};
   const dias=diasDaBussola();
   const mes=(mpFiltro.mes&&mpFiltro.mes!=="__hist__")?mpFiltro.mes:(mesesComBusca()[0])||new Date().toISOString().slice(0,7);
@@ -5330,10 +5349,11 @@ function m3dVaga(id){ return `<div class="m3d-vaga" data-motor="${esc(id)}" oncl
       const mo=new M3D.Mostrador(M3D.opcoes[0],host,{v}); mo.altura(229); grande={vaga,mo};
       if(!io){ io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) visiveis.add(e.target); else visiveis.delete(e.target); }),{rootMargin:"120px"}); requestAnimationFrame(laco); } }); };
   window.pmDetalhe=window.m3dJanela;
-  function iniciar(){ if(!document.querySelector(".m3d-vaga[data-motor]")) return;
+  function iniciar(){ if(![...document.querySelectorAll(".m3d-vaga[data-motor]")].some(x=>!x.closest(".oculto"))) return;   // 31/12/2026: os 54 mostradores só se montam com a Bússola aberta
     carregar().then(()=>{ if(!io){ io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) visiveis.add(e.target); else visiveis.delete(e.target); }),{rootMargin:"120px"}); requestAnimationFrame(laco); }
       montar(); }).catch(()=>{}); }
   new MutationObserver(()=>{ clearTimeout(iniciar._t); iniciar._t=setTimeout(iniciar,120); }).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener("amc-vista",e=>{ if(e.detail==="bussola"){ clearTimeout(iniciar._t); iniciar._t=setTimeout(iniciar,200); } });
   const espera=setInterval(()=>{ if(window._PONT){ clearInterval(espera); iniciar(); } },400);
 })();
 window.pmDetalhe=function(id){
@@ -5879,6 +5899,7 @@ function _filtra(e){ const F=window.EMPV, c=e.cadastro||{}, pt=e.potencial||{};
 window.desenhaApoiadores=function(){
   const el=$("rank-apoiadores"); if(!el)return;
   if(window.AMCPedidos&&window.AMCPedidos.tela(el,window.EMPV.lista))return;   // 25/12/2026 (R84): as empresas que eram do Farol e os pedidos de recursos
+  const cx=$("emp-ranking-caixa"); if(!window.EMP&&cx&&cx.classList.contains("oculto")) return;   // 31/12/2026: 27 MB que só o Ranking usa; ao abrir a aba, desenhaEditais chama de novo
   if(!window.EMP){ el.innerHTML='<p class="ep-carrega">Carregando as empresas mapeadas…</p>';
     window.carregaEmpresas().then(()=>window.desenhaApoiadores()); return; }
   const R=window.EMP;
@@ -6482,10 +6503,12 @@ window.fxTot=(n)=>{ const T=((window._FLUXO||{}).mapa||{}).total; return T?{c:T.
 window.carregaFluxo=async function(){
   // 28/09 (titular): versão do mapa gerada SEM a validação individual (voo com código antigo) é RECUSADA — fica o último
   // mapa válido (guardado neste navegador) e o selo avisa. Nunca mais mostrar oportunidade já descartada ou encerrada.
-  try{ const r=await fetch("dados/fluxo_oportunidades.json"); if(r.ok){ const f=await r.json();
+  let nova=true;
+  try{ const r=await fetch("dados/fluxo_oportunidades.json"); if(r.ok){ const f=await r.json(); nova=!(f&&f.em&&window._FLUXO&&window._FLUXO.em===f.em);
       if(f&&f.validacao&&f.validacao.aplicada){ window._FLUXO=f; window._FLUXO_RECUSADO=null; try{ localStorage.removeItem("eldorado_fluxo_valido_sistema_novo"); }catch(e){}   /* 27/10/2026: uma única fonte (a Biblioteca, publicada): a cópia no navegador é apagada */ }
       else { window._FLUXO_RECUSADO=f&&f.em||"sem data";
         if(false){ try{ const g=null; if(g&&g.validacao&&g.validacao.aplicada) window._FLUXO=g; }catch(e){} } } } }catch(e){}
+  if(!nova) return;   // o mesmo mapa: nada a redesenhar
   try{ if(typeof desenhaBzMapa==="function") desenhaBzMapa(); }catch(e){}
   try{ if(typeof desenhaBzLateral==="function"&&bzUFsel) desenhaBzLateral(); }catch(e){}
   try{ desenhaGantt(); }catch(e){}
@@ -7037,8 +7060,10 @@ window.abreDiaPiloto=function(p,k){
     `<div class="pd-lista">${L.map(o=>`<div class="pd-o"><b>${o.url?`<a href="${esc(o.url)}" target=_blank rel="noopener noreferrer">${esc(o.titulo)}</a>`:esc(o.titulo)}</b>
       <span class=meta>${[o.uf,o.prazo?"prazo "+br(o.prazo):"",o.situacao].filter(Boolean).map(esc).join(" · ")}</span></div>`).join("")||"<div class=meta>Nenhuma oportunidade.</div>"}</div>`);
 };
-setTimeout(()=>{ try{ carregaAchadosPilotos(); }catch(e){} }, 2500);
-setInterval(()=>{ try{ carregaAchadosPilotos(); }catch(e){} }, 120000);
+/* 31/12/2026: os achados do dia e dos pilotos só vêm com a página que os mostra aberta */
+document.addEventListener("amc-vista",e=>{ const v=e.detail; if(v==="bussola"&&!window._mpMonitorPronto) try{ desenhaMapaMonitor(); }catch(x){}
+  if((v==="inicio"||v==="bussola")&&!window._ACHP&&!window._achpIndo){ window._achpIndo=1; setTimeout(()=>carregaAchadosPilotos().finally(()=>{window._achpIndo=0}),2500); } });
+setInterval(()=>{ try{ if(!document.hidden&&(vAtual==="inicio"||vAtual==="bussola")) carregaAchadosPilotos(); }catch(e){} }, 120000);
 /* STATUS DOS MOTORES — COR NA LATERAL DIREITA (titular, 10/10): painel de MONITORAMENTO em três estados —
    verde = FUNCIONANDO (leu nas últimas 26 h) · vermelho = FALHA (leitura com erro ou motor ativo há mais de 26 h sem ler) ·
    cinza = INATIVO (desativado, agregado a outro motor ou nunca leu). Atualizado a cada 6 horas (docs/dados/status_motores.json); sem o arquivo, a mesma
@@ -7771,7 +7796,12 @@ function pintarSelos(){
 window.atualizarAgora=async function(forcar){
   if(document.hidden&&!forcar) return;
   if(document.querySelector("dialog[open]")&&!forcar){ window._atualizarDepois=true; return; }
-  await recarregarDados();
+  const _antes=D&&D.gerado_em; await recarregarDados();
+  /* 31/12/2026: a mesma publicação de antes: só o que é ao vivo se renova; as caixas não são redesenhadas à toa */
+  if(window._ultimaAtualizacao&&D&&D.gerado_em===_antes){
+    if(window.carregaFluxo) await carregaFluxo();
+    try{ const r=await fetch("dados/saude.json"); if(r.ok) window._SAUDE=await r.json(); }catch(e){}
+    window._ultimaAtualizacao=Date.now(); pintarSelos(); return; }
   for(const k in _frag) delete _frag[k];
   window.EMP=null;
   // os dados do Espião eram carregados UMA vez e travados por sinalizadores — soltos a cada ciclo
@@ -7813,8 +7843,10 @@ function iniciar(){
      const dias=Math.round((Date.now()-new Date(D.gerado_em||Date.now()))/864e5);
      el.innerHTML=`dados gerados em <b>${esc(g)}</b>${dias>1?` · <span style="color:var(--urgente)">${dias} dias atrás — recarregue com Ctrl+F5</span>`:" · atualizado"}`;}}
   if(window.desenhaApoiadores)window.desenhaApoiadores();setTimeout(()=>window.atualizarAviao&&atualizarAviao(),700);desenhaPostoPiloto("pil-posto");desenhaPostoPiloto("pil-posto-bussola");desenhaEnquadramento();desenhaAssociacoes();desenhaDocumentos();desenhaPerfis();
-  document.body.classList.add("inicial");trocaVista("inicio");
-  $("bt-eldorado").classList.remove("on");$("bt-farol").classList.remove("on");
+  /* 31/12/2026: quem chega com a página no endereço (vindo do Farol) abre direto nela, sem passar pelo Início */
+  {const h=(location.hash||"").slice(1), v=/^empresas(\/|$)/.test(h)?"editais":h;
+   if(v!=="inicio"&&VISTAS.includes(v)) modulo(v.startsWith("f-")?"farol":"eldorado",v,true);
+   else{ document.body.classList.add("inicial");trocaVista("inicio");$("bt-eldorado").classList.remove("on");$("bt-farol").classList.remove("on"); }}
   if(window.amcPeloEndereco)window.amcPeloEndereco();   // R73: quem volta do Farol cai na página que escolheu
 }
 portao();

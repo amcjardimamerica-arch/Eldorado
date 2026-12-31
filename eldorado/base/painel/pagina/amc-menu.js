@@ -420,8 +420,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
     window.addEventListener('resize',cabe); stage.addEventListener('pointerover',cabe,{passive:true}); setTimeout(cabe,400);
     window.addEventListener('amc-menu',function(e){ var r=(e.detail||{}).rotulo; if(GESTAO[r]){ if(NO_FAROL()) location.hash=GESTAO[r]; else location.href='farol.html#'+GESTAO[r]; return; }
       var m=MAPA[r]; if(!m) return; if(NO_FAROL()){ location.href='dashboard.html#'+m[1]; return; }
-      if(window.modulo) window.modulo(m[0]);
-      setTimeout(function(){ var b=document.querySelector('.subnav button[data-v="'+m[1]+'"]'); if(b) b.click(); setTimeout(titulo,300); },40); });
+      if(window.modulo) window.modulo(m[0],m[1]); setTimeout(titulo,300); });   /* 31/12/2026: direto na página do botão, sem passar pelo Calendário */
     var palco=document.getElementById('palco'); if(palco) new MutationObserver(titulo).observe(palco,{subtree:true,attributes:true,attributeFilter:['class']});
     new MutationObserver(titulo).observe(document.body,{attributes:true,attributeFilter:['class']});
     if(!NO_FAROL()){ titulo(); contagens(); }
@@ -432,9 +431,11 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   /* quem vem do Farol pede a página pelo endereço (dashboard.html#bussola): o painel chama isto quando termina de abrir */
   window.amcPeloEndereco=function(){ var v=(location.hash||'').slice(1);
     /* R84: #empresas, com ou sem o CNPJ, abre o Ranking de empresas nas de Goiás */
-    if(/^empresas(\/|$)/.test(v)&&window.modulo){ window.modulo('eldorado'); setTimeout(function(){ var b=document.querySelector('.subnav button[data-v="editais"]'); if(b) b.click(); setTimeout(function(){ titulo(); if(window.AMCPedidos) window.AMCPedidos.chega(v.slice(9)); },300); },40); return; }
+    if(/^empresas(\/|$)/.test(v)&&window.modulo){ window.modulo('eldorado','editais'); setTimeout(function(){ titulo(); if(window.AMCPedidos) window.AMCPedidos.chega(v.slice(9)); },300); return; }
+    /* 31/12/2026: o Voltar do navegador até o endereço sem página é o Início */
+    if((!v||v==='inicio')&&window.vistaAtual&&window.vistaAtual()!=='inicio'&&window.irInicio){ window.irInicio(); setTimeout(titulo,300); return; }
     var k=Object.keys(MAPA).concat(['#']).filter(function(x){return MAPA[x]&&MAPA[x][1]===v})[0], m=k?MAPA[k]:{'f-editais':['farol','f-editais'],'f-documentos':['farol','f-documentos']}[v];
-    if(!m||!window.modulo) return; window.modulo(m[0]); setTimeout(function(){ var b=document.querySelector('.subnav button[data-v="'+m[1]+'"]'); if(b) b.click(); setTimeout(titulo,300); },40); };
+    if(!m||!window.modulo) return; if(!window.vistaAtual||window.vistaAtual()!==m[1]) window.modulo(m[0],m[1]); setTimeout(titulo,300); };
   window.addEventListener('hashchange',function(){ if(!NO_FAROL()) window.amcPeloEndereco(); });
   /* o painel abre antes de este arquivo carregar: o pedido do endereço é atendido também aqui */
   var abre=function(){ montar(); if(!NO_FAROL()) window.amcPeloEndereco(); };

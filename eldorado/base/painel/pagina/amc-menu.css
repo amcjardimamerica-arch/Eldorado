@@ -88,7 +88,8 @@ button:focus-visible,.b3d:focus-visible{outline:3px solid var(--focus);outline-o
 /* a imagem do cabeçalho refeita sem a logomarca e sem os botões desenhados (titular, 01/11/2026): por trás do botão, na
    largura toda da tela; a logomarca nova pousa no espaço vazio do centro; o nome "Início" logo abaixo da imagem */
 body.inicial #app > header::before{content:"";position:absolute;top:-18px;left:50%;width:100vw;transform:translateX(-50%);height:calc(100vw * 343 / 1536);
-  background:url(arte/cabecalho-sem-logo.png) center top / 100% auto no-repeat;z-index:-1;pointer-events:none}
+  background:url(arte/cabecalho-sem-logo.png) center top / 100% auto no-repeat;
+  background-image:image-set(url(arte/cabecalho-sem-logo.webp) type("image/webp"),url(arte/cabecalho-sem-logo.png) type("image/png"));z-index:-1;pointer-events:none}
 body.inicial #app > header{padding-top:calc(100vw * 343 / 1536 - 18px)!important}
 /* as páginas escuras (o Calendário e a Sala de controle) assumem o céu também atrás do topo transparente */
 body:has(#v-calendario:not(.oculto)),body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 38% 48%,#1E2742 0,#121A31 42%,#0A0F1F 78%,#070A15 100%) fixed!important}
