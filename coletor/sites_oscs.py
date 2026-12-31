@@ -15,7 +15,7 @@ def um(a):
     try: return um_(a)
     except Exception as e: return {"cnpj": a[0], "url": a[1], "paginas": 0, "docs": [], "erro": repr(e)[:80]}
 def um_(a):
-    s = requests.Session(); s.headers["User-Agent"] = UA; cn, url = a; h = urlparse(url).netloc.replace("www.", ""); rb = RobotFileParser(); r = {"cnpj": cn, "url": url, "paginas": 0, "docs": [], "erro": ""}
+    s = requests.Session(); s.headers["User-Agent"] = UA; cn, url = a[:2]; cs = a[2] if len(a) > 2 else [cn]; ok = len(a) == 2; h = urlparse(url).netloc.replace("www.", ""); rb = RobotFileParser(); r = {"cnpj": cn, "url": url, "paginas": 0, "docs": [], "erro": ""}
     try: rb.parse(s.get(urljoin(url, "/robots.txt"), timeout=15).text.splitlines())
     except Exception: rb.parse([])
     fila, vis, dv, fim = [(0, url)], set(), {}, time.time() + 240
@@ -28,6 +28,10 @@ def um_(a):
             if q.status_code != 200 or "html" not in q.headers.get("content-type", ""): r["erro"] = r["erro"] or (str(q.status_code) if q.status_code != 200 else ""); continue
         except Exception as e: r["erro"] = r["erro"] or type(e).__name__; continue
         r["paginas"] += 1; b = BeautifulSoup(q.text, "lxml")
+        if not ok:
+            t_ = re.sub(r"\W", "", b.get_text(" ")).lower(); ok = any(c in t_ for c in cs) or any(len(n) > 9 and re.sub(r"\W", "", n).lower() in t_ for n in a[3])
+            if not ok and r["paginas"] >= 3: r["erro"] = "não confere"; break
+        r["cn2"] = next((c for c in cs if c in re.sub(r"\D", "", q.text)), r.get("cn2") or cn)
         for l in b.find_all("a", href=True):
             try: v = urljoin(q.url, l["href"].strip()); urlparse(v).netloc
             except ValueError: continue
@@ -39,8 +43,8 @@ def um_(a):
             elif p.netloc.replace("www.", "") == h and v not in vis and not re.search(r"\.(jpe?g|png|gif|mp4|webp|svg)$|/(tag|author|feed|wp-json)/|[?&](replytocom|share)=", v, re.I):
                 fila.append((0 if DOC.search(alvo) else 1 if CH.search(alvo) else 6, v))
         time.sleep(.5)
-    n = 0
-    for v, (t, de, bom) in dv.items():
+    n = 0; r["ok"] = ok
+    for v, (t, de, bom) in (dv.items() if ok else ()):
         x = {"u": v, "n": t, "de": de, "bom": bom}
         if bom and n < 60 and time.time() < fim + 200:
             w = v; m = re.search(r"drive\.google\.com/(?:file/d/|open\?id=)([\w-]{20,})", v)
@@ -56,7 +60,7 @@ def um_(a):
             time.sleep(.3)
         r["docs"].append(x)
     return r
-A = json.load(open(Path(__file__).parent / "sites.json")); R = []
+A = json.load(open(Path(__file__).parent / (sys.argv[3] if len(sys.argv) > 3 else "sites.json"))); R = []
 with ThreadPoolExecutor(16) as ex:
     for r in ex.map(um, A): R.append(r); print(r["cnpj"], r["paginas"], len(r["docs"]), sum("arquivo" in d for d in r["docs"]), r["erro"], flush=True)
 (T / "sites_oscs.json").write_text(json.dumps(R, ensure_ascii=False)); (S / "resumo.json").write_text(json.dumps([[r["cnpj"], r["paginas"], len(r["docs"]), sum("arquivo" in d for d in r["docs"]), r["erro"]] for r in R]))

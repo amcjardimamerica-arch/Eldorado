@@ -43,6 +43,7 @@ jobs:
             sondagem7) python coletor/sondagem7.py saida/sondagem7 ;;
             sondagem6) python coletor/sondagem6.py saida/sondagem6 ;;
             sondagem5) python coletor/sondagem5.py saida/sondagem5 ;;
+            sites2) sudo apt-get update -qq; sudo apt-get install -yqq poppler-utils >/dev/null; python coletor/sites_oscs.py saida/sites2 "$RUNNER_TEMP/x" sites2.json ;;
             sites_oscs) sudo apt-get update -qq; sudo apt-get install -yqq poppler-utils >/dev/null; python coletor/sites_oscs.py saida/sites_oscs "$RUNNER_TEMP/x" ;;
             sondagem*) python coletor/sondagem.py "saida/${{ matrix.parte }}" ;;
             docs_amostra) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; python coletor/docs.py saida/docs_amostra "$RUNNER_TEMP/x" 24 amostra ;;
