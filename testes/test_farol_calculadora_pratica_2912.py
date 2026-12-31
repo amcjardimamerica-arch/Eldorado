@@ -117,12 +117,12 @@ def test_a_simulacao_em_word_leva_o_maximo_e_a_proposta():
 
 def test_a_tela_segue_os_passos_e_nada_e_guardado():
     cal = JS[JS.index("/* a calculadora (R104"): JS.index("const tLeis=()=>")]
-    for x in ("Quem vai doar", "Quanto paga de imposto", "O mesmo valor em cada forma de destinar", "Quanto vai para cada área", "Alertas contábeis e como fazer", "Quanto falta para o projeto", "Total máximo pelas leis",
-              "Setor da empresa", "Usar o máximo", "Baixar a simulação em Word", "Escolher a empresa no Eldorado"):
+    for x in ("Quem vai doar", "Como fazer", "Mesmo valor, lado a lado", "Divisão pronta", "Alertas", "Quanto falta para o projeto", "Total máximo pelas leis",
+              "Setor da empresa", "Máx. ", "Baixar a simulação em Word", "Escolher a empresa no Eldorado"):
         assert x in cal, x
     assert "salva(" not in cal and "poe(" not in cal and "localStorage" not in cal and "fetch(" not in cal and not re.search(r"—|–", cal)
-    for x in ("cal-max", "cal-tudo", "cal-zera", "cal-word", "cal-copia", "cal-emp", "cal-sug"):
-        assert f'"{x}":' in JS and f'bt("{x}"' in JS, x
+    for x in ("cal-max", "cal-area", "cal-rel", "cal-zera", "cal-word", "cal-copia", "cal-emp", "cal-sug"):
+        assert f'"{x}":' in JS and (f'bt("{x}"' in JS or f'data-a="{x}"' in JS), x
     areas = " ".join(a["explica"] for a in G["tributos"]["pj"]["areas"])
     assert "dividem um limite só" in areas and "soma com as outras" in areas
     for q in ("pf", "pj"):
