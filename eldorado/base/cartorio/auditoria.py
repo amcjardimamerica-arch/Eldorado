@@ -578,6 +578,12 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
         if lv["situacao"] == "excluido":
             validacao = "expurgado"
             motivos.append(f"já excluído na migração: {lv['justificativa_exclusao']}")
+        elif str(lv["id"]).startswith("captacao-"):
+            # 31/12/2026 (R44): o catálogo da titular nunca sai do sistema. Em 05/11 esta régua excluiu 12 dele por «página
+            # institucional do governo», minutos depois de a R44 os trazer de volta; a titular mandou devolvê-los
+            validacao = "revisar" if sem_titulo or conflitos else "aprovado"
+            if motivo_portao and motivo_portao != "sem título":
+                motivos.append(f"catálogo da titular (R44), mantido: {motivo_portao}")
         elif motivo_portao and motivo_portao != "sem título" and not HISTORICO.search(motivo_portao) and lv["id"] not in reais:
             validacao = "expurgado"
             motivos.append(f"não é oportunidade da missão: {motivo_portao}")
