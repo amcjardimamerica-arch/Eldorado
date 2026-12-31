@@ -89,6 +89,6 @@ def test_cada_area_diz_quais_projetos_entram_com_fonte():
 def test_a_tela_explica_o_limite_e_mostra_as_areas():
     cal = JS[JS.index("/* a calculadora (R104"): JS.index("const tLeis=()=>")]
     for x in ("rendem mais ou menos",
-              "imposto que deixa de ser pago", "Quais projetos entram", "Divisões prontas", "Para não perder o abatimento", "Custo final", "Chega aos projetos"):
+              "imposto que deixa de ser pago", "Quais projetos entram", "Divisões prontas", "Para não perder o abatimento", "Custo final", "Imposto descontado", "Projetos recebem"):
         assert x in cal, x
     assert '"cal-sug":' in JS and "Sai do bolso" not in cal

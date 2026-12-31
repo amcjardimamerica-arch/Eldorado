@@ -16,6 +16,8 @@
 <a class="fg-pular" href="#fg-corpo">Ir para o conteúdo</a>
 <!-- a cena da agenda (farol-cena.js): o mar à noite, atrás do topo; só aparece na agenda -->
 <div id="fg-mar" aria-hidden="true" hidden></div>
+<!-- o céu estrelado do Eldorado (ceu-estrelado.js, R118): atrás de todas as páginas, menos da Agenda -->
+<div id="fg-ceu" aria-hidden="true"><canvas id="fg-estrelas"></canvas></div>
 <!-- o topo é só o botão central do painel: a logomarca, o Eldorado à esquerda e o Farol à direita, com os sub-botões, que são o único menu (R80, R82, amc-menu.js) -->
 <header class="fg-arte"><div id="amc-topo" data-theme="light"><div class="stage" id="amc-stage"></div><p class="amc-sr" id="status" aria-live="polite"></p></div></header>
 <main id="fg-corpo" tabindex="-1">
@@ -45,5 +47,6 @@
 <script src="farol-drive.js"></script>
 <script src="biblioteca-historico.js"></script>
 <script src="farol-gestao.js"></script>
+<script src="ceu-estrelado.js"></script>
 </body>
 </html>
