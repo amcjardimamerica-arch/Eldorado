@@ -10,7 +10,7 @@ esfera = _a[2]; k, n = map(int, _a[3].split("/")); desde = int(_a[4]) if len(_a)
 s = requests.Session(); s.headers["User-Agent"] = "Mozilla/5.0 (Eldorado; dados abertos)"
 A = json.load(open(Path(__file__).parent / "alvos.json")); CN = set(A["cnpjs"]); PR = set(A["processos"]); fim = time.time() + 4.5 * 3600
 TEMA = re.compile(r"(?i)foment|colabora[cç]|conv[eê]nio|parceri|emenda|plano de trabalho|repasse|subven|chamamento|inexigib|dispensa de|presta[cç][aã]o de contas|aux[ií]lio|contribui[cç]")
-ATO = re.compile(r"(?i)(?:extrato|termo)\s+d[eo]s?\s+(?:[^\n]{0,40}\s)?(?:fomento|colabora[cç][aã]o|compromisso|conv[eê]nio)|organiza[cç](?:[aã]o|[oõ]es)\s+d[ae]\s+sociedade\s+civil|dispensa\s+de\s+chamamento|inexigibilidade\s+de\s+chamamento|emendas?\s+(?:parlamentar|impositiva)")
+ATO = re.compile(r"(?i)(?:extrato|termo)\s+d[eo]s?\s+(?:[^\n]{0,40}\s)?(?:fomento|colabora[cç][aã]o|compromisso|conv[eê]nio)|organiza[cç](?:[aã]o|[oõ]es)\s+d[ae]\s+sociedade\s+civil|dispensa\s+de\s+chamamento|inexigibilidade\s+de\s+chamamento|emendas?\s+(?:parlamentar|impositiva)|presta[cç][aã]o\s+de\s+contas\s+(?:d[aoe]|referente|final|parcial)")
 def pega(u, t=180, **q):
     for i in range(4):
         try:
