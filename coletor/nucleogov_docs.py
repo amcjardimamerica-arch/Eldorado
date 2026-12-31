@@ -10,11 +10,15 @@ from compacta import compacta, texto, paginas
 import pretobranco
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36"; A = json.load(open(Path(__file__).parent / "ng_alvos.json")); fim = time.time() + 130 * 60
 NAO = re.compile(r"(?i)empenho|nota.?fiscal|certid|\bcnd\b|\brg\b|\bcpf\b|identidade|comprovante|liquida[cç]|ordem de pag|extrato do forn|fotos?\b|balancete|declara[cç][aã]o|alvar[aá]|cart[aã]o cnpj"); pasta = T / "sai"; pasta.mkdir(parents=True, exist_ok=True); R = []; J = []
-for parte in _a[2].split("+"):
-    n, *q = parte.split("/"); ids = A[n]; ids = ids[int(q[0])::int(q[1])] if q else ids
+fila = _a[2].split("+") if not _a[2].startswith("grupo") else json.load(open(Path(__file__).parent / "ng_grupos.json"))[int(_a[2][5:])]; voltas = {}
+while fila:
+    parte = fila.pop(0); n, *q = parte.split("/"); ids = A[n]; ids = ids[int(q[0])::int(q[1])] if q else ids
     B = f"https://acessoainformacao.{n}.go.gov.br/"; s = requests.Session(); s.headers["User-Agent"] = UA; ruim = 0; v = 0
     try: s.get(B + "cidadao/informacao/convenios_tc", timeout=60)
-    except requests.RequestException as e: log(n, "não abre", repr(e)[:90]); continue
+    except requests.RequestException as e:                               # fora do ar agora: volta no fim da fila, com calma
+        voltas[n] = voltas.get(n, 0) + 1; log(n, "não abre", voltas[n], repr(e)[:60])
+        if voltas[n] < 4: fila.append(parte); time.sleep(20)
+        continue
     for i in range(0, len(ids), 10):
         lote = ids[i:i + 10]; p = {f"{k}-{x}": {"id": str(x), "modulo": "convenio_tc", "acao": "convenios/pegar_anexos"} for k, x in enumerate(lote)}
         for t in range(4):
@@ -28,7 +32,7 @@ for parte in _a[2].split("+"):
             for z in y:
                 if isinstance(z, dict): R.append({"portal": n, "termo": x, **{c: z.get(c) for c in ("midia_id", "midia", "tipo", "titulo", "descricao", "download_url", "data_publicacao", "data", "aditivo", "aditivo_id", "tamanho")}}); v += 1
         time.sleep(.8)
-    log(n, "termos", len(ids), "anexos", v)
+    log(n, "termos", len(ids), "anexos", v); time.sleep(3)
 def pega(z):
     n = z["portal"]; B = f"https://acessoainformacao.{n}.go.gov.br/"; u = z.get("download_url") or (f"https://{n}.nucleogov.com.br/{z['tipo']}/{z['midia']}"); return urljoin(B, u)
 def um(z):
