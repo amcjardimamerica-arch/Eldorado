@@ -6,7 +6,8 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from eldorado.base.comandante.organizar import classificar, organizar
+from eldorado.base.cartorio.identidade import mesmo_link_especifico
+from eldorado.base.comandante.organizar import classificar, endereco_do_documento, organizar, um_so_edital
 
 
 def _livro(b, i, titulo, link, uf="BR", orgao=""):
@@ -99,3 +100,31 @@ def test_o_livro_reune_a_mesma_oportunidade_de_motores_diferentes(bancos):
     unidos = {u for _f, u, _m in d["unir"]}
     assert len({"N1", "N2", "N3"} & unidos) == 2  # o Natal no Parque num livro só  # o Natal no Parque num livro só
     assert not {"P1", "P2"} & unidos  # as linguagens da PNAB: separadas
+
+
+def test_os_editais_do_mesmo_diario_oficial_nao_viram_um_livro_so(bancos):
+    """31/12/2026: a UPA Guanabara, a Central de Libras e o acolhimento de idosos saíram no mesmo Diário Oficial de Goiânia (nº 8920) e o
+    sistema os juntou: o livro ficou com o nome de um e o prazo de outro. O Diário traz os atos de todos: só o mesmo ato prova o mesmo edital."""
+    b = bancos["biblioteca"]
+    diario = "https://www.goiania.go.gov.br/Download/legislacao/diariooficial/2026/do_20261209_000008920.pdf"
+
+    def lv(i, titulo, link, prazo):
+        _livro(b, i, titulo, link, uf="GO")
+        b.execute("UPDATE livro_dados SET inscricao_fim = ? WHERE livro_id = ?", (prazo, i))
+
+    lv("UPA", "CHAMAMENTO PÚBLICO Nº 002/2026 — UPA GUANABARA", diario + "#ato-58", "2026-12-16")
+    lv("LIB", "Edital de Chamamento Público 002/2026 da Prefeitura de Goiânia: Central de Intérpretes de Libras", diario + "#page=173", "2027-01-13")
+    lv("IDO", "Prefeitura de Goiânia abre chamamento público para instituições de longa permanência e Casa-Lar", diario, "2027-01-15")
+    b.commit()
+    assert not organizar(classificar(b))["unir"]
+
+
+def test_o_mesmo_ato_do_diario_e_o_mesmo_pdf_seguem_num_livro_so():
+    d = "https://www.goiania.go.gov.br/Download/diariooficial/2026/do_20261209_000008920.pdf"
+    assert um_so_edital(endereco_do_documento(d + "#ato-58")) and not um_so_edital(endereco_do_documento(d))
+    assert endereco_do_documento(d + "#ato-58") != endereco_do_documento(d + "#ato-59")
+    p = "https://goiania.go.gov.br/segenp/edital-001-2026.pdf"
+    assert um_so_edital(endereco_do_documento(p)) and endereco_do_documento(p + "#page=3") == endereco_do_documento(p)
+    assert not mesmo_link_especifico({"oficial": d}, {"oficial": d})                     # o Diário inteiro não é o documento de um edital
+    assert mesmo_link_especifico({"oficial": d + "#ato-58"}, {"oficial": d + "#ato-58"})
+    assert mesmo_link_especifico({"oficial": p}, {"oficial": p})
