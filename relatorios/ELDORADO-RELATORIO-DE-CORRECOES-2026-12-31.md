@@ -272,3 +272,15 @@ Datas lidas pelo sistema: **confira no edital antes de agir.**
 - cada edital aberto um a um no site do órgão, trabalho que é do Claude no Chrome.
 
 **Pequena perda aceita de propósito:** alguns poucos prazos de editais já encerrados podem ficar sem data até o Claude ler.
+
+## A publicação e a volta (31/12/2026, à noite)
+
+**Autorizada pela titular em 31/12/2026**, com a cópia dos bancos antes, a volta sem perguntar se o Farol cair ou o sistema recusar registro na primeira passagem, e a outra conversa parada na hora do envio. As decisões nº 10 e nº 16 estão confirmadas (R129).
+
+**Ensaio com os dados de 31/12, 23h14 (UTC), três passagens seguidas:** o Farol vai de 304 livros, com o código de hoje, para 315; nenhum registro recusado; as mudanças caem de 1.766 na primeira passagem para 7 na terceira. Dos que saem do Farol, dois são por causa das correções: o Instituto Mahle (as cinco chamadas dele acabaram em 23/10/2026; o «5 de janeiro de 2027» era de outro edital, citado na mesma página) e o livro «saiu no doc» (sem prazo confirmado, vai à conferência).
+
+**Desfazer o envio com um `git revert` simples derruba o sistema.** O código antigo recusa o banco na versão 22 e para ao ler no histórico o evento `livro.titulo`. A volta certa, provada com a bateria inteira do código antigo:
+
+1. Desfazer a publicação sobre a main do momento, **menos** estes seis arquivos, que ficam na versão nova: `eldorado/banco/biblioteca/esquema.py`, `eldorado/base/nucleo/eventos.py`, `gravador.py`, `correcoes.py` e `contrato_eventos.py`, e `eldorado/base/aprendizado/avaliar.py`.
+2. Em `testes/test_auditoria.py`, a versão do banco é 22, e não 19.
+3. Os eventos já gravados ficam: nada do histórico se apaga.
