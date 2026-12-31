@@ -4,8 +4,9 @@ import re
 from pathlib import Path
 
 PAGINA = Path("eldorado/base/painel/pagina")
+ANTIGA = Path("eldorado/base/painel/paginas")
 TERCEIROS = {"m3d-motores.js"}                                                      # o motor 3D de fora, que não se mexe
-FONTES = {p: p.read_text(encoding="utf-8") for p in sorted(PAGINA.rglob("*")) if p.suffix in (".html", ".css", ".js") and p.name not in TERCEIROS and "three" not in p.name.lower()}
+FONTES = {p: p.read_text(encoding="utf-8") for p in [*sorted(PAGINA.rglob("*")), *sorted(ANTIGA.rglob("*"))] if p.suffix in (".html", ".css", ".js") and p.name not in TERCEIROS and "three" not in p.name.lower()}
 
 
 def test_nenhuma_pagina_tem_formato_de_celular():
@@ -13,7 +14,7 @@ def test_nenhuma_pagina_tem_formato_de_celular():
     for p, t in FONTES.items():
         for m in re.finditer(r"@(?:media|container)[^{;]*?max-width:\s*(\d+)px", t):
             assert int(m[1]) >= 900, f"{p.name}: {m[0]}"                               # de 900 pontos para cima é janela de computador
-        assert 'name="viewport"' not in t and "safe-area-inset" not in t and "tap-highlight" not in t, p.name
+        assert not [x for x in ('name="viewport"', "safe-area-inset", "tap-highlight", "overflow-scrolling", "inputmode") if x in t], p.name
     js = FONTES[PAGINA / "farol-gestao.js"]
     assert "calMedida" not in js and "Levar para o celular" not in js and 'bt("ics","Levar para outra agenda"' in js      # o arquivo de agenda continua
 
