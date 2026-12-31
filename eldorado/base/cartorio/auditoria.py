@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Iterator
@@ -194,11 +195,14 @@ _SO_PARTICIPA = re.compile(r"(?i)\b(?:restrit\w+|organiza[çc][õo]es|entidades|
 _TORNA_PUBLICO = re.compile(r"(?i)\s*o?\s*(?:conselho municipal|prefeitura(?: municipal)?|munic[íi]pio) d[^.;]{3,120}?/[a-z]{2}\b")
 
 
-def _municipio_que_publica(certidoes: dict[str, dict]) -> tuple[str, str] | None:
+def _municipio_que_publica(esfera_dita: str | None, territorios: Iterable[dict]) -> tuple[str, str] | None:
     """31/12/2026 (R52): a cidade do interior de outro estado que o próprio edital, de esfera municipal, dá por autora na sua primeira linha: «O CONSELHO
-    MUNICIPAL DOS DIREITOS DA CRIANÇA E DO ADOLESCENTE DE SALGUEIRO/PE». A cidade citada no meio de uma frase não prova quem publica."""
-    dito = _TORNA_PUBLICO.match(str((certidoes.get("Território") or {}).get("trecho") or ""))
-    return prefeitura_de_fora(dito.group(0)) if dito and esfera(_primeiro(certidoes, "Esfera")) == "municipal" else None
+    MUNICIPAL DOS DIREITOS DA CRIANÇA E DO ADOLESCENTE DE SALGUEIRO/PE». A cidade citada no meio de uma frase não prova quem publica. Olha todas as
+    certidões de território em pé: a escolhida pode ser a que diz só «Município»."""
+    if esfera(esfera_dita) != "municipal":
+        return None
+    ditos = (_TORNA_PUBLICO.match(str(c.get("trecho") or "")) for c in territorios)
+    return next((onde for x in ditos if x and (onde := prefeitura_de_fora(x.group(0)))), None)
 
 
 def prefeitura_de_fora(texto: str | None) -> tuple[str, str] | None:
@@ -275,8 +279,6 @@ def _territorio_do_livro(livro: dict[str, Any], certidoes: dict[str, dict]) -> t
         if _municipios.capitais.get(_norm(nome)) == uf_cidade:
             return "capital_outro_estado", nome
         return "municipal_fora_go", nome
-    if autora := _municipio_que_publica(certidoes):
-        return "municipal_fora_go", autora[0]
     if uf == "IN" or (not uf and INTERNACIONAL.search(texto)):
         return "internacional", None
     if R.municipal_fora_de_goias(item):
@@ -789,6 +791,8 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
                             and validas[c["item"]].get("fase") not in LEU_O_EDITAL
                             and _norm(str(c.get("valor"))) != _norm(str(validas[c["item"]].get("valor")))})
         abr, municipio = territorio(lv, validas)
+        if abr == "indeterminado" and (autora := _municipio_que_publica(_primeiro(validas, "Esfera"), (c for c in boas if c["item"] == "Território"))):
+            abr, municipio = "municipal_fora_go", autora[0]
         cod_ouro, tipo_livro = ouro.get(lv["id"], (None, None))
         provado = None                           # 24/12/2026 (R52): a cidade do interior de outro estado provada no próprio edital
         if lv["id"] in provas and not cod_ouro:

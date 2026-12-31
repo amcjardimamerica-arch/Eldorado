@@ -94,15 +94,23 @@ def test_a_data_da_analise_nao_contradiz_o_encerramento_da_inscricao():
     assert (_le(texto) or "").endswith(d[0])
 
 
-def test_o_edital_municipal_de_fora_e_reconhecido_por_quem_o_publica():
-    """R52: o chamamento do CMDCA de Salgueiro/PE ia ao Farol como de lugar «indeterminado»."""
-    lugar = lambda trecho, esfera="Municipal": auditoria.territorio(   # noqa: E731
-        {"titulo": "Edital de chamamento público nº 01/CMDCA/2026", "orgao": "CMDCA"}, {"Esfera": {"valor": esfera}, "Território": {"valor": "", "trecho": trecho}})[0]
-    assert lugar("O CONSELHO MUNICIPAL DOS DIREITOS DA CRIANÇA E DO ADOLESCENTE DE SALGUEIRO/PE") == "municipal_fora_go"
-    for trecho in ("O CONSELHO MUNICIPAL DOS DIREITOS DA CRIANÇA E DO ADOLESCENTE DE GOIÂNIA/GO, torna público", "O Município de Curitiba/PR torna público",
-                   "Representantes do município de Petrolina - PE visitaram a sede"):
-        assert lugar(trecho) != "municipal_fora_go", trecho
-    assert lugar("O Município de Salgueiro/PE recebeu a visita", "privada") != "municipal_fora_go"
+def test_o_edital_municipal_de_fora_e_reconhecido_por_quem_o_publica(linha):
+    """R52: o chamamento do CMDCA de Salgueiro/PE ia ao Farol como de lugar «indeterminado»; a certidão escolhida dizia só «Município»."""
+    casos = {"SALGUEIRO": "O CONSELHO MUNICIPAL DOS DIREITOS DA CRIANÇA E DO ADOLESCENTE DE SALGUEIRO/PE", "CURITIBA": "O Município de Curitiba/PR torna público",
+             "PETROLINA": "Representantes do município de Petrolina - PE visitaram a sede"}
+    for i, trecho in casos.items():
+        evs = livro(i, "arquivo", itens=tuple(VALORES))
+        evs[0].dados |= {"titulo": f"Edital de chamamento público nº 01/2026 {i[:3]}", "orgao": None, "uf": None, "link_oficial": None}
+        evs = [e for e in evs if e.dados.get("item") not in ("Território", "Esfera")]
+        linha.gravar([*evs, _certidao(i, "Esfera", "Municipal"), ev("certidao.gravada", livro_id=i, item="Território", valor="de fora", trecho=trecho, pagina=1,
+                                                                    fase="certificacao", situacao="comprovado", em=AGORA),
+                      ev("certidao.gravada", livro_id=i, item="Território", valor="Município", trecho="Diário do Município Nº 3.685", pagina=1,
+                         fase="certificacao", situacao="comprovado", em=DEPOIS)])
+    linha.passagem()
+    fora = {i for (i,) in linha.b.execute("SELECT id FROM livro WHERE situacao = 'excluido'")}
+    assert fora == {"SALGUEIRO"}
+    assert auditoria._municipio_que_publica("Municipal", [{"trecho": "O CONSELHO MUNICIPAL DOS DIREITOS DA CRIANÇA E DO ADOLESCENTE DE GOIÂNIA/GO"}]) is None
+    assert auditoria._municipio_que_publica("privada", [{"trecho": "O Município de Salgueiro/PE recebeu a visita"}]) is None
 
 
 # ---------------------------------------------------------------------------------------------------------- a fila do Claude
