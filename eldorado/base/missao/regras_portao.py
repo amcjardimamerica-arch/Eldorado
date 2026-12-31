@@ -245,6 +245,9 @@ def _municipio_goiano(texto: str) -> bool:
 INSTITUCIONAL_GOV = re.compile(r"(?i)https?://[^/]*(?:\.gov\.br|bndes\.gov\.br|pncp\.gov\.br)/(?:[^?#]*/)?(?:navegue-por-temas|assuntos|"
                                r"acoes-e-programas|composicao|acesso-a-informacao|noticias?|orgaos(?:-do-governo)?|comunicacao|servicos|"
                                r"temas|canais_atendimento|por-dentro-do-govbr|transparencia|pncp/pt-br|app)(?:/|$|\?)")
+# 31/12/2026 (validação das 5h): o endereço de UMA contratação no PNCP (o CNPJ, o ano e o número) não é menu do portal; o «/app/» e o
+# «/orgaos/» tiravam o edital 2 minutos depois de criado (Trindade, acolhimento de idosos, aberto até 07/08/2027)
+PNCP_EDITAL = re.compile(r"(?i)^https?://(?:www\.)?pncp\.gov\.br/(?:app/editais/\d{14}/\d{4}/\d+|[\w\-/]*orgaos/\d{14}/compras/\d{4}/\d+)")
 TITULO_DE_EDITAL = re.compile(r"(?i)\bedital\b|chamamento|chamada p[úu]blica|sele[çc][ãa]o p[úu]blica|\bpr[êe]mio\b|\.pdf\b")
 PESQUISADOR = re.compile(r"(?i)\bbolsas? (?:de|para)\b|\bbolsistas?\b|\bpesquisador(?:a|es)?\b|\bdoutorad|p[óo]s-?doutorad|\bICTs?\b|"
                          r"inicia[çc][ãa]o cient[íi]fica|\bmestrad")
@@ -258,7 +261,7 @@ def nao_e_oportunidade(r: dict) -> str | None:
                         r"verificar|declarar)\b", str(r.get("titulo") or ""))
     if _servico:
         pass
-    elif INSTITUCIONAL_GOV.search(_u) and not TITULO_DE_EDITAL.search(f"{r.get('titulo') or ''} {_u}"):
+    elif INSTITUCIONAL_GOV.search(_u) and not PNCP_EDITAL.search(_u) and not TITULO_DE_EDITAL.search(f"{r.get('titulo') or ''} {_u}"):
         return "página institucional do governo (menu, tema, notícia ou transparência) — não é edital"
     if not _servico and PESQUISADOR.search(t) and not re.search(r"(?i)sociedade civil|\boscs?\b|associa[çc][õo]es|entidades? sem fins|terceiro setor", t):
         return "chamada para pesquisador, bolsista ou ICT — não é para associação"

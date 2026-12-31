@@ -67,3 +67,15 @@ def test_o_ruido_novo_do_dia_nao_vira_livro_e_o_edital_parecido_passa():
     for t in ("Edital de apoio a podcasts de cultura popular 2027", "Chamada pública: projetos de estágio social para jovens em OSCs",
               "Edital de chamamento público: seleção de OSC para balanço social do território", "TdR — chamada de projetos para associações"):
         assert v({"titulo": t, "url": ""}) is None, t
+
+
+def test_o_edital_do_pncp_nao_sai_como_pagina_institucional_e_o_menu_continua_fora():
+    """O credenciamento de Trindade para acolher idosos, aberto até 07/08/2027, saiu como «página institucional»."""
+    from eldorado.base.missao.regras_portao import nao_e_oportunidade as v
+    titulo = ("MUNICIPIO DE TRINDADE — CREDENCIAMENTO DE INSTITUIÇÕES DE ASSISTÊNCIA SOCIAL PARA ACOLHIMENTO INSTITUCIONAL DE IDOSOS (ILPI) E, "
+              "EXCEPCIONALMENTE, PESSOAS COM DEFICIÊNCIA")
+    for u in ("https://pncp.gov.br/app/editais/01217538000115/2026/115", "https://pncp.gov.br/api/consulta/v1/orgaos/01217538000115/compras/2026/115"):
+        assert v({"titulo": titulo, "url": u}) is None, u
+    for u in ("https://pncp.gov.br/app/editais?q=osc", "https://www.gov.br/pncp/pt-br/pncp", "https://pncp.gov.br/app/atas",
+              "https://www.gov.br/saude/pt-br/composicao/saes"):
+        assert "página institucional" in str(v({"titulo": "Portal", "url": u})), u
