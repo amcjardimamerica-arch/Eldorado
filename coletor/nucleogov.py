@@ -7,7 +7,8 @@ import requests
 from bs4 import BeautifulSoup
 S, T = Path(sys.argv[1]), Path(sys.argv[2]); S.mkdir(parents=True, exist_ok=True); D = T / "docs"; D.mkdir(parents=True, exist_ok=True); L = []
 N = "aguaslindasdegoias caldasnovas itumbiara inhumas rioverde jatai anapolis trindade senadorcanedo formosa novogama jaragua valparaisodegoias aparecida belavista goianesia porangatu niquelandia planaltina cristalina morrinhos quirinopolis pirenopolis santoantoniododescoberto ipora piracanjuba uruacu minacu posse silvania bomjesus pontalina ceres itaberai palmeirasdegoias hidrolandia neropolis goianira acreuna guapo alexania abadiania cidadeocidental padrebernardo catalao luziania mineiros cocalzinho goias".split()
-if len(sys.argv) > 3: a, b = map(int, sys.argv[3].split("/")); N = N[a::b]
+LENTO = len(sys.argv) > 3
+if LENTO: N = sys.argv[3].split("+")
 def log(*a): t = " ".join(map(str, a)); L.append(t[:900]); print(t[:250], flush=True); (S / "registro.txt").write_text("\n".join(L), encoding="utf-8")
 def um(n):
     B = f"https://acessoainformacao.{n}.go.gov.br/"; s = requests.Session(); s.headers.update({"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36", "X-Requested-With": "XMLHttpRequest"}); R = []
@@ -18,7 +19,10 @@ def um(n):
         while True:
             q = {"0-abcdefg": {"limit": f"{ini}, 100", "search": "", "modulo": pag, "acao": "convenios/" + acao}}
             try: r = s.post(B + "api", data={"multi_request": "true", "params": json.dumps(q)}, timeout=60, headers={"Referer": B + "cidadao/informacao/" + pag}); j = r.json()
-            except Exception as e: log(n, pag, ini, "erro", repr(e)[:90], (r.status_code, r.text[:160]) if "r" in dir() else ""); break
+            except Exception as e:
+                falha += 1
+                if LENTO and falha < 4: time.sleep(25 * falha); continue
+                log(n, pag, ini, "erro", repr(e)[:90], (r.status_code, r.text[:160]) if "r" in dir() else ""); break
             x = next(iter(j.values())) if isinstance(j, dict) and j else j; v = x.get("dados") if isinstance(x, dict) else x
             if ini == 0: log(n, pag, {k: (str(z)[:40]) for k, z in x.items() if k != "dados"} if isinstance(x, dict) else "", len(v or []), json.dumps((v or [None])[0], ensure_ascii=False)[:500])
             if not v: break
@@ -27,7 +31,7 @@ def um(n):
             R += novos; ini += len(v)
             if not novos or ini > 6000: break
             time.sleep(.4)
-    Q = [z for z in R if OSC(z)]; log(n, "a abrir", len(Q), "de", len(R))
+    Q = [] if LENTO else [z for z in R if OSC(z)]; log(n, "a abrir", len(Q), "de", len(R))
     def abre(z):
         for k in range(2):
             try:
@@ -43,7 +47,7 @@ PUB = re.compile(r"^\s*(munic[ií]pio|prefeitura|estado de|secretaria|fundo (mun
 def OSC(z):
     t = json.dumps(z, ensure_ascii=False); b = str(z.get("conveniado") or z.get("beneficiario") or ""); ano = re.search(r"20\d\d", str(z.get("ano") or "") + " " + str(z.get("inicio_vigencia") or "")); return bool(z.get("id")) and not PUB.search(b) and (not ano or int(ano[0]) >= 2020)
 if __name__ == "__main__":
-    with ThreadPoolExecutor(8) as ex: X = dict(ex.map(um, N))
+    with ThreadPoolExecutor(1 if LENTO else 8) as ex: X = dict(ex.map(um, N))
     (S / "listas.json").write_text(json.dumps({k: len(v) for k, v in X.items()}))
     (T / "listas.json").write_text(json.dumps(X, ensure_ascii=False))
     subprocess.run(["tar", "cf", "t.tar", "listas.json"], cwd=T, check=True)

@@ -37,6 +37,8 @@ jobs:
             sondagem3) python coletor/sondagem3.py saida/sondagem3 ;;
             sondagem4) python coletor/sondagem4.py saida/sondagem4 ;;
             parcerias_novas) python coletor/parcerias_novas.py saida/parcerias_novas "$RUNNER_TEMP/x" ;;
+            nglento) python coletor/nucleogov.py saida/nglento "$RUNNER_TEMP/x" santoantoniododescoberto+ipora+piracanjuba+uruacu+minacu+posse+silvania+pontalina+ceres+itaberai+palmeirasdegoias+hidrolandia+neropolis+goianira+guapo+alexania+abadiania+cidadeocidental+padrebernardo+cocalzinho+pirenopolis ;;
+            ng_*) sudo apt-get update -qq; sudo apt-get install -yqq ghostscript qpdf poppler-utils ocrmypdf tesseract-ocr-por >/dev/null; p="${{ matrix.parte }}"; q="${p#ng_}"; python coletor/nucleogov_docs.py "saida/$p" "$RUNNER_TEMP/x" "${q//-//}" ;;
             nucleogov) python coletor/nucleogov.py saida/nucleogov "$RUNNER_TEMP/x" ;;
             sondagem10) python coletor/sondagem10.py saida/sondagem10 ;;
             sondagem9) python coletor/sondagem9.py saida/sondagem9 ;;
