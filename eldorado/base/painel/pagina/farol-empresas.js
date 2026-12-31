@@ -11,7 +11,8 @@ const br=iso=>{if(!iso)return "—";const d=new Date(String(iso).slice(0,10)+"T0
 /* a janela da ficha: a mesma do painel, criada aqui; as telas das entidades e o pedido também a usam */
 if(!$("modal")){const d=document.createElement("dialog");d.id="modal";d.setAttribute("aria-labelledby","m-cab");d.innerHTML='<div class="mcab" id="m-cab"></div><div class="mcorpo" id="m-corpo"></div><div class="mpe"><button type="button">fechar</button></div>';
   d.lastChild.firstChild.onclick=()=>d.close();document.body.appendChild(d);}
-function abreModal(cab,corpo){$("m-cab").innerHTML=cab;$("m-corpo").innerHTML=corpo;$("m-corpo").scrollTop=0;if(!$("modal").open)$("modal").showModal();}
+/* quem saiu da parte antes de a ficha carregar não a recebe por cima de outra tela */
+function abreModal(cab,corpo){if($("fg-emp").hidden)return;$("m-cab").innerHTML=cab;$("m-corpo").innerHTML=corpo;$("m-corpo").scrollTop=0;if(!$("modal").open)$("modal").showModal();}
 window.abreModal=abreModal;
 
 /* EMPRESAS QUE PODEM FINANCIAR — reconstruído do zero em 22/09.
@@ -95,7 +96,8 @@ window.desenhaApoiadores=function(){
   if(!window.EMP){ el.innerHTML='<p class="ep-carrega">Carregando as empresas mapeadas…</p>';
     window.carregaEmpresas().then(()=>window.desenhaApoiadores()); return; }
   const R=window.EMP;
-  if(R.erro||!(R.empresas||[]).length){
+  if(R.erro){ el.innerHTML='<p class="ep-vazio">A lista de empresas não carregou. Confira a internet. <button type="button" class="ep-limpa" onclick="EMP=null;desenhaApoiadores()">Tentar de novo</button></p>'; return; }
+  if(!(R.empresas||[]).length){
     el.innerHTML='<p class="ep-vazio">A lista de empresas ainda não foi gerada. Ela aparece aqui assim que o sistema publicar o ranking.</p>'; return; }
 
   const F=window.EMPV, L=LISTAS[F.lista];
@@ -199,7 +201,7 @@ window.desenhaApoiadores=function(){
   </section>`;
 
   const q=$("ep-q"); if(q){ q.oninput=()=>{clearTimeout(window._epT);window._epT=setTimeout(()=>empFiltro("q",q.value),250);};
-    if(F.q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } }
+    if(F.q){ q.focus({preventScroll:true}); q.setSelectionRange(q.value.length,q.value.length); } }
   const uf=$("ep-uf"); if(uf)uf.onchange=()=>empFiltro("uf",uf.value);
   const pt=$("ep-pt"); if(pt)pt.onchange=()=>empFiltro("porte",pt.value);
   const so=$("ep-so"); if(so)so.onchange=()=>empFiltro("so",so.value);
@@ -430,7 +432,7 @@ window.htmlHistoricoRouanet=function(e,h){
   }
   window.abrirPergaminhoEmpresa=async function(e){
     try{ if(!(await carregar())||!window.PergaminhoPopup) return false;
-      ultimo=e.uid; const DZ=await dossie(e.cadastro);
+      ultimo=e.uid; const DZ=await dossie(e.cadastro); if($("fg-emp").hidden) return true;
       const s=document.querySelector(".pg-overlay .pg-site"), u=window._siteUrl?window._siteUrl(e):"";
       if(s){ s.hidden=!u; s.dataset.u=u; }
       window.PergaminhoPopup.abrir(conteudo(e,DZ));
@@ -452,7 +454,7 @@ fecha(){if($("modal").open)$("modal").close();if(rolo()&&window.PergaminhoPopup)
 mostra(aba,id){
   $("emp-ranking-caixa").classList.toggle("oculto",aba!=="ranking");$("oscs-caixa").classList.toggle("oculto",aba!=="entidades");
   if(aba==="entidades")return window.desenhaOscs();
-  if(Date.now()-lidas>36e5){window.EMP=null;lidas=Date.now();}                 // depois de uma hora aberta, confere se o ranking mudou
+  if((window.EMP&&window.EMP.erro)||Date.now()-lidas>36e5){window.EMP=null;lidas=Date.now();}                 // depois de uma hora aberta, confere se o ranking mudou
   if(id)return window.AMCPedidos.chega(id==="goias"?"":id);
   window.desenhaApoiadores();
 }};

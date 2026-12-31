@@ -169,6 +169,13 @@ def test_nada_da_gestao_sai_do_navegador():
     for n in ("farol-empresas.js", "farol-empresas.css", "pergaminho.js", "pergaminho.css"):
         t = (PAGINA / n).read_text(encoding="utf-8")
         assert not re.search(r"googleapis|jsdelivr|unpkg|cdnjs|url\([\"']?https?:", t), n
+    # e nenhum programa que a parte carrega manda nada para fora: só lê os arquivos públicos de dados/
+    telas = re.findall(r'"([\w-]+\.js)"', re.search(r"FAROL_EMP=(.+?);</script>", html).group(1)) + ["biblioteca-historico.js"]
+    assert len(telas) >= 9
+    for n in telas:
+        t = (PAGINA / n).read_text(encoding="utf-8")
+        assert not re.search(r"XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts|method:|\.action=|googleapis|jsdelivr|unpkg|cdnjs", t), n
+        assert all(re.match(r'["`]dados/', x) for x in re.findall(r"fetch\((.{8})", t)), n
     assert not re.search(r'(?:src|href)="https?:', html)                                          # nenhum programa nem estilo de fora
     assert "Não escreva CPF, identidade, conta bancária nem senha" in js and "fica só neste navegador" in js and "Cópia de segurança" in js
     # a busca pública acompanha todas as oportunidades: não conhece os processos da associação

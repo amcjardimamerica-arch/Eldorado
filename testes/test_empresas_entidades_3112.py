@@ -57,6 +57,8 @@ def test_as_telas_so_sao_baixadas_com_a_parte_aberta_e_levam_a_versao(tmp_path):
     assert LISTA["js"] == ["farol-empresas.js", "empresas-pedido.js", "oscs-arquivo.js", "oscs.js", "oscs-trilha.js", "oscs-parlamentares.js", "oscs-emendas.js", "oscs-processos.js"]
     assert all((PAG / n).exists() for n in todos) and not re.search(r'(?:src|href)="(?:farol-empresas|oscs|empresas-pedido|pergaminho)', FAROL)
     assert "abreEmp(a)" in GESTAO and "await carregaEmp()" in GESTAO and "if(rota.h===h)AMCEmpresas.mostra(" in GESTAO     # o último pedido vale
+    letras = re.findall(r"url\((arte/[^)]+)\)", CSS)
+    assert len(letras) == 5 and all((PAG / u).exists() for u in letras)                         # as letras do pergaminho estão guardadas aqui
     from eldorado.base.painel import dados
     assert set(todos) <= set(dados.VERSIONADOS)
     for n in {*dados.VERSIONADOS, "dashboard.html", "farol.html"}:
@@ -72,6 +74,9 @@ def test_o_pedido_vira_processo_na_mesma_pagina():
     assert 'window.dispatchEvent(new CustomEvent("amc-pedido"))' in PEDIDO and 'window.addEventListener("amc-pedido",()=>{if(recebePedidos())redesenhaDepois();});' in GESTAO
     assert PEDIDO.count('href="#caso/') == 3 and "if(!F.edital(a))deOutra(a);" in GESTAO           # também quando a associação do pedido não é a que está em uso
     assert 'if(!ev.target.closest("#fg-dialogo"))return;' in GESTAO                                # o formulário do pedido não aciona o botão de outra janela
+    assert "else{desenhar();if(rota.p===\"empresas\"" in GESTAO                                     # trocar a associação refaz a afinidade das empresas
+    assert 'function abreModal(cab,corpo){if($("fg-emp").hidden)return;' in EMPRESAS and 'if($("fg-emp").hidden) return true;' in EMPRESAS
+    assert 'history.replaceState(null,"","#empresas")' in GESTAO                                   # a ficha fechada não reabre ao voltar
     assert "else if(porCima())return;" in GESTAO and "fechaEmp();" in GESTAO                       # o Esc fecha só a ficha; mudar de tela fecha a ficha aberta
 
 

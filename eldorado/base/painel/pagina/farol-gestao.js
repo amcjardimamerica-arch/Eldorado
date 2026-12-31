@@ -135,7 +135,7 @@ const lista=()=>{try{const l=JSON.parse(ler("amc_farol_lista")||"[]");return Arr
 function registra(){const id=F.associacao(),l=lista(),n=(est().perfil||{}).razao_social||(l.find(x=>x.id===id)||{}).nome||(id===PADRAO?"A.M.C. Jardim América":"Associação sem nome"),i=l.findIndex(x=>x.id===id);if(i<0)l.push({id,nome:n});else l[i].nome=n;grava("amc_farol_lista",JSON.stringify(l));}
 let PADRAO="";
 function usaAssoc(id){if(id===F.associacao()||!lista().some(x=>x.id===id))return;F.trocar(id);_ctx=null;if(brutoEm)cruzaEmendas();registra();tela.proj=null;Object.assign(tela,{ar:"",bloco:"",q:"",vim:[],pulei:[]});}
-function trocaAssoc(id){usaAssoc(id);tela.tp=1;if(["caso","edital"].includes(rota.p))vai("hoje");else desenhar();}
+function trocaAssoc(id){usaAssoc(id);tela.tp=1;if(["caso","edital"].includes(rota.p))vai("hoje");else{desenhar();if(rota.p==="empresas"&&abaEmp()!=="entidades"&&window.desenhaApoiadores)desenhaApoiadores();}}
 
 /* ---------- o topo e a navegação ---------- */
 /* quatro partes (R82): cada uma reúne o que trata do mesmo assunto; MORA diz em qual delas mora cada endereço */
@@ -882,7 +882,7 @@ async function migraEmpresas(){const E=est(),ids=Object.entries(E.empresas||{}).
 let CONTA_E=null,lendoE=null;
 const abaEmp=()=>rota.a==="entidades"?"entidades":"empresas",porCima=()=>!!document.querySelector("dialog[open]")||!!(window.AMCEmpresas&&AMCEmpresas.lendo());
 const fechaEmp=()=>{if(window.AMCEmpresas)AMCEmpresas.fecha();};
-const tEmpEnt=()=>abas("Empresas e entidades",[["empresas","Ranking de empresas",CONTA_E&&CONTA_E.ranking_empresas?`${CONTA_E.ranking_empresas.toLocaleString("pt-BR")} empresas`:"quem destina recursos"],["empresas/entidades","Entidades de Goiás",CONTA_E&&CONTA_E.oscs?`${CONTA_E.oscs.toLocaleString("pt-BR")} entidades e financiadores`:"quem recebe e quem financia"]],abaEmp()==="entidades"?"empresas/entidades":"empresas","ir");
+const tEmpEnt=()=>abas("Empresas e entidades",[["empresas","Ranking de empresas",CONTA_E&&CONTA_E.ranking_empresas?`${CONTA_E.ranking_empresas.toLocaleString("pt-BR")} empresas`:"quem destina recursos"],["empresas/entidades","Entidades de Goiás",CONTA_E&&CONTA_E.oscs?`${CONTA_E.oscs.toLocaleString("pt-BR")} entidades${CONTA_E.financiadores?`, ${CONTA_E.financiadores.toLocaleString("pt-BR")} financiadores`:""}`:"quem recebe e quem financia"]],abaEmp()==="entidades"?"empresas/entidades":"empresas","ir");
 const poeScript=u=>new Promise((ok,er)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=()=>{s.remove();er(new Error(u));};document.head.appendChild(s);});
 function carregaEmp(){return lendoE=lendoE||(async()=>{const L=window.FAROL_EMP;L.css.forEach(u=>{if(document.querySelector(`link[data-emp="${u}"]`))return;const l=document.createElement("link");l.rel="stylesheet";l.href=u;l.dataset.emp=u;document.head.appendChild(l);});
   for(const u of L.js){if(carregaEmp[u])continue;await poeScript(u);carregaEmp[u]=1;}pegar("abas").then(c=>{CONTA_E=c;if(rota.p==="empresas")desenhar();}).catch(()=>0);})().catch(e=>{lendoE=null;throw e;});}
@@ -890,7 +890,9 @@ function carregaEmp(){return lendoE=lendoE||(async()=>{const L=window.FAROL_EMP;
 async function abreEmp(a){const h=rota.h,N=$("fg-emp-aviso")||$("fg-emp").insertAdjacentElement("afterbegin",Object.assign(document.createElement("p"),{id:"fg-emp-aviso",className:"fg-carregando"}));
   if(!window.AMCEmpresas){N.hidden=false;N.textContent="Abrindo as empresas e entidades…";}
   try{await carregaEmp();}catch(e){if(rota.h===h){N.hidden=false;N.innerHTML=`Esta parte não carregou. Confira a internet. ${bt("emp-tenta","Tentar de novo",{},"mini")}`;}return;}
-  N.hidden=true;if(rota.h===h)AMCEmpresas.mostra(abaEmp()==="entidades"?"entidades":"ranking",a&&a!=="entidades"?a:"");}
+  N.hidden=true;if(rota.h===h)AMCEmpresas.mostra(abaEmp()==="entidades"?"entidades":"ranking",a&&a!=="entidades"?a:"");
+  /* o endereço com a empresa vale uma vez: o Voltar devolve a lista, a página e os filtros em uso, sem reabrir a ficha fechada */
+  if(rota.h===h&&a&&a!=="entidades"){history.replaceState(null,"","#empresas");rota.a=undefined;rota.h="empresas";const u=trilha[trilha.length-1];if(u&&u.k==="empresas")u.h="empresas";}}
 /* o processo pode ser de outra associação deste navegador: ela passa a ser a que está em uso */
 function deOutra(id){recebePedidos();if(est().casos[id])return;const a=lista().find(x=>(lerAssoc(x.id).casos||{})[id]);if(a)usaAssoc(a.id);}
 function tCaptacao(){

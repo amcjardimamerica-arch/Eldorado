@@ -1505,7 +1505,7 @@
    "regra": "As duas listas de empresas (Destinação tributária e Doação e patrocínio) têm a mesma opção ESG, no filtro, na linha e na ficha: «ESG declarado» (a empresa publica página de ESG, relatório ou instituto, com a prova), «cabe criar ESG» (o site foi lido e não há programa) e «ESG não verificado» (o site não foi lido: nunca se diz que cabe criar). A empresa que ninguém pesquisou fica sem etiqueta.",
    "porque": "titular, 24/12/2026: «envie este resultado para o eldorado incluir na lista de empresas e inclua a opção ESG nas empresas de patrocínio e de destinação tributária, mas duas opções»",
    "revoga": {},
-   "onde": "eldorado/base/painel/ranking.py (esg_da_empresa); eldorado/base/painel/pagina/dashboard.html (o filtro ep-esg, a etiqueta _tagEsg, a ficha e o pergaminho); eldorado/base/especial/pesquisa_empresas.py (a parte «pesquisa_go» da ficha)",
+   "onde": "eldorado/base/painel/ranking.py (esg_da_empresa); eldorado/base/painel/pagina/farol-empresas.js (o filtro ep-esg, a etiqueta _tagEsg, a ficha e o pergaminho); eldorado/base/especial/pesquisa_empresas.py (a parte «pesquisa_go» da ficha)",
    "travas": [
     "testes/test_esg_nas_listas_2412.py::test_as_duas_listas_tem_a_mesma_opcao_esg",
     "testes/test_esg_nas_listas_2412.py::test_sem_leitura_do_site_nunca_se_diz_que_cabe_criar",
@@ -1519,7 +1519,7 @@
    "regra": "Toda empresa tem a opção do site no contato (na lista, na ficha e no pergaminho): o endereço com link, ou o que falta dito («a confirmar se é da empresa», «não localizado», «a levantar»). O site de dono não confirmado nunca vira o site da empresa. A receita publicada, com o ano e a fonte, e a estimativa nossa, com a faixa e o método, nunca se misturam; os impostos por empresa são faixas estimadas, porque o valor pago é sigiloso, e o que o balanço publicou aparece à parte. O dado novo só acrescenta; o CNPJ de oito dígitos leva o site e a receita a todas as linhas da mesma empresa.",
    "porque": "titular, 24/12/2026: «envie para o Eldorado na parte de empresas e inclua no cadastro de contato de cada a opção do site»",
    "revoga": {},
-   "onde": "eldorado/base/especial/pesquisa_empresas.py (importar_porte, os arquivos porte-*.json); eldorado/base/painel/porte_fiscal.py; eldorado/base/painel/ranking.py; eldorado/base/painel/pagina/dashboard.html (_siteHtml, _porteHtml, o filtro «com site» e o botão do pergaminho)",
+   "onde": "eldorado/base/especial/pesquisa_empresas.py (importar_porte, os arquivos porte-*.json); eldorado/base/painel/porte_fiscal.py; eldorado/base/painel/ranking.py; eldorado/base/painel/pagina/farol-empresas.js (_siteHtml, _porteHtml, o filtro «com site» e o botão do pergaminho)",
    "travas": [
     "testes/test_porte_go_2412.py::test_o_porte_so_acrescenta_e_a_empresa_que_nao_consta_nao_entra",
     "testes/test_porte_go_2412.py::test_o_site_de_dono_nao_confirmado_nao_vira_o_site_da_empresa",
@@ -1572,7 +1572,7 @@
    "revoga": {
     "a pontuação pela doação de 25/09/2026": "os recursos, o volume, a frequência, o Lucro Real, o canal e o bônus acima de 100, e a nota herdada do Eldorado0"
    },
-   "onde": "eldorado/base/painel/impacto_social.py (os critérios e as provas); eldorado/base/painel/ranking.py (_dar_nota); eldorado/base/painel/pagina/dashboard.html (a coluna ep-cesg, a nota e a ficha)",
+   "onde": "eldorado/base/painel/impacto_social.py (os critérios e as provas); eldorado/base/painel/ranking.py (_dar_nota); eldorado/base/painel/pagina/farol-empresas.js (a coluna ep-cesg, a nota e a ficha)",
    "travas": [
     "testes/test_nota_social_2412.py::test_so_quem_tem_o_maximo_nos_cinco_criterios_chega_a_100",
     "testes/test_nota_social_2412.py::test_imposto_pago_pat_e_cadastro_nao_dao_ponto",
@@ -1724,7 +1724,7 @@
    "tema": "as entidades de Goiás e os financiadores de projetos, na aba ao lado de empresas",
    "regra": "A aba «Entidades de Goiás», ao lado do Ranking de empresas, tem dois cadastros que não se misturam: (1) as organizações da sociedade civil ativas com sede em Goiás, com área de atuação, dados da Receita, site, projetos, fontes de recursos e apoiadores; (2) os financiadores nacionais e internacionais que pagam projetos de outras entidades, com a página das chamadas, para servir de fonte aos motores de busca. O valor pago nunca se mistura com o aprovado, o declarado ou o indicado no orçamento, e cada registro leva à sua fonte. O que ninguém leu aparece como não verificado, nunca como inexistente. O motor que lê o financiador é medido na configuração dos motores a cada publicação. O repositório é público: só entram dados da entidade; telefone e e-mail só os que a própria entidade publica no site dela, e nenhuma anotação comercial. Com ela, as Oportunidades abertas passam de quatro para cinco abas.",
    "porque": "titular, 24/12/2026, 21h22: «Quero uma lista completa do mapa das OSCs em Goiás e parametrizando área de atuação, cultura, assistencia social e demais áreas, cruzando com dados da receita federal. Faça uma busca de sites e informações de cada OSC e faça o mapeamento de fontes de recursos de cada uma delas, pesquisando trajetória e patrocinadores» e «implantar este terceiro cadastro no Eldorado em uma nova aba ao lado de empresas»; 21h25: «Inclua na pesquisa fundações nacionais e internacionais que fazem destinação de recursos e doação ou fomenta projetos de outras entidades. Este cadastro é mais selecionado como fontes para motores de busca»",
-   "onde": "eldorado/base/painel/oscs.py (a lista, as fichas e a ligação com os motores), eldorado/base/painel/pagina/oscs.js e oscs.css (a tela), dashboard.html (o botão) e verificacao/oscs/ (o levantamento)",
+   "onde": "eldorado/base/painel/oscs.py (a lista, as fichas e a ligação com os motores), eldorado/base/painel/pagina/oscs.js e oscs.css (a tela), farol-gestao.js (tEmpEnt, a aba) e verificacao/oscs/ (o levantamento)",
    "travas": [
     "testes/test_oscs_goias_2512.py::test_o_pago_nao_se_mistura_e_o_nao_lido_e_dito",
     "testes/test_oscs_goias_2512.py::test_o_repositorio_publico_so_tem_dado_da_entidade",
@@ -1741,7 +1741,7 @@
    "revoga": {
     "R82": "o nome da parte à esquerda do botão central, a lista de empresas dentro da Captação e o pássaro parado no alto do farol; o resto continua"
    },
-   "onde": "eldorado/base/painel/pagina/empresas-pedido.js (as empresas de Goiás, o pedido e a lista de pedidos no Ranking de empresas), dashboard.html (o botão na linha, na ficha e no pergaminho), farol.html e farol-gestao.css (o título e o vidro), farol-gestao.js (recebePedidos, tPedidos, pEmpresa), farol-cena.js (FarolAve), farol-motor.js (as datas do pedido na agenda)",
+   "onde": "eldorado/base/painel/pagina/empresas-pedido.js (as empresas de Goiás, o pedido e a lista de pedidos no Ranking de empresas), farol-empresas.js (o botão na linha, na ficha e no pergaminho), farol.html e farol-gestao.css (o título e o vidro), farol-gestao.js (recebePedidos, tPedidos, pEmpresa), farol-cena.js (FarolAve), farol-motor.js (as datas do pedido na agenda)",
    "travas": [
     "testes/test_farol_gestao_2412.py::test_o_farol_usa_o_vidro_o_titulo_e_as_abas_do_eldorado",
     "testes/test_farol_gestao_2412.py::test_a_empresa_vem_do_ranking_e_o_pedido_abre_o_processo",
@@ -2202,7 +2202,7 @@
    "id": "R112",
    "data": "2026-12-31",
    "tema": "empresas e entidades no Farol",
-   "regra": "O Ranking de empresas e as Entidades de Goiás ficam no Farol, na parte Empresas e Entidades, que é o quinto botão do menu do Farol, com Projetos e editais, Agenda, Associação e Biblioteca. As empresas e as entidades não costumam gerar oportunidade sozinhas: pedem prospecção e parceria, que é tarefa do Farol, e não da busca ativa. As Oportunidades abertas do Eldorado ficam com Em andamento, Arquivados e Legislativo. Nada se perdeu na mudança: as listas, a ficha, o pergaminho, o histórico de doações, os filtros, o pedido de recursos e os dados são os mesmos, feitos pelos mesmos geradores; o endereço antigo leva ao lugar novo, com a mesma empresa. O pedido de recursos vira processo na mesma página. A lista das empresas e a das entidades só são baixadas quando a parte abre. A empresa que o Interceptador qualificar (R66) aparece nesta parte.",
+   "regra": "O Ranking de empresas e as Entidades de Goiás ficam no Farol, na parte Empresas e Entidades, que é o quinto botão do menu do Farol, com Projetos e editais, Agenda, Associação e Biblioteca. As empresas e as entidades não costumam gerar oportunidade sozinhas: pedem prospecção e parceria, que é tarefa do Farol, e não da busca ativa. As Oportunidades abertas do Eldorado ficam com Em andamento, Arquivados e Legislativo. Nada se perdeu na mudança: as listas, a ficha, o pergaminho, o histórico de doações, os filtros, o pedido de recursos e os dados são os mesmos, feitos pelos mesmos geradores; o endereço antigo leva ao lugar novo, com a mesma empresa. O pedido de recursos vira processo na mesma página. As telas desta parte e a lista das empresas só são baixadas quando ela abre; a lista das entidades também é lida pela Associação, quando há CNPJ, para mostrar o que já se sabe dela (R92). A empresa que o Interceptador qualificar (R66) aparece nesta parte.",
    "porque": "titular, 31/12/2026: «na parte Eldorado, oportunidades abertas, existem 2 ícones de ranking de empresas e entidades de Goiás. transfira estes ícones para o Farol criando um ícone novo junto com projetos e editais, agenda, associação e biblioteca, onde o novo icone vai chamar Empresas e Entidades / Organize o restante do sistema que funciona com estes ícones como interceptador, para não ter quebra do sistema e processos ao mudar a localização dos dados. Como são empresas e entidades elas não costumam gerar oportunidades automaticamente e demanda prospecção e parcerias, sendo tarefa direto do Farol e não de busca ativa do eldorado que é um CRM do sistema inteiro»",
    "revoga": {
     "R83": "o lugar das duas abas nas Oportunidades abertas, que voltam de cinco para três; os dois cadastros continuam iguais",
