@@ -680,7 +680,8 @@ def montar(
     I(
         "pi_vagas",
         "Interceptadores agora (em voo / vagas liberadas)",
-        vq[0] if vq and not velha else None,
+        # 31/12/2026 (R20): sem valor, só em cinza. Amarelo e vazio, o portão das regras recusava a partida depois de qualquer parada de mais de 1 h
+        vq[0] if vq and (not velha or a_voar) else None,
         "cinza" if not vq or velha and not a_voar else "amarelo" if a_voar and (velha or not vq[0]) else "verde",
         "ainda sem o quadro das vagas" if not vq else str(vq[1]) if not velha else
         f"última medida há {idade_q:.0f} h: {vq[1]}" + (f"; {a_voar} livro(s) pronto(s) para voar" if a_voar else ""),

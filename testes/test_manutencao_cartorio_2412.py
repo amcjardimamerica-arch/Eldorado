@@ -329,16 +329,18 @@ def test_o_ato_preso_no_livro_de_outro_volta_uma_vez_a_decisao(gravador, bancos,
     """O que já tinha entrado no livro errado ganha o livro dele, e só uma vez: quem abriu o livro, quem é do livro e quem venceu ficam onde estão;
     o que o Claude já tinha descartado continua descartado, e não volta a cada passagem."""
     b, dia = bancos["biblioteca"], "114600_2026-08-10"
+    antes, ontem = ((date.today() - timedelta(days=n)).isoformat() for n in (49, 1))            # as janelas são de 30 e de 60 dias, contadas de hoje
     aceitos = [_achado("fundador", EDICAO.format(dia, 7)),
                _achado("preso", EDICAO.format("114696_2026-12-22", 89), localidade="Cristalina"),
                _achado("compra", EDICAO.format("114696_2026-12-22", 90), titulo="EXTRATO DE CONTRATO Nº 141/2026", localidade="Cristalina"),
                _achado("pedido", EDICAO.format("114696_2026-12-22", 91), livro_id="VELHO"),
-               _achado("antigo", EDICAO.format("114650_2026-11-04", 5), em="2026-11-05"),
-               _achado("antigo aberto", EDICAO.format("114650_2026-11-04", 6), em="2026-11-05", localidade="Itajá", fim="2099-01-20"),
+               _achado("antigo", EDICAO.format("114650_2026-11-04", 5), em=antes),
+               _achado("antigo aberto", EDICAO.format("114650_2026-11-04", 6), em=antes, localidade="Itajá", fim="2099-01-20"),
                _achado("com nome", EDICAO.format("114696_2026-12-22", 92), titulo="Prêmio Goiás de Cultura Popular e Tradicional"),
                _achado("descartado", "https://cidade.go.gov.br/edital"),
                _achado("ultimo", EDICAO.format(dia, 8)),
                *(_achado(f"irmão {n}", EDICAO.format("114696_2026-12-22", n), localidade="Alto Horizonte") for n in (390, 391, 395))]
+    aceitos = [a if a.encontrado_em == antes else msgspec.structs.replace(a, encontrado_em=ontem) for a in aceitos]
     evs = [_livro("VELHO", "AVISO DE CHAMAMENTO PÚBLICO Nº 1/2026", EDICAO.format(dia, 7)), _livro("FORA", CHAMAMENTO, "https://cidade.go.gov.br/edital", uf="BR"),
            criar("livro.excluido_logicamente", "t", {"id": "FORA", "justificativa_exclusao": "descartado na análise externa: compra", "atualizado_em": AGORA}, AGORA)]
     irmaos = _livro("IRMAOS", CHAMAMENTO, aceitos[-1].link_divulgacao)                                       # o livro já criado com a chave nova

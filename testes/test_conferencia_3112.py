@@ -231,3 +231,11 @@ def test_o_teto_do_projeto_em_milhao_nao_fica_mil_vezes_menor():
     js = ('const M=require("./eldorado/base/painel/pagina/farol-motor.js");console.log(JSON.stringify('
           f'{json.dumps(list(valores), ensure_ascii=False)}.map(v=>M.teto({{id:"x",valor:v}},{{}},{{}},{{}}).valor)))')
     assert _node(js) == list(valores.values())
+
+
+def test_a_data_do_sem_fim_nao_e_o_prazo():
+    """R70: o Mapa da Cultura grava «2111-01-01» no que não tem fim; o livro entrava no Farol com esse prazo. O credenciamento de dez anos tem data."""
+    hoje = date.today()
+    ler = lambda texto: auditoria.ler_prazo(texto, False, None, hoje)  # noqa: E731
+    assert ler("contínua (registrationTo 2111-01-01 na API)")[::2] == ler("até 01/01/2111")[::2] == ("aberta", None)
+    assert ler(f"até 15/01/{hoje.year + 9}")[::2] == ("aberta", date(hoje.year + 9, 1, 15))

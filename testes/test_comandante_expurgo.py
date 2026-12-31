@@ -16,7 +16,8 @@ def _l(b, i, titulo, orgao, link, selo="sem", estrela="sem", prazo="sem prazo", 
         (i, i, titulo, orgao, uf, link, estrela, selo, c, c),
     )
     b.execute("INSERT INTO passaporte(livro_id, fase, entrou_em) VALUES (?, ?, ?)", (i, fase, c))
-    b.execute("INSERT INTO livro_dados(livro_id, validacao, validado_em, situacao_prazo) VALUES (?, 'aprovado', ?, ?)", (i, c, prazo))
+    # 31/12/2026: a última validação é anterior às certidões do cenário (que têm data fixa); contada do dia de hoje, em dez dias elas pareceriam velhas
+    b.execute("INSERT INTO livro_dados(livro_id, validacao, validado_em, situacao_prazo) VALUES (?, 'aprovado', ?, ?)", (i, min(c, "2026-10-01"), prazo))
 
 
 def test_a_regra_do_expurgo(bancos, gravador, tmp_path):

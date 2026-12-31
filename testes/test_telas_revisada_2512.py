@@ -236,7 +236,7 @@ def test_a_medida_velha_das_vagas_do_interceptador_nao_fica_verde(bancos, tmp_pa
     agora, velha = (3, "verde", "3 Interceptador(es) em voo", False), "última medida há 4 h: 3 Interceptador(es) em voo"
     assert quadro(0.9) == agora and quadro(4) == (None, "cinza", velha, False)
     _na_etapa(bancos["biblioteca"], "L-espera", "preparacao")
-    assert quadro(0.9) == agora and quadro(4) == (None, "amarelo", f"{velha}; 1 livro(s) pronto(s) para voar", True)
+    assert quadro(0.9) == agora and quadro(4) == (3, "amarelo", f"{velha}; 1 livro(s) pronto(s) para voar", True)     # R20: vazio, só em cinza
 
 
 def test_o_interceptador_sem_livro_para_voar_segue_medindo_as_vagas(monkeypatch, tmp_path):

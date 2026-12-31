@@ -422,6 +422,8 @@ def ler_prazo(texto: str, historico: bool, referencia: date | None, hoje: date) 
     fim, inicio = j["fim"], j["inicio"]
     if j["reabre"] and not historico and (fim is None or fim < hoje):   # o programa que fecha no fim do ano e reabre
         return "aberta", j["reabre"], None
+    if fim and fim.year > hoje.year + 20:              # 31/12/2026: «2111-01-01» é o «sem fim» do Mapa da Cultura, e não um prazo
+        continuo, fim = True, None
     return _situacao(historico, continuo, fim, hoje), inicio, fim
 
 

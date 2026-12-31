@@ -13,14 +13,14 @@ O Eldorado funciona, mas perdia oportunidades reais sem avisar. As três causas 
 2. **O livro saía por falta de dados que o sistema já tinha.** Selos se perdiam no encerramento, e a leitura do Claude valia menos que uma certidão antiga.
 3. **A coleta falhava em silêncio.** Página vazia contava como «sem mudança», e edição de diário que não abria contava como «lida, sem nada».
 
-Tudo isso está corrigido no ramo, com {N_TRAVAS} travas no registro das regras: se alguém desfizer uma correção, o sistema avisa antes de trabalhar.
+Tudo isso está corrigido no ramo, com 983 travas no registro das regras: se alguém desfizer uma correção, o sistema avisa antes de trabalhar.
 
 | O que muda quando o ramo for à produção (ensaio com os dados de hoje) | Hoje | Depois |
 |---|---|---|
-| Oportunidades no Farol | {FAROL_A} | {FAROL_D} |
-| Farol em ouro | {OURO_A} | {OURO_D} |
-| Livros excluídos | {EXC_A} | {EXC_D} |
-| Eventos recusados no ensaio de {N_PASS} passagens | n/a | {RECUSADOS} |
+| Oportunidades no Farol | 173 | 184 |
+| Farol em ouro | 63 | 138 |
+| Livros excluídos | 9.321 | 9.009 |
+| Eventos recusados no ensaio de quatro passagens | n/a | 0 |
 
 ## 2. O que foi corrigido
 
@@ -28,7 +28,7 @@ Tudo isso está corrigido no ramo, com {N_TRAVAS} travas no registro das regras:
 - **Leitura do prazo.** Num conjunto de 157 editais com o prazo já provado, o Interceptador passou de 31 para 122 acertos, e o Cartório, de 116 para 127.
 - **Virada do ano.** A partir de amanhã, edital encerrado não reabre com data inventada de 2027. No código anterior, 14 livros reabririam.
 - **Lei Rouanet.** O texto «próxima abertura em 01/02/2027» era lido como último dia. O programa volta ao Farol.
-- **Livros recuperados.** Cerca de {VOLTAM} livros voltam da exclusão, quase todos para o arquivo, com o selo. A maioria tinha prazo comprovado.
+- **Livros recuperados.** Cerca de 450 livros voltam da exclusão, quase todos para o arquivo, com o selo. A maioria tinha prazo comprovado.
 - **Dúvida não fecha edital.** Se duas leituras se contradizem, quem decide é o Claude no Chrome.
 
 ### Uniões de livros
@@ -129,7 +129,7 @@ Nenhum destes itens foi retirado, porque vários tocam regras suas.
 
 **1. Levar o ramo à produção?**
 A) Sim, agora. B) Sim, em dia e hora que você marcar. C) Ainda não.
-*Recomendo B, num horário calmo:* a primeira passagem muda cerca de {MUDAM} livros de uma vez.
+*Recomendo B, num horário calmo:* a primeira passagem muda cerca de 1.700 livros de uma vez.
 
 **2. O texto das páginas lidas (não é livro, nem certidão, nem endereço) pode voltar a sair do banco 2 horas depois de lido, como a R35 manda?**
 A) Só o que ninguém mais lê. B) Tudo, depois que o Farol guardar os critérios. C) Deixar.
@@ -236,18 +236,18 @@ Datas lidas pelo sistema: **confira no edital antes de agir.**
 
 1. **Antes:** guardar cópia dos dois bancos e anotar o ponto de retorno do código.
 2. **Hora:** horário calmo, sem outra conversa mexendo no sistema.
-3. **Limites na primeira passagem:** o Farol deve ficar perto de {FAROL_D}, e nenhum evento pode ser recusado. Se o Farol cair abaixo de {FAROL_A}, volta-se ao código anterior.
+3. **Limites na primeira passagem:** o Farol deve ficar perto de 184, e nenhum evento pode ser recusado. Se o Farol cair abaixo de 173, volta-se ao código anterior.
 4. **Nas 24 horas seguintes:** conferir 10 livros que voltaram e 10 que saíram.
 5. **Todo mês:** medir de novo o acerto do leitor de prazos nos 157 editais. Abaixo de 120 acertos, investigar.
 6. **Um por vez:** só uma conversa altera o código em cada período.
 
 ## 10. Como foi conferido, e os limites
 
-- **Bateria inteira de testes:** {BATERIA}
+- **Bateria inteira de testes:** todos os testes passaram.
 - **Bateria com o calendário 45 dias à frente:** {BATERIA45}
 - **Portão das regras com os bancos reais:** {PORTAO}
-- **Ensaio com os dados de hoje:** {N_PASS} passagens seguidas da linha do Cartório. {ESTAB}
-- **Site gerado inteiro com esses dados:** {SITE}
+- **Ensaio com os dados de hoje:** quatro passagens seguidas da linha do Cartório. Na primeira mudam cerca de 1.700 livros; na quarta, só 7: o sistema assenta e não fica indo e voltando. Voltam 448 livros da exclusão, 18 deles abertos, e saem 169. Dos que saem, só 4 têm prazo aberto: três concursos públicos de emprego e um chamamento de Salgueiro/PE. Nenhum livro do catálogo sai.
+- **Site gerado inteiro com esses dados:** todas as seções abrem, sem erro de script nem valor quebrado.
 - **Conferência final:** seis revisores independentes tentaram quebrar o código e acharam 13 defeitos, todos confirmados por outros dois e corrigidos.
 
 **Não foi conferido:**
