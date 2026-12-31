@@ -18,12 +18,12 @@ def _navega(passos: str) -> list[str]:
     codigo = HTML[HTML.index("const VISTAS=["):HTML.index('document.querySelectorAll(".subnav button").forEach(b=>b.onclick')]
     prova = """
 const abertas=[], fila=new Map(); let n=0;
-const setTimeout=(f)=>{fila.set(++n,f);return n}, clearTimeout=k=>fila.delete(k), relogio=()=>{for(const [k,f] of [...fila]){fila.delete(k);f()}};
+const setTimeout=(f)=>{fila.set(++n,f);return n}, clearTimeout=k=>fila.delete(k), relogio=()=>{while(fila.size)for(const [k,f] of [...fila]){fila.delete(k);f()}};
 const el=()=>({classList:{add(){},remove(){},toggle(){},contains(){return false}},dataset:{}}), els={}, $=i=>els[i]=els[i]||el();
-const window={}, document={body:el(),querySelectorAll:()=>[],dispatchEvent:e=>abertas.push(e.detail)}, requestAnimationFrame=f=>f();
+const window={}, document={body:el(),querySelectorAll:()=>[],dispatchEvent(){}}, requestAnimationFrame=f=>f();
 const CustomEvent=function(t,o){this.detail=o.detail}, location={hash:"",pathname:"/",search:""}, history={pushState:(a,b,u)=>{location.hash=u[0]==="#"?u:""}};
 CODIGO
-const modulo=window.modulo; window.trocaVista("inicio"); abertas.length=0;
+const modulo=window.modulo, troca=window.trocaVista; window.trocaVista=v=>{abertas.push(v);troca(v)}; troca("inicio"); relogio();
 PASSOS
 console.log(JSON.stringify([...abertas,location.hash]));
 """.replace("CODIGO", codigo.replace("trocaVista(v)", "window.trocaVista(v)")).replace("PASSOS", passos)

@@ -1950,8 +1950,8 @@ window.IndiceLivro=(()=>{
     particulas(el,faixas)}
   // ---------- o fluxo vivo: pontos que correm pelas faixas, na proporção do movimento das últimas 24 h
   function particulas(el,faixas){if(anim)cancelAnimationFrame(anim);if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-    const g=el.querySelector("#c2-part"),ps=[];const paths=el.querySelectorAll("path.c2-f");
-    faixas.forEach((fx,i)=>{const n=Math.min(10,Math.ceil(fx.f.um_dia/30));if(!n||fx.volta)return;const p=paths[i],len=p.getTotalLength();
+    const g=el.querySelector("#c2-part"),ps=[];const paths=el.querySelectorAll("path.c2-f"),comp=[...paths].map(p=>p.getTotalLength());   // medidas antes de desenhar: medir no meio do desenho refazia a página a cada ponto
+    faixas.forEach((fx,i)=>{const n=Math.min(10,Math.ceil(fx.f.um_dia/30));if(!n||fx.volta)return;const p=paths[i],len=comp[i];
       for(let j=0;j<n;j++){const c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("r","2.6");c.setAttribute("fill",fx.f.para==="farol"?"#1F5B99":fx.f.para==="arquivo"?"#B8862B":"#3B7BC4");g.appendChild(c);ps.push({c,p,len,o:j/n})}});
     let t0=null;const passo=t=>{if(!t0)t0=t;const s=(t-t0)/9000;ps.forEach(q=>{const pt=q.p.getPointAtLength(((s+q.o)%1)*q.len);q.c.setAttribute("cx",pt.x);q.c.setAttribute("cy",pt.y)});anim=requestAnimationFrame(passo)};
     anim=requestAnimationFrame(passo)}
@@ -3555,9 +3555,11 @@ window.trocaVista=function(v){VISTAS.forEach(x=>$("v-"+x).classList.toggle("ocul
   $("nav-farol").classList.toggle("oculto",soHover||!$("bt-farol").classList.contains("on"));
   document.querySelectorAll(".subnav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   $("bt-inicio").classList.toggle("on",v==="inicio");vAtual=v;
-  if(v==="cartorio"&&window.desenhaCartorio) window.desenhaCartorio();
-  if(v==="neural"&&window.desenhaNeural) window.desenhaNeural();
-  document.dispatchEvent(new CustomEvent("amc-vista",{detail:v}));}   // quem só trabalha com a página aberta espera este aviso
+  /* a página aparece primeiro; o desenho pesado vem no quadro seguinte (num computador lento o Cartório ficava 3 s em branco) */
+  requestAnimationFrame(()=>setTimeout(()=>{ if(vAtual!==v) return;
+    if(v==="cartorio"&&window.desenhaCartorio) window.desenhaCartorio();
+    if(v==="neural"&&window.desenhaNeural) window.desenhaNeural();
+    document.dispatchEvent(new CustomEvent("amc-vista",{detail:v})); },0)); }   // quem só trabalha com a página aberta espera este aviso
 /* 31/12/2026 (titular: «abrem algumas paginas antes da pagina que o botão indica»): o módulo abria o Calendário e só depois
    vinha a página pedida. Agora vale o ÚLTIMO pedido: o anterior, ainda não atendido, é cancelado. O endereço acompanha a
    página, e o Voltar do navegador volta à página de antes. */
@@ -6548,8 +6550,9 @@ window.posicionarRotulosMapa=function(){
   if(!svg.dataset.vb0) svg.dataset.vb0=svg.getAttribute("viewBox"); else svg.setAttribute("viewBox",svg.dataset.vb0);
   svg.querySelectorAll(".uf-guia,.uf-guia-pt").forEach(x=>x.remove()); svg.querySelectorAll("g.uf-rot").forEach(g=>g.classList.remove("fora","em-go"));
   const P={}; svg.querySelectorAll("path[data-uf]").forEach(el=>P[el.dataset.uf]=el);
-  const pt=svg.createSVGPoint();
-  const em=(uf,x,y)=>{ pt.x=x; pt.y=y; return P[uf]&&P[uf].isPointInFill(pt); };
+  /* 31/12/2026: a mesma geometria, conferida no contorno do estado sem refazer a página a cada ponto (1,8 s num computador lento) */
+  const cx2=document.createElement("canvas").getContext("2d"), CT={}; for(const k in P) CT[k]=new Path2D(P[k].getAttribute("d"));
+  const em=(uf,x,y)=>!!CT[uf]&&cx2.isPointInPath(CT[uf],x,y);
   const vb=svg.viewBox.baseVal; const VX=vb.x, VY=vb.y, VW=vb.width, VH=vb.height;
   // o retângulo do rótulo (w×h) centrado em (x,y) cabe no estado com margem m?
   const OCUP=[];                                   // rótulos já posicionados: ninguém cai em cima de outro
