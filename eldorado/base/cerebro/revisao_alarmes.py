@@ -110,12 +110,12 @@ def _da_entrega_recusada(cer: sqlite3.Connection, aid: int, msg: str) -> list[st
 
 def _ainda_devido(bib: sqlite3.Connection, livro: str, desde: str) -> bool:
     """O livro cobrado do Chrome segue devido: vivo, numa etapa sem decisão (a conta de `conferir_completo`) e sem veredito desde a cobrança."""
-    from ..cartorio.analise_externa import DECISIVAS_NAO, PENDENTES
+    from ..cartorio.analise_externa import PENDENTES, qual_decisao
     r = bib.execute("SELECT l.situacao, p.fase FROM livro l JOIN passaporte p ON p.livro_id = l.id WHERE l.id = ?", (livro,)).fetchone()
     if r is None or r[0] in ("excluido", "unido") or r[1] not in PENDENTES:
         return False
     depois = bib.execute("SELECT decisao FROM veredito WHERE livro_id = ? AND em >= ?", (livro, desde)).fetchall()
-    return all(str(d or "").strip().lower() in DECISIVAS_NAO for (d,) in depois)
+    return not any(qual_decisao(d) for (d,) in depois)
 
 
 def _leu_depois(cer: sqlite3.Connection, motor: str, desde: str) -> bool:

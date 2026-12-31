@@ -147,8 +147,8 @@ def contraditas(con: sqlite3.Connection, hoje: date) -> dict[str, dict[str, Any]
 def fechado_por_decisao(con: sqlite3.Connection, livro: str, desde: str | None) -> bool:
     """O livro não espera outra data: a titular o arquivou, o Claude disse que o programa está fora do perfil, ou quem leu o edital decidiu depois
     de `desde`. O catálogo (R44) espera sempre: o descarte dele vira arquivo, «à espera da próxima edição» (R65)."""
-    ultima = con.execute("SELECT motivo FROM passagem WHERE livro_id = ? AND para = 'arquivo' ORDER BY em DESC, id DESC LIMIT 1", (livro,)).fetchone()
-    if ultima and str(ultima[0] or "").startswith("pela titular"):
+    from .auditoria import da_titular
+    if da_titular(con, livro):
         return True
     v = con.execute("SELECT lower(trim(decisao)), em FROM veredito WHERE livro_id = ? ORDER BY em DESC, id DESC LIMIT 1", (livro,)).fetchone()
     if not v:
@@ -162,7 +162,10 @@ def em_duvida(con: sqlite3.Connection, hoje: date, limite: int = POR_LOTE) -> di
     leu no edital só é conferido de novo se a fonte fala em prorrogação. Na ordem do Comandante (R38), e sem o que fica guardado (R70)."""
     from ..comandante.cartorio import chave_de_busca
     from ..missao.fora_de_goias import so_guardado
+    from .auditoria import da_titular
     achados = contraditas(con, hoje) | abertos(con, hoje)
+    for lid in da_titular(con) & achados.keys():           # 25/12/2026: o que ela arquivou, ou o livro a que foi reunido, não se pergunta de novo
+        achados.pop(lid)
     fila = []
     try:
         for lid, x in achados.items():

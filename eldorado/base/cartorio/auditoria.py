@@ -26,6 +26,7 @@ from ..nucleo.correcoes import identidade_da_certidao
 from ..nucleo.eventos import Diario, agora
 from . import janela, origem, resgate
 from .certificacao import esfera_pelo_orgao
+from .identidade import quem_ficou
 from .selos import RANK
 
 MUNICIPAL = re.compile(r"(?i)prefeitura|munic[íi]pio|\bmunicipal\b|c[âa]mara (?:municipal|de vereadores)|secretaria municipal")
@@ -488,12 +489,14 @@ VERSAO_DO_PRAZO = "2026-12-24T20:43:00+00:00"
 
 
 def pendentes(con: sqlite3.Connection) -> set[str]:
-    """Os livros sem a validação, ou alterados depois dela, ou vivos e validados antes da versão atual do prazo; e os que têm uma
-    certidão a reabrir ou a recusar pela régua de hoje, ou gravada depois da validação."""
+    """Os livros sem a validação, ou alterados depois dela, ou vivos e validados antes da versão atual do prazo; os que têm uma certidão a
+    reabrir ou a recusar pela régua de hoje, ou gravada depois da validação; e os que a titular arquivou e a ficha ainda não dá por encerrados."""
+    dela = da_titular(con)
     return {r[0] for r in con.execute("SELECT l.id FROM livro l LEFT JOIN livro_dados d ON d.livro_id = l.id "
                                       "WHERE d.livro_id IS NULL OR l.atualizado_em > d.validado_em "
                                       "OR (l.situacao NOT IN ('excluido', 'unido') AND d.validado_em < ?)", (VERSAO_DO_PRAZO,))} \
-        | set(a_reabrir(con)) | a_recusar(con) | certificados_depois(con)
+        | set(a_reabrir(con)) | a_recusar(con) | certificados_depois(con) \
+        | (dela and {lid for lid, sit in con.execute("SELECT livro_id, situacao_prazo FROM livro_dados") if lid in dela and sit != "encerrada"})
 
 
 def certificados_depois(con: sqlite3.Connection) -> set[str]:
@@ -682,13 +685,30 @@ def publicacoes(con: sqlite3.Connection) -> dict[str, str]:
         return {}
 
 
-def validos_pelo_chrome(con: sqlite3.Connection) -> set[str]:
-    """Os livros cujo ÚLTIMO veredito do Claude no Chrome os deu por válidos e que a titular não arquivou depois disso."""
+def da_titular(con: sqlite3.Connection, livro: str | None = None) -> set[str]:
+    """Os livros que a titular arquivou no painel (27/10 e 05/11/2026): só outra ordem dela os traz de volta. 25/12/2026: as regras procuravam quem
+    autorizou («titular»), que o banco só aceita como «regencia», e 103 dos 152 abertos do Farol voltariam a ele na passagem seguinte ao clique.
+    A ordem é reconhecida pelo motivo que o comando grava. Vale a última DELA, em qualquer etapa: o clique é escrito fora do ciclo, e o que a
+    passagem em andamento ainda gravar vem depois dele. E segue a oportunidade: o livro a que o dela foi reunido fica arquivado também. Com
+    `livro`, só a ordem dada a ele mesmo (barato, para quem pergunta um a um)."""
     try:
-        return {lid for lid, dec, em, tit in con.execute(
-            "SELECT v.livro_id, lower(trim(v.decisao)), v.em, (SELECT MAX(x.em) FROM passagem x WHERE x.livro_id = v.livro_id "
-            "AND x.para = 'arquivo' AND x.autorizado_por = 'titular') FROM veredito v WHERE v.id IN "
-            "(SELECT MAX(id) FROM veredito WHERE origem LIKE '%chrome%' GROUP BY livro_id)") if dec == "valido" and not (tit and tit > em)}
+        ordens = con.execute(f"SELECT livro_id, para FROM passagem WHERE {'livro_id = ? AND' if livro else ''} motivo LIKE 'pela titular%' "
+                             "ORDER BY em, id", (livro,) if livro else ()).fetchall()
+        if ordens and not livro:
+            uniao = dict(con.execute("SELECT livro_unido, livro_que_fica FROM uniao ORDER BY em, rowid").fetchall())
+            vivos = {r[0] for r in con.execute("SELECT id FROM livro WHERE situacao NOT IN ('excluido', 'unido')")}
+            ordens = [(x, para) for lid, para in ordens for x in (lid, quem_ficou(lid, uniao, vivos))]
+    except sqlite3.Error:                                  # o banco sem as tabelas (os ensaios)
+        return set()
+    return {lid for lid, para in dict(ordens).items() if para == "arquivo"}
+
+
+def validos_pelo_chrome(con: sqlite3.Connection) -> set[str]:
+    """Os livros cujo ÚLTIMO veredito do Claude no Chrome os deu por válidos e que a titular não arquivou, antes ou depois dele."""
+    try:
+        return {lid for lid, dec in con.execute(
+            "SELECT livro_id, lower(trim(decisao)) FROM veredito WHERE id IN "
+            "(SELECT MAX(id) FROM veredito WHERE origem LIKE '%chrome%' GROUP BY livro_id)") if dec == "valido"} - da_titular(con)
     except sqlite3.Error:
         return set()
 
@@ -704,7 +724,7 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
     tipos_doc = dict(con.execute("SELECT id, tipo FROM documento").fetchall())   # o tipo do documento de cada certidão (o edital)
     publicado = publicacoes(con)                     # 14/12/2026 (P1): a data do documento, para o ano da data sem ano
     provas = _provas_da_fila(con)
-    validos, vereditos, lidos = validos_pelo_chrome(con), resgate.ultimos(con), resgate.reais(con)
+    validos, vereditos, lidos, dela = validos_pelo_chrome(con), resgate.ultimos(con), resgate.reais(con), da_titular(con)
     reabrir = a_reabrir(con)
     for c in con.execute("SELECT * FROM certidao WHERE situacao IN ('comprovado','dispensado') OR (situacao = 'contestado' "
                          "AND item IN ('Prazo de inscrição', 'Resultado', 'Valor', 'Prazo de recurso')) ORDER BY id"):
@@ -821,11 +841,10 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
                  "validado_em": agora()}
         # 06/11/2026 (rastreio dos indicadores): o livro ARQUIVADO POR DECISÃO (o veredito do Claude no Chrome, a titular) tem
         # o prazo encerrado — a auditoria o reabria pela data antiga, e 21 livros arquivados contavam como abertos na Sala
-        _dec = con.execute(
+        _dec = lv["id"] in dela or con.execute(
             "SELECT 1 FROM passaporte p WHERE p.livro_id = ? AND p.fase = 'arquivo' AND EXISTS (SELECT 1 FROM passagem x "
-            "WHERE x.livro_id = p.livro_id AND x.para = 'arquivo' AND (x.motivo LIKE '%análise externa%' OR x.motivo LIKE '%Chrome%' "
-            "OR x.autorizado_por IN ('titular', 'analise-externa')) AND x.em = (SELECT MAX(y.em) FROM passagem y "
-            "WHERE y.livro_id = p.livro_id AND y.para = 'arquivo'))", (lv["id"],)).fetchone()
+            "WHERE x.livro_id = p.livro_id AND x.para = 'arquivo' AND (x.motivo LIKE '%análise externa%' OR x.motivo LIKE '%Chrome%') "
+            "AND x.em = (SELECT MAX(y.em) FROM passagem y WHERE y.livro_id = p.livro_id AND y.para = 'arquivo'))", (lv["id"],)).fetchone()
         # 24/12/2026 (parecer dos motores): o último veredito do Chrome que dá o livro por VÁLIDO não é decisão de encerrar — a
         # SEDS 001/2026 e o COMPOR do MP-GO, contínuos, ficavam «encerrada» para sempre por terem passado pelo arquivo antes
         # 25/12/2026: a decisão dada quando o livro já estava no arquivo também vale (ela não gera passagem)
@@ -872,6 +891,7 @@ def aplicar(resultados: list[Resultado], diario: Diario) -> None:
 
 LINHA = ("recepcao", "certificacao", "preparacao", "validacao", "analise externa", "farol")   # 06/11/2026: com a recepção
 PRAZO_ENCERROU = "o prazo encerrou: a oportunidade foi arquivada"
+A_TITULAR_ARQUIVOU = "a titular arquivou esta oportunidade: só ela a traz de volta"
 
 
 def fichas_do_prazo(con: sqlite3.Connection, frescos: list[Resultado] | None = None) -> dict[str, tuple[str | None, str | None]]:
@@ -909,7 +929,7 @@ def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date, fre
     for lid in [r[0] for r in con.execute("SELECT livro_id FROM livro_dados WHERE situacao_prazo = 'aberta' AND inscricao_fim < ?", (hoje_iso,))]:
         diario.emitir("livro.prazo", "auditoria", {"livro_id": lid, "situacao_prazo": "encerrada"})   # o prazo pela passagem do tempo
     fim = dict(con.execute("SELECT livro_id, inscricao_fim FROM livro_dados").fetchall())
-    fichas = fichas_do_prazo(con, frescos)
+    fichas, dela = fichas_do_prazo(con, frescos), da_titular(con)
     do_dia = {r.livro: r.selo_depois for r in frescos or []}     # 25/12/2026 (R46): o selo que a validação desta passagem acabou de calcular
     publicado = publicacoes(con)
     # 24/12/2026 (R11, R39): o livro descartado pelo Claude no Chrome (ou reunido a outro) fica na etapa em que estava; levado ao arquivo
@@ -925,7 +945,7 @@ def arquivar_encerrados(con: sqlite3.Connection, diario: Diario, hoje: date, fre
         selo = do_dia.get(lv["id"]) or max((lv["selo_livro"] or "sem", lv["estrela"] or "sem"), key=RANK.get)
         if lv["fase"] == "recepcao":   # da recepção só se passa à certificação (o caminho autorizado)
             passaporte.mover(lv["id"], "certificacao", "o prazo encerrou: a caminho do arquivo (caminho autorizado)", {"gerou": "a caminho do arquivo"})
-        ok, _ = passaporte.mover(lv["id"], "arquivo", PRAZO_ENCERROU,
+        ok, _ = passaporte.mover(lv["id"], "arquivo", A_TITULAR_ARQUIVOU if lv["id"] in dela else PRAZO_ENCERROU,
                                  {"gerou": f"oportunidade arquivada; a estrela {lv['estrela']} virou o selo do livro ({selo}); aguarda nova oportunidade",
                                   "faltou": ", ".join(I.faltando(validas)) or None})
         if ok:
@@ -1067,6 +1087,7 @@ def devolver_abertas_do_arquivo(con: sqlite3.Connection, diario: Diario, frescos
     except sqlite3.Error:
         fora = set()
     fora |= set(getattr(diario, "__dict__", {}).get("unioes_da_passagem", {}))     # 25/12/2026: o reunido nesta passagem o banco ainda não mostra
+    fora |= da_titular(con)
     # 05/11/2026 (titular: "essas 46 não deveriam estar para confirmar; já corrigi este erro pelo menos 4 vezes"): só volta
     # o livro arquivado AUTOMATICAMENTE (o prazo encerrou) cujo prazo reabriu com data vigente. O arquivado por DECISÃO (o
     # veredito do Claude no Chrome, a titular) fica no arquivo — antes, todo livro com «situacao_prazo = aberta» voltava,
@@ -1077,11 +1098,9 @@ def devolver_abertas_do_arquivo(con: sqlite3.Connection, diario: Diario, frescos
             "AND COALESCE((SELECT x.motivo FROM passagem x WHERE x.livro_id = p.livro_id AND x.para = 'arquivo' "
             "ORDER BY x.em DESC LIMIT 1), '') NOT LIKE '%análise externa%' "
             "AND COALESCE((SELECT x.motivo FROM passagem x WHERE x.livro_id = p.livro_id AND x.para = 'arquivo' "
-            "ORDER BY x.em DESC LIMIT 1), '') NOT LIKE '%Chrome%' "
-            "AND COALESCE((SELECT x.autorizado_por FROM passagem x WHERE x.livro_id = p.livro_id AND x.para = 'arquivo' "
-            "ORDER BY x.em DESC LIMIT 1), '') NOT IN ('titular', 'analise-externa')").fetchall():
+            "ORDER BY x.em DESC LIMIT 1), '') NOT LIKE '%Chrome%'").fetchall():
         if lid in fora:
-            continue                       # 24/12/2026: o descartado e o reunido a outro não voltam pelo prazo
+            continue                       # 24/12/2026: o descartado e o reunido a outro não voltam pelo prazo; nem o que a titular arquivou
         agora_lido = lidos_agora.get(lid)
         if agora_lido is not None and (agora_lido[0] != "aberta" or not agora_lido[1] or agora_lido[1] < hoje_iso):
             continue                       # R46: a leitura desta passagem não confirma o prazo aberto com data

@@ -188,7 +188,9 @@ def guardadas(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
     nasceu, e o prazo dele é o da própria edição."""
     from ..cerebro.pertinencia import COLUNAS, _item
     from ..nucleo.contratos import Achado
+    from .auditoria import da_titular
     saida: dict[str, dict[str, Any]] = {}
+    dela = da_titular(con)
     try:
         linhas = con.execute(
             f"SELECT {COLUNAS}, a.livro_id FROM achado a JOIN passaporte p ON p.livro_id = a.livro_id JOIN livro l ON l.id = a.livro_id "
@@ -198,7 +200,7 @@ def guardadas(con: sqlite3.Connection, hoje: date) -> list[dict[str, Any]]:
             "ORDER BY a.encontrado_em DESC, a.rowid DESC", (hoje.isoformat(), (hoje - timedelta(days=GUARDADA_HA)).isoformat())).fetchall()
         for linha in linhas:
             lid, x = linha[-1], _item(tuple(linha))
-            if lid in saida or not F.tem_prazo(json.dumps(x["dados"], ensure_ascii=False)):
+            if lid in saida or lid in dela or not F.tem_prazo(json.dumps(x["dados"], ensure_ascii=False)):
                 continue
             if nova(con, lid, Achado(**x), hoje):
                 saida[lid] = x | {"dados": x["dados"] | {"livro_id": lid}, "_como": "a edição nova que o livro já guardava"}

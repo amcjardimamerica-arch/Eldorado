@@ -126,16 +126,14 @@ def ao_chrome(con: sqlite3.Connection, diario, livro: dict[str, Any], motivo: st
 def atualizar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> dict[str, int]:
     """A atualização da Biblioteca pelo Comandante: a classe e o que buscar de cada livro; os esgotados e os que não são
     oportunidade vão ao Chrome."""
+    from ..cartorio.auditoria import da_titular
+
     agora = agora or datetime.now(timezone.utc)
     conta = {"avaliados": 0, "gravados": 0, "ao_chrome": 0}
-    try:                                            # 27/10/2026: o livro arquivado pela titular não volta ao fluxo
-        da_titular = {r[0] for r in con.execute("SELECT livro_id FROM passagem p WHERE motivo LIKE 'pela titular:%' AND para = 'arquivo' "
-                                                "AND id = (SELECT MAX(id) FROM passagem q WHERE q.livro_id = p.livro_id)")}
-    except sqlite3.Error:
-        da_titular = set()
+    dela = da_titular(con)                          # 27/10/2026: o livro arquivado pela titular não volta ao fluxo
     for x in avaliar(con):
         conta["avaliados"] += 1
-        if x["id"] in da_titular:
+        if x["id"] in dela:
             continue
         buscar = json.dumps(x["buscar"], ensure_ascii=False)
         if (x["classe"], buscar) != x["antes"]:

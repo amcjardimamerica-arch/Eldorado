@@ -52,6 +52,7 @@ class Cartorio:
         self._selos: dict[str, str] = vars(diario).setdefault("selos_da_passagem", {})
         self._aberta: dict[str, dict[str, Any]] = {}                  # a ficha da edição nova que o livro abriu
         self._voltaram: set[str] = set()                              # os que voltaram da exclusão com um achado
+        self._dela = auditoria.da_titular(biblioteca) if biblioteca is not None else set()      # os que a titular arquivou
 
     def _do_motor(self, livro: str, a: Achado, resolvidos: set[str], sha: str | None, enderecos: list[str]) -> dict[str, dict]:
         """Os itens que o motor extraiu com as suas próprias regras (com o valor, o trecho e a página)."""
@@ -221,6 +222,10 @@ class Cartorio:
                     saida.append({"achado": a.id, "livro_excluido": livro, "descartado": "chave de livro excluído"})
                     continue
             fase = self.passaporte.fase(livro)
+            if livro in self._dela:        # 25/12/2026 (titular, 27/10 e 05/11): todo achado tirava do arquivo o livro que ela arquivou; só fica ligado
+                saida.append({"livro": livro, "novo": False, "como": auditoria.A_TITULAR_ARQUIVOU, "etapa": fase,
+                              "_linhagem": {"livro": livro, "achado": a.id}})
+                continue
             # 23/12/2026: a página que a volta aos sites oficiais trouxe a um livro arquivado (a possível próxima edição)
             da_volta = fase == "arquivo" and (a.dados or {}).get("origem") == "mapa do site original"
             antes = I.faltando({k: v for k, v in self._certidoes(livro).items() if I.resolvido(v)})
@@ -302,7 +307,7 @@ class Cartorio:
         certidoes = {**self._certidoes(livro), **extras}
         validas = {k: v for k, v in certidoes.items() if I.resolvido(v)}
         dados_livro = self._livro(livro, None)
-        situacao = auditoria.prazo(validas, dados_livro, date.fromisoformat(agora()[:10]))
+        situacao = "encerrada" if livro in self._dela else auditoria.prazo(validas, dados_livro, date.fromisoformat(agora()[:10]))
         estrela, selo = selos.calcular(self.diario, livro, certidoes, self._edicoes(livro, None), self.ano, situacao, dados_livro.get("selo_livro"),
                                        origem_confirmada=self._origem_confirmada(livro))
         self._selos[livro] = selo

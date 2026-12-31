@@ -14,6 +14,7 @@ class Passaporte:
     def __init__(self, biblioteca: sqlite3.Connection | None, diario: Diario, maximo: int = 3):
         self.con, self.diario, self.maximo = biblioteca, diario, maximo
         self._fase: dict[str, str | None] = {}
+        self._dela: set[str] | None = None
         self._tentativas: dict[tuple[str, str, str], int] = {}
 
     def fase(self, livro: str) -> str | None:
@@ -38,6 +39,11 @@ class Passaporte:
         """Passa o livro à etapa seguinte da linha de produção (autorizado pela Regência). Ao concluir uma etapa, o livro
         guarda o RELATÓRIO daquela etapa: o que ela gerou, o que faltou e o que aprendeu (titular, 22/10/2026)."""
         de = self.fase(livro)
+        if de == "arquivo" and self.con is not None:      # 25/12/2026 (titular, 27/10 e 05/11): o que ela arquivou nenhum passo do sistema tira de lá
+            from .auditoria import A_TITULAR_ARQUIVOU, da_titular
+            self._dela = da_titular(self.con) if self._dela is None else self._dela
+            if livro in self._dela:
+                return False, A_TITULAR_ARQUIVOU
         n = max((t for (lv, f, _), t in self._tentativas.items() if lv == livro and f == de), default=0)
         ok, porque = autorizar(de, para, n, self.maximo)
         if not ok:

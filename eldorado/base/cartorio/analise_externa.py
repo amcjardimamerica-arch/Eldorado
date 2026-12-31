@@ -23,6 +23,7 @@ import msgspec
 from ..missao import itens as I
 from ..nucleo.eventos import Diario, agora
 from . import edicao, origem, prazo_da_fonte
+from .identidade import _sem_acento
 
 # R41 (titular, 03/11/2026): nada parcial — a verificação é completa e total, ou não é entregue
 ENTREGA_COMPLETA = ("ENTREGA COMPLETA E TOTAL (R41): conte os livros deste lote antes de começar (o total está em 'total_livros'). "
@@ -30,7 +31,7 @@ ENTREGA_COMPLETA = ("ENTREGA COMPLETA E TOTAL (R41): conte os livros deste lote 
                     "'gerado_em' (em 'lote_gerado_em'). É proibido reduzir o escopo, escolher uma parte ou entregar parcial. Se não "
                     "conseguir verificar todos, não entregue nada: o sistema recusa por inteiro o veredito que não cobre todos os "
                     "livros, e o trabalho parcial vira retrabalho. ")
-DECISIVAS_NAO = ("", "pendente", "nao verificado", "não verificado", "parcial")
+DECISOES = ("valido", "encerrada", "arquivar", "descartar")       # as quatro (titular, 04/11/2026)
 INSTRUCOES_LEI = ("Persiga o edital oficial, com todas as regras da oportunidade. "
                   "No incentivo fiscal por lei (Rouanet, Goyazes, fundos da criança e do idoso) não há edital comum: "
                   "a lei e o chamamento são o documento oficial — comprove os itens neles. ")
@@ -74,6 +75,13 @@ INSTRUCOES_PAGINAS = (
     "uma associação de Goiás (os de Goiás, os nacionais e os internacionais abertos ao Brasil), com titulo, link do edital, orgao, uf e "
     "inscricao_fim (AAAA-MM-DD). Não traga os encerrados nem os de governo de outro estado. A página que pedir senha, cadastro ou "
     "confirmação de que há uma pessoa fica como 'lida': false; não crie conta nem responda à confirmação.")
+
+
+def qual_decisao(texto: str | None) -> str:
+    """Uma das quatro decisões, mesmo escrita com acento, maiúscula ou espaço; ou vazio. 25/12/2026: toda outra palavra valia «valido»: «Descartar» ou
+    «unir» levavam ao Farol o livro descartado, e «não verificado» tirava da lista, por 30 dias ou de vez, os 20 livros que a R41 não cobra."""
+    d = _sem_acento(str(texto or "")).strip()
+    return d if d in DECISOES else ""
 
 
 class OportunidadeDaPagina(msgspec.Struct):
@@ -384,7 +392,8 @@ def atualizar_lote_do_dia(con: sqlite3.Connection, pasta_lotes: Path, hoje: date
     if antes == ids and [f.stem for f in partes_velhas] == nomes_partes:
         return {"lote": nome, "livros": len(livros), "partes": nomes_partes, "mudou": False}
     pasta_lotes.mkdir(parents=True, exist_ok=True)
-    base = {k: v for k, v in lote.items() if k != "livros"}
+    # 25/12/2026: o tamanho da parte vai no lote, e com ele na versão guardada: a conferência acha nela os livros da parte entregue (R41)
+    base = {k: v for k, v in lote.items() if k != "livros"} | ({"tamanho_parte": tam} if n_partes else {})
     completo.write_text(json.dumps({**base, "lote": nome, "livros": livros}, ensure_ascii=False, indent=1), encoding="utf-8")
     guardar_versao(pasta_lotes, nome, {**base, "lote": nome, "livros": livros})
     for f in partes_velhas:
@@ -469,6 +478,20 @@ def arquivo_da_versao(pasta_lotes: Path, nome: str, gerado_em: str) -> Path | No
     return pv / alvo if alvo and (pv / alvo).exists() else None
 
 
+def _da_parte(pasta_lotes: Path, nome: str, gerado_em: str) -> dict[str, Any] | None:
+    """25/12/2026: a parte N de um lote na versão que o Chrome recebeu. Só o lote inteiro guarda versão, e a parte era conferida contra a da última
+    geração: com o lote regravado até 81 vezes num dia, 43 das 78 partes das 14 últimas versões de 24/12 seriam recusadas estando completas. A
+    parte N são os livros dela no lote inteiro da mesma hora."""
+    m = re.fullmatch(r"(.+)-parte-(\d+)", Path(nome).stem)
+    v = arquivo_da_versao(pasta_lotes, m[1], gerado_em) if m else None
+    if v is None:
+        return None
+    lote = json.loads(v.read_text(encoding="utf-8"))
+    tam = lote.get("tamanho_parte") or config_analise_externa()["tamanho_parte"] or 50
+    livros = lote.get("livros", [])[(int(m[2]) - 1) * tam:int(m[2]) * tam]
+    return lote | {"livros": livros} if livros else None
+
+
 def _dia_da_chave(chave: str) -> str:
     """O dia da geração (lote-AAAA-MM-DD…@AAAA-MM-DDTHHMMSSZ): a hora depois do @; sem ela, o dia do nome do lote."""
     m = re.search(r"@(\d{4}-\d{2}-\d{2})", chave)
@@ -488,10 +511,11 @@ def _protegidas(pv: Path, pasta_vereditos: Path | None) -> set[str]:
             continue
         if not isinstance(d, dict) or not d.get("lote") or not d.get("lote_gerado_em"):
             continue
-        chave = f"{Path(str(d['lote'])).stem}@{_marca(d['lote_gerado_em'])}"
-        out.add(f"{chave}.json")
-        if chave in idx["apelidos"]:
-            out.add(idx["apelidos"][chave])
+        nome = Path(str(d["lote"])).stem
+        for chave in {f"{x}@{_marca(d['lote_gerado_em'])}" for x in (nome, re.sub(r"-parte-\d+$", "", nome))}:      # 25/12/2026: a da parte é a do inteiro
+            out.add(f"{chave}.json")
+            if chave in idx["apelidos"]:
+                out.add(idx["apelidos"][chave])
     return out
 
 
@@ -671,15 +695,18 @@ def conferir_completo(r: "Retorno", con: sqlite3.Connection, pasta_lotes: Path =
     o livro que entrou no lote depois de o Chrome o receber nem o que já saiu da análise externa."""
     if not r.lote:
         return "o veredito não diz de qual lote é (o campo 'lote', copiado do arquivo do lote)"
-    arq = pasta_lotes / f"{Path(r.lote).stem}.json"
+    arq, lote = pasta_lotes / f"{Path(r.lote).stem}.json", None
     # 04/11/2026: a VERSÃO do lote que o Chrome recebeu (o lote do dia é regravado; a versão guardada tem a mesma hora)
     if r.lote_gerado_em:
         v = arquivo_da_versao(pasta_lotes, r.lote, r.lote_gerado_em)   # N-03: o arquivo próprio ou o apelido da geração idêntica
         if v is not None:
             arq = v
-    if not arq.exists():
-        return f"o lote {r.lote} não está em {pasta_lotes}"
-    lote = json.loads(arq.read_text(encoding="utf-8"))
+        else:
+            lote = _da_parte(pasta_lotes, r.lote, r.lote_gerado_em)
+    if lote is None:
+        if not arq.exists():
+            return f"o lote {r.lote} não está em {pasta_lotes}"
+        lote = json.loads(arq.read_text(encoding="utf-8"))
     esperados = [lv.get("livro_id") for lv in lote.get("livros", []) if lv.get("livro_id")]
     fase = dict(con.execute("SELECT livro_id, fase FROM passaporte").fetchall())
     # 22/12/2026: o livro excluído ou unido não é mais devido (a exclusão lógica não muda a fase do passaporte); o veredito dos
@@ -691,7 +718,7 @@ def conferir_completo(r: "Retorno", con: sqlite3.Connection, pasta_lotes: Path =
     entrou = dict(con.execute("SELECT livro_id, entrou_em FROM passaporte").fetchall())
     corte = r.lote_gerado_em or lote.get("gerado_em")
     devidos = [i for i in esperados if fase.get(i) in PENDENTES and i not in fora and not (corte and str(entrou.get(i) or "") > corte)]
-    entregues = {v.livro_id for v in r.vereditos if str(v.decisao or "").strip().lower() not in DECISIVAS_NAO}
+    entregues = {v.livro_id for v in r.vereditos if qual_decisao(v.decisao)}
     return [i for i in devidos if i not in entregues]
 
 
@@ -834,7 +861,9 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
         if falta:
             motivo = falta if isinstance(falta, str) else (
                 f"entrega parcial do {r.lote}: {len(r.vereditos)} veredito(s), faltam {len(falta)} livro(s): {', '.join(falta[:12])}"
-                + ("…" if len(falta) > 12 else ""))
+                + ("…" if len(falta) > 12 else "")
+                + (f" (vieram com outra palavra no lugar da decisão: {', '.join(sorted(outra))[:80]})"
+                   if (outra := {str(v.decisao) or "vazio" for v in r.vereditos if v.livro_id in falta}) else ""))
             # 24/12/2026: o alarme leva os livros da entrega, os que faltam e os que vieram: só fecha com todos respondidos (revisao_alarmes)
             livros = None if isinstance(falta, str) else " ".join([*falta, *(v.livro_id for v in r.vereditos)])
             diario.emitir("alarme.aberto", "analise-externa", {"gravidade": "media", "modulo": "analise-externa", "aberto_em": agora(),
@@ -855,6 +884,10 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
         # registro da edição encerrada (a revalidação não o tira do arquivo); o descarte o exclui (não era oportunidade)
         if fase not in (*PENDENTES, "farol", "arquivo"):
             saida.append({"livro": v.livro_id, "recusado": f"o livro está na etapa {fase}: o veredito não se aplica"})
+            continue
+        dita, v = v.decisao, msgspec.structs.replace(v, decisao=qual_decisao(v.decisao))
+        if not v.decisao:
+            saida.append({"livro": v.livro_id, "recusado": f"«{dita}» não é uma das quatro decisões: nada foi gravado"})
             continue
         if fase == "farol" and v.decisao == "descartar":
             saida.append({"livro": v.livro_id, "recusado": "o livro está no Farol: o descarte pelo Chrome precisa da decisão da titular",
