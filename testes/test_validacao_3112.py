@@ -79,3 +79,40 @@ def test_o_edital_do_pncp_nao_sai_como_pagina_institucional_e_o_menu_continua_fo
     for u in ("https://pncp.gov.br/app/editais?q=osc", "https://www.gov.br/pncp/pt-br/pncp", "https://pncp.gov.br/app/atas",
               "https://www.gov.br/saude/pt-br/composicao/saes"):
         assert "página institucional" in str(v({"titulo": "Portal", "url": u})), u
+
+
+def test_o_edital_achado_na_busca_so_entra_no_livro_se_falar_da_mesma_oportunidade():
+    """O edital de fomento da LBV virou o prazo de 31/12/2026 de livros da BrazilFoundation, da Light e do Sabin."""
+    from types import SimpleNamespace as N
+
+    from eldorado.motores.pilotos.interceptador import Interceptador, Livro, documento_e_do_livro
+    lbv = ("Edital de Fomento Técnico-Administrativo nº 01/2027 da LBV. Poderão participar as organizações da sociedade civil com inscrição no "
+           "Conselho Municipal. O valor total de recursos disponibilizados será de R$ 20.000.000,00. • Período de inscrições: 23/11/2026 a 31/12/2026")
+    for t in ("BrazilFoundation seleciona projetos para financiamento de R$ 40 e R$ 80 mil", "Light abre inscrições para programa de ajuda financeira para projetos sociais",
+              "Sabin abre edital para seleção de novas parcerias com entidades sociais", "Mapa de doadores e editais para OSC | Terraética"):
+        assert not documento_e_do_livro(lbv, t), t
+    assert documento_e_do_livro("Regulamento BrazilFoundation 2027: seleção", "BrazilFoundation seleciona projetos para financiamento")
+    assert documento_e_do_livro("PREFEITURA DE JATAÍ. Edital nº 007/2026", "Edital 7/2026 cultura viva", "Prefeitura de Jataí", "7/2026")
+    assert documento_e_do_livro("Edital da LBV", "Edital de projetos sociais", "LBV") and not documento_e_do_livro(lbv, "Edital de projetos sociais", "Sabin")
+
+    class Voo(Interceptador):
+        def __init__(self):
+            self.ia = self.ponte = None
+            self.metabusca = lambda termo: ["https://www.lbv.org.br/edital.pdf"]
+            self.escada = N(buscar=lambda u: 1 / 0)
+
+        def _mapa_oficial(self, lv):
+            return []
+
+        def _ler(self, url, profunda=False, escada=None):
+            texto = lbv if "lbv" in url else "BrazilFoundation seleciona projetos. Inscrições até 15/02/2027."
+            return url, N(tipo="html" if "lbv" not in url else "pdf", links=[], alertas=[], dados={}, paginas=[N(texto=texto)]), b""
+
+        def _documentos_da_pagina(self, url, titulo, limite):
+            return iter(())
+    lv = Livro("L-1", "BrazilFoundation seleciona projetos para financiamento", None, None, "https://exemplo.org/noticia", "sem", None, {}, set())
+    i = Voo()
+    urls = i._a12(lv)
+    assert "https://www.lbv.org.br/edital.pdf" in urls
+    paginas = i._achado(lv, 12, urls).documento["paginas"]
+    assert len(paginas) == 1 and "31/12/2026" not in paginas[0]
