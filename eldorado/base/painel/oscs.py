@@ -153,6 +153,7 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     from . import oscs_biblioteca as biblioteca  # R106: os planos de trabalho inteiros e o que eles ensinam
     from . import oscs_emendas as emendas  # R105: o destino na lei, as mudanças e o processo de cada emenda
     from . import oscs_parlamentares as parlamentares
+    from . import oscs_processos as pecas  # R110: o que já se tem de cada processo de aprovação e o que falta
     from . import oscs_trilha as trilha
     from .oscs_novos import ler_novos, refazer, somar  # R98: o que entrou depois do levantamento, lido pelo próprio Eldorado
     novos, t = ler_novos(raiz), trilha.ler(raiz)
@@ -191,7 +192,7 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     anos = anos_dos_botoes([x[19] for x in linhas], ano)       # na linha, os cinco mais novos; no filtro, todos desde 2020 (R102)
     motores = fontes_dos_motores(config)
     fin = [{**{k: v for k, v in x.items() if v not in (None, "", [], {})}, "motores": motores_do_financiador(x, motores)} for x in f.get("financiadores") or []]
-    return {
+    saida = {
         "oscs_goias.json": {"levantado_em": lido_em, "regra": d.get("regra"), "fontes": d.get("fontes") or [],
                             "total": len(linhas), "areas": areas, "municipios": muns, "naturezas": nats, "ano": ano,
                             "anos": anos, "filtro": list(range(min(parlamentares.DESDE, anos[0]), anos[-1] + 1)),
@@ -209,6 +210,7 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
         **biblioteca.publicar(biblioteca.ler(raiz), emendas.ler(raiz), {e["cnpj"]: e["area"] for e in ents}, ano),
         "financiadores.json": {"levantado_em": f.get("levantado_em"), "total": len(fin), "com_motor": sum(bool(x["motores"]) for x in fin), "itens": fin},
     }
+    return {**saida, **pecas.completar(saida, raiz)}
 
 
 def so_publico(dados: dict[str, Any]) -> list[str]:

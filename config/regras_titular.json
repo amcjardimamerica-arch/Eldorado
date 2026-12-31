@@ -1792,6 +1792,22 @@
     "testes/test_farol_calculadora_tela_3112.py::test_cada_forma_diz_o_que_entra_e_cada_area_tem_nome_curto",
     "testes/test_farol_calculadora_tela_3112.py::test_a_mesa_cabe_na_tela_e_o_relatorio_fica_no_pe"
    ]
+  },
+  {
+   "id": "R110",
+   "data": "2026-12-31",
+   "tema": "repositório dos processos de aprovação",
+   "regra": "Cada recurso de entidade de Goiás desde 2020 é um processo de aprovação com seis peças: de onde veio o dinheiro, plano de trabalho, parecer, termo assinado, pagamento e prestação de contas. A ficha da entidade diz, recurso por recurso, qual peça já se tem, qual está no SEI, qual a fonte não publica e qual ainda não chegou a hora, com o endereço do ato no Diário Oficial quando há; e o quadro em «Emendas e processos» conta, por ano e por quem paga, o que está completo e o que falta, com o motivo. Só vale como peça o que foi lido: parecer citado em despacho conta como «em parte», nunca como parecer. O mesmo número de processo na mesma entidade é um processo só. O repasse automático a escolas (PDDE) e a emenda só indicada ficam fora da conta, ditos à parte. O texto dos atos, que pode trazer CPF de dirigente, fica só no arquivo particular do titular: ao site vai o tipo do ato, a data, a página e o endereço oficial.",
+   "porque": "titular, 31/12/2026, 12h46: «Quero um repositório completo com todo o processo de aprovação dos recursos, sendo cada processo compactado para armazenamento no drive e servir como banco de dados / O que ainda falta de todos os recursos levantados nos últimos 3 anos?»",
+   "onde": "eldorado/base/painel/oscs_processos.py, eldorado/base/painel/pagina/oscs-processos.js e oscs.css, verificacao/oscs/pecas-*.json.gz",
+   "travas": [
+    "testes/test_oscs_repositorio_3112.py::test_todo_recurso_com_processo_desde_2020_diz_as_seis_pecas",
+    "testes/test_oscs_repositorio_3112.py::test_a_conta_fecha_com_os_processos_e_nada_some",
+    "testes/test_oscs_repositorio_3112.py::test_so_diz_que_tem_a_peca_que_tem",
+    "testes/test_oscs_repositorio_3112.py::test_o_mesmo_numero_de_processo_na_mesma_entidade_e_um_processo_so",
+    "testes/test_oscs_repositorio_3112.py::test_a_leitura_das_pecas_nao_leva_texto_nem_dado_pessoal_ao_site",
+    "testes/test_oscs_repositorio_3112.py::test_a_tela_mostra_as_pecas_e_o_quadro_do_que_falta"
+   ]
   }
  ]
 }
