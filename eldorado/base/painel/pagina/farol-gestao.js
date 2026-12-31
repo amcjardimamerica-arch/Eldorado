@@ -987,7 +987,7 @@ function calTres(r,x){
   const y=calLei(r,x),[im,de]=calCem(r,x),v=y.v||100,custo=y.v?y.custo:100-im-de,q=(t,n,c)=>`<div${c?` class="${c}"`:""}><dt>${t}</dt><dd>${inteiro(n)}</dd></div>`;
   return q(x.area==="fundos"?"Fundo recebe":x.id==="direta"?"Associação recebe":"Projeto recebe",v)+q("Imposto descontado",Math.round(v)-Math.round(custo))+q("Custo",custo,custo>.5?"cu":"ze");
 }
-const calDivide=(im,de)=>{const T=G.tributos.pj;return im&&de?`${im}% abatem do imposto e ${de}% vêm da despesa`:de?`${de}% vêm da despesa: ${de-T.csll}% do imposto de renda e ${T.csll}% da CSLL`:`${im}% abatem do imposto`;};
+const calDivide=(im,de)=>{const T=G.tributos.pj;return im&&de?`${im}% abatem do imposto e ${de}% vêm da despesa`:de?`A cada R$ 100,00, R$ ${de-T.csll},00 saem do imposto de renda e R$ ${T.csll},00 da CSLL`:`${im}% abatem do imposto`;};
 /* a nota do relatório (R118; titular: «essa explicação deve ser uma nota abaixo do dashboard no relatório»): quanto a associação recebe, quanto é
    descontado e quanto custa, em cada forma com custo; e a doação direta, com as hipóteses e o tributo de onde sai cada parte */
 function calNota(r){
@@ -1006,7 +1006,7 @@ function calNota(r){
 }
 function calDetalhe(r){
   const a=calArea(),pj=tela.cal.quem==="pj",d=a.id==="dedutiveis",ops=calOpcoes(r,a.id),lim=pj&&a.teto?`Limite de ${porc(r.grupos.find(g=>g.id===a.teto).pct)} do imposto${a.id==="esporte"?` no comum e ${porc(r.grupos.find(g=>g.id==="cultura").pct)} no de inclusão, este junto com a cultura`:""}. `:"";
-  return `<header><h3>${esc(a.nome)}</h3><p>${lim}${esc(a.explica)}</p>${d?bt("cal-nota","Quanto custa e de onde sai o desconto",{},"mini"):bt("cal-proj",a.id==="cultura"?"Artigo 18 ou 26? Ver os projetos":"Ver os projetos que entram",{id:a.id},"mini")}</header>
+  return `<header><h3>${esc(a.nome)}</h3><p>${lim}${esc(a.explica)}${d?"":" Com a barra em zero, os números são de uma doação de R$ 100,00."}</p>${d?bt("cal-nota","Quanto custa e de onde sai o desconto",{},"mini"):bt("cal-proj",a.id==="cultura"?"Artigo 18 ou 26? Ver os projetos":"Ver os projetos que entram",{id:a.id},"mini")}</header>
   <ul>${ops.map((x,i)=>{const y=calLei(r,x),[im,de]=calCem(r,x),k=calParteDe(y);return `<li class="cor${i+1}${y.v?" on":""}" id="cl-${x.id}"><div class="ck-o"><b>${esc(x.curto)}</b><small>${esc(x.tipo.replace(/^\S+, (?=(com|sem) marca)/,""))}</small></div>
   <input type="range" class="ck-r" data-m="cal-r" data-id="${x.id}" min="0" max="1000" step="5" value="${Math.round(k*1000)}" style="--k:${k.toFixed(3)}" aria-label="Quanto enviar por ${esc(x.nome)}" aria-valuetext="${y.v?reais(y.v):"nada"}">
   <div class="ck-i"><input data-m="cal-d" data-id="${x.id}" aria-label="Destinar em reais: ${esc(x.nome)}" autocomplete="off" value="${y.v?num2(y.v):""}" placeholder="0,00">${bt("cal-max",r.imposto==null?"Máximo":`Máx. ${redondo(y.max)}`,{id:x.id},"mini")}</div>
@@ -1015,7 +1015,7 @@ function calDetalhe(r){
 function calRes(r){
   const pj=tela.cal.quem==="pj",n=(v,t,c)=>`<div class="${c||""}"><dt>${t}</dt><dd>${reais(v)}</dd></div>`,al=calAvisos(r).length;
   if(r.imposto==null)return `<div><h3>Total máximo pelas leis em ${esc(tela.cal.ano)}</h3><b class="cl-t">${porc(r.limitePct)}</b><p>do imposto. Preencha um valor em cima.</p></div>`;
-  return `<div><h3>Total máximo pelas leis, ${porc(r.limitePct)}</h3><b class="cl-t">${reais(r.limite)}</b><p>de ${reais(r.imposto)}</p></div><dl>${n(r.total,"Projetos recebem")}${n(r.economia,"Imposto descontado")}${n(r.bolso,"Custo de quem doa","cu")}${n(r.resta,pj?"Imposto de 15% a pagar":"Imposto a pagar")}</dl><div class="ck-b">${bt("cal-rel",`${M.plural(al,"alerta","alertas")}`,{v:"alertas"},al?"mini":"mini nu")}${bt("cal-word","Word",{},"mini")}${bt("cal-copia","Copiar",{},"mini")}</div>`;
+  return `<div><h3>Total máximo pelas leis, ${porc(r.limitePct)}</h3><b class="cl-t">${reais(r.limite)}</b><p>de ${reais(r.imposto)}</p></div><dl>${n(r.total,"Projetos recebem")}${n(r.economia,"Imposto descontado")}${n(r.bolso,"Custo de quem doa",r.bolso>.05?"cu":"ze")}${n(r.resta,pj?"Imposto de 15% a pagar":"Imposto a pagar")}</dl><div class="ck-b">${bt("cal-rel",`${M.plural(al,"alerta","alertas")}`,{v:"alertas"},al?"mini":"mini nu")}${bt("cal-word","Word",{},"mini")}${bt("cal-copia","Copiar",{},"mini")}</div>`;
 }
 /* as divisões prontas: um toque enche os tanques */
 const calProntas=()=>{const l=M.sugestoes(G,tela.cal),S=G.tributos[tela.cal.quem].sugestoes;return `<span>Divisão pronta:</span>${S.map(s=>{const x=l.find(y=>y.id===s.id);return `<button type="button" data-a="cal-sug" data-id="${s.id}" title="${esc(s.nome)}. ${esc(s.porque)}" aria-label="${esc(s.nome)}${x&&x.cem?`, custa ${Math.round(x.cem)}%`:""}"${x?"":" disabled"}><b>${esc(s.curto||s.nome)}</b>${x&&x.cem?`<small>custa ${Math.round(x.cem)}%</small>`:""}</button>`;}).join("")}`;};
