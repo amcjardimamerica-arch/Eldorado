@@ -7,6 +7,7 @@ import requests
 _a = sys.argv[1:]; sys.argv = ["x", _a[0], _a[1], "1", "amostra"]
 from docs import T, S, log, LOG, empacota
 from compacta import compacta, texto, paginas
+import pretobranco
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36"; A = json.load(open(Path(__file__).parent / "ng_alvos.json")); fim = time.time() + 130 * 60
 NAO = re.compile(r"(?i)empenho|nota.?fiscal|certid|\bcnd\b|\brg\b|\bcpf\b|identidade|comprovante|liquida[cç]|ordem de pag|extrato do forn|fotos?\b|balancete|declara[cç][aã]o|alvar[aá]|cart[aã]o cnpj"); pasta = T / "sai"; pasta.mkdir(parents=True, exist_ok=True); R = []; J = []
 for parte in _a[2].split("+"):
@@ -47,6 +48,11 @@ def um(z):
     if len(r.content) > 80_000_000: return {**z, "erro": "grande demais", "bytes": len(r.content), "url": u}
     o.write_bytes(r.content[r.content.index(b"%PDF-"):]); k = paginas(o)
     if k > 250: o.unlink(); return {**z, "erro": "mais de 250 páginas", "paginas": k, "url": u}
+    try:
+        q = T / f"q-{h}.pdf"; pb = pretobranco.roda(o, q)
+        if pb and paginas(q) == k and q.stat().st_size < o.stat().st_size: q.replace(o)
+        q.unlink(missing_ok=True)
+    except Exception as e: log("preto e branco", h, repr(e)[:90])
     try: y = compacta(o, pasta / f"{h}.pdf")
     except Exception as e: y = {"erro": repr(e)[:150]}
     o.unlink(missing_ok=True)
