@@ -171,6 +171,16 @@ def test_o_expurgo_nao_tira_o_que_o_claude_deu_por_real(linha):
     assert {r[0] for r in linha.b.execute("SELECT id FROM livro WHERE situacao = 'excluido'")} == {"descartar", "pendente", "nunca"}
 
 
+def test_a_prefeitura_do_interior_de_outro_estado_sai_mesmo_lida_pelo_claude(linha):
+    """R119 (titular, 31/12/2026, a decisão nº 10): a leitura do Claude guarda o livro de que nada se sabia, não o do interior de outro estado.
+    A capital de outro estado e a cidade goiana ficam."""
+    for lid, cidade, uf in (("campinas", "Campinas", "SP"), ("curitiba", "Curitiba", "PR"), ("anapolis", "Anápolis", "GO")):
+        _publico(linha, lid, titulo=f"Prefeitura Municipal de {cidade}/{uf} — Chamamento cultural", link=f"https://{lid}.{uf.lower()}.gov.br/x", uf=uf, selo="bronze")
+    linha.gravar([_veredito(x, "valido") for x in ("campinas", "curitiba", "anapolis")])
+    _expurgo(linha)
+    assert {r[0] for r in linha.b.execute("SELECT id FROM livro WHERE situacao = 'excluido'")} == {"campinas"}
+
+
 def test_vale_o_ultimo_veredito_e_o_desta_passagem(linha):
     """O expurgo corre na mesma passagem que importa o veredito, antes de ele chegar ao banco: 137 livros saíram menos de três horas depois de o
     Claude os ler. E o descartado por ele fica com o motivo dele."""

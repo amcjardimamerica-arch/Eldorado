@@ -2314,6 +2314,21 @@
     "testes/test_so_computador_3112.py::test_a_janela_estreita_do_computador_rola_em_vez_de_cortar",
     "testes/test_farol_juntos_3112.py::test_o_roteiro_do_ministerio_publico_e_uma_linha_da_lista_sem_botao"
    ]
+  },
+  {
+   "id": "R119",
+   "data": "2026-12-31",
+   "tema": "duas confirmações da titular sobre o que sai e o que fica",
+   "regra": "O edital público de prefeitura do interior de outro estado sai do sistema também quando o Claude no Chrome já o leu e o deu por real (R52). O livro com o prazo de inscrição certificado, ou que a fonte diz estar aberto, conta como tendo dados para o selo e não sai pela regra dos livros sem dados (R27).",
+   "porque": "titular, 31/12/2026: «Sim», à pergunta que pedia confirmar as decisões 10 e 16 do Relatório de Correções («edital de prefeitura do interior de outro estado sai do sistema» e «livro com prazo certificado, ou que a fonte diz estar aberto, conta como tendo dados para o selo»)",
+   "revoga": {
+    "04/11/2026": "a ordem de guardar no arquivo o edital do interior de outro estado que o Claude leu"
+   },
+   "onde": "eldorado/base/comandante/biblioteca.py (expurgar) e eldorado/base/cartorio/auditoria.py",
+   "travas": [
+    "testes/test_selo_ao_encerrar_2512.py::test_a_prefeitura_do_interior_de_outro_estado_sai_mesmo_lida_pelo_claude",
+    "testes/test_edicao_nova_2512.py::test_o_livro_aberto_na_fonte_nao_sai_por_sem_dados"
+   ]
   }
  ]
 }
