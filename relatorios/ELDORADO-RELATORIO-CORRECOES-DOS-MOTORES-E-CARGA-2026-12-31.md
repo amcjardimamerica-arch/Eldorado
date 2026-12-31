@@ -351,7 +351,7 @@ Sete pareceres simulados, com os perfis que você definiu.
 
 - Cada correção tem teste que falha se o defeito voltar. Nenhuma trava sua foi afrouxada.
 - Dois revisores independentes atacaram o resultado em três rodadas. A última achou sete defeitos, um médio e seis pequenos: corrigi cinco e retirei a mudança que causava os outros dois.
-- A bateria inteira passou (mais de 3.000 testes), e o portão com uma cópia dos dados reais confirmou as 110 regras de pé, com 947 travas.
+- A bateria inteira passou (mais de 3.000 testes), e o portão com uma cópia dos dados reais confirmou as 117 regras de pé, com 971 travas.
 
 ## 10. Lista das páginas
 
