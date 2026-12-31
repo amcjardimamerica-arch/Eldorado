@@ -84,6 +84,8 @@ body.noite::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:n
 /* dentro dos painéis o vidro é mais cheio, para a estrela não passar por baixo da letra */
 body.noite.ceu{--vd:linear-gradient(90deg,rgba(255,255,255,.2),rgba(255,255,255,.03) 25%,rgba(255,255,255,0) 60%,rgba(255,255,255,.1)),color-mix(in srgb,#85C1EA 14%,rgba(14,24,48,.92));--vc:linear-gradient(170deg,rgba(76,117,180,.32),rgba(0,29,126,.55) 55%,rgba(0,18,70,.75)),rgba(10,15,31,.85)}
 body.noite.ceu::before{content:none}body.ceu #fg-ceu{display:block;height:0}
+/* o texto solto sobre o céu leva um contorno escuro, que apaga a estrela atrás da letra */
+body.noite.ceu :is(.fg-cab>p,#fg-pagina>p,#fg-pagina>*>p,#pv-titulo h1){text-shadow:0 0 2px #0A0F1F,0 0 4px #0A0F1F,0 0 6px #0A0F1F,0 0 9px #0A0F1F}
 #fg-estrelas{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;display:block}}
 .fg-volta{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:9px 20px 9px 14px;border-radius:16px;font-weight:700;font-size:14.5px;text-decoration:none;max-width:100%}
 .fg-volta{justify-self:start}.fg-volta i{font-style:normal;font-size:23px;line-height:.8;margin-top:-3px;color:var(--ambar)}.fg-volta em{font-style:normal;font-weight:600}
