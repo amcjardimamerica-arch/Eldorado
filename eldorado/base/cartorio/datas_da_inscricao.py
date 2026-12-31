@@ -412,6 +412,21 @@ def escolher(achados: Iterable[Prazo]) -> Prazo | None:
     return max(achados, key=lambda p: (_chave(p.fim)[0] > 0, p.inicio is not None))      # o que diz o ano e o período
 
 
+def prorrogacao_em_duvida(paginas: Iterable[tuple[int, str]], valor: str) -> bool:
+    """31/12/2026: o texto fala de uma prorrogação sem ano, ou posterior ao `valor` lido, e não se sabe se é a deste edital: a data de antes dela não
+    encerra o livro. A prorrogação de uma edição passada não põe em dúvida o prazo de agora."""
+    achados, lida = prazos("\n".join(t for _, t in paginas)), escritas(valor)[-1:]
+    return bool(lida) and escolher(achados) is None and any(p.prorrogado and (not _chave(p.fim)[0] or _chave(p.fim) > lida[0]) for p in achados)
+
+
+def de_outra_etapa(valor: str, texto: str) -> bool:
+    """31/12/2026: a data que o texto dá só a outra etapa (a análise, a execução, a vigência) não contradiz o prazo da inscrição."""
+    e, _, _ = enxuto(texto)
+    alvo, marcos = escritas(valor)[-1:], _marcos(e)
+    rotulos = [e[max(marcos[i - 1].fim if i else 0, x.ini - 120):x.ini] for i, x in enumerate(marcos) if alvo and _chave(x.ate) == alvo[0]]
+    return bool(rotulos) and all(_OUTRA.search(r) and not _INSCRICAO.search(r) for r in rotulos)
+
+
 def _escrita(data: str) -> str:
     """A data na forma que a régua do prazo lê: «26 outubro de 2025» → «26 de outubro de 2025»; «09.11.2026» → «09/11/2026»."""
     data = re.sub(rf"^(\d{{1,2}})\s*[º°ªo]?\s+(?:de\s+)?({MES})(?:\s+de|\s*/)?\s*(\d{{4}})?$",

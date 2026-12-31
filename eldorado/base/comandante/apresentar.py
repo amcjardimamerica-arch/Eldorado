@@ -155,6 +155,8 @@ def redigir(r: dict[str, Any]) -> tuple[dict[str, Any], str]:
 def texto(r: dict[str, Any], red: dict[str, Any], autor: str) -> str:
     linhas = [f"# Para a sua decisão — {r['em'][:16].replace('T', ' ')} UTC", "", red.get("resumo", ""), "", "## O que decidir primeiro"]
     linhas += [f"{i}. **{p.get('o_que', '')}** — {p.get('por_que', '')}" for i, p in enumerate(red.get("prioridades", []), 1)]
+    if r.get("descartes_propostos"):                         # 31/12/2026 (R11): a IA que redige as prioridades não esconde o que só a titular decide
+        linhas += ["", "## O Claude propõe tirar do Farol (a decisão é sua)"] + [f"- {x['titulo']} — {x['por_que']}" for x in r["descartes_propostos"]]
     linhas += ["", "## Fecham em até 7 dias"]
     linhas += [f"- {x['fecha_em']} · {x['selo']} · {x['titulo']} — {x['link'] or ''}" for x in r["fecham_em_7_dias"]] or ["- nenhuma"]
     n, s = r["novidades"], r["sistema"]

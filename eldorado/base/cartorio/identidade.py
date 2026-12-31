@@ -705,8 +705,8 @@ def unir(con: sqlite3.Connection, diario, fica: str, unido: str, motivo: str) ->
     from .resgate import vai_sair
     feitas = vars(diario).setdefault("unioes_da_passagem", {})
     fica = quem_ficou(fica, feitas, ())
-    if fica == unido or unido in feitas:
-        return False
+    if fica == unido or unido in feitas or {fica, unido} & vars(diario).get("separados_da_passagem", set()):
+        return False                                             # 31/12/2026 (R28): o banco ainda mostra juntos os que esta passagem separou
     if vai_sair(con, fica, date.today()) and not vai_sair(con, unido, date.today()):
         fica, unido = unido, fica
     if "com_o_catalogo" not in vars(diario):
@@ -839,6 +839,7 @@ def no_unir_repetidos(itens: list[dict[str, Any]], parametros: dict[str, Any], c
             if "esfera" in c:
                 contexto.diario.emitir("livro.esfera", "identidade", {"livro_id": c["livro_id"], "esfera": c["esfera"]})
             loc += 1
+        separados = separar_os_da_mesma_edicao(con, contexto.diario, date.today().isoformat())      # antes das uniões, que os pulam
         n = 0
         for fica, unidos in grupos(con):
             for unido, motivo in unidos:
@@ -847,7 +848,6 @@ def no_unir_repetidos(itens: list[dict[str, Any]], parametros: dict[str, Any], c
         for lid, etapa in voltam:
             contexto.diario.emitir("livro.situacao", "identidade", {"id": lid, "situacao": SITUACAO.get(etapa, "em trabalho"),
                                                                     "atualizado_em": datetime.now(timezone.utc).isoformat(timespec="seconds")})
-        separados = separar_os_da_mesma_edicao(con, contexto.diario, date.today().isoformat())
     finally:
         con.close()
     return [{"unidos": n, "localizados": loc, "voltaram_a_vida": len(voltam), "separados": separados}]

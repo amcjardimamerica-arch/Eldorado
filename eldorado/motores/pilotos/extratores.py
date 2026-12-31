@@ -90,8 +90,12 @@ def extrair(paginas: list[str], faltam: list[str], orgao: str | None = None, mun
         a = datas_da_inscricao.prazo(list(enumerate(do_livro, 1)))
         a = a if a and conferir_certidao("Prazo de inscrição", a[0]) is None else None
         r = _primeiro(do_livro, INTERVALO, inscr, serve=com_data) or _primeiro(do_livro, DATA_SOLTA, inscr, serve=com_data)
-        if a and r and certificacao.fecha_a_que_esta_aberta(a[0], _periodo(r[2])):
+        if a and r and certificacao.fecha_a_que_esta_aberta(a[0], _periodo(r[2])) \
+                and not datas_da_inscricao.de_outra_etapa(_periodo(r[2]), "\n".join(do_livro)):
             a = r = None
+        if a is None and r and certificacao.ja_passou(_periodo(r[2])) \
+                and datas_da_inscricao.prorrogacao_em_duvida(list(enumerate(do_livro, 1)), _periodo(r[2])):
+            r = None
         if a:
             poe("Prazo de inscrição", a[0], a[2], a[1])
         if r:

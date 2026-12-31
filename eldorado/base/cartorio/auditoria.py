@@ -191,6 +191,16 @@ _SO_PARTICIPA = re.compile(r"(?i)\b(?:restrit\w+|organiza[çc][õo]es|entidades|
                            r"execut\w+|atua\w*|para o)\b[^.;:]{0,40}$")
 
 
+_TORNA_PUBLICO = re.compile(r"(?i)\s*o?\s*(?:conselho municipal|prefeitura(?: municipal)?|munic[íi]pio) d[^.;]{3,120}?/[a-z]{2}\b")
+
+
+def _municipio_que_publica(certidoes: dict[str, dict]) -> tuple[str, str] | None:
+    """31/12/2026 (R52): a cidade do interior de outro estado que o próprio edital, de esfera municipal, dá por autora na sua primeira linha: «O CONSELHO
+    MUNICIPAL DOS DIREITOS DA CRIANÇA E DO ADOLESCENTE DE SALGUEIRO/PE». A cidade citada no meio de uma frase não prova quem publica."""
+    dito = _TORNA_PUBLICO.match(str((certidoes.get("Território") or {}).get("trecho") or ""))
+    return prefeitura_de_fora(dito.group(0)) if dito and esfera(_primeiro(certidoes, "Esfera")) == "municipal" else None
+
+
 def prefeitura_de_fora(texto: str | None) -> tuple[str, str] | None:
     """(a cidade, a UF) da prefeitura do interior de outro estado que o texto dá por autora do edital: «Chamamento 01/SAS/2026 da Prefeitura de Mogi
     Guaçu/SP». A cidade a que a participação se restringe não conta: o edital de empresa, de fundação ou do estado também se restringe a um lugar."""
@@ -265,6 +275,8 @@ def _territorio_do_livro(livro: dict[str, Any], certidoes: dict[str, dict]) -> t
         if _municipios.capitais.get(_norm(nome)) == uf_cidade:
             return "capital_outro_estado", nome
         return "municipal_fora_go", nome
+    if autora := _municipio_que_publica(certidoes):
+        return "municipal_fora_go", autora[0]
     if uf == "IN" or (not uf and INTERNACIONAL.search(texto)):
         return "internacional", None
     if R.municipal_fora_de_goias(item):
@@ -486,7 +498,8 @@ def fora_do_escopo(con: sqlite3.Connection) -> dict[str, str]:
 # antes desta versão é validado de novo, uma vez, para a ficha deixar de trazer o ano inventado
 # 24/12/2026 (parecer dos motores): de novo, uma vez, com o começo e a duração lidos (janela.py)
 # 24/12/2026 (manutenção): e mais uma, com a leitura do edital à frente da certidão antiga (itens.melhor)
-VERSAO_DO_PRAZO = "2026-12-24T20:43:00+00:00"
+# 31/12/2026: e mais uma, com o prazo lido data por data, a virada do ano e a janela dos programas anuais
+VERSAO_DO_PRAZO = "2026-12-31T11:49:00+00:00"
 
 
 def pendentes(con: sqlite3.Connection) -> set[str]:

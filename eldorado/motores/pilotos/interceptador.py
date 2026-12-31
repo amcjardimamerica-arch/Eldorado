@@ -784,7 +784,8 @@ class Interceptador:
         from .extratores import extrair
         pelo_extrator = [i for i in lv.faltam if i not in ("Esfera", "Modalidade")]
         det = {} if injecao else extrair(paginas, pelo_extrator, lv.orgao, lv.municipio, lv.uf, alheias)
-        restantes = [i for i in lv.faltam if i not in det]
+        # 31/12/2026 (R70): da página de outra chamada, nem a IA nem o Cartório leem o prazo (ele certificava no documento inteiro)
+        restantes = [i for i in lv.faltam if i not in det and not (i == "Prazo de inscrição" and any(alheias))]
         if self.ia is not None and not injecao and restantes:       # a IA propõe; o sistema valida (o trecho tem de existir no texto)
             from ...base.nucleo.ia import SemIA, comprovar
             # 26/10/2026: no máximo 2 voos usam a IA ao mesmo tempo (com as 5 vagas pedindo juntas, cada pedido levava os 4
@@ -811,6 +812,7 @@ class Interceptador:
         return Achado(id=f"interceptador-{lv.id}-{n}", motor="interceptador", encontrado_em=agora()[:10],
                       link_divulgacao=lv.link_divulgacao or lv.link_oficial or urls[0], link_oficial=oficial or lv.link_oficial, titulo=lv.titulo,
                       dados={"livro_id": lv.id, "orgao": lv.orgao, "abordagem": ABORDAGENS[n], **({"itens": itens_ia} if itens_ia else {}),
+                             **({"nao_certificar": ["Prazo de inscrição"]} if any(alheias) else {}),
                              # 02/11/2026 (titular): o degrau da escada que serviu a leitura vai ao achado (a página 2 do livro)
                              "escada": {"motor": "interceptador", "fonte": ABORDAGENS[n],
                                         "degrau": self._degrau_usado(n)},

@@ -881,12 +881,13 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
     saida, de_outros = [], enderecos_dos_livros(con)
     situacoes, unioes = dict(con.execute("SELECT id, situacao FROM livro").fetchall()), _unioes(con)
     vivos = {i for i, s in situacoes.items() if s not in ("excluido", "unido")}
+    proprias = {v.livro_id: qual_decisao(v.decisao) or "valido" for v in r.vereditos}     # 31/12/2026: vale mais que a do reunido a ele
     duvida: dict[str, Any] | None = None                        # a lista do prazo em dúvida, só se alguém precisar dela
     for v in r.vereditos:
         if situacoes.get(v.livro_id) == "unido":
             # 31/12/2026 (R22, R69): reunido a outro depois de o lote sair, o livro revivia com o veredito, em dobro com o que ficou. A leitura é do que ficou
             fica = quem_ficou(v.livro_id, unioes, vivos)
-            if fica not in vivos or qual_decisao(v.decisao) != "valido":
+            if fica not in vivos or qual_decisao(v.decisao) != "valido" or proprias.get(fica, "valido") != "valido":
                 if fica in vivos and (dita := qual_decisao(v.decisao)):
                     porque = f"o Claude leu o livro {v.livro_id}, reunido a este, e respondeu «{dita}»: {v.motivo or ''}"[:480]
                     diario.emitir("relatorio.etapa", "chrome", {"livro_id": fica, "analise": "externa", "em": agora(), "gerou": porque,

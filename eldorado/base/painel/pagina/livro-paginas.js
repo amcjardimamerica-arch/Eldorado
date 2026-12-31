@@ -20,7 +20,9 @@
   const hm = v => { const x = d(v); return x ? String(x.getHours()).padStart(2, "0") + ":" + String(x.getMinutes()).padStart(2, "0") : ""; };
   const dia = v => { const x = d(v); return x ? x.getDate() + " de " + MESES[x.getMonth()] + " de " + x.getFullYear() : ""; };
   const reais = v => { v = Number(v || 0); if (!v) return ""; const f = (n, s) => (Number.isInteger(n) ? n : n.toFixed(1).replace(".", ",")) + s;
-    return v >= 1e9 ? "R$ " + f(+(v / 1e9).toFixed(1), " bi") : v >= 1e6 ? "R$ " + f(+(v / 1e6).toFixed(1), " milhões") : v >= 1e3 ? "R$ " + f(Math.round(v / 1e3), " mil") : "R$ " + v; };
+    return v >= 1e9 ? "R$ " + f(+(v / 1e9).toFixed(1), " bi") : v >= 1e6 ? "R$ " + f(+(v / 1e6).toFixed(1), " milhões") : v >= 1e5 ? "R$ " + f(Math.round(v / 1e3), " mil")
+      : v >= 1e3 && !(v % 1e3) ? "R$ " + v / 1e3 + " mil"           // 31/12/2026 (R40): R$ 1.500 saía «R$ 2 mil» na capa e R$ 1.500,00 na ficha
+        : "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
   const horas = h => h == null ? "—" : h < 1 ? "&lt;1 h" : Math.round(h) + " h";
   const curto = u => String(u || "").replace(/^https?:\/\//, "").replace(/^www\./, "");
   const abr = a => ({ nacional: "Nacional", estadual_go: "Estadual (GO)", municipal_go: "Municipal (GO)", estadual_outro_estado: "Estadual (outro estado)",

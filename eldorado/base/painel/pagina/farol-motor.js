@@ -168,8 +168,8 @@ function teto(e,caso,c,G){
   const lt=((G.leituras||{}).leituras||{})[e.id],vp=(lt||{}).valor_projeto;
   if(vp&&vp.max)return {valor:vp.max,min:vp.min||null,moeda:vp.moeda||"BRL",origem:"lido no edital: "+(vp.trecho||"valor por projeto").slice(0,140)};
   const vs=((caso||{}).criterios_lidos||{}).valor_projeto;if(vs&&vs.max)return {valor:vs.max,min:vs.min||null,moeda:"BRL",origem:"lido pelo sistema: "+String(vs.trecho||"").slice(0,140)};
-  const t=norm(e.valor||""),m=t.match(/(?:ate|de)?\s*r\$\s*([\d.,]+)(\s*mil)?[^.;]{0,40}?\b(?:por|para cada|cada)\s*(?:projeto|proposta|iniciativa|organizacao)/);
-  if(m){const v=numero(m[1])*(m[2]?1000:1);if(v>=1000)return {valor:v,moeda:"BRL",origem:"lido no edital: "+String(e.valor).slice(0,140)};}
+  const t=norm(e.valor||""),m=t.match(/(?:ate|de)?\s*r\$\s*([\d.,]+)(?:\s*(mil|mi|milhao|milhoes)\b)?[^.;]{0,40}?\b(?:por|para cada|cada)\s*(?:projeto|proposta|iniciativa|organizacao)/);
+  if(m){const v=numero(m[1])*(m[2]?m[2]==="mil"?1e3:1e6:1);if(v>=1000)return {valor:v,moeda:"BRL",origem:"lido no edital: "+String(e.valor).slice(0,140)};}
   return {valor:null,moeda:"BRL",origem:"o edital lido não diz o valor por projeto"};
 }
 const cambio=t=>t.moeda&&t.moeda!=="BRL"?`O teto está em ${t.moeda}. Troque pelo valor em reais do dia antes de fechar o orçamento.`:"";

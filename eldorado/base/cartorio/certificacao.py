@@ -128,6 +128,12 @@ def fecha_a_que_esta_aberta(nova: str, velha: str | None) -> bool:
     return bool(a and b and a < hoje <= b)
 
 
+def ja_passou(valor: str | None) -> bool:
+    from .auditoria import ler_prazo
+    fim = ler_prazo(valor or "", False, None, _hoje())[2]
+    return bool(fim and fim < _hoje())
+
+
 def localizar(item: str, paginas: list[Pagina]) -> dict | None:
     """O primeiro trecho, na ordem das páginas, que comprova o item."""
     from .auditoria import conferir_certidao
@@ -141,7 +147,10 @@ def localizar(item: str, paginas: list[Pagina]) -> dict | None:
             a = leitura_corrida.prazo(textos)
             r = certidao(a) if a and conferir_certidao(item, a[0]) is None else None
         a = datas_da_inscricao.prazo(textos)                     # 25/12/2026: data por data, cada uma com a etapa de que ela é
-        if a and conferir_certidao(item, a[0]) is None and fecha_a_que_esta_aberta(a[0], r and r["valor"]):
+        if a is None and r and ja_passou(r["valor"]) and datas_da_inscricao.prorrogacao_em_duvida(textos, r["valor"]):
+            return None                                          # 31/12/2026: a data de antes de uma prorrogação que não se sabe se é a dele
+        if a and conferir_certidao(item, a[0]) is None and fecha_a_que_esta_aberta(a[0], r and r["valor"]) \
+                and not datas_da_inscricao.de_outra_etapa(r["valor"], "\n".join(t for _, t in textos)):
             return None
         if a and conferir_certidao(item, a[0]) is None and _a_data_da_inscricao_vale(a, r):
             return certidao((a[0], " ".join(a[1].split()), a[2]))
