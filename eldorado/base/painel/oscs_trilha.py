@@ -63,7 +63,12 @@ def chato(t: Any) -> str:
 
 def ler(raiz: Path = Path(".")) -> dict[str, Any]:
     pasta = raiz / "verificacao" / "oscs"
-    return {**_ler(pasta, "trilha"), "modalidades": (_ler(pasta, "modalidades").get("modalidades") or []), "historico": _ler(pasta, "historico-editais")}
+    t, novos = _ler(pasta, "trilha"), _ler(pasta, "termos-lidos")   # R116: os termos das prefeituras e os projetos de incentivo da União
+    mods = (_ler(pasta, "modalidades").get("modalidades") or []) + (novos.get("modalidades") or [])
+    if novos.get("instrumentos"):
+        t["instrumentos"] = {**(t.get("instrumentos") or {}), **novos["instrumentos"]}
+        t["unidades"] = (t.get("unidades") or []) + (novos.get("unidades") or [])
+    return {**t, "modalidades": mods, "historico": _ler(pasta, "historico-editais")}
 
 
 def via(r: dict[str, Any], inst: dict[str, Any] | None = None) -> str:
@@ -202,9 +207,16 @@ def incluir(d: dict[str, Any], t: dict[str, Any]) -> list[str]:
     for k, x in ins.items():
         e, sec = por.get(str(x.get("cn"))), k.split(":")[0] if ":" in k else "fed"
         quando = str(x.get("a") or (x.get("v") or [""])[0])
-        if not e or k in tem[e["cnpj"]] or k.endswith(":a") or ":a:" in k or sec != "fed" and quando < "2022" or "nulado" in str(x.get("s")):
+        velho = sec != "fed" and not x.get("rec") and quando < "2022"
+        if not e or k in tem[e["cnpj"]] or k.endswith(":a") or ":a:" in k or velho or "nulado" in str(x.get("s")):
             continue
         rec = e.setdefault("recursos", [])
+        if x.get("rec"):                                                # R116: a leitura já diz o que o recurso é
+            valores = {r.get(c) for r in rec if r.get("esfera") == x["rec"]["esfera"] and abs((r.get("ano") or 0) - x["rec"]["ano"]) <= 1 and not r.get("inst")
+                       for c in ("valor", "pago", "destinado")} - {None, 0}
+            rec.append({**x["rec"], "inst": k, **({"dup": True} if x["rec"].get("valor") in valores else {})})
+            mudou.append(e["cnpj"])
+            continue
         soltos = [
             r
             for r in rec
@@ -361,6 +373,8 @@ def publicar(d: dict[str, Any], t: dict[str, Any]) -> dict[str, Any]:
             "historico": t.get("historico") or {},
         },
         "oscs_termos.json": {
-            k: {a: b for a, b in x.items() if a not in ("cn", "nm", "id", "an", "via", "pl")} for k, x in (t.get("instrumentos") or {}).items() if k in usados
+            k: {a: b for a, b in x.items() if a not in ("cn", "nm", "id", "an", "via", "pl", "rec")}
+            for k, x in (t.get("instrumentos") or {}).items()
+            if k in usados
         },
     }
