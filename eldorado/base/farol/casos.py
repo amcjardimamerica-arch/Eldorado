@@ -198,9 +198,10 @@ def montar(bib: sqlite3.Connection, enquadramento: list[dict[str, Any]], linhas:
     for ficha in (e for a in enquadramento for e in a["editais"]):
         d = por_id.get(ficha["id"], {})
         c = dict(certs.get(ficha["id"], {}))
-        for outro in ficha.get("iguais") or []:                  # o que falta neste livro, o livro igual pode ter lido
-            for k, v in certs.get(outro["id"], {}).items():
-                if v and not c.get(k):
+        iguais = [certs.get(outro["id"], {}) for outro in ficha.get("iguais") or []]
+        for outro in iguais:                                     # o que falta neste livro, o livro igual pode ter lido
+            for k, v in outro.items():
+                if v and k not in c:                             # 25/12/2026 (R11): o que o Claude dispensou neste vem vazio, e não falta
                     c[k] = v
         v = lambda k: str(c.get(k) or "")  # noqa: E731, B023
         tudo = " ".join((ficha["titulo"], v("Objeto"), v("Modalidade"), v("Requisitos"), ficha.get("url") or ""))
@@ -222,7 +223,8 @@ def montar(bib: sqlite3.Connection, enquadramento: list[dict[str, Any]], linhas:
             "aceita": next((m for m in motivos if m.startswith("aceita ")), ""),
             "lido": ditos.get(ficha["id"], ("", ""))[0] in LIDAS,
             "condicoes": cond, "anos": anos, "anos_base": origem_anos,
-            "documentos": exigidos(v("Requisitos"), v("Anexos"), publica, prm, judicial, cond),
+            # a lista do que reunir segue a leitura mais exigente: a certidão que um livro igual pede não some porque este não tem anexo
+            "documentos": exigidos(v("Requisitos"), v("Anexos") or next((x["Anexos"] for x in iguais if x.get("Anexos")), ""), publica, prm, judicial, cond),
             "requisitos": v("Requisitos"), "anexos": v("Anexos"), "modalidade": v("Modalidade"),
             "resultado": v("Resultado"), "recurso": v("Prazo de recurso"),
             "leis": _leis_do_caso(do_livro.get(ficha["id"]) or [], leis, esfera if publica else "", temas),

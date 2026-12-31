@@ -489,11 +489,23 @@ VERSAO_DO_PRAZO = "2026-12-24T20:43:00+00:00"
 
 def pendentes(con: sqlite3.Connection) -> set[str]:
     """Os livros sem a validação, ou alterados depois dela, ou vivos e validados antes da versão atual do prazo; e os que têm uma
-    certidão a reabrir ou a recusar pela régua de hoje."""
+    certidão a reabrir ou a recusar pela régua de hoje, ou gravada depois da validação."""
     return {r[0] for r in con.execute("SELECT l.id FROM livro l LEFT JOIN livro_dados d ON d.livro_id = l.id "
                                       "WHERE d.livro_id IS NULL OR l.atualizado_em > d.validado_em "
                                       "OR (l.situacao NOT IN ('excluido', 'unido') AND d.validado_em < ?)", (VERSAO_DO_PRAZO,))} \
-        | set(a_reabrir(con)) | a_recusar(con)
+        | set(a_reabrir(con)) | a_recusar(con) | certificados_depois(con)
+
+
+def certificados_depois(con: sqlite3.Connection) -> set[str]:
+    """25/12/2026 (R40, R46, R69): os livros vivos que ganharam certidão depois da validação. Gravá-la não muda a data do livro, e a ficha (a capa,
+    o índice, o Farol) ficava com o dado velho: o valor que `completar_valores` conserta seguia mil vezes menor em 386 livros do ensaio. O `>=` é
+    porque as duas gravações caem às vezes no mesmo segundo; validado de novo, o livro sai da lista. A data no futuro o prenderia nela."""
+    try:
+        return {r[0] for r in con.execute(
+            "SELECT DISTINCT c.livro_id FROM certidao c JOIN livro l ON l.id = c.livro_id JOIN livro_dados d ON d.livro_id = l.id "
+            "WHERE c.situacao IN ('comprovado', 'dispensado') AND c.em >= d.validado_em AND c.em <= ? AND l.situacao NOT IN ('excluido', 'unido')", (agora(),))}
+    except sqlite3.Error:
+        return set()
 
 
 def a_recusar(con: sqlite3.Connection) -> set[str]:

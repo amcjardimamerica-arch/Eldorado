@@ -262,29 +262,30 @@ class Sistema:
             )
         )
 
-    def certidoes(self, ids: list[str] | set[str]) -> dict[str, dict[str, str]]:
+    def _que_valem(self, ids: list[str] | set[str]) -> dict[str, dict[str, dict[str, Any]]]:
+        """25/12/2026 (R31, R46): {livro: {item: a certidão que vale}}, pela régua da página do livro e da estrela: a do edital primeiro, e só a que
+        prova ou dispensa o item. Sem a marca do edital, o mapa mostrava «15/10/2026» no recurso que o edital do captacao-109 dá em 90 dias."""
         from ..missao import itens as I
-
-        por = defaultdict(list)
-        for r in self.bib.execute("SELECT livro_id, item, valor, fase, trecho, pagina, justificativa, id FROM certidao WHERE situacao = 'comprovado'"):
-            if r["livro_id"] in ids:
+        alvo, por = set(ids), defaultdict(list)
+        for r in self.bib.execute("SELECT livro_id, item, valor, situacao, fase, justificativa, trecho, pagina, documento_id, id FROM certidao"):
+            if r["livro_id"] in alvo:
                 por[r["livro_id"]].append(dict(r))
-        return {lid: {k: v.get("valor") for k, v in I.melhor(cs).items()} for lid, cs in por.items()}
+        tipos = {r["id"]: r["tipo"] for r in self.bib.execute("SELECT id, tipo FROM documento")}
+        for cs in por.values():
+            I.do_edital(cs, tipos)
+        return {lid: {k: c for k, c in I.melhor(cs).items() if I.resolvido(c)} for lid, cs in por.items()}
+
+    def certidoes(self, ids: list[str] | set[str]) -> dict[str, dict[str, str]]:
+        """{livro: {item: o valor que vale}}. 25/12/2026 (R11, R40): o que o Claude dispensou vem vazio. Lidas só as comprovadas, a antiga voltava: em
+        10 casos do Farol, num deles como prazo fatal de recurso, e em 5 valores."""
+        return {lid: {k: c["valor"] if c["situacao"] == "comprovado" else "" for k, c in m.items()} for lid, m in self._que_valem(ids).items()}
 
     def checklist(self, ids: list[str]) -> dict[str, dict[str, dict[str, str]]]:
         """O checklist dos 12 itens de cada livro, exatamente como o livro tem: comprovado (o valor) ou dispensado pelo
         Chrome (a justificativa); o resto, vazio."""
         from ..missao import itens as I
-        alvo, por = set(ids), defaultdict(list)
-        for r in self.bib.execute("SELECT livro_id, item, valor, situacao, fase, justificativa, trecho, pagina, id, em FROM certidao"):   # a regra do livro
-            if r["livro_id"] in alvo:
-                por[r["livro_id"]].append(dict(r))
-        saida = {}
-        for lid, cs in por.items():
-            m = I.melhor(cs)
-            saida[lid] = {k: ({"s": m[k]["situacao"], "v": (m[k].get("valor") if m[k]["situacao"] == "comprovado" else m[k].get("justificativa")) or ""}
-                              if I.resolvido(m.get(k)) else {"s": "", "v": ""}) for k in I.DOZE}
-        return saida
+        return {lid: {k: ({"s": m[k]["situacao"], "v": (m[k]["valor"] if m[k]["situacao"] == "comprovado" else m[k]["justificativa"]) or ""}
+                          if k in m else {"s": "", "v": ""}) for k in I.DOZE} for lid, m in self._que_valem(ids).items()}
 
     def motor_do_livro(self) -> dict[str, str]:
         m = {}
@@ -520,7 +521,7 @@ def _editais(sis: Sistema) -> tuple[list[dict], list[dict], dict, list[dict]]:
     """As oportunidades abertas (os livros com prazo aberto), o calendário e a Bússola das fontes com editais."""
     livros = sis.livros_abertos()
     ids = [r["id"] for r in livros]
-    certs = sis.certidoes(ids)
+    certs, listas = sis.certidoes(ids), sis.checklist(ids)
     motor_de = sis.motor_do_livro()
     nomes = {m["id"]: m["nome"] for m in sis.estudo}
     editais, eventos, sem_data, por_motor = [], [], [], defaultdict(list)
@@ -559,7 +560,10 @@ def _editais(sis: Sistema) -> tuple[list[dict], list[dict], dict, list[dict]]:
                 eventos.append(_item("evento", data=data, tipo=tipo, edital_id=r["id"], titulo=r["titulo"], area=r["area_d"] or r["tema"] or ""))
         if not r["resultado_em"]:
             sem_data.append({"edital_id": r["id"], "titulo": r["titulo"], "alerta": "sem data de resultado certificada"})
-        analise = [{"item": i, "valor": c.get(i), "comprovado": i in c} for i in ITENS_DO_CARTORIO]
+        # 25/12/2026 (R11, R40): o dispensado sai como dispensado, com o porquê. A página já o escrevia e o dado não vinha: 202 eram «não comprovado»
+        tem = {i: x for i, x in listas.get(r["id"], {}).items() if x["s"]}
+        analise = [{"item": i, "valor": tem[i]["v"] if i in tem else None, "comprovado": i in tem,
+                    **({"dispensado": True} if i in tem and tem[i]["s"] == "dispensado" else {})} for i in ITENS_DO_CARTORIO]
         por_motor[mid].append(
             _item(
                 "bussola_edital",
@@ -576,7 +580,7 @@ def _editais(sis: Sistema) -> tuple[list[dict], list[dict], dict, list[dict]]:
                 analise_etapa2=analise,
                 comprovados=sum(a["comprovado"] for a in analise),
                 total_itens=len(ITENS_DO_CARTORIO),
-                anexos_pendentes=not c.get("Anexos"),
+                anexos_pendentes="Anexos" not in tem,
             )
         )
     fontes = [

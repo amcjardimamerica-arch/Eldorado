@@ -31,17 +31,20 @@
   const est = c => !c ? ["nr", "○", "não encontrado"] : c.situacao === "comprovado" ? ["ok", "✓", c.valor] : c.situacao === "dispensado" ? ["di", "⊘", "dispensado"] : ["ab", "!", "em aberto"];
 
   // o título da capa cabe sempre acima do valor e da data (o tamanho cai com o comprimento; acima de 120 letras, corta)
-  const cortaTit = t => { t = String(t || "").trim(); return t.length > 120 ? t.slice(0, 117).replace(/\s+\S*$/, "") + "…" : t; };
+  const cortaTit = (t, n = 120) => { t = String(t || "").trim(); return t.length > n ? t.slice(0, n - 3).replace(/\s+\S*$/, "") + "…" : t; };
   const tamTit = t => { const n = cortaTit(t).length; return n <= 45 ? 46 : n <= 70 ? 40 : n <= 95 ? 34 : 30; };
   // ---- a capa (modelo E): as faixas na cor da estrela; sem estrela, só o ornamento
   function capa(H) {
     const L = H.livro || {}, D = H.dados || {}, s = L.estrela;
     const metal = ["ouro", "prata", "bronze"].includes(s) ? s : null;
-    const valor = reais(D.valor_max || D.valor_min) || "—", fim = dmy(D.inscricao_fim) || "—";
+    // 25/12/2026 (R40, R69): a quantia que a ficha não lê em reais («US$ 7.000 a 20.000», «até 25% da receita») vai como foi certificada, em letra
+    // menor: em 17 das 255 abertas a capa dizia «—», com o valor escrito na página ao lado. A de «R$» sem número na ficha a régua recusou («R$ 8»)
+    const c = itens(H)["Valor"], lido = c && c.situacao === "comprovado" && /\d/.test(c.valor || "") && !/R\$/.test(c.valor) ? cortaTit(c.valor, 60) : "";
+    const num = reais(D.valor_max || D.valor_min), valor = num || lido || "—", fim = dmy(D.inscricao_fim) || "—";
     return `<div class="lp2-capa"><div class="lp2-moldura${metal ? "" : " so"}">
       <div class="lp2-placa"><img src="${LOGO}" alt="A.M.C. Jardim América"></div>
       <h1 class="lp2-tit" style="font-size:${tamTit(L.titulo)}px">${E(cortaTit(L.titulo))}</h1>
-      ${metal ? `<div class="lp2-faixas"><div class="lp2-faixa ${metal}"><div class="lab">Valor</div><div class="num">${E(valor)}</div></div>
+      ${metal ? `<div class="lp2-faixas"><div class="lp2-faixa ${metal}"><div class="lab">Valor</div><div class="num"${num || !lido ? "" : ' style="font-size:32px"'}>${E(valor)}</div></div>
         <div class="lp2-faixa ${metal}"><div class="lab">Inscrição até</div><div class="num">${E(fim)}</div></div></div>`
         : `<div class="lp2-orn"><i></i><b></b><i></i></div>`}
     </div></div>`;

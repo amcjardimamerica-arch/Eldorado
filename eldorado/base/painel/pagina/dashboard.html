@@ -2767,8 +2767,10 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
   const PT={success:"concluído",failure:"falhou",in_progress:"em execução",queued:"na fila",pending:"aguardando",cancelled:"cancelado",completed:"concluído",skipped:"pulado",waiting:"aguardando"};
   /* 29/10/2026: em execução é verde (o ciclo é permanente, por desenho); a cor é a da última execução TERMINADA:
      falha vermelho, sucesso verde, cancelada (pela implantação) cinza */
+  // 25/12/2026 (R45): o fluxo de agenda que não roda dentro do limite dele é amarelo, com o motivo: parado há 7 dias, o Vigia seguia verde
+  const atrasoFluxo=f=>f.limite_h&&f.idade_h>f.limite_h?` · atrasado (limite: ${n(f.limite_h)} h)`:"";
   const luzFluxo=f=>{const c=f.situacao==="completed"?f.conclusao:(f.ultima_conclusao||null);
-    return c==="failure"?"vermelho":(f.situacao!=="completed"||c==="success")?"verde":"cinza";};
+    return c==="failure"?"vermelho":atrasoFluxo(f)?"amarelo":(f.situacao!=="completed"||c==="success")?"verde":"cinza";};
   // 24/12/2026 (R59): a cor que conta para a etapa, igual à de sala.py (efetivo e ORDEM): a operação não a tira do verde
   const efetivo=x=>{const c=corDe(x); return c==="operacao"?"verde":c;};
   const pior=L=>["vermelho","amarelo","cinza","verde"].find(k=>L.some(x=>x&&efetivo(x)===k))||"cinza";
@@ -2930,7 +2932,7 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
   }
   window.nvFluxo=function(i,origem){ const f=(SC.fluxos||[])[i]; if(!f) return; const H=$("nv-holo"),V=$("nv-veu"); foco=null; document.querySelectorAll("#nv-rede g.cons.acesa").forEach(g=>g.classList.remove("acesa"));
     H.innerHTML=`<div class="conteudo"><button class="fechar" onclick="nvFecha()">Fechar</button><div class="faint" style="font-size:13px">sistema nervoso · fluxo automático</div>
-      <h3>${e(f.nome)}</h3><div style="margin:8px 0 4px"><span class="luz ${luzFluxo(f)}"></span>&nbsp; última execução <b>${PT[f.conclusao||f.situacao]||e(f.situacao)}</b> · ${dm(f.quando)} · ${idade(f.idade_h)}</div>
+      <h3>${e(f.nome)}</h3><div style="margin:8px 0 4px"><span class="luz ${luzFluxo(f)}"></span>&nbsp; última execução <b>${PT[f.conclusao||f.situacao]||e(f.situacao)}</b> · ${dm(f.quando)} · ${idade(f.idade_h)}${atrasoFluxo(f)}</div>
       <div class="grade" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
         <div class="inst" style="grid-template-columns:1fr"><div><h4>Execução</h4><dl><dt>Situação</dt><dd>${e(PT[f.situacao]||f.situacao)}</dd><dt>Resultado</dt><dd>${e(PT[f.conclusao]||f.conclusao||"em andamento")}</dd>
           <dt>Duração</dt><dd>${f.duracao_min!=null?n(f.duracao_min)+" min":"—"}</dd><dt>Disparo</dt><dd>${e({schedule:"agenda automática",workflow_dispatch:"disparo manual ou por outro fluxo",push:"gravação no repositório"}[f.evento]||f.evento||"—")}</dd></dl>
@@ -3062,7 +3064,7 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
         <div class="medidas">${medidas(et)}${pulso(et)}</div>
         <div class="lista cam" style="--d:1">${estrelasMotores(et)}${resumo(et)}</div></div>`; }).join("");
     $("nv-fluxos").innerHTML=(d.fluxos||[]).map((f,i)=>{const k=luzFluxo(f);
-      return `<button class="fl" onclick="nvFluxo(${i},this)" title="abrir o detalhe do fluxo"><span class="luz ${k}"></span><span>${e(f.nome)}<br><small class="faint">${idade(f.idade_h)} · ${e(PT[f.conclusao||f.situacao]||f.situacao)}</small></span></button>`;}).join("")||`<div class="fl">a leitura dos fluxos acontece na próxima passagem do maestro</div>`;
+      return `<button class="fl" onclick="nvFluxo(${i},this)" title="abrir o detalhe do fluxo"><span class="luz ${k}"></span><span>${e(f.nome)}<br><small class="faint">${idade(f.idade_h)} · ${e(PT[f.conclusao||f.situacao]||f.situacao)}${atrasoFluxo(f)}</small></span></button>`;}).join("")||`<div class="fl">a leitura dos fluxos acontece na próxima passagem do maestro</div>`;
     $("nv-tempo").innerHTML=`<div class="lista"><h4>Linha do tempo · acionamentos</h4></div><div class="rol">`+(d.linha_do_tempo||[]).map(t=>{ /* 29/10/2026: o sistema publica {em, evento}; antes a página lia quando/nome/estado e desenhava linhas vazias */
       const q=t.quando||t.em, nm=t.nome||t.evento||"", es=t.estado||(/falh|erro|recus/i.test(nm)?"vermelho":"verde");
       return `<button class="ev" onclick="nvHolo('${(ETAPAS.find(x=>x.ids.includes(t.id))||{id:"farol"}).id}',this,'${e(t.id||"")}')" title="abrir o detalhe"><b>${dm(q)}</b><span><span class="luz ${es}" style="width:9px;height:9px;margin-right:8px"></span>${e(nm)}${t.sub?` · <span class="faint">${e(t.sub)}</span>`:""}</span></button>`;}).join("")||`<div class="ev">nenhum acionamento registrado nas últimas horas</div>`+`</div>`;
@@ -7206,8 +7208,9 @@ function desenhaMotores(){
     const dias=[...Array(nDias)].map((_,i)=>{const dd=`${mesId}-${String(i+1).padStart(2,"0")}`; const r0=reg[dd]||{d:dd,cor:dd<=hojeISO?"cinza":"futuro",n:0,t:null};
       return (r0.cor==="cinza"&&!_naAgenda(dd))?{...r0,cor:"fora"}:r0;});
     const meses=[...new Set([...(o.dias||[]).map(x=>x.d.slice(0,7)),mesId])];
+    const ant=new Date(ref.getFullYear(),ref.getMonth()-1,1), antId=`${ant.getFullYear()}-${String(ant.getMonth()+1).padStart(2,"0")}`;   // 25/12/2026: em janeiro era «2027-00», e dezembro não abria
     return `<div class="mt-calt"><span>Calendário do motor — ${MES[ref.getMonth()]} ${ref.getFullYear()}</span>
-      <span class="mt-calnav"><button onclick="mtMesMotor('${esc(o.id)}',-1)" ${meses.includes(`${ref.getFullYear()}-${String(ref.getMonth()).padStart(2,"0")}`)||off>0?"":"disabled"} title="mês anterior">◂</button><button onclick="mtMesMotor('${esc(o.id)}',1)" ${off<0?"":"disabled"} title="mês seguinte">▸</button></span></div>
+      <span class="mt-calnav"><button onclick="mtMesMotor('${esc(o.id)}',-1)" ${meses.includes(antId)||off>0?"":"disabled"} title="mês anterior">◂</button><button onclick="mtMesMotor('${esc(o.id)}',1)" ${off<0?"":"disabled"} title="mês seguinte">▸</button></span></div>
     <div class="bgrade mt-cal">${dias.map(x=>{const dt=new Date(x.d+"T00:00:00");
       return `<div class="bdia mtd-${x.cor}" title="${esc(x.d.slice(8,10)+"/"+x.d.slice(5,7))} · ${ROT[x.cor]||x.cor}${x.http?" · HTTP "+x.http:""}${x.n?" · "+x.n+" achado(s)":""}${x.t?" · "+esc(x.t):""}">
         <div class=n>${dt.getDate()}<span class=sem>${SEMd[dt.getDay()]}</span></div>

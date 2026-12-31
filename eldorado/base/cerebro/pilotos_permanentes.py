@@ -437,6 +437,7 @@ def voar_interceptador(dados: Path, diario, parar: threading.Event, tempo_livro_
             voos = [(x["id"], x) for x in base] + [(i, None) for i in comuns]
             if not voos:
                 INTERCEPTADOR_COM_FILA.clear()
+                _quadro_das_vagas(diario)                 # 25/12/2026: a rodada acabava com «1 em voo» escrito na Sala (38 vezes, 19 h)
                 sinal(diario, "interceptador", "aguardando: " + (f"{len(na_fila)} livro(s) na fila, todos voados há menos de 30 minutos" if na_fila
                                                                  else "a fila de livros está vazia"))
                 parar.wait(300)

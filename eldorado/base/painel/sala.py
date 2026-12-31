@@ -197,7 +197,9 @@ def _github(agora: datetime) -> list[dict[str, Any]]:
             req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/{arq.name}/runs?per_page=5",
                                          headers={"Authorization": f"Bearer {token}"})
             runs = json.loads(urllib.request.urlopen(req, timeout=20).read())["workflow_runs"]
-            r, nome = runs[0], re.search(r"^name:\s*(.+)$", arq.read_text(encoding="utf-8"), re.M)
+            texto = arq.read_text(encoding="utf-8")
+            r, nome = runs[0], re.search(r"^name:\s*(.+)$", texto, re.M)
+            crons = [c.split() for c in re.findall(r'cron:\s*"([^"]+)"', texto)]
             minutos = (datetime.fromisoformat(r["updated_at"]) - datetime.fromisoformat(r["run_started_at"])).total_seconds() / 60
             return {
                 "nome": nome.group(1).strip().strip("'\"") if nome else r["name"],
@@ -206,6 +208,9 @@ def _github(agora: datetime) -> list[dict[str, Any]]:
                 "ultima_conclusao": next((x.get("conclusion") for x in runs if x.get("status") == "completed"), None),
                 "situacao": r.get("status"),
                 "idade_h": _idade_h(r.get("updated_at"), agora),
+                # 25/12/2026 (R45): sem rodar além disto, o fluxo de agenda sai do verde: 8 dias na semanal, 26 h na de hora marcada (como os
+                # motores), 12 h na de minutos ou horas (o GitHub atrasa e descarta: o Vigia, de 30 em 30 min, rodou a cada 7,3 h na mediana)
+                "limite_h": min((192 if c[4] != "*" else 12 if c[1].startswith("*") else 26 for c in crons), default=None),
                 "quando": r.get("updated_at"),
                 "evento": r.get("event"),
                 "url": r.get("html_url"),
@@ -668,14 +673,19 @@ def montar(
         vq = cer.execute("SELECT valor, motivo, em FROM medicao WHERE marcador = 'pilotos:vagas' ORDER BY em DESC LIMIT 1").fetchone()
     except sqlite3.Error:
         vq = None
+    # 25/12/2026 (R45): o quadro se renova a cada 15 min; o de mais de 1 h não diz quantos voam agora. Em dois meses ficou velho 76 vezes com o
+    # sistema vivo, e a Sala seguiu dizendo «em voo», em verde. Com livro pronto para voar, o piloto calado é sinal de perda
+    idade_q = _idade_h(vq[2], agora) if vq else None
+    velha = idade_q is not None and idade_q > 1
     I(
         "pi_vagas",
         "Interceptadores agora (em voo / vagas liberadas)",
-        vq[0] if vq else None,
-        "cinza" if not vq else ("amarelo" if (vq[0] or 0) == 0 and a_voar else "verde"),
-        "ainda sem o quadro das vagas" if not vq else str(vq[1]),
+        vq[0] if vq and not velha else None,
+        "cinza" if not vq or velha and not a_voar else "amarelo" if a_voar and (velha or not vq[0]) else "verde",
+        "ainda sem o quadro das vagas" if not vq else str(vq[1]) if not velha else
+        f"última medida há {idade_q:.0f} h: {vq[1]}" + (f"; {a_voar} livro(s) pronto(s) para voar" if a_voar else ""),
         vq[2] if vq else iso,
-      faixa={"regra": "atenção quando há livro pronto para voar e nenhum em voo; cinza sem medida"},
+      faixa={"regra": "atenção quando há livro pronto para voar e nenhum em voo, ou nenhuma medida há mais de 1 h; cinza sem medida"},
 
     )
     # ---- 29/10/2026: os ALARMES DE TENDÊNCIA (a degradação lenta aparece antes de virar problema)

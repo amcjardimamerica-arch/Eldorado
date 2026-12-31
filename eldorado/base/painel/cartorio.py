@@ -92,10 +92,12 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
     hoje = agora[:10]
     formato_anterior = bib.row_factory                       # a conexão é compartilhada com o gerador: o formato volta ao fim
     bib.row_factory = sqlite3.Row
+    from ..cartorio.regua import clausula_aberta, estado, orgaos_lidos
     ha = {r[1] for r in bib.execute("PRAGMA table_info(livro_dados)")}
     livros = bib.execute(
         "SELECT l.id, l.titulo, l.orgao, l.uf, l.estrela, l.selo_livro, l.link_oficial, l.link_divulgacao, l.criado_em, p.fase, d.inscricao_fim, "
-        "d.situacao_prazo, d.escada, d.origem, d.validacao, "
+        # 25/12/2026 (R46, R60): a aberta é a da régua única. Só pela situação do prazo, a tela somava 32 programas de lei e um livro do arquivo
+        f"d.situacao_prazo, d.escada, d.origem, d.validacao, ({clausula_aberta(bib)}) AS aberta, "
         + ", ".join(f"d.{x}" if x in ha else f"NULL AS {x}" for x in ("codigo", "indice", "abrangencia"))
         + " FROM livro l JOIN passaporte p ON p.livro_id = l.id LEFT JOIN livro_dados d ON d.livro_id = l.id "
         "WHERE l.situacao NOT IN ('excluido', 'unido')"
@@ -118,7 +120,6 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
     categoria = _categorias()
     familias = _familias(bib)
     etapas = Counter(lv["fase"] for lv in livros)
-    from ..cartorio.regua import estado, orgaos_lidos
     from ..cartorio.regua import regua as _regua_unica
     _farol_regua = _regua_unica(bib)["validadas"]
     orgaos = orgaos_lidos(bib)
@@ -154,7 +155,10 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
     lista, fichas = [], {}
     balcoes: dict[str, dict] = defaultdict(lambda: {"certidoes": 0, "com_link": 0, "resolvidos": 0, "faltavam": 0})
     safras: dict[str, dict] = defaultdict(lambda: {"certidoes": 0, "com_link": 0, "resolvidos": 0, "faltavam": 0})
+    tipos = {k: d["tipo"] for k, d in docs.items()}
     for lv in livros:
+        # 25/12/2026 (R31, R46): a do edital primeiro, como na página do livro e na estrela. Sem a marca, 99 itens de 37 livros eram outros aqui
+        I.do_edital(certs.get(lv["id"], []), tipos)
         m = I.melhor(certs.get(lv["id"], []))
         validas = {k: v for k, v in m.items() if I.resolvido(v)}
         itens = {k: v.get("valor") for k, v in validas.items() if v.get("situacao") == "comprovado"}
@@ -191,7 +195,7 @@ def montar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, rede=None, a
                 "tipo": "estrela" if lv["estrela"] not in (None, "sem") else "livro",
                 "balcao": bal,
                 "prazo": lv["inscricao_fim"],
-                "aberta": lv["situacao_prazo"] == "aberta",
+                "aberta": bool(lv["aberta"]),
                 "link_oficial": lv["link_oficial"],
                 "degrau": deg,
                 "itens": {k: 1 for k in itens},

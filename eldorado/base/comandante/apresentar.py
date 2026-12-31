@@ -91,7 +91,8 @@ def reunir(dados: Path, agora: datetime) -> dict[str, Any]:
     return {
         "em": agora.isoformat(timespec="seconds"),
         "abertas": len(abertas),
-        "ouro_abertas": sum(1 for a in abertas if _selo(a[5], a[6]) == "ouro"),
+        # 25/12/2026 (R10): pelo nome. Pela posição, a coluna que entrou no meio da consulta em 24/12 tirou o selo da conta do ouro
+        "ouro_abertas": sum(_selo(est, selo) == "ouro" for *_, est, selo, _fim, _fase in abertas),
         "fecham_em_7_dias": fecham[:15],
         "fecham_em_7_dias_total": len(fecham),          # C-18: contados antes do corte (a lista mostra 15; eram 45)
         "novidades": novidades,

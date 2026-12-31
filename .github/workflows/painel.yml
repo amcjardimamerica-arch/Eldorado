@@ -48,7 +48,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -e .
+      # 25/12/2026 (R40): o veredito é conferido com o leitor de valores e de CNPJ, que usa estas duas (a versão é a do pyproject). Sem elas a
+      # importação falhava com um aviso: 32 de 33 publicações com veredito à espera saíram sem ele, a maior com 326 livros. São 97 KB
+      - run: pip install -e . price-parser==0.5.1 validate-docbr==2.0.1
       - name: Os bancos da publicação anterior (só os eventos novos são aplicados)
         # 11/11/2026 (reanálise da Sala): cada publicação remontava os bancos do zero (2,4 milhões de eventos: 10 min dos 12
         # de cada publicação), e a Sala medida pela produção chegava ao site com 15 a 25 min. Os bancos remontados e a marca
