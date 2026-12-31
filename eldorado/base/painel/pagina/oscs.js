@@ -230,6 +230,6 @@
     if((S.aba==="ent"||S.aba==="par")&&!D)baixa("oscs_goias.json").then(function(x){D=x;desenha();}).catch(falhou);
     if(S.aba==="fin"&&!F)baixa("financiadores.json").then(function(x){F=x;desenha();}).catch(falhou);}
   window.OscsUtil={dados:function(){return D;},sobe:function(){return D?Promise.resolve(D):baixa("oscs_goias.json").then(function(x){D=x;return x;});},vai:function(a){S.aba=a;carrega();var c=el(); if(c)c.scrollIntoView({block:"start"});},letra:letra,ORI:ORI,abre:abre,LIMPO:LIMPO,lista:lista,op:op,pag:pag,POR:POR,E:E,U:U,LK:LK,N:N,DIN:DIN,MAI:MAI,FRA:FRA,real:real,dia:dia,dobra:dobra,campos:campos,baixa:baixa,desenha:function(){desenha();},falhou:function(){var c=el(); if(c)c.innerHTML=abas()+'<p class="os-vazio">Os caminhos não carregaram. Recarregue a página para tentar de novo.</p>';}};
-  if(window.BibliotecaHistorico)window.BibliotecaHistorico.liga({desenha:function(){if(S.aba==="bib")desenha();},abre:function(t,h){window.abreModal('<h3 style="margin:0">'+E(t)+"</h3>",h);}});
+  if(window.BibliotecaHistorico)window.BibliotecaHistorico.liga({vale:function(){var c=el();return !!c&&c.getClientRects().length>0;},desenha:function(){if(S.aba==="bib"&&this.vale())desenha();},abre:function(t,h){window.abreModal('<h3 style="margin:0">'+E(t)+"</h3>",h);}});
   window.desenhaOscs=function(){var c=el(); if(!c)return; liga(c); carrega();};
 })();

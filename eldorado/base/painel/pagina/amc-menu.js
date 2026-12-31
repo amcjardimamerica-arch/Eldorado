@@ -381,11 +381,12 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
 /* O botão de navegação "Pássaro Guia" (titular, 01/11/2026): a logomarca no topo de todas as páginas; o clique leva à
    página principal; passar o mouse abre Eldorado (amarelo-ouro) e Farol de Alexandria (azul) com as páginas de cada um. */
 (function(){
-  window.AMCMenu.dados=[{"rotulo": "Eldorado", "resumo": "", "cor": "#F6EA07", "opcoes": ["Calendário", "Oportunidades Abertas", "Bússola", "Cartório", "Sala de controle"], "cores": ["#F6EA07", "#E3AB00", "#D17600", "#F6EA07", "#E3AB00"]}, {"rotulo": "Farol de Alexandria", "resumo": "", "cor": "#001D7E", "opcoes": ["Projetos e editais", "Agenda", "Associação", "Biblioteca"], "cores": ["#001D7E", "#4C75B4", "#85C1EA", "#001D7E"]}];
+  window.AMCMenu.dados=[{"rotulo": "Eldorado", "resumo": "", "cor": "#F6EA07", "opcoes": ["Calendário", "Oportunidades Abertas", "Bússola", "Cartório", "Sala de controle"], "cores": ["#F6EA07", "#E3AB00", "#D17600", "#F6EA07", "#E3AB00"]}, {"rotulo": "Farol de Alexandria", "resumo": "", "cor": "#001D7E", "opcoes": ["Projetos e editais", "Agenda", "Associação", "Empresas e Entidades", "Biblioteca"], "cores": ["#001D7E", "#4C75B4", "#85C1EA", "#4C75B4", "#001D7E"]}];
   var MAPA={"Calendário": ["eldorado", "calendario"], "Oportunidades Abertas": ["eldorado", "editais"], "Bússola": ["eldorado", "bussola"], "Cartório": ["eldorado", "cartorio"], "Sala de controle": ["eldorado", "neural"], "Biblioteca": ["farol", "f-biblioteca"]},
   /* R73 (titular, 24/12/2026: «o botão central com sub botões é o padrão a ser seguido»): as telas do Farol ficam em farol.html, com este mesmo botão */
   /* R82 (25/12/2026): sete partes viraram quatro; nenhuma ferramenta saiu, as que tratam do mesmo assunto ficam na mesma tela */
-  GESTAO={"Projetos e editais":"hoje","Agenda":"agenda","Associação":"associacao","Biblioteca":"biblioteca"}, NO_FAROL=function(){return !document.getElementById('palco')}, TITULO={"v-inicio": "Início", "v-calendario": "Calendário", "v-editais": "Oportunidades abertas", "v-bussola": "Bússola", "v-cartorio": "Cartório", "v-neural": "Sala de controle", "v-f-editais": "Enquadramento", "v-f-documentos": "Documentos", "v-f-biblioteca": "Biblioteca"}, ESCURAS=["v-calendario","v-editais","v-neural", "v-cartorio"];
+  /* R112 (31/12/2026): a quinta parte, com o Ranking de empresas e as Entidades de Goiás, que estavam nas Oportunidades abertas */
+  GESTAO={"Projetos e editais":"hoje","Agenda":"agenda","Associação":"associacao","Empresas e Entidades":"empresas","Biblioteca":"biblioteca"}, NO_FAROL=function(){return !document.getElementById('palco')}, TITULO={"v-inicio": "Início", "v-calendario": "Calendário", "v-editais": "Oportunidades abertas", "v-bussola": "Bússola", "v-cartorio": "Cartório", "v-neural": "Sala de controle", "v-f-editais": "Enquadramento", "v-f-documentos": "Documentos", "v-f-biblioteca": "Biblioteca"}, ESCURAS=["v-calendario","v-editais","v-neural", "v-cartorio"];
   function titulo(){
     var vis=[].slice.call(document.querySelectorAll('#palco > section[id^="v-"]')).filter(function(s){return !s.classList.contains('oculto')})[0];
     var t=document.getElementById('pv-titulo-txt'), caixa=document.getElementById('pv-titulo'); if(!t||!caixa) return;
@@ -396,7 +397,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   function contagens(){
     fetch('dados/abas.json?'+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(c){ if(!c) return;
       var n=function(v){return Number(v||0).toLocaleString('pt-BR')};
-      var T={em_andamento:' oportunidades abertas',encerrado:' inscritas, encerradas e descartadas',ranking_empresas:' empresas que destinam recursos',legislativo:' atos em três casas',oscs:' entidades e quem financia projetos'};
+      var T={em_andamento:' oportunidades abertas',encerrado:' inscritas, encerradas e descartadas',legislativo:' atos em três casas'};
       Object.keys(T).forEach(function(k){var e=document.querySelector('[data-pv-n="'+k+'"]'); if(e&&c[k]!=null) e.textContent=n(c[k])+T[k];});
     }).catch(function(){});
   }
@@ -430,8 +431,8 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   }
   /* quem vem do Farol pede a página pelo endereço (dashboard.html#bussola): o painel chama isto quando termina de abrir */
   window.amcPeloEndereco=function(){ var v=(location.hash||'').slice(1);
-    /* R84: #empresas, com ou sem o CNPJ, abre o Ranking de empresas nas de Goiás */
-    if(/^empresas(\/|$)/.test(v)&&window.modulo){ window.modulo('eldorado','editais'); setTimeout(function(){ titulo(); if(window.AMCPedidos) window.AMCPedidos.chega(v.slice(9)); },300); return; }
+    /* R112: as empresas ficam no Farol; o endereço antigo (#empresas, com ou sem o CNPJ) leva para lá */
+    if(/^empresas(\/|$)/.test(v)){ location.replace('farol.html#empresas/'+(v.slice(9)||'goias')); return; }
     /* 31/12/2026: o Voltar do navegador até o endereço sem página é o Início */
     if((!v||v==='inicio')&&window.vistaAtual&&window.vistaAtual()!=='inicio'&&window.irInicio){ window.irInicio(); setTimeout(titulo,300); return; }
     var k=Object.keys(MAPA).concat(['#']).filter(function(x){return MAPA[x]&&MAPA[x][1]===v})[0], m=k?MAPA[k]:{'f-editais':['farol','f-editais'],'f-documentos':['farol','f-documentos']}[v];

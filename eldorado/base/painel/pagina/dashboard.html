@@ -7,6 +7,8 @@
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<!-- R112 (titular, 31/12/2026): o Ranking de empresas foi para o Farol; o endereço antigo leva direto para lá, com a mesma empresa -->
+<script>(function(){var m=/^#empresas(?:\/(.*))?$/.exec(location.hash);if(m)location.replace("farol.html#empresas/"+(m[1]||"goias"));})()</script>
 <title>Painel · A.M.C. Jardim América</title>
 <style>
 :root{--fundo:#FBFBFA;--cartao:#FFFFFF;--tinta:#23272E;--suave:#68707C;--linha:#E4E1D8;
@@ -342,99 +344,13 @@ box-shadow:0 1px 3px #0002}
 @keyframes pil-pa-gira{to{transform:rotate(360deg)}}
 .pil-fumaca{opacity:0}.pil-partida.girando .pil-fumaca{animation:pil-fuma 1.4s ease-out infinite}
 @keyframes pil-fuma{0%{opacity:.8;transform:translate(0,0) scale(.5)}100%{opacity:0;transform:translate(9px,-7px) scale(1.5)}}
-/* EMPRESAS QUE PODEM FINANCIAR. Tabela, não cartões: a decisão aqui é comparativa — ler a
-   coluna inteira de cima a baixo. Sem rolagem interna, sem repetição de cabeçalho. */
-.ep{--c:#1E7E4B;--f:#EAF6EF}
-.ep-abas{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid #E3E9F1}
-.ep-aba{position:relative;top:2px;display:flex;align-items:baseline;gap:8px;padding:8px 16px 9px;
-  border:1px solid var(--linha);border-bottom:0;border-radius:10px 10px 0 0;background:#F7F9FC;
-  color:var(--suave);font:inherit;font-size:13px;cursor:pointer}
-.ep-aba b{font-size:11px;font-variant-numeric:tabular-nums;opacity:.7}
-.ep-aba.on{top:0;background:#fff;color:var(--ac);border-color:#E3E9F1;border-top:3px solid var(--ac);font-weight:700}
-.ep-aba.on b{opacity:1}
-.ep-aba:focus-visible{outline:2px solid #0E2A55;outline-offset:2px}
-.ep-sub{margin:10px 0 0;font-size:12px;color:var(--suave);max-width:74ch}
-.ep-resumo{display:flex;gap:26px;flex-wrap:wrap;margin:14px 0 2px;padding:12px 15px;
-  background:var(--f);border-left:5px solid var(--c);border-radius:0 11px 11px 0}
-.ep-resumo>div{min-width:130px}
-.ep-rot{display:block;font-size:10.5px;color:var(--suave);margin-bottom:2px}
-.ep-resumo b{font-size:21px;font-weight:800;color:var(--tinta);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2}
-.ep-resumo b.ep-din{color:var(--c);font-size:19px}
-.ep-resumo b.ep-pend{color:#9AA7B4;font-size:17px;font-weight:600}
-.ep-resumo small{display:block;font-size:10.5px;color:var(--suave);margin-top:2px}
-.ep-filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 0}
-.ep-campo{flex:1 1 250px;min-width:190px;padding:7px 12px;border:1px solid var(--linha);border-radius:8px;font:inherit;font-size:12.5px}
+
 .ep-sel{padding:7px 10px;border:1px solid var(--linha);border-radius:8px;font:inherit;font-size:12px;background:#fff}
-.ep-campo:focus,.ep-sel:focus{outline:2px solid var(--c);outline-offset:1px}
-.ep-limpa{border:0;background:none;color:#0B4EA2;font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}
-.ep-paginas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:14px 0 0}
-.ep-paginas .ep-rot{margin:0 4px 0 0}
-.ep-pg{display:flex;flex-direction:column;align-items:center;min-width:60px;padding:5px 10px;
-  border:1px solid var(--linha);border-radius:9px;background:#fff;font:inherit;cursor:pointer}
-.ep-pg b{font-size:15px;color:var(--tinta);font-variant-numeric:tabular-nums;line-height:1.1}
-.ep-pg span{font-size:9.5px;color:var(--suave);font-variant-numeric:tabular-nums}
-.ep-pg.on{background:var(--c);border-color:var(--c)}.ep-pg.on b,.ep-pg.on span{color:#fff}
-.ep-pg:focus-visible{outline:2px solid #0E2A55;outline-offset:2px}
-.ep-cab,.ep-l{display:grid;grid-template-columns:38px minmax(130px,1.2fr) minmax(140px,1.4fr) 118px 78px minmax(120px,1fr) 100px;gap:12px;align-items:center}
-.ep-cab{margin-top:14px;padding:0 10px 6px;border-bottom:2px solid #E3E9F1;font-size:10px;color:var(--suave)}
-.ep-cab span:first-child,.ep-cab span:nth-child(7){text-align:right}
-.ep-lista{list-style:none;margin:0;padding:0}
-.ep-l{padding:9px 10px;border-bottom:1px solid #F0F3F7;cursor:pointer}
-.ep-l:hover,.ep-l:focus{background:var(--f);outline:none;box-shadow:inset 3px 0 0 var(--c)}
-.ep-pos{font-variant-numeric:tabular-nums;font-weight:800;font-size:12px;color:#B9C3CE;text-align:right}
-.ep-l b{display:block;font-size:13px;color:var(--tinta);line-height:1.3}
-.ep-l small{display:block;font-size:10px;color:var(--suave);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ep-nome small{font-variant-numeric:tabular-nums}
-.ep-nome small.ep-falta{color:#C6CED8}
-.ep-ativ{font-size:11.5px;color:var(--tinta);overflow:hidden}
-.ep-ativ{white-space:nowrap;text-overflow:ellipsis}
-.ep-porte{font-size:11.5px;color:var(--suave)}
-.ep-valor b{color:var(--c);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.ep-valor em{font-style:normal;font-size:10.5px;color:#B9C3CE}
-.ep-ct{text-align:right;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
-.ep-ct a{color:#0B4EA2}.ep-ct em{font-style:normal;color:#C6CED8}
-.ep-vazio,.ep-carrega{font-size:12.5px;color:var(--suave);padding:26px 6px;text-align:center}
-.ep-pe{margin-top:14px;padding-top:10px;border-top:1px solid #F0F3F7;font-size:10.5px;color:var(--suave);line-height:1.6;max-width:88ch}
+
+.ep-sel:focus{outline:2px solid var(--c);outline-offset:1px}
+
 .ep-selo{color:#fff;font-size:10px;font-weight:800;padding:1px 8px;border-radius:9px;margin-right:6px}
-/* A NOTA, SEPARADA EM DOIS BLOCOS. Verde: pontuou. Cinza: nao pontuou — e dentro do cinza
-   distinguimos o que foi verificado (a empresa nao tem) do que ainda nao foi levantado
-   (trabalho nosso). Essa diferenca muda o proximo passo: um e desistir, o outro e procurar. */
-.ep-nt-bloco{border:1px solid;border-radius:11px;padding:10px 12px;margin-top:8px}
-.ep-nt-bloco.fez{border-color:#BFE3CE;background:#F4FBF7}
-.ep-nt-bloco.falta{border-color:#E1E6EC;background:#FAFBFC}
-.ep-nt-cab{display:flex;align-items:center;gap:8px;font-weight:800;font-size:12.5px;color:#0E2A55;padding-bottom:7px;margin-bottom:4px;border-bottom:1px solid #E6EDF2}
-.ep-nt-cab b{margin-left:auto;font-variant-numeric:tabular-nums;font-size:12px}
-.ep-nt-bloco.fez .ep-nt-cab b{color:#1E7E4B}
-.ep-nt-bloco.falta .ep-nt-cab b{color:#9AA7B4;font-weight:600}
-.ep-nt-bola{width:11px;height:11px;border-radius:50%;flex:none}
-.ep-nt-bola.v{background:#1E7E4B;box-shadow:0 0 0 3px #1E7E4B22}
-.ep-nt-bola.c{background:#C6CED8;box-shadow:0 0 0 3px #C6CED822}
-.ep-nt-sub{font-size:10.5px;color:var(--suave);margin:7px 0 2px;letter-spacing:.02em}
-.ep-nt{display:grid;grid-template-columns:20px 1fr auto 62px;gap:9px;align-items:center;padding:5px 0;border-bottom:1px dotted #E6EDF2}
-.ep-nt:last-child{border-bottom:0}
-.ep-nt-ico{width:19px;height:19px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;line-height:1}
-.ep-nt.fez .ep-nt-ico{background:#1E7E4B;color:#fff}
-.ep-nt.nao .ep-nt-ico{background:#E3E8ED;color:#9AA7B4}
-.ep-nt.sem .ep-nt-ico{background:#fff;color:#B9C3CE;border:1px dashed #C6CED8}
-.ep-nt-txt b{display:block;font-size:12px;color:var(--tinta);font-weight:600}
-.ep-nt.nao .ep-nt-txt b,.ep-nt.sem .ep-nt-txt b{color:#8A94A0}
-.ep-nt-txt small{display:block;font-size:10px;color:var(--suave);line-height:1.4}
-.ep-nt-val{font-size:10.5px;color:var(--suave);text-align:right;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ep-nt.sem .ep-nt-val{font-style:italic;color:#B9C3CE}
-.ep-nt-pt{text-align:right;font-variant-numeric:tabular-nums;font-size:12px;font-weight:800}
-.ep-nt.fez .ep-nt-pt{color:#1E7E4B}
-.ep-nt.nao .ep-nt-pt,.ep-nt.sem .ep-nt-pt{color:#C6CED8;font-weight:600;font-size:10.5px}
-.ep-nt-pt i{font-style:normal;font-weight:800;font-size:12px}
-.ep-nt-vazio{margin:6px 0 0;font-size:11.5px;color:var(--suave)}
-@media(max-width:620px){.ep-nt{grid-template-columns:20px 1fr 54px;grid-template-areas:"i t p" ". v v";row-gap:2px}
-  .ep-nt-ico{grid-area:i}.ep-nt-txt{grid-area:t}.ep-nt-val{grid-area:v;text-align:left;max-width:none}.ep-nt-pt{grid-area:p}}
-.ep-conta{background:#F6FAF8;border:1px solid #CFE6DA;border-radius:11px;padding:13px 15px}
-.ep-conta.sem{background:#FAFBFD;border-color:#E3E9F1;font-size:12.5px}
-.ep-conta-v{font-size:25px;font-weight:800;color:#1E7E4B;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-/* CADA PROGRAMA TEM A SUA COR. Todas as leis aparecem sempre: a que tem destinação
-   registrada vem colorida e sólida; a que não tem fica apagada, no lugar dela, para que
-   a linha mostre ao mesmo tempo o que a empresa já fez e o que ainda não fez. */
-.ep-prog{display:flex;gap:3px;flex-wrap:wrap}
+
 .saude{border-radius:8px;padding:0 6px;font-weight:700;cursor:help}.saude.ok{color:#1E7E4B;background:#F1F9F4}.saude.alerta{color:#8A6D1E;background:#FFFBEF;border:1px solid #E6D39A}
 .selo-box{margin:2px 0 6px}.selo-vivo{display:inline-block;font-size:10.5px;color:#1E7E4B;background:#F1F9F4;border:1px solid #CFE8D8;border-radius:8px;padding:1px 8px}
 .selo-vivo.atraso{color:#8A6D1E;background:#FFFBEF;border-color:#E6D39A}.selo-vivo.falha{color:#B3261E;background:#FDF1F0;border-color:#F0C4BF}
@@ -487,48 +403,17 @@ body:has(#v-editais:not(.oculto)){color:#f0e2c0;background:radial-gradient(ellip
 body:has(#v-editais:not(.oculto)) #ed-abas button{background:rgba(14,19,30,.78)!important;color:#efe2c4!important;border:1px solid rgba(233,207,143,.3)!important;box-shadow:0 4px 10px rgba(0,0,0,.45)}
 body:has(#v-editais:not(.oculto)) #ed-abas button.on{background:linear-gradient(180deg,#fbe3a2,#d9a84c 25%,#9a6a24 55%,#dcb86c 85%,#6a4512)!important;color:#2a1a05!important;border-color:#6a4512!important}
 #v-editais #emp-caixa,#v-editais #leg-caixa,#v-editais #ed-abertos-caixa{background:transparent!important;box-shadow:none!important;border-color:rgba(233,207,143,.18)!important;color:#f0e2c0}
-#emp-ranking-caixa .ep-aba{background:rgba(14,19,30,.78)!important;color:#efe2c4!important;border:1px solid rgba(233,207,143,.3)!important}
-#emp-ranking-caixa .ep-aba.on,#emp-ranking-caixa .ep-aba[aria-selected="true"]{background:linear-gradient(180deg,#fbe3a2,#d9a84c 25%,#9a6a24 55%,#dcb86c 85%,#6a4512)!important;color:#2a1a05!important}
-#emp-ranking-caixa .ep-pg{background:rgba(14,19,30,.78)!important;color:#efe2c4!important;border-color:rgba(233,207,143,.25)!important}
-#emp-ranking-caixa .ep-pg.on,#emp-ranking-caixa .ep-pg[aria-current]{background:linear-gradient(180deg,#f6bd96,#c46a3a 40%,#7d3517 70%,#cf845a)!important;color:#2a0e03!important}
+
 #v-editais .arq-mf .ico button,.arq-mf .ico button{min-height:30px!important;height:30px;width:auto!important;padding:0 6px!important;border:0!important;border-radius:6px!important;background:rgba(255,255,255,.1)!important;color:#efe2c4!important;box-shadow:none!important}
 .arq-mf .ico button+button{background:rgba(255,190,90,.22)!important}
 .oa-topo{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:18px;margin-bottom:12px}
 .oa-logo{border-radius:12px;padding:6px 12px;background:linear-gradient(180deg,#fffaf0,#f1e6cc);box-shadow:inset 0 0 0 3px #b98a3a,inset 0 0 0 5px #6a4512,0 6px 14px rgba(0,0,0,.6)}.oa-logo img{display:block;width:190px;height:auto}
 .oa-tit{display:flex;flex-direction:column;align-items:center;gap:6px}.oa-tit h2{margin:0;font-family:"IM Fell English SC",Georgia,serif;font-weight:400;font-size:34px;color:#f6e3ae;text-shadow:0 0 16px rgba(255,200,120,.35)}
 .oa-fio{display:block;height:2px;width:min(460px,80%);background:linear-gradient(90deg,transparent,#4C75B4,#85C1EA,#F6EA07,#E3AB00,#D17600,transparent)}
-/* o Ranking — a vitrine de vidro: no alto, só os dois botões; as linhas em vidro, com o «pode direcionar» */
-#emp-ranking-caixa .ep-sub,#emp-ranking-caixa .ep-resumo,#emp-ranking-caixa .ep-crit{display:none}
-#emp-ranking-caixa .ep-abas{justify-content:center}
-#emp-ranking-caixa .ep-l{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,0) 40%),rgba(12,20,38,.82)!important;color:#eef3ff!important;box-shadow:inset 0 0 0 1px rgba(210,225,255,.16);border-radius:9px;border-color:transparent!important;margin-bottom:4px}
-#emp-ranking-caixa .ep-l:hover{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,0) 40%),rgba(18,30,58,.9)!important}
-#emp-ranking-caixa .ep-l small,#emp-ranking-caixa .ep-l em{color:#b9c6dc!important}
+
 /* 01/11/2026 (titular): o Ranking na vitrine de vidro, como apresentado */
 body:has(#emp-caixa:not(.oculto)) #ed-legenda{display:none}
-#emp-ranking-caixa .ep-cab{color:#e9cf8f;font-size:11.5px;letter-spacing:.04em;padding:4px 12px;border:0}
-#emp-ranking-caixa .ep-cab,#emp-ranking-caixa .ep-l{grid-template-columns:44px minmax(0,1.45fr) minmax(0,1.7fr) 128px 84px 190px 96px}
-#emp-ranking-caixa,#emp-ranking-caixa .ep,#emp-ranking-caixa .ep-lista{background:transparent!important}
-#emp-ranking-caixa .ep-l{padding:5px 12px!important}
-#emp-ranking-caixa .ep-nome{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;min-width:0}
-#emp-ranking-caixa .ep-nome .ep-nivel{order:-1;margin-left:0!important;flex:none}
-#emp-ranking-caixa .ep-nome b{display:inline!important;overflow:hidden;text-overflow:ellipsis;min-width:0}#emp-ranking-caixa .ep-nome small{flex:none;display:inline!important}
-/* 24/12/2026 (titular): o ESG tem coluna própria, antes da nota */
-.ep-cesg{text-align:center;white-space:nowrap}.ep-cesg .ep-tag-esg{margin-left:0}.ep-cesg em{font-style:normal;opacity:.6}.ep-cab .ep-meio,.ep-l .ep-esg{text-align:center}
-#emp-ranking-caixa .ep-prog{display:flex;flex-wrap:nowrap;gap:3px;overflow:hidden}#emp-ranking-caixa .ep-lei{margin:0!important;padding:1px 7px!important;font-size:10.5px!important;flex:none}
-#emp-ranking-caixa .ep-esg small{display:none!important}
-#emp-ranking-caixa .ep-valor,#emp-ranking-caixa .ep-ct{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#emp-ranking-caixa .ep-valor b,#emp-ranking-caixa .ep-valor em{display:inline!important}#emp-ranking-caixa .ep-valor small{display:inline!important;margin-left:5px}
-.ep-quando,#v-editais[data-aba="ranking_empresas"] #ed-legenda,#v-editais[data-aba="ranking_empresas"] .selo-vivo,#v-editais[data-aba="oscs"] #ed-legenda,#v-editais[data-aba="oscs"] .selo-vivo,#emp-ranking-caixa>div.meta:first-child{display:none!important}
-#emp-ranking-caixa .ep-pos{font-family:"IM Fell English SC",Georgia,serif;font-size:19px;color:#cfe0ff}
-#emp-ranking-caixa .ep-l b{color:#f3f6ff!important}#emp-ranking-caixa .ep-nome small{color:#b9c6dc!important}
-#emp-ranking-caixa .ep-nivel{font-style:normal;font-size:10.5px;padding:1px 7px;border-radius:9px;color:#fff!important;background:#d4a24a;margin-left:6px;display:inline-block}
-#emp-ranking-caixa .ep-nivel.n1{background:#2f8a5f}#emp-ranking-caixa .ep-nivel.n2{background:#d4a24a}#emp-ranking-caixa .ep-nivel.n3{background:#2b6cb0}#emp-ranking-caixa .ep-nivel.n4{background:#a8660c}
-#emp-ranking-caixa .ep-lei{font-style:normal;font-size:11px;padding:2px 9px;border-radius:999px;display:inline-block;margin:0 4px 4px 0}
-#emp-ranking-caixa .ep-lei.fez{background:var(--lc)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
-#emp-ranking-caixa .ep-lei.nao{background:rgba(120,120,130,.18)!important;color:#7a7f88!important}
-#emp-ranking-caixa .ep-esg>b{font-family:"IM Fell English SC",Georgia,serif;font-size:20px}#emp-ranking-caixa .ep-bonus{color:#9fe0b8!important}
-#emp-ranking-caixa .ep-valor b{color:#ffe7b0!important}#emp-ranking-caixa .ep-ct a{color:#ffd994}
-#emp-ranking-caixa .ep-paginas{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;align-items:center;margin:12px 0}
-#emp-ranking-caixa .ep-paginas .ep-pg{min-height:40px;padding:0 12px;border-radius:8px}
+
 /* 01/11/2026 (titular): Em andamento no azul da associação (opção 4): o vidro azul, a borda na cor do selo, cinco por linha */
 #v-editais .oa-resumo{display:none}#v-editais .oa-cab{justify-content:center}
 #v-editais .oa-g{grid-template-columns:repeat(auto-fill,minmax(232px,1fr))}
@@ -657,46 +542,7 @@ body:has(#emp-caixa:not(.oculto)) #ed-legenda{display:none}
 .int-corpo{padding:8px 12px 12px;font-size:12.5px;display:grid;gap:8px}.int-corpo h5{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--suave)}
 .int-dado{display:grid;grid-template-columns:150px 1fr;gap:8px;border-bottom:1px dotted #EEF2F6;padding:3px 0}.int-dado small{display:block;color:var(--suave);font-style:italic}
 .int-av{border-left:3px solid #1E7E4B;padding:4px 10px;background:#F7FBF8}.int-av.descartavel{border-color:#B9C3CE;background:#F7F9FA}.int-av.a-completar{border-color:#C9A227;background:#FFFBEF}
-.ep-nivel{font-style:normal;font-size:9.5px;font-weight:700;border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:1px;border:1px solid}
-.ep-nivel.n1{background:#0E2A55;color:#fff;border-color:#0E2A55}.ep-nivel.n2{background:#1E7E4B;color:#fff;border-color:#1E7E4B}
-.ep-nivel.n3{color:#1E7E4B;border-color:#8FC9A3;background:#F1F9F4}.ep-nivel.n4{color:#8A6D1E;border-color:#E6D39A;background:#FFFBEF}
-.ep-nivel.n5{color:#9AA5B1;border-color:#E3E8ED;background:#F7F9FA;font-weight:600}
-/* 24/12/2026 (titular): a opção ESG na linha e na ficha da empresa, igual nas duas listas */
-.ep-tag-esg{font-style:normal;font-size:10px;font-weight:700;border-radius:8px;padding:1px 7px;margin-left:6px;display:inline-block;border:1px solid;white-space:nowrap}
-.ep-tag-esg.sim{color:#003300;border-color:#00B300;background:#00FF00}.ep-tag-esg.criar{color:#3D2000;border-color:#D97B00;background:#FFA62B}
-.ep-tag-esg.cinza{color:#4A5561;border-color:#CFD6DD;background:#FFFFFF}
-.ep-bonus{display:block;color:#1E7E4B!important;font-weight:700}
-.ep-lei{font-style:normal;font-size:9.5px;font-weight:700;border-radius:9px;padding:1.5px 7px;
-  white-space:nowrap;border:1px solid;letter-spacing:.01em;line-height:1.5}
-.ep-lei.fez{color:#fff;background:var(--lc);border-color:var(--lc)}
-.ep-lei.cit{color:var(--lc);background:#fff;border-color:var(--lc);border-style:dashed}
-.ep-lei.nao{color:#B9C3CE;background:#F5F7F9;border-color:#E3E8ED;font-weight:600}
-.ep-l:hover .ep-lei.nao{border-color:#D6DDE4}
-.ep-lei.mais{color:var(--suave);border-color:var(--linha)}
-.ep-progs-sem{margin-top:10px;padding-top:9px;border-top:1px dashed #DCE8E1;font-size:11.5px}
-.ep-progs-sem b{display:block;margin-bottom:5px;color:var(--suave);font-size:11px}
-.ep-progs-sem i{margin:0 3px 3px 0;display:inline-block}
-.ep-progs-sem p{margin:7px 0 0;font-size:10.5px;color:var(--suave);line-height:1.5}
-.ep-leis{width:100%;border-collapse:collapse;margin-top:10px;font-size:11.5px}
-.ep-leis td{padding:3px 6px;border-bottom:1px dotted #DCE8E1;vertical-align:top}
-.ep-leis td.p{color:var(--suave);font-variant-numeric:tabular-nums;white-space:nowrap}
-.ep-leis td.v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.ep-leis td.s{color:var(--suave);font-size:10.5px}
-.ep-como{margin-top:10px;font-size:11.5px}
-.ep-como summary{cursor:pointer;color:#0B4EA2}
-.ep-como ol{margin:6px 0 0;padding-left:20px;line-height:1.65}
-.ep-como p{margin:7px 0 0;color:var(--suave);font-size:10.5px;line-height:1.5}
-.ep-icms{margin:10px 0 0;padding:7px 10px;background:#fff;border:1px dashed #C9D4E0;border-radius:8px;font-size:11.5px;line-height:1.5}
-.ep-futuro{margin-top:16px;padding:11px 13px;border:1px dashed #C9B37A;border-radius:10px;background:#FDF9EF}
-.ep-futuro b{font-size:12.5px;color:#8a5a00}
-.ep-futuro p{margin:4px 0 0;font-size:11.5px;line-height:1.55}
-@media(max-width:820px){
-  .ep-cab{display:none}
-  .ep-l{grid-template-columns:32px 1fr;grid-template-areas:"p n" ". a" ". e" ". v" ". c";row-gap:5px}.ep-cesg{grid-area:e;text-align:left}
-  .ep-pos{grid-area:p}.ep-nome{grid-area:n}.ep-ativ{grid-area:a;white-space:normal}
-  .ep-porte{display:none}.ep-valor{grid-area:v}.ep-ct{grid-area:c;text-align:left}
-  .ep-resumo{gap:16px}}
-@media(prefers-reduced-motion:reduce){.ep-l,.ep-pg{transition:none}}
+
 .pil-voando-ic{color:#0B4EA2;margin-right:4px}
 .pil-errante{position:absolute;z-index:40;pointer-events:none;height:34px}
 /* O AVIÃO DO PILOTO vai e volta SÓ por cima do motor da Bússola em que está trabalhando agora,
@@ -1050,7 +896,7 @@ footer{color:var(--suave);font-size:12px;text-align:center;padding-top:26px}
 .mt-obs ul{margin:4px 0 0 16px;padding:0}.mt-obs li{margin:2px 0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Outfit:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="amc-menu.css"><link rel="stylesheet" href="oscs.css"><link rel="stylesheet" href="biblioteca-historico.css">
+<link rel="stylesheet" href="amc-menu.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@700&family=Nunito+Sans:wght@400;700;800&family=Outfit:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="livro-paginas.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&family=Saira+Semi+Condensed:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
@@ -1496,8 +1342,6 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
 <div class="abas abas-ed" id="ed-abas" style="justify-content:center" role="tablist">
   <button data-aba="em_andamento" type="button" class="pv-aba on"><span class="pv-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20M14 42h20M16 6c0 10 16 12 16 18S16 32 16 42M32 6c0 10-16 12-16 18s16 6 16 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M19 37c3-3 7-3 10 0l1 3H18z" fill="#E3AB00"/><circle cx="24" cy="26" r="1.6" fill="#F6EA07"/><circle cx="24" cy="30.5" r="1.3" fill="#F6EA07"/><path d="M38 12l2-2M40 18h3M8 18H5M10 12l-2-2" stroke="#85C1EA" stroke-width="2" stroke-linecap="round"/></svg></span><span class="pv-tx"><b>Em andamento</b><small data-pv-n="em_andamento"></small></span></button>
   <button data-aba="encerrado" type="button" class="pv-aba"><span class="pv-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M10 18v19a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3V18" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M19 25h10" stroke="#E3AB00" stroke-width="3" stroke-linecap="round"/><path d="M15 31h18M15 35h12" stroke="#85C1EA" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg></span><span class="pv-tx"><b>Arquivados</b><small data-pv-n="encerrado"></small></span></button>
-  <button data-aba="ranking_empresas" type="button" class="pv-aba"><span class="pv-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 41h36" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="9" y="27" width="9" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="19.5" y="19" width="9" height="22" rx="1.5" fill="#E3AB00" fill-opacity=".85" stroke="currentColor" stroke-width="2.2"/><rect x="30" y="31" width="9" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M24 6l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" fill="#F6EA07"/></svg></span><span class="pv-tx"><b>Ranking de empresas</b><small data-pv-n="ranking_empresas"></small></span></button>
-  <button data-aba="oscs" type="button" class="pv-aba"><span class="pv-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 41h36" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="14" cy="17" r="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="34" cy="17" r="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="24" cy="12" r="5.6" fill="#E3AB00" stroke="currentColor" stroke-width="2.2"/><path d="M5 36c0-7 4-11 9-11 2 0 3.6.6 5 1.7M43 36c0-7-4-11-9-11-2 0-3.6.6-5 1.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M14 36c0-9 4.5-14 10-14s10 5 10 14" fill="none" stroke="#85C1EA" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="pv-tx"><b>Entidades de Goiás</b><small data-pv-n="oscs"></small></span></button>
   <button data-aba="legislativo" type="button" class="pv-aba"><span class="pv-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 17L24 7l16 10z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 20v15M20 20v15M28 20v15M36 20v15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 39h34M9 35h30" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="24" cy="13" r="2" fill="#E3AB00"/><path d="M12 20h24" stroke="#85C1EA" stroke-width="2" stroke-linecap="round"/></svg></span><span class="pv-tx"><b>Legislativo</b><small data-pv-n="legislativo"></small></span></button>
 </div>
 <div class="cartao oculto" id="ed-fila-caixa" style="margin-bottom:12px"></div>
@@ -1549,11 +1393,7 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
     <div class=meta id="pat-fonte" style="margin-bottom:8px"></div><div id="pat-lista"></div>
   </div>
 </div>
-<div class="cartao faixa-total oculto" id="emp-ranking-caixa" style="margin-bottom:16px">
-  <div id="rank-apoiadores"></div>
-</div>
-<!-- R83 (titular, 24/12/2026): as OSCs de Goiás e os financiadores de projetos, ao lado do Ranking de empresas (oscs.js) -->
-<div class="cartao faixa-total oculto" id="oscs-caixa" style="margin-bottom:16px"></div>
+<!-- R112 (titular, 31/12/2026): o Ranking de empresas e as Entidades de Goiás ficam no Farol, em Empresas e Entidades (farol-empresas.js) -->
 <!-- LEGISLATIVO (titular, 15/10/2026): projetos de lei, utilidades públicas e orçamento em tramitação. Acompanhamento das
      movimentações; ato legislativo não é oportunidade e não gera livro. Dados: docs/dados/legislativo.json (src/legislativo.py) -->
 <div class="cartao faixa-total oculto" id="leg-caixa" style="margin-bottom:16px">
@@ -3349,7 +3189,7 @@ window.tokenLeitura=()=>""; window._tokenLeituraAntigo=()=>{ try{ return (Date.n
 const _lendo={}; for(const k in window._CEDO||{}) _lendo[k]={t:Date.now(),p:window._CEDO[k].then(r=>r.ok?r:null,()=>null)};
 /* 31/12/2026: os arquivos grandes, refeitos poucas vezes por dia, são conferidos com o servidor (ETag) e só baixam de novo se
    mudaram; os outros continuam lidos na hora. E cada um só é pedido quando a página que o usa abre. */
-const GRANDES=/^dados\/(ranking_apoiadores|empresas|achados_pilotos|achados_dia|descricao_motores)\.json$/;
+const GRANDES=/^dados\/(empresas|achados_pilotos|achados_dia|descricao_motores)\.json$/;
 window.fetch=async function(u,o){
   if(typeof u==="string"&&/^(dados\/|dashboard-dados\.js)/.test(u)){
     const cam=u.split("?")[0];
@@ -3532,7 +3372,6 @@ function ligaTip(el,html){
   el.addEventListener("mouseleave",()=>tip.style.display="none");
 }
 function abreModal(cab,corpo){$("m-cab").innerHTML=cab;$("m-corpo").innerHTML=corpo;tip.style.display="none";$("modal").showModal();}
-window.abreModal=abreModal;   // 25/12/2026: a ficha das entidades e dos financiadores (oscs.js) abre na mesma janela
 /* o balão fecha em qualquer clique ou rolagem — um redesenho pode destruir o
    elemento sob o cursor antes do mouseleave e deixá-lo preso na tela */
 document.addEventListener("click",()=>{tip.style.display="none";},true);
@@ -3565,7 +3404,7 @@ window.trocaVista=function(v){VISTAS.forEach(x=>$("v-"+x).classList.toggle("ocul
    página, e o Voltar do navegador volta à página de antes. */
 let _trocando=0;
 function _endereco(v){ const h=(location.hash||"").slice(1), novo=v==="inicio"?"":v;
-  if(h===novo||(v==="inicio"&&h==="inicio")||(v==="editais"&&/^empresas(\/|$)/.test(h))) return;
+  if(h===novo||(v==="inicio"&&h==="inicio")) return;
   try{ history.pushState(null,"",novo?"#"+novo:location.pathname+location.search); }catch(e){} }
 window.mostra=function(v,imediato){
   const palco=$("palco"); clearTimeout(_trocando);
@@ -4604,11 +4443,7 @@ function desenhaEditais(){
   const cx=$("ed-abertos-caixa"); if(cx)cx.classList.toggle("oculto",aba!=="em_andamento");
   const ce=$("emp-caixa"); if(ce){ce.classList.toggle("oculto",aba!=="em_andamento"); if(aba==="em_andamento")desenhaEmpresas();}
   desenhaFilaVerificacao();
-  const rk=$("emp-ranking-caixa"); if(rk){rk.classList.toggle("oculto",aba!=="ranking_empresas"); if(aba==="ranking_empresas"&&window.desenhaApoiadores)window.desenhaApoiadores();}
-  ["ed-abertos-caixa","ed-filtros","ed-lista","ed-grade"].forEach(id=>{const el=$(id);if(el&&aba==="ranking_empresas")el.classList.add("oculto");});
   const lg=$("leg-caixa"); if(lg){lg.classList.toggle("oculto",aba!=="legislativo");}
-  const oc=$("oscs-caixa"); if(oc)oc.classList.toggle("oculto",aba!=="oscs");
-  if(aba==="oscs"){ ["ed-abertos-caixa","ed-filtros","ed-lista","ed-grade","emp-caixa"].forEach(id=>{const x=$(id);if(x)x.classList.add("oculto");}); $("ed-legenda").innerHTML=""; if(window.desenhaOscs)window.desenhaOscs(); return; }
   if(aba==="legislativo"){ ["ed-abertos-caixa","ed-filtros","ed-lista","ed-grade","emp-caixa"].forEach(id=>{const el=$(id);if(el)el.classList.add("oculto");}); $("ed-legenda").innerHTML=""; desenhaLegislativo(); return; }
 
   if(aba==="em_andamento"){
@@ -5822,330 +5657,6 @@ window.abrirIncluirEditais=async function(id){
   ["inc-q","inc-uf","inc-area"].forEach(i=>$(i).addEventListener("input",desenha)); desenha();
 };
 
-/* EMPRESAS QUE PODEM FINANCIAR — reconstruído do zero em 22/09.
-   Duas listas, e só duas: quem doa com verba própria e quem direciona imposto. As descobertas
-   do Piloto ficam no posto dele, não aqui — esta tela é para decidir a quem pedir, e só entra
-   empresa já qualificada. Cada linha carrega o máximo de informação útil sem virar parágrafo,
-   e a lista corre na página, sem rolagem interna. */
-window.EMP=null;
-window.EMPV={lista:"tributaria",pagina:0,q:"",uf:"",porte:"",so:""};
-/* Duas listas INDEPENDENTES, cada uma com a sua pontuação. A mesma empresa pode estar nas
-   duas, com posição própria em cada: o que a qualifica para direcionar imposto não é o que
-   a qualifica para doar do próprio caixa. */
-/* CATÁLOGO DE RESERVA. As oito leis são referência estável, não dado de varredura: ficam
-   aqui dentro para que a coluna nunca dependa de o arquivo de dados trazê-las. Já houve
-   um caso em que uma varredura do CI regenerou o ranking sem esta chave e a coluna da
-   destinação tributária ficou vazia — a de doação seguiu, porque lê outro campo. */
-const LEIS_PADRAO=[{"chave": "rouanet", "curto": "Rouanet", "nome": "Lei Rouanet", "cor": "#C2185B", "lei": "Lei 8.313/1991", "orgao": "Ministério da Cultura (SALIC)", "teto": "4% do IRPJ devido", "porta": "projeto precisa estar aprovado no SALIC antes de a empresa destinar"}, {"chave": "fia", "curto": "FIA", "nome": "Fundo da Criança e do Adolescente", "cor": "#E8890C", "lei": "Lei 8.069/1990 (ECA)", "orgao": "CMDCA do município", "teto": "1% do IRPJ devido", "porta": "a entidade precisa estar inscrita no CMDCA; a destinação é ao fundo, não à entidade"}, {"chave": "esporte", "curto": "Esporte", "nome": "Lei de Incentivo ao Esporte", "cor": "#1E8E3E", "lei": "Lei 11.438/2006", "orgao": "Ministério do Esporte", "teto": "1% do IRPJ devido", "porta": "projeto aprovado no Ministério do Esporte; inclui paradesporto"}, {"chave": "idoso", "curto": "Idoso", "nome": "Fundo do Idoso", "cor": "#8E24AA", "lei": "Lei 12.213/2010", "orgao": "Conselho Municipal do Idoso", "teto": "1% do IRPJ devido", "porta": "inscrição no conselho do idoso; destinação ao fundo municipal"}, {"chave": "pronon", "curto": "PRONON", "nome": "PRONON", "cor": "#D2492A", "lei": "Lei 12.715/2012", "orgao": "Ministério da Saúde", "teto": "1% do IRPJ devido", "porta": "projeto de atenção oncológica credenciado no Ministério da Saúde"}, {"chave": "pronas", "curto": "PRONAS", "nome": "PRONAS/PCD", "cor": "#00838F", "lei": "Lei 12.715/2012", "orgao": "Ministério da Saúde", "teto": "1% do IRPJ devido", "porta": "projeto de reabilitação ou inclusão da pessoa com deficiência credenciado"}, {"chave": "goyazes", "curto": "Goyazes", "nome": "Fundo de Cultura de Goiás (Goyazes)", "cor": "#0B4EA2", "lei": "Lei estadual 15.633/2006", "orgao": "Secult-GO", "teto": "conforme edital estadual", "porta": "seleção por edital estadual; alcance restrito a Goiás"}, {"chave": "pat", "curto": "PAT", "nome": "Programa de Alimentação do Trabalhador", "cor": "#6D4C41", "lei": "Lei 6.321/1976", "orgao": "Ministério do Trabalho", "teto": "dedução sobre despesa", "porta": "benefício do próprio quadro de empregados; não financia projeto externo"}];
-function leis(R){ const c=(R&&R.catalogo_de_leis)||[]; return c.length?c:LEIS_PADRAO; }
-const LISTAS={
-  tributaria:{rot:"Destinação tributária",cor:"#1E7E4B",fundo:"#EAF6EF",cat:"destinacao_tributaria",
-    origem:"destinação tributária",
-    sub:"imposto que a empresa já deve ao fisco e escolhe para onde vai — não sai do caixa dela. O pedido vai ao setor fiscal ou à contabilidade, depende de Lucro Real e tem teto por lei."},
-  doadoras:{rot:"Doação e patrocínio",cor:"#0B4EA2",fundo:"#EFF5FD",cat:"patrocinio_privado",
-    origem:"doação e patrocínio",
-    sub:"dinheiro do próprio bolso: patrocínio de evento, projeto social, verba de marketing no terceiro setor. O pedido vai ao marketing, ao instituto ou à diretoria, e a conversa é de contrapartida."}};
-
-function _din(v){ v=Number(v||0);
-  if(v>=1e9)return "R$ "+(v/1e9).toFixed(1).replace(".",",")+" bi";
-  if(v>=1e6)return "R$ "+(v/1e6).toFixed(1).replace(".",",")+" mi";
-  if(v>=1e3)return "R$ "+Math.round(v/1e3)+" mil";
-  return "R$ "+Math.round(v); }
-function _fx(a,b){ return b?_din(a)+" a "+_din(b):""; }
-const CRIT_COR={valor:"#0B4EA2",continuidade:"#1E8E3E",causas:"#E8890C",programa:"#8E24AA",goias:"#00838F"};
-const CRIT_CURTO={valor:"Valor",continuidade:"Anos",causas:"Causas",programa:"Programa",goias:"Em Goiás"};
-function _corCrit(k){ return CRIT_COR[k]||"#5B7A9E"; }
-/* 24/12/2026 (titular): a opção ESG, a mesma nas duas listas. Sem pesquisa, sem etiqueta; site não lido fica branco (R45). Verde #00FF00 só para o ESG declarado; laranja para «cabe criar». */
-const ESG_OPC=[["ESG declarado","sim"],["cabe criar ESG","criar"],["ESG não verificado","cinza"]];
-function _tagEsg(e){ const g=e.esg; if(!g||!g.opcao) return ""; const c=(ESG_OPC.find(o=>o[0]===g.opcao)||["","cinza"])[1];
-  return `<i class="ep-tag-esg ${c}" title="${esc(g.resumo||g.tipo||g.achado||"")}">${esc(g.opcao)}</i>`; }
-function _curtoCrit(k){ return CRIT_CURTO[k]||k; }
-function _curto(n){ return String(n||"")
-  .replace("Fundo da Criança e do Adolescente","FIA · criança")
-  .replace("Lei de Incentivo ao Esporte","Lei do Esporte")
-  .replace("Fundo de Cultura de Goiás (Goyazes)","Goyazes")
-  .replace("Programa de Alimentação do Trabalhador","PAT"); }
-function _capital(v){ const n=Number(String(v||"").replace(/[^\d]/g,"")); return n?_din(n):""; }
-
-window.carregaEmpresas=async function(){ if(window.EMP)return window.EMP;
-  // 11/10 (titular): dados ATUAIS — lê direto do repositório (refeito todos os dias), com a cópia do site como reserva
-  try{ for(const u of ["dados/ranking_apoiadores.json?t="+Date.now(),"dados/ranking_apoiadores.json?v="+Date.now()]){
-         try{ const r=await fetch(u,{cache:"no-store"}); if(r.ok){ window.EMP=await r.json(); break; } }catch(e){} } }
-  catch(e){}
-  // 24/12/2026: sem o arquivo, a lista diz que não veio; antes, a tela se redesenhava sem parar e travava o painel
-  return window.EMP=window.EMP||{empresas:[],erro:true}; };
-
-window.empLista=function(k){ window.EMPV.lista=k; window.EMPV.pagina=0; window.desenhaApoiadores(); };
-window.empPagina=function(n){ window.EMPV.pagina=n; window.desenhaApoiadores();
-  const c=$("emp-ranking-caixa"); if(c&&c.scrollIntoView)c.scrollIntoView({block:"start"}); };
-window.empFiltro=function(c,v){ window.EMPV[c]=v; window.EMPV.pagina=0; window.desenhaApoiadores(); };
-window.empLimpa=function(){ window.EMPV.q="";window.EMPV.uf="";window.EMPV.so="";window.EMPV.lei="";window.EMPV.dest="";window.EMPV.nivel="";window.EMPV.esg="";
-  window.EMPV.pagina=0; window.desenhaApoiadores(); };
-
-function _filtra(e){ const F=window.EMPV, c=e.cadastro||{}, pt=e.potencial||{};
-  if(F.uf && (c.uf||"")!==F.uf) return false;
-  // 25/09 (titular): tipo de recurso (lei) e estado de DESTINO do recurso aplicado (estado do projeto que recebeu)
-  if(F.nivel && e.nivel!==F.nivel) return false;
-  if(F.esg && (e.esg||{}).opcao!==F.esg) return false;
-  if(F.lei && !(e.programas||[]).some(p=>p.chave===F.lei && (p.verificado||p.historico))) return false;
-  if(F.dest && !(((e.salic||{}).destino||{})[F.dest])) return false;
-  if(F.so==="contato" && !(c.telefone||c.email||e.site)) return false;
-  if(F.so==="site" && !e.site) return false;   // 24/12/2026 (titular): a opção do site
-  if(F.so==="valor" && !pt.apurou) return false;
-  if(F.so==="goias" && (c.uf||"")!=="GO") return false;
-  if(F.q){ const s=[e.nome,c.razao_social,c.nome_fantasia,c.cnae_principal,c.municipio,e.apoia,e.programa]
-      .filter(Boolean).join(" ").toLowerCase();
-    if(!s.includes(F.q.toLowerCase())) return false; }
-  return true; }
-
-window.desenhaApoiadores=function(){
-  const el=$("rank-apoiadores"); if(!el)return;
-  if(window.AMCPedidos&&window.AMCPedidos.tela(el,window.EMPV.lista))return;   // 25/12/2026 (R84): as empresas que eram do Farol e os pedidos de recursos
-  const cx=$("emp-ranking-caixa"); if(!window.EMP&&cx&&cx.classList.contains("oculto")) return;   // 31/12/2026: 27 MB que só o Ranking usa; ao abrir a aba, desenhaEditais chama de novo
-  if(!window.EMP){ el.innerHTML='<p class="ep-carrega">Carregando as empresas mapeadas…</p>';
-    window.carregaEmpresas().then(()=>window.desenhaApoiadores()); return; }
-  const R=window.EMP;
-  if(R.erro||!(R.empresas||[]).length){
-    el.innerHTML='<p class="ep-vazio">A lista de empresas ainda não foi gerada. Ela aparece aqui assim que o sistema publicar o ranking.</p>'; return; }
-
-  const F=window.EMPV, L=LISTAS[F.lista];
-  const daLista=(R.empresas||[]).filter(e=>e.origem===L.origem);
-  const cfg=((R.listas||{})[L.cat])||{};
-  const filtradas=daLista.filter(_filtra);
-  const paginas=[]; for(let i=0;i<filtradas.length;i+=100)
-    paginas.push({n:paginas.length+1,de:i+1,ate:Math.min(i+100,filtradas.length)});
-  const pg=paginas[F.pagina]||paginas[0]||{n:1,de:1,ate:0};
-  const fatia=filtradas.slice(pg.de-1,pg.ate);
-  const somaMin=fatia.reduce((s,e)=>s+(((e.potencial||{}).irpj||{}).direcionavel_min||0),0);
-  const somaMax=fatia.reduce((s,e)=>s+(((e.potencial||{}).irpj||{}).direcionavel_max||0),0);
-  const ufs=[...new Set(daLista.map(e=>(e.cadastro||{}).uf).filter(Boolean))].sort();
-  const comValor=fatia.filter(e=>(e.potencial||{}).apurou).length;
-
-   const _quando=R.gerado_em?new Date(R.gerado_em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"America/Sao_Paulo"}):"—";
-  el.innerHTML=`<div class="meta ep-quando" style="margin:0 0 8px">Dados atualizados em <b>${_quando}</b> (Brasília) — o ranking é refeito todos os dias com o catálogo de incentivos (Rouanet, Goyazes, Lei de Incentivo ao Esporte, PRONON, PRONAS…).</div>
-  <section class="ep" style="--c:${L.cor};--f:${L.fundo}">
-    <div class="ep-abas" role="tablist">
-      ${Object.entries(LISTAS).map(([k,v])=>{const n=(R.empresas||[]).filter(e=>e.origem===v.origem).length;
-        return `<button role="tab" aria-selected="${k===F.lista}" class="ep-aba ${k===F.lista?"on":""}"
-          style="--ac:${v.cor}" onclick="empLista('${k}')"><span>${esc(v.rot)}</span><b>${n}</b></button>`;}).join("")}${window.AMCPedidos?window.AMCPedidos.abas(F.lista):""}
-    </div>
-    <p class="ep-sub">${esc(L.sub)}</p>
-
-    <div class="ep-resumo">
-      <div><span class="ep-rot">Nesta página</span><b>${fatia.length}</b><small>de ${filtradas.length} na lista${filtradas.length!==daLista.length?` (${daLista.length} sem filtro)`:""}</small></div>
-      ${somaMax?`<div><span class="ep-rot">IRPJ direcionável por ano</span><b class="ep-din">${_fx(somaMin,somaMax)}</b><small>estimado em ${comValor} das ${fatia.length}</small></div>`:""}
-      <div><span class="ep-rot">Nota média desta página</span><b>${Math.round(fatia.reduce((s,e)=>s+(e.pontos_lista||0),0)/(fatia.length||1))}</b><small>de ${cfg.teto||100} possíveis nos critérios desta lista</small></div>
-      <div><span class="ep-rot">Dados levantados</span><b class="ep-conf">${Math.round((cfg.confianca_media||0)*100)}%</b><small>dos critérios têm dado; o resto aparece como não levantado</small></div>
-    </div>
-
-    ${(cfg.criterios||[]).length?`<details class="ep-crit"><summary>Como esta lista é pontuada — ${(cfg.criterios||[]).length} critérios, ${cfg.teto} pontos</summary>
-      <table class="ep-crit-t"><tbody>${(cfg.criterios||[]).map(c=>`<tr><td class=p>${c.peso}</td><td class=r>${esc(c.rotulo)}</td><td class=q>${esc(c.porque)}</td></tr>`).join("")}</tbody></table>
-      ${(cfg.criterios_sem_dado||[]).length?`<p class="ep-crit-f"><b>Ainda sem dado em parte das empresas:</b> ${(cfg.criterios_sem_dado||[]).join(" · ")}. Um critério sem dado não vira zero: fica como <i>não levantado</i>, e a nota carrega essa ressalva.</p>`:""}
-    </details>`:""}
-    <div class="ep-filtros">
-      <input id="ep-q" class="ep-campo" placeholder="nome, razão social, atividade ou cidade" value="${esc(F.q)}">
-      <select id="ep-uf" class="ep-sel"><option value="">todos os estados (sede)</option>${ufs.map(u=>`<option ${F.uf===u?"selected":""} value="${esc(u)}">${esc(u)}</option>`).join("")}</select>
-      <select id="ep-nivel" class="ep-sel" onchange="EMPV.nivel=this.value;EMPV.pagina=0;desenhaApoiadores()"><option value="">todos os níveis</option>${["Parceira social","Destinadora ativa","Destinadora eventual","Potencial","A prospectar"].map(n=>`<option ${F.nivel===n?"selected":""} value="${n}">${n}${(R.niveis||{})[n]!=null?" ("+R.niveis[n]+")":""}</option>`).join("")}</select>
-      <select id="ep-lei" class="ep-sel" onchange="EMPV.lei=this.value;EMPV.pagina=0;desenhaApoiadores()"><option value="">todos os tipos de recurso</option>${(R.catalogo_de_leis||[]).map(l=>`<option ${F.lei===l.chave?"selected":""} value="${esc(l.chave)}">${esc(l.curto||l.nome)}</option>`).join("")}</select>
-      <select id="ep-dest" class="ep-sel" onchange="EMPV.dest=this.value;EMPV.pagina=0;desenhaApoiadores()"><option value="">qualquer estado de destino</option>${(R.estados_de_destino||[]).map(u=>`<option ${F.dest===u?"selected":""} value="${esc(u)}">destino: ${esc(u)}</option>`).join("")}</select>
-      <select id="ep-esg" class="ep-sel" aria-label="ESG da empresa" onchange="empFiltro('esg',this.value)"><option value="">ESG: todas</option>${ESG_OPC.map(([o])=>`<option ${F.esg===o?"selected":""} value="${o}">${o} (${daLista.filter(e=>(e.esg||{}).opcao===o).length})</option>`).join("")}</select>
-      <select id="ep-so" class="ep-sel"><option value="">todas</option>
-        <option ${F.so==="contato"?"selected":""} value="contato">com contato</option>
-        <option ${F.so==="site"?"selected":""} value="site">com site</option>
-        <option ${F.so==="valor"?"selected":""} value="valor">com valor estimado</option>
-        <option ${F.so==="goias"?"selected":""} value="goias">só de Goiás</option></select>
-      ${(F.q||F.uf||F.so||F.lei||F.dest||F.nivel||F.esg)?`<button class="ep-limpa" onclick="empLimpa()">limpar filtros</button>`:""}
-    </div>
-
-
-    <div class="ep-cab" aria-hidden="true">
-      <span>#</span><span>Empresa</span><span>${F.lista==="tributaria"?"Já destinou por":"Como apoia"}</span>
-      <span class="ep-meio">ESG</span><span class="ep-meio">Nota social</span><span>${F.lista==="tributaria"?"Pode direcionar":"Levantado"}</span><span>Contato</span>${window.AMCPedidos?'<span class="ep-pedc">Pedido</span>':""}</div>
-
-
-    <ol class="ep-lista" start="${pg.de}">
-    ${fatia.map(e=>{const c=e.cadastro||{}, pt=e.potencial||{}, ir=pt.irpj||{};
-      const contato=e.site?{h:e.site,t:"site",e:true}
-        :c.email?{h:"mailto:"+c.email,t:c.email,e:false}
-        :c.telefone?{h:"tel:"+String(c.telefone).replace(/\D/g,""),t:String(c.telefone),e:false}:null;
-      return `<li class="ep-l" tabindex="0" role="button" aria-label="abrir ficha de ${esc(e.nome)}, ${e.n_na_lista}ª da lista"
-        onclick="fichaEmpresa('${esc(e.uid)}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();fichaEmpresa('${esc(e.uid)}')}">
-        <span class="ep-pos">${e.n_na_lista||e.posicao}</span>
-        <span class="ep-nome"><b>${esc(e.nome)}</b>${e.nivel?`<i class="ep-nivel n${e.nivel_ordem||5}" title="${esc((e.pontuacao||{}).porque||"")}">${esc(e.nivel)}</i>`:""}${c.cnpj?`<small>${esc(c.cnpj)}</small>`:`<small class="ep-falta">CNPJ a levantar</small>`}</span>
-        <span class="ep-prog">${(()=>{const C=(e.pontuacao||{}).componentes||{};
-          if(F.lista==="tributaria"){
-            // TODAS as leis sempre à vista: colorida quando há destinação registrada,
-            // apagada quando não há. Assim a linha mostra o que existe E o que falta.
-            const meus={}; (e.programas||[]).forEach(p=>meus[p.chave]=p);
-            return leis(R).map(L=>{const m=meus[L.chave];
-              const cls=!m?"nao":((m.verificado||m.historico)?"fez":"nao");   // aceso = participou; cinza = não participou
-              const t=!m?`${L.nome} — nenhuma destinação registrada. ${L.lei} · ${L.orgao} · até ${L.teto}`
-                       :`${L.nome} — ${m.verificado?"VERIFICADO em fonte oficial: "+(m.prova||""):m.historico?"já destinou":"citado, a confirmar"}. ${L.lei} · ${L.orgao} · até ${L.teto}. Como se entra: ${L.porta}`;
-              return `<i class="ep-lei ${cls}" style="--lc:${L.cor}" title="${esc(t)}">${esc(L.curto)}</i>`;}).join("");
-          }
-          return (cfg.criterios||[]).map(c=>`<i class="ep-lei ${C[c.chave]?"fez":"nao"}" style="--lc:${_corCrit(c.chave)}"
-            title="${esc(c.rotulo)}: ${C[c.chave]||0} de ${c.peso}. ${esc(c.porque)}">${esc(_curtoCrit(c.chave))}</i>`).join("");
-          })()}</span>
-        <span class="ep-cesg">${_tagEsg(e)||'<em title="ninguém pesquisou o ESG desta empresa ainda">–</em>'}</span>
-        <span class="ep-esg" title="impacto social: ${esc((e.pontuacao||{}).porque||"")}"><b>${e.pontos_lista??0}</b>
-          <small>${(e.pontuacao||{}).base??"–"} de 100 · ${esc(e.nivel||"—")}</small></span>
-        <span class="ep-valor">${F.lista==="tributaria"
-          ? (pt.apurou?`<b>${_fx(ir.direcionavel_min,ir.direcionavel_max)}</b><small>${ir.teto_pct}% do IRPJ</small>`
-                      :`<em>${esc((pt.motivo||"sem estimativa").split("—")[0].trim().slice(0,34))}</em>`)
-          : `<b class="ep-conf">${5-((e.pontuacao||{}).a_pesquisar||[]).length}/5</b>`}</span>
-        <span class="ep-ct">${contato
-          ? `<a href="${esc(contato.h)}"${contato.e?' target="_blank" rel="noopener noreferrer"':""} onclick="event.stopPropagation()">${esc(contato.t)}</a>`
-          : `<em>a levantar</em>`}</span>
-        ${window.AMCPedidos?`<span class="ep-ped">${window.AMCPedidos.botao(e)}</span>`:""}
-      </li>`;}).join("")}
-    </ol>
-    ${paginas.length>1?(()=>{const atual=F.pagina, ult=paginas.length-1;   /* 01/11/2026: a paginação compacta, abaixo da lista */
-      const mostra=[...new Set([0,1,2,atual-2,atual-1,atual,atual+1,atual+2,ult])].filter(i=>i>=0&&i<=ult).sort((a,b)=>a-b);
-      let html="", ant=-1; mostra.forEach(i=>{ if(i-ant>1) html+=`<span class="ep-rot">…</span>`; const x=paginas[i];
-        html+=`<button class="ep-pg ${i===atual?"on":""}" onclick="empPagina(${i})" title="empresas ${x.de} a ${x.ate}"><b>${x.de}–${x.ate}</b></button>`; ant=i; });
-      return `<nav class="ep-paginas" aria-label="Páginas do ranking"><button class="ep-pg" ${atual?"":"disabled"} onclick="empPagina(${Math.max(0,atual-1)})">Anterior</button>${html}<span class="ep-rot">${paginas.length} páginas</span><button class="ep-pg" ${atual<ult?"":"disabled"} onclick="empPagina(${Math.min(ult,atual+1)})">Próxima</button></nav>`;})():""}
-    ${!fatia.length?`<p class="ep-vazio">Nenhuma empresa desta lista passa pelos filtros. ${(F.q||F.uf||F.porte||F.so||F.esg)?'<button class="ep-limpa" onclick="empLimpa()">Limpar filtros</button>':""}</p>`:""}
-    <p class="ep-pe"><b>A nota mede o impacto social comprovado, igual nas duas listas:</b> o dinheiro em projetos sociais (30), a continuidade (20), as causas apoiadas (15), o programa social próprio (20) e o projeto em Goiás (15). O ICMS, o porte e o cadastro não dão ponto. O valor que a empresa pode direcionar é estimado e não entra na nota.</p>
-  </section>`;
-
-  const q=$("ep-q"); if(q){ q.oninput=()=>{clearTimeout(window._epT);window._epT=setTimeout(()=>empFiltro("q",q.value),250);};
-    if(F.q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } }
-  const uf=$("ep-uf"); if(uf)uf.onchange=()=>empFiltro("uf",uf.value);
-  const pt=$("ep-pt"); if(pt)pt.onchange=()=>empFiltro("porte",pt.value);
-  const so=$("ep-so"); if(so)so.onchange=()=>empFiltro("so",so.value);
-};
-
-// 24/12/2026 (titular: «inclua no cadastro de contato de cada a opção do site»): o site em toda ficha, com o que falta dito
-const _siteUrl=window._siteUrl=e=>{const s=String(e.site||"").trim(); return /^https?:\/\//i.test(s)?s:/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s)?"https://"+s:"";};
-function _siteHtml(e){
-  const s=((e.porte_fiscal||{}).site)||{}, u=_siteUrl(e);
-  if(u) return `<div class="rel-linha"><b>Site:</b> <a href="${esc(u)}" target=_blank rel="noopener noreferrer">${esc(u)}</a>${s.abertura&&s.endereco===e.site?` <span class=meta>(${esc(s.abertura)})</span>`:""}</div>`;
-  const falta=s.endereco?`a confirmar se é da empresa: ${s.endereco}`:s.situacao==="procurado e não localizado"?"procurado em 24/12/2026 e não localizado":"a levantar";
-  return `<div class="rel-linha"><b>Site:</b> <span class=meta>${esc(falta)}</span></div>`;
-}
-// 24/12/2026 (titular): a receita e os impostos; o publicado e a estimativa nossa nunca se misturam
-function _porteHtml(p){
-  if(!p||!p.receita) return "";
-  const r=p.receita, i=p.impostos||{}, d=p.destinacao||{}, pub=r.tipo==="publicada";
-  const v=x=>x>0?_din(x):"R$ 0", fx=a=>!a?"":a[0]===a[1]?v(a[0])+(a[0]>0?" (do balanço)":""):`${v(a[0])} a ${v(a[1])}`;
-  const fonte=/^https?:\/\//i.test(r.fonte||"")?` · <a href="${esc(r.fonte)}" target=_blank rel="noopener noreferrer">fonte</a>`:"";
-  const L=(n,x)=>x?`<tr><td>${n}</td><td class=v>${x}</td></tr>`:"", l=(n,x)=>x?`<div class="rel-linha"><b>${n}:</b> ${esc(String(x))}</div>`:"";
-  return `<div class="ep-conta" style="margin-top:10px">
-    <span class="ep-rot">Receita por ano · ${pub?"publicada":"estimativa nossa"}</span>
-    <div class="ep-conta-v">${pub?_din(r.valor):`${_din(r.min)} a ${_din(r.max)}`}</div>
-    <div class=meta>${pub?`${esc(r.o_que_mede||"receita")} de ${esc(String(r.ano||""))}${r.confianca?" · "+esc(r.confianca):""}`:`valor central ${_din(r.valor)} · confiança ${esc(r.confianca||"baixa")} · ${esc(r.como||"")}`}${fonte}</div>
-    <span class="ep-rot" style="display:block;margin-top:10px">Impostos por ano · faixa estimada por nós</span>
-    <table class="ep-leis"><tbody>${L("ICMS pago a Goiás",fx(i.icms_goias))}${L("IRPJ e CSLL",fx(i.irpj_csll))}${L("PIS e Cofins",fx(i.pis_cofins))}${L("ISS",fx(i.iss))}${L("<b>Total</b>",fx(i.total))}</tbody></table>
-    ${l("O que o balanço publicou",i.publicado)}
-    <details class="ep-como"><summary>De onde veio cada imposto</summary><p>${esc(i.como||"")}. O imposto pago por empresa é sigiloso; a faixa serve só de ordem de grandeza.</p></details>
-    <span class="ep-rot" style="display:block;margin-top:10px">O que oferecer a ela</span>
-    ${l("Caminho",d.caminho)}${l("Doação direta, limite estimado em 2027",d.doacao_direta_2027?_din(d.doacao_direta_2027):"")}
-    ${l("Já deduziu para fins sociais em 2023",d.deduzido_2023_por_lei)}${l("Leis que não usou em 2023",d.leis_nao_usadas_2023)}${l("Anos em que destinou imposto",d.anos)}
-    ${l("Projetos apoiados no Goyazes",d.goyazes_projetos?`${d.goyazes_projetos}${d.goyazes_edicoes?", em "+d.goyazes_edicoes:""}`:"")}${l("Posição no ICMS de Goiás em 2025",d.icms_posicao_2025?d.icms_posicao_2025+"ª das 500 maiores":"")}
-    ${l("Incentivo de ICMS",d.incentivo_icms)}${l("FCO aprovado",d.fco?_din(d.fco):"")}
-  </div>`;
-}
-
-window.fichaEmpresa=async function(uid,opc){
-  const R=window.EMP||{}, e=(R.empresas||[]).find(x=>x.uid===uid); if(!e)return;
-  // 01/11/2026 (titular): a empresa no popup "Pergaminho"; sem 3D (ou no botão "Ficha completa"), a ficha de hoje
-  if(!(opc&&opc.classico)&&window.abrirPergaminhoEmpresa){ try{ if(await window.abrirPergaminhoEmpresa(e)) return; }catch(x){} }
-  const _hist=e.salic?await historicoRouanet((e.cadastro||{}).cnpj):null;
-  const c=e.cadastro||{}, pt=e.potencial||{}, ir=pt.irpj||{};
-  const L=Object.values(LISTAS).find(v=>v.origem===e.origem)||LISTAS.doadoras;
-  const li=(r,v)=>v?`<div class="rel-linha"><b>${r}:</b> ${esc(String(v))}</div>`:"";
-  // 29/09 (titular): DOSSIÊ INVESTIGATIVO do Interceptador — composição, contatos, projetos e atuação no terceiro setor
-  if(!window._DOSS){ try{ const r=await fetch("dados/dossies_empresas.json"); window._DOSS=r.ok?await r.json():{itens:[]}; }catch(x){ window._DOSS={itens:[]}; } }
-  const _c8=String(c.cnpj||"").replace(/\D/g,"").slice(0,8);
-  const DZ=((window._DOSS||{}).itens||[]).find(d=>(_c8&&String(d.cnpj||"").slice(0,8)===_c8)||String(d.nome||"").toLowerCase()===String(e.nome||"").toLowerCase());
-  const dossHtml=DZ?`<div class="doss"><div class="doss-t">Dossiê investigativo <span class=meta>· Piloto - Interceptador · ${br(String(DZ.em||"").slice(0,10))} · completude ${DZ.completude??0}/6</span></div>
-      ${DZ.resumo?`<div style="margin-bottom:4px">${esc(DZ.resumo)}</div>`:""}
-      ${DZ.socios?`<div class="rel-linha"><b>Sócios e administradores:</b> ${DZ.socios}</div>`:""}
-      ${DZ.contatos?`<div class="rel-linha"><b>Contatos:</b> ${[...(DZ.contatos.telefones||[]),DZ.contatos.email,DZ.contatos.site].filter(Boolean).map(x=>esc(String(x))).join(" · ")||"—"}${DZ.contatos.endereco?" · "+esc(DZ.contatos.endereco):""}</div>`:""}
-      ${(DZ.projetos||[]).length?`<div class="rel-linha"><b>Projetos e incentivos verificados:</b> ${DZ.projetos.map(p=>`${esc(p.mecanismo)}${p.anos?" ("+esc(String(p.anos))+")":""}`).join(" · ")}</div>`:""}
-      <div class=meta>${DZ.atua===true?"atua no terceiro setor":DZ.atua===false?"sem atuação social identificada no site":""}</div></div>`
-    :`<div class="doss"><div class="doss-t">Dossiê investigativo</div><div class=meta>ainda não elaborado — as empresas de Goiás do cadastro entram na fila do Interceptador logo depois das missões especiais</div></div>`;
-  abreModal(
-   `<h3 style="margin:0">${esc(e.nome)}</h3>
-    <div class=meta><span class="ep-selo" style="background:${L.cor}">${esc(L.rot)}</span>posição ${e.posicao}${c.uf?" · "+esc(c.uf):""}${_tagEsg(e)}</div>`,
-   `<div class="rel-janela">${window.AMCPedidos?window.AMCPedidos.bloco(e):""}${dossHtml}
-      ${pt.apurou?`<div class="ep-conta">
-        <span class="ep-rot">Pode direcionar por ano</span>
-        <div class="ep-conta-v">${_fx(ir.direcionavel_min,ir.direcionavel_max)}</div>
-        <table class="ep-leis"><tbody>${Object.values(ir.por_lei||{}).map(l=>
-          `<tr><td>${esc(l.nome)}</td><td class=p>${l.limite_pct}%</td><td class=v>${_fx(l.min,l.max)}</td><td class=s>${esc(l.serve_para)}</td></tr>`).join("")}</tbody></table>
-        <details class="ep-como"><summary>Como se chegou a esses valores</summary>
-          ${pt.passos?`<ol>${pt.passos.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:`<ol><li>${esc(pt.base_do_calculo)}</li>
-            <li>faturamento estimado de ${_din(pt.faturamento.min)} a ${_din(pt.faturamento.max)} por ano</li>
-            <li>margem de ${pt.margem_usada_pct}% → lucro de ${_din(pt.lucro_estimado.min)} a ${_din(pt.lucro_estimado.max)}</li>
-            <li>IRPJ devido de ${_din(ir.devido_min)} a ${_din(ir.devido_max)}, somando 15% mais o adicional de 10% sobre o que passa de R$ 240 mil</li>
-            <li>até ${ir.teto_pct}% disso pode ir para as leis de incentivo</li></ol>`}
-          <p>${esc(pt.aviso)}</p></details>
-        <p class="ep-icms"><b>ICMS:</b> ${esc(pt.icms.porque)}</p>
-      </div>`:`<div class="ep-conta sem"><b>Sem estimativa de valor.</b> ${esc(pt.motivo||"dados do cadastro insuficientes")}.</div>`}
-      ${_porteHtml(e.porte_fiscal)}
-      ${(()=>{const P=e.pontuacao||{}, C=P.componentes, crit=(((R.listas||{})[L.cat]||{}).criterios)||[]; if(!C||!crit.length) return "";
-        // R74 (titular, 24/12/2026): a nota é o impacto social comprovado. Três estados: pontuou; verificado, não tem; falta pesquisar
-        const diz=String(P.porque||"").split(" · "), falta=P.a_pesquisar||[];
-        const item=(c,i)=>{const n=C[c.chave]||0, t=n?"fez":falta.includes(c.chave)?"sem":"nao";
-          return `<div class="ep-nt ${t}"><span class="ep-nt-ico" aria-hidden="true">${n?"&#10003;":t==="sem"?"?":"&#8722;"}</span>
-            <span class="ep-nt-txt"><b>${esc(c.rotulo)}</b><small>${esc(c.porque)}</small></span>
-            <span class="ep-nt-val">${esc(String(diz[i]||"").replace(/: \d+$/,""))}</span><span class="ep-nt-pt">${n?`+${n} de ${c.peso}`:`<i>0</i> de ${c.peso}`}</span></div>`;};
-        return `<div class="fdoc-t" style="margin-top:4px">Nota de impacto social: ${e.pontos_lista??0} de 100 <span class=meta>· só chega a 100 quem tem o máximo nos cinco critérios</span></div>
-          ${e.porta_de_entrada?`<div class=meta style="margin-bottom:8px"><b>Porta de entrada:</b> ${esc(e.porta_de_entrada)}</div>`:""}
-          <div class="ep-nt-bloco">${crit.map(item).join("")}</div>
-          ${falta.length?`<p class="ep-crit-f">${falta.length===1?"Um critério ainda não foi pesquisado":falta.length+" critérios ainda não foram pesquisados"}: a nota pode subir quando o Eldorado pesquisar a empresa.</p>`:""}`;})()}
-      ${(()=>{const meus={};(e.programas||[]).forEach(x=>meus[x.chave]=x);
-        const cat=leis(R); if(!cat.length)return "";
-        const com=cat.filter(L=>meus[L.chave]), sem=cat.filter(L=>!meus[L.chave]);
-        return `<div class="ep-progs" style="margin-top:14px">
-          <div class="ep-progs-t">Programas de incentivo
-            <span class=meta>${com.length} com registro · ${sem.length} sem registro</span></div>
-          ${com.map(L=>{const m=meus[L.chave];return `<div class="ep-prog-l ${m.historico?"fez":"cit"}" style="--lc:${L.cor}">
-            <div class="ep-prog-c"><b style="color:${L.cor}">${esc(L.nome)}</b><span class="ep-prog-s">${m.historico?"já destinou":"citado — a confirmar"}</span></div>
-            <div class="ep-prog-d"><span>${esc(L.lei)}</span><span>${esc(L.orgao)}</span><span>até ${esc(L.teto)}</span></div>
-            <div class="ep-prog-p"><b>Como se entra:</b> ${esc(L.porta)}</div>
-            ${m.prova?`<div class="ep-prog-e">${esc(m.prova)}</div>`:""}</div>`;}).join("")}
-          ${sem.length?`<div class="ep-progs-sem"><b>Sem registro de destinação:</b>
-            ${sem.map(L=>`<i class="ep-lei nao" style="--lc:${L.cor}" title="${esc(L.nome)} · ${esc(L.lei)} · ${esc(L.orgao)} · até ${esc(L.teto)}. Como se entra: ${esc(L.porta)}">${esc(L.curto)}</i>`).join("")}
-            <p>Não quer dizer que a empresa não possa: quer dizer que não achamos registro público. Cada uma tem teto próprio e soma ao que ela já faz.</p></div>`:""}
-        </div>`;})()}
-      ${false?`<div class="ep-progs">
-        ${(e.programas||[]).map(pr=>`<div class="ep-prog-l ${pr.historico?"fez":"cit"}">
-          <div class="ep-prog-c"><b>${esc(pr.nome)}</b><span class="ep-prog-s">${pr.verificado?"verificado em fonte oficial ("+esc(pr.fonte||"")+")":pr.historico?"já destinou":"citado — a confirmar"}</span></div>
-          <div class="ep-prog-d"><span>${esc(pr.lei)}</span><span>${esc(pr.orgao)}</span><span>até ${esc(pr.teto)}</span></div>
-          <div class="ep-prog-p"><b>Como se entra:</b> ${esc(pr.porta)}</div>
-          ${pr.prova?`<div class="ep-prog-e">${esc(pr.prova)}</div>`:""}</div>`).join("")}
-      </div>`:""}
-      ${e.tambem_em?`<div class="ep-dupla-box"><b>Esta empresa também está na outra lista</b>
-        <p>Aparece em <b>${esc(e.tambem_em.lista==="destinacao_tributaria"?"Destinação tributária":"Doação e patrocínio")}</b>, na ${e.tambem_em.posicao}ª posição de lá. São caminhos diferentes e podem ser pedidos separadamente — um pelo setor fiscal, outro pelo marketing.</p></div>`:""}
-      <div class="fdoc-t" style="margin-top:14px">Identificação</div>
-      ${li("Razão social",c.razao_social)}${li("Nome fantasia",c.nome_fantasia)}${li("CNPJ",c.cnpj)}
-      ${li("Atividade principal",(c.cnae_codigo?c.cnae_codigo+" — ":"")+(c.cnae_principal||""))}
-      ${(c.cnaes_secundarios||[]).length?`<div class="rel-linha"><b>Outras atividades:</b> ${(c.cnaes_secundarios||[]).map(esc).join(" · ")}</div>`:""}
-      ${li("Natureza jurídica",c.natureza_juridica)}${li("Porte",c.porte)}${li("Situação cadastral",c.situacao)}
-      ${li("Capital social",_capital(c.capital_social))}${li("Início de atividade",c.abertura)}
-      ${li("Município",[c.municipio,c.uf].filter(Boolean).join("/"))}${li("Endereço",c.endereco)}
-      <div class="fdoc-t" style="margin-top:14px">Como chegar até ela</div>
-      ${_siteHtml(e)}${li("Telefone",c.telefone)}${li("E-mail",c.email)}
-      ${!(c.telefone||c.email||e.site)?`<div class="rel-linha meta">Nenhum contato no cadastro. O primeiro passo é levantar o canal de responsabilidade social no site da empresa.</div>`:""}
-      ${(c.qsa||[]).length?`<div class="fdoc-t" style="margin-top:14px">Quem responde pela empresa</div>
-        <ul class="rel-lista">${(c.qsa||[]).map(s=>`<li>${esc(s.nome)}${s.qualificacao?` — <span class=meta>${esc(s.qualificacao)}</span>`:""}</li>`).join("")}</ul>`:""}
-      ${(e.por||[]).length?`<div class="fdoc-t" style="margin-top:14px">Por que está nesta lista</div>
-        <ul class="rel-lista">${(e.por||[]).slice(0,8).map(x=>`<li>${esc(String(x))}</li>`).join("")}</ul>`:""}
-      ${(e.programa||e.apoia||e.via_de_entrada||e.endereco_da_porta)?`<div class="fdoc-t" style="margin-top:14px">Investimento social conhecido</div>${li("Programa",e.programa)}${li("Apoia",e.apoia)}${li("Via de entrada",e.via_de_entrada)}${li("Onde pedir",e.endereco_da_porta)}`:""}
-      ${e.esg?`<div class="fdoc-t" style="margin-top:14px">ESG ${_tagEsg(e)}</div>
-        ${li("O que foi encontrado",(e.esg.achado||"")+(e.esg.tipo?" ("+e.esg.tipo+")":""))}${li("Resumo",e.esg.resumo)}
-        ${/^https?:\/\/\S+$/.test(e.esg.prova||"")?`<div class="rel-linha"><b>Prova:</b> <a href="${esc(e.esg.prova)}" target=_blank rel="noopener noreferrer">${esc(e.esg.prova)}</a></div>`:li("Prova",e.esg.prova)}
-        ${li("Como abordar",e.esg.argumento)}${li("Pesquisado em",br(String(e.esg.em||"").slice(0,10)))}`:""}
-      <div class="ep-futuro"><b>Relatório completo desta empresa</b>
-        <p>Quem decide, projetos já apoiados e contatos diretos entram aqui quando você enviar o material.</p>
-        ${(c.a_completar||[]).length?`<p class=meta>Ainda falta no cadastro: ${(c.a_completar||[]).join(", ")}.</p>`:""}</div>
-      ${htmlHistoricoRouanet(e,_hist)}
-    </div>`);
-};
-window.fichaApoiador=window.fichaEmpresa;   // nome antigo, para não quebrar chamada remanescente
-
 /* ── O AVIÃO DO PILOTO, AO VIVO ────────────────────────────────────────────────────────
    Aparece SÓ sobre o lugar exato onde o Piloto está trabalhando agora — a linha do motor na
    Bússola, o edital em resgate — e em lugar nenhum mais. Sem missão em curso, ou com esse
@@ -6353,25 +5864,6 @@ window.anexarDescricoes=function(){
   new MutationObserver(()=>window.anexarDescricoes()).observe(alvo,{childList:true,subtree:true});
   window.carregaDescricoes();
 })();
-/* HISTÓRICO DE DOAÇÕES (Rouanet) dentro da ficha da empresa (titular, 25/09): as doadoras vivem na lista de
-   destinação tributária, não numa segunda lista. O histórico vem em fatias pelo começo do CNPJ
-   (dados/doadoras/h/NN.json), carregado só quando a ficha abre. */
-const _doaFatias={}; const _brl=v=>"R$ "+Number(v||0).toLocaleString("pt-BR",{maximumFractionDigits:0});
-window.historicoRouanet=async function(cnpj){
-  const cn=String(cnpj||"").replace(/\D/g,""); if(cn.length<8) return null;
-  const f=cn.slice(0,2); if(!_doaFatias[f]){ try{ const r=await fetch(`dados/doadoras/h/${f}.json?v=${Date.now()}`); _doaFatias[f]=r.ok?await r.json():{}; }catch(e){ _doaFatias[f]={}; } }
-  return _doaFatias[f][cn]||null;
-};
-window.htmlHistoricoRouanet=function(e,h){
-  const s=e.salic||{}; if(!s.total&&!h) return "";
-  const anos=h?Object.entries(h.por_ano):[], mx=Math.max(1,...anos.map(a=>a[1]));
-  return `<div class="fdoc-t">Histórico de doações — Lei Rouanet (base pública do SALIC)</div>
-    <p><b>Total destinado:</b> ${_brl(s.total)}${(s.anos||[]).length?` · anos: ${s.anos.join(", ")}`:""}</p>`+
-    (h?`${anos.map(([a,v])=>`<div style="display:grid;grid-template-columns:44px 1fr 120px;gap:8px;align-items:center;font-size:12px"><span>${a}</span><div class="hist-barra" style="width:${Math.max(2,100*v/mx)}%"></div><span style="text-align:right;font-variant-numeric:tabular-nums">${_brl(v)}</span></div>`).join("")}
-        <div class="fdoc-t">Estado de destino do recurso</div><div class="cfg-tags">${Object.entries(h.por_uf_destino||{}).map(([u,v])=>`<span>${esc(u)} · ${_brl(v)}</span>`).join("")||"<span class=meta>sem estado identificado</span>"}</div>
-        <div class="fdoc-t">Projetos apoiados (mais recentes)</div><table class="cfg-t"><tbody>${(h.projetos||[]).slice(0,40).map(x=>`<tr><td>${esc(x.data||"")}</td><td>${esc(x.projeto||"PRONAC "+x.pronac)}</td><td>${esc(x.uf||"")}</td><td style="text-align:right;white-space:nowrap">${_brl(x.valor)}</td></tr>`).join("")}</tbody></table>`
-      :`<p class=meta>O ano a ano, os projetos apoiados e o estado de destino desta empresa estão sendo coletados no servidor, das maiores doadoras para as menores; aparecem aqui assim que a coleta passar por ela.</p>`);
-};
 /* POSTO DO INTERCEPTADOR (26/09): a segunda IA — mesmo modelo — que só comprova dados na fonte oficial */
 window.desenhaInterceptador=async function(){
   const box=document.getElementById("pil-interceptador"); if(!box) return;
@@ -7780,7 +7272,7 @@ function ligaFarol(){
 const SELOS=[   // [caixa, arquivo, de onde vem a data de geração, minutos até considerar o gerador atrasado]
   ["ed-grade","dashboard-dados.js",()=>D&&D.gerado_em,90], ["cal-grade","dashboard-dados.js",()=>D&&D.gerado_em,90],
   ["bz-mapa","dados/fluxo_oportunidades.json",()=>(window._FLUXO||{}).em,90], ["mt-lista","dados/achados_motores.json",()=>(window._ACHADOS||{}).em,1500],
-  ["rank-apoiadores","dados/ranking_apoiadores.json",()=>(window.EMP||{}).gerado_em,10080], ["int-posto-bussola","dados/interceptador.json",()=>(window._INT||{}).em,60],
+  ["int-posto-bussola","dados/interceptador.json",()=>(window._INT||{}).em,60],
   ["int-posto","dados/interceptador.json",()=>(window._INT||{}).em,60],
   ["g-corpo","dados/fluxo_oportunidades.json",()=>(window._FLUXO||{}).em,90],
   ["fi-mets","dados/fluxo_oportunidades.json",()=>(window._FLUXO||{}).em,90],
@@ -7806,7 +7298,6 @@ window.atualizarAgora=async function(forcar){
     try{ const r=await fetch("dados/saude.json"); if(r.ok) window._SAUDE=await r.json(); }catch(e){}
     window._ultimaAtualizacao=Date.now(); pintarSelos(); return; }
   for(const k in _frag) delete _frag[k];
-  window.EMP=null;
   // os dados do Espião eram carregados UMA vez e travados por sinalizadores — soltos a cada ciclo
   window._ESQ=null; window._esqPronta=false; window._RADAR=null; window._radarPronto=false;
   window._BRIEF=null; window._briefPronto=false; window._RESG=null;
@@ -7814,7 +7305,7 @@ window.atualizarAgora=async function(forcar){
   try{ const r=await fetch("dados/descricao_motores.json"); if(r.ok){ const j=await r.json(); window._DESC=j.motores||window._DESC; } }catch(e){}
   const passos=[()=>desenhaRadar(),()=>desenhaFarolResumo(),()=>desenhaGantt(),()=>desenhaFila(),()=>desenhaCal(),()=>desenhaEditais(),
     ()=>desenhaBussola(),()=>(typeof desenhaBzMapa==="function")&&desenhaBzMapa(),()=>(typeof desenhaMotores==="function")&&desenhaMotores(),()=>desenhaBiblioteca(),
-    ()=>window.desenhaApoiadores&&desenhaApoiadores(),()=>desenhaPostoPiloto("pil-posto"),()=>desenhaPostoPiloto("pil-posto-bussola"),
+    ()=>desenhaPostoPiloto("pil-posto"),()=>desenhaPostoPiloto("pil-posto-bussola"),
     ()=>window.desenhaPostoInterceptador&&desenhaPostoInterceptador("int-posto"),()=>window.desenhaPostoInterceptador&&desenhaPostoInterceptador("int-posto-bussola"),
     ()=>window.carregaFluxo&&carregaFluxo(),()=>ligaFarol()];
   // 28/09 (titular): a atualização não pode "reiniciar a tela" — guarda a rolagem e as caixas abertas e devolve depois
@@ -7845,9 +7336,9 @@ function iniciar(){
   {const el=$("versao-painel"); if(el){const g=(D.gerado_em||"").slice(0,16).replace("T"," ");
      const dias=Math.round((Date.now()-new Date(D.gerado_em||Date.now()))/864e5);
      el.innerHTML=`dados gerados em <b>${esc(g)}</b>${dias>1?` · <span style="color:var(--urgente)">${dias} dias atrás — recarregue com Ctrl+F5</span>`:" · atualizado"}`;}}
-  if(window.desenhaApoiadores)window.desenhaApoiadores();setTimeout(()=>window.atualizarAviao&&atualizarAviao(),700);desenhaPostoPiloto("pil-posto");desenhaPostoPiloto("pil-posto-bussola");desenhaEnquadramento();desenhaAssociacoes();desenhaDocumentos();desenhaPerfis();
+  setTimeout(()=>window.atualizarAviao&&atualizarAviao(),700);desenhaPostoPiloto("pil-posto");desenhaPostoPiloto("pil-posto-bussola");desenhaEnquadramento();desenhaAssociacoes();desenhaDocumentos();desenhaPerfis();
   /* 31/12/2026: quem chega com a página no endereço (vindo do Farol) abre direto nela, sem passar pelo Início */
-  {const h=(location.hash||"").slice(1), v=/^empresas(\/|$)/.test(h)?"editais":h;
+  {const v=(location.hash||"").slice(1);
    if(v!=="inicio"&&VISTAS.includes(v)) modulo(v.startsWith("f-")?"farol":"eldorado",v,true);
    else{ document.body.classList.add("inicial");trocaVista("inicio");$("bt-eldorado").classList.remove("on");$("bt-farol").classList.remove("on"); }}
   if(window.amcPeloEndereco)window.amcPeloEndereco();   // R73: quem volta do Farol cai na página que escolheu
@@ -8051,97 +7542,7 @@ function lista(){
   window._livro3dConteudo=conteudo;
 })();
 </script>
-<script>
-/* ===== A EMPRESA NO PERGAMINHO (titular, 01/11/2026): o popup "Pergaminho" (pergaminho.js/css, carregados só ao abrir) ===== */
-(function(){
-  // as cópias da formatação da ficha (o bloco do ranking é isolado): o valor em mil, mi, bi; o catálogo de leis dos dados
-  const din=v=>{ v=Number(v||0); if(v>=1e9)return "R$ "+(v/1e9).toFixed(1).replace(".",",")+" bi"; if(v>=1e6)return "R$ "+(v/1e6).toFixed(1).replace(".",",")+" mi";
-    if(v>=1e3)return "R$ "+Math.round(v/1e3)+" mil"; return "R$ "+Math.round(v); };
-  const fx=(a,b)=>b?din(a)+" a "+din(b):"";
-  const leisDe=R=>((R&&R.catalogo_de_leis)||[]);
-  const corta=(t,n)=>{t=String(t==null?"":t).replace(/\s+/g," ").trim();return t.length>n?t.slice(0,n-1)+"…":t;};
-  async function dossie(c){
-    if(!window._DOSS){ try{ const r=await fetch("dados/dossies_empresas.json"); window._DOSS=r.ok?await r.json():{itens:[]}; }catch(x){ window._DOSS={itens:[]}; } }
-    const c8=String((c||{}).cnpj||"").replace(/\D/g,"").slice(0,8);
-    return ((window._DOSS||{}).itens||[]).find(d=>c8&&String(d.cnpj||"").slice(0,8)===c8)||null;
-  }
-  function conteudo(e,DZ){
-    const R=window.EMP||{}, c=e.cadastro||{}, pt=e.potencial||{}, ir=pt.irpj||{};
-    const faixa=pt.apurou?fx(ir.direcionavel_min,ir.direcionavel_max):"";
-    const meus={}; (e.programas||[]).forEach(p=>meus[p.chave]=p);
-    // 01/11/2026: a página do pergaminho comporta poucas linhas: duas, com os nomes curtos das leis
-    const lista=a=>a.length>1?a.slice(0,-1).join(", ")+" e "+a[a.length-1]:(a[0]||"");
-    const fez=[],nao=[],conf=[]; leisDe(R).forEach(L=>{const m=meus[L.chave],n=L.curto||L.nome; if(!m) nao.push(n); else if(m.verificado||m.historico) fez.push(n); else conf.push(n);});
-    const leisTxt=[fez.length?"Já destinou: "+lista(fez):"Nenhuma destinação registrada", nao.length?"Sem registro: "+lista(nao):"", conf.length?"A confirmar: "+lista(conf):""].filter(Boolean).map(x=>corta(x,70));
-    // as leis com o mesmo valor numa linha só (o pé da página não comporta uma linha por lei)
-    const grupos={}; Object.values(ir.por_lei||{}).forEach(l=>{const mx=Number(l.max||0); if(!mx)return; (grupos[mx]=grupos[mx]||[]).push(l.curto||l.nome||l.lei||"");});
-    const ord=Object.keys(grupos).map(Number).sort((a,b)=>b-a), um=ord.filter(v=>grupos[v].length===1);
-    const porLei=ord.length?[corta(ord.map(v=>grupos[v].length===1?`${String(grupos[v][0]).replace("Lei ","")} até ${din(v)}`:`${um.length?"outras leis":"cada lei"} até ${din(v)}${grupos[v].length>1?" cada":""}`).join("; ")+".",75)]:[];
-    const cont=["Site: "+(e.site||"a levantar"), c.email&&("E-mail: "+c.email), c.telefone&&("Telefone: "+c.telefone)];
-    if(DZ&&DZ.contatos){ (DZ.contatos.telefones||[]).slice(0,2).forEach(x=>cont.push("Telefone: "+x)); if(DZ.contatos.email) cont.push("E-mail: "+DZ.contatos.email); }
-    if(c.endereco) cont.push("Endereço: "+c.endereco);
-    if(DZ&&DZ.socios) cont.push(corta("Sócios e administradores: "+String(DZ.socios).replace(/<[^>]+>/g,""),110));
-    else if((c.qsa||[]).length) cont.push("Sócios e administradores: "+c.qsa.map(s=>s.nome).join(", "));
-    const contatos=[...new Set(cont.filter(Boolean).map(x=>corta(x,90)))].slice(0,6);
-    return {titulo:e.nome,
-      capa:{titulo:corta(e.nome,70), linha1:corta(`${e.n_na_lista||e.posicao}ª da lista${e.nivel?" · "+e.nivel:""}${c.uf?" · "+c.uf:""}`,70),
-        linha2:faixa?"Até "+din(ir.direcionavel_max)+" por ano":corta(c.cnpj?"CNPJ "+c.cnpj:"CNPJ não divulgado",28), selo:"A.M.C. Jardim América", data:new Date().toISOString()},
-      paginas:[
-        {kicker:"Apresentação", titulo:corta(e.nome_fantasia||e.nome,60), texto:[
-          corta(`CNPJ ${c.cnpj||"não divulgado"} · ${[c.municipio,c.uf].filter(Boolean).join("/")||"local não informado"}`,110),
-          corta(`${c.cnae||c.cnae_principal||"Atividade não informada"} · porte ${c.porte||"não informado"}`,140),
-          corta(`Nota ${e.pontos_lista??"—"} de 100 na lista${e.nivel?" · nível "+e.nivel:""}${e.esg?" · "+e.esg.opcao:""}.`,100)]},
-        {kicker:"Potencial", titulo:"Quanto pode direcionar",
-          destaque:{grande:faixa?din(ir.direcionavel_max):"—", legenda:faixa?"por ano · desde "+din(ir.direcionavel_min):corta(pt.motivo||"sem estimativa de valor",50)},
-          texto:porLei.length?porLei:[faixa?"Estimativa pelo imposto devido e pelos tetos de cada lei.":"O valor aparece quando o cadastro da empresa tiver os dados necessários."]},
-        {kicker:"Leis de incentivo", titulo:"Onde já destinou", itens:leisTxt.slice(0,7)},
-        {kicker:"Contato", titulo:"Como chegar à empresa", itens:contatos.length>1||e.site?contatos:["Site: a levantar","Nenhum contato público localizado ainda.","O dossiê do Interceptador completa os contatos."],
-          rodape:"Fonte: lista oficial, cadastro da Receita Federal e o dossiê do Interceptador."}]};
-  }
-  let carga=null, ultimo=null;
-  const script=u=>new Promise((ok,erro)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=()=>erro(new Error(u));document.head.appendChild(s);});
-  function carregar(){
-    if(carga) return carga;
-    carga=(async()=>{
-      ["pergaminho.css","https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap"].forEach(h=>{const l=document.createElement("link");l.rel="stylesheet";l.href=h;document.head.appendChild(l);});
-      if(!window.THREE) await script("https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js");
-      if(!window.THREE.RoomEnvironment) await script("https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js");
-      if(!window.PergaminhoPopup) await script("pergaminho.js");
-      window.PergaminhoPopup.start(window.PERGAMINHO_DESIGNS.pergaminho);
-      const bar=document.querySelector(".pg-overlay .pg-bar");
-      if(bar){ const b=document.createElement("button"); b.type="button"; b.className="pg-btn pg-ficha"; b.textContent="Ficha completa";
-        b.onclick=()=>{ const u=ultimo; window.PergaminhoPopup.fechar(); setTimeout(()=>{ if(u&&window.fichaEmpresa) window.fichaEmpresa(u,{classico:true}); },520); };
-        bar.appendChild(b);
-        // 24/12/2026 (titular): a opção do site da empresa, ao lado da ficha completa
-        const s=document.createElement("button"); s.type="button"; s.className="pg-btn pg-site"; s.textContent="Abrir o site"; s.hidden=true;
-        s.onclick=()=>{ if(s.dataset.u) window.open(s.dataset.u,"_blank","noopener,noreferrer"); };
-        bar.appendChild(s);
-        // 25/12/2026 (titular, R84): o pedido de destinação de recursos nasce aqui e vira processo no Farol
-        if(window.AMCPedidos){ const p=document.createElement("button"); p.type="button"; p.className="pg-btn pg-pedido"; p.textContent="Pedir recursos";
-          p.onclick=()=>{ const u=ultimo; window.PergaminhoPopup.fechar(); setTimeout(()=>{ const x=((window.EMP||{}).empresas||[]).find(y=>y.uid===u); if(x) window.AMCPedidos.pedirDoRanking(x); },520); };
-          bar.insertBefore(p,bar.firstChild); } }
-      return true;
-    })().catch(e=>{carga=null;console.warn("pergaminho indisponível:",e&&e.message);return false;});
-    return carga;
-  }
-  window.abrirPergaminhoEmpresa=async function(e){
-    try{ if(!(await carregar())||!window.PergaminhoPopup) return false;
-      ultimo=e.uid; const DZ=await dossie(e.cadastro);
-      const s=document.querySelector(".pg-overlay .pg-site"), u=window._siteUrl?window._siteUrl(e):"";
-      if(s){ s.hidden=!u; s.dataset.u=u; }
-      window.PergaminhoPopup.abrir(conteudo(e,DZ));
-      // a proteção: se o rolo não começar a animar em 8 s (máquina sem aceleração 3D), fecha e abre a ficha de hoje
-      setTimeout(()=>{ const S=window.PergaminhoPopup._state||{}; if(S.phase==="appear"&&!(S.a>0)){
-        const ov=document.querySelector(".pg-overlay"); if(ov){ ov.hidden=true; ov.classList.remove("pg-in"); } S.phase="hidden";
-        if(window.fichaEmpresa) window.fichaEmpresa(e.uid,{classico:true}); } },8000);
-      return true;
-    }catch(x){ console.warn("pergaminho:",x&&x.message); return false; }
-  };
-  window._pergaminhoConteudo=conteudo;
-})();
-</script>
-<script src="empresas-pedido.js"></script>
-<script src="amc-menu.js"></script><script src="oscs-arquivo.js"></script><script src="biblioteca-historico.js"></script><script src="oscs.js"></script><script src="oscs-trilha.js"></script><script src="oscs-parlamentares.js"></script><script src="oscs-emendas.js"></script><script src="oscs-processos.js"></script>
+<script src="amc-menu.js"></script>
 <!-- 02/11/2026 (titular): o livro da oportunidade (capa e 4 páginas) no lugar do livro 3D -->
 <script src="livro-paginas.js"></script>
 </body></html>

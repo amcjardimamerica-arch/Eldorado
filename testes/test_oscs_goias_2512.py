@@ -72,10 +72,11 @@ def test_o_motor_do_financiador_e_medido_na_configuracao(tmp_path):
 
 
 def test_a_aba_fica_ao_lado_do_ranking_de_empresas():
-    abas = re.findall(r'<button data-aba="([a-z_]+)"', HTML)
-    assert abas[abas.index("ranking_empresas") + 1] == "oscs"
-    assert 'id="oscs-caixa"' in HTML and '<script src="oscs.js"></script>' in HTML and "desenhaOscs" in HTML and "window.desenhaOscs" in JS
-    assert "window.abreModal=abreModal;" in HTML, "a janela da ficha é de dentro do painel: sem isto, o clique na entidade não abre nada"
+    # R112 (titular, 31/12/2026): as duas abas foram juntas para o Farol, e continuam lado a lado
+    farol, gestao, empresas = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol.html", "farol-gestao.js", "farol-empresas.js"))
+    assert re.search(r'\["empresas","Ranking de empresas",.+?\],\["empresas/entidades","Entidades de Goiás",', gestao)
+    assert 'id="oscs-caixa"' in farol and '"oscs.js"' in farol and "window.desenhaOscs()" in empresas and "window.desenhaOscs" in JS
+    assert "window.abreModal=abreModal;" in empresas, "a janela da ficha é de dentro do painel: sem isto, o clique na entidade não abre nada"
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="sem o node")

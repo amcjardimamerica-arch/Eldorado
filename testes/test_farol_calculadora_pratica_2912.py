@@ -118,7 +118,7 @@ def test_a_simulacao_em_word_leva_o_maximo_e_a_proposta():
 def test_a_tela_segue_os_passos_e_nada_e_guardado():
     cal = JS[JS.index("/* a calculadora (R104"): JS.index("const tLeis=()=>")]
     for x in ("Quem vai doar", "Como fazer", "Mesmo valor, lado a lado", "Divisão pronta", "Alertas", "Quanto falta para o projeto", "Total máximo pelas leis",
-              "Setor da empresa", "Máx. ", "Baixar a simulação em Word", "Escolher a empresa no Eldorado"):
+              "Setor da empresa", "Máx. ", "Baixar a simulação em Word", ">Escolher a empresa</a>"):
         assert x in cal, x
     assert "salva(" not in cal and "poe(" not in cal and "localStorage" not in cal and "fetch(" not in cal and not re.search(r"—|–", cal)
     for x in ("cal-max", "cal-area", "cal-rel", "cal-zera", "cal-word", "cal-copia", "cal-emp", "cal-sug"):

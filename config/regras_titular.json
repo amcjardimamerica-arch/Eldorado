@@ -1744,7 +1744,7 @@
    "onde": "eldorado/base/painel/pagina/empresas-pedido.js (as empresas de Goiás, o pedido e a lista de pedidos no Ranking de empresas), dashboard.html (o botão na linha, na ficha e no pergaminho), farol.html e farol-gestao.css (o título e o vidro), farol-gestao.js (recebePedidos, tPedidos, pEmpresa), farol-cena.js (FarolAve), farol-motor.js (as datas do pedido na agenda)",
    "travas": [
     "testes/test_farol_gestao_2412.py::test_o_farol_usa_o_vidro_o_titulo_e_as_abas_do_eldorado",
-    "testes/test_farol_gestao_2412.py::test_as_empresas_ficam_no_eldorado_e_o_pedido_abre_o_processo_no_farol",
+    "testes/test_farol_gestao_2412.py::test_a_empresa_vem_do_ranking_e_o_pedido_abre_o_processo",
     "testes/test_farol_gestao_2412.py::test_o_passaro_do_farol_olha_para_o_cursor"
    ]
   },
@@ -2114,7 +2114,7 @@
     "testes/test_oscs_biblioteca_2912.py::test_o_resultado_das_contas_segue_a_decisao_do_orgao",
     "testes/test_oscs_biblioteca_2912.py::test_a_leitura_da_semana_traz_o_plano_novo_e_guarda_o_que_ja_se_leu",
     "testes/test_oscs_biblioteca_2912.py::test_o_fluxo_da_semana_le_os_planos",
-    "testes/test_oscs_biblioteca_2912.py::test_a_tela_esta_no_eldorado_e_no_farol",
+    "testes/test_oscs_biblioteca_2912.py::test_a_tela_esta_nas_entidades_e_na_biblioteca_do_farol",
     "testes/test_oscs_biblioteca_2912.py::test_a_tela_responde_com_o_caso_mais_parecido"
    ]
   },
@@ -2196,6 +2196,30 @@
    "onde": "eldorado/base/painel/oscs_novos.py (_da_indicacao e _juntar)",
    "travas": [
     "testes/test_oscs_novos_2712.py::test_o_empenho_de_goiania_cumpre_a_indicacao_que_o_painel_ja_trazia"
+   ]
+  },
+  {
+   "id": "R112",
+   "data": "2026-12-31",
+   "tema": "empresas e entidades no Farol",
+   "regra": "O Ranking de empresas e as Entidades de Goiás ficam no Farol, na parte Empresas e Entidades, que é o quinto botão do menu do Farol, com Projetos e editais, Agenda, Associação e Biblioteca. As empresas e as entidades não costumam gerar oportunidade sozinhas: pedem prospecção e parceria, que é tarefa do Farol, e não da busca ativa. As Oportunidades abertas do Eldorado ficam com Em andamento, Arquivados e Legislativo. Nada se perdeu na mudança: as listas, a ficha, o pergaminho, o histórico de doações, os filtros, o pedido de recursos e os dados são os mesmos, feitos pelos mesmos geradores; o endereço antigo leva ao lugar novo, com a mesma empresa. O pedido de recursos vira processo na mesma página. A lista das empresas e a das entidades só são baixadas quando a parte abre. A empresa que o Interceptador qualificar (R66) aparece nesta parte.",
+   "porque": "titular, 31/12/2026: «na parte Eldorado, oportunidades abertas, existem 2 ícones de ranking de empresas e entidades de Goiás. transfira estes ícones para o Farol criando um ícone novo junto com projetos e editais, agenda, associação e biblioteca, onde o novo icone vai chamar Empresas e Entidades / Organize o restante do sistema que funciona com estes ícones como interceptador, para não ter quebra do sistema e processos ao mudar a localização dos dados. Como são empresas e entidades elas não costumam gerar oportunidades automaticamente e demanda prospecção e parcerias, sendo tarefa direto do Farol e não de busca ativa do eldorado que é um CRM do sistema inteiro»",
+   "revoga": {
+    "R83": "o lugar das duas abas nas Oportunidades abertas, que voltam de cinco para três; os dois cadastros continuam iguais",
+    "R84": "a parte que deixava o acompanhamento de empresas só no Eldorado; o pedido continua abrindo o processo no Farol",
+    "R82": "as quatro partes do menu do Farol, que passam a cinco",
+    "R88": "o menu do Farol com quatro botões; o que cada um reúne continua",
+    "R106": "a biblioteca dos planos no Eldorado; ela aparece nas Entidades de Goiás e na Biblioteca, as duas no Farol"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-empresas.js e farol-empresas.css (o Ranking, a ficha e o pergaminho), farol.html (#fg-emp e a lista do que só entra com a parte aberta), farol-gestao.js (tEmpEnt, carregaEmp, abreEmp), empresas-pedido.js, oscs*.js, biblioteca-historico.js, amc-menu.js e dashboard.html (o endereço antigo)",
+   "travas": [
+    "testes/test_empresas_entidades_3112.py::test_o_farol_tem_o_botao_e_o_eldorado_nao_tem_mais_as_abas",
+    "testes/test_empresas_entidades_3112.py::test_o_endereco_antigo_leva_ao_lugar_novo_com_a_mesma_empresa",
+    "testes/test_empresas_entidades_3112.py::test_nada_do_ranking_ficou_para_tras",
+    "testes/test_empresas_entidades_3112.py::test_as_telas_so_sao_baixadas_com_a_parte_aberta_e_levam_a_versao",
+    "testes/test_empresas_entidades_3112.py::test_o_pedido_vira_processo_na_mesma_pagina",
+    "testes/test_empresas_entidades_3112.py::test_as_duas_bibliotecas_convivem_na_mesma_pagina",
+    "testes/test_empresas_entidades_3112.py::test_os_dados_continuam_nos_mesmos_arquivos"
    ]
   }
  ]

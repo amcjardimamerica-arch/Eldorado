@@ -1,5 +1,5 @@
 /* R106 (titular, 29/12/2026, 19h09): «Veja se a biblioteca tem material de estudo completo para que nas proximas emendas e prestações de contas seja tido um
-   histórico para tomada de deciões pelo sistema». A mesma tela serve ao Eldorado (Entidades de Goiás) e à Biblioteca do Farol. O estudo vem pronto de
+   histórico para tomada de deciões pelo sistema». A mesma tela serve às Entidades de Goiás e à Biblioteca, as duas no Farol (R112). O estudo vem pronto de
    oscs_biblioteca.py; aqui só se escolhe o quadro mais parecido com o caso. Cada plano inteiro é baixado quando a pessoa abre. */
 (function(){
   var B=null, P=null, espera={}, desenha=function(){}, abre=function(){}, ERRO=false;
@@ -129,5 +129,8 @@
     else if(d.bhPag){S.pag=Math.max(0,S.pag+ +d.bhPag);desenha();} else {ERRO=false;desenha();}});
   document.addEventListener("change",function(ev){var t=ev.target, f=t.dataset&&t.dataset.bh; if(!f||t.tagName!=="SELECT"&&f!=="valor")return; S[f]=t.value;S.pag=0;desenha();});
   document.addEventListener("input",function(ev){var t=ev.target, f=t.dataset&&t.dataset.bh; if(f!=="q"&&f!=="item")return; S[f]=t.value;S.pag=0;clearTimeout(tempo);tempo=setTimeout(function(){var id=t.id,p=t.selectionStart;desenha();var n=document.getElementById(id);if(n){n.focus();try{n.setSelectionRange(p,p);}catch(x){}}},220);});
-  window.BibliotecaHistorico={liga:function(o){desenha=o.desenha||desenha;abre=o.abre||abre;},tela:tela,conselho:function(c){return B?conselho(c):"";},busca:function(c,k){return B?busca(c,k):null;},noEdital:noEdital,naFase:naFase,plano:mostra,sobe:sobe,estado:S,dados:function(){return B;}};
+  /* as duas telas moram na mesma página: cada uma se liga, todas se redesenham, e o plano abre na janela de quem está à vista */
+  var L=[]; desenha=function(){L.forEach(function(o){if(o.desenha)o.desenha();});};
+  abre=function(t,h){var o=L.filter(function(x){return x.abre&&x.vale&&x.vale();})[0]||L.filter(function(x){return x.abre&&!x.vale;})[0]||L.filter(function(x){return x.abre;})[0]; if(o)o.abre(t,h);};
+  window.BibliotecaHistorico={liga:function(o){L.push(o);},tela:tela,conselho:function(c){return B?conselho(c):"";},busca:function(c,k){return B?busca(c,k):null;},noEdital:noEdital,naFase:naFase,plano:mostra,sobe:sobe,estado:S,dados:function(){return B;}};
 })();

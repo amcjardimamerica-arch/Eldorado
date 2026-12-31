@@ -71,7 +71,7 @@ def test_a_leitura_das_pecas_nao_leva_texto_nem_dado_pessoal_ao_site():
 
 
 def test_a_tela_mostra_as_pecas_e_o_quadro_do_que_falta():
-    js, os_, html = ((PAG / n).read_text(encoding="utf-8") for n in ("oscs-processos.js", "oscs.js", "dashboard.html"))
+    js, os_, html = ((PAG / n).read_text(encoding="utf-8") for n in ("oscs-processos.js", "oscs.js", "farol.html"))
     assert "OscsProcessos.linha(r)" in os_ and "OscsProcessos.quadro()" in os_ and "O que já temos de cada processo, e o que falta" in js
-    assert html.index('src="oscs.js') < html.index('src="oscs-processos.js')
+    assert html.index('"oscs.js"') < html.index('"oscs-processos.js"')
     assert '"oscs-processos.js"' in Path("eldorado/base/painel/dados.py").read_text(encoding="utf-8")

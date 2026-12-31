@@ -1,8 +1,9 @@
-/* AS EMPRESAS DO FAROL NO ELDORADO E O PEDIDO DE DESTINAÇÃO DE RECURSOS (titular, 25/12/2026, 9h10, R84: «As empresas do Farol devem ser transferidas para
+/* R112 (titular, 31/12/2026): o Ranking de empresas voltou para o Farol, na parte Empresas e Entidades, e o pedido vira processo na mesma página.
+   AS EMPRESAS DE GOIÁS E O PEDIDO DE DESTINAÇÃO DE RECURSOS (titular, 25/12/2026, 9h10, R84: «As empresas do Farol devem ser transferidas para
    o Eldorado. Apenas o eldorado faz monitoramento de empresas e tendo a possibilidade de criar um pedido de destinação de recursos, apenas a partir dai
    gera um processo o Farol em que a empresa terá um pedido em andamento»).
    No Ranking de empresas entram duas listas: as empresas de Goiás para visitar, que eram do Farol, e os pedidos. Cada empresa, de qualquer lista, tem o botão
-   Pedir recursos. O pedido fica SÓ neste navegador: vai para a fila amc_farol_pedidos, que o Farol lê quando abre e transforma em processo. Nada é enviado
+   Pedir recursos. O pedido fica SÓ neste navegador: vai para a fila amc_farol_pedidos, que o Farol lê na hora e transforma em processo. Nada é enviado
    à empresa, ao repositório ou a outro site. */
 (function(){
 "use strict";
@@ -42,7 +43,7 @@ const guarda=new Map(),lembra=x=>{guarda.set(x.id,x);return x.id;};
 
 /* ---------- o botão, igual em toda lista e ficha ---------- */
 function botao(x,L,grande){const id=lembra(x),p=vivo(id,L);
-  return p?`<a class="ped-em" href="farol.html#caso/${esc(p.id)}" onclick="event.stopPropagation()" title="${esc(p.titulo)}">${grande?`Pedido em andamento: ${esc(FASE[p.estado])}. Abrir no Farol`:"em andamento"}</a>`
+  return p?`<a class="ped-em" href="#caso/${esc(p.id)}" onclick="event.stopPropagation()" title="${esc(p.titulo)}">${grande?`Pedido em andamento: ${esc(FASE[p.estado])}. Abrir o processo`:"em andamento"}</a>`
     :`<button type="button" class="ped-bt" onclick="event.stopPropagation();AMCPedidos.pedir('${esc(id)}')" aria-label="Pedir recursos a ${esc(x.nome)}">Pedir recursos</button>`;}
 let _L=null;const doMomento=()=>{if(!_L){_L=pedidos();setTimeout(()=>{_L=null;},0);}return _L;};      // uma leitura por desenho, não uma por linha
 
@@ -66,13 +67,13 @@ function telaGoias(el){
   el.innerHTML=casca("goias",`<p class="ped-frase">Empresas do lucro real com sede em Goiás, já pesquisadas, em ordem de afinidade com a sua associação. Abra uma para ver o que levar, ou crie o pedido direto na linha.</p>
    <div class="ep-filtros"><input id="ped-q" class="ep-campo" placeholder="nome, grupo ou ramo" aria-label="Buscar empresa" value="${esc(f.q)}"><select class="ep-sel" aria-label="Cidade" onchange="AMCPedidos.filtra('cid',this.value)">${op(cid,f.cid,"todas as cidades")}</select><select class="ep-sel" aria-label="Programa social" onchange="AMCPedidos.filtra('esg',this.value)">${op(esg,f.esg,"programa social: todas")}</select>${f.q||f.cid||f.esg?`<button class="ep-limpa" onclick="AMCPedidos.filtra()">limpar filtros</button>`:""}</div>
    <div class="ep-cab ped-l" aria-hidden="true"><span class="ep-meio">Afinidade</span><span>Empresa</span><span>Por que combina</span><span>Programa social</span><span>Contato</span><span>Pedido</span></div>
-   <ol class="ep-lista">${l.slice(0,f.n).map(x=>`<li class="ep-l ped-l" tabindex="0" role="button" aria-label="abrir ficha de ${esc(x.nome)}" onclick="AMCPedidos.ficha('${esc(x.id)}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();AMCPedidos.ficha('${esc(x.id)}')}"><span class="ep-esg"><b>${x.afinidade||"–"}</b></span><span class="ep-nome"><b>${esc(x.nome)}</b><small>${esc([x.cnae,x.municipio].filter(Boolean).join(" · "))}</small></span><span class="ped-pq">${esc((x.porque||[]).slice(0,2).join("; ")||"preencha o questionário no Farol para comparar")}</span><span class="ped-pq">${esc((x.esg||{}).classe||"não verificado")}</span><span class="ep-ct">${web(x.site)?`<a href="${esc(x.site)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">site</a>`:x.telefone?`<a href="tel:${so(x.telefone)}" onclick="event.stopPropagation()">${esc(x.telefone)}</a>`:"<em>a levantar</em>"}</span><span class="ep-ped">${botao(x,L)}</span></li>`).join("")}</ol>
+   <ol class="ep-lista">${l.slice(0,f.n).map(x=>`<li class="ep-l ped-l" tabindex="0" role="button" aria-label="abrir ficha de ${esc(x.nome)}" onclick="AMCPedidos.ficha('${esc(x.id)}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();AMCPedidos.ficha('${esc(x.id)}')}"><span class="ep-esg"><b>${x.afinidade||"–"}</b></span><span class="ep-nome"><b>${esc(x.nome)}</b><small>${esc([x.cnae,x.municipio].filter(Boolean).join(" · "))}</small></span><span class="ped-pq">${esc((x.porque||[]).slice(0,2).join("; ")||"preencha o questionário da associação para comparar")}</span><span class="ped-pq">${esc((x.esg||{}).classe||"não verificado")}</span><span class="ep-ct">${web(x.site)?`<a href="${esc(x.site)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">site</a>`:x.telefone?`<a href="tel:${so(x.telefone)}" onclick="event.stopPropagation()">${esc(x.telefone)}</a>`:"<em>a levantar</em>"}</span><span class="ep-ped">${botao(x,L)}</span></li>`).join("")}</ol>
    ${l.length>f.n?`<p style="text-align:center;margin:14px 0"><button type="button" class="ped-bt" onclick="AMCPedidos.filtra('n',${f.n+40})">Mostrar mais ${Math.min(40,l.length-f.n)} de ${l.length-f.n}</button></p>`:""}${l.length?"":'<p class="ep-vazio">Nenhuma empresa com esses filtros.</p>'}`);
   const c=$("ped-q");c.oninput=()=>{clearTimeout(telaGoias.t);telaGoias.t=setTimeout(()=>{const p=c.selectionStart;AMCPedidos.filtra("q",c.value);const n=$("ped-q");if(n){n.focus();n.setSelectionRange(p,p);}},250);};
 }
 function telaPedidos(el){
   const l=doMomento();
-  el.innerHTML=casca("pedidos",`${l.length?`<p class="ped-frase">Cada pedido é um processo no Farol. A fase, a visita e os documentos ficam lá.</p><ol class="ep-lista">${l.map(p=>`<li class="ep-l ped-p${FIM.includes(p.estado)?" fim":""}"><span class="ep-nome"><b>${esc(p.empresa.nome)}</b></span><span class="ped-pq">${esc([p.titulo.split(": ").slice(1).join(": "),p.valor&&`valor pedido: ${p.valor}`].filter(Boolean).join(" · "))}</span><span class="ped-pq">${esc(p.associacao)}</span><span class="ped-pq"><b>${esc(FASE[p.estado]||"")}</b>${br(p.em)?`<small>criado em ${br(p.em)}</small>`:""}</span><a class="ped-em" href="farol.html#caso/${esc(p.id)}">Abrir no Farol</a></li>`).join("")}</ol>`
+  el.innerHTML=casca("pedidos",`${l.length?`<p class="ped-frase">Cada pedido é um processo de Projetos e editais. A fase, a visita e os documentos ficam lá.</p><ol class="ep-lista">${l.map(p=>`<li class="ep-l ped-p${FIM.includes(p.estado)?" fim":""}"><span class="ep-nome"><b>${esc(p.empresa.nome)}</b></span><span class="ped-pq">${esc([p.titulo.split(": ").slice(1).join(": "),p.valor&&`valor pedido: ${p.valor}`].filter(Boolean).join(" · "))}</span><span class="ped-pq">${esc(p.associacao)}</span><span class="ped-pq"><b>${esc(FASE[p.estado]||"")}</b>${br(p.em)?`<small>criado em ${br(p.em)}</small>`:""}</span><a class="ped-em" href="#caso/${esc(p.id)}">Abrir o processo</a></li>`).join("")}</ol>`
     :`<p class="ep-vazio">Nenhum pedido ainda. Escolha uma empresa em qualquer lista e use Pedir recursos.<br><br><button type="button" class="ped-bt" onclick="empLista('goias')">Ver as empresas de Goiás</button></p>`}<p class="ped-frase">Os pedidos ficam só neste navegador e entram na cópia de segurança do Farol.</p>`);
 }
 
@@ -98,7 +99,7 @@ const projetosDe=a=>((a||{}).E||{}).projetos||[];
 const opProj=a=>`<option value="">decidir depois</option>${projetosDe(a).map(p=>`<option value="${esc(p.id)}">${esc(p.nome||"projeto sem nome")}</option>`).join("")}`;
 function pedir(id){
   const x=guarda.get(id);if(!x)return;fechaJanela();const A=associacoes();if(!A.length)A.push({id:"principal",nome:"A.M.C. Jardim América",E:{},ativa:true});
-  abre(`<h3 style="margin:0">Pedir recursos a ${esc(x.nome)}</h3><div class="meta">O pedido abre um processo no Farol. Nada é enviado à empresa: quem entrega é você.</div>`,
+  abre(`<h3 style="margin:0">Pedir recursos a ${esc(x.nome)}</h3><div class="meta">O pedido abre um processo em Projetos e editais. Nada é enviado à empresa: quem entrega é você.</div>`,
   `<form class="ped-f" id="ped-f" data-id="${esc(id)}" onsubmit="event.preventDefault();AMCPedidos.cria()"><label>Associação que pede<select name="assoc" onchange="AMCPedidos.troca(this.value)">${A.map(a=>`<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join("")}</select></label><label>Projeto<select name="projeto" id="ped-proj">${opProj(A[0])}</select></label>
    <label>Como a empresa ajudaria<select name="caminho">${CAMINHOS.map(([k,r])=>`<option value="${k}">${r}</option>`).join("")}</select></label><label>Valor do pedido<input name="valor" inputmode="decimal" placeholder="opcional, por exemplo 30.000,00"></label>
    <label>Com quem falar<input name="contato" placeholder="opcional"></label><label>Telefone ou e-mail<input name="meio" placeholder="opcional" value=""></label><label>Quando quer falar com ela<input type="date" name="quando" min="${hoje()}"></label><label>Observação<textarea name="nota" rows="1"></textarea></label>
@@ -109,16 +110,17 @@ function cria(){
   const f=$("ped-f");if(!f)return;const x=guarda.get(f.dataset.id),v=Object.fromEntries([...new FormData(f)].map(([k,t])=>[k,String(t).trim()])),pj=projetosDe(associacoes().find(a=>a.id===v.assoc)).find(p=>p.id===v.projeto),cam=(CAMINHOS.find(c=>c[0]===v.caminho)||["","apoio"])[1].split(",")[0];
   const p={id:"E-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),assoc:v.assoc,em:hoje(),empresa:x,caminho:v.caminho,caminho_nome:cam,projeto:v.projeto,projeto_nome:pj?pj.nome||"":"",area:pj?pj.area||"":"",valor:v.valor,contato:v.contato,meio:v.meio,quando:v.quando,nota:v.nota};
   let ok=false;try{const l=le(FILA,[]);localStorage.setItem(FILA,JSON.stringify([...(Array.isArray(l)?l:[]),p]));ok=(localStorage.getItem(FILA)||"").includes(p.id);}catch(e){}
-  _L=null;fechaJanela();
+  _L=null;fechaJanela();if(ok)window.dispatchEvent(new CustomEvent("amc-pedido"));      // o Farol, na mesma página, já abre o processo
   if(!ok)return abre('<h3 style="margin:0">O pedido não foi guardado</h3>',"<p>Este navegador não deixou guardar. Saia do modo anônimo, ou libere espaço, e tente de novo.</p>");
   if(window.desenhaApoiadores&&$("rank-apoiadores"))window.desenhaApoiadores();
-  abre('<h3 style="margin:0">Pedido criado</h3>',`<p><b>${esc(x.nome)}</b> tem agora um pedido de ${esc(cam)} em andamento. No Farol ficam as fases, a visita, o pedido de visita e a proposta em Word.</p><p class="ped-pe"><a class="ped-bt forte" href="farol.html#caso/${esc(p.id)}">Abrir no Farol</a><button type="button" class="ped-bt claro" onclick="document.getElementById('modal').close()">Continuar aqui</button></p>`);
+  abre('<h3 style="margin:0">Pedido criado</h3>',`<p><b>${esc(x.nome)}</b> tem agora um pedido de ${esc(cam)} em andamento. Em Projetos e editais ficam as fases, a visita, o pedido de visita e a proposta em Word.</p><p class="ped-pe"><a class="ped-bt forte" href="#caso/${esc(p.id)}">Abrir o processo</a><button type="button" class="ped-bt claro" onclick="document.getElementById('modal').close()">Continuar aqui</button></p>`);
 }
 
-/* ---------- quem chega pelo endereço: dashboard.html#empresas, ou #empresas/ e o CNPJ ---------- */
+/* ---------- quem chega pelo endereço: farol.html#empresas/goias, ou #empresas/ e o CNPJ ---------- */
+const aVista=()=>{const c=$("emp-ranking-caixa");return !!c&&c.getClientRects().length>0;};      // quem já foi para outra tela não recebe a ficha por cima
 async function chega(id){
-  const b=document.querySelector('#ed-abas button[data-aba="ranking_empresas"]');window.EMPV.lista="goias";if(b)b.click();if(!id)return;await carrega();if(GO&&GO.some(x=>x.id===id))return ficha(id);
-  const R=window.carregaEmpresas?await window.carregaEmpresas():{},e=(R.empresas||[]).find(y=>idDe(y)===id);if(e){window.EMPV.lista=e.origem==="destinação tributária"?"tributaria":"doadoras";window.desenhaApoiadores();window.fichaEmpresa(e.uid);}
+  window.EMPV.lista="goias";window.desenhaApoiadores();if(!id)return;await carrega();if(!aVista())return;if(GO&&GO.some(x=>x.id===id))return ficha(id);
+  const R=window.carregaEmpresas?await window.carregaEmpresas():{},e=(R.empresas||[]).find(y=>idDe(y)===id);if(e&&aVista()){window.EMPV.lista=e.origem==="destinação tributária"?"tributaria":"doadoras";window.desenhaApoiadores();window.fichaEmpresa(e.uid);}
 }
 /* o vidro das abas de Oportunidades Abertas também nestes botões */
 const css=document.createElement("style");css.textContent=`

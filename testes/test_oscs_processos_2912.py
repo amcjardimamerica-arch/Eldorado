@@ -124,4 +124,4 @@ def test_a_tela_mostra_a_lei_a_mudanca_o_processo_e_o_pagamento(tmp_path):
     for t in ("Plano de trabalho aprovado", "Instrumento assinado", "proposta 44846/2023", "Abadiânia", "troca de destinatário não é publicada"):
         assert t in r["fed"], t
     assert "Ver o destino na lei e o processo" in r["link"]
-    assert 'src="oscs-emendas.js"' in (PAG / "dashboard.html").read_text(encoding="utf-8")
+    assert '"oscs-emendas.js"' in (PAG / "farol.html").read_text(encoding="utf-8")

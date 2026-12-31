@@ -161,10 +161,14 @@ def test_nada_da_gestao_sai_do_navegador():
     # um só pedido, sempre no mesmo site: os dados do painel e, por ordem do titular (24/12), o arquivo público de emendas do Onisciente
     # o segundo é a lista pública de organizações, inteira e sempre a mesma: o CNPJ é procurado aqui dentro (R92)
     assert js.count("fetch(") == 2 and 'fetch(`${de||"dados/"}${f}.json?t=${Date.now()}`' in js and "fetch(`dados/${n}.json`)" in js
-    assert re.findall(r'pegar\("(\w+)"(?:,("[^"]*"))?\)', js) == [("farol_empresas", ""), ("emendas", '"../onisciente/"')] + [(n, "") for n in ("farol", "farol_gestao", "farol_resultados")]
+    assert re.findall(r'pegar\("(\w+)"(?:,("[^"]*"))?\)', js) == [("farol_empresas", ""), ("abas", ""), ("emendas", '"../onisciente/"')] + [(n, "") for n in ("farol", "farol_gestao", "farol_resultados")]
     assert "fetch(" not in motor
     for proibido in ("XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "importScripts", ".action="):
         assert proibido not in js + motor + html, proibido
+    # R112: as telas de Empresas e Entidades rodam na mesma página: também não carregam programa, letra nem estilo de fora
+    for n in ("farol-empresas.js", "farol-empresas.css", "pergaminho.js", "pergaminho.css"):
+        t = (PAGINA / n).read_text(encoding="utf-8")
+        assert not re.search(r"googleapis|jsdelivr|unpkg|cdnjs|url\([\"']?https?:", t), n
     assert not re.search(r'(?:src|href)="https?:', html)                                          # nenhum programa nem estilo de fora
     assert "Não escreva CPF, identidade, conta bancária nem senha" in js and "fica só neste navegador" in js and "Cópia de segurança" in js
     # a busca pública acompanha todas as oportunidades: não conhece os processos da associação
@@ -176,7 +180,7 @@ def test_nada_da_gestao_sai_do_navegador():
 def test_a_gestao_tem_pagina_propria_e_esta_no_menu():
     p, menu, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html"))
     # R75 (titular, 24/12/2026, 14h34): os sub-botões do Farol são as telas da gestão, os mesmos no painel e na página do Farol
-    assert p.count("farol.html") >= 4 and '"opcoes": ["Projetos e editais", "Agenda", "Associação", "Biblioteca"]' in menu and "location.href='farol.html'" in menu
+    assert p.count("farol.html") >= 4 and '"opcoes": ["Projetos e editais", "Agenda", "Associação", "Empresas e Entidades", "Biblioteca"]' in menu and "location.href='farol.html'" in menu
     assert all(f'<script src="{n}"></script>' in html for n in ("amc-menu.js", "farol.js", "farol-motor.js", "farol-cena.js", "farol-drive.js", "farol-gestao.js")) and 'href="farol-gestao.css"' in html
     js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-gestao.css"))
     assert all(f"function {t}(" in js for t in ("mesa", "tAgenda", "tEditais", "tEdital", "tAssociacao", "tInscricoes", "tCaptacao", "pGuardado", "horizonte"))
@@ -193,7 +197,7 @@ def test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira():
     p, menu, html, js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html", "farol-gestao.js", "farol-gestao.css"))
     assert all(f'id="{i}"' in html and f'id="{i}"' in p for i in ("amc-topo", "amc-stage", "pv-titulo"))                     # o botão central é o mesmo do painel
     nomes = re.findall(r'\["(\w+)","([^"]+)"\]', re.search(r'const AREAS=\[(.+?)\];', js).group(1))
-    assert [n for _, n in nomes] == ["Projetos e editais", "Agenda", "Associação", "Biblioteca"]     # R82: quatro partes; R88: o que cada uma reúne
+    assert [n for _, n in nomes] == ["Projetos e editais", "Agenda", "Associação", "Empresas e Entidades", "Biblioteca"]     # R112: a quinta parte; R82: quatro partes; R88: o que cada uma reúne
     assert all(f'"{n}":"{k}"' in menu for k, n in nomes)                                       # o sub-botão leva à parte de mesmo nome
     # R80 (24/12, 23h52): «os botões replicam ainda os mesmos botões do botão central no topo padrão». O menu é só o do topo; nenhuma faixa repete os nomes
     assert "fg-console" not in html + js + css and "<nav" not in html + js and "amc-sub-1{display:none" not in css and "birdSVG" not in js
@@ -228,7 +232,7 @@ def test_sete_partes_viraram_quatro_sem_perder_ferramenta():
     js = (PAGINA / "farol-gestao.js").read_text(encoding="utf-8")
     assert 'const MORA={edital:"hoje",editais:"hoje",caso:"hoje",inscricoes:"hoje",captacao:"hoje",conta:"associacao"}' in js
     telas = re.search(r"const TELAS=\{(.+?)\};", js).group(1)
-    assert set(re.findall(r"(\w+):", telas)) == {"hoje", "agenda", "editais", "edital", "caso", "associacao", "inscricoes", "captacao", "biblioteca", "conta"}   # os endereços antigos continuam abrindo
+    assert set(re.findall(r"(\w+):", telas)) == {"hoje", "agenda", "editais", "edital", "caso", "associacao", "inscricoes", "captacao", "empresas", "biblioteca", "conta"}   # os endereços antigos continuam abrindo
     assert "${faixa(fa,todos)}" in js
     assert "<h3>Cópia de segurança</h3>" in js and all(f'F.biblioteca("{x}")' in js for x in ("leis", "oportunidades", "prazos"))
     assert all(f'["{k}","{n}"]' in js for k, n in (("semana", "Semana"), ("mes", "Mês"), ("farol", "Tudo"), ("lista", "Lista")))
@@ -278,7 +282,7 @@ def test_o_cronograma_do_plano_nao_sai_invertido():
 
 def test_o_painel_nao_trava_quando_a_lista_de_empresas_nao_vem():
     """Sem o arquivo da lista, desenhaApoiadores chamava carregaEmpresas de novo, sem fim (achado em 24/12)."""
-    painel = (PAGINA / "dashboard.html").read_text(encoding="utf-8")
+    painel = (PAGINA / "farol-empresas.js").read_text(encoding="utf-8")                       # R112
     assert "return window.EMP=window.EMP||{empresas:[],erro:true}; };" in painel
 
 
@@ -322,12 +326,13 @@ def test_o_farol_usa_o_vidro_o_titulo_e_as_abas_do_eldorado():
         assert re.search(rf"(?<![\w-]){k.split('/')[-1]}:", icones), k
 
 
-def test_as_empresas_ficam_no_eldorado_e_o_pedido_abre_o_processo_no_farol():
+def test_a_empresa_vem_do_ranking_e_o_pedido_abre_o_processo():
     """R84 (titular, 25/12, 9h10): «Apenas o eldorado faz monitoramento de empresas e tendo a possibilidade de criar um pedido de destinação de recursos,
-    apenas a partir dai gera um processo o Farol em que a empresa terá um pedido em andamento»."""
-    js, painel, pedido, menu = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "dashboard.html", "empresas-pedido.js", "amc-menu.js"))
-    assert "function tEmpresas" not in js and "function umaEmpresa" not in js and "Buscar empresa" not in js          # a lista saiu do Farol
-    assert '<script src="empresas-pedido.js"></script>' in painel and "AMCPedidos.tela(el,window.EMPV.lista)" in painel   # e está no Ranking de empresas
+    apenas a partir dai gera um processo o Farol em que a empresa terá um pedido em andamento».
+    R112 (titular, 31/12): o Ranking, com as empresas de Goiás e o pedido, passou para o Farol, na parte Empresas e Entidades; o pedido continua o mesmo."""
+    js, painel, pedido, menu = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-empresas.js", "empresas-pedido.js", "amc-menu.js"))
+    assert "function tEmpresas" not in js and "function umaEmpresa" not in js and "Buscar empresa" not in js          # a lista é uma só: a do Ranking
+    assert '"empresas-pedido.js"' in (PAGINA / "farol.html").read_text(encoding="utf-8") and "AMCPedidos.tela(el,window.EMPV.lista)" in painel   # e está no Ranking de empresas
     assert painel.count("AMCPedidos.botao(e)") == 1 and "AMCPedidos.bloco(e)" in painel and "AMCPedidos.pedirDoRanking(x)" in painel   # na linha, na ficha e no pergaminho
     assert all(x in pedido for x in ("Por que combina", "O que levar para a conversa", "Aproveite a ida: empresas perto", "Ver no mapa", "todas as cidades"))   # nenhuma ferramenta se perdeu
     assert all(x in js for x in ("Roteiro de 20 minutos", "Pedido de visita em Word", "Proposta em Word", "Acompanhamento", "async function migraEmpresas()"))
@@ -336,7 +341,7 @@ def test_as_empresas_ficam_no_eldorado_e_o_pedido_abre_o_processo_no_farol():
     for proibido in ("XMLHttpRequest", "sendBeacon", "method:", "api.github"):
         assert proibido not in pedido, proibido
     assert re.findall(r"fetch\(`([^`]+)`", pedido) == ["dados/${n}.json?t=${Date.now()}"] and "Nada é enviado à empresa" in pedido
-    assert "^empresas" in menu and 'NO_ELDORADO="dashboard.html#empresas"' in js
+    assert "^empresas" in menu and 'AS_EMPRESAS="#empresas/goias"' in js
     from eldorado.base.painel import dados
     assert "empresas-pedido.js" in dados.VERSIONADOS
 
