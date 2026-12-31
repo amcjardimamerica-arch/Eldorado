@@ -1781,7 +1781,7 @@
    "id": "R109",
    "data": "2026-12-31",
    "tema": "a calculadora numa tela só, com o relatório embaixo e os impostos novos",
-   "regra": "A calculadora das leis de incentivo cabe numa tela só, no computador: em cima, os números de quem doa; no meio, um tanque para cada área, que mostra o limite e se enche arrastando; abaixo dele, só as formas de destinar da área escolhida; no pé, o resultado sempre à vista. O relatório fica no fim da página, uma parte por vez, e abre nos alertas. Nada do que a tela mostrava foi retirado: passou para o relatório ou para a janela dos projetos. Os impostos novos entram como alerta e não como limite: a CBS e o IBS não mudam nenhum percentual das leis de incentivo, mas o patrocínio com marca pode ser tratado como serviço, a partir de março de 2027; e na pessoa física de renda acima de R$ 600.000,00, contados os isentos, o imposto mínimo pode anular o ganho da destinação. O que não tem resposta oficial aparece como não confirmado.",
+   "regra": "A calculadora das leis de incentivo cabe numa tela só, no computador: em cima, os números de quem doa; no meio, um tanque para cada área, que mostra o limite e enche com o valor enviado (a barra fica em cada forma de envio, R113); abaixo dele, só as formas de destinar da área escolhida; no pé, o resultado sempre à vista. O relatório fica no fim da página, uma parte por vez, e abre nos alertas. Nada do que a tela mostrava foi retirado: passou para o relatório ou para a janela dos projetos. Os impostos novos entram como alerta e não como limite: a CBS e o IBS não mudam nenhum percentual das leis de incentivo, mas o patrocínio com marca pode ser tratado como serviço, a partir de março de 2027; e na pessoa física de renda acima de R$ 600.000,00, contados os isentos, o imposto mínimo pode anular o ganho da destinação. O que não tem resposta oficial aparece como não confirmado.",
    "porque": "titular, 31/12/2026: «veja um repositório no github de calculo da receita federal sobre novos impostos / Veja os impactos na calculadora / A calculadora deve ser mais objetiva e com um layout que caiba na tela sem precisar ficar subindo e descendo a página. Coloque um relatorio na parte inferior da pagina como está e indique os alertas que devem ser indicados como ja ocorre atualmente / A calculadora deve ter novo design aplucando UX para um layout fácil de mexer e identificar os recursos. seja criativo e crie algo digno de premio internadional»",
    "onde": "config/farol_gestao/tributos.json (novos, minimo, entra, curto), eldorado/base/painel/pagina/farol-motor.js (consumo, minimo, alertas), farol-gestao.js (tCalculadora, calTanque, calDetalhe, calRel, calNovos) e farol-gestao.css (.ck)",
    "travas": [
@@ -1830,6 +1830,20 @@
    "onde": "eldorado/base/painel/oscs_processos.py (agrupar e _instrumentos)",
    "travas": [
     "testes/test_oscs_repositorio_3112.py::test_o_instrumento_da_lista_repetida_leva_o_plano_ao_processo"
+   ]
+  },
+  {
+   "id": "R113",
+   "data": "2026-12-31",
+   "tema": "a barra de valor em cada forma de envio, e o tanque com a soma delas",
+   "regra": "Na calculadora das leis de incentivo, quem manda o valor é a barra de cada forma de envio da área escolhida (artigo 18, artigo 26, audiovisual e as outras), junto do campo em reais e do botão do máximo. O tanque de cada área só mostra: ele soma as formas até o limite da lei, com uma camada da mesma cor da barra para cada uma, e risca o que outra área já usou do mesmo limite. No celular, essa medida acompanha as barras. A doação direta à associação é explicada na própria mesa, com os números da conta: o que é, quanto a empresa recupera, até quanto pode doar e o que a associação entrega.",
+   "porque": "titular, 31/12/2026, 17h25: «ao indicar o valor aparecem o limite de cada área. Ao selecionar uma area aparece embaixo as possibilidades de envio do recurso. Quero que a barra de envio de recurso seja nas possibilidades de envio de recurso, como audiovisual, artigo 18 ou artigo 26. Ali que devem selecionar a quantidade da barra e referenciando nos recipientes maiores. / Melhore a explicação da doação direta»",
+   "onde": "eldorado/base/painel/pagina/farol-gestao.js (calNivel, calTanque, calDetalhe, calExplica, calMedida, calPoe), farol-gestao.css (.ck) e config/farol_gestao/tributos.json (pj.direta.explica, enquadra.dedutiveis)",
+   "travas": [
+    "testes/test_farol_calculadora_barras_3112.py::test_a_barra_fica_na_forma_de_envio_e_nao_no_tanque",
+    "testes/test_farol_calculadora_barras_3112.py::test_a_barra_e_a_camada_do_tanque_tem_a_mesma_cor",
+    "testes/test_farol_calculadora_barras_3112.py::test_encher_uma_forma_tira_das_outras_do_mesmo_limite",
+    "testes/test_farol_calculadora_barras_3112.py::test_a_doacao_direta_explica_o_que_volta_com_a_conta_certa"
    ]
   }
  ]
