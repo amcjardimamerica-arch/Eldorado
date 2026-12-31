@@ -780,23 +780,31 @@ def separar_os_da_mesma_edicao(con: sqlite3.Connection, diario, hoje: str) -> in
     """24/12/2026 (R22, R25): dois chamamentos abertos da SEMASDH de Goiânia (a Central de Libras e as vagas para idosos, este já validado pelo
     Claude no Chrome) sumiram no livro da UPA Guanabara só por terem saído na mesma edição do Diário, e as certidões deles se misturaram às
     dela. O Comandante não une mais assim (`organizar.um_so_edital`); o que ele uniu e ainda tem a inscrição aberta volta a ser livro, com os
-    achados e as certidões dele. Uma vez só: a união é reconhecida pelas certidões copiadas, e a volta as contesta no livro que ficou."""
+    achados e as certidões dele. Uma vez só: a união é reconhecida pelas certidões copiadas, e a volta as contesta no livro que ficou. 31/12/2026: volta
+    também o edital de outro número (o 05/2026 da SECULT-ES, aberto até fevereiro, estava no 002). A validação desta passagem ainda lê os dois juntos: ela
+    os pula (`separados_da_passagem`), e a seguinte os valida, já separados."""
     from ..comandante.organizar import DIARIO, endereco_do_documento, um_so_edital
     from ..nucleo.correcoes import identidade_da_certidao
     from .passaporte import SITUACAO
     voltam = 0
-    for fica, unido, titulo, a, b, etapa in con.execute(
-            "SELECT u.livro_que_fica, u.livro_unido, y.titulo, x.link_oficial, y.link_oficial, p.fase FROM uniao u "
+    numero = numeros_gravados(con)
+    separados = vars(diario).setdefault("separados_da_passagem", set())
+    for fica, unido, titulo, a, b, etapa, pelo_documento, situacao, titulo_fica, div_a, div_b in con.execute(
+            "SELECT u.livro_que_fica, u.livro_unido, y.titulo, x.link_oficial, y.link_oficial, p.fase, u.motivo LIKE '%o mesmo documento oficial (%', "
+            "x.situacao, x.titulo, x.link_divulgacao, y.link_divulgacao FROM uniao u "
             "JOIN livro x ON x.id = u.livro_que_fica JOIN livro y ON y.id = u.livro_unido JOIN livro_dados d ON d.livro_id = y.id "
-            "LEFT JOIN passaporte p ON p.livro_id = y.id WHERE u.motivo LIKE '%o mesmo documento oficial (%' AND y.situacao = 'unido' "
+            "LEFT JOIN passaporte p ON p.livro_id = y.id WHERE y.situacao = 'unido' AND x.situacao NOT IN ('excluido', 'unido') "
             "AND d.inscricao_fim >= ?", (hoje,)).fetchall():
         da, db = endereco_do_documento(a), endereco_do_documento(b)
         copiadas = [c for (c,) in con.execute("SELECT id FROM certidao WHERE livro_id = ? AND situacao = 'comprovado' AND justificativa LIKE ?",
                                               (fica, f"%(da união com o livro {unido})%"))]
-        if not DIARIO.search(db) or (da == db and um_so_edital(db)) or not copiadas:
+        na, nb = _do_edital(titulo_fica, numero.get(fica), a, div_a), _do_edital(titulo, numero.get(unido), b, div_b)
+        if not (pelo_documento and DIARIO.search(db) or na and nb and not na & nb) or (da and da == db and um_so_edital(db)) or not copiadas:
             continue
-        diario.emitir("livro.situacao", "identidade", {"id": unido, "situacao": SITUACAO.get(etapa, "em trabalho"),
-                                                       "atualizado_em": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+        for lid, sit in ((unido, SITUACAO.get(etapa, "em trabalho")), (fica, situacao)):
+            diario.emitir("livro.situacao", "identidade", {"id": lid, "situacao": sit,
+                                                           "atualizado_em": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+            separados.add(lid)
         for (achado,) in con.execute("SELECT id FROM achado WHERE livro_id = ? AND (titulo = ? OR id LIKE ?)",
                                      (fica, titulo, f"interceptador-{unido}-%")).fetchall():
             diario.emitir("livro.vinculado", "identidade", {"achado_id": achado, "livro_id": unido})

@@ -87,6 +87,7 @@ def test_a_regra_do_municipio_nao_expulsa_a_empresa(linha):
              "municipal": ("Edital de projetos sociais em Itajaí", "Fundo do Idoso", "Municipal", "sai")}
     for lid, (titulo, orgao, esfera, _) in casos.items():
         _l(linha.b, lid, titulo, orgao, f"https://itajai.example.org/{lid}", fase="analise externa", uf="SC", dias=1)
+        linha.b.execute("UPDATE livro_dados SET validado_em = '2026-11-01T00:00:00+00:00'")      # validado antes das certidões: a passagem o confere em qualquer dia
         linha.b.commit()
         linha.gravar([_certidao(lid, "Território", "Município de Itajaí"), *([_certidao(lid, "Esfera", esfera)] if esfera else [])])
     linha.no(auditoria.no_auditar)

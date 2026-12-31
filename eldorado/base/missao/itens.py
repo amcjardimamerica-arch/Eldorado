@@ -7,6 +7,7 @@ NÃO é dispensa: é falta.
 from __future__ import annotations
 
 import re
+import sqlite3
 
 DOZE = ("Objeto", "Prazo de inscrição", "Resultado", "Prazo de recurso", "Valor", "Órgão / financiador",
         "Território", "Esfera", "Requisitos", "Anexos", "Modalidade", "Área de atuação")
@@ -107,6 +108,16 @@ def do_edital(certidoes: list[dict], tipos: dict) -> None:
 
 
 DA_UNIAO = "(da união com o livro"      # a certidão que veio de um livro unido a este
+
+
+def copias_de_livro_vivo(con) -> set[int]:
+    """31/12/2026 (R22): as certidões contestadas que uma união trouxe de um livro que voltou a ser livro: valem lá, e nenhuma régua as reabre aqui."""
+    try:
+        vivos = {r[0] for r in con.execute("SELECT id FROM livro WHERE situacao NOT IN ('excluido', 'unido')")}
+        linhas = con.execute("SELECT id, justificativa FROM certidao WHERE situacao = 'contestado' AND justificativa LIKE ?", (f"%{DA_UNIAO}%",)).fetchall()
+    except sqlite3.Error:                                    # o banco dos ensaios não tem todas as tabelas
+        return set()
+    return {r[0] for r in linhas if (m := re.findall(r"\(da união com o livro (\S+?)\)", r[1])) and m[-1] in vivos}
 
 
 def _leu_o_edital(c: dict) -> int:

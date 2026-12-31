@@ -586,6 +586,8 @@ def a_reabrir(con: sqlite3.Connection) -> dict[str, set[int]]:
     except sqlite3.Error:
         pass
     from .edicao import aberturas, da_passada
+    alheias = I.copias_de_livro_vivo(con) if todas else set()
+    todas = {lid: sem for lid, cids in todas.items() if (sem := cids - alheias)}
     abertas = aberturas(con) if todas else {}
     for lid in [x for x in todas if x in abertas]:
         todas[lid] = {cid for cid in todas[lid] if not da_passada(dict(zip(
@@ -1188,7 +1190,7 @@ def no_auditar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
     try:
         fora = fora_do_escopo(con)                     # 10/11/2026: a revisão do escopo geográfico a cada passagem
         voltam = resgate.a_voltar(con, date.today())   # 25/12/2026: os que saíram por engano; a passagem seguinte os valida, já de volta
-        alvo = (pendentes(con) | set(fora)) - voltam.keys()
+        alvo = (pendentes(con) | set(fora)) - voltam.keys() - vars(contexto.diario).get("separados_da_passagem", set())
         res = list(auditar(con, date.today(), alvo)) if alvo else []
         _aprender_escopo(con, contexto.diario, fora, res)
         ao_descarte = devolver_ao_descarte(con, contexto.diario)

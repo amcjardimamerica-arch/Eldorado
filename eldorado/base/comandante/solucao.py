@@ -64,7 +64,7 @@ def _certidoes(con: sqlite3.Connection, lids: set[str]) -> tuple[dict[str, list[
     """As certidões que valem para a régua de hoje; e as do Chrome que a régua antiga contestou e a de hoje aceita (só as da edição atual)."""
     from ..cartorio import edicao
     from ..cartorio.auditoria import conferir_certidao
-    abertas = edicao.aberturas(con)
+    abertas, alheias = edicao.aberturas(con), I.copias_de_livro_vivo(con)
     con.row_factory = sqlite3.Row
     todas: dict[str, list[dict]] = {}
     reabilitar: list[int] = []
@@ -73,7 +73,8 @@ def _certidoes(con: sqlite3.Connection, lids: set[str]) -> tuple[dict[str, list[
         if c["livro_id"] not in lids:
             continue
         if c["situacao"] == "contestado":
-            if c.get("fase") not in I.FASES_VALIDADAS or conferir_certidao(c["item"], c.get("valor"), c.get("fase")) or edicao.da_passada(c, abertas):
+            if c["id"] in alheias or c.get("fase") not in I.FASES_VALIDADAS or conferir_certidao(c["item"], c.get("valor"), c.get("fase")) \
+                    or edicao.da_passada(c, abertas):
                 continue
             c["situacao"] = "comprovado"
             reabilitar.append(c["id"])

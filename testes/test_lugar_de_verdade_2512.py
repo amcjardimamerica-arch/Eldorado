@@ -80,6 +80,7 @@ def test_o_edital_da_prefeitura_goiana_aberto_fica_no_farol(linha, site):
     cidade = GOIANAS[site]
     _l(linha.b, site, "Edital de Chamamento Público nº 1/2027 – projetos de organizações da sociedade civil", f"Prefeitura Municipal de {cidade}",
        f"https://www.{site}.go.gov.br/editais/chamamento-1-2027.pdf", fase="farol", uf="GO", dias=5)
+    linha.b.execute("UPDATE livro_dados SET validado_em = '2026-11-01T00:00:00+00:00'")      # validado antes das certidões: a passagem o confere em qualquer dia
     linha.b.commit()
     linha.gravar([_certidao(site, "Prazo de inscrição", f"até {_br(ABERTO)}", fase="verificacao externa"),
                   _certidao(site, "Esfera", "Municipal", fase="verificacao externa")])
