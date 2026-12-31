@@ -48,9 +48,12 @@ jobs:
           [ "$EVENTO" != schedule ] || [ "$(date -u +%u)" = 1 ] || exit 0
           [ -z "$SO" ] || [ "$SO" = planos ] || exit 0
           python -m eldorado.base.painel.oscs_planos --raiz .
+      - name: Refazer os casos dos projetos prontos do Farol (R115)
+        if: ${{ !cancelled() }}
+        run: python -m eldorado.base.farol.feitos --raiz .
       - name: Gravar, só se mudou
         if: ${{ !cancelled() }}
         run: |
           git config user.name "eldorado-entidades"
           git config user.email "eldorado-entidades@users.noreply.github.com"
-          bash scripts/gravar_pasta.sh "Entidades de Goiás: recursos lidos em $(TZ=America/Sao_Paulo date +%d/%m/%Y)" verificacao/oscs/recursos-novos.json.gz verificacao/oscs/planos-novos.json.gz
+          bash scripts/gravar_pasta.sh "Entidades de Goiás: recursos lidos em $(TZ=America/Sao_Paulo date +%d/%m/%Y)" verificacao/oscs/recursos-novos.json.gz verificacao/oscs/planos-novos.json.gz config/farol_gestao/feitos_casos.json

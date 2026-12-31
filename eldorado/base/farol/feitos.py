@@ -40,20 +40,38 @@ def _novo(raiz: Path, nome: str) -> Any:
     return json.loads(gzip.decompress(sorted((raiz / PASTA).glob(nome))[-1].read_bytes()))
 
 
+def _se_houver(raiz: Path, nome: str) -> Any:
+    f = raiz / PASTA / nome
+    return json.loads(gzip.decompress(f.read_bytes())) if f.exists() else {}
+
+
 def recursos(raiz: Path = Path(".")) -> tuple[list[dict[str, Any]], str]:
     """O que foi pago ou aprovado, com o objeto escrito: uma linha por recurso."""
     d = _novo(raiz, "oscs-go-*.json.gz")
     ent = {e["cnpj"]: e for e in d["entidades"]}
     saida: list[dict[str, Any]] = []
+    visto: set[tuple[Any, ...]] = set()
+
+    def poe(e: dict[str, Any], r: dict[str, Any]) -> None:
+        valor = r.get("pago") or r.get("valor") or 0
+        if r.get("situacao") != "pago" or len(r.get("objeto") or "") < 12:
+            return
+        visto.add((e["cnpj"], r.get("ano"), round(valor)))
+        saida.append({"c": e["cnpj"], "quem": e["nome"], "onde": e["municipio"], "ano": r.get("ano"),
+                      "valor": valor, "objeto": r["objeto"], "url": r.get("fonte") or "",
+                      "pagou": f"emenda parlamentar {r.get('esfera')}" if r.get("especie") == "emenda parlamentar"
+                      else str(r.get("orgao") or r.get("origem") or "")})
+
     for e in d["entidades"]:
         for r in e.get("recursos") or []:
-            if r.get("situacao") == "pago" and len(r.get("objeto") or "") >= 12:
-                saida.append({"c": e["cnpj"], "quem": e["nome"], "onde": e["municipio"], "ano": r.get("ano"),
-                              "valor": r.get("pago") or r.get("valor") or 0, "objeto": r["objeto"], "url": r.get("fonte") or "",
-
-                              "pagou": f"emenda parlamentar {r.get('esfera')}" if r.get("especie") == "emenda parlamentar"
-                              else str(r.get("orgao") or r.get("origem") or "")})
-    for p in _novo(raiz, "planos-f-*.json.gz")["planos"]:
+            poe(e, r)
+    # as leituras de toda semana (oscs_novos e oscs_planos) se juntam ao levantamento; o que já estava nele não conta de novo
+    for r in [r for ls in (_se_houver(raiz, "recursos-novos.json.gz").get("por_fonte") or {}).values() for r in ls]:
+        if r.get("cnpj") in ent and (r["cnpj"], r.get("ano"), round(r.get("pago") or r.get("valor") or 0)) not in visto:
+            poe(ent[r["cnpj"]], r)
+    novos = {p["id"]: p for p in _se_houver(raiz, "planos-novos.json.gz").get("planos") or []}
+    antigos = [p for p in _novo(raiz, "planos-f-*.json.gz")["planos"] if p.get("id") not in novos]
+    for p in [*antigos, *novos.values()]:
         if p.get("ap"):
             e = ent.get(p["c"]) or {}
             saida.append({"c": p["c"], "quem": e.get("nome") or str(p["nm"]).title(), "onde": e.get("municipio") or str(p["mu"]).title(),
