@@ -1776,6 +1776,22 @@
     "testes/test_farol_calculadora_areas_3012.py::test_cada_area_diz_quais_projetos_entram_com_fonte",
     "testes/test_farol_calculadora_areas_3012.py::test_a_tela_explica_o_limite_e_mostra_as_areas"
    ]
+  },
+  {
+   "id": "R109",
+   "data": "2026-12-31",
+   "tema": "a calculadora numa tela só, com o relatório embaixo e os impostos novos",
+   "regra": "A calculadora das leis de incentivo cabe numa tela só, no computador: em cima, os números de quem doa; no meio, um tanque para cada área, que mostra o limite e se enche arrastando; abaixo dele, só as formas de destinar da área escolhida; no pé, o resultado sempre à vista. O relatório fica no fim da página, uma parte por vez, e abre nos alertas. Nada do que a tela mostrava foi retirado: passou para o relatório ou para a janela dos projetos. Os impostos novos entram como alerta e não como limite: a CBS e o IBS não mudam nenhum percentual das leis de incentivo, mas o patrocínio com marca pode ser tratado como serviço, a partir de março de 2027; e na pessoa física de renda acima de R$ 600.000,00, contados os isentos, o imposto mínimo pode anular o ganho da destinação. O que não tem resposta oficial aparece como não confirmado.",
+   "porque": "titular, 31/12/2026: «veja um repositório no github de calculo da receita federal sobre novos impostos / Veja os impactos na calculadora / A calculadora deve ser mais objetiva e com um layout que caiba na tela sem precisar ficar subindo e descendo a página. Coloque um relatorio na parte inferior da pagina como está e indique os alertas que devem ser indicados como ja ocorre atualmente / A calculadora deve ter novo design aplucando UX para um layout fácil de mexer e identificar os recursos. seja criativo e crie algo digno de premio internadional»",
+   "onde": "config/farol_gestao/tributos.json (novos, minimo, entra, curto), eldorado/base/painel/pagina/farol-motor.js (consumo, minimo, alertas), farol-gestao.js (tCalculadora, calTanque, calDetalhe, calRel, calNovos) e farol-gestao.css (.ck)",
+   "travas": [
+    "testes/test_farol_calculadora_tela_3112.py::test_o_imposto_novo_so_alcanca_o_patrocinio_com_marca",
+    "testes/test_farol_calculadora_tela_3112.py::test_o_imposto_novo_nao_muda_o_limite_das_leis",
+    "testes/test_farol_calculadora_tela_3112.py::test_a_renda_alta_devolve_o_ganho_pelo_imposto_minimo",
+    "testes/test_farol_calculadora_tela_3112.py::test_os_textos_dos_impostos_novos_tem_fonte",
+    "testes/test_farol_calculadora_tela_3112.py::test_cada_forma_diz_o_que_entra_e_cada_area_tem_nome_curto",
+    "testes/test_farol_calculadora_tela_3112.py::test_a_mesa_cabe_na_tela_e_o_relatorio_fica_no_pe"
+   ]
   }
  ]
 }
