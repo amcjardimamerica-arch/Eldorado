@@ -307,11 +307,13 @@ CARENCIA_DIAS = 3  # o livro recém-criado tem 3 dias para a certificação ante
 
 def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> dict[str, int]:
     """A regra da titular (26/10/2026), a cada passagem:
-    - EXCLUIR o livro público sem selo (nenhuma edição conhecida) e sem estrela, com o prazo não aberto;
+    - EXCLUIR o livro público sem selo (nenhuma edição conhecida) e sem estrela, com o prazo não aberto — menos o que o Claude
+      já leu no edital oficial e reconheceu como oportunidade (R119, 31/12/2026: em 31/12 a regra tirou 85 recém-lidos);
     - EXCLUIR o município de outro estado fora das capitais (o público);
     - UNIR os livros com o mesmo código e o mesmo nome (fica o de melhor selo, estrela e prazo);
     - as oportunidades de EMPRESAS (privadas) ficam todas; a tabela das empresas nunca é tocada; nunca um livro do Farol.
     A exclusão é lógica (nada se apaga), com a justificativa."""
+    from ..cartorio.auditoria import oportunidades_lidas_pelo_chrome
     from ..cartorio.identidade import engole_catalogo, unir
     from .organizar import RANK_SELO, classificar, proprio
 
@@ -319,6 +321,7 @@ def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> 
     limite = (agora - timedelta(days=CARENCIA_DIAS)).isoformat()
     livros = classificar(con)
     con.row_factory = None
+    lidos = oportunidades_lidas_pelo_chrome(con)      # R119: o livro lido no edital fica guardado, para o mesmo edital não voltar à fila
     info = {
         i: (s, e, p, c)
         for i, s, e, p, c in con.execute(
@@ -356,7 +359,7 @@ def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> 
             continue  # a carência do livro recém-criado
         if x["abrangencia"] == "municipal_fora_go":  # só as públicas (as privadas já ficaram acima)
             motivo, chave = f"município de outro estado, fora das capitais ({x['municipio'] or '?'})", "excluidos_municipio"
-        elif s_ == "sem" and e_ == "sem" and p_ != "aberta":
+        elif s_ == "sem" and e_ == "sem" and p_ != "aberta" and x["id"] not in lidos:
             motivo, chave = "sem dados para o selo (nenhuma edição conhecida), sem estrela e sem prazo aberto", "excluidos_sem_dados"
         else:
             continue

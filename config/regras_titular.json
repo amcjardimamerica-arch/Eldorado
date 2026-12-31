@@ -1932,6 +1932,20 @@
     "testes/test_farol_calculadora_custos_3112.py::test_a_nota_da_doacao_direta_fica_no_relatorio_logo_abaixo_da_mesa",
     "testes/test_farol_calculadora_custos_3112.py::test_o_ceu_do_farol_e_o_mesmo_do_eldorado_menos_na_agenda"
    ]
+  },
+  {
+   "id": "R119",
+   "data": "2026-12-31",
+   "tema": "o livro já lido no edital fica guardado",
+   "regra": "O livro que o Claude leu no edital oficial e reconheceu como oportunidade, mesmo encerrada ou fora do perfil, fica guardado no arquivo: a regra automática de «sem dados para o selo» não o exclui, para o mesmo edital não voltar à fila como novo. A leitura que descarta e a regra do município de outro estado seguem iguais. Os 85 livros lidos em 31/12/2026 que a regra tinha tirado no mesmo dia voltaram ao arquivo.",
+   "porque": "titular, 31/12/2026, 20h44: «Guardar os lidos», em resposta à pergunta «Devo guardar os livros que já li no edital oficial?»",
+   "revoga": {
+    "R27": "a exclusão do livro sem selo e sem estrela, quando ele já foi lido no edital oficial"
+   },
+   "onde": "eldorado/base/comandante/biblioteca.py (expurgar) e eldorado/base/cartorio/auditoria.py (oportunidades_lidas_pelo_chrome)",
+   "travas": [
+    "testes/test_comandante_expurgo.py::test_o_livro_ja_lido_no_edital_fica_guardado"
+   ]
   }
  ]
 }
