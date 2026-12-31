@@ -305,7 +305,7 @@ def test_cada_diario_tem_os_seus_julgados(tmp_path):
 
 
 # ------------------------------------------------------------------------------- 6. o que já tinha sido lido, e jogado fora, volta uma vez
-LEITURA = "eventos/2026/12/24/manutencao-leitura-dos-encerrados-20261224.jsonl"
+LEITURA = "eventos/2026/12/31/manutencao-leitura-dos-encerrados-20261231.jsonl"
 
 
 def test_a_leitura_dos_encerrados_que_se_perdeu_volta_e_da_o_selo(linha, bancos):

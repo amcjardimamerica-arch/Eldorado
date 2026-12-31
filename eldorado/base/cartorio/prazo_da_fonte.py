@@ -35,6 +35,14 @@ _FALA = re.compile(r"(?i)inscri|submiss|propostas?|candidat|envio|recebimento|pr
 _DE_OUTRA_COISA = re.compile(r"(?i)vincula[çc][ãa]o\s+de\s+contrato|execu[çc][ãa]o|vig[êe]ncia|entrevista|recurso|resultado")
 
 
+def _ate_a_data(x: dict[str, Any]) -> str:
+    """31/12/2026: o trecho até a data do prazo. «…até 25 de março de 2027. O resultado final…» era recusado pela palavra da frase seguinte."""
+    from . import datas_da_inscricao as D
+    alvo = D.escritas(str(x["valor"]))[-1:]
+    m = next((m for m in D._SO.finditer(x["trecho"]) if alvo and D._chave(m.group("fim"))[1:] == alvo[0][1:]), None)
+    return x["trecho"][:m.end()] if m else x["trecho"]
+
+
 def tem_prazo(bruto: str | None) -> bool:
     """O achado traz algum prazo? (o texto dos dados, antes de abri-lo: a maioria não traz)"""
     return bool(_COM_PRAZO.search(bruto or ""))
@@ -80,8 +88,14 @@ def do_achado(dados: dict[str, Any], publicado: str | None, hoje: date, paginas:
         return {"fim": fim, "como": "campo", "valor": None, "trecho": "", "pagina": None}
     datas = [t.get("trecho") or "" for t in ((dados.get("canivete") or {}).get("datas") or [])
              if isinstance(t, dict) and t.get("prazo") and str(t.get("data") or "") >= hoje.isoformat()]
+
+    def serve(y: dict[str, Any] | None) -> bool:
+        return bool(y and _FALA.search(y["trecho"]) and not _DE_OUTRA_COISA.search(_ate_a_data(y)))
+
     x = certificacao.localizar(ITEM, [certificacao.Pagina("", n + 1, t) for n, t in enumerate(datas)]) if datas else None
-    if not x or not _FALA.search(x["trecho"]) or _DE_OUTRA_COISA.search(x["trecho"]):
+    if not serve(x):                                       # os trechos são soltos: juntos, um atrapalha o outro
+        x = next((y for t in datas if serve(y := certificacao.localizar(ITEM, [certificacao.Pagina("", 1, t)]))), None)
+    if not x:
         return None
     return lido({**x, "pagina": None}, "trecho")           # o trecho da data não diz a página
 

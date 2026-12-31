@@ -394,7 +394,7 @@ def test_o_livro_aberto_na_fonte_nao_sai_por_sem_dados(linha):
     ("I - Prazo de inscrição: da data de publicação deste regulamento até 28 de maio de 2026", True), ("Da publicação até 20 de junho de 2026", True),
     ("Publicado em 01/12/2026: inscrições de 4 a 13 de janeiro", True), ("30/11/2026", True), ("Encerramento: 30/11/2026", True)])
 def test_a_data_da_publicacao_nao_e_o_prazo_de_inscricao(trecho, vale):
-    """Por «Publicado em: 13/04/2026 10:00» encerrou um chamamento de CMDCA com inscrições até 05/11/2027 (R70)."""
+    """Por «Publicado em: 13/04/2026 10:00» encerrou um chamamento de CMDCA que ainda não tinha prazo certificado (R70)."""
     outro = auditoria.trecho_de_outro_assunto("Prazo de inscrição", "a data", trecho, "certificacao")
     assert (outro is None) == vale
     assert auditoria.trecho_de_outro_assunto("Prazo de inscrição", "a data", trecho, "verificacao externa") is None        # quem leu o edital responde

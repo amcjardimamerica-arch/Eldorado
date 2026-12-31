@@ -112,6 +112,22 @@ def _a_data_da_inscricao_vale(a: tuple[str, str, int], r: dict | None) -> bool:
     return bool(novo[0]) >= bool(fim[0]) and (bool(novo[0]), len(novas)) > (bool(fim[0]), len(datas))
 
 
+def _hoje():
+    from datetime import datetime, timedelta, timezone
+    return datetime.now(timezone(timedelta(hours=-3))).date()
+
+
+def fecha_a_que_esta_aberta(nova: str, velha: str | None) -> bool:
+    """25/12/2026: a leitura data por data encerraria a que a outra leitura, com a data escrita por inteiro, diz aberta. Na dúvida, nenhuma das
+    duas vira certidão: o prazo fica por achar, e quem lê é o Claude (R70)."""
+    from .auditoria import ler_prazo
+    if not velha or not any(ano for ano, _, _ in datas_da_inscricao.escritas(velha)[-1:]):
+        return False
+    hoje = _hoje()
+    a, b = (ler_prazo(v, False, None, hoje)[2] for v in (nova, velha))
+    return bool(a and b and a < hoje <= b)
+
+
 def localizar(item: str, paginas: list[Pagina]) -> dict | None:
     """O primeiro trecho, na ordem das páginas, que comprova o item."""
     from .auditoria import conferir_certidao
@@ -125,6 +141,8 @@ def localizar(item: str, paginas: list[Pagina]) -> dict | None:
             a = leitura_corrida.prazo(textos)
             r = certidao(a) if a and conferir_certidao(item, a[0]) is None else None
         a = datas_da_inscricao.prazo(textos)                     # 25/12/2026: data por data, cada uma com a etapa de que ela é
+        if a and conferir_certidao(item, a[0]) is None and fecha_a_que_esta_aberta(a[0], r and r["valor"]):
+            return None
         if a and conferir_certidao(item, a[0]) is None and _a_data_da_inscricao_vale(a, r):
             return certidao((a[0], " ".join(a[1].split()), a[2]))
     if item in ("Requisitos", "Anexos"):                  # 24/12/2026: o que elimina e os documentos pedidos ficam longe da primeira frase

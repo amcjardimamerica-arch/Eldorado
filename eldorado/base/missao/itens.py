@@ -23,6 +23,13 @@ FALTA = re.compile(r"^\s*(?:n[ãa]o (?:informad|localizad|encontrad|consta)|sem 
 JUSTIFICA = re.compile(r"n[ãa]o consta nos documentos oficiais lidos|dispensad[oa] pel[oa]|n[ãa]o se aplica|n[ãa]o aplic[aá]vel|inaplic[aá]vel|n[ãa]o h[aá] (prazo de )?recurso|sem sele[çc][ãa]o competitiva|fluxo cont[ií]nuo|cadastro permanente|regime", re.I)
 
 
+# 31/12/2026 (R10, R11): as palavras do próprio edital («Não caberá recurso», «a decisão é irrecorrível») também dizem que o item não se aplica; a que
+# confessa que não leu, não. Só para o recurso e os anexos: 31 dispensas do Claude eram recusadas só pela redação
+DO_EDITAL = re.compile(r"n[ãa]o cab(?:e|em|er[áa]|er[ãa]o|endo) |irrecorr[ií]ve|sem previs[ãa]o de recurso|n[ãa]o prev[eê](?:em)? |n[ãa]o traz anexos|"
+                       r"n[ãa]o (?:h[áa]|existe) (?:anexo|fase|etapa)", re.I)
+NAO_LIDA = re.compile(r"n[ãa]o (?:foi )?lid|visualizador|leitor de pdf|n[ãa]o p[ôo]de ser|n[ãa]o (?:foi )?encontrad|n[ãa]o extra[ií]ve|n[ãa]o leg[ií]ve|\bidem\b|conferir n", re.I)
+
+
 def sem_o_dado(item: str, valor: str | None) -> bool:
     """O valor que só diz que o item falta («Não informado») ou que só repete o nome dele («Resultado» = «Resultado»)."""
     v = str(valor or "")
@@ -56,6 +63,8 @@ def fala_do_item(item: str, trecho: str | None) -> bool:
 def dispensa_valida(item: str, justificativa: str | None) -> bool:
     """Dispensa só com a justificativa de que o item não se aplica, e nunca para o núcleo."""
     j = str(justificativa or "").strip()
+    if item in ("Prazo de recurso", "Anexos") and DO_EDITAL.search(j) and not NAO_LIDA.search(j):
+        return len(j) >= 20
     return item not in NUCLEO and bool(JUSTIFICA.search(j)) and len(j) >= 20
 
 

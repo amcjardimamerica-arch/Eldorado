@@ -733,6 +733,17 @@ class Interceptador:
             return {"livro": lv.id, "abordagem": n, "achado": achado, "esgotado": False}
         return {"livro": lv.id, "abordagem": None, "achado": None, "esgotado": True}
 
+    @staticmethod
+    def _de_outro_assunto(titulo: str | None, leitura) -> bool:
+        """31/12/2026 (R70): o endereço cujo texto inteiro não tem nem duas das palavras próprias do título (de três ou mais) é de outra chamada, e o
+        prazo dela não é o do livro: o cadastro contínuo do MPT ia ao arquivo pela data do processo seletivo de estagiários."""
+        from ...base.cartorio.identidade import _sem_acento, palavras_raras
+        fortes = palavras_raras(titulo)
+        if len(fortes) < 3:
+            return False
+        texto = set(re.findall(r"\w+", _sem_acento(" ".join(p.texto for p in leitura.paginas))))
+        return len(fortes & texto) < 2
+
     def _degrau_usado(self, n: int) -> str:
         """O degrau da escada que serviu a leitura desta abordagem (a página 2 do livro)."""
         if n == 7:
@@ -743,6 +754,7 @@ class Interceptador:
 
     def _achado(self, lv: Livro, n: int, urls: list[str]) -> Achado | None:
         paginas, enderecos, oficial, alertas, injecao = [], [], None, [], None
+        alheias: list[bool] = []
         for u in urls:
             if n == 7 and u in getattr(self, "_copias", {}):
                 r = self._copias[u]
@@ -755,6 +767,7 @@ class Interceptador:
                 if lido is None:
                     continue
                 u, leitura, _ = lido
+            alheias += [self._de_outro_assunto(lv.titulo, leitura)] * len(leitura.paginas)
             paginas += [p.texto for p in leitura.paginas]
             enderecos += [f"{u}#page={k}" if k > 1 else u for k, _ in enumerate(leitura.paginas, 1)]
             alertas += leitura.alertas
@@ -770,7 +783,7 @@ class Interceptador:
         # uma trava de 01/11 o confere por elas)
         from .extratores import extrair
         pelo_extrator = [i for i in lv.faltam if i not in ("Esfera", "Modalidade")]
-        det = {} if injecao else extrair(paginas, pelo_extrator, lv.orgao, lv.municipio, lv.uf)
+        det = {} if injecao else extrair(paginas, pelo_extrator, lv.orgao, lv.municipio, lv.uf, alheias)
         restantes = [i for i in lv.faltam if i not in det]
         if self.ia is not None and not injecao and restantes:       # a IA propõe; o sistema valida (o trecho tem de existir no texto)
             from ...base.nucleo.ia import SemIA, comprovar

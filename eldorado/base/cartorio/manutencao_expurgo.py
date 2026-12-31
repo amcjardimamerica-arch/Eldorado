@@ -196,6 +196,13 @@ def avaliar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, pasta: Path
                                         "SELECT documento_id FROM achado WHERE documento_id IS NOT NULL")}
     lotes = lotes_de_documentos(pasta)
     ativos, decisoes = _por_endereco(bib, lotes)
+    try:                                                                                   # o começo do ato do diário, que o Chrome não abre (só baixa)
+        textos = {u: (tit or "", ini) for u, tit, ini in bib.execute(
+            "SELECT link_divulgacao, titulo, json_extract(dados, '$.inicio') FROM achado WHERE link_divulgacao LIKE '%#ato-%'") if ini}
+    except sqlite3.OperationalError as e:
+        if "no such" not in str(e):
+            raise
+        textos = {}                                                                        # o banco dos ensaios não tem todas as colunas
     prazo = (agora - PRAZO_DO_LOTE).isoformat()
     tratados = {u for x in lotes if x["arquivo"].stem in importados for us in x["grupos"].values() for u in us}
     esperam = {u for x in lotes if x["na_fila"] and x["criado_em"] >= prazo for us in x["grupos"].values() for u in us}
@@ -212,6 +219,8 @@ def avaliar(bib: sqlite3.Connection, cer: sqlite3.Connection | None, pasta: Path
             continue
         k = chave(url)                                                                     # o ato de um diário é uma oportunidade própria: o seu grupo
         doc = {"id": i, "url": url, "leitor": leitor, "sha256": sha, "lido_em": lido, "grupo": k or re.sub(r"#(?!ato-).*", "", url or "")}
+        if url in textos:
+            doc |= dict(zip(("titulo", "texto"), textos[url], strict=True))
         # 24/12/2026: a decisão sobre este endereço dada DEPOIS desta leitura é o veredito dela: 69% do que ia ao Claude repetia o que ele já
         # tinha decidido. A página lida de novo depois da decisão é uma leitura nova. O «valido» de um livro que saiu não libera nada
         quando, dec, livro = decisoes.get(u, ("", "", ""))
@@ -253,7 +262,7 @@ def _lote_chrome(pasta: Path, docs: list[dict]) -> Path:
         gid = "G-" + hashlib.sha1(d["grupo"].encode()).hexdigest()[:12]
         g = grupos.setdefault(gid, {"grupo": gid, "chave": d["grupo"], "documentos": []})
         if all(x["documento_id"] != d["id"] for x in g["documentos"]):
-            g["documentos"].append({"documento_id": d["id"], "url": d["url"]})
+            g["documentos"].append({"documento_id": d["id"], "url": d["url"], **{x: d[x] for x in ("titulo", "texto") if d.get(x)}})
     agora = datetime.now(timezone.utc)
     dia, assinatura = agora.strftime("%Y-%m-%d"), hashlib.sha1("".join(sorted(grupos)).encode()).hexdigest()[:6]
     n = 1 + sum(len(list(x.glob(f"lote-chrome-documentos-{dia}-*.json"))) for x in (pasta, pasta / SUBSTITUIDOS))
@@ -283,6 +292,8 @@ INSTRUCOES = (
     "'oportunidade' só se for edital/chamada/prêmio/bolsa/fomento REAL, com inscrição aberta ou prevista (não encerrada); "
     "informe titulo, orgao, link_oficial, prazo_inscricao (AAAA-MM-DD) e o trecho literal que comprova o prazo. "
     "'vincular' se a oportunidade já for um livro do Eldorado (informe livro_id). 'descartar' em todo o resto, com o motivo. "
+    "O endereço com '#ato-N' é UM ato dentro do PDF do diário, que o Chrome só baixa: use o 'titulo' e o 'texto' (o começo do ato) que vêm no documento; "
+    "o mesmo PDF em outro ato não faz deste o mesmo. Se o começo mostra um chamamento e não basta para decidir, procure o edital no site do órgão. "
     "Nunca invente: sem comprovação na fonte, 'descartar'.")
 FORMATO = {"lote": "<o nome deste arquivo>", "vereditos": [{"grupo": "G-…", "decisao": "oportunidade | vincular | descartar", "motivo": "…", "titulo": "…",
                           "orgao": "…", "link_oficial": "…", "prazo_inscricao": "AAAA-MM-DD", "trecho": "…", "livro_id": "…"}]}
@@ -354,7 +365,7 @@ def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, e
             continue
         docs = [{"id": d["documento_id"], "url": d["url"], "sha256": sha[d["documento_id"]]} for d in g["documentos"]
                 if d["documento_id"] in sha and url_do.get(d["documento_id"]) == d["url"]]
-        dec = v.get("decisao")
+        dec = str(v.get("decisao") or "").strip().lower()       # 31/12/2026: «Descartar» contava como respondida e não era aplicada
         if dec == "descartar" or (dec == "oportunidade" and not (v.get("link_oficial") and v.get("trecho"))):
             for d in docs:
                 diario.emitir("documento.descartado", "expurgo-sistema", _sai(d))

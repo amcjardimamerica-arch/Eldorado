@@ -19,7 +19,7 @@ from eldorado.base.missao import regras_portao as R
 from eldorado.base.missao.regras_portao import municipal_fora_de_goias as fora
 from eldorado.base.nucleo.eventos import Evento
 
-VOLTAM = "eventos/2026/12/24/manutencao-territorio-20261224.jsonl"
+VOLTAM = "eventos/2026/12/31/manutencao-territorio-20261231.jsonl"
 FORA = "validação de 22/10/2026: município de outro estado, fora das capitais"
 
 

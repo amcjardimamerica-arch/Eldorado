@@ -23,7 +23,7 @@ import msgspec
 from ..missao import itens as I
 from ..nucleo.eventos import Diario, agora
 from . import edicao, origem, prazo_da_fonte
-from .identidade import _sem_acento
+from .identidade import _sem_acento, quem_ficou
 
 # R41 (titular, 03/11/2026): nada parcial — a verificação é completa e total, ou não é entregue
 ENTREGA_COMPLETA = ("ENTREGA COMPLETA E TOTAL (R41): conte os livros deste lote antes de começar (o total está em 'total_livros'). "
@@ -228,6 +228,9 @@ def aplicar_triagem(con: sqlite3.Connection, diario, cfg: dict[str, Any] | None 
 RECONFERIR_DIAS, RECONFERIR_POR_LOTE = 30, 10
 
 
+PROPOE_O_DESCARTE = "o Claude leu o edital e propõe o descarte"      # do livro do Farol: fica na história dele, e a titular decide
+
+
 def continuos_a_reconferir(con: sqlite3.Connection, hoje: date, limite: int = RECONFERIR_POR_LOTE) -> list[str]:
     """24/12/2026 (parecer dos motores): o edital contínuo no Farol (aberto, sem data de fim) é lido de novo pelo Chrome a cada
     30 dias, para o Farol não guardar edital morto. Ele continua no Farol enquanto isso; no máximo 10 por lote, os mais antigos
@@ -236,7 +239,8 @@ def continuos_a_reconferir(con: sqlite3.Connection, hoje: date, limite: int = RE
     try:
         return [r[0] for r in con.execute(
             "SELECT l.id FROM livro l JOIN passaporte p ON p.livro_id = l.id JOIN livro_dados d ON d.livro_id = l.id "
-            "LEFT JOIN (SELECT livro_id, MAX(em) AS lido FROM veredito WHERE origem LIKE '%chrome%' GROUP BY livro_id) v ON v.livro_id = l.id "
+            "LEFT JOIN (SELECT livro_id, MAX(em) AS lido FROM (SELECT livro_id, em FROM veredito WHERE origem LIKE '%chrome%' UNION ALL "
+            f"SELECT livro_id, em FROM relatorio_etapa WHERE fase = 'farol' AND gerou LIKE '{PROPOE_O_DESCARTE}%') GROUP BY livro_id) v ON v.livro_id = l.id "
             "WHERE p.fase = 'farol' AND l.situacao NOT IN ('excluido', 'unido') AND d.situacao_prazo = 'aberta' "
             "AND COALESCE(d.inscricao_fim, '') = '' AND COALESCE(d.tipo_livro, '') <> 'mecanismo' AND COALESCE(v.lido, '') < ? "
             "ORDER BY COALESCE(v.lido, ''), l.id LIMIT ?", (corte, limite))]
@@ -854,6 +858,7 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
     """Valida e armazena o veredito do Chrome; o livro segue na linha. Item fora dos 12, sem trecho ou de livro fora da
     etapa 5 é recusado com o motivo (nada entra sem prova)."""
     from .cartorio import Cartorio
+    from .manutencao_expurgo import _unioes
     from .passaporte import Passaporte
     r = ler_retorno(retorno)
     if exigir_completo:                                         # R41: nada parcial — ou o lote inteiro, ou nada entra
@@ -874,7 +879,21 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
     for v in r.vereditos:   # 05/11/2026: a análise preditiva pelas edições anteriores que o Chrome achou nos documentos oficiais
         _prever_pelas_edicoes(v, diario)
     saida, de_outros = [], enderecos_dos_livros(con)
+    situacoes, unioes = dict(con.execute("SELECT id, situacao FROM livro").fetchall()), _unioes(con)
+    vivos = {i for i, s in situacoes.items() if s not in ("excluido", "unido")}
+    duvida: dict[str, Any] | None = None                        # a lista do prazo em dúvida, só se alguém precisar dela
     for v in r.vereditos:
+        if situacoes.get(v.livro_id) == "unido":
+            # 31/12/2026 (R22, R69): reunido a outro depois de o lote sair, o livro revivia com o veredito, em dobro com o que ficou. A leitura é do que ficou
+            fica = quem_ficou(v.livro_id, unioes, vivos)
+            if fica not in vivos or qual_decisao(v.decisao) != "valido":
+                if fica in vivos and (dita := qual_decisao(v.decisao)):
+                    porque = f"o Claude leu o livro {v.livro_id}, reunido a este, e respondeu «{dita}»: {v.motivo or ''}"[:480]
+                    diario.emitir("relatorio.etapa", "chrome", {"livro_id": fica, "analise": "externa", "em": agora(), "gerou": porque,
+                                                                "fase": Passaporte(con, diario).fase(fica) or "preparacao"})
+                saida.append({"livro": v.livro_id, "recusado": f"o livro foi reunido a {fica} depois de o lote sair: o veredito dele não o reabre"})
+                continue
+            v = msgspec.structs.replace(v, livro_id=fica)
         fase = Passaporte(con, diario).fase(v.livro_id)
         # 29/10/2026 (titular: todo dado de livro é gravado no livro): o veredito vale também para o livro que voltou à
         # preparação (a aberta volta à fila a cada 24 h) e, quando válido, para o que já chegou ao Farol (o trabalho do
@@ -890,9 +909,21 @@ def importar(retorno: bytes | str, con: sqlite3.Connection, diario: Diario, exig
             saida.append({"livro": v.livro_id, "recusado": f"«{dita}» não é uma das quatro decisões: nada foi gravado"})
             continue
         if fase == "farol" and v.decisao == "descartar":
+            # 31/12/2026 (R34): a proposta sumia sem registro, e o contínuo voltava ao lote todo dia. Não é veredito: quem o lê trataria o livro como descartado
+            diario.emitir("relatorio.etapa", "chrome", {"livro_id": v.livro_id, "fase": "farol", "analise": "externa", "em": agora(),
+                                                        "gerou": f"{PROPOE_O_DESCARTE} (a decisão é da titular): {v.motivo or ''}"[:480]})
             saida.append({"livro": v.livro_id, "recusado": "o livro está no Farol: o descarte pelo Chrome precisa da decisão da titular",
                           "para_a_titular": v.motivo})
             continue
+        if fase == "arquivo" and v.decisao == "valido" and not any(i.item == "Prazo de inscrição" and (i.trecho or "").strip() for i in v.itens):
+            duvida = prazo_da_fonte.em_duvida(con, date.today(), 10**6) if duvida is None else duvida
+            if v.livro_id in duvida:
+                # 31/12/2026: sem o prazo que a pergunta pede, o «valido» não abria o livro e ainda o tirava da lista, sem aviso
+                falta = "o «valido» do livro com o prazo em dúvida veio sem o prazo de inscrição: os itens lidos ficam, e ele segue na lista"
+                gravar_itens(v, diario)
+                diario.emitir("relatorio.etapa", "chrome", {"livro_id": v.livro_id, "fase": "arquivo", "analise": "externa", "em": agora(), "gerou": falta})
+                saida.append({"livro": v.livro_id, "recusado": falta})
+                continue
         diario.emitir("veredito.gravado", "chrome", {"livro_id": v.livro_id, "origem": "chrome", "decisao": v.decisao, "motivo": v.motivo,
                                                      "como_encontrou": v.como_encontrou, "em": agora()})
         vars(diario).setdefault("julgados_da_passagem", set()).add(v.livro_id)      # 25/12/2026: o banco só o mostra depois; o expurgo corre antes

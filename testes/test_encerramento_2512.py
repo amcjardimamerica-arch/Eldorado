@@ -2,6 +2,7 @@
 
 Unir, organizar, expurgar e validar correm numa janela só: os quatro leem o mesmo banco, e nenhum vê o que o anterior acabou de decidir. Os ensaios de
 antes aplicavam os eventos entre um nó e outro, e escondiam o que só aparece quando eles não chegam a tempo."""
+import time
 from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -33,6 +34,8 @@ def _janela(linha) -> list:
     ordem = FLUXO.ordem()
     nos = ordem[ordem.index("aplicar_cartorio") + 1:ordem.index("encaminhar")]
     assert nos == ["unir_repetidos", "organizar_livros", "atualizar_biblioteca", "auditar"]                 # mudou a ordem? estas travas mudam de sentido
+    if auditoria.certificados_depois(linha.b):                              # na produção a passagem seguinte começa minutos depois; aqui, no mesmo segundo
+        time.sleep(1.05)
     d = linha.diario()
     for n in nos:
         resolver(FLUXO.no(n).tipo)([], {"dados": str(linha.pasta)}, SimpleNamespace(diario=d))

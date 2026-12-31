@@ -68,6 +68,7 @@ def reunir(dados: Path, agora: datetime) -> dict[str, Any]:
                 "SELECT COUNT(*) FROM achado WHERE motor IN ('espiao', 'interceptador') AND encontrado_em >= ?", (hoje.isoformat(),)
             ).fetchone()[0],
         }
+        descartes = _descartes_propostos(bib)
         falta = {
             "aguardam_o_chrome": bib.execute(
                 "SELECT COUNT(*) " + VIVOS + " AND p.fase = 'analise externa'"
@@ -95,11 +96,26 @@ def reunir(dados: Path, agora: datetime) -> dict[str, Any]:
         "ouro_abertas": sum(_selo(est, selo) == "ouro" for *_, est, selo, _fim, _fase in abertas),
         "fecham_em_7_dias": fecham[:15],
         "fecham_em_7_dias_total": len(fecham),          # C-18: contados antes do corte (a lista mostra 15; eram 45)
+        "descartes_propostos": descartes,
         "novidades": novidades,
         "falta": falta,
         "sistema": sistema,
     }
 
+
+
+def _descartes_propostos(bib: sqlite3.Connection) -> list[dict[str, str]]:
+    """31/12/2026 (R34): os livros do Farol que o Claude leu e propôs descartar, e que ele não deu por válidos depois: quem decide é a titular. O livro sai da
+    lista quando ela o arquiva ou quando uma leitura nova o confirma."""
+    from ..cartorio.analise_externa import PROPOE_O_DESCARTE
+    try:
+        return [{"livro": lid, "titulo": tit or lid, "por_que": porque} for lid, tit, porque, _ in bib.execute(
+            "SELECT l.id, l.titulo, r.gerou, MAX(r.em) FROM relatorio_etapa r JOIN livro l ON l.id = r.livro_id JOIN passaporte p ON p.livro_id = l.id "
+            "WHERE r.fase = 'farol' AND r.gerou LIKE ? AND p.fase = 'farol' AND l.situacao NOT IN ('excluido', 'unido') "
+            "AND NOT EXISTS (SELECT 1 FROM veredito v WHERE v.livro_id = l.id AND v.em >= r.em) GROUP BY l.id ORDER BY MAX(r.em) DESC LIMIT 5",
+            (f"{PROPOE_O_DESCARTE}%",))]
+    except sqlite3.Error:
+        return []
 
 
 def _n7(r: dict) -> int:
@@ -114,6 +130,7 @@ def prioridades_pela_regra(r: dict[str, Any]) -> list[dict[str, str]]:
         }
         for x in r["fecham_em_7_dias"][:5]
     ]
+    p += [{"o_que": f"Ver se «{x['titulo'][:90]}» fica no Farol", "por_que": x["por_que"][:300]} for x in r.get("descartes_propostos") or []]
     if r["falta"]["aguardam_o_chrome"]:
         p.append(
             {

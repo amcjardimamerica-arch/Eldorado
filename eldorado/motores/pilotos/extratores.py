@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
-from ...base.cartorio import datas_da_inscricao
+from ...base.cartorio import certificacao, datas_da_inscricao
 from ...base.cartorio.auditoria import conferir_certidao
 from ...base.missao.valor import VALOR as REAIS  # 27/12/2026: a mesma leitura do valor em todo o sistema
 
@@ -67,8 +67,9 @@ def _periodo(m: re.Match) -> str:
 
 
 def extrair(paginas: list[str], faltam: list[str], orgao: str | None = None, municipio: str | None = None,
-            uf: str | None = None) -> dict[str, dict[str, Any]]:
-    """Para os itens que faltam, o que o texto traz em forma fixa: {item: {valor, trecho, pagina, origem}}."""
+            uf: str | None = None, alheias: Sequence[bool] = ()) -> dict[str, dict[str, Any]]:
+    """Para os itens que faltam, o que o texto traz em forma fixa: {item: {valor, trecho, pagina, origem}}. `alheias`: as páginas de outra chamada,
+    em que o prazo não é lido (31/12/2026)."""
     saida: dict[str, dict[str, Any]] = {}
     paginas = [p or "" for p in paginas]                     # a página em branco conta: sem ela, o número das seguintes saía errado
     if not any(paginas):
@@ -85,10 +86,14 @@ def extrair(paginas: list[str], faltam: list[str], orgao: str | None = None, mun
         # valor que não é o do edital («para cada R$ 1 solicitado») ficavam com o lugar do prazo e do valor que vinham logo depois
         com_data = lambda m: conferir_certidao("Prazo de inscrição", _periodo(m)) is None  # noqa: E731
         # 25/12/2026: primeiro data por data, cada uma com a etapa de que ela é; na dúvida, a primeira data perto de «inscrição», como antes
-        a = datas_da_inscricao.prazo(list(enumerate(paginas, 1)))
-        if a and conferir_certidao("Prazo de inscrição", a[0]) is None:
+        do_livro = ["" if n < len(alheias) and alheias[n] else p for n, p in enumerate(paginas)]
+        a = datas_da_inscricao.prazo(list(enumerate(do_livro, 1)))
+        a = a if a and conferir_certidao("Prazo de inscrição", a[0]) is None else None
+        r = _primeiro(do_livro, INTERVALO, inscr, serve=com_data) or _primeiro(do_livro, DATA_SOLTA, inscr, serve=com_data)
+        if a and r and certificacao.fecha_a_que_esta_aberta(a[0], _periodo(r[2])):
+            a = r = None
+        if a:
             poe("Prazo de inscrição", a[0], a[2], a[1])
-        r = _primeiro(paginas, INTERVALO, inscr, serve=com_data) or _primeiro(paginas, DATA_SOLTA, inscr, serve=com_data)
         if r:
             n, t, m = r
             poe("Prazo de inscrição", _periodo(m), n, _frase(t, m.start(), m.end()))

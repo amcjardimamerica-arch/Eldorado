@@ -376,7 +376,8 @@ def referencia_do_prazo(certidao: dict | None, publicado: str | None, hoje: date
     recente (até hoje) citada com o ano no próprio trecho da certidão ("Publicado em 13 de julho de 2026 ... até 17 de
     julho"); sem ela, a data de publicação do achado do livro; sem ela, o ano citado no trecho. Sem nenhuma: None (o ano não se inventa pela data de
     hoje — a notícia de 2025 com "até 27 de fevereiro", lida em dezembro de 2026, virava prazo aberto de 2027)."""
-    do_trecho = [d for d in N.datas((certidao or {}).get("trecho") or "", so_com_ano=True) if d <= hoje]
+    lido_em = int(m.group(0)) if (m := re.match(r"20\d{2}", str((certidao or {}).get("em") or ""))) else hoje.year
+    do_trecho = [d for d in N.datas((certidao or {}).get("trecho") or "", so_com_ano=True) if d <= hoje and d.year <= lido_em]
     if do_trecho:
         return max(do_trecho)
     try:
@@ -385,7 +386,7 @@ def referencia_do_prazo(certidao: dict | None, publicado: str | None, hoje: date
         d = None
     if d and d <= hoje:
         return d
-    anos = [int(a) for a in re.findall(r"\b(20[0-9]{2})\b", (certidao or {}).get("trecho") or "") if int(a) <= hoje.year]
+    anos = [int(a) for a in re.findall(r"\b(20[0-9]{2})\b", (certidao or {}).get("trecho") or "") if int(a) <= min(hoje.year, lido_em)]
     return date(max(anos), 1, 1) if anos else None     # o ano citado no trecho ("a 23ª edição, em 2026"): o ano do documento
 
 
@@ -576,9 +577,14 @@ def a_reabrir(con: sqlite3.Connection) -> dict[str, set[int]]:
                              "WHERE c.situacao = 'contestado' AND c.item IN ('Prazo de inscrição', 'Resultado') "
                              "AND l.situacao NOT IN ('excluido', 'unido')").fetchall()
         for cid, lid, item, valor, trecho, fase in linhas:
-            if N.datas(valor or "", REGUA_ERRADA) or not N.datas(valor or "", MEIO_DO_ANO) or conferir_certidao(item, valor) \
-                    or trecho_de_outro_assunto(item, valor, trecho, fase):
+            if conferir_certidao(item, valor) or trecho_de_outro_assunto(item, valor, trecho, fase):
                 continue
+            if N.datas(valor or "", REGUA_ERRADA) or not N.datas(valor or "", MEIO_DO_ANO):
+                from . import datas_da_inscricao as _di
+                lido = _di.prazo([(1, trecho or "")]) if item == "Prazo de inscrição" else None
+                if not lido or _di.escritas(lido[0])[-1:] != _di.escritas(valor or "")[-1:] or con.execute(
+                        "SELECT 1 FROM certidao WHERE livro_id = ? AND item = ? AND situacao IN ('comprovado', 'dispensado')", (lid, item)).fetchone():
+                    continue
             validada = [r for r in con.execute("SELECT valor, fase FROM certidao WHERE livro_id = ? AND item = ? AND situacao IN ('comprovado', "
                                                "'dispensado')", (lid, item)) if r[1] in I.FASES_VALIDADAS]
             if all(_norm(str(v[0])) == _norm(str(valor)) for v in validada):
@@ -715,6 +721,14 @@ def validos_pelo_chrome(con: sqlite3.Connection) -> set[str]:
         return set()
 
 
+def _mesmo_fim(a: dict, b: dict) -> bool:
+    """31/12/2026: «de 01/12/2026 a 05/02/2027» e «até 05/02/2027» não se contradizem: uma diz também o começo, que sumia com a contestação dela."""
+    if a.get("item") != "Prazo de inscrição":
+        return False
+    x, y = (N.datas(str(c.get("valor") or ""), so_com_ano=True) for c in (a, b))
+    return bool(x and y) and max(x) == max(y)
+
+
 def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None) -> Iterator[Resultado]:
     con.row_factory = sqlite3.Row
     livros = [dict(r) for r in con.execute("SELECT * FROM livro ORDER BY id") if somente is None or r["id"] in somente]
@@ -746,7 +760,8 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
             if c["situacao"] == "comprovado":
                 m = recusa(c)
                 v = validadas.get(c["item"])
-                if not m and v is not None and c.get("fase") not in I.FASES_VALIDADAS and _norm(str(v.get("valor"))) != _norm(str(c.get("valor"))):
+                if not m and v is not None and c.get("fase") not in I.FASES_VALIDADAS and _norm(str(v.get("valor"))) != _norm(str(c.get("valor"))) \
+                        and not _mesmo_fim(c, v):
                     m = "conflita com a certidão validada"                 # a automática nunca supera a validada
                 if m:
                     contestadas.append(f"{c['item']}: {m} ({(c['valor'] or '')[:50]})")
@@ -810,6 +825,10 @@ def auditar(con: sqlite3.Connection, hoje: date, somente: set[str] | None = None
             motivos.append(f"o portão o barraria ({motivo_portao}); vale a leitura do edital, ou o catálogo")
         ref = referencia_do_prazo(validas.get("Prazo de inscrição"), publicado.get(lv["id"]), hoje)
         situacao_prazo, inicio, fim = ler_prazo(_primeiro(validas, "Prazo de inscrição") or "", historico, ref, hoje)   # R46: a leitura única
+        if fim and not inicio:                   # 31/12/2026: o começo está noutra certidão do MESMO fim («de 01/12 a 05/02», e vale a que só diz «até 05/02»)
+            outras = (ler_prazo(str(c["valor"]), False, referencia_do_prazo(c, publicado.get(lv["id"]), hoje), hoje) for c in boas
+                      if c["item"] == "Prazo de inscrição" and c["situacao"] == "comprovado")
+            inicio = min((x[1] for x in outras if x[2] == fim and x[1]), default=None)
         res = N.datas(_primeiro(validas, "Resultado") or "", referencia_do_prazo(validas.get("Resultado"), publicado.get(lv["id"]), hoje) or ref)
         # 24/12/2026 (R31): o resultado não sai antes de a inscrição acabar: a data automática anterior ao fim é do ato vizinho do Diário ou de
         # outra edição (24 dos 51 livros da fila do Chrome com as duas datas). Contestada, o item volta à lista do que falta e vale a próxima

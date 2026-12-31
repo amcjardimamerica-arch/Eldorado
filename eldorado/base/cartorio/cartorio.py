@@ -92,7 +92,7 @@ class Cartorio:
         """25/12/2026: o livro que saiu só por falta de dados volta com o achado que traz a inscrição aberta (`resgate.reabre`), e segue a linha
         como qualquer outro. Os outros achados dele que vierem nesta passagem já o encontram de volta."""
         if livro not in self._voltaram:
-            if not resgate.reabre(self.con, livro, a, date.fromisoformat(agora()[:10]), self._paginas(_sha(a))):
+            if not resgate.reabre(self.con, livro, a, date.today(), self._paginas(_sha(a))):
                 return False
             fase = self.passaporte.fase(livro) or "recepcao"
             self.diario.emitir("relatorio.etapa", "cartorio", {"livro_id": livro, "fase": fase, "em": agora(), "analise": "interna", "aprendeu": None,
@@ -231,7 +231,7 @@ class Cartorio:
             antes = I.faltando({k: v for k, v in self._certidoes(livro).items() if I.resolvido(v)})
             sha = _sha(a)
             enderecos = (a.documento or {}).get("enderecos") or []
-            nova = edicao.nova(self.con, livro, a, date.fromisoformat(agora()[:10]), self._paginas(sha)) if fase == "arquivo" else None
+            nova = edicao.nova(self.con, livro, a, date.today(), self._paginas(sha)) if fase == "arquivo" else None
             if fase in (None, "arquivo"):                          # livro novo, ou nova oportunidade de um livro arquivado
                 porque = "livro novo" if fase is None else edicao.motivo(nova) if nova else "nova oportunidade para o livro arquivado"
                 recebida = f"nova oportunidade recebida de {a.motor}: {a.titulo[:120]}" + (edicao.ficha_da_anterior(nova, livro) if nova else "")
@@ -264,7 +264,7 @@ class Cartorio:
             certidoes.update(novas)
             self._certas.setdefault(livro, {}).update(novas)
             dados_livro = self._livro(livro, a)
-            situacao = auditoria.prazo({k: v for k, v in certidoes.items() if I.resolvido(v)}, dados_livro, date.fromisoformat(agora()[:10]))
+            situacao = auditoria.prazo({k: v for k, v in certidoes.items() if I.resolvido(v)}, dados_livro, date.today())
             estrela, selo = selos.calcular(self.diario, livro, certidoes, self._edicoes(livro, a), self.ano, situacao, dados_livro.get("selo_livro"),
                                            origem_confirmada=bool(oficial) or self._origem_confirmada(livro))
             self._selos[livro] = selo
@@ -307,7 +307,7 @@ class Cartorio:
         certidoes = {**self._certidoes(livro), **extras}
         validas = {k: v for k, v in certidoes.items() if I.resolvido(v)}
         dados_livro = self._livro(livro, None)
-        situacao = "encerrada" if livro in self._dela else auditoria.prazo(validas, dados_livro, date.fromisoformat(agora()[:10]))
+        situacao = "encerrada" if livro in self._dela else auditoria.prazo(validas, dados_livro, date.today())
         estrela, selo = selos.calcular(self.diario, livro, certidoes, self._edicoes(livro, None), self.ano, situacao, dados_livro.get("selo_livro"),
                                        origem_confirmada=self._origem_confirmada(livro))
         self._selos[livro] = selo
@@ -330,7 +330,7 @@ def no_cartorio(itens: list[dict[str, Any]], parametros: dict[str, Any], context
     con = sqlite3.connect(f"file:{p}?mode=ro", uri=True) if p.exists() else None
     try:
         missao = instanciar(parametros.get("missao", "eldorado.base.missao.oportunidades:MissaoOportunidades"), parametros.get("missao_parametros"))
-        guardadas = edicao.guardadas(con, date.fromisoformat(agora()[:10])) if con is not None else []
+        guardadas = edicao.guardadas(con, date.today()) if con is not None else []
         return Cartorio(con, missao, contexto.diario).processar([*itens, *guardadas])
     finally:
         if con is not None:

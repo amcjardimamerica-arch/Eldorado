@@ -32,6 +32,10 @@ DURACAO = re.compile(r"(?i)\b(?:por|durante|pelo prazo de|vig[êe]ncia (?:m[áa]
 _POR_EXTENSO = {"um": 1, "uma": 1, "dois": 2, "duas": 2, "três": 3, "tres": 3, "seis": 6, "doze": 12, "vinte e quatro": 24}
 # «de 27/08/2026 por 12 meses»: a duração logo depois da data faz dela o começo
 SEGUE_DURACAO = re.compile(r"(?i)\s*[,(]?\s*(?:por|durante|com vig[êe]ncia de)\s+(?:mais\s+)?(?:\d|um|dois|duas|tr[êe]s|seis|doze)")
+# 31/12/2026: «Anual 01/02 a 31/10 (2026 encerrado; próxima 01/02/2027)», a Lei Rouanet: a data da próxima janela virava o último dia, e o programa
+# fecharia no dia em que abre. Só no que se repete todo ano: a «próxima» de uma chamada encerrada não a reabre
+PROXIMA = re.compile(r"(?i)pr[óo]xim[oa](?: (?:janela|abertura|per[íi]odo|edi[çc][ãa]o))?" + _LIGA)
+ANUAL = re.compile(r"(?i)\banua(?:l|is|lmente)\b|(?:de|a|em) cada ano\b|todos? (?:os )?anos?\b")
 CICLO = re.compile(r"(?i)(?:de|a|em) cada (?:m[êe]s|bimestre|trimestre|semestre|ano)\b|todo m[êe]s\b|todos os meses|mensalmente")
 SEM_CHAMADA = re.compile(r"(?i)\bsem (?:chamadas?|edital|editais|sele[çc][ãa]o|inscri[çc][õo]es) abert[oa]s?\b")
 
@@ -69,7 +73,7 @@ def ler(texto: str, referencia: date | None) -> dict:
         d = _na_posicao(texto, m.start(), referencia)
         if d is None:
             continue
-        if REABRE.search(antes):
+        if REABRE.search(antes) or (PROXIMA.search(antes) and ANUAL.search(texto)):
             reabre = d
         elif (COMECO.search(antes) or SEGUE_DURACAO.match(texto, m.end())) and not FIM.search(antes):
             comecos.append(d)

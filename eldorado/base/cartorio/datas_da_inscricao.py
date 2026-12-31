@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 
 MES = r"(?:janeiro|fevereiro|mar[çc]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)"
 _DATA = (rf"(?:\d{{1,2}}[/.-]\d{{1,2}}[/.-]\d{{4}}\b|\d{{1,2}}/\d{{1,2}}/\d{{2}}\b|\d{{4}}-\d{{2}}-\d{{2}}(?!\d)|"
-         rf"\d{{1,2}}\s*[º°ªo]?\s+(?:de\s+)?{MES}\b(?:(?:\s+de|\s*/)?\s*\d{{4}}\b)?|\d{{1,2}}/\d{{1,2}}(?![/\d%.]))")
+         rf"\d{{1,2}}\s*[º°ªo]?\s+(?:de\s+)?{MES}\b(?:(?:\s+de|\s*/)?\s*\d{{4}}\b)?|\d{{1,2}}/\d{{1,2}}(?![/\d%]|\.\d))")
 _DIA = rf"(?:{_DATA}|\d{{1,2}}\s*[º°ªo]?(?=\s+(?:a|à|e|ao|at[ée])\s))"                     # o começo do período pode vir sem o mês ou o ano
 
 # o que se tira do meio da data: a hora, o dia da semana, o fuso, o aparte sem data dentro, a marca da lista
@@ -396,10 +396,15 @@ def escolher(achados: Iterable[Prazo]) -> Prazo | None:
         melhor = max(novos, key=lambda p: _chave(p.fim))
         if not _chave(melhor.fim)[0] and (com_ano := [_chave(p.fim) for p in achados if _chave(p.fim)[0]]):
             # «prorrogadas até 27/07», de um prazo que era 15/07/2026: o ano é o do prazo antigo, ou o seguinte
-            antigo = max(com_ano)
-            ano = antigo[0] + (_chave(melhor.fim)[1:] < antigo[1:])
+            iguais = [k for k in com_ano if k[1:] == _chave(melhor.fim)[1:]]
+            antigo = max(iguais or com_ano)
+            _, mes, dia = _chave(melhor.fim)
+            ano = antigo[0] + ((mes, dia) < antigo[1:])
+            if (ano - antigo[0]) * 372 + (mes - antigo[1]) * 31 + dia - antigo[2] > 124:       # mais de quatro meses: é a prorrogação de outra chamada
+                return None
             melhor = replace(melhor, fim=f"{melhor.fim}/{ano}" if "/" in melhor.fim else f"{melhor.fim} de {ano}")
-        if all(_chave(p.fim)[1:] <= _chave(melhor.fim)[1:] or _chave(p.fim)[0] < _chave(melhor.fim)[0] for p in achados):
+        m = _chave(melhor.fim)
+        if all(k <= m if k[0] and m[0] else k[1:] <= m[1:] for k in (_chave(p.fim) for p in achados)):
             return melhor
         return None
     if not achados or not all(_igual(p.fim, achados[0].fim) for p in achados):
