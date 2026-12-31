@@ -63,6 +63,9 @@ DISPENSAVEIS = {"livro.codigo", "livro.indice", "livro.base", "livro.esfera", "l
                 # 10/11/2026 (parecer da Sala, passo 3): o prazo é recalculado pela auditoria e vai junto no livro.decupado, que
                 # cria a ficha; o prazo que chega antes da ficha é dispensado (3 alarmes vermelhos de 09/11 ficavam acesos)
                 "livro.prazo",
+                # 25/12/2026 (R62): a origem também vai junto no livro.decupado que cria a ficha. Recusada, ela só cabia no fim da remontagem, ou na
+                # partida seguinte, por cima da mais nova: 9 registros de 7 livros, e num deles sumia a origem que o Claude tinha confirmado
+                "livro.origem",
                 # 26/11/2026 (manutenção da Sala): expirar a memória que já saiu (duas passagens leem a mesma fotografia e as
                 # duas pedem a expiração) não é erro — o que se queria, a linha fora da memória, já aconteceu
                 "memoria.expirada"}

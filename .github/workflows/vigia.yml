@@ -64,7 +64,10 @@ jobs:
           passo=""; idade_ciclo=0
           if [ -n "$run_id" ]; then
             passo=$(gh api "repos/$R/actions/runs/$run_id/jobs" -q '[.jobs[].steps[]? | select(.status=="in_progress")][0].name // ""')
-            ini=$(gh api "repos/$R/actions/runs/$run_id" -q '.run_started_at')
+            # 25/12/2026: a hora em que o trabalho começou, e não a da execução, que para o GitHub começa no pedido: depois da espera na fila (até
+            # 283 min em dezembro), a remontagem sadia passaria dos 250, e o ciclo recém-começado, dos 90: o vigia cancelaria os dois
+            ini=$(gh api "repos/$R/actions/runs/$run_id/jobs" -q '[.jobs[] | select(.status=="in_progress")][0].started_at // ""')
+            [ -n "$ini" ] || ini=$(gh api "repos/$R/actions/runs/$run_id" -q '.run_started_at')
             idade_ciclo=$(( (agora - $(date -u -d "$ini" +%s)) / 60 ))
             problemas_passo="o ciclo está no passo «${passo:-?}» há ${idade_ciclo} min de execução"
             echo "$problemas_passo"

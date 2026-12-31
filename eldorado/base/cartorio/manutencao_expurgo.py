@@ -122,15 +122,25 @@ def fila_de_documentos(pasta: Path) -> dict[str, Any]:
     return {"lotes": len(espera), "grupos": len({g for x in espera for g in x["grupos"]}), "desde": min((x["criado_em"] for x in espera), default=None)}
 
 
+def _unioes(bib: sqlite3.Connection) -> dict[str, str]:
+    """O livro unido → o que ficou com ele. 25/12/2026: unido mais de uma vez, vale a última união. Sem a ordem, o banco devolve os pares pelo código do que
+    ficou: em 84 dos 178 livros unidos mais de uma vez valia uma antiga, e 26 livros levavam a um morto em vez do vivo (o documento saía ou era recusado)."""
+    try:
+        return dict(bib.execute("SELECT livro_unido, livro_que_fica FROM uniao ORDER BY em, rowid").fetchall())
+    except sqlite3.OperationalError as e:
+        if "no such" not in str(e):
+            raise
+        return {}                                                                          # o banco dos ensaios não tem todas as tabelas
+
+
 def _por_endereco(bib: sqlite3.Connection, lotes: list[dict[str, Any]]) -> tuple[set[str], dict[str, tuple[str, str, str]]]:
     """24/12/2026: os endereços dos livros ativos (com os dos livros unidos a eles) e, dos outros, a última decisão sobre cada um: a hora, a
     decisão e o livro a vincular. Vale a do lote de documentos e a do livro que tinha esse endereço, do Claude ou da titular."""
     situacao = dict(bib.execute("SELECT id, situacao FROM livro"))
     vivos = {i for i, s in situacao.items() if s not in ("excluido", "unido")}
-    uniao: dict[str, str] = {}
+    uniao = _unioes(bib)
     vereditos: dict[str, tuple[str, str]] = {}
     try:
-        uniao = {u: f for f, u in bib.execute("SELECT livro_que_fica, livro_unido FROM uniao")}
         vereditos = {i: (em, dec) for i, dec, em in bib.execute("SELECT livro_id, decisao, em FROM veredito WHERE origem IN ('chrome', 'titular') ORDER BY em")}
     except sqlite3.OperationalError:                                                       # banco sem essas tabelas
         pass
@@ -330,7 +340,7 @@ def importar_veredito(ret: dict, bib: sqlite3.Connection, pasta: Path, diario, e
     livros = {r[0] for r in bib.execute(f"SELECT id FROM livro WHERE {ATIVOS}")}
     # 05/11/2026: o livro que o Chrome indicou pode ter sido unido ou expurgado entre a leitura e a importação — o vínculo
     # segue a união até o livro que ficou; o documento de um livro expurgado sai junto (antes: 583 vereditos recusados)
-    uniao = {u: f for f, u in bib.execute("SELECT livro_que_fica, livro_unido FROM uniao")}
+    uniao = _unioes(bib)
     expurgados = {r[0] for r in bib.execute("SELECT id FROM livro WHERE situacao = 'excluido'")}
 
     def _destino(lid):

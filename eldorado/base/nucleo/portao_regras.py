@@ -33,22 +33,26 @@ RESULTADO = "portao_regras.json"                # em dados/: o portão grava, o 
 LIMITE_S = 720                                  # o passo do fluxo tem 15 minutos: o portão para antes, dizendo o que faltou
 PARTES = 4
 PESADA = re.compile(r"dados/(?:\{|biblioteca\.db|cerebro\.db)")   # a trava que lê os bancos vivos (2,9 GB): começa primeiro
-_LOTE = "ELDORADO_PORTAO_LOTE"                    # o lote deste processo do pytest: <pasta>/<n>.json (as travas) e .jsonl (os resultados)
+_LOTE = "ELDORADO_PORTAO_LOTE"                    # o lote deste processo do pytest: <pasta>/<n>.json (as travas) e .jsonl (os casos e os resultados)
+ESPERADO = "esperado"                             # o caso que vai rodar: sem um resultado depois, a trava não foi conferida
 
 
 # ------------------------------------------------------------------ dentro do pytest: cada resultado anotado na hora
 def pytest_collection_modifyitems(items: list[Any]) -> None:
     """Só as travas do lote. O pytest recebe os arquivos, e não cada trava: com uma trava pedida pelo nome num arquivo que não
-    abre, ele não roda nenhuma das outras."""
+    abre, ele não roda nenhuma das outras. 25/12/2026: os casos de cada trava são anotados antes de rodar, para o portão saber qual ficou sem resultado."""
     if lote := os.environ.get(_LOTE):
         travas = set(json.loads(Path(f"{lote}.json").read_text(encoding="utf-8")))
         items[:] = [i for i in items if {i.nodeid.split("[")[0], i.nodeid.split("::")[0]} & travas]
+        for i in items:
+            _anotar(i.nodeid, ESPERADO)
 
 
-def _anotar(trava: str, estado: str, segundos: float, motivo: str) -> None:
+def _anotar(caso: str, estado: str, segundos: float = 0.0, motivo: str = "") -> None:
     if lote := os.environ.get(_LOTE):
         with open(f"{lote}.jsonl", "a", encoding="utf-8") as f:
-            f.write(json.dumps({"trava": trava, "estado": estado, "s": round(segundos, 2), "motivo": motivo}, ensure_ascii=False) + "\n")
+            r = {"trava": caso.split("[")[0], "caso": caso, "estado": estado, "s": round(segundos, 2), "motivo": motivo}
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
 
 def _motivo(rel: Any) -> str:
@@ -63,12 +67,12 @@ def _motivo(rel: Any) -> str:
 
 def pytest_runtest_logreport(report: Any) -> None:
     if report.when == "call" or report.outcome != "passed":      # a preparação e a limpeza só contam quando falham (ou pulam)
-        _anotar(report.nodeid.split("[")[0], report.outcome, report.duration, "" if report.outcome == "passed" else _motivo(report))
+        _anotar(report.nodeid, report.outcome, report.duration, "" if report.outcome == "passed" else _motivo(report))
 
 
 def pytest_collectreport(report: Any) -> None:
     if report.outcome == "failed":                               # o arquivo de teste não abriu: vale para todas as travas dele
-        _anotar(report.nodeid, "failed", 0.0, f"o arquivo de teste não abriu: {_motivo(report)}")
+        _anotar(report.nodeid, "failed", motivo=f"o arquivo de teste não abriu: {_motivo(report)}")
 
 
 # ------------------------------------------------------------------ o portão
@@ -159,11 +163,16 @@ def conferir(raiz: Path = Path("."), partes: int = 0, limite_s: float = LIMITE_S
         partes = partes or min(PARTES, os.cpu_count() or 1)
         anotados, porques = _rodar(repartir(existentes, partes, raiz), partes, limite_s, raiz)
     for t in existentes:
-        da_trava = [r for nome, rs in anotados.items() if nome == t or nome.startswith(f"{t}::") for r in rs]
+        anotacoes = [r for nome, rs in anotados.items() if nome == t or nome.startswith(f"{t}::") for r in rs]
+        da_trava = [r for r in anotacoes if r["estado"] != ESPERADO]
+        casos, com_resultado = {r["caso"] for r in anotacoes}, {r["caso"] for r in da_trava}
         do_arquivo = anotados.get(t.split("::")[0], [])          # o arquivo de teste que não abriu
         falhas = [r for r in da_trava + do_arquivo if r["estado"] == "failed"]
         if falhas:
             quebradas.append({"trava": t, "regras": regras[t], "motivo": falhas[0]["motivo"]})
+        elif com_resultado != casos:
+            # 25/12/2026: o processo que morre ou é cortado no meio da trava de vários casos (40 das 648): bastava um ter passado, e ela saía conferida
+            sem.append({"trava": t, "regras": regras[t], "motivo": f"{len(com_resultado)} de {len(casos)} casos com resultado: {porques.get(t, '')}"})
         elif not any(r["estado"] == "passed" for r in da_trava):
             sem.append({"trava": t, "regras": regras[t], "motivo": f"pulada: {da_trava[0]['motivo']}" if da_trava else porques.get(t, "sem resultado")})
         lentas += [(r["s"], r["trava"]) for r in da_trava]

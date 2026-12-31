@@ -32,6 +32,7 @@ banco=false
 ultimo=$(git log -1 --format=%ct -- dados/ 2>/dev/null || echo 0)
 if [ "${1:-false}" = "true" ] || [ $(( $(date +%s) - ${ultimo:-0} )) -gt 72000 ]; then banco=true; fi
 avisar() { echo "::error::gravação: $*"; }
+nao_entrou() { perdidos=$((perdidos + 1)); rm -f "$copia" "$faltam" "$fonte"; }
 
 # a lista dos arquivos a gravar (os caminhos relativos à raiz)
 # a passagem dividida em partes (o diário abre <execução>-2.jsonl a partir de 60 MB) é vista inteira: todas as partes juntas
@@ -108,18 +109,21 @@ for i in 1 2 3 4; do
         # 24/12/2026: os pilotos escrevem enquanto a gravação lê. A última linha pela metade subia para o repositório e, na gravação
         # seguinte, a união a guardava no meio do arquivo: uma linha corrompida, e o ciclo não aplica mais nenhum evento. Agora sobe
         # uma cópia só com as linhas inteiras (a outra vai na próxima), e a metade que já estiver no repositório não volta
-        copia=$(mktemp); cp "$f" "$copia"; fonte="$copia"
-        [ -z "$(tail -c 1 "$copia")" ] || sed -i '$ d' "$copia"
+        # 25/12/2026 (R33): com o disco cheio, a cópia, a comparação ou a união saíam vazias ou pela metade e subiam assim: as linhas dos outros ciclos
+        # saíam do repositório, e a gravação dizia «gravado». O passo que falha é arquivo que não entrou: é dito e fica para a próxima
+        copia=$(mktemp); faltam=$(mktemp); fonte="$copia"
+        cp "$f" "$copia" && { [ -z "$(tail -c 1 "$copia")" ] || sed -i '$ d' "$copia"; } || { nao_entrou; continue; }
+        [ -s "$copia" ] || { rm -f "$copia" "$faltam"; continue; }      # nenhuma linha inteira ainda: subia vazio, por cima do que o repositório já tem
         if remoto=$(git rev-parse -q --verify "$base:$f" 2>/dev/null) && [ "$remoto" != "$(git hash-object "$copia")" ]; then
-          faltam=$(mktemp)
-          git cat-file blob "$remoto" | awk 'NR==FNR { if (length($0)) tem[$0] = 1; next } /[}]$/ && !($0 in tem) && !($0 in visto) { visto[$0] = 1; print }' "$copia" - > "$faltam"
+          (set -o pipefail; git cat-file blob "$remoto" |
+            awk 'NR==FNR { if (length($0)) tem[$0] = 1; next } /[}]$/ && !($0 in tem) && !($0 in visto) { visto[$0] = 1; print }' "$copia" - > "$faltam") || { nao_entrou; continue; }
           if [ -s "$faltam" ]; then        # a união, na ordem dos eventos (toda linha começa pelo id, que segue o tempo)
             fonte=$(mktemp)
-            cat "$faltam" "$copia" | LC_ALL=C sort > "$fonte"
+            LC_ALL=C sort "$faltam" "$copia" > "$fonte" || { nao_entrou; continue; }
             echo "união com o repositório: $f ($(wc -l < "$faltam") linha(s) de outro ciclo preservada(s))"
           fi
-          rm -f "$faltam"
-        fi;;
+        fi
+        rm -f "$faltam";;
     esac
     tam=$(stat -c %s "$fonte")
     if [ "$tam" -gt "$LIMITE" ] && [ -n "$copia" ] && [ "$fonte" != "$copia" ]; then   # a união passaria do limite: sobe a daqui, como antes

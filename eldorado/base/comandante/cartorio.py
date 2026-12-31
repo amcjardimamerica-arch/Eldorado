@@ -136,8 +136,13 @@ def leituras_orfas(con: sqlite3.Connection, hoje: str) -> list[tuple]:
 def comandar(con: sqlite3.Connection, diario, missao, hoje: str | None = None) -> dict[str, Any]:
     """Uma passagem do Comandante sobre o Cartório: o destino de cada livro parado na preparação."""
     from ..cartorio.cartorio import Cartorio
+    from .solucao import ja_nesta_passagem
     hoje = hoje or date.today().isoformat()
-    c = candidatos(con, hoje)
+    # 25/12/2026 (R26, R37): só o livro PARADO na preparação. O que a validação desta passagem moveu ainda não está no banco, e o Comandante decidia pelo de
+    # antes dela: de 22 a 25/12, 61 dos 132 livros que ele levou ao Claude (6 que a validação tinha arquivado, 31 com o pedido de itens que a passagem
+    # acabara de achar, 5 como «sem prazo» com o prazo achado). A passagem seguinte, com o banco em dia, decide sobre eles
+    ja = ja_nesta_passagem(diario)
+    c = {k: [lid for lid in v if lid not in ja] for k, v in candidatos(con, hoje).items()}
     cart = Cartorio(con, missao, diario)
     destino: dict[str, int] = {}
     conta = lambda k, ok: destino.__setitem__(k, destino.get(k, 0) + int(ok))  # noqa: E731

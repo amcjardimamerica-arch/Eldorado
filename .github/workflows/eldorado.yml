@@ -30,7 +30,13 @@ jobs:
     steps:
       - name: A hora do começo do trabalho (o GitHub cancela aos 360 min; o ciclo para antes, sozinho)
         run: echo "ELDORADO_INICIO_JOB=$(date +%s)" >> "$GITHUB_ENV"
+      # 25/12/2026 (R09, R42, R62): a main da hora em que o ciclo COMEÇA. Sem o «ref», o GitHub traz o commit da hora em que ele foi pedido, que é logo
+      # depois do 1º bloco do ciclo anterior: 106 dos 167 ciclos de dezembro esperaram mais de 3 horas na fila e partiam sem o que o anterior gravou
+      # nesse tempo (49 lotes do Claude tirados do repositório, 9.520 linhas de telemetria perdidas e, nas 3 quedas, até 3.319 eventos fora de ordem).
+      # O ciclo em andamento continua sem mudar de versão: a main só é lida aqui, uma vez
       - uses: actions/checkout@v5
+        with:
+          ref: main
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"

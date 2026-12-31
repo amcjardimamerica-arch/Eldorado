@@ -32,13 +32,24 @@ jobs:
           # 29/10/2026: a implantação pedia a parada de um ciclo que JÁ tinha o código (religado com a versão mais nova);
           # o ciclo ignorava o pedido e a implantação esperava os 45 min inteiros, prendendo a fila (os vereditos e a Sala
           # não entravam). Se todo ciclo em funcionamento contém este código, nada a fazer.
-          vivos=$(gh run list -R "$GITHUB_REPOSITORY" -w eldorado.yml --json headSha,status -q '.[] | select(.status!="completed") | .headSha')
-          ja=sim; [ -z "$vivos" ] && ja=nao
-          for h in $vivos; do
+          # 25/12/2026: o ciclo parte da main da hora em que COMEÇA, e não do commit da hora em que foi pedido: o que começou depois que esta mudança entrou já
+          # a tem, e o que ainda espera na fila a terá (em 6 das 70 implantações de dezembro só havia um desses, e três o cortaram à força). Os passos dele
+          # são os do commit do pedido: se ela mudou o eldorado.yml, ele não serve. Só se aguarda (PARADOS) quem já começou
+          entrou=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" -q .created_at || true)
+          vivos=$(gh run list -R "$GITHUB_REPOSITORY" -w eldorado.yml --json databaseId,headSha,status -q '.[] | select(.status!="completed") | "\(.databaseId) \(.headSha)"')
+          ja=sim; parados=""; [ -z "$vivos" ] && ja=nao
+          while read -r id h; do
+            [ -n "$id" ] || continue
             s=$(gh api "repos/$GITHUB_REPOSITORY/compare/${GITHUB_SHA}...${h}" -q .status 2>/dev/null || echo erro)
-            case "$s" in ahead|identical) ;; *) ja=nao;; esac
-          done
-          echo "JA_TEM=$ja" >> "$GITHUB_ENV"
+            case "$s" in ahead|identical) continue;; esac
+            comecou=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" -q '[.jobs[] | select(.name=="passagem")][0].started_at // ""' 2>/dev/null || echo 0)
+            if [ -n "$entrou" ] && { [ -z "$comecou" ] || [[ "$comecou" > "$entrou" ]]; }; then
+              passos=$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/eldorado.yml?ref=$h" -q .sha 2>/dev/null || true)
+              [ "$passos" != "$(git rev-parse HEAD:.github/workflows/eldorado.yml)" ] || continue
+            fi
+            ja=nao; [ -z "$comecou" ] || parados="$parados $id"
+          done <<< "$vivos"
+          echo "JA_TEM=$ja" >> "$GITHUB_ENV"; echo "PARADOS=$parados" >> "$GITHUB_ENV"
           [ "$ja" = sim ] && echo "::notice::o ciclo em funcionamento já tem ${GITHUB_SHA::7}: nada a implantar (sem pedido, sem espera, sem parada)" || true
       - name: 1. O pedido de implantação (o ciclo termina a passagem, grava e para)
         if: env.JA_TEM != 'sim'
@@ -46,7 +57,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "Eldorado"; git config user.email "eldorado@users.noreply.github.com"
-          echo "PARADOS=$(gh run list -R "$GITHUB_REPOSITORY" -w eldorado.yml --json databaseId,status -q '.[] | select(.status!="completed") | .databaseId' | tr '\n' ' ')" >> "$GITHUB_ENV"
           echo "PEDIDO_EM=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
           # 24/12/2026: o pedido é escrito sobre a main do momento, a cada tentativa: na implantação repetida, o rebase dava conflito com o pedido
           # mais novo e as 5 falhavam sem ninguém saber. Sem o pedido na main o ciclo não para sozinho: a passagem seria cortada depois de 45 min

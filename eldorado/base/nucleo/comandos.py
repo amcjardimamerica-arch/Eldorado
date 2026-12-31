@@ -589,15 +589,14 @@ def _pedido_de_implantacao() -> str:
 
 
 def _pedido_mais_novo_que_o_codigo(pedido: str) -> bool:
-    """O pedido ('<sha> <AAAA-MM-DDTHH:MM:SSZ>') foi escrito depois do commit que este ciclo roda?"""
+    """O pedido foi escrito depois do código com que este ciclo partiu? 25/12/2026: é o que não estava lá. Pela hora (mais de 60 s depois do último
+    commit), o pedido escrito logo depois da partida ficava sem resposta: a main da hora recebe um commit quase todo minuto."""
     import subprocess
-    from datetime import datetime as _dt
 
     try:
-        quando = _dt.fromisoformat(pedido.split()[1].replace("Z", "+00:00")).timestamp()
-        cod = int(subprocess.run(["git", "log", "-1", "--format=%ct", "HEAD"], capture_output=True, text=True, timeout=30).stdout.strip())
-        return quando > cod + 60
-    except (IndexError, ValueError, OSError):
+        r = subprocess.run(["git", "show", "HEAD:implantar/pedido.txt"], capture_output=True, text=True, timeout=30)
+        return r.stdout.strip() != pedido
+    except (OSError, subprocess.TimeoutExpired):
         return False
 
 
