@@ -3,7 +3,6 @@
 <head>
 <!-- O giroscópio Serpentes de Jade, embutido no calendário do Eldorado (28/10/2026): sem o painel lateral, fundo transparente, sem o zoom pela roda; recebe os prazos e a seleção por postMessage. -->
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Serpentes de Jade: Giroscópio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:wght@400;500;700&display=swap">
@@ -12,8 +11,7 @@
 :root[data-theme="dark"]{color-scheme:dark;--bg:#0c0d0a;--stage:radial-gradient(ellipse at 50% 45%,#1f3a30 0%,#0a0b08 72%);--panel:#11130e;--ink:#f0e7d1;--muted:#a9b39a;--line:#2a2f22;--line-strong:#434b36;--well:#181b14;--accent:#ff9f1c;--on-accent:#1a0d02;}
 
 *,*::before,*::after{box-sizing:border-box}
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);height:100%}
-html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+:root{box-sizing:border-box;height:100%}
 body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
 .app{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);height:100%}
 #stage{position:relative;min-height:0;background:var(--stage)}
@@ -65,11 +63,6 @@ pre{white-space:pre-wrap;font-size:12.5px;background:var(--well);padding:10px;bo
 code{font-size:12.5px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ui-error{margin:0;padding:32px;max-width:32em;color:var(--ink)}
-@media (max-width:760px){
- body{height:auto;min-height:100%}
- .app{grid-template-columns:1fr;grid-template-rows:minmax(380px,64svh) auto;height:auto}
- #panel{border-left:0;border-top:1px solid var(--line);padding:22px 18px}
-}
 .compacto,.compacto body,.compacto #stage{background:transparent}
 .compacto .app{grid-template-columns:1fr;height:100%}
 .compacto #panel,.compacto .hint{display:none}

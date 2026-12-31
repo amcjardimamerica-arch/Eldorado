@@ -182,7 +182,7 @@ def test_a_gestao_tem_pagina_propria_e_esta_no_menu():
     assert all(f"function {t}(" in js for t in ("mesa", "tAgenda", "tEditais", "tEdital", "tAssociacao", "tInscricoes", "tCaptacao", "pGuardado", "horizonte"))
     painel = re.search(r"/Android\|[^/]+/i\.test", p).group(0)
     assert painel in js and "O Farol abre só no computador, como o painel." in js                # a decisão de 24/09 vale para a página nova
-    assert "#fg-mar" in css and ".ag-fita" in css and "@media(max-width:760px)" in css and "@container (max-width:600px)" in css                               # a agenda tem desenho próprio e serve em janela estreita
+    assert "#fg-mar" in css and ".ag-fita" in css                               # a agenda tem desenho próprio; o formato de celular saiu (R117)
     from eldorado.base.painel import dados
     assert {"farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js", "farol-drive.js"} <= set(dados.VERSIONADOS)
 
@@ -401,8 +401,8 @@ def test_projetos_e_editais_reune_a_captacao_e_o_ultimo_botao_e_so_a_biblioteca(
     assert re.findall(r'\["([\w/]+)","([^"]+)"', p) == [("hoje", "Projetos"), ("editais", "Editais abertos"),
         ("captacao/emendas", "Emendas parlamentares"), ("captacao/pedidos", "Pedidos a empresas"), ("captacao/leis", "Leis de incentivo")]
     b = js[js.index("const grupoEd=at=>"):js.index("function verEvento(")]
-    assert 'grupoPr("editais")' in b and '["inscricoes/roteiro-mp","Roteiro do Ministério Público"]' in b and '"editais/prontos"' in b
-    assert all(f'${{{x}}}' in js for x in ('grupoPr("hoje")', 'grupoPr("editais")', 'grupoEd("editais")', 'grupoEd("inscricoes/roteiro-mp")', 'grupoEd("editais/prontos")'))
+    assert 'grupoPr("editais")' in b and "roteiro-mp" not in b and '"editais/prontos"' in b      # R117: o roteiro é uma linha da lista, sem botão
+    assert all(f'${{{x}}}' in js for x in ('grupoPr("hoje")', 'grupoPr("editais")', 'grupoEd("editais")', 'grupoEd("editais/prontos")'))
     assert "grupoAg" not in js and "Partes da agenda" not in js and "Partes da captação" not in js
     # a Biblioteca: as leis, os parâmetros e o passo a passo saem dos arquivos que o Farol usa, e a busca olha todas as partes
     t = js[js.index("function bPassos("):js.index("function tBiblioteca(")]

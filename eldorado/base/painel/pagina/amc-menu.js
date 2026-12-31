@@ -115,7 +115,6 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
 @keyframes v-sit{0%,100%{transform:none}25%{transform:rotate(-5deg) scale(1.04,.96)}75%{transform:rotate(5deg) scale(1.04,.96)}}
 .vnote{position:absolute;left:0;top:0;width:20px;height:20px;color:#001D7E;pointer-events:none;z-index:9;animation:v-note 1.4s ease-out forwards}
 @keyframes v-note{0%{opacity:0;transform:translate(var(--nx),var(--ny)) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(calc(var(--nx) + 24px),calc(var(--ny) - 58px)) rotate(14deg) scale(1)}}
-@media (max-width:640px){.lockup{gap:10px;padding:10px 20px 10px 12px}}
 `;
   V.lockupHTML = () => '<button type="button" class="lockup" data-amc="logo" aria-controls="amc-mains"><span class="slot"></span>' + A.nomeIMG() + '</button>';
   // something that flies: the bird, or a small carrier bird holding a tag
@@ -183,13 +182,13 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   const A = G.AMCMenu, V = G.AMCVivo, D = {}, rad = d => d * Math.PI / 180;
   const setXY = (el, x, y, s) => { el.style.setProperty('--x', x + 'px'); el.style.setProperty('--y', y + 'px'); if (s !== undefined) el.style.setProperty('--s', s); };
   const observe = (el, fn) => { if (G.ResizeObserver) new ResizeObserver(fn).observe(el); else G.addEventListener('resize', fn); if (document.fonts) document.fonts.ready.then(fn); };
-  const bwOf = w => w < 640 ? 76 : 98;
+  const BW = 98;
   function setup(root) {
-    const bird = new V.Bird(root, bwOf(root.clientWidth)); bird.rest = 1; let busy = false;
+    const bird = new V.Bird(root, BW); bird.rest = 1; let busy = false;
     const homeNow = () => { if (!bird.flying && !root.classList.contains('away')) { const h = V.home(root); bird.s = 1; bird.at(h[0], h[1]); } };
     V.life(root, bird, () => busy || root.classList.contains('is-open'), () => !root.classList.contains('is-open'));
     A.tilt(root.querySelector('.lockup'), 6);
-    return { bird, setBusy: v => busy = v, homeNow, resize() { root.style.setProperty('--bw', bwOf(root.clientWidth) + 'px'); bird.size(bwOf(root.clientWidth)); homeNow(); } };
+    return { bird, setBusy: v => busy = v, homeNow, resize() { root.style.setProperty('--bw', BW + 'px'); bird.size(BW); homeNow(); } };
   }
   const flourish = bird => { bird.chirp(); bird.flapOn(true); bird.anim('hop', 520); setTimeout(() => { if (!bird.flying && !bird.hovering) bird.flapOn(false); }, 420); };
   const topLock = `.lockup{position:absolute;left:50%;top:22px;transform:translateX(-50%) perspective(800px) rotateX(var(--rx)) rotateY(var(--ry))}.lockup:active{transform:translateX(-50%) scale(.98)}`;
@@ -361,7 +360,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
     init(root) {
       const S = setup(root), bird = S.bird, nodes = [...root.querySelectorAll('.mains .node')], subs = [0, 1].map(g => [...root.querySelectorAll('#amc-sub-' + g + ' li')]); let Gm, exp = -1;
       const geo = () => { const w = root.clientWidth, h = root.clientHeight, lb = V.rel(root.querySelector('.lockup'), root).b, C = [w / 2, lb + (h - lb) * 0.52], rx = Math.min(w * 0.36, 320), ry = Math.min((h - lb) * 0.3, 160, rx * 0.75), rr = Math.min(150, w * 0.34, (h - lb) * 0.33);
-        return { w, h, C, rx, ry, rr, pd: Math.min(120, w * 0.25), E: th => [C[0] + rx * Math.cos(th), C[1] + ry * Math.sin(th)], R: th => [C[0] + rr * Math.cos(th), C[1] + rr * Math.sin(th)], ang: [rad(w < 640 ? 150 : 160), rad(w < 640 ? 30 : 20)] }; };
+        return { w, h, C, rx, ry, rr, pd: Math.min(120, w * 0.25), E: th => [C[0] + rx * Math.cos(th), C[1] + ry * Math.sin(th)], R: th => [C[0] + rr * Math.cos(th), C[1] + rr * Math.sin(th)], ang: [rad(160), rad(20)] }; };
       const poly = f => { let d = ''; for (let i = 0; i <= 120; i++) { const p = f(rad(-90) + i / 120 * Math.PI * 2); d += (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); } return d; };
       const place = () => { Gm = geo(); root.style.setProperty('--pd', Gm.pd + 'px'); root.querySelectorAll('path.orb').forEach(p => p.setAttribute('d', poly(Gm.E))); root.querySelector('path.ring').setAttribute('d', poly(Gm.R));
         nodes.forEach((n, i) => { const sel = exp === i, dim = exp >= 0 && !sel, p = sel ? Gm.C : dim ? [i ? Gm.w - Gm.pd * 0.42 - 16 : Gm.pd * 0.42 + 16, Gm.h - Gm.pd * 0.42 - 16] : Gm.E(Gm.ang[i]); setXY(n, p[0], p[1]); n.classList.toggle('dim', dim); });

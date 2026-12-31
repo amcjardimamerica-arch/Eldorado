@@ -68,4 +68,4 @@ def test_o_roteiro_do_ministerio_publico_tem_aba_no_farol():
         pede = {q["doc"] for q in CAD[ficha]["requisitos"] if q["doc"].startswith("certidao_") or q["doc"] in ("crf_fgts", "cndt")}
         assert pede <= {c["doc"] for c in r["certidoes"] if ficha in c["fichas"]}, ficha
     js = (PAGINA / "farol-gestao.js").read_text(encoding="utf-8")
-    assert "function tRoteiroMP(" in js and '["inscricoes/roteiro-mp","Roteiro do Ministério Público"' in js and "Assinar, declarar e enviar é do representante" in js
+    assert "function tRoteiroMP(" in js and 'href="#inscricoes/roteiro-mp"' in js and "Assinar, declarar e enviar é do representante" in js
