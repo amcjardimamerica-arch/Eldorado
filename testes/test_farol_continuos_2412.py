@@ -38,7 +38,7 @@ def test_o_que_so_abre_por_edital_ou_para_no_ano_eleitoral_nao_passa_por_continu
 
 def test_a_lista_tem_aba_em_editais_e_a_ficha_mostra_os_criterios():
     # R114 (31/12/2026): os contínuos ficam na mesma lista dos editais abertos; o endereço antigo abre a lista já nas permanentes
-    assert 'rota.a==="continuos"?"permanente":t.f' in JS and '["permanente","Inscrição permanente"' in JS and 'new Set(["roteiro-mp","continuos"' in JS
+    assert 'rota.a==="continuos"?"permanente":t.f' in JS and '["permanente","Inscrição permanente"' in JS and 'new Set(["continuos"' in JS
     assert "<h2>Critérios e regras</h2>" in JS and "Como escolhem" in JS and "O que juntar" in JS
     livros = [x for c in FONTES.values() for x in c["livros"]]
     assert len(livros) == len(set(livros)) and "L-339b1ac4add060f9" in livros and "juntas.has(f.id)" in JS     # a mesma fonte não aparece duas vezes

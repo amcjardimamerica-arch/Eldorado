@@ -1894,6 +1894,25 @@
     "testes/test_oscs_prefeituras_3112.py::test_os_projetos_de_incentivo_estao_na_biblioteca_com_itens_e_parecer",
     "testes/test_oscs_prefeituras_3112.py::test_os_dois_caminhos_novos_estao_explicados"
    ]
+  },
+  {
+   "id": "R117",
+   "data": "2026-12-31",
+   "tema": "só computador, sem formato de celular, e o Roteiro do Ministério Público dentro da lista das oportunidades",
+   "regra": "O Eldorado e o Farol abrem só no computador. O celular segue bloqueado, e nenhuma página guarda formato, medida ou ajuste de celular: as adaptações que restam são de janela de computador, de 900 pontos de largura para cima; em janela menor a página rola para o lado. O arquivo que leva as datas para outra agenda continua. O Roteiro do Ministério Público é uma linha da lista única, nas inscrições permanentes, junto da utilidade pública, dos conselhos, dos cadastros em portais e dos demais sites de captação, e não tem botão próprio. Ele orienta dois cadastros que já estão na lista, por isso não entra na conta das oportunidades. O conteúdo, as marcas dos passos e o endereço dele são os mesmos.",
+   "porque": "titular, 31/12/2026, 19h13: «O eldorado não tem tela nem formato de celular. Ele abre somente no computador e celular é bloqueado / Exclua todas configurações de celular do sistema por serão inúteis. / Roteiro do ministério público deve ser feito junto com as oportunidades aberta e excluído o botão. ele fica junto com utilidades publicas e cadastros em portais e conselhos e demais sites de captação»",
+   "revoga": {
+    "R88": "o lugar do Roteiro do Ministério Público, que era dentro do botão Abertas o ano todo",
+    "R113": "a medida que acompanhava as barras no celular",
+    "R114": "o Roteiro do Ministério Público ao lado da lista, com botão próprio"
+   },
+   "onde": "eldorado/base/painel/pagina (dashboard.html, farol.html, giroscopio, amc-menu, oscs, biblioteca-historico, farol.css, farol-gestao.css) e farol-gestao.js (oportunidades, linhaMP, quantasOp, grupoEd, tEditais, tRoteiroMP)",
+   "travas": [
+    "testes/test_so_computador_3112.py::test_nenhuma_pagina_tem_formato_de_celular",
+    "testes/test_so_computador_3112.py::test_o_celular_continua_bloqueado_no_painel_e_no_farol",
+    "testes/test_so_computador_3112.py::test_a_janela_estreita_do_computador_rola_em_vez_de_cortar",
+    "testes/test_farol_juntos_3112.py::test_o_roteiro_do_ministerio_publico_e_uma_linha_da_lista_sem_botao"
+   ]
   }
  ]
 }
