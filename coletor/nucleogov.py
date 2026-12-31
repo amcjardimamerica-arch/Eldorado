@@ -8,10 +8,16 @@ from bs4 import BeautifulSoup
 S, T = Path(sys.argv[1]), Path(sys.argv[2]); S.mkdir(parents=True, exist_ok=True); D = T / "docs"; D.mkdir(parents=True, exist_ok=True); L = []
 N = "aguaslindasdegoias caldasnovas itumbiara inhumas rioverde jatai anapolis trindade senadorcanedo formosa novogama jaragua valparaisodegoias aparecida belavista goianesia porangatu niquelandia planaltina cristalina morrinhos quirinopolis pirenopolis santoantoniododescoberto ipora piracanjuba uruacu minacu posse silvania bomjesus pontalina ceres itaberai palmeirasdegoias hidrolandia neropolis goianira acreuna guapo alexania abadiania cidadeocidental padrebernardo catalao luziania mineiros cocalzinho goias".split()
 LENTO = len(sys.argv) > 3
+TODAS = LENTO and sys.argv[3].startswith("todas")
 if LENTO: N = sys.argv[3].split("+")
+if TODAS: a, b = map(int, sys.argv[3].split("/")[1:]); N = sorted(json.load(open(Path(__file__).parent / "ng_cidades.json")))[a::b]
 def log(*a): t = " ".join(map(str, a)); L.append(t[:900]); print(t[:250], flush=True); (S / "registro.txt").write_text("\n".join(L), encoding="utf-8")
 def um(n):
     B = f"https://acessoainformacao.{n}.go.gov.br/"; s = requests.Session(); s.headers.update({"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36", "X-Requested-With": "XMLHttpRequest"}); R = []
+    if TODAS:                                                              # nem toda prefeitura usa o sistema: olha a página inicial uma vez
+        try: r = s.get(B, timeout=25); eh = "nucleogov" in r.text; log(n, "inicial", r.status_code, eh)
+        except Exception as e: log(n, "não existe", type(e).__name__); return n, R
+        if not eh and r.status_code != 202: return n, R
     for pag, acao, det in (("convenios_tc", "listarConveniosTransferenciasConcedidas", "convenio_tc"), ("parcerias_acordos", "listarParceriasAcordosOutrosTermos", "parceria_acordo")):
         try: s.get(B + "cidadao/informacao/" + pag, timeout=40)
         except Exception as e: log(n, pag, repr(e)[:80]); break
