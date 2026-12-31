@@ -244,6 +244,31 @@ def voos_por_livro(con: sqlite3.Connection) -> dict[str, tuple[int, str | None]]
     return saida
 
 
+GENERICAS = frozenset("""edital editais projeto projetos social sociais inscricao inscricoes abertas aberto abre abrem apoio apoia apoiar
+    programa programas selecao seleciona selecionar organizacao organizacoes sociedade civil entidade entidades publico publica
+    chamamento chamada premio instituto fundacao associacao associacoes brasil nacional terceiro setor recursos financiamento
+    busca recebe estao sobre entre financeira financeiro situacao iniciativas captacao parceria parcerias acoes noticia
+    noticias lanca lancado para pela pelo como mais seus suas esta este prazo final convoca destina oferece milhao milhoes""".split())
+
+
+def documento_e_do_livro(texto: str, titulo: str | None, orgao: str | None = None, numero: str | None = None) -> bool:
+    """31/12/2026: o documento que veio da BUSCA só entra no livro se falar da mesma oportunidade. Sem esta conferência, o
+    edital de fomento da LBV (prazo de 31/12/2026) virou o prazo e o valor de livros sem relação com ele (BrazilFoundation, Light, Sabin…).
+    Basta uma prova: a maioria das palavras próprias do título; o número com o órgão; ou, no título sem palavra própria, o órgão."""
+    import unicodedata
+    limpo = lambda s: unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode().lower()  # noqa: E731
+    corpo = limpo(texto)
+    presentes = set(re.findall(r"[a-z0-9]+", corpo))
+    do_orgao = [w for w in re.findall(r"[a-z]{3,}", limpo(orgao)) if w not in ("dos", "das", "para")]
+    tem_orgao = bool(do_orgao) and all(w in presentes for w in do_orgao)
+    if tem_orgao and numero and re.search(rf"(?<!\d)0*{re.escape(numero.lstrip('0'))}(?!\d)", corpo):
+        return True
+    proprias = {w for w in re.findall(r"[a-z]{4,}", limpo(titulo)) if w not in GENERICAS}
+    if not proprias:
+        return tem_orgao
+    return len(proprias & presentes) / len(proprias) >= 0.6
+
+
 def no_teto(con: sqlite3.Connection) -> set[str]:
     """R26: os livros que já tiveram as 2 tentativas do Interceptador (saem da fila; o Comandante os leva ao Chrome)."""
     return {lid for lid, (n, _) in voos_por_livro(con).items() if n >= TETO_VOOS}
@@ -578,6 +603,10 @@ class Interceptador:
           4. o edital e os anexos (PDF) dessas páginas.
         Os extratores leem tudo de uma vez; o achado leva o link de divulgação e o oficial. Duas rodadas por livro."""
         enderecos: list[str] = []
+        da_busca: set[str] = set()                           # 31/12/2026: o que veio da busca é conferido antes de entrar no livro
+        if not hasattr(self, "_da_busca"):
+            self._da_busca: dict[str, set[str]] = {}
+        self._da_busca[lv.id] = da_busca                     # por livro: há voos em paralelo
         oficiais: list[str] = list(self._mapa_oficial(lv))           # R55 (I10): o órgão ou o município → o site oficial
         if lv.base:
             lido = self._ler(lv.base)
@@ -600,6 +629,7 @@ class Interceptador:
                     achados = []
                 bons = [u for u in achados if not self.AGREGADORES.search(u)]
                 bons.sort(key=lambda u: 0 if re.search(r"(?i)\.gov\.br|\.leg\.br|\.jus\.br", u) else 1 if re.search(r"(?i)\.org\.br", u) else 2)
+                da_busca.update(u for u in bons[:3] if u not in oficiais and u not in enderecos)
                 oficiais += bons[:3]
         oficiais = list(dict.fromkeys(oficiais))[:4]
         enderecos += oficiais
@@ -613,10 +643,15 @@ class Interceptador:
                 casa = [p.link for p in pistas if CHAVE.search(p.link)
                         and ((num and num in p.link) or sum(w in p.link.lower() for w in palavras) >= 2)]
                 enderecos += casa[:3]
+                if oficiais[0] in da_busca:
+                    da_busca.update(casa[:3])
             except Exception:  # noqa: BLE001 — sem mapa do site, segue sem ele
                 pass
         for pag in [x for x in enderecos if not re.search(r"(?i)\.pdf($|\?)", x)][:4]:      # 4. o edital e os anexos
-            enderecos += list(self._documentos_da_pagina(pag, lv.titulo, 3))
+            docs = list(self._documentos_da_pagina(pag, lv.titulo, 3))
+            if pag in da_busca:
+                da_busca.update(u for u in docs if u not in enderecos)
+            enderecos += docs
         return list(dict.fromkeys(enderecos))[:10]
 
     def _a8(self, lv: Livro) -> list[str]:
@@ -783,6 +818,9 @@ class Interceptador:
                                            alertas=leitura.alertas)
             alheia = self._de_outro_assunto(lv.titulo, leitura)
             alheias += [alheia] * len(leitura.paginas)
+            if n == VERIFICACAO_PREVIA and u in getattr(self, "_da_busca", {}).get(lv.id, ()) and not documento_e_do_livro(
+                    "\n".join(p.texto for p in leitura.paginas), lv.titulo, lv.orgao, lv.numero):
+                continue
             paginas += [p.texto for p in leitura.paginas]
             enderecos += [f"{u}#page={k}" if k > 1 else u for k, _ in enumerate(leitura.paginas, 1)]
             alertas += leitura.alertas

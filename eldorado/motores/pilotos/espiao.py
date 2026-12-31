@@ -20,6 +20,7 @@ import re
 import sqlite3
 import threading
 import tomllib
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -284,6 +285,43 @@ TIPO_FAMILIA[TIPO_NA_EPOCA] = "operador_avancado"
 
 # 17/11/2026 (C-20, parte 3): os objetivos de empresa — o achado leva a empresa como financiador e o vínculo empresa–livro a liga
 TIPOS_EMPRESARIAIS = ("empresa do cadastro", "institutos e fundações do Brasil", "estatais e bancos públicos")
+
+# 31/12/2026 (validação das 5h): a empresa do objetivo é a que se PROCUROU, não a que a página traz. A busca por «Mare Cimento»
+# achou as Redes da Maré, a por «Ceará Diesel» a Casa do Zezinho, e a empresa entrava como financiadora do livro, com o vínculo
+# e a posição no ranking. A empresa só é o financiador se a página a nomeia; senão o órgão fica em branco, para o Cartório achar.
+_FIM_DO_NOME = re.compile(r"\b(s\s?/\s?a|s\.\s?a\b\.?|sa|ltda|eireli|epp|me|cia|companhia|com[ée]rcio|com\.|ind[úu]stria|importa[çc][ãa]o|"
+                          r"exporta[çc][ãa]o|opera[çc][õo]es|sociedade)(?=\W|$)|\s[-–—|]\s", re.I)
+_VAZIAS_DO_NOME = {"do", "da", "de", "dos", "das", "e", "o", "a", "os", "as", "grupo"}
+
+
+def _plano(t: str | None) -> str:
+    t = unicodedata.normalize("NFKD", str(t or "")).encode("ascii", "ignore").decode().lower()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", t).split())
+
+
+def pagina_nomeia(empresa: str | None, titulo: str | None, url: str | None, texto: str | None) -> bool:
+    """A página nomeia a empresa: o nome próprio inteiro (sem o tipo societário), no título, no endereço ou no texto. O nome de
+    uma palavra só («Rios», «Vetor») é também palavra comum: no texto, só conta escrito com maiúscula e repetido."""
+    nomes = [n for n in re.split(r"[()]", str(empresa or "")) if n.strip()]
+    casa = {p.replace("-", "") for p in (urlsplit(str(url or "")).hostname or "").lower().split(".")}
+    for nome in nomes:
+        corte = _FIM_DO_NOME.search(nome.strip(), 1)
+        palavras = [p for p in _plano(nome.strip()[: corte.start()] if corte else nome).split() if p not in _VAZIAS_DO_NOME]
+        if len(palavras) > 1 and palavras[-1] == "brasil" and palavras[-2] != "banco":     # «Voltalia Energia do Brasil»
+            palavras.pop()
+        if not palavras:
+            continue
+        frase = r"\b" + r"(?: (?:do|da|de|dos|das|e))? ".join(map(re.escape, palavras)) + r"\b"
+        if re.search(frase, _plano(titulo)) or len("".join(palavras)) >= 5 and "".join(palavras) in casa:
+            return True
+        if len(palavras) > 1 and re.search(frase, _plano(texto)):
+            return True
+        if len(palavras) == 1:
+            proprio = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode()
+            p = re.escape(palavras[0])
+            if len(re.findall(rf"\b(?:{p.capitalize()}|{p.upper()})\b", proprio)) >= 3:
+                return True
+    return False
 
 # C-05 de 23/11 (25/11/2026, P-02): a memória do voo. O Espião é recriado a cada missão e o uso do objetivo e da consulta
 # só chega ao Cérebro quando a passagem aplica os eventos — enquanto isso o «menos usado» era sempre o mesmo (a mesma
@@ -622,7 +660,8 @@ class Espiao:
         if obj:                                     # C-20 (3): o achado leva o objetivo e, se é de empresa, a empresa como financiador
             for a in achados:
                 a.dados["objetivo"] = obj["id"]
-                if obj["tipo"] in TIPOS_EMPRESARIAIS and obj.get("alvo"):
+                if obj["tipo"] in TIPOS_EMPRESARIAIS and obj.get("alvo") and pagina_nomeia(
+                        obj["alvo"], a.titulo, a.link_divulgacao, " ".join((a.documento or {}).get("paginas") or [])):
                     a.dados.setdefault("orgao", obj["alvo"])
         linha_m["objetivo"] = obj["id"] if obj else None            # C-07: o objetivo da missão
         self._gravar("espiao.missao", linha_m, "INSERT INTO espiao_missao(em, familia, consulta, resultados, candidatos, achados, motivos, rotas, "

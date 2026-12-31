@@ -1,6 +1,6 @@
 {
- "o_que_e": "A calculadora das leis de incentivo (R104, R107 e R108): a tabela do imposto da pessoa física, as alíquotas da empresa no lucro real, as opções de destinação separadas por área, quais projetos entram em cada uma, as divisões prontas e os cuidados. O percentual de cada lei vem de incentivos.json.",
- "conferido_em": "2026-12-30",
+ "o_que_e": "A calculadora das leis de incentivo (R104, R107, R108 e R109): a tabela do imposto da pessoa física, as alíquotas da empresa no lucro real, as opções de destinação separadas por área, quais projetos entram em cada uma, as divisões prontas e os cuidados e o que mudam a CBS, o IBS e o imposto mínimo das altas rendas. O percentual de cada lei vem de incentivos.json.",
+ "conferido_em": "2026-12-31",
  "anos": [
   "2027",
   "2026"
@@ -69,7 +69,9 @@
     "precisa": "Entidade sem fins lucrativos de natureza esportiva ou escola, com o valor autorizado já publicado e conta do projeto no Banco do Brasil ou na Caixa.",
     "faz": "Deposita na conta do projeto e guarda o recibo.",
     "area": "esporte",
-    "tipo": "Doação ou patrocínio"
+    "tipo": "Doação ou patrocínio",
+    "entra": "escolinha, ginástica na praça, corrida de rua, torneio amador.",
+    "curto": "Esporte"
    },
    {
     "id": "crianca",
@@ -80,7 +82,9 @@
     "precisa": "Registro no conselho da criança e projeto escolhido no edital do conselho.",
     "faz": "Deposita na conta do fundo e pede o recibo ao conselho.",
     "area": "fundos",
-    "tipo": "Doação ao fundo"
+    "tipo": "Doação ao fundo",
+    "entra": "reforço, contraturno e proteção, por edital do conselho.",
+    "curto": "Fundo da Criança"
    },
    {
     "id": "idoso",
@@ -91,7 +95,9 @@
     "precisa": "Projeto escolhido no edital do conselho da pessoa idosa.",
     "faz": "Deposita na conta do fundo e pede o recibo ao conselho.",
     "area": "fundos",
-    "tipo": "Doação ao fundo"
+    "tipo": "Doação ao fundo",
+    "entra": "convivência, saúde e proteção, por edital do conselho.",
+    "curto": "Fundo da Pessoa Idosa"
    },
    {
     "id": "crianca_declaracao",
@@ -102,7 +108,9 @@
     "precisa": "Registro no conselho da criança e projeto escolhido no edital do conselho.",
     "faz": "Escolhe o fundo dentro da própria declaração e paga a guia até o vencimento da primeira quota.",
     "area": "fundos",
-    "tipo": "Doação ao fundo"
+    "tipo": "Doação ao fundo",
+    "entra": "os mesmos do fundo, para quem perdeu o prazo de 31/12.",
+    "curto": "Criança, na declaração"
    },
    {
     "id": "idoso_declaracao",
@@ -113,7 +121,9 @@
     "precisa": "Projeto escolhido no edital do conselho da pessoa idosa.",
     "faz": "Escolhe o fundo dentro da própria declaração e paga a guia até o vencimento da primeira quota.",
     "area": "fundos",
-    "tipo": "Doação ao fundo"
+    "tipo": "Doação ao fundo",
+    "entra": "os mesmos do fundo, para quem perdeu o prazo de 31/12.",
+    "curto": "Idosa, na declaração"
    },
    {
     "id": "rouanet18",
@@ -124,7 +134,9 @@
     "precisa": "Projeto aprovado para captar. Entram artes cênicas, música instrumental ou regional, livros e patrimônio cultural, entre outras.",
     "faz": "Deposita na conta do projeto e guarda o recibo.",
     "area": "cultura",
-    "tipo": "Doação ou patrocínio"
+    "tipo": "Doação ou patrocínio",
+    "entra": "teatro, dança, capoeira, coral, música instrumental, livro, artesanato, museu.",
+    "curto": "Artigo 18"
    },
    {
     "id": "rouanet26_doacao",
@@ -135,7 +147,9 @@
     "precisa": "Projeto aprovado para captar. Entram, por exemplo, show de música popular cantada, festa de comida típica, revista, palestra e reforma de espaço cultural.",
     "faz": "Deposita na conta do projeto e guarda o recibo.",
     "area": "cultura",
-    "tipo": "Doação, sem marca"
+    "tipo": "Doação, sem marca",
+    "entra": "show cantado, festa de comida típica, revista, palestra, reforma de espaço cultural.",
+    "curto": "Artigo 26, doação"
    },
    {
     "id": "rouanet26_patrocinio",
@@ -146,7 +160,9 @@
     "precisa": "Projeto aprovado para captar. Entram, por exemplo, show de música popular cantada, festa de comida típica, revista, palestra e reforma de espaço cultural.",
     "faz": "Deposita na conta do projeto e guarda o recibo.",
     "area": "cultura",
-    "tipo": "Patrocínio, com marca"
+    "tipo": "Patrocínio, com marca",
+    "entra": "os mesmos projetos da doação, com a marca de quem apoia.",
+    "curto": "Artigo 26, patrocínio"
    },
    {
     "id": "audiovisual",
@@ -157,7 +173,9 @@
     "precisa": "Projeto aprovado na Ancine para captar.",
     "faz": "Deposita na conta do projeto e guarda o recibo.",
     "area": "cultura",
-    "tipo": "Patrocínio"
+    "tipo": "Patrocínio",
+    "entra": "filme e série com projeto aprovado na Ancine.",
+    "curto": "Audiovisual"
    }
   ],
   "teto": "Os 6% valem para todas as leis juntas. Só o que vai para o esporte passa disso, até 7%. O que é doado direto na declaração conta dentro desse limite, até 3% em cada fundo.",
@@ -199,17 +217,20 @@
    {
     "id": "cultura",
     "nome": "Cultura",
-    "explica": "As quatro formas ficam dentro dos 6%. O que muda é quanto volta de cada R$ 100,00 doados."
+    "explica": "As quatro formas ficam dentro dos 6%. O que muda é quanto volta de cada R$ 100,00 doados.",
+    "curto": "Cultura"
    },
    {
     "id": "esporte",
     "nome": "Esporte",
-    "explica": "Doação e patrocínio devolvem 100%. É a única área que passa dos 6% e leva o total a 7%."
+    "explica": "Doação e patrocínio devolvem 100%. É a única área que passa dos 6% e leva o total a 7%.",
+    "curto": "Esporte"
    },
    {
     "id": "fundos",
     "nome": "Fundos da criança e da pessoa idosa",
-    "explica": "Ficam dentro dos 6%. São os únicos que também aceitam a destinação na própria declaração, até 3% em cada fundo."
+    "explica": "Ficam dentro dos 6%. São os únicos que também aceitam a destinação na própria declaração, até 3% em cada fundo.",
+    "curto": "Fundos"
    }
   ],
   "areas_fora": "PRONON e PRONAS ficam fora para a pessoa física, porque a lei atual só cita empresas. Doação direta a uma associação também não abate do imposto da pessoa física.",
@@ -221,7 +242,8 @@
     "leis": [
      "crianca",
      "esporte"
-    ]
+    ],
+    "curto": "Custa zero"
    },
    {
     "id": "direto",
@@ -230,7 +252,8 @@
     "leis": [
      "rouanet18",
      "esporte"
-    ]
+    ],
+    "curto": "Direto ao projeto"
    },
    {
     "id": "declaracao",
@@ -239,7 +262,8 @@
     "leis": [
      "crianca_declaracao",
      "idoso_declaracao"
-    ]
+    ],
+    "curto": "Depois de 31/12"
    },
    {
     "id": "doacao",
@@ -248,7 +272,8 @@
     "leis": [
      "rouanet26_doacao",
      "esporte"
-    ]
+    ],
+    "curto": "Custo baixo"
    }
   ],
   "como": [
@@ -284,7 +309,14 @@
     "Quem doa não pode ser ligado a quem recebe.",
     "Dirigente da associação e parente até o terceiro grau não abatem, nas leis de cultura e de esporte."
    ]
-  ]
+  ],
+  "minimo": {
+   "de": 600000,
+   "cheio": 1200000,
+   "divisor": 60000,
+   "menos": 10,
+   "maximo": 10
+  }
  },
  "pj": {
   "irpj": 15,
@@ -307,7 +339,9 @@
     "precisa": "Projeto aprovado para captar. Entram artes cênicas, música instrumental ou regional, livros e patrimônio cultural, entre outras.",
     "faz": "Deposita na conta do projeto e guarda o recibo. Não lança como despesa.",
     "area": "cultura",
-    "tipo": "Doação ou patrocínio"
+    "tipo": "Doação ou patrocínio",
+    "entra": "teatro, dança, capoeira, coral, música instrumental, livro, artesanato, museu.",
+    "curto": "Artigo 18"
    },
    {
     "id": "rouanet26_doacao",
@@ -320,7 +354,9 @@
     "faz": "Deposita na conta do projeto, guarda o recibo e lança o valor inteiro como despesa. A conta já soma essa economia.",
     "area": "cultura",
     "tipo": "Doação, sem marca",
-    "despesa": true
+    "despesa": true,
+    "entra": "show cantado, festa de comida típica, revista, palestra, reforma de espaço cultural.",
+    "curto": "Artigo 26, doação"
    },
    {
     "id": "rouanet26_patrocinio",
@@ -333,7 +369,9 @@
     "faz": "Deposita na conta do projeto, guarda o recibo e lança o valor inteiro como despesa. A conta já soma essa economia.",
     "area": "cultura",
     "tipo": "Patrocínio, com marca",
-    "despesa": true
+    "despesa": true,
+    "entra": "os mesmos projetos da doação, com a marca de quem apoia.",
+    "curto": "Artigo 26, patrocínio"
    },
    {
     "id": "audiovisual",
@@ -345,7 +383,9 @@
     "precisa": "Projeto aprovado na Ancine para captar.",
     "faz": "Deposita na conta do projeto e guarda o recibo.",
     "area": "cultura",
-    "tipo": "Patrocínio"
+    "tipo": "Patrocínio",
+    "entra": "filme e série com projeto aprovado na Ancine.",
+    "curto": "Audiovisual"
    },
    {
     "id": "esporte",
@@ -357,7 +397,9 @@
     "precisa": "Entidade sem fins lucrativos de natureza esportiva ou escola, com o valor autorizado já publicado e conta do projeto no Banco do Brasil ou na Caixa.",
     "faz": "Deposita na conta do projeto e guarda o recibo. Não lança como despesa.",
     "area": "esporte",
-    "tipo": "Doação ou patrocínio"
+    "tipo": "Doação ou patrocínio",
+    "entra": "escolinha, ginástica na praça, corrida de rua, torneio amador.",
+    "curto": "Esporte comum"
    },
    {
     "id": "esporte_inclusao",
@@ -372,7 +414,9 @@
     "precisa": "O mesmo do esporte comum, com o projeto voltado à inclusão social, de preferência em comunidade vulnerável.",
     "faz": "Deposita na conta do projeto e guarda o recibo. Não lança como despesa.",
     "area": "esporte",
-    "tipo": "Doação ou patrocínio"
+    "tipo": "Doação ou patrocínio",
+    "entra": "núcleo gratuito em comunidade vulnerável, jovem em risco, pessoa com deficiência.",
+    "curto": "Inclusão social"
    },
    {
     "id": "crianca",
@@ -384,7 +428,9 @@
     "precisa": "Registro no conselho da criança e projeto escolhido no edital do conselho.",
     "faz": "Deposita na conta do fundo e pede o recibo ao conselho.",
     "area": "fundos",
-    "tipo": "Doação ao fundo"
+    "tipo": "Doação ao fundo",
+    "entra": "reforço, contraturno e proteção, por edital do conselho.",
+    "curto": "Fundo da Criança"
    },
    {
     "id": "idoso",
@@ -396,7 +442,9 @@
     "precisa": "Projeto escolhido no edital do conselho da pessoa idosa.",
     "faz": "Deposita na conta do fundo e pede o recibo ao conselho.",
     "area": "fundos",
-    "tipo": "Doação ao fundo"
+    "tipo": "Doação ao fundo",
+    "entra": "convivência, saúde e proteção, por edital do conselho.",
+    "curto": "Fundo da Pessoa Idosa"
    },
    {
     "id": "pronon",
@@ -408,7 +456,9 @@
     "precisa": "Certificação de entidade beneficente, ou qualificação como organização social ou OSCIP, na área do câncer. Associação de bairro, em regra, não se enquadra.",
     "faz": "Deposita na conta da ação aprovada e guarda o recibo.",
     "area": "pronon",
-    "tipo": "Doação ou patrocínio"
+    "tipo": "Doação ou patrocínio",
+    "entra": "atendimento, formação e pesquisa em câncer, por entidade certificada.",
+    "curto": "PRONON"
    },
    {
     "id": "pronas",
@@ -420,7 +470,9 @@
     "precisa": "Entidade que trata pessoa com deficiência, com certificação ou qualificação na saúde, ou que atende de graça e tem cadastro no CNES.",
     "faz": "Deposita na conta da ação aprovada e guarda o recibo.",
     "area": "pronas",
-    "tipo": "Doação ou patrocínio"
+    "tipo": "Doação ou patrocínio",
+    "entra": "atendimento gratuito à pessoa com deficiência, com cadastro no CNES.",
+    "curto": "PRONAS/PCD"
    }
   ],
   "tetos": [
@@ -519,7 +571,9 @@
    "precisa": "Associação sem fins lucrativos, em dia, que atende de graça a comunidade, com recibo no modelo da Receita. Não precisa de projeto aprovado em ministério nem de título de OSCIP.",
    "faz": "Deposita na conta da associação e lança como despesa. Só parte volta, porque reduz a base do imposto em vez de abater o imposto.",
    "tipo": "Doação lançada como despesa",
-   "area": "dedutiveis"
+   "area": "dedutiveis",
+   "entra": "qualquer trabalho gratuito: aluguel, equipe, material, manutenção.",
+   "curto": "Direto na conta da associação"
   },
   "fora": [
    "Goyazes: a empresa que paga ICMS em Goiás pode receber até 100% de volta como crédito, em qualquer regime, com inscrição regular e autorização da Economia. Não tem teto por empresa, e sim um total por ano para o Estado.",
@@ -702,37 +756,43 @@
     "id": "cultura",
     "nome": "Cultura",
     "teto": "cultura",
-    "explica": "As quatro formas dividem um limite só. O que muda é quanto volta de cada R$ 100,00 doados."
+    "explica": "As quatro formas dividem um limite só. O que muda é quanto volta de cada R$ 100,00 doados.",
+    "curto": "Cultura"
    },
    {
     "id": "esporte",
     "nome": "Esporte",
     "teto": "esporte",
-    "explica": "Doação e patrocínio devolvem 100%. O que muda é o limite, conforme o público do projeto."
+    "explica": "Doação e patrocínio devolvem 100%. O que muda é o limite, conforme o público do projeto.",
+    "curto": "Esporte"
    },
    {
     "id": "pronon",
     "nome": "PRONON, combate ao câncer",
     "teto": "pronon",
-    "explica": "Limite próprio, soma com as outras."
+    "explica": "Limite próprio, soma com as outras.",
+    "curto": "PRONON"
    },
    {
     "id": "pronas",
     "nome": "PRONAS/PCD, pessoa com deficiência",
     "teto": "pronas",
-    "explica": "Limite próprio, soma com as outras."
+    "explica": "Limite próprio, soma com as outras.",
+    "curto": "PRONAS"
    },
    {
     "id": "fundos",
     "nome": "Fundos da criança e da pessoa idosa",
     "teto": null,
-    "explica": "Cada fundo tem limite próprio e soma com as outras. O dinheiro vai para o fundo público, e o conselho escolhe o projeto."
+    "explica": "Cada fundo tem limite próprio e soma com as outras. O dinheiro vai para o fundo público, e o conselho escolhe o projeto.",
+    "curto": "Fundos"
    },
    {
     "id": "dedutiveis",
     "nome": "Outras doações dedutíveis",
     "teto": null,
-    "explica": "Não abatem do imposto: entram como despesa e baixam o lucro. Por isso volta só uma parte, mas o dinheiro vai direto para a associação."
+    "explica": "Não abatem do imposto: entram como despesa e baixam o lucro. Por isso volta só uma parte, mas o dinheiro vai direto para a associação.",
+    "curto": "Doação direta"
    }
   ],
   "sugestoes": [
@@ -747,7 +807,8 @@
      "idoso",
      "pronon",
      "pronas"
-    ]
+    ],
+    "curto": "Custa zero"
    },
    {
     "id": "direto",
@@ -757,7 +818,8 @@
      "rouanet18",
      "esporte",
      "direta"
-    ]
+    ],
+    "curto": "Direto à associação"
    },
    {
     "id": "doacao",
@@ -770,7 +832,8 @@
      "idoso",
      "pronon",
      "pronas"
-    ]
+    ],
+    "curto": "Custo baixo"
    },
    {
     "id": "maximo",
@@ -784,7 +847,8 @@
      "pronon",
      "pronas",
      "direta"
-    ]
+    ],
+    "curto": "O máximo"
    }
   ],
   "como": [
@@ -831,7 +895,9 @@
   "A Receita ainda não atualizou as perguntas e respostas para 2027. O corte dos fundos da criança e do idoso, do PRONON e do PRONAS em 2027 vem do texto da lei.",
   "A lei não diz se a empresa pode usar os 2% do esporte comum e, no mesmo ano, os 4% do esporte de inclusão. A conta soma os dois, porque cada um tem seu limite. Confirme antes de usar os dois juntos.",
   "PRONON e PRONAS para pessoa física ficam fora da conta: a lei atual só cita empresas, e a página da Receita ainda mostrava 1% em 26/10/2026.",
-  "A economia de CSLL do artigo 26: a Lei 9.249/1995 aceita as doações da Lei Rouanet como despesa, mas não fala em patrocínio, e não achamos resposta da Receita sobre isso. A tela mostra o custo com e sem a CSLL."
+  "A economia de CSLL do artigo 26: a Lei 9.249/1995 aceita as doações da Lei Rouanet como despesa, mas não fala em patrocínio, e não achamos resposta da Receita sobre isso. A tela mostra o custo com e sem a CSLL.",
+  "Se o patrocínio incentivado com marca paga CBS e IBS: a lei separa a doação sem contrapartida da que beneficia o doador, e não há resposta oficial. A tela mostra o risco, sem descontar do valor.",
+  "Se a destinação reduz o imposto mínimo das altas rendas: a conta segue o texto da lei, e a Receita não se manifestou."
  ],
  "prazos": {
   "pj": "Depósito dentro do período do imposto: até 31/12/{ano} para quem apura por ano.",
@@ -1147,5 +1213,85 @@
     }
    ]
   }
+ },
+ "novos": {
+  "consumo": {
+   "2027": {
+    "cbs": 10.4,
+    "ibs": 0.1,
+    "desde": "2027-03-01"
+   }
+  },
+  "marca": [
+   "rouanet26_patrocinio"
+  ],
+  "resumo": "A CBS e o IBS são impostos sobre venda e serviço. Não mudam o limite nem o percentual de nenhuma lei desta calculadora, porque o abatimento é só no imposto de renda.",
+  "pj": [
+   [
+    "Doação sem contrapartida não paga CBS nem IBS.",
+    "A Lei Complementar 214/2025 tira da cobrança a doação sem contraprestação em benefício do doador."
+   ],
+   [
+    "Patrocínio com marca pode pagar.",
+    "A mesma lei trata como venda a doação com contraprestação em benefício do doador. Se o Fisco entender que expor a marca é serviço, parte do dinheiro vira imposto. Não achamos resposta oficial para o patrocínio incentivado."
+   ],
+   [
+    "A cobrança começa em 1º de março de 2027.",
+    "O Supremo adiou o início em decisão de 21/12/2026. Em janeiro e fevereiro continuam PIS e Cofins. A alíquota será de 10,4% de CBS e 0,1% de IBS."
+   ],
+   [
+    "Escreva o faturamento sem a CBS e o IBS.",
+    "Eles vêm somados na nota, por fora do preço, e não são receita da empresa. Usar o total da nota aumenta o lucro da conta e o limite sai maior do que é."
+   ],
+   [
+    "Quem abate continua sendo só a empresa do lucro real.",
+    "O novo imposto não abre abatimento para o Simples nem para o lucro presumido."
+   ]
+  ],
+  "pf": [
+   [
+    "Renda total acima de R$ 600.000,00 no ano tem imposto mínimo.",
+    "Ele chega a 10% a partir de R$ 1.200.000,00 e conta também dividendos e outros isentos. Escreva esses valores em Mais opções."
+   ],
+   [
+    "Quem paga o complemento pode perder o abatimento.",
+    "A lei desconta do mínimo o imposto já reduzido pela destinação. O que se abate de um lado volta como complemento do outro. A Receita ainda não se manifestou."
+   ],
+   [
+    "Quem ganha salário, em geral, não é atingido.",
+    "Se o imposto da tabela já passa do mínimo, a destinação continua valendo inteira."
+   ],
+   [
+    "A CBS e o IBS não mudam a conta da pessoa física.",
+    "São impostos sobre venda e serviço. O limite de 6% e o de 7% continuam iguais."
+   ]
+  ],
+  "calculadora": "A Receita publicou no GitHub, com licença livre, a calculadora oficial da CBS, do IBS e do Imposto Seletivo. Ela calcula venda e serviço, por produto e município, e não traz as leis de incentivo. Daqui usamos a regra e a alíquota; para emitir nota, use a oficial.",
+  "fontes": [
+   {
+    "norma": "Receita Federal no GitHub: calculadora da CBS, do IBS e do Imposto Seletivo, regime regular",
+    "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular"
+   },
+   {
+    "norma": "Lei Complementar 214/2025, artigo 4º, parágrafo 2º, V, e artigo 6º, VIII",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm"
+   },
+   {
+    "norma": "Resolução do Senado 61/2026, a alíquota da CBS em 2027, lida em reprodução",
+    "url": "https://qualitycontabil.com/cbs-10-5-aliquota-referencia-2027"
+   },
+   {
+    "norma": "Supremo Tribunal Federal, ADI 8053 e 8071, decisão de 21/12/2026, lida em notícia",
+    "url": "https://portaldori.com.br/2026/12/22/stf-toffoli-homologa-acordo-e-adia-para-1o-de-marco-de-2027-a-cobranca-da-cbs-das-novas-aliquotas-do-ibs-e-do-imposto-seletivo-decisao-ja-vale-e-sera-submetida-ao-plenario/"
+   },
+   {
+    "norma": "Lei 15.270/2025, que criou o artigo 16-A da Lei 9.250/1995",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm"
+   },
+   {
+    "norma": "Migalhas: o imposto mínimo e as doações incentivadas, opinião de especialista",
+    "url": "https://www.migalhas.com.br/depeso/461959/o-fim-das-doacoes-incentivadas-para-o-contribuinte-de-alta-renda"
+   }
+  ]
  }
 }

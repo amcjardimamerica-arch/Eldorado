@@ -137,6 +137,8 @@ class Regencia:
         _colhidos: dict[Any, list[Achado]] = {}
         folga = float(getattr(self, "folga_coleta_s", 300))
         self.nao_iniciados = []
+        espera = float(getattr(self, "espera_folga_s", 0))          # 31/12/2026: quanto a coleta espera a máquina ter folga
+        self.motivos_adiados: dict[str, str] = {}
         try:
             while fila or pendentes:
                 if fila and IMPLANTACAO_PEDIDA.is_set():
@@ -168,6 +170,15 @@ class Regencia:
                     if len(pendentes) >= cabe:
                         break                                       # a carga está no alvo: espera um terminar
                     if not pendentes and not self.governador.pode_iniciar(modulo):
+                        # 31/12/2026 (validação das 5h): um pico de segundos do processador, sem nenhum motor rodando, adiava a
+                        # fila inteira de uma vez (34 motores em 30/12, 16 em 31/12). A coleta espera a folga, uma vez por
+                        # passagem, antes de adiar; e o motivo guardado é o da hora do adiamento, não o do fim da coleta
+                        if espera > 0:
+                            passo = min(5.0, espera)
+                            espera -= passo
+                            _t.sleep(passo)
+                            continue
+                        self.motivos_adiados[modulo] = self.governador.motivo()
                         adiados.append(modulo)                      # sem folga nem com a máquina parada: adiado
                         fila.pop(0)
                         continue
@@ -371,6 +382,7 @@ def no_acionar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
     especial = sqlite3.connect(f"file:{esp_p}?mode=ro", uri=True) if esp_p.exists() else None
     r = Regencia(Agenda([]), _governador(parametros, contexto.diario), registro, contexto.diario, especial=especial)
     r.orcamento_coleta_s = float(parametros.get("orcamento_coleta_s", 1200))   # o orçamento da coleta (20 min)
+    r.espera_folga_s = float(parametros.get("espera_folga_s", 0 if "carga_fixa" in parametros else 90))
     achados: list[dict[str, Any]] = []
     for item in itens:
         a, adiados = r.acionar(item["plano"], contexto.execucao)
@@ -381,8 +393,9 @@ def no_acionar(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto
             # alarme, com o motivo errado (a carga lida no fim da coleta), a cada passagem (10 do DOU numa manhã)
             if m in getattr(r, "presos", set()):
                 continue
+            porque = r.motivos_adiados.get(m) or r.governador.motivo()
             contexto.diario.emitir("alarme.aberto", "regencia", {"gravidade": "baixa", "modulo": m, "aberto_em": agora(),
-                                                                 "mensagem": f"motor adiado pelo governador: {r.governador.motivo()}"})
+                                                                 "mensagem": f"motor adiado pelo governador: {porque}"})
         # 04/11/2026: o motor que voltou a rodar fecha os seus alarmes de adiamento (eles nunca fechavam: 279 abertos)
         plano_m = item["plano"].get("motores") or [] if isinstance(item.get("plano"), dict) else []
         rodaram = {str(m.get("modulo") if isinstance(m, dict) else m) for m in plano_m} - set(adiados) - set(r.nao_iniciados)

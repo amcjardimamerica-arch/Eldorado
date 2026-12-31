@@ -134,6 +134,11 @@ RUIDO_TITULO_1012 = [
     (re.compile(r"(?i)\b(?:remote (?:job|career)|job (?:opening|opportunit|vacanc)|career opportunit)|\bjobs 20\d\d\b|"
                 r"\b(?:meia[- ])?maratona de\b.{0,40}\binscri[çc][õo]es\b|\bbalan[çc]o individual\b|^\s*tributa[çc][ãa]o d[oa]\b.{0,40}\bguia\b"),
      "vaga de emprego, corrida, balanço ou guia contábil — não é edital"),
+    # 31/12/2026 (os 83 livros novos do dia): estágio no começo do título, termo de referência para contratar pessoa, concurso de
+    # provas, balanço publicado, podcast e a declaração de que não há entidade apta
+    (re.compile(r"(?i)^\W*est[áa]gio\s*[|:–—-]|^\W*tdr\b.{0,20}\b(?:analista|assistente|auxiliar|coordenador|consultor|gerente)|"
+                r"\bconcurso de provas e\b|:\s*balan[çc]o\s*(?:\||$)|^\W*podcast\b|^\W*declara[çc][ãa]o de inexist[êe]ncia\b"),
+     "vaga, concurso de provas, balanço, podcast ou declaração — não é edital"),
     (re.compile(r"(?i)^\W*(?:one moment, please|checking your browser|just a moment)\W*$"),
      "página de espera do site, não o edital — a fonte precisa ser lida de novo"),
 ]
@@ -253,6 +258,9 @@ INSTITUCIONAL_GOV = re.compile(r"(?i)https?://[^/]*(?:\.gov\.br|bndes\.gov\.br|p
                                r"acoes-e-programas|composicao|acesso-a-informacao|noticias?|orgaos(?!/\d{14}/compras/)(?:-do-governo)?|comunicacao|servicos|"
                                r"temas|canais_atendimento|por-dentro-do-govbr|transparencia|pncp/pt-br|app(?!/editais/\d))(?:/|$|\?)")
 # 24/12: no PNCP, /app/editais/… é o edital; 25/12: e /orgaos/<cnpj>/compras/… é o documento dele (o da FUNDAJ, ouro no Farol, saiu por «página institucional»)
+# 31/12/2026 (validação das 5h): o endereço de UMA contratação no PNCP (o CNPJ, o ano e o número) não é menu do portal; o «/app/» e o
+# «/orgaos/» tiravam o edital 2 minutos depois de criado (Trindade, acolhimento de idosos, aberto até 07/08/2027)
+PNCP_EDITAL = re.compile(r"(?i)^https?://(?:www\.)?pncp\.gov\.br/(?:app/editais/\d{14}/\d{4}/\d+|[\w\-/]*orgaos/\d{14}/compras/\d{4}/\d+)")
 TITULO_DE_EDITAL = re.compile(r"(?i)\bedital\b|chamamento|chamada p[úu]blica|sele[çc][ãa]o p[úu]blica|\bpr[êe]mio\b|\.pdf\b")
 # 25/12/2026 (R31): a página do governo que ANUNCIA a abertura não é menu, tema nem notícia comum («BNDES, BNB e MMA abrem 2º ciclo de apoio a
 # projetos», «Funarte lança editais»). O verbo vale no título ou no último pedaço do endereço; o plural, só no título (a lista «…/editais»
@@ -282,7 +290,7 @@ def nao_e_oportunidade(r: dict) -> str | None:
                         r"verificar|declarar)\b", str(r.get("titulo") or ""))
     if _servico:
         pass
-    elif INSTITUCIONAL_GOV.search(_u) and not TITULO_DE_EDITAL.search(f"{r.get('titulo') or ''} {_u}") \
+    elif INSTITUCIONAL_GOV.search(_u) and not PNCP_EDITAL.search(_u) and not TITULO_DE_EDITAL.search(f"{r.get('titulo') or ''} {_u}") \
             and not _anuncia_abertura(str(r.get("titulo") or ""), _u):
         return "página institucional do governo (menu, tema, notícia ou transparência) — não é edital"
     if not _servico and PESQUISADOR.search(t) and not re.search(r"(?i)sociedade civil|\boscs?\b|\bongs?\b|associa[çc][õo]es|entidades? sem fins|terceiro setor|"

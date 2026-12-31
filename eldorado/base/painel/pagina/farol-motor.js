@@ -554,6 +554,17 @@ function sugestoes(G,e){
   const m=Math.min(...lista.map(x=>x.cem)),b=lista.filter(x=>x.cem===m).sort((a,c)=>c.chega-a.chega)[0];if(b)b.melhor=1;
   return lista;
 }
+/* os impostos novos (R109; titular, 31/12/2026). CBS e IBS: só o patrocínio com marca corre o risco, e a cobrança vem por fora do preço, então sai do que chega.
+   Imposto mínimo das altas rendas (Lei 15.270/2025): a renda toda, com os isentos, paga até 10%, e a lei desconta o imposto já reduzido pela destinação */
+function consumo(G,e,r){
+  const N=G.tributos.novos,c=((N||{}).consumo||{})[e.ano];if(!c||e.quem!=="pj"||r.sem||!r.partes)return null;const pct=c.cbs+c.ibs,v=cent(r.partes.filter(x=>N.marca.includes(x.id)).reduce((a,x)=>a+x.v,0));
+  return {pct,desde:c.desde,v,imposto:cent(v-v/(1+pct/100)),cem:cent(100-100/(1+pct/100))};
+}
+function minimo(G,e,r){
+  const Mi=G.tributos.pf.minimo;if(e.quem!=="pf"||!Mi||r.imposto==null)return null;const total=cent((r.bruto||0)+(e.isentos||0));if(total<=Mi.de)return {total,pct:0,valor:0,complemento:0,perde:0};
+  const pct=Math.min(Mi.maximo,total/Mi.divisor-Mi.menos),valor=cent(total*pct/100),sem=Math.max(0,valor-r.imposto),com=Math.max(0,valor-(r.imposto-(r.abate||0)));
+  return {total,pct,valor,complemento:cent(com),perde:cent(com-sem)};
+}
 /* o que mexer nesta divisão para custar menos ou não perder o abatimento */
 function alertas(G,e,r){
   const T=G.tributos[e.quem],pj=e.quem==="pj",l=[],de=id=>r.partes.find(x=>x.id===id)||{},cem=v=>reais(v);if(r.sem||!r.imposto)return l;
@@ -566,6 +577,9 @@ function alertas(G,e,r){
   if(pf26.length)l.push(["dica","No artigo 26, uma parte fica com quem doa: 20% na doação e 40% no patrocínio. No artigo 18, nada."]);
   if(r.direta&&r.direta.v&&r.grupos.some(g=>g.sobra>=1))l.push(["dica","A doação direta devolve só uma parte. Preencha antes as leis que devolvem 100%."]);
   if(pj&&r.liquido<=T.parcela_isenta_adicional&&(d26.length||r.direta&&r.direta.v))l.push(["conta","Com lucro de até R$ 240.000,00 no ano não há o adicional de 10%. A despesa economiza 24%, e não 34%."]);
+  const C=consumo(G,e,r),Mi=minimo(G,e,r);
+  if(C&&C.v)l.push(["novo",`Se o Fisco tratar a marca como serviço, a CBS e o IBS levam ${reais(C.imposto)} dos ${reais(C.v)} de patrocínio, a partir de março de 2027. Como doação, sem contrapartida, não pagam.`]);
+  if(Mi&&Mi.perde>=1)l.push(["novo",`Renda alta: pelo texto da lei, ${reais(Mi.perde)} do que se abate voltam como complemento do imposto mínimo. O custo final pode ser ${reais(cent(r.bolso+Mi.perde))}.`]);
   if(de("pronon").v||de("pronas").v)l.push(["cuidado","PRONON e PRONAS só servem se houver uma entidade de saúde com ação aprovada. Sem ela, deixe os dois em zero."]);
   if(pj&&r.exemplo&&(e.base||{}).c==="bruto")l.push(["cuidado","O lucro é a média do setor. Peça ao contador o lucro real antes de falar em valor com a empresa."]);
   return l;
@@ -616,7 +630,7 @@ function papeis(tipo,ctx,hoje,x){
     const linha=y=>[y.nome,`${pt(y.pct)}%`,reais(y.maximo),y.v?reais(y.v):"não usada"];
     return fim(`Destinação de imposto ${e.ano}${nome?` - ${nome}`:""}`.slice(0,80),`Quanto dá para destinar em ${e.ano}`,[...(nome?[["p",`À ${nome}`]]:[]),["p",`${quem()}, apresenta uma simulação do imposto de renda que pode virar apoio a projetos, dentro dos limites da lei.`],
       ["h2","1. O que muda para quem doa"],["tabela",[["Imposto de renda devido"+(pj?", à alíquota de 15%":""),reais(r.imposto)],["Máximo que as leis deixam abater",`${reais(r.limite)}, ou ${pt(r.limitePct)}% do imposto`],["Destinação proposta",reais(r.total)],["Abate do imposto",reais(r.abate)],...(r.despesa?[["Economia por entrar como despesa",reais(r.despesa)]]:[]),["Volta como imposto a menos",reais(r.economia)],["Custo final de quem doa",reais(r.bolso)]],[5200,4300]],
-      ["h2","2. A divisão entre as leis"],["tabela",[["Lei","Limite","Máximo","Proposta"],...(T.areas||[]).flatMap(a=>r.partes.filter(y=>y.area===a.id)).map(linha),...(r.direta?[[T.direta.nome,`${pt(r.direta.pct)}% do lucro`,reais(r.direta.doar),dir?reais(dir):"não usada"]]:[])],[4300,1500,1900,1800],true],["p",T.teto],...alertas(G,e,r).filter(y=>y[0]==="conta").map(y=>["li",y[1]]),
+      ["h2","2. A divisão entre as leis"],["tabela",[["Lei","Limite","Máximo","Proposta"],...(T.areas||[]).flatMap(a=>r.partes.filter(y=>y.area===a.id)).map(linha),...(r.direta?[[T.direta.nome,`${pt(r.direta.pct)}% do lucro`,reais(r.direta.doar),dir?reais(dir):"não usada"]]:[])],[4300,1500,1900,1800],true],["p",T.teto],...alertas(G,e,r).filter(y=>y[0]==="conta"||y[0]==="novo").map(y=>["li",y[1]]),
       ...(x.meta?[["h2","3. O projeto"],["p",`${x.projeto?`${x.projeto}. `:""}Valor a captar: ${reais(x.meta.valor)}, por ${x.meta.lei}.${x.meta.cada?` O máximo de quem recebe esta simulação cobre ${pt(Math.floor(x.meta.cobre*10)/10)}% desse valor.`:""}`]]:[]),
       ["h2",`${x.meta?4:3}. Como fazer`],...usadas.flatMap(y=>[["h3",y.nome],["li",`Quem recebe: ${y.recebe}`],["li",`O que faz quem doa: ${y.faz}`]]),...(dir?[["h3",T.direta.nome],["li",`Quem recebe: ${T.direta.recebe}`],["li",`O que faz quem doa: ${T.direta.faz}`]]:[]),["h3","Passo a passo"],...(T.como||[]).map((y,i)=>["p",`${i+1}. ${y}`]),["p",`Prazo: ${prazo}${pj?` ${T.trimestre}`:""}`],
       ["p",`Esta é uma simulação${pj&&r.exemplo&&(e.base||{}).c==="bruto"?`, com margem de lucro estimada em ${pt(r.fixo)}% pelo setor`:""}. O contador de quem doa confirma os valores antes do depósito.`],["p",`Contato: ${v(p.telefone,"telefone")}, ${v(p.email,"e-mail")}.`],...assina]);}
@@ -656,6 +670,6 @@ async function preencherDoOrgao(dados,e,caso,est,c){
   const r=DOC.preencherArquivo(new TextDecoder().decode(z["word/document.xml"]),DOC.contexto(e,caso,est,c));z["word/document.xml"]=new TextEncoder().encode(r.xml);
   return {arquivo:L.zip(Object.entries(z)),postos:r.postos,faltas:r.faltas};
 }
-const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,radar,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,historicoDe,chance,teto,planos,pronto,prateleira,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,calculaTributos,opcoesTributo,digita,reparte,divide,lado,sugestoes,alertas,metaDoProjeto,setorDoCnae,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
+const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,radar,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,historicoDe,chance,teto,planos,pronto,prateleira,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,calculaTributos,opcoesTributo,digita,reparte,divide,lado,sugestoes,alertas,consumo,minimo,metaDoProjeto,setorDoCnae,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
 if(typeof module!=="undefined"&&module.exports)module.exports=M;else raiz.FarolMotor=M;
 })(typeof window!=="undefined"?window:globalThis);
