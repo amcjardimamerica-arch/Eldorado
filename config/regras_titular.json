@@ -1820,6 +1820,17 @@
    "travas": [
     "testes/test_oscs_novos_2712.py::test_o_empenho_de_goiania_cumpre_a_indicacao_que_o_painel_ja_trazia"
    ]
+  },
+  {
+   "id": "R112",
+   "data": "2026-12-31",
+   "tema": "o convênio que já tem plano nunca aparece como sem plano",
+   "regra": "O dinheiro que duas listas trazem é somado uma vez só, mas o instrumento da lista que sai da soma não se perde: ele entra no processo da emenda ou do pagamento correspondente, com o plano, os pareceres e o termo que tem; sem par, é um processo próprio, com o valor já contado em outro lugar.",
+   "porque": "pedido do titular de 31/12/2026, 17h14 («Verifique os arquivos do drive se estão repetidos ou incompletos … Veja quais ainda faltam buscar para ter acesso ao plano de trabalho de todas fontes de captação»): 56 instrumentos de 2020 em diante estavam fora dos processos, e parte deles aparecia como «falta o plano» com o plano já lido.",
+   "onde": "eldorado/base/painel/oscs_processos.py (agrupar e _instrumentos)",
+   "travas": [
+    "testes/test_oscs_repositorio_3112.py::test_o_instrumento_da_lista_repetida_leva_o_plano_ao_processo"
+   ]
   }
  ]
 }

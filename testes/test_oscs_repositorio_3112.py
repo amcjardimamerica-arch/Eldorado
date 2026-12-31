@@ -75,3 +75,21 @@ def test_a_tela_mostra_as_pecas_e_o_quadro_do_que_falta():
     assert "OscsProcessos.linha(r)" in os_ and "OscsProcessos.quadro()" in os_ and "O que já temos de cada processo, e o que falta" in js
     assert html.index('src="oscs.js') < html.index('src="oscs-processos.js')
     assert '"oscs-processos.js"' in Path("eldorado/base/painel/dados.py").read_text(encoding="utf-8")
+
+
+def test_o_instrumento_da_lista_repetida_leva_o_plano_ao_processo():
+    """R112: o valor é contado uma vez só, e o convênio entra no processo da emenda, no do mesmo valor ou, sem par, num processo próprio."""
+    b = {"ano": 2024, "tipo": "emenda", "esfera": "federal", "situacao": "pago"}
+    fichas = {"1": {"recursos": [{**b, "em": "f2024/7", "valor": 300}, {**b, "inst": "900001", "valor": 295, "dup": True},
+                                 {**b, "mecanismo": "outra emenda", "valor": 80}, {**b, "inst": "900002", "valor": 80, "dup": True},
+                                 {**b, "inst": "900003", "valor": 55, "dup": True}]}}
+    ps, _ = X.agrupar(fichas, {}, {"f2024/7": {"n": "7", "pl": [{"cv": "900001"}]}})
+    assert {p["inst"]: p["pago"] for p in ps} == {"900001": 300, "900002": 80, "900003": 0} and all(p["aberto"] for p in ps)
+
+
+def test_todo_plano_lido_de_entidade_da_lista_esta_num_processo():
+    _, planos, _ = X.bases(tudo())
+    ps, _ = X.processos(copy.deepcopy(tudo()), X.ler().get("pecas") or {})
+    tem = {p["inst"] for p in ps}
+    citados = {r["inst"] for f in tudo()["oscs_fichas.json"].values() for r in f.get("recursos") or [] if r.get("inst") in planos and (r.get("ano") or 0) >= X.DESDE}
+    assert citados and citados <= tem

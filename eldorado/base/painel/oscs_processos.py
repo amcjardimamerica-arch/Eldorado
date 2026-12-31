@@ -62,9 +62,14 @@ def agrupar(fichas: dict[str, Any], termos: dict[str, Any], emendas: dict[str, A
     junte duas emendas ou um aditivo. O repasse automático às escolas (PDDE) não tem processo de aprovação e sai à parte."""
     juntos: dict[tuple[Any, ...], dict[str, Any]] = {}
     automaticos = []
+    irmaos: list[tuple[str, dict[str, Any]]] = []
     for cnpj, f in fichas.items():
         for r in f.get("recursos") or []:
-            if r.get("dup") or (r.get("ano") or 0) < DESDE:
+            if (r.get("ano") or 0) < DESDE:
+                continue
+            if r.get("dup"):                                            # a soma já conta esse dinheiro; o instrumento, com o plano, não se perde
+                if r.get("inst"):
+                    irmaos.append((cnpj, r))
                 continue
             if AUTOMATICO in (r.get("especie") or ""):
                 automaticos.append((cnpj, r))
@@ -89,14 +94,42 @@ def agrupar(fichas: dict[str, Any], termos: dict[str, Any], emendas: dict[str, A
             alvo["inst"] = alvo["inst"] or p["inst"]
         for n in p["pr"]:
             dono.setdefault((cnpj, n), alvo)
+    _instrumentos(saem, irmaos, termos, emendas)
     for p in saem:
         rs = p["rec"]
         p["ano"], p["ems"] = min(r["ano"] for r in rs), sorted({r["em"] for r in rs if r.get("em") in emendas})
         p["sit"] = {r.get("situacao") for r in rs}
-        p["pago"] = sum(r.get("pago") or (r.get("valor") or 0 if r.get("situacao") == "pago" else 0) or 0 for r in rs)
+        p["pago"] = sum(r.get("pago") or (r.get("valor") or 0 if r.get("situacao") == "pago" else 0) or 0 for r in rs if not r.get("dup"))
         p["tipo"] = "emenda" if any(r["tipo"] == "emenda" for r in rs) else rs[0].get("especie") or rs[0]["tipo"]
         p["aberto"] = bool(p["inst"] or p["pr"] or p["pago"] > 0 or p["sit"] & ABERTO)
     return saem, automaticos
+
+
+def _instrumentos(ps: list[dict[str, Any]], irmaos: list[tuple[str, dict[str, Any]]], termos: dict[str, Any], emendas: dict[str, Any]) -> None:
+    """R112: o convênio cujo dinheiro já está contado por outra lista (a da emenda, a do pagamento) entra no processo dela, com o plano que tem; se
+    não há com quem juntar, é um processo próprio. O valor segue contado uma vez só."""
+    tem = {p["inst"] for p in ps}
+    por: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for p in ps:
+        por[p["cn"]].append(p)
+    for cnpj, r in irmaos:
+        if r["inst"] in tem:
+            continue
+        tem.add(r["inst"])
+        livres = [p for p in por[cnpj] if not p["inst"] and p["esf"] == (r.get("esfera") or "outra")]
+        da_emenda = [p for p in livres if any(str(z.get("cv")) == r["inst"] for x in p["rec"] for z in (emendas.get(x.get("em") or "") or {}).get("pl") or [])]
+        valores = {r.get(k) for k in ("valor", "pago", "destinado")} - {None, 0}
+        do_valor = [p for p in livres if any(abs(x["ano"] - r["ano"]) <= 1 and valores & {x.get(k) for k in ("valor", "pago", "destinado", "empenhado")}
+                                             for x in p["rec"])]
+        alvo = da_emenda[0] if da_emenda else do_valor[0] if len(do_valor) == 1 else None
+        numero = numeros((termos.get(r["inst"]) or {}).get("k")) | numeros(r.get("processo"))
+        if alvo is None:
+            ps.append(alvo := {"cn": cnpj, "esf": r.get("esfera") or "outra", "rec": [r], "pr": set()})
+            por[cnpj].append(alvo)
+        else:
+            alvo.setdefault("mesmo", []).append(r)
+        alvo["inst"] = r["inst"]
+        alvo["pr"] |= numero
 
 
 def achadas(pecas: dict[str, Any], p: dict[str, Any]) -> list[Any]:
@@ -177,7 +210,7 @@ def completar(saida: dict[str, Any], raiz: Path = Path(".")) -> dict[str, Any]:
         if not p["aberto"]:
             conta[k]["sem_processo"] += 1
             continue
-        for r in p["rec"]:
+        for r in p["rec"] + p.get("mesmo", []):
             r["pz"] = p["pz"]
             if p["pd"]:
                 r["pd"] = p["pd"][:12]
