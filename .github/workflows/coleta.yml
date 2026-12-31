@@ -35,6 +35,7 @@ jobs:
             sondagem2) python coletor/sondagem2.py saida/sondagem2 ;;
             sondagem3) python coletor/sondagem3.py saida/sondagem3 ;;
             sondagem4) python coletor/sondagem4.py saida/sondagem4 ;;
+            sondagem6) python coletor/sondagem6.py saida/sondagem6 ;;
             sondagem5) python coletor/sondagem5.py saida/sondagem5 ;;
             sites_oscs) sudo apt-get update -qq; sudo apt-get install -yqq poppler-utils >/dev/null; python coletor/sites_oscs.py saida/sites_oscs "$RUNNER_TEMP/x" ;;
             sondagem*) python coletor/sondagem.py "saida/${{ matrix.parte }}" ;;
