@@ -876,84 +876,178 @@
      "com_atuacao_social": 1
     }
    }
+  },
+  {
+   "dia": "2027-01-01",
+   "voadas_na_rodada": 1708,
+   "voadas_no_total": 5769,
+   "universo": 11658,
+   "cobertura": 0.495,
+   "voadas_por_decil_de_capital": {
+    "1": 50,
+    "2": 4,
+    "3": 4,
+    "5": 13,
+    "6": 68,
+    "7": 1724,
+    "8": 1558,
+    "9": 1182,
+    "10": 1166
+   },
+   "com_site": 1001,
+   "com_prova_do_radar": 285,
+   "so_pelo_radar": 21,
+   "sinais_por_voo": 0.06,
+   "classes": {
+    "patrocinador_ativo": 52,
+    "esg_a_construir": 563,
+    "cadastro": 5101,
+    "fora": 53
+   },
+   "precisao_nas_faixas": {
+    "@25": {
+     "nota": 0.6,
+     "capital": 0.44
+    },
+    "@50": {
+     "nota": 0.46,
+     "capital": 0.34
+    },
+    "@100": {
+     "nota": 0.31,
+     "capital": 0.26
+    }
+   },
+   "rotuladas_voadas": 346,
+   "precisao_das_candidatas": 0.354,
+   "candidatas_rotuladas": 65,
+   "a_frente_@50": true,
+   "dias_seguidos_a_frente": 11,
+   "sancionadas_no_universo": 52,
+   "conferencia_na_nuvem": {
+    "rotuladas": 60,
+    "positivas": 7,
+    "candidatas_rotuladas": 20,
+    "precisao_das_candidatas": 0.1,
+    "faixas_com_chrome_e_nuvem": {
+     "@25": {
+      "nota": 0.56,
+      "capital": 0.48
+     },
+     "@50": {
+      "nota": 0.46,
+      "capital": 0.36
+     },
+     "@100": {
+      "nota": 0.33,
+      "capital": 0.28
+     }
+    },
+    "aviso": "não conta para o critério da troca (a R66 mede pela conferência do Chrome)"
+   },
+   "leitura_do_cadastro_de_24_12": {
+    "patrocinador_ativo": {
+     "lidas": 34,
+     "ja_tem_esg_ou_acao_social": 31
+    },
+    "esg_a_construir": {
+     "lidas": 27,
+     "ja_tem_esg_ou_acao_social": 23
+    },
+    "aviso": "não conta para o critério da troca; as empresas lidas não são sorteio (são as maiores e as já conhecidas)"
+   },
+   "site_compartilhado_sem_sinais": 54,
+   "site_por_palpite_sem_sinais": 259,
+   "sem_cadastro_no_universo": 744,
+   "candidatas_por_classe": {
+    "patrocinador_ativo:chrome": {
+     "conferidas": 24,
+     "com_atuacao_social": 14
+    },
+    "patrocinador_ativo:nuvem": {
+     "conferidas": 2,
+     "com_atuacao_social": 1
+    },
+    "esg_a_construir:chrome": {
+     "conferidas": 41,
+     "com_atuacao_social": 9
+    },
+    "esg_a_construir:nuvem": {
+     "conferidas": 18,
+     "com_atuacao_social": 1
+    }
+   }
   }
  ],
  "criterios_da_troca": {
   "classes": {
    "patrocinador_ativo": {
-    "conferidas": 21,
-    "acertos": 13,
-    "precisao": 0.619,
-    "precisao_min": 0.6,
-    "conferidas_min": 20,
-    "regua": "acerto = a conferência do Chrome achou atuação social, patrocínio, instituto, ESG ou canal de projeto",
-    "cumpre": true
-   },
-   "esg_a_construir": {
-    "conferidas": 42,
-    "acertos": 30,
-    "precisao": 0.714,
-    "precisao_min": 0.6,
-    "conferidas_min": 20,
-    "regua": "acerto = a conferência do Chrome confirma empresa grande, ativa, de Goiás e AINDA SEM programa social (o perfil a quem oferecer o primeiro projeto)",
-    "cumpre": true
-   }
-  },
-  "dias_seguidos_a_frente": 10,
-  "dias_seguidos_a_frente_min": 7,
-  "cumpridos": true,
-  "fim_da_sombra": "2027-01-05",
-  "precisao_das_duas_classes_somadas": 0.397,
-  "regra": "a troca (Fase 2) só depois do fim da sombra, com os critérios cumpridos, e com aviso à titular (R66; regra dos 60% por classe desde 23/12/2026)"
- },
- "registro": [
-  "15:28:26 148 voos com site compartilhado voltam para a fila",
-  "15:28:28   ceis de 20261230: lido",
-  "15:28:29   cnep de 20261230: lido",
-  "15:28:29 universo 11658, rotuladas 346, já voadas 5348, sancionadas 10351",
-  "15:30:11 voadas nesta rodada: 400"
- ],
- "criterios_da_troca_ate_22_12": {
-  "regra_revogada": "60% das duas classes somadas (substituída em 23/12/2026 pela régua de cada classe)",
-  "precisao_das_duas_classes_somadas": 0.397,
-  "cumpriria": false
- },
- "criterios_da_troca_sem_sinal_proprio": {
-  "classes": {
-   "patrocinador_ativo": {
-    "conferidas": 28,
-    "acertos": 15,
-    "precisao": 0.536,
+    "conferidas": 24,
+    "acertos": 14,
+    "precisao": 0.583,
     "precisao_min": 0.6,
     "conferidas_min": 20,
     "regua": "acerto = a conferência do Chrome achou atuação social, patrocínio, instituto, ESG ou canal de projeto",
     "cumpre": false
    },
    "esg_a_construir": {
-    "conferidas": 35,
-    "acertos": 25,
-    "precisao": 0.714,
+    "conferidas": 41,
+    "acertos": 32,
+    "precisao": 0.78,
     "precisao_min": 0.6,
     "conferidas_min": 20,
     "regua": "acerto = a conferência do Chrome confirma empresa grande, ativa, de Goiás e AINDA SEM programa social (o perfil a quem oferecer o primeiro projeto)",
     "cumpre": true
    }
   },
-  "dias_seguidos_a_frente": 10,
+  "dias_seguidos_a_frente": 11,
+  "dias_seguidos_a_frente_min": 7,
+  "cumpridos": false,
+  "fim_da_sombra": "2027-01-05",
+  "precisao_das_duas_classes_somadas": 0.354,
+  "conferidas_no_chrome_desde_o_inicio_da_sombra": 0,
+  "aviso": "todas as conferidas são da pesquisa de antes da sombra: nenhuma candidata foi conferida depois de indicada, e os dias seguidos à frente repetem a mesma conta",
+  "esg_a_construir_com_capital_abaixo_de_1_milhao": 52,
+  "regra": "a troca (Fase 2) só depois do fim da sombra, com os critérios cumpridos, e com aviso à titular (R66; regra dos 60% por classe desde 23/12/2026)"
+ },
+ "registro": [
+  "04:31:56 2628 voos da regra antiga voltam para a fila, uma vez só",
+  "04:31:58   ceis de 20261231: lido",
+  "04:31:58   cnep de 20261231: lido",
+  "04:31:59 universo 11658, rotuladas 346, já voadas 5748, sancionadas 10343",
+  "04:47:19 voadas nesta rodada: 1708"
+ ],
+ "criterios_da_troca_ate_22_12": {
+  "regra_revogada": "60% das duas classes somadas (substituída em 23/12/2026 pela régua de cada classe)",
+  "precisao_das_duas_classes_somadas": 0.354,
+  "cumpriria": false
+ },
+ "criterios_da_troca_sem_sinal_proprio": {
+  "classes": {
+   "patrocinador_ativo": {
+    "conferidas": 29,
+    "acertos": 16,
+    "precisao": 0.552,
+    "precisao_min": 0.6,
+    "conferidas_min": 20,
+    "regua": "acerto = a conferência do Chrome achou atuação social, patrocínio, instituto, ESG ou canal de projeto",
+    "cumpre": false
+   },
+   "esg_a_construir": {
+    "conferidas": 36,
+    "acertos": 29,
+    "precisao": 0.806,
+    "precisao_min": 0.6,
+    "conferidas_min": 20,
+    "regua": "acerto = a conferência do Chrome confirma empresa grande, ativa, de Goiás e AINDA SEM programa social (o perfil a quem oferecer o primeiro projeto)",
+    "cumpre": true
+   }
+  },
+  "dias_seguidos_a_frente": 11,
   "dias_seguidos_a_frente_min": 7,
   "cumpridos": false,
   "regra_anterior": "até 24/12/2026: a afinidade (com a lista da Lei Rouanet) bastava, sem sinal da própria empresa",
   "sairam_do_patrocinador_ativo": [
-   {
-    "cnpj_basico": "03306578",
-    "classe_hoje": "esg_a_construir",
-    "chrome": false
-   },
-   {
-    "cnpj_basico": "03387396",
-    "classe_hoje": "esg_a_construir",
-    "chrome": false
-   },
    {
     "cnpj_basico": "07130855",
     "classe_hoje": "esg_a_construir",
