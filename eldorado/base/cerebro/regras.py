@@ -55,6 +55,14 @@ class Regras:
                 saida.append((t, topo))
         return saida
 
+    def _avisos(self) -> dict[str, list[Regra]]:
+        return {f"contradição no tema '{t}': {len(topo)} regras com o mesmo peso e textos diferentes": topo for t, topo in self.contradicoes()}
+
+    def resolvidas(self, abertos: set[str]) -> set[str]:
+        """01/01/2027: os alarmes abertos de uma contradição que a tabela de hoje não tem mais. Ninguém os fechava: o de 31/12 (duas regras com
+        o mesmo tema, acertadas na mesma noite) deixou a Sala com «1 alarme sem solução»."""
+        return abertos - self._avisos().keys()
+
     def registrar(self, diario: Diario, abertos: set[str] | None = None, banco: Path | None = None) -> None:
         """Grava a tabela no Cérebro: cada regra, e a substituição das que não são mais vigentes."""
         import hashlib
@@ -71,8 +79,7 @@ class Regras:
             for antiga in lista[1:]:
                 emitir_se_mudou(diario, "regra.substituida", "regras", str(ids[antiga]),
                                 {"id": ids[antiga], "vigente": 0, "substituida_por": ids[lista[0]]}, banco=banco)
-        for t, topo in self.contradicoes():
-            msg = f"contradição no tema '{t}': {len(topo)} regras com o mesmo peso e textos diferentes"
+        for msg, topo in self._avisos().items():
             if msg in (abertos or set()):
                 continue                                         # o alarme já está aberto: não se repete
             diario.emitir("alarme.aberto", "regras", {"gravidade": "alta", "modulo": "regras", "aberto_em": topo[0].data, "mensagem": msg})
@@ -104,13 +111,19 @@ def carregar_tudo(raiz: str | Path = ".") -> Regras:
 def no_regras(itens: list[dict[str, Any]], parametros: dict[str, Any], contexto) -> list[dict[str, Any]]:
     """Nó da passagem (o início): registra a tabela única no Cérebro e acende a contradição, se houver."""
     import sqlite3
+
+    from ..nucleo import alarmes
     regras = carregar_tudo(parametros.get("raiz", "."))
     abertos: set[str] = set()
     p = Path(parametros.get("dados", "dados")) / "cerebro.db"
     if p.exists():
         con = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
         try:
-            abertos = {m for (m,) in con.execute("SELECT mensagem FROM alarme WHERE modulo = 'regras' AND fechado_em IS NULL")}
+            linhas = con.execute("SELECT id, mensagem FROM alarme WHERE modulo = 'regras' AND fechado_em IS NULL "
+                                 "AND mensagem LIKE 'contradição no tema %'").fetchall()
+            abertos = {m for _, m in linhas}
+            resolvidas = regras.resolvidas(abertos)
+            alarmes.fechar(contexto.diario, "regras", con, [n for n, m in linhas if m in resolvidas])
         except sqlite3.Error:
             pass
         finally:

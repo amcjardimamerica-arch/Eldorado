@@ -36,6 +36,7 @@ LIDAS_ANTES = frozenset({"aberta", "valida_aberta", "itens_do_edital", "ouro", "
 COM_OS_ITENS = LIDAS_ANTES - {"manter", "arquivada_encerrada"}        # destas, as que leram o edital: valem também contra o portão
 SEM_DADOS = "sem dados para o selo"
 PELO_PORTAO = "validação de 22/10/2026: não é oportunidade da missão"
+PAGINA_DO_GOVERNO = f"{PELO_PORTAO}: página institucional do governo"
 DE_CASA = ("", "GO", "BR", "IN")
 SOBRE_A_LEITURA = "a exclusão automática não vale sobre a leitura do edital"
 JA_ENCERRADA = f"a análise externa já tinha confirmado a oportunidade, encerrada ou fora do perfil: {SOBRE_A_LEITURA}"
@@ -133,10 +134,11 @@ def vai_sair(con: sqlite3.Connection, livro: str, hoje: date) -> bool:
 def _porques(con: sqlite3.Connection, fora: dict[str, dict[str, Any]], decisao: dict[str, str], hoje: date) -> dict[str, str]:
     """{livro: por que ele volta}, só com a prova do próprio livro: a mesma que impede as duas regras de o tirarem de novo."""
     from ..missao.portao import DE_OUTRO_ESTADO
-    from ..missao.regras_portao import _SITE_DE_GOIAS
+    from ..missao.regras_portao import _SITE_DE_GOIAS, PNCP_EDITAL
     from . import prazo_da_fonte
     saida: dict[str, str] = {}
     nao_lidos: list[str] = []
+    so_pela_fonte: list[str] = []
     lidos = reais(con)
     for lid, lv in fora.items():
         sem_dados = (lv["justificativa_exclusao"] or "").startswith(SEM_DADOS)
@@ -151,6 +153,11 @@ def _porques(con: sqlite3.Connection, fora: dict[str, dict[str, Any]], decisao: 
                 saida[lid] = f"o Claude no Chrome leu o edital e deu a oportunidade por real («{decisao[lid]}»)"
         elif (sem_dados and decisao[lid] not in prazo_da_fonte.FORA_DO_PERFIL) or (de_casa and decisao[lid] in COM_OS_ITENS):
             nao_lidos.append(lid)
+        elif de_casa and not decisao[lid] and (lv["justificativa_exclusao"] or "").startswith(PAGINA_DO_GOVERNO) \
+                and PNCP_EDITAL.search(lv["link_oficial"] or lv["link_divulgacao"] or ""):
+            # 01/01/2027: o edital do PNCP que a régua antiga tomou por menu do portal (Trindade, acolhimento de idosos, até 07/08/2027). A régua foi
+            # corrigida em 31/12 e o livro seguiu fora; volta só enquanto a fonte o diz aberto, para o Claude conferir
+            so_pela_fonte.append(lid)
     com_prazo = {r[0] for r in con.execute("SELECT DISTINCT c.livro_id FROM certidao c JOIN livro l ON l.id = c.livro_id WHERE l.situacao = 'excluido' "
                                            "AND c.item = 'Prazo de inscrição' AND c.situacao = 'comprovado'")}.intersection(nao_lidos)
     com_estrela, outros = _ja_tiveram_estrela(con, com_prazo), {}
@@ -158,7 +165,7 @@ def _porques(con: sqlite3.Connection, fora: dict[str, dict[str, Any]], decisao: 
         if (decisao[lid] in LIDAS_ANTES or lid in com_estrela) and "Prazo de inscrição" in certidoes_em_pe(con, lid):
             outros[lid] = "o prazo está certificado e o livro já teve a estrela: ao encerrar, faltou o selo" if lid in com_estrela else \
                 f"o edital já tinha sido lido («{decisao[lid]}») e o prazo está certificado"
-    for lid in prazo_da_fonte.abertos(con, hoje, [x for x in nao_lidos if x not in outros]):
+    for lid in prazo_da_fonte.abertos(con, hoje, [x for x in nao_lidos + so_pela_fonte if x not in outros]):
         outros[lid] = "a própria fonte ainda diz que a inscrição está aberta: o Claude confere (R39)"
     return saida | {lid: porque for lid, porque in outros.items() if not _barrado(fora[lid], hoje)}
 
