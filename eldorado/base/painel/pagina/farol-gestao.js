@@ -933,8 +933,6 @@ function anota(onde,e,abre){const o=String(onde).slice(0,80),q=String((e&&e.mess
 /* a parte que não tinha aberto e agora abriu: a falha passou, e a Sala não fica acesa por uma queda de internet */
 function abriu(onde){const l=falhas(),r=l.filter(x=>!(x.abre&&x.onde===onde));if(r.length<l.length)grava(kFalhas,JSON.stringify(r));}
 const daqui_=u=>!!u&&String(u).startsWith(location.origin+"/");   // só o que é do site: o erro de uma extensão do navegador não é falha do Farol
-window.addEventListener("error",ev=>{if(ev.message&&daqui_(ev.filename))anota(nomeTela(rota.h||"hoje"),ev.message);});
-window.addEventListener("unhandledrejection",ev=>{const r=ev.reason;if(r&&r.stack&&String(r.stack).includes(location.origin+"/"))anota(nomeTela(rota.h||"hoje"),r);});
 async function confereAqui(){const r=[],limite=new Date(Date.now()-7*864e5).toISOString(),poe=(nome,ok,motivo)=>r.push({nome,ok,motivo});
   let ok=true;try{localStorage.setItem("amc_farol_teste","1");ok=localStorage.getItem("amc_farol_teste")==="1";localStorage.removeItem("amc_farol_teste");}catch(e){ok=false;}
   poe("Guardar neste navegador",ok,ok?"o navegador guarda o que você escreve":"o navegador não deixou guardar: libere espaço ou saia do modo anônimo");
@@ -1459,6 +1457,8 @@ function pegaEmendas(){return lendoEm=lendoEm||Promise.all([pegar("emendas","../
 const ehCelular=()=>/Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(navigator.userAgent||"")||matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<820;
 (async function(){
   if(ehCelular()){$("fg-mesa").innerHTML=`<div class="fg-nota"><b>O Farol abre só no computador, como o painel.</b></div>`;return;}
+  window.addEventListener("error",ev=>{if(ev.message&&daqui_(ev.filename))anota(nomeTela(rota.h||"hoje"),ev.message);});
+  window.addEventListener("unhandledrejection",ev=>{const r=ev.reason;if(r&&r.stack&&String(r.stack).includes(location.origin+"/"))anota(nomeTela(rota.h||"hoje"),r);});
   let D;try{D=await Promise.all([pegar("farol"),pegar("farol_gestao"),pegar("farol_resultados").catch(()=>({resultados:{}}))]);}
   catch(e){anota("Dados do Farol",e,1);$("fg-mesa").innerHTML=`<div class="fg-nota ur"><b>Os dados do Farol não carregaram.</b> Confira a internet e abra de novo. O que você guardou neste navegador continua igual. <a href="#sala">Ver na Sala de controle</a></div>`;soSala();window.addEventListener("hashchange",soSala);return;}
   abriu("Dados do Farol");const [fa,g,rs]=D;G=g;RES=rs||{};PRM=fa.parametros||{};
