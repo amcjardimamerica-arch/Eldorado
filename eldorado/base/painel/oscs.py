@@ -216,7 +216,7 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
         "financiadores.json": {"levantado_em": f.get("levantado_em"), "total": len(fin), "com_motor": sum(bool(x["motores"]) for x in fin), "itens": fin},
     }
     saida.update(pecas.completar(saida, raiz))
-    # R135: as emendas de cada entidade num arquivo só, para o Farol achar a da associação sem perguntar o CNPJ dela a ninguém
+    # R137: as emendas de cada entidade num arquivo só, para o Farol achar a da associação sem perguntar o CNPJ dela a ninguém
     saida["oscs_entidade_emendas.json"] = emendas_entidade.por_entidade(saida["oscs_fichas.json"], {e["cnpj"]: e["razao"] for e in ents}, lido_em)
     saida = guarda.limpar_tudo(saida)
     guarda.conferir(saida)

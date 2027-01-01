@@ -1,4 +1,4 @@
-"""R135 (titular, 01/01/2027): «Ao ser diagnosticado uma emena e tendo esta associação vinculo no sistema ela deve ser maepada e vinculado o
+"""R137 (titular, 01/01/2027): «Ao ser diagnosticado uma emena e tendo esta associação vinculo no sistema ela deve ser maepada e vinculado o
 acompanhamento da emenda».
 
 O Farol só procurava a emenda da associação no arquivo do Onisciente, que traz o exercício corrente. As fichas das entidades de Goiás (R93, R98 e R105)

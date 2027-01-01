@@ -4,7 +4,7 @@
   var X=window.OscsUtil, E=X.E, N=X.N, DIN=X.DIN, dia=X.dia, Q=null, busca=null, de=0;
   var ESF=[["federal","União"],["estadual","Estado"],["municipal","Prefeituras"],["outra","Empresas e fundos"]], CURTO=["Origem","Plano","Parecer","Termo","Pagamento","Contas"];
   var DIZ={a:"temos",p:"em parte",f:"está no SEI",n:"não publicado",c:"ainda não chegou a hora",s:"não se aplica"}, SINAL={a:"✓",p:"½",f:"✕",n:"–",c:"…",s:""};
-  var TIPO={extrato:"Extrato do termo",gestor:"Gestor da parceria",termo:"Termo publicado",plano:"Plano de trabalho",parecer:"Parecer",autoriza:"Autorização, com base no parecer",contas:"Decisão sobre as contas",projeto:"Projeto inteiro",aditivo:"Aditivo",repasse:"Ato do repasse",chamamento:"Dispensa ou chamamento",empenho:"Nota de empenho",pagamento:"Repasse"};
+  var TIPO={extrato:"Extrato do termo",gestor:"Gestor da parceria",termo:"Termo publicado",plano:"Plano de trabalho",planoparte:"Plano de trabalho de uma parte da emenda",parecer:"Parecer",autoriza:"Autorização, com base no parecer",contas:"Decisão sobre as contas",projeto:"Projeto inteiro",aditivo:"Aditivo",repasse:"Ato do repasse",chamamento:"Dispensa ou chamamento",empenho:"Nota de empenho",pagamento:"Repasse"};
   function sobe(){return busca=busca||X.baixa("oscs_processos.json").then(function(x){Q=x; if(!de)de=anos().slice(-3)[0]; X.desenha();}).catch(function(){busca=null;});}
   function anos(){var a={}; Q.linhas.forEach(function(l){a[l[0]]=1;}); return Object.keys(a).map(Number).sort();}
   /* na ficha da entidade, em cada recurso */

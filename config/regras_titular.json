@@ -2519,23 +2519,15 @@
   {
    "id": "R135",
    "data": "2027-01-01",
-   "tema": "a emenda da associação achada entra sozinha no acompanhamento",
-   "regra": "A emenda parlamentar destinada a uma associação cadastrada no Farol é mapeada e entra sozinha no acompanhamento. O Farol procura em duas fontes: o Onisciente, com o exercício corrente, e as fichas das entidades de Goiás do próprio Eldorado, com as emendas de 2020 em diante e o pagamento provado. A mesma emenda nas duas é uma só. A achada pelo CNPJ, dos três exercícios mais novos, vira processo sem clique, na fase que a fonte mostra, com o número do processo, o termo, o valor e o pagamento; quando a fonte mostra o empenho ou o pagamento, o processo anda. O acompanhamento só completa o que está vazio, nunca volta uma fase nem passa da execução: o fim da vigência e as contas são da pessoa. O processo que ela já tinha registrado, com o mesmo número, é ligado à emenda em vez de nascer outro. Não vira processo sozinha a achada só pelo nome (pede o CNPJ), a não acatada, a anterior aos três exercícios (fica mapeada, com o botão) e a que a pessoa tirou. Vale para todas as associações do navegador. A procura é feita dentro dele, num arquivo igual para todos: o CNPJ nunca vai num pedido.",
-   "porque": "titular, 01/01/2027: «Verifique por qual motivo o Farol não indicou a emenda do dep. […] que recebi ano passado. Ao ser diagnosticado uma emena e tendo esta associação vinculo no sistema ela deve ser maepada e vinculado o acompanhamento da emenda». A emenda do ano anterior estava nas fichas das entidades, com o pagamento, mas a tela de emendas só lia o Onisciente, que traz 2.963 emendas estaduais de 2026 e 8 de 2025. E as 2.335 estaduais pagas apareciam como «pagamento não publicado», porque a tela não lia o campo do Estado",
-   "revoga": {
-    "R68": "só para a emenda destinada à própria associação: «Emenda só informa: o caso abre a pedido». A emenda que é livro do Eldorado continua só informando"
-   },
-   "onde": "eldorado/base/painel/oscs_entidade_emendas.py, oscs.py (montar), pagina/farol-motor.js (juntaRegistro, casoDaEmenda, acompanhaEmendas) e farol-gestao.js (seguirEmendas, nossasEm, daEmenda)",
+   "tema": "o plano da emenda do Estado que o SEI da UFG abre",
+   "regra": "O SEI do Estado não abre ao público, mas a universidade guarda cópia do plano de trabalho das emendas que passam por uma fundação de apoio, e o SEI da UFG abre. Cada plano achado lá entra no recurso pelo número do processo do Estado, ou pela emenda e o CNPJ quando o Estado não publica o número, com o documento e o processo da UFG. O plano que cobre só uma parte da emenda aparece como parte, e o recurso não passa a completo por causa dele. CPF e conta do plano não entram.",
+   "porque": "titular, 01/01/2027: «Pegue os que tem acesso controlado por capcha apenas, como SEI municipal» e «continue / Preencha tudo que precisar e deixe apenas os capchas»",
+   "revoga": {},
+   "onde": "verificacao/oscs/planos-ufg-*.json, eldorado/base/painel/oscs_processos.py e pagina/oscs-processos.js",
    "travas": [
-    "testes/test_emenda_acompanhada_0101.py::test_a_emenda_do_ano_passado_so_no_registro_e_achada_e_vira_processo",
-    "testes/test_emenda_acompanhada_0101.py::test_o_processo_anda_com_a_fonte_e_nunca_volta",
-    "testes/test_emenda_acompanhada_0101.py::test_o_que_a_pessoa_registrou_ou_tirou_e_respeitado",
-    "testes/test_emenda_acompanhada_0101.py::test_so_o_cnpj_cria_processo_e_a_antiga_fica_mapeada",
-    "testes/test_emenda_acompanhada_0101.py::test_a_mesma_emenda_nas_duas_fontes_e_uma_so",
-    "testes/test_emenda_acompanhada_0101.py::test_a_emenda_paga_pelo_estado_aparece_paga",
-    "testes/test_emenda_acompanhada_0101.py::test_o_arquivo_por_entidade_junta_as_partes_e_nao_repete",
-    "testes/test_emenda_acompanhada_0101.py::test_o_arquivo_entra_na_publicacao_e_o_cnpj_nao_vai_no_pedido",
-    "testes/test_emenda_acompanhada_0101.py::test_toda_associacao_do_navegador_e_acompanhada_pelas_telas_de_verdade"
+    "testes/test_oscs_ufg_0101.py::test_o_plano_da_ufg_entra_no_recurso_certo",
+    "testes/test_oscs_ufg_0101.py::test_o_plano_de_uma_parte_nao_completa_a_emenda",
+    "testes/test_oscs_ufg_0101.py::test_o_arquivo_nao_tem_dado_pessoal"
    ]
   },
   {
@@ -2555,6 +2547,28 @@
     "testes/test_interceptador_permanente_0101.py::test_a_destinacao_tributaria_pede_a_frase_da_empresa",
     "testes/test_interceptador_permanente_0101.py::test_ate_o_fim_da_medida_a_nota_nao_muda",
     "testes/test_interceptador_permanente_0101.py::test_o_fluxo_continua_marcado_todo_dia"
+   ]
+  },
+  {
+   "id": "R137",
+   "data": "2027-01-01",
+   "tema": "a emenda da associação achada entra sozinha no acompanhamento",
+   "regra": "A emenda parlamentar destinada a uma associação cadastrada no Farol é mapeada e entra sozinha no acompanhamento. O Farol procura em duas fontes: o Onisciente, com o exercício corrente, e as fichas das entidades de Goiás do próprio Eldorado, com as emendas de 2020 em diante e o pagamento provado. A mesma emenda nas duas é uma só. A achada pelo CNPJ, dos três exercícios mais novos, vira processo sem clique, na fase que a fonte mostra, com o número do processo, o termo, o valor e o pagamento; quando a fonte mostra o empenho ou o pagamento, o processo anda. O acompanhamento só completa o que está vazio, nunca volta uma fase nem passa da execução: o fim da vigência e as contas são da pessoa. O processo que ela já tinha registrado, com o mesmo número, é ligado à emenda em vez de nascer outro. Não vira processo sozinha a achada só pelo nome (pede o CNPJ), a não acatada, a anterior aos três exercícios (fica mapeada, com o botão) e a que a pessoa tirou. Vale para todas as associações do navegador. A procura é feita dentro dele, num arquivo igual para todos: o CNPJ nunca vai num pedido.",
+   "porque": "titular, 01/01/2027: «Verifique por qual motivo o Farol não indicou a emenda do dep. […] que recebi ano passado. Ao ser diagnosticado uma emena e tendo esta associação vinculo no sistema ela deve ser maepada e vinculado o acompanhamento da emenda». A emenda do ano anterior estava nas fichas das entidades, com o pagamento, mas a tela de emendas só lia o Onisciente, que traz 2.963 emendas estaduais de 2026 e 8 de 2025. E as 2.335 estaduais pagas apareciam como «pagamento não publicado», porque a tela não lia o campo do Estado",
+   "revoga": {
+    "R68": "só para a emenda destinada à própria associação: «Emenda só informa: o caso abre a pedido». A emenda que é livro do Eldorado continua só informando"
+   },
+   "onde": "eldorado/base/painel/oscs_entidade_emendas.py, oscs.py (montar), pagina/farol-motor.js (juntaRegistro, casoDaEmenda, acompanhaEmendas) e farol-gestao.js (seguirEmendas, nossasEm, daEmenda)",
+   "travas": [
+    "testes/test_emenda_acompanhada_0101.py::test_a_emenda_do_ano_passado_so_no_registro_e_achada_e_vira_processo",
+    "testes/test_emenda_acompanhada_0101.py::test_o_processo_anda_com_a_fonte_e_nunca_volta",
+    "testes/test_emenda_acompanhada_0101.py::test_o_que_a_pessoa_registrou_ou_tirou_e_respeitado",
+    "testes/test_emenda_acompanhada_0101.py::test_so_o_cnpj_cria_processo_e_a_antiga_fica_mapeada",
+    "testes/test_emenda_acompanhada_0101.py::test_a_mesma_emenda_nas_duas_fontes_e_uma_so",
+    "testes/test_emenda_acompanhada_0101.py::test_a_emenda_paga_pelo_estado_aparece_paga",
+    "testes/test_emenda_acompanhada_0101.py::test_o_arquivo_por_entidade_junta_as_partes_e_nao_repete",
+    "testes/test_emenda_acompanhada_0101.py::test_o_arquivo_entra_na_publicacao_e_o_cnpj_nao_vai_no_pedido",
+    "testes/test_emenda_acompanhada_0101.py::test_toda_associacao_do_navegador_e_acompanhada_pelas_telas_de_verdade"
    ]
   }
  ]

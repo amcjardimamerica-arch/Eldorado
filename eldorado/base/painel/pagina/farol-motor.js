@@ -426,7 +426,7 @@ function emendas(D,est,R){
   return {todas:T,nossas:T.filter(e=>e.nossa),parl};
 }
 const passoEmenda=e=>{const s=norm(e.situacao);return /nao acatad|cancelad|rejeitad/.test(`${s} ${norm(e.andamento)}`)&&!((e.pago||0)>0)?0:(e.pago||0)>0||(e.recebido||0)>0||(e.pago_pelo_estado||0)>0||/pagamento efetuado|^paga pelo estado|^pago$/.test(s)?4:(e.liquidado||0)>0||/\ba pagar|\bem pagamento/.test(s)?3:(e.empenhado||0)>0||/^empenhada pelo estado|^empenhado$|^assinado$|^termo publicado$/.test(s)?2:1;};
-/* R135: o registro do próprio Eldorado, com as emendas de 2020 em diante de cada entidade de Goiás. O Onisciente traz o exercício corrente; a emenda do ano
+/* R137: o registro do próprio Eldorado, com as emendas de 2020 em diante de cada entidade de Goiás. O Onisciente traz o exercício corrente; a emenda do ano
    passado só está aqui. A mesma emenda nas duas fontes é uma só: pelo número ou, quando o número muda de uma para outra, pelo parlamentar, o ano e o valor */
 const chaveEmenda=e=>e.chave||(e.esfera&&e.ano&&e.numero?`${e.esfera[0]}${e.ano}/${e.numero}`:"");
 function juntaRegistro(T,R,doc,pareceNome){
@@ -469,7 +469,7 @@ function ligaEmenda(c,e,hoje){
     else if(!l.length){l.push({nome:"Pago, segundo a fonte pública",em:e.pago_em||"",valor:v,recebida:true,da_fonte:true,pago_fonte:e.pago});mudou=true;}}
   c.emenda_mudou=mudou;return c;
 }
-/* R135: a emenda achada pelo CNPJ entra sozinha no acompanhamento. Por dentro da janela de três exercícios; a mais antiga fica mapeada, com o botão. A achada só
+/* R137: a emenda achada pelo CNPJ entra sozinha no acompanhamento. Por dentro da janela de três exercícios; a mais antiga fica mapeada, com o botão. A achada só
    pelo nome espera a pessoa confirmar, a não acatada não vira processo, e a que a pessoa tirou não volta sozinha */
 const recenteEm=(e,hoje)=>(e.ano||0)>=+hoje.slice(0,4)-2;
 const idDoCaso=e=>"M-"+foraEmenda(e).toLowerCase().replace(/[^a-z0-9]+/g,"x");      // o mesmo em toda aba e em todo computador: não nascem dois

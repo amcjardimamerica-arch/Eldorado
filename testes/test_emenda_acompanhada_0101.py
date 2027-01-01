@@ -1,4 +1,4 @@
-"""R135 (titular, 01/01/2027): «Verifique por qual motivo o Farol não indicou a emenda […] que recebi ano passado. Ao ser diagnosticado uma emena e tendo
+"""R137 (titular, 01/01/2027): «Verifique por qual motivo o Farol não indicou a emenda […] que recebi ano passado. Ao ser diagnosticado uma emena e tendo
 esta associação vinculo no sistema ela deve ser maepada e vinculado o acompanhamento da emenda». Os CNPJs e nomes daqui são inventados."""
 import json
 import re
@@ -117,7 +117,7 @@ def test_o_arquivo_entra_na_publicacao_e_o_cnpj_nao_vai_no_pedido():
     i = fonte.index('saida["oscs_entidade_emendas.json"]')
     assert i < fonte.index("guarda.limpar_tudo(saida)") < fonte.index("guarda.conferir(saida)"), "passa pela mesma guarda de dados proibidos"
     assert 'publico("oscs_entidade_emendas")' in JS and not re.search(r"publico\([^)]*cnpj", JS) and "fetch(" not in MOTOR
-    assert "R135" in JS and "REG_ERRO" in JS and "emendas de anos anteriores não carregaram agora" in JS
+    assert "R137" in JS and "REG_ERRO" in JS and "emendas de anos anteriores não carregaram agora" in JS
 
 
 def test_toda_associacao_do_navegador_e_acompanhada_pelas_telas_de_verdade():

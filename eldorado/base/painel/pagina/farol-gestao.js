@@ -1414,7 +1414,7 @@ const pegar=(f,de)=>fetch(`${de||"dados/"}${f}.json?t=${Date.now()}`,{cache:"no-
 /* o arquivo de emendas é grande: só é lido depois que a página já abriu. Ele é público, e nada da associação sai daqui: a comparação é feita neste navegador */
 let lendoEm=null,brutoEm=null,regEm=null,REG_ERRO=false;
 const cruzaEmendas=()=>{const x=M.emendas(brutoEm,comNome(est(),F.associacao()),regEm);EMD=x?{...x,pagina:brutoEm.pagina,gerado_em:brutoEm.gerado_em,atualizado:brutoEm.atualizado}:null;clearTimeout(cruzaEmendas.t);cruzaEmendas.t=setTimeout(seguirEmendas,400);};
-/* R135 (titular, 01/01/2027: «ao ser diagnosticado uma emenda e tendo esta associação vínculo no sistema ela deve ser mapeada e vinculado o acompanhamento»):
+/* R137 (titular, 01/01/2027: «ao ser diagnosticado uma emenda e tendo esta associação vínculo no sistema ela deve ser mapeada e vinculado o acompanhamento»):
    para cada associação deste navegador, a emenda achada pelo CNPJ vira processo sozinha, e o processo anda quando a fonte mostra o empenho ou o pagamento */
 function seguirEmendas(){
   if(!brutoEm)return;const conta={n:0,a:0},nomes=[];
