@@ -940,7 +940,7 @@ VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "perg
                "oscs-trilha.js", "oscs-parlamentares.js", "oscs-emendas.js", "oscs-processos.js", "biblioteca-historico.js", "biblioteca-historico.css",
                "farol.css", "farol.js",
                "giroscopio/giroscopio.html", "farol-documentos.js", "farol-plano.js", "farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js",
-               "farol-drive.js", "ceu-estrelado.js", "empresas-pedido.js")
+               "farol-drive.js", "farol-acervo.js", "ceu-estrelado.js", "empresas-pedido.js")
 
 
 def _versionar(saida: Path) -> dict[str, str]:
@@ -1171,6 +1171,11 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     (saida / "dados" / "cartorio").mkdir(exist_ok=True)
     for lid, ficha in fichas_cartorio.items():                          # a ficha de cada livro (aberta ao clicar)
         (saida / "dados" / "cartorio" / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', lid)}.json").write_text(json.dumps(ficha, ensure_ascii=False), encoding="utf-8")
+    try:                                                                # R120: o texto de cada lei da Biblioteca do Farol, aberto ao clicar
+        from ..farol import acervo as _acervo
+        _acervo.publicar(raiz, saida / "dados" / "leis")
+    except Exception as e:  # noqa: BLE001 — sem o texto, a Biblioteca segue com a lista e o endereço oficial
+        print(f"::warning::Farol, acervo de leis: {type(e).__name__}: {str(e)[:200]}")
     for nome, v in arquivos.items():
         if isinstance(v, dict) and nome in ("motores.json", "status_motores.json"):
             for lista in (x for x in v.values() if isinstance(x, list)):

@@ -530,7 +530,7 @@ function umCadastro(k,r){
     <div class="fx-lista">${r.itens.map(x=>`<div class="fx-item"><i style="color:${S[x.situacao][1]}">${S[x.situacao][0]}</i><div>${esc(x.texto)}<div class=meta>${esc(x.porque)}${x.base?` · ${esc(x.base)}`:""}</div></div><span class="fx-bts">${x.situacao==="falta"?elo(x.emitir,"emitir"):""}</span></div>`).join("")}</div>
     ${tit("Como se faz")}<ol class="fx-ol">${k.passos.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
     <p><b>Envio:</b> ${esc(k.envio)}<br><b>Resposta:</b> ${esc(k.prazo_orgao)}<br><b>Validade:</b> ${esc(k.validade)}</p>
-    ${(k.nao_confirmado||[]).length?`<div class="fx-aviso"><b>O que falta confirmar.</b> ${k.nao_confirmado.map(esc).join(" ")}</div>`:""}
+    ${(k.nao_confirmado||[]).length?`<div class="fx-aviso"><b>O que falta confirmar.</b> ${k.nao_confirmado.map(x=>esc(x.texto||x)).join(" ")}</div>`:""}
     <div class="fx-linha">${elo(k.portal.url,k.portal.nome)}${k.fontes.filter(x=>x.url!==k.portal.url).map(x=>elo(x.url,x.titulo)).join("")}</div></div>`;
 }
 

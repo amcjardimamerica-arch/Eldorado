@@ -13,6 +13,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from . import acervo
 from .casos import cadastros_permanentes, parametros, roteiro_do_mp
 
 ARQUIVOS = {"questionario": "config/farol_gestao/questionario.json",
@@ -28,7 +29,8 @@ ARQUIVOS = {"questionario": "config/farol_gestao/questionario.json",
             "prontos": "config/farol_gestao/prontos.json",
             "feitos": "config/farol_gestao/feitos.json",
             "feitos_casos": "config/farol_gestao/feitos_casos.json",
-            "tributos": "config/farol_gestao/tributos.json"}
+            "tributos": "config/farol_gestao/tributos.json",
+            "recursos": "config/farol_gestao/recursos.json"}
 _EMPRESA = ("nome_fantasia", "municipio", "endereco", "telefone", "email", "regime", "site", "grupo")
 
 
@@ -47,6 +49,8 @@ def para_a_pagina(raiz: Path | str = ".") -> dict[str, Any]:
     prm = parametros()
     saida["areas"] = {a["id"]: a["nome"] for a in prm["area"]}
     saida["areas_padrao"] = {a["id"]: a["padrao"] for a in prm["area"] if a["id"] != "qualquer"}
+    citam = {k: v for k, v in saida.items() if k not in ("leituras", "feitos_casos")}
+    saida["acervo"] = {**acervo.para_a_pagina(raiz), "ligas": acervo.ligas(citam, raiz)}   # R120
     return saida
 
 

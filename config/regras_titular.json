@@ -1946,6 +1946,24 @@
    "travas": [
     "testes/test_comandante_expurgo.py::test_o_livro_ja_lido_no_edital_fica_guardado"
    ]
+  },
+  {
+   "id": "R120",
+   "data": "2026-12-31",
+   "tema": "o texto das leis e os tipos de recurso na Biblioteca do Farol",
+   "regra": "A Biblioteca do Farol guarda o texto de toda lei que o Farol usa, começando pelas de destinação de imposto, lido só na fonte oficial, com o endereço e a data da leitura, e o sistema lê de novo toda semana e diz o artigo que mudou. Cada tipo de recurso que se capta tem a sua página: de onde vem, quem pode, quando, como se capta, o que paga, o que não paga, as contas, os cuidados, as leis com o artigo, os percentuais e as inscrições. Nada é escrito duas vezes: a base legal de cada ficha, fase, incentivo e da calculadora abre a lei da Biblioteca no artigo citado. A marca da ficha diz o que falta confirmar, e cada ponto em aberto diz por que não foi confirmado e onde perguntar; o que o órgão não publica não vira «conferido».",
+   "porque": "titular, 31/12/2026, 20h52: «Na parte farol de alexandria, editais abertos, existe um marcador conferido em parte / Faça as pesquisas e junte o banco de dados na biblioteca com toda a legislação aplicável / Quero que as leis de destinação tributária e que impactem o farol sejam colocadas na biblioteca como repositório particular. Todas as informações de cada tipo de recurso captado deve ter orientação e dados na biblioteca para alimentar o sistema»",
+   "revoga": {
+    "R35": "só para a lei: o texto da norma, que é público, passa a ficar guardado; página de edital, notícia ou terceiro continua fora"
+   },
+   "onde": "config/farol_gestao/leis.json (o catálogo) e recursos.json (os tipos), verificacao/farol_leis/ (os textos), eldorado/base/farol/acervo.py (a leitura, as ligações e a publicação), farol-acervo.js e farol-gestao.js (as telas) e .github/workflows/farol-leis.yml (toda semana)",
+   "travas": [
+    "testes/test_farol_biblioteca_leis_0101.py::test_cada_lei_tem_endereco_oficial_texto_e_os_artigos_que_importam",
+    "testes/test_farol_biblioteca_leis_0101.py::test_cada_tipo_de_recurso_tem_orientacao_e_so_aponta_para_o_que_existe",
+    "testes/test_farol_biblioteca_leis_0101.py::test_a_marca_diz_o_que_falta_e_onde_perguntar",
+    "testes/test_farol_biblioteca_leis_0101.py::test_a_base_legal_abre_a_lei_no_artigo",
+    "testes/test_farol_biblioteca_leis_0101.py::test_as_telas_abrem_sem_buraco"
+   ]
   }
  ]
 }
