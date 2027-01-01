@@ -2362,6 +2362,55 @@
    "travas": [
     "testes/test_comandante_expurgo.py::test_o_livro_ja_lido_no_edital_fica_guardado"
    ]
+  },
+  {
+   "id": "R120",
+   "data": "2026-12-31",
+   "tema": "os planos de trabalho de Goiânia nas fichas e nos processos",
+   "regra": "O que a entidade declara no plano de trabalho entregue à Prefeitura de Goiânia (telefone, WhatsApp, e-mail, quem dirige, objeto, valor, emenda, secretaria e processo) aparece na ficha dela, com o documento e a data. Vale o documento mais novo e nada do que já havia sai. O plano é ligado ao processo do recurso pelo número do processo e o CNPJ, ou pela emenda e o CNPJ, e conta como peça achada. Plano sem CNPJ ou sem dirigente fica assim: nada é completado por suposição, e o nome da Receita que não bate aparece ao lado, a conferir. CPF, conta bancária, endereço residencial e contato de gabinete de vereador não vão ao site.",
+   "porque": "titular, 27/12/2026, 10h28: «Quero nome completo do presidente e todos dados declarados no plano de trabalho / O Eldorado deve ser um sistema completo»",
+   "revoga": {},
+   "onde": "eldorado/base/painel/oscs_sei.py, oscs_processos.py (processos) e pagina/oscs.js (doSei); dados em verificacao/oscs/sei-goiania-*.json.gz",
+   "travas": [
+    "testes/test_oscs_sei_3112.py::test_plano_liga_pelo_numero_e_cnpj_ou_pela_emenda_e_nada_por_suposicao",
+    "testes/test_oscs_sei_3112.py::test_presidente_do_documento_mais_novo_e_o_da_receita_a_conferir",
+    "testes/test_oscs_sei_3112.py::test_nada_do_que_havia_na_ficha_sai",
+    "testes/test_oscs_sei_3112.py::test_o_arquivo_publico_nao_tem_dado_pessoal",
+    "testes/test_oscs_sei_3112.py::test_os_planos_de_goiania_aparecem_na_ficha_e_na_conta"
+   ]
+  },
+  {
+   "id": "R121",
+   "data": "2026-12-31",
+   "tema": "o texto das leis e os tipos de recurso na Biblioteca do Farol",
+   "regra": "A Biblioteca do Farol guarda o texto de toda lei que o Farol usa, começando pelas de destinação de imposto, lido só na fonte oficial, com o endereço e a data da leitura, e o sistema lê de novo toda semana e diz o artigo que mudou. Cada tipo de recurso que se capta tem a sua página: de onde vem, quem pode, quando, como se capta, o que paga, o que não paga, as contas, os cuidados, as leis com o artigo, os percentuais e as inscrições. Nada é escrito duas vezes: a base legal de cada ficha, fase, incentivo e da calculadora abre a lei da Biblioteca no artigo citado. A marca da ficha diz o que falta confirmar, e cada ponto em aberto diz por que não foi confirmado e onde perguntar; o que o órgão não publica não vira «conferido».",
+   "porque": "titular, 31/12/2026, 20h52: «Na parte farol de alexandria, editais abertos, existe um marcador conferido em parte / Faça as pesquisas e junte o banco de dados na biblioteca com toda a legislação aplicável / Quero que as leis de destinação tributária e que impactem o farol sejam colocadas na biblioteca como repositório particular. Todas as informações de cada tipo de recurso captado deve ter orientação e dados na biblioteca para alimentar o sistema»",
+   "revoga": {
+    "R35": "só para a lei: o texto da norma, que é público, passa a ficar guardado; página de edital, notícia ou terceiro continua fora"
+   },
+   "onde": "config/farol_gestao/leis.json (o catálogo) e recursos.json (os tipos), verificacao/farol_leis/ (os textos), eldorado/base/farol/acervo.py (a leitura, as ligações e a publicação), farol-acervo.js e farol-gestao.js (as telas) e .github/workflows/farol-leis.yml (toda semana)",
+   "travas": [
+    "testes/test_farol_biblioteca_leis_0101.py::test_cada_lei_tem_endereco_oficial_texto_e_os_artigos_que_importam",
+    "testes/test_farol_biblioteca_leis_0101.py::test_cada_tipo_de_recurso_tem_orientacao_e_so_aponta_para_o_que_existe",
+    "testes/test_farol_biblioteca_leis_0101.py::test_a_marca_diz_o_que_falta_e_onde_perguntar",
+    "testes/test_farol_biblioteca_leis_0101.py::test_a_base_legal_abre_a_lei_no_artigo",
+    "testes/test_farol_biblioteca_leis_0101.py::test_as_telas_abrem_sem_buraco"
+   ]
+  },
+  {
+   "id": "R122",
+   "data": "2026-12-31",
+   "tema": "a publicação para se houver conta, Pix, CPF, RG ou moradia",
+   "regra": "Conta bancária, agência, chave Pix, CPF, RG e endereço residencial não vão ao site nem aos arquivos das entidades de Goiás, mesmo quando o documento público os traz. Todo texto é limpo antes de publicar e, se ainda sobrar um desses dados, a publicação para e diz em que arquivo está, sem repetir o número. O endereço da sede, o CNPJ, o telefone e o e-mail declarados pela entidade continuam.",
+   "porque": "31/12/2026: a conta bancária de duas entidades, escrita no objeto do plano de trabalho, apareceu na ficha por cerca de 20 minutos",
+   "revoga": {},
+   "onde": "eldorado/base/painel/oscs_guarda.py, chamado em oscs.py (montar) e em oscs_novos.py (recurso)",
+   "travas": [
+    "testes/test_oscs_guarda_3112.py::test_o_dado_proibido_e_achado_e_sai",
+    "testes/test_oscs_guarda_3112.py::test_o_que_nao_e_proibido_fica_inteiro",
+    "testes/test_oscs_guarda_3112.py::test_a_publicacao_para_e_nao_repete_o_numero",
+    "testes/test_oscs_guarda_3112.py::test_os_arquivos_do_repositorio_estao_limpos"
+   ]
   }
  ]
 }

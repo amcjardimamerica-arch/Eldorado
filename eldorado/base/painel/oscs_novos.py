@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from .oscs import PASTA, SEM_RECURSO, _ler, fora_do_recorte, historico, recebido
+from .oscs_guarda import limpar
 
 ARQUIVO = "recursos-novos.json.gz"
 FUSO = timezone(timedelta(hours=-3))
@@ -217,6 +218,8 @@ def recurso(cnpj: str, nome: str, chave: str, ano: int, esfera: str, especie: st
         **({"pago": pago, "empenhado": emp, "destinado": dest or emp} if emenda else {}),
         **x,
     }
+    if r.get("objeto"):                                                # R122: a conta escrita no empenho não entra nem no arquivo
+        r["objeto"] = limpar(r["objeto"])
     return {k: v for k, v in r.items() if v or k in ("ano",)}
 
 

@@ -1,0 +1,36 @@
+# O texto das leis da Biblioteca do Farol (titular, 31/12/2026, 20h52; R121): «junte o banco de dados na biblioteca com toda a legislação
+# aplicável». Lê de novo, toda semana, cada norma de config/farol_gestao/leis.json na fonte oficial e guarda o texto e o artigo que mudou em
+# verificacao/farol_leis/. A fonte que não abre fica com o texto da última leitura.
+name: Leis da Biblioteca (Farol)
+
+on:
+  schedule:
+    - cron: "40 8 * * 0"       # domingo, 05h40 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: farol-leis-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  leis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -e ".[leitura,acesso,descoberta,navegador]"
+      - run: timeout 300 patchright install chromium > /dev/null 2>&1 || echo "::warning::sem o navegador"
+      - name: O texto de cada norma, na fonte oficial
+        run: timeout 2700 python -m eldorado.base.farol.acervo --raiz . --minutos 40 || echo "::warning::a leitura das leis parou antes do fim"
+      - name: Gravar, só se mudou
+        run: |
+          git config user.name "eldorado-farol"
+          git config user.email "eldorado-farol@users.noreply.github.com"
+          bash scripts/gravar_pasta.sh "Farol: leis da Biblioteca lidas em $(TZ=America/Sao_Paulo date +%d/%m/%Y)" verificacao/farol_leis

@@ -2,7 +2,8 @@
 
 O acompanhamento das leis (cartorio/leis.py) já relê cada lei a cada 7 dias e diz se foi revogada. Aqui a mesma leitura deixa
 a IMPRESSÃO DIGITAL do texto: mudou a redação, a data da mudança aparece na Biblioteca do Farol. Só a impressão e as datas
-ficam guardadas (R35: nunca o texto). A página sem artigo (uma lista de links) não tem impressão: só a situação é conferida.
+ficam guardadas aqui (R35); o texto das leis que o Farol usa fica no acervo da Biblioteca (acervo.py, R121).
+A página sem artigo (uma lista de links) não tem impressão: só a situação é conferida.
 """
 from __future__ import annotations
 

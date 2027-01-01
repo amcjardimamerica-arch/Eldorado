@@ -1,6 +1,6 @@
 {
  "o_que_e": "Os editais contínuos do Farol (titular, 24/12/2026: «Coloque esta inscrição no farol como editais continuos, junto com receita federal, varas de execuções penais e demais fontes de captação contínuas»): cada fonte aponta para a ficha da inscrição e diz quando recebe, quanto dá, como o órgão escolhe e as regras. Situação: sempre (recebe o ano todo), com_pausa (para em parte do ano ou no ano de eleição) e por_edital (só no prazo de cada edital). «publicado: false» é a fonte que recebe pedidos sem prazo final na página, mas não escreve que fica aberta o ano todo. «livros» são as oportunidades do Eldorado que dizem respeito à mesma fonte, para não aparecer duas vezes. «incluida_em» e «vale_2027» marcam as fontes que entraram desde 25/12/2026 (R81): a base que prova que a fonte pode ser usada em 2027.",
- "conferido_em": "2026-12-24",
+ "conferido_em": "2026-12-31",
  "tipos": [
   {
    "id": "dinheiro",
@@ -425,7 +425,7 @@
    "ficha": "japao_apc",
    "tipo": "dinheiro",
    "situacao": "sempre",
-   "quando": "Recebe projetos durante o ano todo, mas a escolha é feita uma vez por ano.",
+   "quando": "O Consulado em São Paulo recebe projetos o ano todo. A Embaixada em Brasília, que atende Goiás, não publica prazo.",
    "valor": "Até 10 milhões de ienes por projeto, em regra",
    "criterios": [
     {
@@ -537,8 +537,8 @@
   {
    "ficha": "jf_anapolis_pecuniarias",
    "tipo": "dinheiro",
-   "situacao": "sempre",
-   "quando": "O edital de 2022 aceita cadastro a qualquer tempo e distribui recursos pelo menos duas vezes por ano. A vigência atual precisa ser confirmada com a vara.",
+   "situacao": "por_edital",
+   "quando": "Só no prazo de cada edital. O de 2026 recebeu inscrição de 2 a 31 de março. O de 2027 ainda não saiu.",
    "valor": "",
    "criterios": [
     {
@@ -814,7 +814,7 @@
    "ficha": "computadores_inclusao",
    "tipo": "bens",
    "situacao": "sempre",
-   "quando": "Recebe pedidos o ano todo pelo gov.br. A entrega depende de haver equipamentos no centro de recondicionamento.",
+   "quando": "Recebe pedidos o ano todo pelo gov.br. Desde 27/11/2026 só entrega a entidade credenciada pelo ministério, e a regra do credenciamento ainda não saiu.",
    "valor": "",
    "criterios": [
     {
@@ -1331,6 +1331,10 @@
     }
    ],
    "regras": [
+    {
+     "texto": "Associação de moradores não entra, mesmo que cuide de causa ambiental.",
+     "base": "Resolução Conama 292/2002, artigo 1º, parágrafo único, XVI"
+    },
     {
      "texto": "Desde junho de 2025 não se pede mais atestado de juiz nem de outras entidades.",
      "base": "Página do Ministério do Meio Ambiente"
@@ -2256,15 +2260,15 @@
     },
     {
      "texto": "A atividade principal tem de ser educação ou assistência social.",
-     "base": "Decreto municipal 1.786/2015, artigo 10, parágrafo 6º"
+     "base": "Decreto municipal 3.794/2022, artigo 10, parágrafo 6º"
     },
     {
      "texto": "Os serviços têm de estar abertos à população em geral.",
-     "base": "Decreto municipal 1.786/2015, artigo 10, parágrafo 7º"
+     "base": "Decreto municipal 3.794/2022, artigo 10, parágrafo 7º"
     },
     {
      "texto": "Auditores verificam os requisitos antes da decisão.",
-     "base": "Decreto municipal 1.786/2015, artigo 10, parágrafo 2º; página do serviço"
+     "base": "Decreto municipal 3.794/2022, artigo 10, parágrafo 2º; página do serviço"
     }
    ],
    "regras": [
@@ -2274,15 +2278,15 @@
     },
     {
      "texto": "Faltar um requisito leva à negativa do pedido.",
-     "base": "Decreto municipal 1.786/2015, artigo 10, parágrafo 3º"
+     "base": "Decreto municipal 3.794/2022, artigo 10, parágrafo 3º"
     },
     {
      "texto": "A imunidade pode ser cassada com efeito desde a data do descumprimento.",
-     "base": "Decreto municipal 1.786/2015, artigo 10, parágrafo 4º"
+     "base": "Decreto municipal 3.794/2022, artigo 10, parágrafo 4º"
     },
     {
      "texto": "A imunidade vale só para impostos.",
-     "base": "Decreto municipal 1.786/2015, artigo 10"
+     "base": "Decreto municipal 3.794/2022, artigo 10"
     }
    ],
    "livros": [],
@@ -2333,8 +2337,8 @@
    "ficha": "pollination_project",
    "tipo": "dinheiro",
    "situacao": "com_pausa",
-   "quando": "Recebe pedidos de janeiro a novembro. Fecha em 30 de novembro e reabre em 1º de janeiro.",
-   "valor": "",
+   "quando": "Recebe pedidos de 1º de janeiro a 30 de junho de 2027, pelo formulário de 2027.",
+   "valor": "Até 500 dólares por projeto.",
    "criterios": [
     {
      "texto": "Ligação pessoal de quem propõe com a causa.",
@@ -2396,7 +2400,7 @@
    "ficha": "awesome_foundation",
    "tipo": "dinheiro",
    "situacao": "sempre",
-   "quando": "Recebe pedidos sempre. A maioria dos grupos escolhe um projeto por mês.",
+   "quando": "Recebe pedidos sempre. O grupo Deficiência escolhe entre os enviados do dia 1 ao dia 10 de cada mês. O de Conservação e Clima fecha em 29/01, 26/03, 28/05, 30/07, 24/09 e 26/11/2027.",
    "valor": "1.000 dólares ou o equivalente local",
    "criterios": [
     {
@@ -2863,7 +2867,7 @@
    "01-31"
   ],
   "pollination_project": [
-   "12-01",
+   "07-01",
    "12-31"
   ]
  },
