@@ -2515,6 +2515,47 @@
     "testes/test_licoes_dos_motores_0101.py::test_o_ciclo_chama_as_duas_e_a_gravacao_leva_a_lista",
     "testes/test_licoes_dos_motores_0101.py::test_quem_publica_e_paga_o_proprio_edital_nao_e_divulgador"
    ]
+  },
+  {
+   "id": "R135",
+   "data": "2027-01-01",
+   "tema": "a emenda da associação achada entra sozinha no acompanhamento",
+   "regra": "A emenda parlamentar destinada a uma associação cadastrada no Farol é mapeada e entra sozinha no acompanhamento. O Farol procura em duas fontes: o Onisciente, com o exercício corrente, e as fichas das entidades de Goiás do próprio Eldorado, com as emendas de 2020 em diante e o pagamento provado. A mesma emenda nas duas é uma só. A achada pelo CNPJ, dos três exercícios mais novos, vira processo sem clique, na fase que a fonte mostra, com o número do processo, o termo, o valor e o pagamento; quando a fonte mostra o empenho ou o pagamento, o processo anda. O acompanhamento só completa o que está vazio, nunca volta uma fase nem passa da execução: o fim da vigência e as contas são da pessoa. O processo que ela já tinha registrado, com o mesmo número, é ligado à emenda em vez de nascer outro. Não vira processo sozinha a achada só pelo nome (pede o CNPJ), a não acatada, a anterior aos três exercícios (fica mapeada, com o botão) e a que a pessoa tirou. Vale para todas as associações do navegador. A procura é feita dentro dele, num arquivo igual para todos: o CNPJ nunca vai num pedido.",
+   "porque": "titular, 01/01/2027: «Verifique por qual motivo o Farol não indicou a emenda do dep. […] que recebi ano passado. Ao ser diagnosticado uma emena e tendo esta associação vinculo no sistema ela deve ser maepada e vinculado o acompanhamento da emenda». A emenda do ano anterior estava nas fichas das entidades, com o pagamento, mas a tela de emendas só lia o Onisciente, que traz 2.963 emendas estaduais de 2026 e 8 de 2025. E as 2.335 estaduais pagas apareciam como «pagamento não publicado», porque a tela não lia o campo do Estado",
+   "revoga": {
+    "R68": "só para a emenda destinada à própria associação: «Emenda só informa: o caso abre a pedido». A emenda que é livro do Eldorado continua só informando"
+   },
+   "onde": "eldorado/base/painel/oscs_emendas_entidade.py, oscs.py (montar), pagina/farol-motor.js (juntaRegistro, casoDaEmenda, acompanhaEmendas) e farol-gestao.js (seguirEmendas, nossasEm, daEmenda)",
+   "travas": [
+    "testes/test_emenda_acompanhada_0101.py::test_a_emenda_do_ano_passado_so_no_registro_e_achada_e_vira_processo",
+    "testes/test_emenda_acompanhada_0101.py::test_o_processo_anda_com_a_fonte_e_nunca_volta",
+    "testes/test_emenda_acompanhada_0101.py::test_o_que_a_pessoa_registrou_ou_tirou_e_respeitado",
+    "testes/test_emenda_acompanhada_0101.py::test_so_o_cnpj_cria_processo_e_a_antiga_fica_mapeada",
+    "testes/test_emenda_acompanhada_0101.py::test_a_mesma_emenda_nas_duas_fontes_e_uma_so",
+    "testes/test_emenda_acompanhada_0101.py::test_a_emenda_paga_pelo_estado_aparece_paga",
+    "testes/test_emenda_acompanhada_0101.py::test_o_arquivo_por_entidade_junta_as_partes_e_nao_repete",
+    "testes/test_emenda_acompanhada_0101.py::test_o_arquivo_entra_na_publicacao_e_o_cnpj_nao_vai_no_pedido",
+    "testes/test_emenda_acompanhada_0101.py::test_toda_associacao_do_navegador_e_acompanhada_pelas_telas_de_verdade"
+   ]
+  },
+  {
+   "id": "R136",
+   "data": "2027-01-01",
+   "tema": "o Interceptador não para: sites de empresas, ESG, patrocínio e destinação tributária",
+   "regra": "O Interceptador da prospecção (R66) continua trabalhando todo dia depois de 05/01/2027, sem data de fim: lê os sites das empresas de Goiás no lucro real e as notícias, à procura de programa de ESG, patrocínio e destinação de imposto a projetos (Lei Rouanet, Lei do Esporte, fundos da criança e da pessoa idosa, PRONON, PRONAS, Goyazes e Proesporte). O dia 05/01/2027 fecha só a medida das duas semanas, com a mesma régua até o fim. A rodada lê primeiro as empresas que faltam, depois as que têm site e ainda não foram lidas à procura da destinação, e revisita cada uma no prazo da classe: 90 dias o patrocinador ativo, 180 o ESG a construir, 365 as demais. O site fora do ar na revisita não apaga o que estava provado. A frase precisa dizer que a empresa apoia, patrocina ou destina: o nome da lei sozinho não conta. A candidata leva as leis por que já destinou imposto e o último ano. Continua só anotando: a troca no ciclo (Fase 2) segue condicionada aos critérios da R66, com aviso à titular.",
+   "porque": "titular, 01/01/2027: «interceptador continua trabalhando buscando sites de empresas e ESG e patrocinios ou destinações tributárias». Sem a mudança, a rodada do dia 06/01/2027 terminaria sem ler nada",
+   "revoga": {
+    "R66": "só o fim em 05/01/2027 da rodada diária (Fase 1); os critérios da troca continuam"
+   },
+   "onde": "estudos/interceptador_esg_sombra.py (a_revisitar, na_revisita, SINAIS), interceptador_esg_prospeccao.py (nota), interceptador_esg_parametros.json e .github/workflows/sombra-interceptador-esg.yml",
+   "travas": [
+    "testes/test_interceptador_permanente_0101.py::test_a_rodada_nao_para_depois_de_05_de_janeiro",
+    "testes/test_interceptador_permanente_0101.py::test_a_revisita_segue_o_prazo_de_cada_classe",
+    "testes/test_interceptador_permanente_0101.py::test_o_site_fora_do_ar_nao_apaga_o_que_estava_provado",
+    "testes/test_interceptador_permanente_0101.py::test_a_destinacao_tributaria_pede_a_frase_da_empresa",
+    "testes/test_interceptador_permanente_0101.py::test_ate_o_fim_da_medida_a_nota_nao_muda",
+    "testes/test_interceptador_permanente_0101.py::test_o_fluxo_continua_marcado_todo_dia"
+   ]
   }
  ]
 }

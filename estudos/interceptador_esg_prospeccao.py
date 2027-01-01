@@ -137,7 +137,7 @@ def cortes_de_decil(capitais: list[float]) -> list[float]:
 # 24/12/2026 (titular: «Aplicar no Interceptor»): os sinais da PRÓPRIA empresa; a lista da Lei Rouanet e o site sozinhos não
 # fazem o patrocinador ativo (a regra de 23/12: «a lista sozinha não basta»)
 SINAIS_PROPRIOS = ("instituto", "programa_proprio", "pagina_esg", "relatorio_sustentabilidade", "patrocinio_declarado", "projeto_go_declarado",
-                   "patrocinio_noticia", "pacto_global", "cvm_asg", "pro_etica")
+                   "patrocinio_noticia", "pacto_global", "cvm_asg", "pro_etica", "destinacao_tributaria")
 
 
 def nota(e: Empresa, cortes: list[float], ano_corrente: int, p: dict | None = None) -> dict | None:
@@ -153,6 +153,7 @@ def nota(e: Empresa, cortes: list[float], ano_corrente: int, p: dict | None = No
     afin = min(a["deducao_teto"], a["deducao_fator"] * math.log10(1 + total_ded / 1000)) if total_ded > 0 else 0.0
     afin += a["recente_bonus"] * recente + a["instituto"] * bool(s.get("instituto")) + a["programa_proprio"] * bool(s.get("programa_proprio"))
     afin += a["projeto_go_declarado"] * bool(s.get("projeto_go_declarado")) + a.get("patrocinio_declarado", 0) * bool(s.get("patrocinio_declarado"))
+    afin += a.get("destinacao_tributaria", 0) * bool(s.get("destinacao_tributaria"))       # R136: a empresa diz que destina o imposto
     # 23/12/2026 (titular: «Noticias e midia devem ser o foco»): o patrocínio provado pela notícia em Goiás e o incentivador
     # da Lei Rouanet na lista oficial (SALIC) são a prova direta de quem já destina recursos
     # (a lista do SALIC soma pontos mas não basta sozinha: traz doadores de qualquer ano, e na conferência do Chrome só 32% dos

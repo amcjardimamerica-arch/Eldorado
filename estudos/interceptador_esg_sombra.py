@@ -14,6 +14,10 @@ Cada rodada (o fluxo sombra-interceptador-esg, uma vez por dia):
   4. as medidas: a precisão da nota e do capital nas 25, 50 e 100 primeiras entre as empresas conferidas no Chrome, a
      precisão das candidatas, os dias seguidos com a nota à frente, a cobertura e uma amostra para o Chrome conferir.
 Os critérios da troca (Fase 2) são medidos e relatados; a troca nunca acontece sozinha.
+
+Depois de 05/01/2027 (R136; titular, 01/01/2027: «interceptador continua trabalhando buscando sites de empresas e ESG e patrocinios
+ou destinações tributárias») a rodada diária não para: primeiro as empresas que faltam, depois as que têm site e ainda não foram
+lidas à procura da destinação tributária, e por fim a revisita de cada uma no prazo da classe dela (revisita_dias).
 """
 from __future__ import annotations
 
@@ -47,7 +51,8 @@ PASTA = AQUI / "interceptador_esg_sombra"
 UNIVERSO = AQUI / "interceptador_esg_resultado" / "universo_go_lucro_real.csv.gz"
 ENTIDADES = AQUI / "interceptador_esg_resultado" / "entidades_ligadas.json"
 BIBLIOTECA = Path("dados/biblioteca.db")
-INICIO, FIM = date(2026, 12, 22), date(2027, 1, 5)          # as 2 semanas da sombra
+INICIO, FIM = date(2026, 12, 22), date(2027, 1, 5)          # as 2 semanas da medida; a busca continua depois (R136)
+CICLO_DIAS = 30                                              # depois da medida, o que falta se divide por um mês
 UA = {"User-Agent": "Mozilla/5.0 (compatible; Eldorado-pesquisa-social/1.0)", "Accept-Language": "pt-BR,pt;q=0.9"}
 GENERICOS = re.compile(r"(?i)gmail|hotmail|yahoo|outlook|live\.|uol\.|bol\.|terra\.|icloud|globo\.|\big\.|msn\.|contab|escritorio|assessoria|consult")
 ESG = re.compile(r"(?i)esg|sustentab|responsabilidade[-_ ]?social|social|instituto|fundac|comunidade|projeto|relatorio|relato-integrado|gri|patrocin|"
@@ -56,6 +61,11 @@ SINAIS = {
     "relatorio_sustentabilidade": re.compile(r"(?i)relat[óo]rio (de |anual de )?sustentabilidade|relato integrado|\bGRI\b|relat[óo]rio esg"),
     "programa_proprio": re.compile(r"(?i)(edital|chamamento|inscri[çc][õo]es abertas|sele[çc][ãa]o de projetos)[^.]{0,120}(projeto|social|cultural|esport)"),
     "patrocinio_declarado": re.compile(r"(?i)patroc[ií]n\w+[^.]{0,120}(projeto|cultura|esporte|social|lei de incentivo|rouanet)"),
+    # R136: a empresa que diz usar o imposto em projeto. O nome da lei sozinho não basta: contador e produtora também o escrevem
+    "destinacao_tributaria": re.compile(
+        r"(?i)\b(?:apoiamos|patrocinamos|incentivamos|investimos|destinamos|destina[çc][ãa]o|patroc[ií]ni\w*|patrocinad\w+|incentivad[oa]s?|aporte)\b[^.]{0,120}"
+        r"(?:lei (?:federal )?(?:de incentivo|rouanet|do esporte|goyazes)|incentivos? fisca(?:l|is)|imposto de renda|fundos? (?:d[aoe]s? )?"
+        r"(?:crian[çc]a|inf[âa]ncia|idos[oa]|pessoa idosa)|\bFIA\b|pronon|pronas|proesporte|goyazes)"),
     "pacto_global": re.compile(r"(?i)pacto global|un global compact"),
     "pro_etica": re.compile(r"(?i)pr[óo]-?[ée]tica"),
 }
@@ -195,8 +205,32 @@ def a_refazer(universo: list[dict], voadas: dict[str, dict]) -> set[str]:
 
 def tamanho_do_lote(minimo: int, faltam: int, hoje: date) -> int:
     """31/12/2026: a rodada de 400 empresas acaba em menos de 2 dos 95 minutos e deixaria metade do universo sem voo no fim da
-    sombra; o lote divide o que falta pelos dias que restam (o limite de minutos continua valendo)."""
-    return max(minimo, math.ceil(faltam / max(1, (FIM - hoje).days + 1)))
+    sombra; o lote divide o que falta pelos dias que restam (o limite de minutos continua valendo). Depois da medida, por um mês."""
+    return max(minimo, math.ceil(faltam / ((FIM - hoje).days + 1 if hoje <= FIM else CICLO_DIAS)))
+
+
+def a_revisitar(universo: list[dict], voadas: dict[str, dict], classes: dict[str, str], hoje: date, prm: dict) -> list[dict]:
+    """R136: quem já foi lida volta. Antes, a que tem site e foi lida sem procurar a destinação tributária; depois, a que passou do
+    prazo da classe dela (o patrocinador ativo em 90 dias, o ESG a construir em 180, as demais em 365), da mais antiga à mais nova."""
+    dias, sem, vencidas = prm["revisita_dias"], [], []
+    for e in universo:
+        v = voadas.get(e["cnpj_basico"])
+        if not v:
+            continue
+        em = str(v.get("em") or "2026-12-22")
+        if (v.get("provas") or {}).get("site") and not v.get("tributos"):
+            sem.append(e)
+        elif (hoje - date.fromisoformat(em)).days >= dias.get(classes.get(e["cnpj_basico"], "cadastro"), dias["cadastro"]):
+            vencidas.append((em, e))
+    return sem + [e for _, e in sorted(vencidas, key=lambda x: x[0])]
+
+
+def na_revisita(antes: dict | None, novo: dict) -> dict:
+    """O site fora do ar na revisita não apaga o que já estava provado: fica o voo anterior, com a data de hoje e o aviso."""
+    site = lambda v: ((v or {}).get("provas") or {}).get("site")   # noqa: E731
+    if not site(antes) or site(novo) or antes.get("regra", 1) < REGRA_DO_VOO:
+        return novo
+    return {**antes, "tributos": True, "fora_do_ar_em": date.today().isoformat()}
 
 
 def voo(e: dict, sancionados: set[str], entidades: dict[str, str], incentivos: dict[str, dict]) -> dict:
@@ -257,7 +291,7 @@ def voo(e: dict, sancionados: set[str], entidades: dict[str, str], incentivos: d
     if temas:
         sinais["temas"] = sorted(temas)
     inc = incentivos.get(e["cnpj_basico"], {})
-    return {"regra": REGRA_DO_VOO, "sinais": sinais, "provas": provas, "incentivos": inc,
+    return {"regra": REGRA_DO_VOO, "tributos": True, "sinais": sinais, "provas": provas, "incentivos": inc,
             "paginas": paginas + bool(site), "segundos": round(time.time() - t0, 1)}
 
 
@@ -414,9 +448,6 @@ def main() -> int:
     estado_arq, medidas_arq = PASTA / "estado.json", PASTA / "medidas.json"
     estado = json.loads(estado_arq.read_text(encoding="utf-8")) if estado_arq.exists() else {"voadas": {}}
     medidas = json.loads(medidas_arq.read_text(encoding="utf-8")) if medidas_arq.exists() else {"rodadas": []}
-    if hoje > FIM:
-        log(f"a sombra terminou em {FIM:%d/%m/%Y}: nada a voar; a decisão da troca está nas medidas")
-        return 0
     prm = P.parametros()
     linhas = list(csv.DictReader(gzip.open(UNIVERSO, "rt", encoding="utf-8"), delimiter=";"))
     universo = [x for x in linhas if (x.get("natureza") or "2").startswith("2")]
@@ -442,6 +473,12 @@ def main() -> int:
     calib = [x for x in fila if x["cnpj_basico"] in rot]
     resto = [x for x in fila if x["cnpj_basico"] not in rot]
     lote = (calib + resto)[: max(tamanho_do_lote(a.empresas, len(fila), hoje), len(calib))]
+    arq_cand = PASTA / "candidatas.jsonl"
+    de_ontem = {c["cnpj_basico"]: c["classe"] for c in map(json.loads, arq_cand.read_text(encoding="utf-8").splitlines())} if arq_cand.exists() else {}
+    na_fila = {x["cnpj_basico"] for x in fila}
+    volta = [x for x in a_revisitar(universo, estado["voadas"], de_ontem, hoje, prm) if x["cnpj_basico"] not in na_fila]
+    revisitas = volta[: max(0, tamanho_do_lote(a.empresas, len(volta), hoje) - len(lote))] if hoje > FIM else []     # a medida acaba sem mudar
+    lote += revisitas
     limite = time.time() + a.minutos * 60
     feitos = 0
     with ThreadPoolExecutor(a.simultaneos) as ex:
@@ -452,14 +489,14 @@ def main() -> int:
                 r = f.result()
             except Exception as er:   # noqa: BLE001
                 r = {"regra": REGRA_DO_VOO, "sinais": {}, "provas": {"erro": str(er)[:200]}, "incentivos": {}, "paginas": 0, "segundos": 0}
-            estado["voadas"][x["cnpj_basico"]] = {"em": hoje.isoformat(), **r}
+            estado["voadas"][x["cnpj_basico"]] = {**na_revisita(estado["voadas"].get(x["cnpj_basico"]), r), "em": hoje.isoformat()}
             feitos += 1
             if time.time() > limite:
                 log("tempo da rodada esgotado: o resto fica para a próxima")
                 for g in futuros:
                     g.cancel()
                 break
-    log(f"voadas nesta rodada: {feitos}")
+    log(f"voadas nesta rodada: {feitos}, com {len(revisitas)} revisitas")
 
     # a nota de todas as voadas, com os sinais do voo
     caps = [float(x["capital_social"] or 0) for x in universo]
@@ -476,7 +513,7 @@ def main() -> int:
         if site and not site_em_duvida(x, v):
             do_site.setdefault(urllib.parse.urlsplit(site).netloc.lower().removeprefix("www."), x["cnpj_basico"])
     DO_SITE = {"pagina_esg", "relatorio_sustentabilidade", "programa_proprio", "patrocinio_declarado", "projeto_go_declarado", "pacto_global",
-               "pro_etica", "temas"}
+               "pro_etica", "temas", "destinacao_tributaria"}
     compartilhadas = em_duvida = 0
     for x in universo:
         v = estado["voadas"].get(x["cnpj_basico"])
@@ -508,6 +545,8 @@ def main() -> int:
         if salic:
             sinais["incentivador_rouanet"] = True
             v["provas"]["incentivador_rouanet"] = {"fonte": "SALIC (Ministério da Cultura)", "trecho": salic[0].get("trecho")}
+        if hoje <= FIM:
+            sinais.pop("destinacao_tributaria", None)      # até o fim da medida a nota não muda de régua (R136)
         emp = P.Empresa(cnpj_basico=x["cnpj_basico"], razao=x["razao"], fantasia=x["fantasia"], uf="GO", natureza=x["natureza"],
                         capital=float(x["capital_social"] or 0), cnae=x["cnae"], estabelecimentos_go=int(x["estabelecimentos_go"] or 1),
                         inicio=x["inicio"], deducoes=ded, sinais=sinais)
@@ -522,7 +561,9 @@ def main() -> int:
             aviso = {} if x["razao"] else {"cadastro_incompleto": "sem razão social, natureza e capital no universo da Fase 0: conferir o CNPJ"}
             candidatas.append({**aviso, "cnpj_basico": x["cnpj_basico"], "razao": x["razao"] or x["fantasia"],
                                "capital": emp.capital, "classe": classes[x["cnpj_basico"]],
-                               "nota": n, "provas": v.get("provas", {}), "em": v.get("em")})
+                               "nota": n, "provas": v.get("provas", {}), "em": v.get("em"),
+                               # R136: por que lei a empresa já destinou imposto, e o último ano publicado
+                               "destinacoes": {lei: max(anos) for lei, a_ in ded.items() if (anos := [k for k, val in a_.items() if val > 0])}})
     voadas = [c for c in notas]
     por_nota = sorted(voadas, key=lambda c: -(notas[c]["total"] if notas[c] else -1))
     por_capital = sorted(voadas, key=lambda c: pos[c])
@@ -560,6 +601,7 @@ def main() -> int:
         "com_prova_do_radar": sum(1 for c in voadas if c in radar),
         "so_pelo_radar": sum(1 for c in voadas if c in radar and c not in estado["voadas"]),
         "sinais_por_voo": round(sum(campos) / len(campos), 2) if campos else 0,
+        "revisitas": len(revisitas), "com_destinacao_tributaria": sum(1 for c in voadas if "destinacao_tributaria" in (estado["voadas"].get(c, {}).get("sinais") or {})),
         "classes": {k: sum(1 for v in classes.values() if v == k) for k in ("patrocinador_ativo", "esg_a_construir", "cadastro", "fora")},
         "precisao_nas_faixas": faixas, "rotuladas_voadas": sum(1 for c in voadas if c in rot),
         "precisao_das_candidatas": prec_cand, "candidatas_rotuladas": len(cand_rot), "a_frente_@50": a_frente, "dias_seguidos_a_frente": seguidos,

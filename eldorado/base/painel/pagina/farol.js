@@ -46,7 +46,7 @@ function trazer(bruto){
   base.perfil.registros=p.registros&&typeof p.registros==="object"?p.registros:{};
   for(const k of ["docs","casos"])if(d[k]&&typeof d[k]==="object"&&!Array.isArray(d[k]))base[k]=d[k];
   if(Array.isArray(d.projetos))base.projetos=d.projetos.filter(x=>x&&typeof x==="object"&&x.id);
-  for(const k of ["respostas","inscricoes","empresas","cotacoes","vistos","pessoas","notas_cadastro"])if(d[k]&&typeof d[k]==="object"&&!Array.isArray(d[k]))base[k]=d[k];   // a gestão (R73)
+  for(const k of ["respostas","inscricoes","empresas","cotacoes","vistos","pessoas","notas_cadastro","emendas_fora"])if(d[k]&&typeof d[k]==="object"&&!Array.isArray(d[k]))base[k]=d[k];   // a gestão (R73)
   if(Array.isArray(d.agenda))base.agenda=d.agenda.filter(x=>x&&typeof x==="object"&&x.id);
   for(const k of ["cadastros","arquivos_cadastro"])if(Array.isArray(d[k]))base[k]=d[k].filter(x=>x&&typeof x==="object"&&x.id);   // o cadastro que veio do Drive (R92)
   if(typeof d.em==="string")base.em=d.em;

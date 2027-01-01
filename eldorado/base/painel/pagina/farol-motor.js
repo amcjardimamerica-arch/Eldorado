@@ -416,15 +416,73 @@ const nomeParl=n=>String(n||"").replace(/^(?:DEP(?:UTAD[OA])?\.?|VER(?:EADOR[A]?
 const idParl=(esfera,n)=>"p-"+esfera.slice(0,3)+"-"+norm(nomeParl(n)).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50);
 /* grupo "sede": federal gasta fora da cidade por quem só tem sede aqui; não é dinheiro de Goiânia e fica de fora */
 /* a emenda é da associação pelo CNPJ; sem CNPJ no cadastro, pelo nome, e a tela pede para conferir */
-function emendas(D,est){
+function emendas(D,est,R){
   if(!D||!Array.isArray(D.emendas))return null;const p=est.perfil||{},doc=String(p.cnpj||"").replace(/\D/g,""),PARA=new Set(["associacao","dos","das","de","do","da","e","os","as","a","o","em"]),chaves=x=>[...new Set(norm(x).replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(w=>w.length>1&&!PARA.has(w)))],minhas=chaves(p.razao_social),N=D.entidades||{};
-  const parece=e=>{if(minhas.length<2)return false;const c=chaves(`${e.entidade||""} ${(N[e.cnpj]||{}).razao_social||""}`);return minhas.filter(w=>c.includes(w)).length/minhas.length>=.85;};
+  const pareceNome=n=>{if(minhas.length<2)return false;const c=chaves(n);return minhas.filter(w=>c.includes(w)).length/minhas.length>=.85;},parece=e=>pareceNome(`${e.entidade||""} ${(N[e.cnpj]||{}).razao_social||""}`);
   const T=D.emendas.filter(e=>e.grupo!=="sede"&&e.parlamentar&&!/^(?:bancada|com\.|comiss|relator)/i.test(e.parlamentar)).map(e=>{const nat=(N[e.cnpj]||{}).natureza||"";return {...e,parl:idParl(e.esfera,e.parlamentar),areas:areasDaEmenda(e),osc:/associacao privada|fundacao privada|organizacao social/i.test(nat.normalize("NFD").replace(/[\u0300-\u036f]/g,"")),nossa:doc.length===14&&e.cnpj?e.cnpj===doc?"cnpj":"":parece(e)?"nome":""};});
+  juntaRegistro(T,R,doc,pareceNome);
   const m={},ar=p.areas||[];for(const e of T){if(!e.osc||e.ano&&e.ano<+D.exercicio-1)continue;const x=m[e.parl]=m[e.parl]||{id:e.parl,nome:nomeParl(e.parlamentar),esfera:e.esfera,n:0,valor:0,pago:0,afins:0,moradores:0,menor:null,l:[]};x.n++;x.valor+=e.valor||0;x.pago+=e.pago||0;if(e.areas.some(a=>ar.includes(a)))x.afins++;if(/morador|bairro|comunitari/.test(norm(`${e.entidade} ${e.finalidade||""}`)))x.moradores++;if(e.valor&&(x.menor==null||e.valor<x.menor))x.menor=e.valor;x.l.push(e);}
   const parl=Object.values(m).map(x=>({...x,peso:x.afins*2+x.moradores*4+Math.min(x.n,20)*.5+(x.l.some(e=>e.nossa)?100:0)+(x.esfera==="municipal"?6:x.esfera==="estadual"?2:0)})).sort((a,b)=>b.peso-a.peso||b.valor-a.valor);
   return {todas:T,nossas:T.filter(e=>e.nossa),parl};
 }
-const passoEmenda=e=>/nao acatada/.test(norm(e.situacao))?0:(e.pago||0)>0||(e.recebido||0)>0||/pagamento efetuado/.test(norm(e.situacao))?4:(e.liquidado||0)>0||/a pagar|em pagamento/.test(norm(e.situacao))?3:(e.empenhado||0)>0?2:1;
+const passoEmenda=e=>{const s=norm(e.situacao);return /nao acatad|cancelad|rejeitad/.test(`${s} ${norm(e.andamento)}`)&&!((e.pago||0)>0)?0:(e.pago||0)>0||(e.recebido||0)>0||(e.pago_pelo_estado||0)>0||/pagamento efetuado|^paga pelo estado|^pago$/.test(s)?4:(e.liquidado||0)>0||/\ba pagar|\bem pagamento/.test(s)?3:(e.empenhado||0)>0||/^empenhada pelo estado|^empenhado$|^assinado$|^termo publicado$/.test(s)?2:1;};
+/* R135: o registro do próprio Eldorado, com as emendas de 2020 em diante de cada entidade de Goiás. O Onisciente traz o exercício corrente; a emenda do ano
+   passado só está aqui. A mesma emenda nas duas fontes é uma só: pelo número ou, quando o número muda de uma para outra, pelo parlamentar, o ano e o valor */
+const chaveEmenda=e=>e.chave||(e.esfera&&e.ano&&e.numero?`${e.esfera[0]}${e.ano}/${e.numero}`:"");
+function juntaRegistro(T,R,doc,pareceNome){
+  if(!R||!R.itens)return;const C=R.campos||[],L=[];
+  if(doc.length===14){if(R.itens[doc])L.push([doc,"cnpj"]);}else for(const c of Object.keys(R.itens))if(pareceNome(R.itens[c][0]))L.push([c,"nome"]);
+  const usadas=new Set();
+  for(const [cnpj,nossa] of L){
+    const H=(R.itens[cnpj][1]||[]).map(l=>Object.fromEntries(C.map((k,i)=>[k,l[i]]))),par=new Map();
+    const cabe=e=>e.nossa&&!usadas.has(e)&&(!e.cnpj||e.cnpj===cnpj);
+    for(const h of H){const e=h.chave&&T.find(x=>cabe(x)&&chaveEmenda(x)===h.chave);if(e){par.set(h,e);usadas.add(e);}}
+    for(const h of H){if(par.has(h))continue;const e=T.find(x=>cabe(x)&&x.esfera===h.esfera&&x.ano===h.ano&&idParl(x.esfera,x.parlamentar)===idParl(h.esfera,h.parlamentar)&&Math.abs((x.valor||0)-(h.valor||0))<.01);if(e){par.set(h,e);usadas.add(e);}}
+    for(const h of H){
+      const id="g-"+(h.chave||`${h.esfera[0]}${h.ano}/${h.numero||idParl(h.esfera,h.parlamentar)+"-"+Math.round(h.valor||0)}`).replace(/[^a-z0-9]+/gi,"-"),e=par.get(h);
+      if(e){e.tambem=id;for(const k of ["pago","empenhado"])e[k]=Math.max(e[k]||0,h[k]||0);for(const k of ["termo","processo","finalidade"])if(!e[k]&&h[k])e[k]=h[k];if((h.pago||0)>0)e.pago_em=h.data;continue;}
+      const {data,...x}=h;T.push({...x,id,cnpj,entidade:R.itens[cnpj][0],registro:true,pago_em:(h.pago||0)>0?data:"",empenhos:[],grupo:"destino",parl:idParl(h.esfera,h.parlamentar),areas:areasDaEmenda(h),osc:true,nossa});
+    }
+  }
+}
+/* o processo que acompanha a emenda: pelo endereço dela, pela chave ou, no que a pessoa registrou à mão, pelo número do processo */
+const soDig=x=>String(x||"").replace(/\D/g,"");
+function casoDaEmenda(casos,e){
+  const l=Object.entries(casos||{}),k=chaveEmenda(e),pr=soDig(e.processo);
+  return l.find(([,c])=>c.emenda&&(c.emenda===e.id||c.emenda===e.tambem||k&&c.emenda_chave===k))||pr.length>=8&&l.find(([,c])=>!c.emenda&&!c.empresa&&soDig(c.protocolo)===pr)||null;
+}
+const foraEmenda=e=>chaveEmenda(e)||e.id,valorEm=v=>v?v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,"_").replace(".",",").replace(/_/g,"."):"";
+const FASE_EMENDA=["","submetida","selecionada","selecionada","em_execucao"],ORDEM_EM=["em_preparacao","submetida","em_recurso","selecionada","em_execucao"];
+function novoCasoEmenda(e,hoje,link){
+  const t=`Emenda ${e.numero||""} de ${nomeParl(e.parlamentar)}`.replace(/\s+/g," "),c={conferidos:{},estado:FASE_EMENDA[passoEmenda(e)]||"submetida",em:hoje,titulo:t,emenda:e.id,protocolo:e.processo||"",valor_aprovado:valorEm(e.valor),link,
+    foto:{em:hoje,e:{id:"",titulo:t,orgao:e.orgao||((e.empenhos||[])[0]||{}).orgao||"",fim:"",valor:e.valor?reais(e.valor):"",objeto:e.finalidade||"",url:link,classe:"apta",condicoes:[],motivos:[],iguais:[]},f:{areas:(e.areas||[]).filter(a=>a!=="qualquer"),esfera:e.esfera,publica:true,emenda:false,judicial:false,documentos:[],leis:[]}}};
+  return ligaEmenda(c,e,hoje);
+}
+/* leva ao processo o que a fonte pública diz: o passo, o termo e o que já foi pago. Só completa o que está vazio, nunca volta uma fase nem passa da execução */
+function ligaEmenda(c,e,hoje){
+  const p=passoEmenda(e),antes=c.emenda_passo||0,k=chaveEmenda(e);let mudou=false;const poe=(x,v)=>{if(v&&c[x]!==v){c[x]=v;mudou=true;}};
+  poe("emenda",e.id);poe("emenda_chave",k);if(!c.termo)poe("termo",e.termo);if(!c.protocolo)poe("protocolo",e.processo);
+  if(p!==c.emenda_passo){c.emenda_passo=p;(c.emenda_andamento=c.emenda_andamento||[]).push({em:hoje,passo:p});mudou=true;
+    const alvo=ORDEM_EM.indexOf(FASE_EMENDA[p]),la=ORDEM_EM.indexOf(c.estado);if(p>antes&&la>=0&&alvo>la){c.estado=FASE_EMENDA[p];c.em=hoje;}}
+  if((e.pago||0)>0){const v=valorEm(e.pago),l=c.parcelas=c.parcelas||[],x=l.find(y=>y.da_fonte);
+    if(x){if(x.pago_fonte!==e.pago){x.pago_fonte=e.pago;x.valor=v;if(e.pago_em)x.em=e.pago_em;mudou=true;}}
+    else if(!l.length){l.push({nome:"Pago, segundo a fonte pública",em:e.pago_em||"",valor:v,recebida:true,da_fonte:true,pago_fonte:e.pago});mudou=true;}}
+  c.emenda_mudou=mudou;return c;
+}
+/* R135: a emenda achada pelo CNPJ entra sozinha no acompanhamento. Por dentro da janela de três exercícios; a mais antiga fica mapeada, com o botão. A achada só
+   pelo nome espera a pessoa confirmar, a não acatada não vira processo, e a que a pessoa tirou não volta sozinha */
+const recenteEm=(e,hoje)=>(e.ano||0)>=+hoje.slice(0,4)-2;
+const idDoCaso=e=>"M-"+foraEmenda(e).toLowerCase().replace(/[^a-z0-9]+/g,"x");      // o mesmo em toda aba e em todo computador: não nascem dois
+function acompanhaEmendas(E,nossas,hoje,novoId,linkDe){
+  const r={novas:[],ligadas:0,andaram:[]},casos=E.casos=E.casos||{},fora=E.emendas_fora||{};
+  for(const e of nossas||[]){
+    if(e.nossa!=="cnpj")continue;const x=casoDaEmenda(casos,e);
+    if(x){const c=x[1],tinha=c.emenda,p0=c.emenda_passo;ligaEmenda(c,e,hoje);if(c.emenda_mudou){if(!tinha)r.ligadas++;else if(p0!=null&&c.emenda_passo>p0)r.andaram.push(x[0]);r.mudou=true;}delete c.emenda_mudou;continue;}
+    if(fora[foraEmenda(e)]||!recenteEm(e,hoje)||passoEmenda(e)===0)continue;
+    let id=idDoCaso(e);if(casos[id])id=novoId("M-");const c=novoCasoEmenda(e,hoje,linkDe(e));c.foto.e.id=id;delete c.emenda_mudou;casos[id]=c;r.novas.push(id);r.mudou=true;
+  }
+  return r;
+}
 
 /* ---------- a captação em empresas ---------- */
 const ESTAGIO=[["","A avaliar"],["alvo","Escolhida"],["contato","Contato feito"],["visita","Visita marcada"],["proposta","Proposta entregue"],["apoia","Apoia a associação"],["nao","Não agora"]];
@@ -762,6 +820,6 @@ async function preencherDoOrgao(dados,e,caso,est,c){
   const r=DOC.preencherArquivo(new TextDecoder().decode(z["word/document.xml"]),DOC.contexto(e,caso,est,c));z["word/document.xml"]=new TextEncoder().encode(r.xml);
   return {arquivo:L.zip(Object.entries(z)),postos:r.postos,faltas:r.faltas};
 }
-const M={preencherDoOrgao,emendas,passoEmenda,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,radar,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,historicoDe,chance,teto,planos,pronto,prateleira,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,calculaTributos,opcoesTributo,lerValor,outros,digitaOutro,divideOutro,somaTudo,metaOutro,alertasOutro,digita,reparte,divide,lado,sugestoes,alertas,consumo,minimo,metaDoProjeto,setorDoCnae,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
+const M={preencherDoOrgao,emendas,passoEmenda,chaveEmenda,casoDaEmenda,foraEmenda,novoCasoEmenda,recenteEm,acompanhaEmendas,nomeParl,pascoa,feriados,feriado,util,maisUteis,proximoUtil,uteisAte,maisMeses,mesAno,semana,forca,trajetoria,anosDe,historicoNaArea,radar,resposta,responder,questionario,tipoDeCriterio,criteriosDo,evidencias,historicoDe,chance,teto,planos,pronto,prateleira,adotar,regime,faseDe,leiDaFase,recursoDoEdital,obrigacoes,financeiro,inscricao,EST_INSC,alavancas,achaNome,avisosDeResultado,TIPOS,agenda,distancia,ics,hojeNoFarol,repetidos,placar,ESTAGIO,empresas,calculaTributos,opcoesTributo,lerValor,outros,digitaOutro,divideOutro,somaTudo,metaOutro,alertasOutro,digita,reparte,divide,lado,sugestoes,alertas,consumo,minimo,metaDoProjeto,setorDoCnae,papeis,ficha,abrirZip,norm,linhas,ehData,cheio,plural};
 if(typeof module!=="undefined"&&module.exports)module.exports=M;else raiz.FarolMotor=M;
 })(typeof window!=="undefined"?window:globalThis);

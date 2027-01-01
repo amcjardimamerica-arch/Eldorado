@@ -6,7 +6,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 
 | Situação | Arquivos |
 |---|---|
-| em funcionamento | 256 |
+| em funcionamento | 258 |
 | pacote | 24 |
 | desligado (ninguém o usa nem o aciona) | 5 |
 | o teste da ponte da HostGator, sob demanda (o ciclo testa a ponte no início) | 1 |
@@ -21,11 +21,11 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 1 | `.github/workflows/implantar.yml` | name: Implantar (parar, implantar e religar) A regra R09 da titular (25/10/2026, a segunda forma): nunca o mei | em funcionamento | passagem |  | 2 |
 | 2 | `config/arquivos.json` | O catálogo dos arquivos do sistema (o inventário). | em funcionamento |  | inventario, mapa_arquivos, medicao, comandos | 2 |
 | 3 | `config/eldorado.toml` | Configuração do Eldorado. Validada na carga: chave desconhecida ou valor fora do limite impede a passagem. | em funcionamento |  | comandos, config | 4 |
-| 4 | `eldorado/__init__.py` |  | pacote |  |  | 277 |
-| 5 | `eldorado/base/__init__.py` |  | pacote |  |  | 226 |
+| 4 | `eldorado/__init__.py` |  | pacote |  |  | 279 |
+| 5 | `eldorado/base/__init__.py` |  | pacote |  |  | 228 |
 | 6 | `eldorado/base/nucleo/comandos.py` | Os comandos da plataforma: os mesmos no GitHub, no computador da titular e (depois) no painel. | em funcionamento | consolidar, copia_livros, drive, manutencao, memoria, analise_externa, releitura, fila, governador, inventario, pilotos, pilotos_permanentes, regencia, relatorio_turno, retencao, pilotos, solucao, agenda, definicao, executor, fila, nos, config, correcoes, eventos, gravador, ia, portao_regras, dados, vivo, api, escada, leve, navegador, ponte_br, fabrica, motor, otimizacao | .github/workflows/eldorado.yml (eldorado permanente) | 11 |
 | 7 | `scripts/gerar_ponte.py` | 14/11/2026 (R56, S6): gera a lista DOMINIOS do ponte/ponte.php a partir de config/ponte_dominios.txt (os sites | em funcionamento |  | qualidade | 1 |
-| 8 | `scripts/gravar.sh` | !/usr/bin/env bash Grava o trabalho no repositório: os eventos sempre (texto, pequeno); o banco uma vez por di | em funcionamento |  | eldorado | 18 |
+| 8 | `scripts/gravar.sh` | !/usr/bin/env bash Grava o trabalho no repositório: os eventos sempre (texto, pequeno); o banco uma vez por di | em funcionamento |  | eldorado | 19 |
 | 9 | `scripts/gravar_pasta.sh` | !/usr/bin/env bash Grava só as pastas pedidas, sem trazer o resto do repositório (24/12/2026, R78). O repositó | em funcionamento |  | entidades-recursos, farol-leis, farol-numeros, farol-planos, farol-preparo | 1 |
 | 10 | `scripts/guarda_bancos.py` | 23/11/2026 (C-01): a guarda dos bancos entre uma execução e a seguinte (o cache do GitHub Actions). | em funcionamento |  | eldorado, painel | 1 |
 | 11 | `scripts/instalar_bibliotecas.py` | As bibliotecas do plano, em camadas independentes (scripts/instalar.sh): o núcleo é obrigatório; cada grupo do | em funcionamento |  | qualidade, instalar | 1 |
@@ -45,7 +45,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 20 | `eldorado/base/nucleo/seguranca.py` | A segurança dos textos lidos: os padrões de injeção de instruções (prompt injection). | em funcionamento |  | motor, leitores | 1 |
 | 21 | `eldorado/base/nucleo/alarmes.py` | Nenhum erro é engolido: todo erro vira um evento de alarme, e o erro continua subindo. | em funcionamento | correcoes, eventos | regencia, regras, revisao_alarmes, organizar, executor, portao_regras | 2 |
 | 22 | `eldorado/base/nucleo/contrato_eventos.py` | O CONTRATO DOS EVENTOS (07/11/2026) — o evento que o banco recusaria é barrado ONDE NASCE, não no gravador. | em funcionamento | esquema, esquema, eventos | eventos | 1 |
-| 23 | `eldorado/base/nucleo/eventos.py` | Os eventos: a única forma de escrita do Eldorado. | em funcionamento | contrato_eventos, contratos | memoria, analise_externa, auditoria, cartorio, certificacao, indice, leitura_efemera, passaporte, resgate, selos, aprend | 77 |
+| 23 | `eldorado/base/nucleo/eventos.py` | Os eventos: a única forma de escrita do Eldorado. | em funcionamento | contrato_eventos, contratos | licoes_motor, memoria, analise_externa, auditoria, cartorio, certificacao, indice, leitura_efemera, passaporte, resgate, | 77 |
 | 24 | `eldorado/base/nucleo/gravador.py` | O gravador único: o único que escreve nos bancos. | em funcionamento | _sqlite, contratos, correcoes, eventos | nos, comandos, estado | 11 |
 | 25 | `eldorado/base/nucleo/portao_regras.py` | O portão das regras da titular: confere todas as travas do registro (config/regras_titular.json) antes de o ci | em funcionamento | alarmes, eventos | comandos | 2 |
 | 26 | `eldorado/base/nucleo/recibo.py` | A medição de uma chamada: tempo, processador e memória de pico, e se deu certo. | em funcionamento | eventos | regencia, executor | 0 |
@@ -55,18 +55,18 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 28 | `eldorado/banco/__init__.py` |  | pacote |  |  | 16 |
+| 28 | `eldorado/banco/__init__.py` |  | pacote |  |  | 17 |
 | 29 | `eldorado/banco/_sqlite.py` | Abertura padronizada dos bancos SQLite: configurações medidas, criação do esquema, versão e integridade. | em funcionamento |  | esquema, esquema, gravador | 1 |
-| 30 | `eldorado/banco/biblioteca/__init__.py` |  | pacote |  |  | 10 |
-| 31 | `eldorado/banco/cerebro_db/__init__.py` |  | pacote |  |  | 6 |
+| 30 | `eldorado/banco/biblioteca/__init__.py` |  | pacote |  |  | 11 |
+| 31 | `eldorado/banco/cerebro_db/__init__.py` |  | pacote |  |  | 7 |
 | 32 | `eldorado/banco/copia_livros.py` | A cópia de segurança dos livros (titular, 29/10/2026): a cada 3 dias, e SÓ dos livros que mudaram desde a cópi | em funcionamento |  | comandos | 1 |
 | 33 | `eldorado/banco/drive.py` | A cópia dos bancos e dos eventos no Drive (plano C: a API do Google; o rclone de alternativa). | em funcionamento |  | comandos | 1 |
 | 34 | `eldorado/banco/manutencao.py` | A manutenção dos bancos e a busca por texto (plano C: sqlite-utils). | em funcionamento |  | comandos | 2 |
 | 35 | `eldorado/base/especial/__init__.py` |  | pacote |  |  | 8 |
 | 36 | `eldorado/base/especial/ativas.py` | R61 (titular, 18/11 e 25/11/2026): a pessoa física sai do cadastro de empresas por EXCLUSÃO LÓGICA — a linha f | em funcionamento |  | vinculo_empresa, pilotos, pesquisa_empresas, dados, legado, ranking, interceptador | 4 |
 | 37 | `eldorado/base/especial/registro.py` | O registro das empresas e dos incentivos (na Biblioteca: os livros e as empresas no mesmo banco, titular 24/10 | em funcionamento | eventos | regencia | 1 |
-| 38 | `eldorado/banco/biblioteca/esquema.py` | O esquema da Biblioteca (biblioteca.db): os livros e tudo o que se sabe de cada oportunidade. | em funcionamento | _sqlite | consolidar, nos, contrato_eventos | 10 |
-| 39 | `eldorado/banco/cerebro_db/esquema.py` | O esquema do banco do Cérebro (cerebro.db): a operação e o aprendizado do sistema, sem nenhuma oportunidade. | em funcionamento | _sqlite | nos, contrato_eventos, estado, espiao | 6 |
+| 38 | `eldorado/banco/biblioteca/esquema.py` | O esquema da Biblioteca (biblioteca.db): os livros e tudo o que se sabe de cada oportunidade. | em funcionamento | _sqlite | consolidar, nos, contrato_eventos | 11 |
+| 39 | `eldorado/banco/cerebro_db/esquema.py` | O esquema do banco do Cérebro (cerebro.db): a operação e o aprendizado do sistema, sem nenhuma oportunidade. | em funcionamento | _sqlite | nos, contrato_eventos, estado, espiao | 7 |
 | 40 | `eldorado/base/especial/pesquisa_empresas.py` | 18/11/2026 (titular): a pesquisa das empresas financiadoras pelo Claude no Chrome (825 empresas em 3 grupos) e | em funcionamento | vinculo_empresa, ativas | analise_externa | 4 |
 | 41 | `eldorado/banco/consolidar.py` | A consolidação dos bancos (titular, 24/10/2026): só o Cérebro tem um banco paralelo, o de aprendizado; os livr | em funcionamento | esquema, estado, espiao | comandos | 1 |
 
@@ -90,7 +90,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 50 | `config/cargos.toml` | Os cargos da IA (titular, 25/10/2026): uma única Qwen3-8B para o Comandante e os dois pilotos, cada um na SUA  | em funcionamento |  | ia | 2 |
 | 51 | `config/ia_local.toml` | A IA local dos pilotos (do Eldorado0, titular, 26/09/2026): um único modelo no sistema, o Qwen3-8B, servido pe | em funcionamento |  | eldorado, farol-planos, leitura-dupla | 1 |
 | 52 | `config/modulos.toml` | Os módulos ligados. Cada motor é um arquivo de configuração do motor genérico (eldorado/motores/canal/config/) | em funcionamento | registro, alego-pl, bussola-social, camara-goiania-pl, congresso-nacional, do-goiania, do-goias, dou, editais-do-brasil, empresas-editais-incentivados, estaduais-go-gov, fundacoes-nacionais | encaminhamento, inventario, mapa_arquivos, pilotos_permanentes, regencia, dados, sala | 6 |
-| 53 | `eldorado/base/cerebro/__init__.py` |  | pacote |  |  | 73 |
+| 53 | `eldorado/base/cerebro/__init__.py` |  | pacote |  |  | 74 |
 | 54 | `eldorado/base/cerebro/decisao.py` | A decisão do Cérebro: a cada batimento, quais motores acionar, conforme a necessidade (titular, 22/10/2026). | em funcionamento |  | fila, regencia | 1 |
 | 55 | `eldorado/base/cerebro/governador.py` | O governador de carga: mantém a máquina abaixo do limite (85%). | em funcionamento | eventos | pilotos_permanentes, regencia, pilotos, fila, nos, comandos | 14 |
 | 56 | `eldorado/base/cerebro/livros_motores.py` | Os motores de cada livro e as pesquisas já feitas (comum ao encaminhamento e à vigilância dos sites originais; | em funcionamento | edicao, pontuacao_motores | encaminhamento, originais | 1 |
@@ -174,7 +174,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 |---|---|---|---|---|---|---|
 | 125 | `config/missao/dispensas_por_regime.json` | Nem todo recurso tem os 12 parâmetros de um edital. Esta matriz diz, para cada TIPO de recurso (regime), quais | em funcionamento |  | mapa_arquivos, medicao, interceptador | 1 |
 | 126 | `config/missao/municipios_brasil.json` | Os 5.291 municípios do Brasil (IBGE), para localizar o órgão de cada oportunidade. | em funcionamento |  | mapa_arquivos, biblioteca, regras_portao, territorio, interceptador | 1 |
-| 127 | `config/missao/republicadores.json` | Sites que REPUBLICAM oportunidades para divulgação: são INDÍCIO e insumo de busca do Piloto - Interceptador, n | em funcionamento |  | origem, organizar, dados | 4 |
+| 127 | `config/missao/republicadores.json` | Sites que REPUBLICAM oportunidades para divulgação: são INDÍCIO e insumo de busca do Piloto - Interceptador, n | em funcionamento |  | origem, organizar, dados | 5 |
 | 128 | `config/missao/territorio_goias.json` | O território de Goiás: os 246 municípios (IBGE, código UF 52), para a regra de abrangência. | em funcionamento |  | identidade, localizador, mapa_arquivos, regras_portao, territorio, oscs | 1 |
 | 129 | `eldorado/base/missao/__init__.py` |  | pacote |  |  | 53 |
 | 130 | `eldorado/base/missao/chave.py` | A chave do livro nesta missão: o livro é o PROGRAMA, não a edição. | em funcionamento |  | indice, oportunidades | 3 |
@@ -191,7 +191,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 139 | `eldorado/base/cartorio/__init__.py` |  | pacote |  |  | 82 |
+| 139 | `eldorado/base/cartorio/__init__.py` |  | pacote |  |  | 83 |
 | 140 | `eldorado/base/cartorio/certificacao.py` | A certificação: cada item no texto oficial, com o valor, o trecho e a página. | em funcionamento | auditoria, datas_da_inscricao, janela, leitura_corrida, itens, territorio, valor, eventos | auditoria, cartorio, prazo_da_fonte, extratores, pagina_passada | 13 |
 | 141 | `eldorado/base/cartorio/origem.py` | A origem da oportunidade, decidida POR LIVRO, com evidência (titular, 23/10/2026). | em funcionamento |  | analise_externa, auditoria, cartorio, identidade, resgate, solucao, fonte_oficial, espiao, interceptador | 7 |
 | 142 | `eldorado/base/cartorio/passaporte.py` | O passaporte: move o livro entre as fases só com a autorização da Regência, e registra as tentativas (até 3). | em funcionamento | auditoria, regencia, eventos | analise_externa, auditoria, cartorio, identidade, resgate, encaminhamento, biblioteca, solucao | 5 |
@@ -199,7 +199,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 144 | `eldorado/base/cartorio/selos.py` | Os dois selos de cada livro, calculados a cada passagem. | em funcionamento | itens, eventos | analise_externa, auditoria, cartorio, resgate | 1 |
 | 145 | `eldorado/base/cartorio/identidade.py` | A identidade das oportunidades (titular, 24/10/2026): a mesma oportunidade não pode ter mais de um livro. O qu | em funcionamento | edicao, localizacao, localizador, origem, passaporte, resgate, organizar, itens, territorio, correcoes | passagem, nó 10 «unir_repetidos» | 16 |
 | 146 | `eldorado/base/cartorio/indice.py` | O índice: cria o livro ou vincula ao existente pela chave da missão; reconhece o mesmo edital em canais difere | em funcionamento | identidade, localizador, resgate, chave, contratos, eventos | cartorio | 8 |
-| 147 | `eldorado/base/cartorio/cartorio.py` | O Cartório (titular, 22/10/2026): o ORGANIZADOR. Ele não busca nada: é onde o livro recebe informação nova, é | em funcionamento | auditoria, certificacao, edicao, indice, origem, passaporte, resgate, selos, itens, contratos, correcoes, eventos, registro | passagem, nó 17 «validar»; passagem, nó 8 «cartorio» | 15 |
+| 147 | `eldorado/base/cartorio/cartorio.py` | O Cartório (titular, 22/10/2026): o ORGANIZADOR. Ele não busca nada: é onde o livro recebe informação nova, é | em funcionamento | auditoria, certificacao, edicao, indice, origem, passaporte, prazo_da_fonte, resgate, selos, itens, contratos, correcoes, eventos, registro | passagem, nó 17 «validar»; passagem, nó 8 «cartorio» | 15 |
 
 ## 10 Pilotos: o Espião e o Interceptador (comandados pelo Comandante)
 
@@ -210,13 +210,13 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 150 | `eldorado/motores/pilotos/otimizacao.py` | A otimização das instruções dos pilotos (plano C: DSPy): a partir das certidões já validadas no banco (o item, | em funcionamento | ia | comandos, ia | 1 |
 | 151 | `eldorado/motores/pilotos/pagina_passada.py` | O Espião não traz página velha nem notícia do que já aconteceu (22/12/2026, auditoria). | em funcionamento | certificacao, enriquecer, normalizar | espiao | 2 |
 | 152 | `eldorado/motores/pilotos/espiao.py` | O PILOTO ESPIÃO (do Eldorado0, titular, 09 e 16/10/2026): caça só o que nenhum motor alcança. | em funcionamento | esquema, origem, aprendizado, ciclo_pilotos, cartorio, descartes, contratos, escada, metabusca, pagina_passada | consolidar, aprendizado, pilotos | 16 |
-| 153 | `eldorado/motores/pilotos/interceptador.py` | O PILOTO INTERCEPTADOR (do Eldorado0, titular, 26/09/2026): "o Espião descobre; o Interceptador comprova". | em funcionamento | auditoria, edicao, identidade, migrados, origem, pilotos_permanentes, cartorio, ativas, itens, regras_portao, contratos, eventos, ia, arquivo_web, escada, estrutura_site, fonte_oficial, atos, leitores, pdf, extratores | encaminhamento, pilotos_permanentes, rede, cartorio, solucao, sala | 24 |
+| 153 | `eldorado/motores/pilotos/interceptador.py` | O PILOTO INTERCEPTADOR (do Eldorado0, titular, 26/09/2026): "o Espião descobre; o Interceptador comprova". | em funcionamento | auditoria, edicao, identidade, migrados, origem, aprendizado, pilotos_permanentes, cartorio, ativas, itens, regras_portao, contratos, eventos, ia, arquivo_web, escada, estrutura_site, fonte_oficial, atos, leitores, pdf, extratores | encaminhamento, pilotos_permanentes, rede, cartorio, solucao, sala | 24 |
 
 ## 11 Verificação externa (o Claude no Chrome)
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 154 | `eldorado/base/cartorio/analise_externa.py` | A etapa 5 do Cartório: a ANÁLISE EXTERNA pelo Claude no Chrome (titular, 22/10/2026). | em funcionamento | previsao, auditoria, cartorio, edicao, identidade, importar_ouro, manutencao_expurgo, mecanismo, origem, passaporte, prazo_da_fonte, resgate, selos, vinculo_empresa, cartorio, pesquisa_empresas, fora_de_goias, itens, eventos | passagem, nó 19 «analise_externa» | 23 |
+| 154 | `eldorado/base/cartorio/analise_externa.py` | A etapa 5 do Cartório: a ANÁLISE EXTERNA pelo Claude no Chrome (titular, 22/10/2026). | em funcionamento | previsao, auditoria, cartorio, edicao, identidade, importar_ouro, manutencao_expurgo, mecanismo, origem, passaporte, prazo_da_fonte, resgate, selos, vinculo_empresa, aprendizado, cartorio, pesquisa_empresas, fora_de_goias, itens, eventos | passagem, nó 19 «analise_externa» | 24 |
 
 ## 12 Farol e transferência
 
@@ -247,140 +247,142 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 |---|---|---|---|---|---|---|
 | 173 | `config/regras.toml` | A tabela única de regras e decisões da titular. Para cada tema, vale a decisão da titular mais recente. As sub | em funcionamento |  | regras | 2 |
 | 174 | `config/regras_titular.json` | As regras da titular para o sistema. Cada regra tem as travas (testes) que a defendem: se alguém quebrar a reg | em funcionamento |  | regras, portao_regras | 4 |
-| 175 | `eldorado/base/aprendizado/__init__.py` | O Aprendizado (titular, 25/10/2026): o responsável por toda análise e melhoria do sistema — a pertinência, a a | pacote |  |  | 10 |
+| 175 | `eldorado/base/aprendizado/__init__.py` | O Aprendizado (titular, 25/10/2026): o responsável por toda análise e melhoria do sistema — a pertinência, a a | pacote |  |  | 11 |
 | 176 | `eldorado/base/aprendizado/avaliar.py` | O Aprendizado avalia as decisões do Comandante (a etapa A4): quando o resultado aparece, cada decisão recebe a | em funcionamento | destino, escolher | passagem, nó 35 «avaliar» | 8 |
 | 177 | `eldorado/base/aprendizado/curador.py` | O curador do Aprendizado (a etapa A5; o conceito do curador do Hermes Agent, titular, 25/10/2026). | em funcionamento |  | passagem, nó 36 «curar» | 2 |
 | 178 | `eldorado/base/aprendizado/memoria.py` | A memória do Aprendizado (a etapa A6): tudo o que o sistema viveu, pesquisável no Arquivo do Cérebro (titular, | em funcionamento | eventos | passagem, nó 38 «memorizar» | 3 |
-| 179 | `eldorado/base/cerebro/aprendizado.py` | O ciclo de aprendizado: temporário (30 dias) → permanente, se funcionou; arquivado, se falhou; vencido, sai. | em funcionamento | ciclo_pilotos, descartes, eventos, espiao | passagem, nó 25 «aprender» | 4 |
-| 180 | `eldorado/base/cerebro/completude.py` | A completude do dia: o que estava devido foi lido? O que precisa ser reacionado? | em funcionamento | eventos | passagem, nó 26 «completude» | 2 |
-| 181 | `eldorado/base/cerebro/lote.py` | Os modelos em lote do Cérebro (plano C: scikit-learn): para cada pergunta da rede, um modelo treinado com o hi | em funcionamento |  | rede | 1 |
-| 182 | `eldorado/base/cerebro/mapa_arquivos.py` | O mapa REAL dos arquivos do sistema (titular, 24/10/2026: nada decorativo nem exemplificativo). | em funcionamento | sinais_motores, eventos | passagem, nó 30 «medir_arquivos» | 3 |
-| 183 | `eldorado/base/cerebro/medicao.py` | O motor de indicadores: ponto, círculo e linhas de cada arquivo, e a agregação por componente, parte e sistema | em funcionamento | eventos, sala | passagem, nó 27 «medir» | 4 |
-| 184 | `eldorado/base/cerebro/pertinencia.py` | A Pertinência: decide se cada achado é oportunidade (pelo portão da missão) e mede a saída de cada etapa. | em funcionamento | identidade, portao, contratos, eventos, registro | passagem, nó 15 «decidir_rede»; passagem, nó 6 «decidir» | 8 |
-| 185 | `eldorado/base/cerebro/regras.py` | A tabela única de regras e decisões da titular (reativada em 25/10/2026: estava inativa, sem nó que a chamasse | em funcionamento | alarmes, eventos | passagem, nó 1 «regras» | 4 |
-| 186 | `eldorado/base/cerebro/revisao_alarmes.py` | O ciclo de vida dos alarmes (titular, 25/10/2026: a sala mostrava alarmes antigos, de causas já corrigidas, po | em funcionamento | analise_externa, alarmes | passagem, nó 2 «revisar_alarmes» | 7 |
-| 187 | `skills/aprendizado-avaliar-decisoes/SKILL.md` | A skill aprendizado-avaliar-decisoes: Avalia cada decisão do Comandante quando o resultado aparece, pelo desti | em funcionamento |  | curador | 0 |
-| 188 | `skills/aprendizado-curador/SKILL.md` | A skill aprendizado-curador: Mantém as skills pelo uso e pelo resultado (ativa, parada, arquivada; nunca apaga | em funcionamento |  | curador | 0 |
-| 189 | `skills/aprendizado-memoria/SKILL.md` | A skill aprendizado-memoria: Registra na memória pesquisável (FTS5) tudo o que é novo no Arquivo do Cérebro; o | em funcionamento |  | curador | 0 |
-| 190 | `skills/aprendizado-pertinencia/SKILL.md` | A skill aprendizado-pertinencia: Decide se cada achado é uma oportunidade do perfil, pelas regras da missão e  | em funcionamento |  | curador | 0 |
-| 191 | `skills/comandante-autorizar-espiao/SKILL.md` | A skill comandante-autorizar-espiao: Autoriza cada missão do Espião pelas quatro regras (3 segundos, a janela  | em funcionamento |  | curador | 0 |
-| 192 | `skills/comandante-autorizar-interceptador/SKILL.md` | A skill comandante-autorizar-interceptador: Autoriza cada voo do Interceptador pelas quatro regras e registra  | em funcionamento |  | curador | 0 |
-| 193 | `skills/comandante-conferir-20-minutos/SKILL.md` | A skill comandante-conferir-20-minutos: Confere, 20 minutos depois, cada mudança feita em funcionamento: se fo | em funcionamento |  | curador | 0 |
-| 194 | `skills/comandante-decidir-coleta/SKILL.md` | A skill comandante-decidir-coleta: Decide quais motores reacionar, pela política aprendida no Arquivo do Céreb | em funcionamento |  | curador | 0 |
-| 195 | `skills/comandante-parametrizar/SKILL.md` | A skill comandante-parametrizar: Ajusta os parâmetros de cada etapa no Arquivo do Cérebro, com a versão e a có | em funcionamento |  | curador | 0 |
-| 196 | `skills/espiao-missao/SKILL.md` | A skill espiao-missao: Uma missão de busca de oportunidades novas na web, na família de consultas escolhida pe | em funcionamento |  | curador | 1 |
-| 197 | `skills/interceptador-plano-de-voo/SKILL.md` | A skill interceptador-plano-de-voo: Um voo pelo plano de voo de um livro: as abordagens em ordem, até comprova | em funcionamento |  | curador | 0 |
-| 198 | `eldorado/base/cartorio/auditoria.py` | A auditoria de cada livro: a validação individual e a decupagem dos dados em colunas (livro_dados). | em funcionamento | certificacao, datas_da_inscricao, edicao, identidade, janela, origem, passaporte, regua, resgate, selos, aprendizado, aptidao, itens, portao, regras_portao, territorio, correcoes, eventos, normalizar | passagem, nó 11 «auditar» | 39 |
-| 199 | `eldorado/base/cerebro/inventario.py` | O inventário do sistema (titular, 22/10/2026): todo arquivo, do primeiro ao último no caminho do funcionamento | em funcionamento | mapa_arquivos | comandos | 2 |
-| 200 | `eldorado/base/cerebro/rede.py` | A rede neural única, de aprendizado contínuo (River): aprende a cada veredito e dá as notas. | em funcionamento | lote, eventos, motor, interceptador | passagem, nó 24 «rede» | 10 |
+| 179 | `eldorado/base/cerebro/completude.py` | A completude do dia: o que estava devido foi lido? O que precisa ser reacionado? | em funcionamento | eventos | passagem, nó 26 «completude» | 2 |
+| 180 | `eldorado/base/cerebro/lote.py` | Os modelos em lote do Cérebro (plano C: scikit-learn): para cada pergunta da rede, um modelo treinado com o hi | em funcionamento |  | rede | 1 |
+| 181 | `eldorado/base/cerebro/mapa_arquivos.py` | O mapa REAL dos arquivos do sistema (titular, 24/10/2026: nada decorativo nem exemplificativo). | em funcionamento | sinais_motores, eventos | passagem, nó 30 «medir_arquivos» | 3 |
+| 182 | `eldorado/base/cerebro/medicao.py` | O motor de indicadores: ponto, círculo e linhas de cada arquivo, e a agregação por componente, parte e sistema | em funcionamento | eventos, sala | passagem, nó 27 «medir» | 4 |
+| 183 | `eldorado/base/cerebro/pertinencia.py` | A Pertinência: decide se cada achado é oportunidade (pelo portão da missão) e mede a saída de cada etapa. | em funcionamento | identidade, portao, contratos, eventos, registro | passagem, nó 15 «decidir_rede»; passagem, nó 6 «decidir» | 8 |
+| 184 | `eldorado/base/cerebro/regras.py` | A tabela única de regras e decisões da titular (reativada em 25/10/2026: estava inativa, sem nó que a chamasse | em funcionamento | alarmes, eventos | passagem, nó 1 «regras» | 4 |
+| 185 | `eldorado/base/cerebro/revisao_alarmes.py` | O ciclo de vida dos alarmes (titular, 25/10/2026: a sala mostrava alarmes antigos, de causas já corrigidas, po | em funcionamento | analise_externa, alarmes | passagem, nó 2 «revisar_alarmes» | 7 |
+| 186 | `skills/aprendizado-avaliar-decisoes/SKILL.md` | A skill aprendizado-avaliar-decisoes: Avalia cada decisão do Comandante quando o resultado aparece, pelo desti | em funcionamento |  | curador | 0 |
+| 187 | `skills/aprendizado-curador/SKILL.md` | A skill aprendizado-curador: Mantém as skills pelo uso e pelo resultado (ativa, parada, arquivada; nunca apaga | em funcionamento |  | curador | 0 |
+| 188 | `skills/aprendizado-memoria/SKILL.md` | A skill aprendizado-memoria: Registra na memória pesquisável (FTS5) tudo o que é novo no Arquivo do Cérebro; o | em funcionamento |  | curador | 0 |
+| 189 | `skills/aprendizado-pertinencia/SKILL.md` | A skill aprendizado-pertinencia: Decide se cada achado é uma oportunidade do perfil, pelas regras da missão e  | em funcionamento |  | curador | 0 |
+| 190 | `skills/comandante-autorizar-espiao/SKILL.md` | A skill comandante-autorizar-espiao: Autoriza cada missão do Espião pelas quatro regras (3 segundos, a janela  | em funcionamento |  | curador | 0 |
+| 191 | `skills/comandante-autorizar-interceptador/SKILL.md` | A skill comandante-autorizar-interceptador: Autoriza cada voo do Interceptador pelas quatro regras e registra  | em funcionamento |  | curador | 0 |
+| 192 | `skills/comandante-conferir-20-minutos/SKILL.md` | A skill comandante-conferir-20-minutos: Confere, 20 minutos depois, cada mudança feita em funcionamento: se fo | em funcionamento |  | curador | 0 |
+| 193 | `skills/comandante-decidir-coleta/SKILL.md` | A skill comandante-decidir-coleta: Decide quais motores reacionar, pela política aprendida no Arquivo do Céreb | em funcionamento |  | curador | 0 |
+| 194 | `skills/comandante-parametrizar/SKILL.md` | A skill comandante-parametrizar: Ajusta os parâmetros de cada etapa no Arquivo do Cérebro, com a versão e a có | em funcionamento |  | curador | 0 |
+| 195 | `skills/espiao-missao/SKILL.md` | A skill espiao-missao: Uma missão de busca de oportunidades novas na web, na família de consultas escolhida pe | em funcionamento |  | curador | 1 |
+| 196 | `skills/interceptador-plano-de-voo/SKILL.md` | A skill interceptador-plano-de-voo: Um voo pelo plano de voo de um livro: as abordagens em ordem, até comprova | em funcionamento |  | curador | 0 |
+| 197 | `eldorado/base/cerebro/inventario.py` | O inventário do sistema (titular, 22/10/2026): todo arquivo, do primeiro ao último no caminho do funcionamento | em funcionamento | mapa_arquivos | comandos | 2 |
+| 198 | `eldorado/base/cerebro/rede.py` | A rede neural única, de aprendizado contínuo (River): aprende a cada veredito e dá as notas. | em funcionamento | lote, eventos, motor, interceptador | passagem, nó 24 «rede» | 10 |
+| 199 | `eldorado/base/aprendizado/licoes_motor.py` | A lista de trabalho de cada motor, tirada das lições que o Claude deixa a cada livro lido (titular, 01/01/2027 | em funcionamento | aprendizado, eventos | aprendizado | 1 |
+| 200 | `eldorado/base/cerebro/aprendizado.py` | O ciclo de aprendizado: temporário (30 dias) → permanente, se funcionou; arquivado, se falhou; vencido, sai. | em funcionamento | licoes_motor, ciclo_pilotos, descartes, eventos, espiao | passagem, nó 25 «aprender» | 5 |
+| 201 | `eldorado/base/cartorio/auditoria.py` | A auditoria de cada livro: a validação individual e a decupagem dos dados em colunas (livro_dados). | em funcionamento | certificacao, datas_da_inscricao, edicao, identidade, janela, origem, passaporte, regua, resgate, selos, aprendizado, aptidao, itens, portao, regras_portao, territorio, correcoes, eventos, normalizar | passagem, nó 11 «auditar» | 39 |
 
 ## 14 Análise e painel
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 201 | `eldorado/base/analise/__init__.py` |  | pacote |  |  | 4 |
-| 202 | `eldorado/base/analise/programas.py` | Os programas que se repetem: o mesmo edital, ano após ano, em livros diferentes (23/12/2026). | em funcionamento | edicao, identidade | previsao, cartorio | 2 |
-| 203 | `eldorado/base/painel/__init__.py` |  | pacote |  |  | 52 |
-| 204 | `eldorado/base/painel/enquadramento.py` | O Enquadramento: quais oportunidades abertas servem à associação (22/12/2026, auditoria). A aba existia desde  | em funcionamento | edicao, aptidao, territorio | casos, dados | 7 |
-| 205 | `eldorado/base/painel/impacto_social.py` | A nota de impacto social da empresa (R74, titular, 24/12/2026: «Revise os critérios de nota para ser 100 apena | em funcionamento |  | ranking | 1 |
-| 206 | `eldorado/base/painel/oscs_biblioteca.py` | R106 (titular, 29/12/2026): «O banco de dados está completo com todos planos de tabalho aprovados compactados? | em funcionamento |  | oscs, oscs_planos | 2 |
-| 207 | `eldorado/base/painel/oscs_guarda.py` | R122 (31/12/2026): conta bancária, agência, chave Pix, CPF, RG e endereço residencial nunca vão ao site. Duas  | em funcionamento |  | oscs, oscs_novos | 1 |
-| 208 | `eldorado/base/painel/oscs_sei.py` | R120 (titular, 27 e 31/12/2026): «Quero nome completo do presidente e todos dados declarados no plano de traba | em funcionamento |  | oscs, oscs_processos | 1 |
-| 209 | `eldorado/base/painel/pilotos.py` | Os pilotos no site, ligados aos dados (titular, 25/10/2026: sem leitura na página inicial e na sala de control | em funcionamento | itens | dados, vivo | 3 |
-| 210 | `eldorado/base/painel/porte_fiscal.py` | 24/12/2026 (titular: «envie para o Eldorado na parte de empresas e inclua no cadastro de contato de cada a opç | em funcionamento |  | ranking | 1 |
-| 211 | `eldorado/base/painel/sala.py` | A sala de controle (o plano: base/painel/sala.py): cada mostrador ligado ao dado MEDIDO pelo sistema (titular, | em funcionamento | avaliar, analise_externa, edicao, expurgo_claude, manutencao_expurgo, regua, ciclo_pilotos, mapa_arquivos, pontuacao_motores, sinais_motores, interceptador | passagem, nó 3 «medir_sala» | 15 |
-| 212 | `eldorado/base/analise/previsao.py` | A análise (fase F9 do plano): a previsão da próxima abertura, o calendário e a história de cada livro. | em funcionamento | programas | passagem, nó 23 «analise» | 3 |
-| 213 | `eldorado/base/painel/cartorio.py` | O Cartório no site, ligado aos dados (titular, 25/10/2026: a página estava estática). | em funcionamento | programas, localizador, regua, itens | dados | 6 |
-| 214 | `eldorado/base/painel/oscs_processos.py` | R110 (titular, 31/12/2026): «Quero um repositório completo com todo o processo de aprovação dos recursos, send | em funcionamento | oscs_sei | oscs | 1 |
-| 215 | `eldorado/base/painel/ranking.py` | O ranking de empresas (titular, 25/10/2026: a aba "Ranking de empresas" estava zerada: o arquivo ranking_apoia | em funcionamento | ativas, impacto_social, porte_fiscal | dados | 7 |
-| 216 | `eldorado/base/painel/dados.py` | Os dados do painel, gerados do sistema novo (titular, 23/10/2026): o site é a imagem atual do sistema. | em funcionamento | previsao, historia, regua, pontuacao_motores, rede, sinais_motores, ativas, acervo, casos, gestao, normas, itens, cartorio, enquadramento, legado, oscs, pilotos, ranking, vivo, estado | comandos, legado, vivo | 21 |
-| 217 | `eldorado/base/painel/legado.py` | Os arquivos do painel que o gerador nunca preenchia (titular, 25/10/2026: "pedi para consertar diversas vezes  | em funcionamento | ativas, dados | dados | 1 |
-| 218 | `eldorado/base/painel/vivo.py` | A SALA DE CONTROLE DA PRODUÇÃO (titular, 10/11/2026 — R53). | em funcionamento | mapa_arquivos, dados, pilotos, sala | comandos, dados | 5 |
-| 219 | `eldorado/base/painel/oscs.py` | As organizações da sociedade civil de Goiás e os financiadores de projetos (R83, titular, 24/12/2026), na aba  | em funcionamento | oscs_biblioteca, oscs_emendas, oscs_guarda, oscs_novos, oscs_parlamentares, oscs_processos, oscs_sei, oscs_trilha | dados, oscs_emendas, oscs_novos, oscs_parlamentares, oscs_trilha | 13 |
-| 220 | `eldorado/base/painel/oscs_novos.py` | O recurso novo das entidades de Goiás entra sozinho no histórico (R98, titular, 27/12/2026: «Ao entrar emendas | em funcionamento | oscs, oscs_guarda | oscs, oscs_planos | 2 |
-| 221 | `eldorado/base/painel/oscs_trilha.py` | R101 (titular, 27/12/2026): a trilha de cada recurso das organizações da sociedade civil de Goiás. | em funcionamento | oscs | oscs | 3 |
-| 222 | `eldorado/base/painel/oscs_planos.py` | Os planos de trabalho federais das entidades de Goiás, inteiros, das tabelas abertas do Transferegov (R106, ti | desligado (ninguém o usa nem o aciona) | oscs_biblioteca, oscs_novos |  | 1 |
-| 223 | `eldorado/base/painel/oscs_emendas.py` | R105 (titular, 28/12/2026): «O endereçamento das emendas na LOA ou remanejamento deve ser indicado no sistema  | em funcionamento | oscs, oscs_parlamentares | oscs, oscs_parlamentares | 2 |
-| 224 | `eldorado/base/painel/oscs_parlamentares.py` | R102 (titular, 28/12/2026): «Quero que o Eldorado tenha informações suficientes para mapear onde cada parlamen | em funcionamento | oscs, oscs_emendas | oscs, oscs_emendas | 2 |
+| 202 | `eldorado/base/analise/__init__.py` |  | pacote |  |  | 4 |
+| 203 | `eldorado/base/analise/programas.py` | Os programas que se repetem: o mesmo edital, ano após ano, em livros diferentes (23/12/2026). | em funcionamento | edicao, identidade | previsao, cartorio | 2 |
+| 204 | `eldorado/base/painel/__init__.py` |  | pacote |  |  | 53 |
+| 205 | `eldorado/base/painel/enquadramento.py` | O Enquadramento: quais oportunidades abertas servem à associação (22/12/2026, auditoria). A aba existia desde  | em funcionamento | edicao, aptidao, territorio | casos, dados | 7 |
+| 206 | `eldorado/base/painel/impacto_social.py` | A nota de impacto social da empresa (R74, titular, 24/12/2026: «Revise os critérios de nota para ser 100 apena | em funcionamento |  | ranking | 1 |
+| 207 | `eldorado/base/painel/oscs_biblioteca.py` | R106 (titular, 29/12/2026): «O banco de dados está completo com todos planos de tabalho aprovados compactados? | em funcionamento |  | oscs, oscs_planos | 2 |
+| 208 | `eldorado/base/painel/oscs_emendas_entidade.py` | R135 (titular, 01/01/2027): «Ao ser diagnosticado uma emena e tendo esta associação vinculo no sistema ela dev | em funcionamento |  | oscs | 1 |
+| 209 | `eldorado/base/painel/oscs_guarda.py` | R122 (31/12/2026): conta bancária, agência, chave Pix, CPF, RG e endereço residencial nunca vão ao site. Duas  | em funcionamento |  | oscs, oscs_novos | 1 |
+| 210 | `eldorado/base/painel/oscs_sei.py` | R120 (titular, 27 e 31/12/2026): «Quero nome completo do presidente e todos dados declarados no plano de traba | em funcionamento |  | oscs, oscs_processos | 1 |
+| 211 | `eldorado/base/painel/pilotos.py` | Os pilotos no site, ligados aos dados (titular, 25/10/2026: sem leitura na página inicial e na sala de control | em funcionamento | itens | dados, vivo | 3 |
+| 212 | `eldorado/base/painel/porte_fiscal.py` | 24/12/2026 (titular: «envie para o Eldorado na parte de empresas e inclua no cadastro de contato de cada a opç | em funcionamento |  | ranking | 1 |
+| 213 | `eldorado/base/painel/sala.py` | A sala de controle (o plano: base/painel/sala.py): cada mostrador ligado ao dado MEDIDO pelo sistema (titular, | em funcionamento | avaliar, analise_externa, edicao, expurgo_claude, manutencao_expurgo, regua, ciclo_pilotos, mapa_arquivos, pontuacao_motores, sinais_motores, interceptador | passagem, nó 3 «medir_sala» | 15 |
+| 214 | `eldorado/base/analise/previsao.py` | A análise (fase F9 do plano): a previsão da próxima abertura, o calendário e a história de cada livro. | em funcionamento | programas | passagem, nó 23 «analise» | 3 |
+| 215 | `eldorado/base/painel/cartorio.py` | O Cartório no site, ligado aos dados (titular, 25/10/2026: a página estava estática). | em funcionamento | programas, localizador, regua, itens | dados | 6 |
+| 216 | `eldorado/base/painel/oscs_processos.py` | R110 (titular, 31/12/2026): «Quero um repositório completo com todo o processo de aprovação dos recursos, send | em funcionamento | oscs_sei | oscs | 1 |
+| 217 | `eldorado/base/painel/ranking.py` | O ranking de empresas (titular, 25/10/2026: a aba "Ranking de empresas" estava zerada: o arquivo ranking_apoia | em funcionamento | ativas, impacto_social, porte_fiscal | dados | 7 |
+| 218 | `eldorado/base/painel/dados.py` | Os dados do painel, gerados do sistema novo (titular, 23/10/2026): o site é a imagem atual do sistema. | em funcionamento | previsao, historia, regua, pontuacao_motores, rede, sinais_motores, ativas, acervo, casos, gestao, normas, itens, cartorio, enquadramento, legado, oscs, pilotos, ranking, vivo, estado | comandos, legado, vivo | 21 |
+| 219 | `eldorado/base/painel/legado.py` | Os arquivos do painel que o gerador nunca preenchia (titular, 25/10/2026: "pedi para consertar diversas vezes  | em funcionamento | ativas, dados | dados | 1 |
+| 220 | `eldorado/base/painel/vivo.py` | A SALA DE CONTROLE DA PRODUÇÃO (titular, 10/11/2026 — R53). | em funcionamento | mapa_arquivos, dados, pilotos, sala | comandos, dados | 5 |
+| 221 | `eldorado/base/painel/oscs.py` | As organizações da sociedade civil de Goiás e os financiadores de projetos (R83, titular, 24/12/2026), na aba  | em funcionamento | oscs_biblioteca, oscs_emendas, oscs_emendas_entidade, oscs_guarda, oscs_novos, oscs_parlamentares, oscs_processos, oscs_sei, oscs_trilha | dados, oscs_emendas, oscs_novos, oscs_parlamentares, oscs_trilha | 14 |
+| 222 | `eldorado/base/painel/oscs_novos.py` | O recurso novo das entidades de Goiás entra sozinho no histórico (R98, titular, 27/12/2026: «Ao entrar emendas | em funcionamento | oscs, oscs_guarda | oscs, oscs_planos | 2 |
+| 223 | `eldorado/base/painel/oscs_trilha.py` | R101 (titular, 27/12/2026): a trilha de cada recurso das organizações da sociedade civil de Goiás. | em funcionamento | oscs | oscs | 3 |
+| 224 | `eldorado/base/painel/oscs_planos.py` | Os planos de trabalho federais das entidades de Goiás, inteiros, das tabelas abertas do Transferegov (R106, ti | desligado (ninguém o usa nem o aciona) | oscs_biblioteca, oscs_novos |  | 1 |
+| 225 | `eldorado/base/painel/oscs_emendas.py` | R105 (titular, 28/12/2026): «O endereçamento das emendas na LOA ou remanejamento deve ser indicado no sistema  | em funcionamento | oscs, oscs_parlamentares | oscs, oscs_parlamentares | 3 |
+| 226 | `eldorado/base/painel/oscs_parlamentares.py` | R102 (titular, 28/12/2026): «Quero que o Eldorado tenha informações suficientes para mapear onde cada parlamen | em funcionamento | oscs, oscs_emendas | oscs, oscs_emendas | 2 |
 
 ## 16 Migração do Eldorado0 (temporária)
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 225 | `config/comparacao.toml` | Os 14 dias de comparação (critério da Fase 7 e da Fase 10): cada motor novo roda em paralelo com o de origem n | em funcionamento |  | medicao, sala | 2 |
+| 227 | `config/comparacao.toml` | Os 14 dias de comparação (critério da Fase 7 e da Fase 10): cada motor novo roda em paralelo com o de origem n | em funcionamento |  | medicao, sala | 2 |
 
 ## 17 Estudos (sob demanda)
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 226 | `estudos/bench_rede_2026_11_02.py` | Benchmark da rede neural do Cérebro (titular, 02/11/2026): para cada pergunta (oportunidade, ação, motor), com | estudo concluído (02/11/2026): os parâmetros da rede (taxa, L2, limiar por pergunta); só sob demanda |  |  | 1 |
-| 227 | `estudos/interceptador_esg_fase0.py` | Fase 0 do novo Interceptador (R66): o estudo do universo de Goiás no lucro real. Roda no GitHub (o fluxo estud | em funcionamento |  | estudo-interceptador-esg | 0 |
-| 228 | `estudos/interceptador_esg_prospeccao.py` | O núcleo do novo Interceptador (R66, titular, 21 e 22/12/2026): o prospector de patrocínio privado (ESG). | em funcionamento |  | estudo-interceptador-esg, sombra-interceptador-esg | 1 |
-| 229 | `estudos/interceptador_esg_radar.py` | O radar de patrocínio do novo Interceptador (R66; titular, 23/12/2026). | em funcionamento |  | estudo-radar-esg, sombra-interceptador-esg | 1 |
-| 230 | `estudos/interceptador_esg_sombra.py` | Fase 1 do novo Interceptador (R66): a SOMBRA de 2 semanas (titular, 22/12/2026: «Montar o teste»). | em funcionamento |  | sombra-interceptador-esg | 1 |
-| 231 | `estudos/leitura_dupla.py` | A leitura dupla em OBSERVAÇÃO (titular, 24/12/2026: «Ligar em observação»): cada edital que aguarda o Claude é | em funcionamento |  | leitura-dupla | 2 |
+| 228 | `estudos/bench_rede_2026_11_02.py` | Benchmark da rede neural do Cérebro (titular, 02/11/2026): para cada pergunta (oportunidade, ação, motor), com | estudo concluído (02/11/2026): os parâmetros da rede (taxa, L2, limiar por pergunta); só sob demanda |  |  | 1 |
+| 229 | `estudos/interceptador_esg_fase0.py` | Fase 0 do novo Interceptador (R66): o estudo do universo de Goiás no lucro real. Roda no GitHub (o fluxo estud | em funcionamento |  | estudo-interceptador-esg | 0 |
+| 230 | `estudos/interceptador_esg_prospeccao.py` | O núcleo do novo Interceptador (R66, titular, 21 e 22/12/2026): o prospector de patrocínio privado (ESG). | em funcionamento |  | estudo-interceptador-esg, sombra-interceptador-esg | 1 |
+| 231 | `estudos/interceptador_esg_radar.py` | O radar de patrocínio do novo Interceptador (R66; titular, 23/12/2026). | em funcionamento |  | estudo-radar-esg, sombra-interceptador-esg | 1 |
+| 232 | `estudos/interceptador_esg_sombra.py` | Fase 1 do novo Interceptador (R66): a SOMBRA de 2 semanas (titular, 22/12/2026: «Montar o teste»). | em funcionamento |  | sombra-interceptador-esg | 2 |
+| 233 | `estudos/leitura_dupla.py` | A leitura dupla em OBSERVAÇÃO (titular, 24/12/2026: «Ligar em observação»): cada edital que aguarda o Claude é | em funcionamento |  | leitura-dupla | 2 |
 
 ## 18 Outros
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 232 | `.github/workflows/arquivar.yml` | name: Arquivar (pela titular, no painel) 27/10/2026: o botão "Arquivar" das Oportunidades Abertas grava na Bib | em funcionamento | comandos |  | 1 |
-| 233 | `.github/workflows/ciente.yml` | name: Ciente (pela titular, na Sala de controle) 09/11/2026 (titular): o botão «Ciente» da Sala grava no Céreb | em funcionamento | comandos, passagem |  | 1 |
-| 234 | `.github/workflows/entidades-recursos.yml` | O recurso novo das entidades de Goiás entra sozinho no histórico (titular, 27/12/2026: «Ao entrar emendas do n | em funcionamento | feitos, oscs_novos, oscs_planos, gravar_pasta, passagem |  | 2 |
-| 235 | `.github/workflows/estudo-interceptador-esg.yml` | Fase 0 do novo Interceptador (R66, titular, 21 e 22/12/2026): o estudo do universo de Goiás no lucro real. Rod | em funcionamento | interceptador_esg_fase0, interceptador_esg_prospeccao, passagem |  | 0 |
-| 236 | `.github/workflows/estudo-radar-esg.yml` | O radar de patrocínio do novo Interceptador (R66; titular, 23/12/2026: «Noticias e midia devem ser o foco»): o | em funcionamento | interceptador_esg_radar, passagem |  | 0 |
-| 237 | `.github/workflows/farol-leis.yml` | O texto das leis da Biblioteca do Farol (titular, 31/12/2026, 20h52; R121): «junte o banco de dados na bibliot | em funcionamento | acervo, gravar_pasta |  | 1 |
-| 238 | `.github/workflows/farol-numeros.yml` | Os números que entram nos planos do Farol (titular, 24/12/2026: «Construir nessa ordem»; R78): os preços de co | em funcionamento | bairros, precos, gravar_pasta |  | 0 |
-| 239 | `.github/workflows/farol-planos.yml` | O texto do plano para cada edital (titular, 24/12/2026: «Construir nessa ordem»; R78): a IA local (o mesmo Qwe | em funcionamento | ia_local, escrita, gravar_pasta |  | 0 |
-| 240 | `.github/workflows/farol-preparo.yml` | O preparo dos editais do Farol (titular, 24/12/2026: «Construir nessa ordem»; R78): abre o edital e os anexos  | em funcionamento | preparo, preparo_junta, gravar_pasta |  | 0 |
-| 241 | `.github/workflows/farol-resultados.yml` | A busca ativa dos resultados do Farol (titular, 24/12/2026: «vindo ainda buscar ativamente quando os resultado | em funcionamento | resultados |  | 1 |
-| 242 | `.github/workflows/leitura-dupla.yml` | A leitura dupla em observação (titular, 24/12/2026: «Ligar em observação»): os editais que aguardam o Claude s | em funcionamento | ia_local, leitura_dupla |  | 1 |
-| 243 | `.github/workflows/sombra-interceptador-esg.yml` | A sombra do novo Interceptador (R66, Fase 1; titular, 22/12/2026: «Montar o teste»): de 22/12/2026 a 05/01/202 | em funcionamento | interceptador_esg_prospeccao, interceptador_esg_radar, interceptador_esg_sombra, passagem |  | 1 |
-| 244 | `.github/workflows/vigia.yml` | O VIGIA (titular, 29/10/2026): um olho de fora do ciclo, a cada 30 minutos. Hoje o sistema ficou 12 h sem grav | em funcionamento |  |  | 3 |
-| 245 | `config/associacao.toml` | A associação que o Eldorado serve: só fatos públicos, o mínimo para dizer se um edital pode ser disputado por  | em funcionamento |  | aptidao | 1 |
-| 246 | `config/cartorio.toml` | O Cartório (titular, 29/10/2026). Quantos livros da fila da análise externa vão no lote do dia ao Claude no Ch | em funcionamento |  | analise_externa | 1 |
-| 247 | `config/farol_gestao/continuos.json` | Os editais contínuos do Farol (titular, 24/12/2026: «Coloque esta inscrição no farol como editais continuos, j | em funcionamento |  | gestao | 1 |
-| 248 | `config/farol_gestao/fases.json` | A lei em cada fase do processo (R73): o que cada regime de recurso pede da inscrição ao encerramento, com o pr | em funcionamento |  | gestao | 0 |
-| 249 | `config/farol_gestao/feitos.json` | Os projetos prontos escritos a partir do que associações de Goiás já fizeram (titular, 31/12/2026, R115). O te | em funcionamento |  | feitos, gestao | 1 |
-| 250 | `config/farol_gestao/feitos_casos.json` | Gerado por eldorado/base/farol/feitos.py (R115): o que o levantamento das entidades de Goiás mostra de cada ti | em funcionamento |  | feitos, gestao | 1 |
-| 251 | `config/farol_gestao/feriados.json` | Os feriados nacionais, de Goiás e de Goiânia para contar dias úteis (R73). Os que dependem da Páscoa são calcu | em funcionamento |  | gestao | 0 |
-| 252 | `config/farol_gestao/ferramentas.json` | As ferramentas de fora que ajudam a captar e a prestar contas (R73), com o custo, como entrar e a data da conf | em funcionamento |  | gestao | 0 |
-| 253 | `config/farol_gestao/historico.json` | Quantas propostas de organizações da sociedade civil concorreram e quantas passaram em editais de verdade, par | em funcionamento |  | gestao | 1 |
-| 254 | `config/farol_gestao/incentivos.json` | As leis de incentivo e quanto quem doa pode abater em 2026 e 2027 (R73), com a base e o que não foi confirmado | em funcionamento |  | gestao | 0 |
-| 255 | `config/farol_gestao/inscricoes.json` | As inscrições permanentes do Farol (R73): títulos, conselhos, portais e leis de incentivo, com o que juntar, a | em funcionamento |  | gestao | 0 |
-| 256 | `config/farol_gestao/leis.json` | O acervo de leis do Farol (titular, 31/12/2026, R121): cada norma com o endereço oficial, para que serve, os a | em funcionamento |  | acervo | 1 |
-| 257 | `config/farol_gestao/leituras.json` | A leitura dos critérios dos editais abertos, feita pelo Claude (R73): critérios, pesos, corte, vagas e valor p | em funcionamento |  | gestao | 0 |
-| 258 | `config/farol_gestao/planos.json` | As ideias de plano de trabalho do Farol (R73): 13 formatos e 56 modelos, com metas, etapas, equipe e divisão d | em funcionamento |  | gestao | 2 |
-| 259 | `config/farol_gestao/precos.json` | Os preços de compras públicas que o Farol usa no orçamento dos planos (R78, 24/12/2026). Fonte: pesquisa de pr | em funcionamento |  | precos | 1 |
-| 260 | `config/farol_gestao/prontos.json` | Os projetos que a associação pega prontos, sem esperar edital (titular, 28/12/2026, R103). O texto vem do mode | em funcionamento |  | gestao | 1 |
-| 261 | `config/farol_gestao/questionario.json` | O questionário da associação no Farol (R73): as perguntas, onde cada resposta é guardada no navegador, o peso, | em funcionamento |  | gestao | 0 |
-| 262 | `config/farol_gestao/recursos.json` | Os tipos de recurso que o Farol capta (R121): de onde vem o dinheiro, quem pode, como se capta, o que paga e c | em funcionamento |  | gestao | 0 |
-| 263 | `config/farol_gestao/tributos.json` | A calculadora das leis de incentivo (R104, R107, R108 e R109): a tabela do imposto da pessoa física, as alíquo | em funcionamento |  | gestao | 0 |
-| 264 | `config/ponte_base.txt` | 14/11/2026 (R56, S6): os domínios que a ponte BR já atendia (sites públicos do catálogo e sufixos públicos do  | em funcionamento |  | ponte_br | 0 |
-| 265 | `config/pontuacao_motores.toml` | A pontuação de cada motor (titular, 05/11/2026): os acertos parametrizados com os erros, para a melhoria do mo | em funcionamento |  | pontuacao_motores | 2 |
-| 266 | `eldorado/base/cartorio/datas_da_inscricao.py` | O prazo de inscrição, data por data: cada data do texto com a etapa de que ela é (25/12/2026). | em funcionamento |  | auditoria, certificacao, prazo_da_fonte, extratores | 4 |
-| 267 | `eldorado/base/cartorio/importar_ouro.py` | 16/11/2026 (titular): a importação dos LIVROS DE OURO — o resultado da validação de todos os livros no edital, | em funcionamento | analise_externa, cartorio, identidade | analise_externa | 2 |
-| 268 | `eldorado/base/cartorio/janela.py` | A janela da inscrição: qual data do texto é o COMEÇO, qual é o FIM e quando a duração dá o fim (titular, 24/12 | em funcionamento | normalizar | auditoria, certificacao, periodo | 1 |
-| 269 | `eldorado/base/cartorio/leis.py` | 17/11/2026 (C-21): o acompanhamento das leis — as 27 leis tinham a mesma data de atualização (22/10, a importa | em funcionamento | normas | encaminhamento | 4 |
-| 270 | `eldorado/base/cartorio/leitura_corrida.py` | A leitura do texto corrido: o prazo de inscrição e as condições que eliminam (24/12/2026, teste do Farol sem o | em funcionamento |  | certificacao | 1 |
-| 271 | `eldorado/base/cartorio/leitura_efemera.py` | R35 — a leitura efêmera (titular, 30/10/2026: "não deve existir cópia de nenhum site; o sistema não é repositó | em funcionamento | eventos | expurgo_claude, manutencao_expurgo | 1 |
-| 272 | `eldorado/base/cartorio/localizacao.py` | A localização de cada livro pelas provas que ele próprio tem (titular, 01/11/2026): a UF, o município e a esfe | em funcionamento | territorio | identidade | 3 |
-| 273 | `eldorado/base/cartorio/mecanismo.py` | 17/11/2026 (titular, R60 — C-24): o livro de MECANISMO. Programa que tem lei e norma próprias (lei de incentiv | em funcionamento |  | analise_externa | 1 |
-| 274 | `eldorado/base/cartorio/migrados.py` | Os livros migrados do Eldorado0 (titular, 01/11/2026): dado histórico, sem nova releitura nem avaliação — exce | em funcionamento |  | expurgo_claude, interceptador | 1 |
-| 275 | `eldorado/base/cartorio/regua.py` | A régua única (R46, titular, 05/11/2026; parecer de teste do site, 06/11/2026): UMA função conta as oportunida | em funcionamento | itens | auditoria, historia, apresentar, cartorio, dados, sala | 6 |
-| 276 | `eldorado/base/cartorio/vinculo_empresa.py` | 17/11/2026 (titular, decisão de 16/11 — C-20): toda empresa que tem oportunidade tem vínculo empresa–livro; o  | em funcionamento | ativas | analise_externa, pesquisa_empresas | 1 |
-| 277 | `eldorado/base/cerebro/relatorio_turno.py` | 14/11/2026 (R55, C8 e C9): o relatório de turno do Espião — gerado na reserva final de cada execução (até 6 h) | em funcionamento |  | ciclo_pilotos, comandos | 1 |
-| 278 | `eldorado/base/cerebro/retencao.py` | A retenção da telemetria no Cérebro (titular, 01/11/2026): os dados da operação ficam 30 dias, completos, para | em funcionamento | eventos | comandos | 6 |
-| 279 | `eldorado/base/cerebro/sinais_motores.py` | Os SINAIS de cada motor (titular, 05/11/2026: «o sistema deve mostrar o que está ocorrendo além do resultado;  | em funcionamento |  | mapa_arquivos, pontuacao_motores, dados, sala | 6 |
-| 280 | `eldorado/base/cartorio/expurgo_claude.py` | O expurgo é do Claude, nunca do sistema (titular, 01/11/2026: "somente o Claude apaga livros e faz expurgos, o | em funcionamento | leitura_efemera, migrados | manutencao_expurgo, sala | 5 |
-| 281 | `eldorado/base/cartorio/prazo_da_fonte.py` | O prazo que a própria fonte informa (25/12/2026). | em funcionamento | auditoria, certificacao, datas_da_inscricao, identidade, cartorio, fora_de_goias, itens | analise_externa, edicao, resgate, biblioteca | 3 |
-| 282 | `eldorado/base/cerebro/pontuacao_motores.py` | A pontuação de cada motor (titular, 05/11/2026): os acertos parametrizados com os erros, para a melhoria do mo | em funcionamento | sinais_motores | ciclo_pilotos, livros_motores, dados, sala | 2 |
-| 283 | `eldorado/base/cartorio/edicao.py` | A edição nova do programa que o livro já guarda (25/12/2026). | em funcionamento | auditoria, identidade, prazo_da_fonte, pertinencia, contratos | programas, analise_externa, auditoria, cartorio, historia, identidade, localizador, livros_motores, solucao, enquadramen | 3 |
-| 284 | `eldorado/base/cartorio/manutencao_expurgo.py` | A MANUTENÇÃO DO EXPURGO a cada passagem (titular, 02/11/2026 — R36): a informação coletada que NÃO virou livro | em funcionamento | analise_externa, expurgo_claude, identidade, leitura_efemera | passagem, nó 21 «manutencao_expurgo» | 4 |
-| 285 | `eldorado/base/cartorio/resgate.py` | O livro que o Claude leu no edital e deu por real não sai sozinho; o que saiu por engano volta (25/12/2026). | em funcionamento | analise_externa, auditoria, identidade, origem, passaporte, prazo_da_fonte, selos, itens, portao, regras_portao, contratos, eventos | analise_externa, auditoria, cartorio, identidade, indice, biblioteca | 8 |
-| 286 | `eldorado/base/cerebro/ciclo_pilotos.py` | O ciclo de aprendizado dos pilotos a cada 100 (titular, 29/09/2026, no Eldorado0: «a cada 100 erros, parâmetro | em funcionamento | aprendizado, pontuacao_motores, relatorio_turno, destino, politica, eventos | aprendizado, encaminhamento, pilotos, sala, espiao | 4 |
-| 287 | `eldorado/base/cartorio/historia.py` | A HISTÓRIA COMPLETA DE CADA LIVRO (titular, 02/11/2026): cada livro com todas as suas informações ligadas, sem | em funcionamento | edicao, regua, itens | dados | 6 |
-| 288 | `eldorado/base/cartorio/localizador.py` | O índice de localização de cada livro (titular, 24/12/2026 — R69): «o índice deve ser de forma que identificar | em funcionamento | edicao, identidade, organizar, valor | identidade, indice, organizar, cartorio | 6 |
+| 234 | `.github/workflows/arquivar.yml` | name: Arquivar (pela titular, no painel) 27/10/2026: o botão "Arquivar" das Oportunidades Abertas grava na Bib | em funcionamento | comandos |  | 1 |
+| 235 | `.github/workflows/ciente.yml` | name: Ciente (pela titular, na Sala de controle) 09/11/2026 (titular): o botão «Ciente» da Sala grava no Céreb | em funcionamento | comandos, passagem |  | 1 |
+| 236 | `.github/workflows/entidades-recursos.yml` | O recurso novo das entidades de Goiás entra sozinho no histórico (titular, 27/12/2026: «Ao entrar emendas do n | em funcionamento | feitos, oscs_novos, oscs_planos, gravar_pasta, passagem |  | 2 |
+| 237 | `.github/workflows/estudo-interceptador-esg.yml` | Fase 0 do novo Interceptador (R66, titular, 21 e 22/12/2026): o estudo do universo de Goiás no lucro real. Rod | em funcionamento | interceptador_esg_fase0, interceptador_esg_prospeccao, passagem |  | 0 |
+| 238 | `.github/workflows/estudo-radar-esg.yml` | O radar de patrocínio do novo Interceptador (R66; titular, 23/12/2026: «Noticias e midia devem ser o foco»): o | em funcionamento | interceptador_esg_radar, passagem |  | 0 |
+| 239 | `.github/workflows/farol-leis.yml` | O texto das leis da Biblioteca do Farol (titular, 31/12/2026, 20h52; R121): «junte o banco de dados na bibliot | em funcionamento | acervo, gravar_pasta |  | 1 |
+| 240 | `.github/workflows/farol-numeros.yml` | Os números que entram nos planos do Farol (titular, 24/12/2026: «Construir nessa ordem»; R78): os preços de co | em funcionamento | bairros, precos, gravar_pasta |  | 0 |
+| 241 | `.github/workflows/farol-planos.yml` | O texto do plano para cada edital (titular, 24/12/2026: «Construir nessa ordem»; R78): a IA local (o mesmo Qwe | em funcionamento | ia_local, escrita, gravar_pasta |  | 0 |
+| 242 | `.github/workflows/farol-preparo.yml` | O preparo dos editais do Farol (titular, 24/12/2026: «Construir nessa ordem»; R78): abre o edital e os anexos  | em funcionamento | preparo, preparo_junta, gravar_pasta |  | 0 |
+| 243 | `.github/workflows/farol-resultados.yml` | A busca ativa dos resultados do Farol (titular, 24/12/2026: «vindo ainda buscar ativamente quando os resultado | em funcionamento | resultados |  | 1 |
+| 244 | `.github/workflows/leitura-dupla.yml` | A leitura dupla em observação (titular, 24/12/2026: «Ligar em observação»): os editais que aguardam o Claude s | em funcionamento | ia_local, leitura_dupla |  | 1 |
+| 245 | `.github/workflows/sombra-interceptador-esg.yml` | A sombra do novo Interceptador (R66, Fase 1; titular, 22/12/2026: «Montar o teste»): de 22/12/2026 a 05/01/202 | em funcionamento | interceptador_esg_prospeccao, interceptador_esg_radar, interceptador_esg_sombra, passagem |  | 2 |
+| 246 | `.github/workflows/vigia.yml` | O VIGIA (titular, 29/10/2026): um olho de fora do ciclo, a cada 30 minutos. Hoje o sistema ficou 12 h sem grav | em funcionamento |  |  | 3 |
+| 247 | `config/associacao.toml` | A associação que o Eldorado serve: só fatos públicos, o mínimo para dizer se um edital pode ser disputado por  | em funcionamento |  | aptidao | 1 |
+| 248 | `config/cartorio.toml` | O Cartório (titular, 29/10/2026). Quantos livros da fila da análise externa vão no lote do dia ao Claude no Ch | em funcionamento |  | analise_externa | 1 |
+| 249 | `config/farol_gestao/continuos.json` | Os editais contínuos do Farol (titular, 24/12/2026: «Coloque esta inscrição no farol como editais continuos, j | em funcionamento |  | gestao | 1 |
+| 250 | `config/farol_gestao/fases.json` | A lei em cada fase do processo (R73): o que cada regime de recurso pede da inscrição ao encerramento, com o pr | em funcionamento |  | gestao | 0 |
+| 251 | `config/farol_gestao/feitos.json` | Os projetos prontos escritos a partir do que associações de Goiás já fizeram (titular, 31/12/2026, R115). O te | em funcionamento |  | feitos, gestao | 1 |
+| 252 | `config/farol_gestao/feitos_casos.json` | Gerado por eldorado/base/farol/feitos.py (R115): o que o levantamento das entidades de Goiás mostra de cada ti | em funcionamento |  | feitos, gestao | 1 |
+| 253 | `config/farol_gestao/feriados.json` | Os feriados nacionais, de Goiás e de Goiânia para contar dias úteis (R73). Os que dependem da Páscoa são calcu | em funcionamento |  | gestao | 0 |
+| 254 | `config/farol_gestao/ferramentas.json` | As ferramentas de fora que ajudam a captar e a prestar contas (R73), com o custo, como entrar e a data da conf | em funcionamento |  | gestao | 0 |
+| 255 | `config/farol_gestao/historico.json` | Quantas propostas de organizações da sociedade civil concorreram e quantas passaram em editais de verdade, par | em funcionamento |  | gestao | 1 |
+| 256 | `config/farol_gestao/incentivos.json` | As leis de incentivo e quanto quem doa pode abater em 2026 e 2027 (R73), com a base e o que não foi confirmado | em funcionamento |  | gestao | 0 |
+| 257 | `config/farol_gestao/inscricoes.json` | As inscrições permanentes do Farol (R73): títulos, conselhos, portais e leis de incentivo, com o que juntar, a | em funcionamento |  | gestao | 0 |
+| 258 | `config/farol_gestao/leis.json` | O acervo de leis do Farol (titular, 31/12/2026, R121): cada norma com o endereço oficial, para que serve, os a | em funcionamento |  | acervo | 1 |
+| 259 | `config/farol_gestao/leituras.json` | A leitura dos critérios dos editais abertos, feita pelo Claude (R73): critérios, pesos, corte, vagas e valor p | em funcionamento |  | gestao | 0 |
+| 260 | `config/farol_gestao/planos.json` | As ideias de plano de trabalho do Farol (R73): 13 formatos e 56 modelos, com metas, etapas, equipe e divisão d | em funcionamento |  | gestao | 2 |
+| 261 | `config/farol_gestao/precos.json` | Os preços de compras públicas que o Farol usa no orçamento dos planos (R78, 24/12/2026). Fonte: pesquisa de pr | em funcionamento |  | precos | 1 |
+| 262 | `config/farol_gestao/prontos.json` | Os projetos que a associação pega prontos, sem esperar edital (titular, 28/12/2026, R103). O texto vem do mode | em funcionamento |  | gestao | 1 |
+| 263 | `config/farol_gestao/questionario.json` | O questionário da associação no Farol (R73): as perguntas, onde cada resposta é guardada no navegador, o peso, | em funcionamento |  | gestao | 0 |
+| 264 | `config/farol_gestao/recursos.json` | Os tipos de recurso que o Farol capta (R121): de onde vem o dinheiro, quem pode, como se capta, o que paga e c | em funcionamento |  | gestao | 0 |
+| 265 | `config/farol_gestao/tributos.json` | A calculadora das leis de incentivo (R104, R107, R108 e R109): a tabela do imposto da pessoa física, as alíquo | em funcionamento |  | gestao | 0 |
+| 266 | `config/ponte_base.txt` | 14/11/2026 (R56, S6): os domínios que a ponte BR já atendia (sites públicos do catálogo e sufixos públicos do  | em funcionamento |  | ponte_br | 0 |
+| 267 | `config/pontuacao_motores.toml` | A pontuação de cada motor (titular, 05/11/2026): os acertos parametrizados com os erros, para a melhoria do mo | em funcionamento |  | pontuacao_motores | 2 |
+| 268 | `eldorado/base/cartorio/datas_da_inscricao.py` | O prazo de inscrição, data por data: cada data do texto com a etapa de que ela é (25/12/2026). | em funcionamento |  | auditoria, certificacao, prazo_da_fonte, extratores | 4 |
+| 269 | `eldorado/base/cartorio/importar_ouro.py` | 16/11/2026 (titular): a importação dos LIVROS DE OURO — o resultado da validação de todos os livros no edital, | em funcionamento | analise_externa, cartorio, identidade | analise_externa | 2 |
+| 270 | `eldorado/base/cartorio/janela.py` | A janela da inscrição: qual data do texto é o COMEÇO, qual é o FIM e quando a duração dá o fim (titular, 24/12 | em funcionamento | normalizar | auditoria, certificacao, periodo | 1 |
+| 271 | `eldorado/base/cartorio/leis.py` | 17/11/2026 (C-21): o acompanhamento das leis — as 27 leis tinham a mesma data de atualização (22/10, a importa | em funcionamento | normas | encaminhamento | 4 |
+| 272 | `eldorado/base/cartorio/leitura_corrida.py` | A leitura do texto corrido: o prazo de inscrição e as condições que eliminam (24/12/2026, teste do Farol sem o | em funcionamento |  | certificacao | 1 |
+| 273 | `eldorado/base/cartorio/leitura_efemera.py` | R35 — a leitura efêmera (titular, 30/10/2026: "não deve existir cópia de nenhum site; o sistema não é repositó | em funcionamento | eventos | expurgo_claude, manutencao_expurgo | 1 |
+| 274 | `eldorado/base/cartorio/localizacao.py` | A localização de cada livro pelas provas que ele próprio tem (titular, 01/11/2026): a UF, o município e a esfe | em funcionamento | territorio | identidade | 3 |
+| 275 | `eldorado/base/cartorio/mecanismo.py` | 17/11/2026 (titular, R60 — C-24): o livro de MECANISMO. Programa que tem lei e norma próprias (lei de incentiv | em funcionamento |  | analise_externa | 1 |
+| 276 | `eldorado/base/cartorio/migrados.py` | Os livros migrados do Eldorado0 (titular, 01/11/2026): dado histórico, sem nova releitura nem avaliação — exce | em funcionamento |  | expurgo_claude, interceptador | 1 |
+| 277 | `eldorado/base/cartorio/regua.py` | A régua única (R46, titular, 05/11/2026; parecer de teste do site, 06/11/2026): UMA função conta as oportunida | em funcionamento | itens | auditoria, historia, apresentar, cartorio, dados, sala | 6 |
+| 278 | `eldorado/base/cartorio/vinculo_empresa.py` | 17/11/2026 (titular, decisão de 16/11 — C-20): toda empresa que tem oportunidade tem vínculo empresa–livro; o  | em funcionamento | ativas | analise_externa, pesquisa_empresas | 1 |
+| 279 | `eldorado/base/cerebro/relatorio_turno.py` | 14/11/2026 (R55, C8 e C9): o relatório de turno do Espião — gerado na reserva final de cada execução (até 6 h) | em funcionamento |  | ciclo_pilotos, comandos | 1 |
+| 280 | `eldorado/base/cerebro/retencao.py` | A retenção da telemetria no Cérebro (titular, 01/11/2026): os dados da operação ficam 30 dias, completos, para | em funcionamento | eventos | comandos | 6 |
+| 281 | `eldorado/base/cerebro/sinais_motores.py` | Os SINAIS de cada motor (titular, 05/11/2026: «o sistema deve mostrar o que está ocorrendo além do resultado;  | em funcionamento |  | mapa_arquivos, pontuacao_motores, dados, sala | 6 |
+| 282 | `eldorado/base/cartorio/expurgo_claude.py` | O expurgo é do Claude, nunca do sistema (titular, 01/11/2026: "somente o Claude apaga livros e faz expurgos, o | em funcionamento | leitura_efemera, migrados | manutencao_expurgo, sala | 5 |
+| 283 | `eldorado/base/cartorio/prazo_da_fonte.py` | O prazo que a própria fonte informa (25/12/2026). | em funcionamento | auditoria, certificacao, datas_da_inscricao, identidade, cartorio, fora_de_goias, itens | analise_externa, cartorio, edicao, resgate, biblioteca | 3 |
+| 284 | `eldorado/base/cerebro/pontuacao_motores.py` | A pontuação de cada motor (titular, 05/11/2026): os acertos parametrizados com os erros, para a melhoria do mo | em funcionamento | sinais_motores | ciclo_pilotos, livros_motores, dados, sala | 2 |
+| 285 | `eldorado/base/cartorio/edicao.py` | A edição nova do programa que o livro já guarda (25/12/2026). | em funcionamento | auditoria, identidade, prazo_da_fonte, pertinencia, contratos | programas, analise_externa, auditoria, cartorio, historia, identidade, localizador, livros_motores, solucao, enquadramen | 3 |
+| 286 | `eldorado/base/cartorio/manutencao_expurgo.py` | A MANUTENÇÃO DO EXPURGO a cada passagem (titular, 02/11/2026 — R36): a informação coletada que NÃO virou livro | em funcionamento | analise_externa, expurgo_claude, identidade, leitura_efemera | passagem, nó 21 «manutencao_expurgo» | 4 |
+| 287 | `eldorado/base/cartorio/resgate.py` | O livro que o Claude leu no edital e deu por real não sai sozinho; o que saiu por engano volta (25/12/2026). | em funcionamento | analise_externa, auditoria, identidade, origem, passaporte, prazo_da_fonte, selos, itens, portao, regras_portao, contratos, eventos | analise_externa, auditoria, cartorio, identidade, indice, biblioteca | 8 |
+| 288 | `eldorado/base/cerebro/ciclo_pilotos.py` | O ciclo de aprendizado dos pilotos a cada 100 (titular, 29/09/2026, no Eldorado0: «a cada 100 erros, parâmetro | em funcionamento | aprendizado, pontuacao_motores, relatorio_turno, destino, politica, eventos | aprendizado, encaminhamento, pilotos, sala, espiao | 4 |
+| 289 | `eldorado/base/cartorio/historia.py` | A HISTÓRIA COMPLETA DE CADA LIVRO (titular, 02/11/2026): cada livro com todas as suas informações ligadas, sem | em funcionamento | edicao, regua, itens | dados | 6 |
+| 290 | `eldorado/base/cartorio/localizador.py` | O índice de localização de cada livro (titular, 24/12/2026 — R69): «o índice deve ser de forma que identificar | em funcionamento | edicao, identidade, organizar, valor | identidade, indice, organizar, cartorio | 6 |
 
 ## Os 56 motores (a organização da titular de 09/11/2026: 54 regulares e 2 pilotos, em grupos)
 
