@@ -199,6 +199,14 @@ class Cartorio:
             return None
         return r[0] if r else None
 
+    def _decidido(self, livro: str, desde: str | None) -> bool:
+        """A régua da edição nova (`prazo_da_fonte.fechado_por_decisao`): fora do perfil pela leitura do Claude, ou achado de antes dela."""
+        from .prazo_da_fonte import fechado_por_decisao
+        try:
+            return self.con is not None and fechado_por_decisao(self.con, livro, desde)
+        except sqlite3.Error:                                  # o banco sem a tabela (os ensaios)
+            return False
+
     def processar(self, achados: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """A linha de produção: a informação recebida passa pelas etapas na ordem, sem pular nenhuma; cada etapa
         concluída deixa o seu relatório no livro. O Cartório valida e armazena; não busca e não decide quem age."""
@@ -232,6 +240,12 @@ class Cartorio:
             sha = _sha(a)
             enderecos = (a.documento or {}).get("enderecos") or []
             nova = edicao.nova(self.con, livro, a, date.today(), self._paginas(sha)) if fase == "arquivo" else None
+            # 01/01/2027: o achado que não é de outra edição não desfaz a leitura do Claude. O motor que já pesquisava o livro entregava a página
+            # depois do «arquivar», e o livro voltava à linha: bolsas só para universidades de Sergipe foram ao Farol com ouro 5 minutos depois
+            if fase == "arquivo" and not nova and self._decidido(livro, a.encontrado_em):
+                saida.append({"livro": livro, "novo": False, "como": auditoria.O_CLAUDE_DECIDIU, "etapa": fase,
+                              "_linhagem": {"livro": livro, "achado": a.id}})
+                continue
             if fase in (None, "arquivo"):                          # livro novo, ou nova oportunidade de um livro arquivado
                 porque = "livro novo" if fase is None else edicao.motivo(nova) if nova else "nova oportunidade para o livro arquivado"
                 recebida = f"nova oportunidade recebida de {a.motor}: {a.titulo[:120]}" + (edicao.ficha_da_anterior(nova, livro) if nova else "")

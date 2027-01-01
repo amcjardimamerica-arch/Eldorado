@@ -41,6 +41,19 @@ def test_o_livro_esgotado_vai_ao_chrome_mesmo_com_a_fase_velha_na_memoria_da_vag
     assert passagens and passagens[-1]["de"] == "preparacao" and passagens[-1]["para"] == "analise externa"
 
 
+def test_o_livro_decidido_durante_o_voo_nao_volta_a_fila():
+    """01/01/2027: a leitura do Claude arquivou o livro enquanto a vaga voava nele; ao esgotar, a vaga o tirava do arquivo e o punha de novo na fila."""
+    b, d = _base(), _Diario()
+    b.execute("UPDATE passaporte SET fase = 'arquivo' WHERE livro_id = 'L-fase'")
+    voar = lambda lv, ate, preferencia=None: {"achados": [], "esgotado": True, "adiado": False, "plano": []}  # noqa: E731
+    enc = Encaminhamento(b, d, SimpleNamespace(ids=lambda: []), SimpleNamespace(voar=voar))
+    lv = SimpleNamespace(id="L-fase", titulo="Arquivo", link_oficial="https://o", link_divulgacao=None, estrela="sem",
+                         faltam=["Resultado"], tentadas=set(range(1, 13)), balcao="sem estrela")
+    quem, _ = enc.encaminhar(lv, None)
+    assert quem == "decidido durante o voo (arquivo)"
+    assert [t for t, _ in d.eventos if t == "livro.passagem"] == []
+
+
 def test_o_livro_enviado_ao_chrome_nao_volta_a_voar_por_30_minutos():
     PP.ENVIADOS_AO_CHROME.clear()
     PP._marcar_enviado("L-fase", 1000.0)

@@ -938,6 +938,7 @@ def aplicar(resultados: list[Resultado], diario: Diario) -> None:
 LINHA = ("recepcao", "certificacao", "preparacao", "validacao", "analise externa", "farol")   # 06/11/2026: com a recepção
 PRAZO_ENCERROU = "o prazo encerrou: a oportunidade foi arquivada"
 A_TITULAR_ARQUIVOU = "a titular arquivou esta oportunidade: só ela a traz de volta"
+O_CLAUDE_DECIDIU = "o Claude leu o edital oficial e decidiu: a mesma página, lida de novo por um motor, não traz o livro de volta"
 
 
 def fichas_do_prazo(con: sqlite3.Connection, frescos: list[Resultado] | None = None) -> dict[str, tuple[str | None, str | None]]:

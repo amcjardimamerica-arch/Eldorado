@@ -315,3 +315,19 @@ def test_o_livro_devido_com_outra_palavra_segue_devido_e_o_aviso_diz_qual(linha,
     assert [(x["livro"], x.get("descartado"), x.get("arquivado")) for x in r] == [("A", True, None), ("B", None, True)]
     assert ainda == [True, True] and [_ainda_devido(linha.b, i, evs[0].em) for i in ("A", "B")] == [False, False]
     assert [x[0] for x in linha.b.execute("SELECT decisao FROM veredito ORDER BY id")] == ["pendente", "descartar", "encerrada"]
+
+
+def test_o_que_o_claude_arquivou_nao_volta_a_linha_quando_o_motor_rele_a_mesma_pagina(linha):
+    """01/01/2027: o Claude arquivava, e o motor que já pesquisava o livro entregava a página minutos depois: o livro voltava à recepção. As bolsas
+    só para universidades de Sergipe (L-6ecf756b63a86df8) foram ao Farol com ouro 5 minutos depois do «arquivar»."""
+    titulo = "Bolsas Alfa para Universidades"
+    _aberto(linha, "FORA", titulo)
+    linha.gravar([_veredito("FORA", "arquivar", em=AGORA)])
+    linha.mover("FORA", "arquivo", "a análise externa confirmou: oportunidade encerrada")
+    _aberto(linha, "JA LIDO", "Chamada Beta de Hortas Escolares")
+    linha.gravar([_veredito("JA LIDO", "encerrada", em=AGORA)])
+    linha.mover("JA LIDO", "arquivo", "a análise externa confirmou: oportunidade encerrada")
+    r = linha.passagem(_fonte("1", HOJE + timedelta(days=90), "FORA", titulo=titulo),                     # lida depois da decisão, fora do perfil
+                       _fonte("2", HOJE + timedelta(days=90), "JA LIDO", titulo="Chamada Beta de Hortas Escolares", dias=400))   # e lida antes dela
+    assert [(x["livro"], x["etapa"], x["como"]) for x in r] == [(i, "arquivo", auditoria.O_CLAUDE_DECIDIU) for i in ("FORA", "JA LIDO")]
+    assert dict(linha.b.execute("SELECT id, livro_id FROM achado").fetchall()) == {"f1": "FORA", "f2": "JA LIDO"}      # a informação não se perde

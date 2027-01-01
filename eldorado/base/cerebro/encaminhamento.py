@@ -150,6 +150,8 @@ class Encaminhamento:
             # Biblioteca na hora de mover.
             self.passaporte._fase.pop(lv.id, None)
             self.passaporte._tentativas[(lv.id, "preparacao", "rede")] = 0
+            if (fase := self.passaporte.fase(lv.id)) in ("arquivo", "farol"):   # 01/01/2027: a decisão chegou durante o voo; o arquivo não volta à fila
+                return f"decidido durante o voo ({fase})", None
             self.passaporte.mover(lv.id, "analise externa", "fase 5: a rede esgotou o motor da oportunidade e as abordagens do Interceptador")
             return "analise externa", None
         return f"interceptador · plano de voo ({len(r['plano'])} passos, {len(entregues)} achados)", entregues or None
