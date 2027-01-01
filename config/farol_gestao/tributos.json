@@ -918,13 +918,55 @@
   ]
  },
  "nao_confirmado": [
-  "A lei não diz se os 6% da pessoa física contam antes ou depois da redução de quem ganha até R$ 88.200,00 no ano. A conta usa o imposto já reduzido, que dá o menor valor.",
+  {
+   "texto": "A lei não diz se os 6% da pessoa física contam antes ou depois da redução de quem ganha até R$ 88.200,00 no ano. A conta usa o imposto já reduzido, que dá o menor valor.",
+   "so": {
+    "quem": [
+     "pf"
+    ]
+   }
+  },
   "A Receita ainda não atualizou as perguntas e respostas para 2027. O corte dos fundos da criança e do idoso, do PRONON e do PRONAS em 2027 vem do texto da lei.",
-  "Se o esporte de formação e o esporte para toda a vida têm 4%, como diz a Portaria 10/2026 do ministério, ou 2%, como diz a lei. A conta usa 2%.",
-  "A Instrução Normativa 2.360, de 30/12/2026, trocou a lista do que fica fora do corte de 20%. Só a vimos em notícia. Se o PRONON e o PRONAS estiverem na lista, o limite deles sobe de 0,8% para 1%.",
-  "A economia de CSLL no patrocínio do artigo 26: a Lei 9.249/1995 aceita as doações da Lei Rouanet como despesa, mas não fala em patrocínio, e não achamos resposta da Receita sobre isso. No patrocínio, a tela mostra o custo com e sem a CSLL.",
-  "Se o patrocínio incentivado com marca paga CBS e IBS: a lei separa a doação sem contrapartida da que beneficia o doador, e não há resposta oficial. A tela mostra o risco, sem descontar do valor.",
-  "Se a destinação reduz o imposto mínimo das altas rendas: a conta segue o texto da lei, e a Receita não se manifestou."
+  {
+   "texto": "Se o esporte de formação e o esporte para toda a vida têm 4%, como diz a Portaria 10/2026 do ministério, ou 2%, como diz a lei. A conta usa 2%.",
+   "so": {
+    "quem": [
+     "pj"
+    ]
+   }
+  },
+  {
+   "texto": "A Instrução Normativa 2.360, de 30/12/2026, trocou a lista do que fica fora do corte de 20%. Só a vimos em notícia. Se o PRONON e o PRONAS estiverem na lista, o limite deles sobe de 0,8% para 1%.",
+   "so": {
+    "quem": [
+     "pj"
+    ]
+   }
+  },
+  {
+   "texto": "A economia de CSLL no patrocínio do artigo 26: a Lei 9.249/1995 aceita as doações da Lei Rouanet como despesa, mas não fala em patrocínio, e não achamos resposta da Receita sobre isso. No patrocínio, a tela mostra o custo com e sem a CSLL.",
+   "so": {
+    "quem": [
+     "pj"
+    ]
+   }
+  },
+  {
+   "texto": "Se o patrocínio incentivado com marca paga CBS e IBS: a lei separa a doação sem contrapartida da que beneficia o doador, e não há resposta oficial. A tela mostra o risco, sem descontar do valor.",
+   "so": {
+    "quem": [
+     "pj"
+    ]
+   }
+  },
+  {
+   "texto": "Se a destinação reduz o imposto mínimo das altas rendas: a conta segue o texto da lei, e a Receita não se manifestou.",
+   "so": {
+    "quem": [
+     "pf"
+    ]
+   }
+  }
  ],
  "prazos": {
   "pj": "Depósito dentro do período do imposto: até 31/12/{ano} para quem apura por ano.",
@@ -1374,14 +1416,13 @@
     "programa": "goyazes",
     "nome": "ICMS de Goiás",
     "curto": "ICMS",
-    "sub": "Goyazes",
+    "sub": "Goyazes, só empresa",
     "quem": [
      "pj"
     ],
     "campo": "ICMS a pagar por mês",
     "meses": 12,
-    "ajuda": "O valor que a empresa recolhe ao Estado, já sem os créditos. Com Fomentar ou Produzir, só a parte não incentivada.",
-    "sem_pf": "A pessoa física não recolhe ICMS direto ao Estado. O Goyazes é só para empresa."
+    "ajuda": "O valor que a empresa recolhe ao Estado, já sem os créditos. Com Fomentar ou Produzir, só a parte não incentivada."
    },
    {
     "id": "iss",
@@ -1395,7 +1436,8 @@
     ],
     "campo": "ISS a pagar no ano",
     "meses": 1,
-    "ajuda": "Só o ISS devido à Prefeitura de Goiânia e ainda por vencer. Não conta o que é pago dentro do Simples nem dívida ativa."
+    "ajuda": "Só o ISS devido à Prefeitura de Goiânia e ainda por vencer. Não conta o que é pago dentro do Simples nem dívida ativa.",
+    "ajuda_pf": "Só o ISS de quem é autônomo, devido à Prefeitura de Goiânia e ainda por vencer. Não conta dívida ativa."
    },
    {
     "id": "iptu",
@@ -1596,15 +1638,30 @@
      ],
      [
       "ISS com alíquota abaixo de 4%.",
-      "A lei federal manda a cidade cobrar pelo menos 2%. Não achamos como a Prefeitura trata esse caso: pergunte antes."
+      "A lei federal manda a cidade cobrar pelo menos 2%. Não achamos como a Prefeitura trata esse caso: pergunte antes.",
+      {
+       "trib": [
+        "iss"
+       ]
+      }
      ],
      [
       "ISS dentro do Simples.",
-      "Em regra não aceita incentivo. O uso do IPTU por essa empresa não foi confirmado."
+      "Em regra não aceita incentivo. O uso do IPTU por essa empresa não foi confirmado.",
+      {
+       "quem": [
+        "pj"
+       ]
+      }
      ],
      [
       "De 2029 a 2032 o ISS diminui.",
-      "Com a reforma, ele acaba em 2033, e o limite cai junto. O IPTU continua."
+      "Com a reforma, ele acaba em 2033, e o limite cai junto. O IPTU continua.",
+      {
+       "trib": [
+        "iss"
+       ]
+      }
      ]
     ],
     "fontes": [
@@ -1655,13 +1712,96 @@
    ]
   ],
   "nao_confirmado": [
-   "O total do Goyazes. A Secult informou R$ 40 milhões para 2026 e anunciou o mesmo para 2027. O decreto de 2023 dizia R$ 20 milhões por ano, e a norma que aumentou ainda não foi lida.",
-   "Se o crédito do Goyazes paga a contribuição ao Fundo Protege, de 15% em alguns benefícios. Perguntar à Secretaria da Economia.",
-   "Se a Instrução Normativa 2/2026 mudou o mínimo por carta do Goyazes. O texto ainda não foi lido.",
-   "O edital de 2027 da lei de Goiânia. Nada publicado até 01/01/2027.",
-   "Se os R$ 20.000,00 por investidor da lei de Goiânia valem por ano ou por projeto. A conta usa por ano, somando ISS e IPTU, que é a leitura mais prudente.",
-   "Se na forma de 80% o recibo pode passar de metade do imposto. A conta segue o texto da lei: o que não passa da metade é o abatimento.",
-   "Se o novo Código Tributário de Goiânia (Lei Complementar 395/2026) mudou algo no incentivo. A imprensa não cita mudança, e o texto ainda não foi lido."
-  ]
+   {
+    "texto": "O total do Goyazes. A Secult informou R$ 40 milhões para 2026 e anunciou o mesmo para 2027. O decreto de 2023 dizia R$ 20 milhões por ano, e a norma que aumentou ainda não foi lida.",
+    "so": {
+     "trib": [
+      "icms"
+     ]
+    }
+   },
+   {
+    "texto": "Se o crédito do Goyazes paga a contribuição ao Fundo Protege, de 15% em alguns benefícios. Perguntar à Secretaria da Economia.",
+    "so": {
+     "trib": [
+      "icms"
+     ]
+    }
+   },
+   {
+    "texto": "Se a Instrução Normativa 2/2026 mudou o mínimo por carta do Goyazes. O texto ainda não foi lido.",
+    "so": {
+     "trib": [
+      "icms"
+     ]
+    }
+   },
+   {
+    "texto": "O edital de 2027 da lei de Goiânia. Nada publicado até 01/01/2027.",
+    "so": {
+     "trib": [
+      "iss",
+      "iptu"
+     ]
+    }
+   },
+   {
+    "texto": "Se os R$ 20.000,00 por investidor da lei de Goiânia valem por ano ou por projeto. A conta usa por ano, somando ISS e IPTU, que é a leitura mais prudente.",
+    "so": {
+     "trib": [
+      "iss",
+      "iptu"
+     ]
+    }
+   },
+   {
+    "texto": "Se na forma de 80% o recibo pode passar de metade do imposto. A conta segue o texto da lei: o que não passa da metade é o abatimento.",
+    "so": {
+     "trib": [
+      "iss",
+      "iptu"
+     ]
+    }
+   },
+   {
+    "texto": "Se o novo Código Tributário de Goiânia (Lei Complementar 395/2026) mudou algo no incentivo. A imprensa não cita mudança, e o texto ainda não foi lido.",
+    "so": {
+     "trib": [
+      "iss",
+      "iptu"
+     ]
+    }
+   }
+  ],
+  "aviso_pf": "O apoio por ISS ou IPTU pode mudar o imposto de renda de quem apoia. Esse efeito não está na conta: o contador confirma.",
+  "fora_de": {
+   "Esporte, ICMS e ISS": {
+    "trib": [
+     "icms",
+     "iss"
+    ]
+   },
+   "Fundo Protege Goiás": {
+    "trib": [
+     "icms"
+    ]
+   },
+   "Cultura de Jataí, Aparecida de Goiânia e Formosa": {
+    "trib": [
+     "iss",
+     "iptu"
+    ]
+   },
+   "Nota Fiscal Goiana e Sua Nota, Nossa Cidade": {
+    "quem": [
+     "pf"
+    ]
+   },
+   "Doação de mercadoria": {
+    "trib": [
+     "icms"
+    ]
+   }
+  }
  }
 }

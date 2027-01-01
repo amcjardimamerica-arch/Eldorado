@@ -2466,6 +2466,30 @@
     "testes/test_farol_outros_tributos_0101.py::test_o_projeto_conta_so_o_que_a_lei_aceita_e_vai_ao_word",
     "testes/test_farol_outros_tributos_0101.py::test_o_numero_grande_da_tela_respeita_o_maximo_por_investidor"
    ]
+  },
+  {
+   "id": "R133",
+   "data": "2027-01-01",
+   "tema": "Farol: calculadora só com botões úteis e água natural nos tanques",
+   "regra": "Na calculadora, o imposto escolhido manda nos botões: só aparece quem paga aquele imposto. O ICMS é só de empresa, então nele não existe o botão Pessoa física, e a conta da pessoa fica guardada para as outras abas. Nenhum botão, campo ou parte do relatório aparece quando não serve: sem imposto escrito não há barra, campo nem botão do máximo; sem nada destinado não há Word nem cópia; sem alerta não há botão de alerta; cada comando existe uma vez só na tela. Avisos, dúvidas, leis e exclusões são só os do imposto e da pessoa da conta, e o resto continua na Biblioteca. O botão do máximo nunca mostra mais do que o limite. A água dos tanques é desenhada com movimento natural: a superfície ondula, bate na parede e volta, e balança quando o valor muda; quem pede menos movimento no computador vê a água parada.",
+   "porque": "titular, 01/01/2027: «Ao selecionar o tipo do recurso os botões devem adequar a destinação. ICMS não tem pessoa fisica, portanto não deve ter o botão ou opções que não se apliquem / Ao encher a capacidade de um recurso aparece um desenho com uma espécie de recipiente com liquido. Quero que a parte amarela do liquido seja melhor desenhada para ter movimento de água natural. Está muito mal feito e simples, quero algo mais bem elaborado / Verifique a calculadora de forma completa e faça testes e veja se não tem nenhum ponto inutil como ICMS para pessoa fisica e adeque para ter apenas botões úteis»",
+   "revoga": {
+    "R109": "só o «nada foi retirado»: saem do relatório as partes que repetiam a mesa (Quais projetos entram e Divisões prontas) e o segundo par Word e Copiar; o conteúdo segue na mesa e na janela dos projetos",
+    "R132": "a aba do ICMS aberta para pessoa física, com o aviso de que ela não paga"
+   },
+   "onde": "eldorado/base/painel/pagina/farol-agua.js (a água), farol-gestao.js (calPaga, calVaiTrib, calEst, calPe, calPartes, calVale), farol-gestao.css, farol-motor.js (digita) e config/farol_gestao/tributos.json (quem, so, fora_de)",
+   "travas": [
+    "testes/test_farol_calculadora_util_0101.py::test_so_aparece_quem_paga_o_imposto",
+    "testes/test_farol_calculadora_util_0101.py::test_trocar_de_imposto_guarda_as_duas_contas",
+    "testes/test_farol_calculadora_util_0101.py::test_sem_imposto_nao_ha_botao_morto",
+    "testes/test_farol_calculadora_util_0101.py::test_cada_comando_existe_uma_vez",
+    "testes/test_farol_calculadora_util_0101.py::test_os_textos_sao_do_imposto_e_da_pessoa_da_conta",
+    "testes/test_farol_calculadora_util_0101.py::test_o_maximo_nunca_passa_do_limite",
+    "testes/test_farol_calculadora_util_0101.py::test_as_deducoes_da_pessoa_leem_o_ponto_de_milhar",
+    "testes/test_farol_calculadora_util_0101.py::test_zero_esvazia_e_apagar_volta_ao_maximo",
+    "testes/test_farol_calculadora_util_0101.py::test_so_a_area_que_passou_fica_vermelha",
+    "testes/test_farol_calculadora_util_0101.py::test_a_agua_tem_fisica_e_respeita_quem_pede_menos_movimento"
+   ]
   }
  ]
 }

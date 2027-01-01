@@ -973,7 +973,7 @@ VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "perg
                "oscs-trilha.js", "oscs-parlamentares.js", "oscs-emendas.js", "oscs-processos.js", "biblioteca-historico.js", "biblioteca-historico.css",
                "farol.css", "farol.js",
                "giroscopio/giroscopio.html", "farol-documentos.js", "farol-plano.js", "farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js",
-               "farol-drive.js", "farol-acervo.js", "ceu-estrelado.js", "empresas-pedido.js", "farol-empresas.js", "farol-empresas.css")
+               "farol-drive.js", "farol-acervo.js", "farol-agua.js", "ceu-estrelado.js", "empresas-pedido.js", "farol-empresas.js", "farol-empresas.css")
 
 
 def _versionar(saida: Path) -> dict[str, str]:
