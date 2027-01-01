@@ -305,7 +305,8 @@ CARENCIA_DIAS = 3  # o livro recém-criado tem 3 dias para a certificação ante
 
 def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> dict[str, int]:
     """A regra da titular (26/10/2026), a cada passagem:
-    - EXCLUIR o livro público sem selo (nenhuma edição conhecida) e sem estrela, com o prazo não aberto;
+    - EXCLUIR o livro público sem selo (nenhuma edição conhecida) e sem estrela, com o prazo não aberto — menos o que o Claude
+      já leu no edital oficial e reconheceu como oportunidade (R119, 31/12/2026: em 31/12 a regra tirou 85 recém-lidos);
     - EXCLUIR o município de outro estado fora das capitais (o público);
     - UNIR os livros com o mesmo código e o mesmo nome (fica o de melhor selo, estrela e prazo);
     - as oportunidades de EMPRESAS (privadas) ficam todas; a tabela das empresas nunca é tocada; nunca um livro do Farol.
@@ -351,7 +352,7 @@ def expurgar(con: sqlite3.Connection, diario, agora: datetime | None = None) -> 
     unidos |= set(vars(diario).get("unioes_da_passagem", {}))        # os reunidos por outro passo desta passagem: o banco ainda não mostra
     sem_nada = [i for i, (s_, e_, p_, _c) in info.items() if (s_ or "sem") == "sem" and (e_ or "sem") == "sem" and p_ != "aberta"]
     abertos_na_fonte = prazo_da_fonte.abertos(con, agora.date(), {x["id"] for x in livros}.intersection(sem_nada))
-    lidos = resgate.reais(con) | set(vars(diario).get("julgados_da_passagem", ()))    # o veredito desta passagem o banco também não mostra
+    lidos = resgate.reais(con) | set(vars(diario).get("julgados_da_passagem", ()))    # R119; o veredito desta passagem o banco também não mostra
     for x in livros:
         if x["id"] in unidos or x["natureza"] == "PRI" or str(x["id"]).startswith("captacao-"):
             continue  # as oportunidades de empresas ficam todas; R44: o catálogo das oportunidades conhecidas também

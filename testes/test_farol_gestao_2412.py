@@ -250,7 +250,7 @@ def test_sete_partes_viraram_quatro_sem_perder_ferramenta():
 def test_a_agenda_e_o_farol_a_noite_e_as_datas_tem_botao_de_verdade():
     """R82 (titular, 25/12): «desenhe melhor o farol e faça um estilo com movimento e mais detalhado […] Use perfil de noite»."""
     cena, js, html, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-cena.js", "farol-gestao.js", "farol.html", "farol-gestao.css"))
-    assert '<body class="fg noite">' in html and "body.noite{" in css and "color-scheme:dark" in css
+    assert '<body class="fg noite ceu">' in html and "body.noite{" in css and "color-scheme:dark" in css
     assert "requestAnimationFrame" in cena and "prefers-reduced-motion:reduce" in cena and "IntersectionObserver" in cena and "document.hidden" in cena    # anda só à vista e respeita quem pede menos movimento
     for proibido in ("fetch(", "XMLHttpRequest", "import(", "http://", "https://", "THREE"):
         assert proibido not in cena, proibido                                                     # nada de fora

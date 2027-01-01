@@ -104,3 +104,11 @@ def test_a_pagina_lida_passa_pelas_duas_conferencias():
     # o prazo que já passou também é de uma chamada (a edição encerrada vai ao arquivo, com a próxima prevista); o resultado sai pela primeira conferência
     assert P.conferir("Uma cidade melhor", materia, "Foram R$ 2 milhões para entidades. Inscrições até 10/12/2026.", hoje) is None
     assert "já aconteceu" in P.conferir("Resultado final do edital 2/2026", "https://y.org.br/edital-2", "Inscrições até 31/01/2027.", hoje)
+
+
+def test_na_virada_do_ano_o_edital_do_ano_que_acabou_ainda_entra():
+    """Em 01/01/2027 o Espião passou a recusar toda página com 2026 no endereço, e os editais de dezembro fecham em janeiro e fevereiro."""
+    u = "https://fundacaoalfa.org/edital-2026.pdf"
+    assert P.motivo("Edital Alfa", u, [], date(2027, 1, 1)) is None
+    assert P.motivo("Edital Alfa", u, [], date(2027, 6, 1)) == "página de um ano anterior, sem data futura"
+    assert P.motivo("Edital Alfa", u.replace("2026", "2025"), [], date(2027, 1, 1)) == "página de um ano anterior, sem data futura"

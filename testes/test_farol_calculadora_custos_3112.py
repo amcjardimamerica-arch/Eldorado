@@ -57,3 +57,4 @@ def test_o_ceu_do_farol_e_o_mesmo_do_eldorado_menos_na_agenda():
     assert '<div id="fg-ceu" aria-hidden="true"><canvas id="fg-estrelas"></canvas></div>' in html and '<script src="ceu-estrelado.js"></script>' in html
     assert 'toggle("ceu",rota.p!=="agenda"&&' in JS and f"body.noite.ceu{{--fundo:#0A0F1F;background:{CEU} fixed}}" in CSS
     assert "ceu-estrelado.js" in dados.VERSIONADOS and re.search(r"#fg-estrelas\{position:fixed[^}]*z-index:-1;pointer-events:none", CSS)
+    assert ".fg-cab>p" in CSS[CSS.index("body.noite.ceu :is("):] and "text-shadow:0 0 2px #0A0F1F" in CSS                     # o texto solto não se perde nas estrelas

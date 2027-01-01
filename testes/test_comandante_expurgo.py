@@ -49,6 +49,24 @@ def test_a_regra_do_expurgo(bancos, gravador, tmp_path):
     assert situ["U2"] == "unido" and r["unidos"] == 1  # fica o de melhor selo (U1)
 
 
+def test_o_livro_ja_lido_no_edital_fica_guardado(bancos, gravador, tmp_path):
+    """R119 (titular, 31/12/2026: «Guardar os lidos»): a regra do expurgo poupa o livro que o Claude leu no edital oficial e
+    reconheceu como oportunidade. Sem a leitura, com a leitura que descartou ou de outro município, a regra segue igual."""
+    b = bancos["biblioteca"]
+    for i in ("LA", "LE", "SEM", "DES", "MUN"):
+        _l(b, i, f"Edital {i} do Ministério", "Ministério da Cultura", f"https://www.gov.br/cultura/{i}", fase="arquivo", prazo="encerrada")
+    b.execute("UPDATE livro SET titulo = 'Prefeitura Municipal de Campinas/SP — Chamamento cultural', orgao = 'Prefeitura de Campinas', uf = 'SP', "
+              "link_oficial = 'https://campinas.sp.gov.br/x' WHERE id = 'MUN'")
+    for i, dec in (("LA", "arquivar"), ("LE", "encerrada"), ("DES", "descartar"), ("MUN", "encerrada")):
+        b.execute("INSERT INTO veredito(livro_id, decisao, motivo, origem, em) VALUES (?, ?, 'lido no edital', 'chrome', '2026-12-31T18:00:00+00:00')", (i, dec))
+    b.commit()
+    expurgar(b, Diario(tmp_path / "ev", "c"))
+    assert gravador.aplicar(list(ler(tmp_path / "ev"))).ok
+    situ = dict(b.execute("SELECT id, situacao FROM livro").fetchall())
+    assert situ["LA"] != "excluido" and situ["LE"] != "excluido"
+    assert situ["SEM"] == situ["DES"] == situ["MUN"] == "excluido"
+
+
 def test_a_regra_territorial_no_portao_vale_so_para_as_publicas():
     from eldorado.base.missao.portao import motivo
 
