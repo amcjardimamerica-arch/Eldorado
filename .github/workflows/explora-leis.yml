@@ -1,0 +1,52 @@
+# Temporário (sai antes de ir ao main): lê as normas e as páginas oficiais das fichas do Farol para a conferência.
+name: Explora leis (temporário)
+on:
+  push:
+    branches: [claude/biblioteca-leis-0101]
+    paths: ["estudos/explora/**", ".github/workflows/explora-leis.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: explora-leis
+  cancel-in-progress: true
+jobs:
+  ler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            eldorado
+            estudos/explora
+            config
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -e ".[leitura,acesso,descoberta,navegador]"
+      - run: timeout 300 patchright install chromium > /dev/null 2>&1 || true
+      - run: python estudos/explora/coleta.py ${{ matrix.parte }} 6 /tmp/saida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leis-${{ matrix.parte }}
+          path: /tmp/saida
+          retention-days: 1
+  gravar:
+    needs: ler
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: leis-*
+          merge-multiple: true
+          path: saida
+      - run: |
+          cd saida && git init -q . && git checkout -q --orphan s && git add -A
+          git -c user.name=eldorado-farol -c user.email=eldorado-farol@users.noreply.github.com commit -qm "Temporário: textos oficiais para a conferência das fichas"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" s:refs/heads/claude/farol-leis-saida
