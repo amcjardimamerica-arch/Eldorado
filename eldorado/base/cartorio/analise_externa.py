@@ -313,6 +313,13 @@ def gerar_lote(con: sqlite3.Connection, hoje: date, maximo: int | None = None,
     from ..comandante.cartorio import chave_de_busca
     livros.sort(key=lambda x: chave_de_busca(x.pop("_abr", None), x.get("uf"), (x.get("reconferir_prazo") or {}).get("ate") or x.get("fim_inscricao"),
                                              hoje.isoformat(), len(x.get("faltam") or [])))
+    # 01/01/2027 (R134): o livro de endereço que o Claude só descartou vai para o fim do lote, com o aviso da lição; continua nele
+    from ..cerebro.aprendizado import livros_de_endereco_frio
+    avisos = livros_de_endereco_frio(con)
+    for x in livros:
+        if x["livro_id"] in avisos:
+            x["licao_do_motor"] = avisos[x["livro_id"]]
+    livros.sort(key=lambda x: "licao_do_motor" in x)
     # 13/12/2026 (R42: "os lotes de documentos do expurgo pendentes"): o lote que já tem veredito (na caixa ou em importados/)
     # não volta à lista — antes iam todos os 785, inclusive os 661 já decididos
     exp = Path("verificacao/expurgo")

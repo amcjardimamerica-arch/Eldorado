@@ -319,11 +319,14 @@ def fila(con: sqlite3.Connection, hoje: str) -> list[Livro]:
             saida.append(lv)
     # a ordem do Comandante: Goiás → Brasil → internacional → outras capitais e estados; dentro de cada um, as abertas que
     # fecham antes; depois as que ainda não passaram pela verificação prévia
+    from ...base.cerebro.aprendizado import livros_de_endereco_frio
     from ...base.comandante.cartorio import chave_de_busca
     # 08/11/2026 (parecer dos motores): o livro que não é oportunidade pelo próprio título (resultado, estudo, pesquisa,
     # relatório) ou que só cita anos vencidos ("edital selecao publica 2023012…") vai para o FIM da fila — continua nela (a
     # fila é do Comandante, R43), mas não toma o voo das abertas; o Interceptador voava neles todos os dias
-    return sorted(saida, key=lambda x: (x.recente, _fim_da_fila(x.titulo, x.fim, hoje),
+    # 01/01/2027 (R134): o livro de endereço que o Claude só descartou, a lição do motor que o trouxe, também vai para o fim
+    frios = livros_de_endereco_frio(con)
+    return sorted(saida, key=lambda x: (x.recente, _fim_da_fila(x.titulo, x.fim, hoje) or x.id in frios,
                                         *chave_de_busca(x.abrangencia, x.uf, x.fim, hoje, len(x.faltam))[:3], x.vp_rodadas, len(x.faltam)))
 
 

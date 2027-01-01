@@ -53,7 +53,7 @@ completo() { local f="$1"
   ! cat "${partes[@]}" 2>/dev/null | grep -q '"execucao.iniciada"' || cat "${partes[@]}" 2>/dev/null | grep -q '"execucao.concluida"'; }
 LISTA=$(mktemp)
 ANDAMENTO=$(mktemp)
-for pasta in eventos operacao verificacao dados/ia backups painel_vivo dados/ponte/pedidos relatorios/espiao correcoes; do   # 25/11 (N-02): a tradução das certidões   # 14/11: os pedidos ao computador local chegam ao repositório   # backups: a cópia dos livros; operacao: a telemetria (30 dias); painel_vivo: a Sala medida pela produção (R53)
+for pasta in eventos operacao verificacao dados/ia backups painel_vivo dados/ponte/pedidos relatorios/espiao relatorios/aprendizado correcoes; do   # 25/11 (N-02): a tradução das certidões   # 14/11: os pedidos ao computador local chegam ao repositório   # backups: a cópia dos livros; operacao: a telemetria (30 dias); painel_vivo: a Sala medida pela produção (R53)
   [ -d "$RAIZ/$pasta" ] || continue
   if [ -f "$RAIZ/.inicio_ciclo" ]; then
     find "$pasta" -type f -newer .inicio_ciclo

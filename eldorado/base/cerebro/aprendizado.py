@@ -129,6 +129,125 @@ def usar_licoes(bib: sqlite3.Connection, cer: sqlite3.Connection, diario: Diario
     return {"frios": len(frios), "novas": len(novas), "medidas": medidas}
 
 
+# 01/01/2027 (titular, «finalize tudo»: as recomendações 1 e 2 do relatório da fila, R134): cada motor lê as próprias lições. A lição do
+# motor é o ENDEREÇO (o site e a primeira pasta) de que o Claude leu 8 livros ou mais daquele motor e não aproveitou nenhum.
+#   o uso: o livro desse endereço vai para o fim da fila do Interceptador e do lote do Claude, com o aviso. Nenhum livro é barrado nem sai;
+#   a conta: cada livro do endereço lido DEPOIS da lição é um uso dela, e o descarte do Claude é um acerto. Com 3 usos, 70% ou mais de
+#   acerto a torna permanente, e 30% ou menos a arquiva (o ciclo de sempre);
+#   a volta: um só livro aproveitado tira o endereço da lista no mesmo dia.
+# No histórico (7.355 livros lidos até 01/01/2027), com 8 livros: 1.146 acertos e 15 erros, 98,7%. Com 3 livros seriam 48 erros.
+LICAO_MOTOR, MARCA_MOTORES, MOTOR_MIN = "endereço frio do motor: ", "motores:frios", 8
+NAO_TRAZ_LIVRO = ("interceptador", "analise-externa")          # só completam o livro que outro motor trouxe
+
+
+def endereco_da_licao(url: str | None) -> str | None:
+    """«site/primeira pasta»: o pedaço do site de onde o motor trouxe o livro (a página solta na raiz conta como «site/»)."""
+    u = urlsplit(str(url or ""))
+    dom = (u.hostname or "").lower().removeprefix("www.")
+    partes = [x for x in u.path.split("/") if x]
+    return f"{dom}/{partes[0].lower() if len(partes) > 1 else ''}" if dom else None
+
+
+def _julgados_dos_motores(bib: sqlite3.Connection) -> dict[tuple[str, str], dict[str, tuple[str, bool]]]:
+    """(motor, endereço) → livro → (quando foi lido, se foi descartado), pelo último veredito do Claude ou da titular."""
+    ultimo: dict[str, tuple[str, str]] = {}
+    for lid, dec, em in bib.execute("SELECT livro_id, decisao, em FROM veredito WHERE origem IN ('chrome', 'titular') ORDER BY em, id"):
+        ultimo[lid] = (dec, str(em))
+    no_farol = {r[0] for r in bib.execute("SELECT livro_id FROM passaporte WHERE fase = 'farol'")}
+    saida: dict[tuple[str, str], dict[str, tuple[str, bool]]] = defaultdict(dict)
+    for lid, motor, link in bib.execute("SELECT livro_id, motor, link_divulgacao FROM achado WHERE livro_id IS NOT NULL"):
+        end = endereco_da_licao(link)
+        if motor in NAO_TRAZ_LIVRO or not end or (lid not in ultimo and lid not in no_farol):
+            continue
+        dec, em = ultimo.get(lid, ("valido", ""))
+        saida[(motor, end)][lid] = (em, dec == "descartar" and lid not in no_farol)
+    return saida
+
+
+def usar_licoes_dos_motores(bib: sqlite3.Connection, cer: sqlite3.Connection, diario: Diario,
+                            quando: datetime | None = None) -> dict[str, Any] | None:
+    """Uma vez por dia: a lista de endereços frios de cada motor, as lições novas e a conta de uso e acerto de cada uma."""
+    q = quando or datetime.now(timezone.utc)
+    ult = cer.execute("SELECT MAX(em) FROM medicao WHERE marcador = ?", (MARCA_MOTORES,)).fetchone()[0]
+    if ult and q - _data(ult) < timedelta(hours=24):
+        return None
+    lidos = _julgados_dos_motores(bib)
+    frios = {c: sorted(v) for c, v in lidos.items() if len(v) >= MOTOR_MIN and all(desc for _em, desc in v.values())}
+    a = Aprendizado(diario)
+    vivas: set[tuple[str, str]] = set()
+    medidas = arquivadas = 0
+    for id_, motor, o_que, usos, resultado, criado in cer.execute(
+            "SELECT id, modulo, o_que, usos, resultado, criado_em FROM aprendizado_temporario WHERE o_que LIKE ?", (LICAO_MOTOR + "%",)).fetchall():
+        c = (motor, o_que.removeprefix(LICAO_MOTOR))
+        vivas.add(c)
+        depois = [desc for em, desc in lidos.get(c, {}).values() if em and _data(em) > _data(criado)]
+        novo = (len(depois), round(sum(depois) / len(depois), 3) if depois else None)
+        if depois and novo != (usos, resultado):
+            a.usar(id_, *novo)
+            medidas += 1
+    for id_, motor, o_que in cer.execute("SELECT id, modulo, o_que FROM aprendizado_permanente WHERE arquivado = 0 AND o_que LIKE ?",
+                                         (LICAO_MOTOR + "%",)).fetchall():
+        c = (motor, o_que.removeprefix(LICAO_MOTOR))
+        vivas.add(c)
+        if c not in frios:                               # apareceu um livro aproveitado: a lição permanente é arquivada
+            diario.emitir("aprendizado.arquivado", "aprendizado", {"id": id_, "arquivado": 1})
+            arquivadas += 1
+    novas = sorted(set(frios) - vivas)
+    for motor, end in novas:
+        livros = frios[(motor, end)]
+        a.registrar(motor, LICAO_MOTOR + end, json.dumps({"descartados pelo Claude": len(livros), "aproveitados": 0, "livros": livros[:10]},
+                                                         ensure_ascii=False), q)
+    lista: dict[str, dict[str, int]] = defaultdict(dict)
+    for (motor, end), livros in sorted(frios.items()):
+        lista[motor][end] = len(livros)
+    diario.emitir("medicao.registrada", "aprendizado", {"marcador": MARCA_MOTORES, "nivel": "componente", "em": q.isoformat(), "valor": len(frios),
+                                                        "motivo": json.dumps(lista, ensure_ascii=False)})
+    return {"frios": len(frios), "novas": len(novas), "medidas": medidas, "arquivadas": arquivadas, "lista": dict(lista)}
+
+
+def enderecos_frios(cer: sqlite3.Connection) -> dict[str, dict[str, int]]:
+    """motor → endereço → quantos livros o Claude leu e descartou, na lista mais recente (vazia sem o Cérebro ou sem a medida)."""
+    try:
+        r = cer.execute("SELECT motivo FROM medicao WHERE marcador = ? ORDER BY em DESC LIMIT 1", (MARCA_MOTORES,)).fetchone()
+        return json.loads(r[0]) if r and r[0] else {}
+    except (sqlite3.Error, ValueError):
+        return {}
+
+
+def livros_de_endereco_frio(bib: sqlite3.Connection, cer: sqlite3.Connection | None = None) -> dict[str, str]:
+    """livro → o aviso da lição, para os livros que SÓ vieram de endereço frio do motor que os trouxe. Sem `cer`, lê o Cérebro que fica ao
+    lado da Biblioteca. Outro motor, ou outro endereço, que também trouxe o livro o tira da lista."""
+    proprio = cer is None
+    if cer is None:
+        arq = next((r[2] for r in bib.execute("PRAGMA database_list") if r[1] == "main"), "")
+        p = Path(arq).with_name("cerebro.db") if arq else None
+        if p is None or not p.exists():
+            return {}
+        try:
+            cer = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+        except sqlite3.Error:
+            return {}
+    try:
+        frios = enderecos_frios(cer)
+    finally:
+        if proprio:
+            cer.close()
+    if not frios:
+        return {}
+    avisos: dict[str, str] = {}
+    quentes: set[str] = set()
+    for lid, motor, link in bib.execute("SELECT livro_id, motor, link_divulgacao FROM achado WHERE livro_id IS NOT NULL"):
+        if motor in NAO_TRAZ_LIVRO:
+            continue
+        end = endereco_da_licao(link)
+        n = (frios.get(motor) or {}).get(end or "")
+        if n:
+            avisos[lid] = f"o Claude leu {n} livros de {end}, do motor {motor}, e não aproveitou nenhum"
+        else:
+            quentes.add(lid)
+    return {k: v for k, v in avisos.items() if k not in quentes}
+
+
 def dominios_frios(cer: sqlite3.Connection) -> set[str]:
     """A lista mais recente (o Espião a lê); vazia sem o Cérebro ou sem a medida."""
     try:
@@ -161,6 +280,10 @@ def no_aprendizado(itens: list[dict[str, Any]], parametros: dict[str, Any], cont
             from ..comandante.descartes import gravar_diario  # K3 (R57): as classes dos descartes e a lista de ruído
             gravar_diario(bib, cer, contexto.diario)
             usar_licoes(bib, cer, contexto.diario)               # 31/12/2026: as lições do Claude que o Espião usa
+            dos_motores = usar_licoes_dos_motores(bib, cer, contexto.diario) or {}   # 01/01/2027 (R134): as de cada motor, com uso e acerto
+            # R134: a lista de trabalho de cada motor, refeita todo dia, antes de a lição vencer
+            from ..aprendizado.licoes_motor import atualizar
+            atualizar(bib, cer, contexto.diario, p.parent.parent / "relatorios" / "aprendizado", frios=dos_motores.get("lista"))
         except (sqlite3.Error, ValueError) as e:                 # 31/12/2026: uma data estranha num veredito não para a passagem
             ciclo_feito = {"erro": f"{type(e).__name__}: {str(e)[:120]}"}
         finally:

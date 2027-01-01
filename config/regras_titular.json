@@ -2496,6 +2496,25 @@
     "testes/test_farol_calculadora_util_0101.py::test_zero_e_apagar_valem_em_qualquer_ponto_da_conta",
     "testes/test_farol_calculadora_util_0101.py::test_o_teclado_e_o_aviso_acompanham_o_botao"
    ]
+  },
+  {
+   "id": "R134",
+   "data": "2027-01-01",
+   "tema": "Aprendizado: cada motor lê as próprias lições, e a lição conta uso e acerto",
+   "regra": "As lições que o Claude deixa a cada livro lido viram a lista de trabalho do motor a que se referem, refeita todo dia antes de a lição vencer, e a conta não se perde. O endereço (o site e a primeira pasta) de que o Claude leu oito livros ou mais de um motor e não aproveitou nenhum é uma lição desse motor: o livro que vem só dele vai para o fim da fila do Interceptador e do lote do Claude, com o aviso. A lição nunca barra, não tira livro nem muda estrela. Cada livro do endereço lido depois da lição conta um uso, e o descarte do Claude conta um acerto: com três usos, 70% ou mais de acerto a torna permanente, e 30% ou menos a arquiva. Um só livro aproveitado tira o endereço da lista. Quem publica e paga o próprio edital não fica na lista de divulgadores: saíram dela o Movimento Bem Maior e o Movimento Econômico.",
+   "porque": "titular, 01/01/2027: «finalize tudo / Não conclua até zerar a tarefa», sobre as três recomendações do relatório da fila. Nenhuma lição tinha virado permanente desde 22/10/2026, porque nada registrava uso, e as 2.417 guardadas começavam a vencer em 08/01. No histórico de 7.355 livros lidos, o endereço com oito descartes e nenhum aproveitado acertou 1.146 vezes e errou 15",
+   "onde": "eldorado/base/cerebro/aprendizado.py (usar_licoes_dos_motores), eldorado/base/aprendizado/licoes_motor.py, cartorio/analise_externa.py (gerar_lote), pilotos/interceptador.py (fila), config/missao/republicadores.json e scripts/gravar.sh",
+   "travas": [
+    "testes/test_licoes_dos_motores_0101.py::test_o_endereco_da_licao_e_o_site_e_a_primeira_pasta",
+    "testes/test_licoes_dos_motores_0101.py::test_a_licao_do_motor_nasce_conta_uso_e_acerto_e_vira_permanente",
+    "testes/test_licoes_dos_motores_0101.py::test_um_livro_aproveitado_tira_o_endereco_e_arquiva_a_licao_permanente",
+    "testes/test_licoes_dos_motores_0101.py::test_o_livro_de_outro_motor_ou_de_outro_endereco_nao_leva_o_aviso",
+    "testes/test_licoes_dos_motores_0101.py::test_no_lote_do_claude_o_livro_vai_para_o_fim_com_o_aviso_e_continua_nele",
+    "testes/test_licoes_dos_motores_0101.py::test_sem_informar_o_cerebro_ele_e_lido_ao_lado_da_biblioteca",
+    "testes/test_licoes_dos_motores_0101.py::test_a_lista_de_trabalho_soma_por_motor_e_nao_se_perde_quando_a_licao_vence",
+    "testes/test_licoes_dos_motores_0101.py::test_o_ciclo_chama_as_duas_e_a_gravacao_leva_a_lista",
+    "testes/test_licoes_dos_motores_0101.py::test_quem_publica_e_paga_o_proprio_edital_nao_e_divulgador"
+   ]
   }
  ]
 }
