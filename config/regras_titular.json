@@ -2471,7 +2471,7 @@
    "id": "R133",
    "data": "2027-01-01",
    "tema": "Farol: calculadora só com botões úteis e água natural nos tanques",
-   "regra": "Na calculadora, o imposto escolhido manda nos botões: só aparece quem paga aquele imposto. O ICMS é só de empresa, então nele não existe o botão Pessoa física, e a conta da pessoa fica guardada para as outras abas. Nenhum botão, campo ou parte do relatório aparece quando não serve: sem imposto escrito não há barra, campo nem botão do máximo; sem nada destinado não há Word nem cópia; sem alerta não há botão de alerta; cada comando existe uma vez só na tela. Avisos, dúvidas, leis e exclusões são só os do imposto e da pessoa da conta, e o resto continua na Biblioteca. O botão do máximo nunca mostra mais do que o limite. A água dos tanques é desenhada com movimento natural: a superfície ondula, bate na parede e volta, e balança quando o valor muda; quem pede menos movimento no computador vê a água parada.",
+   "regra": "Na calculadora, o imposto escolhido manda nos botões: só aparece quem paga aquele imposto. O ICMS é só de empresa, então nele não existe o botão Pessoa física, e a conta da pessoa fica guardada para as outras abas. Nenhum botão, campo ou parte do relatório aparece quando não serve: sem imposto escrito não há barra, campo nem botão do máximo; sem nada destinado não há Word nem cópia; sem alerta não há botão de alerta; cada comando existe uma vez só na tela. Avisos, dúvidas, leis e exclusões são só os do imposto e da pessoa da conta, e a lista inteira, com o que não entra e o que ainda não foi confirmado, fica na Biblioteca, em Leis de incentivo. O botão do máximo nunca mostra mais do que o limite. A água dos tanques é desenhada com movimento natural: a superfície ondula, bate na parede e volta, e balança quando o valor muda; quem pede menos movimento no computador vê a água parada.",
    "porque": "titular, 01/01/2027: «Ao selecionar o tipo do recurso os botões devem adequar a destinação. ICMS não tem pessoa fisica, portanto não deve ter o botão ou opções que não se apliquem / Ao encher a capacidade de um recurso aparece um desenho com uma espécie de recipiente com liquido. Quero que a parte amarela do liquido seja melhor desenhada para ter movimento de água natural. Está muito mal feito e simples, quero algo mais bem elaborado / Verifique a calculadora de forma completa e faça testes e veja se não tem nenhum ponto inutil como ICMS para pessoa fisica e adeque para ter apenas botões úteis»",
    "revoga": {
     "R109": "só o «nada foi retirado»: saem do relatório as partes que repetiam a mesa (Quais projetos entram e Divisões prontas) e o segundo par Word e Copiar; o conteúdo segue na mesa e na janela dos projetos",
@@ -2488,7 +2488,13 @@
     "testes/test_farol_calculadora_util_0101.py::test_as_deducoes_da_pessoa_leem_o_ponto_de_milhar",
     "testes/test_farol_calculadora_util_0101.py::test_zero_esvazia_e_apagar_volta_ao_maximo",
     "testes/test_farol_calculadora_util_0101.py::test_so_a_area_que_passou_fica_vermelha",
-    "testes/test_farol_calculadora_util_0101.py::test_a_agua_tem_fisica_e_respeita_quem_pede_menos_movimento"
+    "testes/test_farol_calculadora_util_0101.py::test_a_agua_tem_fisica_e_respeita_quem_pede_menos_movimento",
+    "testes/test_farol_calculadora_util_0101.py::test_a_tela_desenhada_so_traz_os_botoes_do_imposto",
+    "testes/test_farol_calculadora_util_0101.py::test_o_maximo_escrito_nos_botoes_da_tela_cabe_no_limite",
+    "testes/test_farol_calculadora_util_0101.py::test_os_textos_da_tela_desenhada_sao_os_da_conta",
+    "testes/test_farol_calculadora_util_0101.py::test_todo_excesso_acende_o_tanque_e_so_o_dele",
+    "testes/test_farol_calculadora_util_0101.py::test_zero_e_apagar_valem_em_qualquer_ponto_da_conta",
+    "testes/test_farol_calculadora_util_0101.py::test_o_teclado_e_o_aviso_acompanham_o_botao"
    ]
   }
  ]

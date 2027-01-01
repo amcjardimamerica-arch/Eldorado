@@ -11,12 +11,15 @@ const ONDAS=[[1.35,1,1,0],[.74,.62,-1,1.7],[.43,.36,1,4.1],[.26,.2,-1,2.6]];
 function novo(q){
   const c=document.createElement("canvas");c.className="ck-agua";c.setAttribute("aria-hidden","true");q.prepend(c);q.classList.add("agua");
   const s={q,c,x:c.getContext("2d"),w:0,h:0,n:0,y:[],v:[],nivel:0,vn:0,alvo:0,cam:[],passa:false,alheio:false,t:Math.random()*50,rajada:0,bolhas:[],visto:true,jorro:0,sujo:true};
-  s.ob=new MutationObserver(()=>{if(!q.classList.contains("agua"))q.classList.add("agua");s.sujo=true;if(calmo.matches){le(s);s.nivel=s.alvo;pinta(s);}else liga();});
+  s.ob=new MutationObserver(()=>{if(!q.classList.contains("agua"))q.classList.add("agua");s.sujo=true;if(calmo.matches)para(s);else liga();});
   s.ob.observe(q,{attributes:true,attributeFilter:["class","style"],childList:true,subtree:true});
   if(window.IntersectionObserver){s.io=new IntersectionObserver(l=>{s.visto=l[l.length-1].isIntersecting;if(s.visto)liga();});s.io.observe(q);}
+  if(window.ResizeObserver){s.rz=new ResizeObserver(()=>{if(calmo.matches)para(s);});s.rz.observe(q);}
   q.addEventListener("pointermove",e=>{const r=q.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;if(!calmo.matches&&s.nivel>.02&&y>1-s.nivel-.25)toca(s,(e.clientX-r.left)/r.width,Math.max(-5,Math.min(5,(e.movementX||0)*.9)),.07);},{passive:true});
   T.set(q,s);return s;
 }
+/* quem pede menos movimento vê a água já assentada */
+function para(s){le(s);s.nivel=s.alvo;s.vn=0;s.jorro=0;s.bolhas=[];s.y.fill(0);s.v.fill(0);if(s.n)pinta(s);}
 /* um empurrão na superfície: onde (0 a 1), força e largura */
 function toca(s,onde,forca,larg){for(let i=0;i<s.n;i++){const d=(i/(s.n-1)-onde)/larg;s.v[i]+=forca*12*Math.exp(-d*d);}}
 function le(s){
@@ -85,13 +88,13 @@ function pinta(s){
     g.strokeStyle=cor(OU[2],.7*a);g.lineWidth=1;g.beginPath();g.ellipse(X,fim+1,6+Math.sin(s.t*16)*2,1.8,0,0,7);g.stroke();}
 }
 function quadro(ms){
-  rodando=0;const dt=Math.min(.05,(ms-(antes||ms))/1000);antes=ms;let vivo=false;
-  T.forEach((s,q)=>{if(!q.isConnected){s.ob.disconnect();if(s.io)s.io.disconnect();T.delete(q);return;}if(!s.visto)return;if(s.sujo||s.w!==q.clientWidth||s.h!==q.clientHeight)le(s);if(!s.n||s.alvo===0&&s.nivel<.004){s.nivel=0;s.vn=0;s.bolhas=[];if(s.n)pinta(s);return;}vivo=true;for(let r=dt;r>1e-4;r-=PASSO)anda(s,Math.min(PASSO,r));pinta(s);});
+  rodando=0;if(calmo.matches){antes=0;T.forEach(para);return;}const dt=Math.min(.05,(ms-(antes||ms))/1000);antes=ms;let vivo=false;
+  T.forEach((s,q)=>{if(!q.isConnected){s.ob.disconnect();if(s.io)s.io.disconnect();if(s.rz)s.rz.disconnect();T.delete(q);return;}if(!s.visto)return;if(s.sujo||s.w!==q.clientWidth||s.h!==q.clientHeight)le(s);if(!s.n||s.alvo===0&&s.nivel<.004){s.nivel=0;s.vn=0;s.bolhas=[];if(s.n)pinta(s);return;}vivo=true;for(let r=dt;r>1e-4;r-=PASSO)anda(s,Math.min(PASSO,r));pinta(s);});
   if(vivo&&!document.hidden)rodando=requestAnimationFrame(quadro);else antes=0;
 }
 function liga(){if(!rodando&&!calmo.matches&&!document.hidden){antes=0;rodando=requestAnimationFrame(quadro);}}
 /* chamada pela calculadora depois de desenhar: põe a água nos tanques novos e acorda o movimento */
-function olha(raiz){(raiz||document).querySelectorAll(".ck-q").forEach(q=>{const s=T.get(q)||novo(q);if(calmo.matches){le(s);s.nivel=s.alvo;pinta(s);}});liga();}
-document.addEventListener("visibilitychange",liga);
+function olha(raiz){(raiz||document).querySelectorAll(".ck-q").forEach(q=>{const s=T.get(q)||novo(q);if(calmo.matches)para(s);});liga();}
+document.addEventListener("visibilitychange",liga);if(calmo.addEventListener)calmo.addEventListener("change",()=>{if(calmo.matches)T.forEach(para);else liga();});
 window.FarolAgua={olha,estado:q=>T.get(q)};
 })();

@@ -471,8 +471,9 @@ function digita(e,c,texto){
   const dois=(f,l)=>{n.base={c:"bruto",v:f};n.ajuste=pj?l/f*100:f-l;return n;};
   delete n.neg;
   if(c==="fixo"){delete n.lucro;n.fixo=vazio?null:pj?Math.min(100,v):v;n.ajuste=null;return n;}
-  if(v===0&&(c==="destino"||c==="pct")&&n.base&&n.base.c!=="destino"){n.div={};n.alvo=null;return n;}          /* zero é zero; só o campo apagado volta ao máximo (R133) */
+  if(v===0&&(c==="destino"||c==="pct")&&n.base){n.div={};n.alvo=null;return n;}          /* zero é zero; só o campo apagado volta ao máximo (R133) */
   if(vazio){
+    if((c==="destino"||c==="pct")&&n.div&&!Object.keys(n.div).length)n.div=null;
     if(v<0&&pj&&(c==="liquido"||c==="imposto"))n.neg=1;
     if(c==="liquido"||c==="imposto"&&pj){delete n.lucro;n.ajuste=null;if(b===c)n.base=n.fat?{c:"bruto",v:n.fat}:null;return n;}
     if(c==="bruto"){delete n.fat;if(b===c){n.base=n.lucro?{c:"liquido",v:n.lucro}:null;if(n.lucro)n.ajuste=null;}return n;}
