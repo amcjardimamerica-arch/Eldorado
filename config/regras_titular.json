@@ -2628,7 +2628,7 @@
    "id": "R141",
    "data": "2027-01-01",
    "tema": "a ficha mais nova do Drive é oferecida sempre que o Farol abre",
-   "regra": "Com o Drive ligado, o Farol confere a ficha de cada associação ao abrir, ao voltar para a página e antes de enviar. Se outro computador guardou uma ficha diferente, a Associação mostra as duas, com a data e o que há em cada uma, e a pessoa escolhe: usar a do Drive ou ficar com a daqui. Nada é trocado sozinho, e a que não for escolhida vai para Excluídas. Enquanto a pessoa não escolhe, ou se o Farol não conseguiu olhar o Drive, a ficha daqui não sobe por cima da que está lá. A associação que só está no Drive também é oferecida; a que a pessoa excluiu, não. O que este navegador mesmo enviou não volta como novidade. O navegador que ainda não tem a ficha mostra, à vista, os dois jeitos de ela chegar: ligar ao Drive ou trazer o arquivo do cadastro.",
+   "regra": "Com o Drive ligado, o Farol confere a ficha de cada associação ao abrir, ao voltar para a página e antes de enviar. Se outro computador guardou uma ficha diferente, a Associação mostra as duas, com a data e o que há em cada uma, e a pessoa escolhe: usar a do Drive ou ficar com a daqui. Nada é trocado sozinho, e a que não for escolhida vai para Excluídas. Enquanto a pessoa não escolhe, ou se o Farol não conseguiu olhar o Drive, a ficha daqui não sobe por cima da que está lá. A associação que só está no Drive também é oferecida, e quem deixa para depois a vê de novo na próxima abertura; a que a pessoa excluiu, não. Ligar um computador ao Drive traz só o que ele não tem: a ficha com algo escrito dos dois lados espera a escolha. A que saiu na troca volta ao mesmo lugar com um toque. O que não conseguiu subir fica anotado e sobe sozinho quando o Drive responde. O que este navegador mesmo enviou não volta como novidade. O navegador que ainda não tem a ficha mostra, à vista, os dois jeitos de ela chegar: ligar ao Drive ou trazer o arquivo do cadastro.",
    "porque": "titular, 01/01/2027: «faça um diagnóstico do farol, na parte associações, por qual motivo a associação ainda não tem seus dados preenchidos». A ficha só era buscada no Drive na hora de ligar o computador: o que mudava num deles não chegava ao outro, e o computador com a ficha velha podia gravar por cima da nova. Proposto à titular e autorizado: «faça»",
    "revoga": {},
    "onde": "eldorado/base/painel/pagina/farol-drive.js (marca, vi, selo) e farol-gestao.js (confereFichas, fichasDoDrive, ficaDaqui, enviaDrive, semFicha)",
@@ -2638,7 +2638,15 @@
     "testes/test_farol_ficha_do_drive_0101.py::test_o_que_este_navegador_enviou_nao_volta_como_novidade",
     "testes/test_farol_ficha_do_drive_0101.py::test_a_associacao_que_so_esta_no_drive_e_oferecida_e_a_excluida_nao",
     "testes/test_farol_ficha_do_drive_0101.py::test_sem_conseguir_olhar_o_drive_nada_sobe",
-    "testes/test_farol_ficha_do_drive_0101.py::test_o_navegador_sem_a_ficha_diz_como_ela_chega"
+    "testes/test_farol_ficha_do_drive_0101.py::test_o_navegador_sem_a_ficha_diz_como_ela_chega",
+    "testes/test_farol_ficha_do_drive_0101.py::test_o_que_se_digita_durante_a_troca_vai_para_excluidas",
+    "testes/test_farol_ficha_do_drive_0101.py::test_a_ficha_sem_nome_mas_com_conteudo_nao_e_tratada_como_vazia",
+    "testes/test_farol_ficha_do_drive_0101.py::test_o_anexo_que_falha_nao_transforma_a_propria_ficha_em_novidade",
+    "testes/test_farol_ficha_do_drive_0101.py::test_outro_computador_gravou_ha_pouco_e_a_falha_e_reenviada",
+    "testes/test_farol_ficha_do_drive_0101.py::test_duas_escolhas_seguidas_sobem_as_duas_e_o_aviso_diz_o_que_nao_subiu",
+    "testes/test_farol_ficha_do_drive_0101.py::test_o_drive_novo_recebe_tudo_de_novo",
+    "testes/test_farol_ficha_do_drive_0101.py::test_o_cadastro_de_quem_ja_esta_no_drive_espera_a_ficha_dela",
+    "testes/test_farol_ficha_do_drive_0101.py::test_a_que_saiu_na_troca_destroca_no_mesmo_lugar"
    ]
   },
   {
