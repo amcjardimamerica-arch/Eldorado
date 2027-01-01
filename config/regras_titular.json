@@ -2443,6 +2443,25 @@
     "testes/test_farol_calculadora_leis_0101.py::test_a_lei_citada_sem_texto_fica_a_vista_e_entra_quando_e_lida",
     "testes/test_farol_calculadora_leis_0101.py::test_os_textos_nao_repetem_o_que_a_conferencia_derrubou"
    ]
+  },
+  {
+   "id": "R132",
+   "data": "2027-01-01",
+   "tema": "a calculadora com ICMS, ISS e IPTU, além do imposto de renda",
+   "regra": "A calculadora tem uma aba por imposto que se destina: o de renda, o ICMS de Goiás (Goyazes), o ISS e o IPTU de Goiânia (lei de incentivo à cultura). Cada aba usa a mesma mesa, com o que se paga, o tanque do limite, uma barra por forma de envio e os três números (projeto recebe, imposto descontado, custo), e o alto mostra a soma de todos. Cada imposto tem o seu limite, e um não gasta o do outro; o ISS e o IPTU dividem o máximo por investidor. Só entra na conta o que a lei local manda abater e que uma associação de Goiânia pode receber. O resto aparece na lista do que não entra, com o motivo. Trocar de aba não apaga o que foi escrito.",
+   "porque": "titular, 01/01/2027: «a calculadora só funciona com imposto de renda e não tem Goyazes e outras fontes estaduais e municipais. Pesquise e implante a opção de outras destinações tributárias»",
+   "revoga": {},
+   "onde": "config/farol_gestao (tributos: outros; incentivos; leis), eldorado/base/painel/pagina/farol-motor.js, farol-gestao.js e farol-gestao.css",
+   "travas": [
+    "testes/test_farol_outros_tributos_0101.py::test_o_iss_e_o_iptu_seguem_a_lei_de_goiania",
+    "testes/test_farol_outros_tributos_0101.py::test_o_goyazes_volta_tudo_sem_limite_por_empresa",
+    "testes/test_farol_outros_tributos_0101.py::test_o_iss_e_o_iptu_dividem_o_maximo_por_investidor",
+    "testes/test_farol_outros_tributos_0101.py::test_em_qualquer_ordem_a_conta_fecha_e_nao_passa_do_limite",
+    "testes/test_farol_outros_tributos_0101.py::test_os_outros_impostos_nao_mexem_no_de_renda_e_a_soma_fecha",
+    "testes/test_farol_outros_tributos_0101.py::test_os_numeros_sao_os_do_texto_da_lei_na_biblioteca",
+    "testes/test_farol_outros_tributos_0101.py::test_a_tela_tem_uma_aba_por_imposto_e_a_mesma_mesa",
+    "testes/test_farol_outros_tributos_0101.py::test_o_word_leva_os_outros_impostos"
+   ]
   }
  ]
 }

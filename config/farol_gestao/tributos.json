@@ -602,8 +602,8 @@
    ]
   },
   "fora": [
-   "Goyazes: a empresa que paga ICMS em Goiás pode receber até 100% de volta como crédito, com inscrição regular e autorização da Economia antes do depósito. Vale para quem paga ICMS pelo regime normal, qualquer que seja o regime do imposto de renda. Não há percentual do imposto por empresa, e sim um total por ano para o Estado.",
-   "Cultura em Goiânia: quem paga ISS ou IPTU pode receber 80% ou 100% de volta, até metade do imposto da cidade, com projeto aprovado no edital do município.",
+   "Goyazes: a empresa que paga ICMS em Goiás pode receber até 100% de volta como crédito, com inscrição regular e autorização da Economia antes do depósito. Vale para quem paga ICMS pelo regime normal, qualquer que seja o regime do imposto de renda. Não há percentual do imposto por empresa, e sim um total por ano para o Estado. A conta está na aba ICMS.",
+   "Cultura em Goiânia: quem paga ISS ou IPTU pode receber 80% ou 100% de volta, até metade do imposto da cidade e até R$ 20.000,00 por investidor, com projeto aprovado no edital do município. A conta está nas abas ISS e IPTU, no alto da calculadora.",
    "Patrocínio com marca: vale para qualquer regime, sem abater do imposto por estas leis."
   ],
   "trimestre": "Quem apura o imposto por trimestre usa o limite de cada trimestre, com depósito dentro dele.",
@@ -1362,6 +1362,257 @@
     "norma": "Migalhas: o imposto mínimo e as doações incentivadas, opinião de especialista",
     "url": "https://www.migalhas.com.br/depeso/461959/o-fim-das-doacoes-incentivadas-para-o-contribuinte-de-alta-renda"
    }
+  ]
+ },
+ "outros": {
+  "o_que_e": "Os impostos do Estado e da cidade que também se destinam (R132): quanto volta, o limite e quem recebe. Só entra o que a lei local manda abater do imposto e que uma associação de Goiânia pode receber.",
+  "conferido_em": "2027-01-01",
+  "aviso": "A conta mostra só o ICMS, o ISS e o IPTU. O efeito no imposto de renda e na CSLL de quem apoia não está somado: o contador confirma.",
+  "lista": [
+   {
+    "id": "icms",
+    "programa": "goyazes",
+    "nome": "ICMS de Goiás",
+    "curto": "ICMS",
+    "sub": "Goyazes",
+    "quem": [
+     "pj"
+    ],
+    "campo": "ICMS a pagar por mês",
+    "meses": 12,
+    "ajuda": "O valor que a empresa recolhe ao Estado, já sem os créditos. Com Fomentar ou Produzir, só a parte não incentivada.",
+    "sem_pf": "A pessoa física não recolhe ICMS direto ao Estado. O Goyazes é só para empresa."
+   },
+   {
+    "id": "iss",
+    "programa": "goiania",
+    "nome": "ISS de Goiânia",
+    "curto": "ISS",
+    "sub": "Cultura de Goiânia",
+    "quem": [
+     "pj",
+     "pf"
+    ],
+    "campo": "ISS a pagar no ano",
+    "meses": 1,
+    "ajuda": "Só o ISS devido à Prefeitura de Goiânia e ainda por vencer. Não conta o que é pago dentro do Simples nem dívida ativa."
+   },
+   {
+    "id": "iptu",
+    "programa": "goiania",
+    "nome": "IPTU de Goiânia",
+    "curto": "IPTU",
+    "sub": "Cultura de Goiânia",
+    "quem": [
+     "pj",
+     "pf"
+    ],
+    "campo": "IPTU do ano",
+    "meses": 1,
+    "ajuda": "O valor do carnê do ano, ainda por vencer. Não conta dívida ativa."
+   }
+  ],
+  "programas": {
+   "goyazes": {
+    "nome": "Programa Goyazes",
+    "lei": "goyazes",
+    "porcao": 100,
+    "teto": null,
+    "explica": "Volta tudo em crédito de ICMS. Não há limite por empresa: o que limita é o valor do projeto, o ICMS a pagar e o total do Estado, de R$ 40 milhões em 2026.",
+    "projeto": {
+     "maximo": 500000,
+     "texto": "Projeto de associação: até R$ 500.000,00. Festival: até R$ 1.000.000,00. Projeto em caráter excepcional: até R$ 300.000,00."
+    },
+    "formas": [
+     {
+      "id": "goyazes",
+      "curto": "Goyazes",
+      "nome": "Programa Goyazes",
+      "tipo": "Apoio, só com divulgação da marca",
+      "devolve": 100,
+      "fundo": 0,
+      "entra": "música, dança, teatro, circo, hip-hop, audiovisual, literatura, artesanato e festival, com projeto aprovado na Secult."
+     }
+    ],
+    "quem_recebe": [
+     "Projeto cultural aprovado e publicado no Diário Oficial do Estado.",
+     "A associação precisa ter atividade artística ou cultural no CNPJ (artigo 11 da Instrução Normativa 1/2026).",
+     "Projeto só social, de esporte ou de saúde não entra."
+    ],
+    "como": [
+     "A associação inscreve o projeto na edição do ano e espera a aprovação no Diário Oficial.",
+     "A empresa entrega a carta de intenção de patrocínio à Secult, com contrato social, certidões e regularidade no cadastro de devedores do Estado.",
+     "As cartas de todas as empresas, juntas, precisam fechar o valor aprovado. A fila é por ordem de chegada.",
+     "A Secretaria da Economia publica a autorização para a empresa.",
+     "Só depois a empresa deposita na conta do projeto e manda o comprovante em até 5 dias úteis.",
+     "A empresa lança o crédito na escrituração fiscal e paga menos ICMS. O que sobrar pode ser usado nos anos seguintes."
+    ],
+    "cuidados": [
+     [
+      "Não deposite antes da autorização.",
+      "Sem o despacho da Economia, o valor não volta."
+     ],
+     [
+      "Empresa do Simples.",
+      "Em regra não usa incentivo de ICMS. Pergunte antes à Secretaria da Economia."
+     ],
+     [
+      "O saldo acaba.",
+      "O total do Estado é por ano, e vale a ordem das cartas."
+     ],
+     [
+      "Sem retorno comercial.",
+      "A empresa só pode ter a divulgação da marca."
+     ],
+     [
+      "De 2029 a 2032 o ICMS diminui.",
+      "Com a reforma, ele acaba em 2033. Não há regra de Goiás sobre o crédito nesse período."
+     ]
+    ],
+    "fontes": [
+     {
+      "norma": "Decreto 10.227/2023 (o crédito de 100% no regulamento do ICMS)",
+      "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10227.htm"
+     },
+     {
+      "norma": "Instrução Normativa Secult 1/2026, artigos 2º, 9º, 11, 12 e 44 a 46",
+      "url": "https://goias.gov.br/cultura/wp-content/uploads/sites/25/2026/04/IN1_2026.pdf"
+     },
+     {
+      "norma": "Instrução Normativa Secult 2/2026 (as cartas cobrem todo o projeto; vista em busca)",
+      "url": "https://goias.gov.br/cultura/wp-content/uploads/sites/25/2026/05/diario_oficial_2026-05-28_pag_96.pdf"
+     },
+     {
+      "norma": "Goyazes, página para empresários",
+      "url": "https://goias.gov.br/cultura/programa-goyazes/para-empresarios/"
+     }
+    ]
+   },
+   "goiania": {
+    "nome": "Lei de incentivo à cultura de Goiânia",
+    "lei": "cultura_goiania",
+    "porcao": 50,
+    "teto": 20000,
+    "explica": "As três formas dividem dois limites: metade do imposto do ano e R$ 20.000,00 por investidor, somando ISS e IPTU.",
+    "projeto": {
+     "maximo": 60000,
+     "texto": "Cada projeto capta até R$ 60.000,00. Com R$ 20.000,00 por investidor, são pelo menos três para encher."
+    },
+    "formas": [
+     {
+      "id": "gyn_doacao",
+      "curto": "Doação",
+      "nome": "Doação, sem marca",
+      "tipo": "sem marca",
+      "devolve": 100,
+      "fundo": 0,
+      "entra": "projeto cultural aprovado no edital da Prefeitura. O nome de quem doa não aparece."
+     },
+     {
+      "id": "gyn_fundo",
+      "curto": "Patrocínio com o fundo",
+      "nome": "Patrocínio com 10% ao Fundo de Apoio à Cultura",
+      "tipo": "com marca",
+      "devolve": 100,
+      "fundo": 10,
+      "entra": "os mesmos projetos. Quem apoia põe mais 10% no fundo de cultura da cidade, e essa parte não volta."
+     },
+     {
+      "id": "gyn_marca",
+      "curto": "Patrocínio",
+      "nome": "Patrocínio, com marca",
+      "tipo": "com marca",
+      "devolve": 80,
+      "fundo": 0,
+      "entra": "os mesmos projetos, com a marca de quem apoia."
+     }
+    ],
+    "quem_recebe": [
+     "Projeto cultural aprovado no edital da Secretaria Municipal de Cultura, com certificado válido.",
+     "A associação precisa ter três anos de domicílio em Goiânia (artigo 1º da Lei 7.957/2000).",
+     "Projeto só social, de esporte ou de saúde não entra."
+    ],
+    "como": [
+     "A associação aprova o projeto no edital do ano e recebe o certificado, que vale 180 dias.",
+     "Quem apoia assina o termo de compromisso e mostra o carnê do IPTU ou a previsão do ISS.",
+     "A Secretaria de Finanças emite o recibo de investimento em nome de quem apoia.",
+     "Quem apoia deposita na conta do projeto.",
+     "O recibo abate o imposto na data do vencimento. Ele vale 180 dias."
+    ],
+    "cuidados": [
+     [
+      "Só com o certificado do projeto.",
+      "Sem ele a Prefeitura não emite o recibo."
+     ],
+     [
+      "Dívida não serve.",
+      "Imposto em dívida ativa ou de auto de infração não pode ser usado."
+     ],
+     [
+      "ISS com alíquota abaixo de 4%.",
+      "A lei federal manda a cidade cobrar pelo menos 2%. Não achamos como a Prefeitura trata esse caso: pergunte antes."
+     ],
+     [
+      "ISS dentro do Simples.",
+      "Em regra não aceita incentivo. O uso do IPTU por essa empresa não foi confirmado."
+     ],
+     [
+      "De 2029 a 2032 o ISS diminui.",
+      "Com a reforma, ele acaba em 2033, e o limite cai junto. O IPTU continua."
+     ]
+    ],
+    "fontes": [
+     {
+      "norma": "Lei municipal 7.957/2000, artigos 1º, 9º e 12 a 16",
+      "url": "https://www.goiania.go.gov.br/html/gabinete_civil/sileg/dados/legis/2000/lo_20000106_000007957.html"
+     },
+     {
+      "norma": "Decreto municipal 2.871/2015, artigo 5º (as três formas)",
+      "url": "https://www.goiania.go.gov.br/html/gabinete_civil/sileg/dados/legis/2015/dc_20151126_000002871.html"
+     },
+     {
+      "norma": "Edital 7/2026 da Lei de Incentivo à Cultura de Goiânia",
+      "url": "https://www.goiania.go.gov.br/secult/wp-content/uploads/sites/5/2026/03/lic-edital-2026-07-lei-incentivo-cultura.pdf"
+     }
+    ]
+   }
+  },
+  "fora": [
+   [
+    "Esporte, ICMS e ISS",
+    "Goiás acabou com o crédito de ICMS do esporte, e não achamos lei de Goiânia que dê desconto. O caminho é a Lei de Incentivo ao Esporte, no imposto de renda."
+   ],
+   [
+    "Projeto social, de saúde, criança e pessoa idosa",
+    "Não achamos lei de Goiás ou de Goiânia que desconte ICMS, ISS ou IPTU. O caminho são os fundos, no imposto de renda."
+   ],
+   [
+    "Fundo Protege Goiás",
+    "Há previsão de crédito de ICMS, mas o dinheiro vai ao fundo do Estado, e não a um projeto. Os limites não foram confirmados."
+   ],
+   [
+    "Cultura de Jataí, Aparecida de Goiânia e Formosa",
+    "As leis existem, mas só aceitam projeto de quem é da cidade. Não servem à associação de Goiânia."
+   ],
+   [
+    "IPVA, ITBI e ITCD",
+    "Nenhum aceita destinação. O ITCD é o imposto de quem recebe a doação: há isenção até R$ 20.000,00 por quem recebe e regra própria para entidade sem fins lucrativos."
+   ],
+   [
+    "Nota Fiscal Goiana e Sua Nota, Nossa Cidade",
+    "Dão desconto a quem pede nota com CPF. Não são doação a projeto."
+   ],
+   [
+    "Doação de mercadoria",
+    "Há casos sem ICMS na saída, como calamidade e banco de alimentos. Isso evita o imposto da própria doação, mas não abate o imposto devido."
+   ]
+  ],
+  "nao_confirmado": [
+   "O total do Goyazes em 2027. A Secult anunciou R$ 40 milhões, e a norma ainda não saiu.",
+   "O edital de 2027 da lei de Goiânia. Nada publicado até 01/01/2027.",
+   "Se os R$ 20.000,00 por investidor da lei de Goiânia valem por ano ou por projeto. A conta usa por ano, somando ISS e IPTU, que é a leitura mais prudente.",
+   "Se na forma de 80% o recibo pode passar de metade do imposto. A conta segue o texto da lei: o que não passa da metade é o abatimento.",
+   "Se o novo Código Tributário de Goiânia (Lei Complementar 395/2026) mudou algo no incentivo. A imprensa não cita mudança, e o texto ainda não foi lido."
   ]
  }
 }

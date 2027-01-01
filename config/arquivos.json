@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 15361,
+   "linhas": 15366,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -180,6 +180,7 @@
     "test_farol_gestao_2412.py",
     "test_farol_historico_2712.py",
     "test_farol_juntos_3112.py",
+    "test_farol_outros_tributos_0101.py",
     "test_farol_painel_associacao_2612.py",
     "test_farol_prontos_2812.py",
     "test_farol_resultados_2412.py",
@@ -354,6 +355,7 @@
     "test_token_ciente_1411.py",
     "test_travas_motores.py",
     "test_unioes_revisadas_2512.py",
+    "test_validacao_0101.py",
     "test_validacao_2712.py",
     "test_validacao_3112.py",
     "test_veredito_nome_repetido_1212.py",
@@ -458,6 +460,7 @@
     "test_farol_gestao_2412.py",
     "test_farol_historico_2712.py",
     "test_farol_juntos_3112.py",
+    "test_farol_outros_tributos_0101.py",
     "test_farol_painel_associacao_2612.py",
     "test_farol_prontos_2812.py",
     "test_farol_resultados_2412.py",
@@ -598,6 +601,7 @@
     "test_teto_interceptador_1412.py",
     "test_travas_motores.py",
     "test_unioes_revisadas_2512.py",
+    "test_validacao_0101.py",
     "test_validacao_2712.py",
     "test_validacao_3112.py",
     "test_veredito_nome_repetido_1212.py",
@@ -1083,6 +1087,7 @@
     "test_solucao_fila_2012.py",
     "test_telas_revisada_2512.py",
     "test_tentativa_numerada.py",
+    "test_validacao_0101.py",
     "test_validacao_2712.py"
    ],
    "situacao": "pacote",
@@ -1245,6 +1250,7 @@
    "acionado_por": [],
    "usado_por": [
     "eldorado/base/cerebro/regencia.py",
+    "eldorado/base/cerebro/regras.py",
     "eldorado/base/cerebro/revisao_alarmes.py",
     "eldorado/base/comandante/organizar.py",
     "eldorado/base/fluxo/executor.py",
@@ -1422,6 +1428,7 @@
     "test_solucao_fila_2012.py",
     "test_telas_revisada_2512.py",
     "test_tentativa_numerada.py",
+    "test_validacao_0101.py",
     "test_validacao_2712.py"
    ],
    "situacao": "em funcionamento",
@@ -2476,6 +2483,7 @@
     "test_seguranca.py",
     "test_sinais_motores.py",
     "test_telas_revisada_2512.py",
+    "test_validacao_0101.py",
     "test_validacao_3112.py",
     "test_vigia_oficial_2212.py"
    ],
@@ -5867,6 +5875,7 @@
     "test_telas_revisada_2512.py",
     "test_travas_motores.py",
     "test_unioes_revisadas_2512.py",
+    "test_validacao_0101.py",
     "test_validacao_2712.py",
     "test_veredito_nome_repetido_1212.py",
     "test_vigia_oficial_2212.py"
@@ -6797,6 +6806,7 @@
     "test_farol_gestao_2412.py",
     "test_farol_historico_2712.py",
     "test_farol_juntos_3112.py",
+    "test_farol_outros_tributos_0101.py",
     "test_farol_painel_associacao_2612.py",
     "test_farol_prontos_2812.py",
     "test_farol_resultados_2412.py",
@@ -7227,6 +7237,7 @@
     "test_farol_gestao_2412.py",
     "test_farol_historico_2712.py",
     "test_farol_juntos_3112.py",
+    "test_farol_outros_tributos_0101.py",
     "test_farol_painel_associacao_2612.py",
     "test_farol_prontos_2812.py"
    ],
@@ -7290,7 +7301,7 @@
     "test_regras_titular.py",
     "test_travas_motores.py"
    ],
-   "linhas": 2448,
+   "linhas": 2467,
    "situacao": "em funcionamento",
    "ordem": 174
   },
@@ -7642,9 +7653,10 @@
   },
   {
    "arquivo": "eldorado/base/cerebro/regras.py",
-   "linhas": 119,
+   "linhas": 132,
    "finalidade": "A tabela única de regras e decisões da titular (reativada em 25/10/2026: estava inativa, sem nó que a chamasse).",
    "depende_de": [
+    "eldorado/base/nucleo/alarmes.py",
     "eldorado/base/nucleo/eventos.py"
    ],
    "eventos": [
@@ -7657,13 +7669,15 @@
    "testes": [
     "test_cerebro.py",
     "test_manutencao_2412.py",
-    "test_regras_tabela_unica.py"
+    "test_regras_tabela_unica.py",
+    "test_validacao_0101.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "13 Aprendizado: pertinência, auditoria, completude, avaliação, curador, memória e skills",
    "parte": "BASE",
    "componente": "Cérebro: Regência e Pertinência e aprendizado",
    "ligacoes": [
+    "eldorado/base/nucleo/alarmes.py",
     "eldorado/base/nucleo/eventos.py"
    ],
    "critico": false,
@@ -9646,7 +9660,7 @@
    "acionado_por": [],
    "eventos": [],
    "testes": [],
-   "linhas": 1298,
+   "linhas": 1311,
    "situacao": "em funcionamento",
    "ordem": 254
   },
@@ -9685,8 +9699,10 @@
    ],
    "acionado_por": [],
    "eventos": [],
-   "testes": [],
-   "linhas": 3714,
+   "testes": [
+    "test_farol_outros_tributos_0101.py"
+   ],
+   "linhas": 3741,
    "situacao": "em funcionamento",
    "ordem": 256
   },
@@ -9833,7 +9849,7 @@
    "acionado_por": [],
    "eventos": [],
    "testes": [],
-   "linhas": 1367,
+   "linhas": 1618,
    "situacao": "em funcionamento",
    "ordem": 263
   },
@@ -10477,7 +10493,7 @@
   },
   {
    "arquivo": "eldorado/base/cartorio/resgate.py",
-   "linhas": 254,
+   "linhas": 261,
    "finalidade": "O livro que o Claude leu no edital e deu por real não sai sozinho; o que saiu por engano volta (25/12/2026).",
    "depende_de": [
     "eldorado/base/cartorio/analise_externa.py",
@@ -10513,7 +10529,8 @@
     "test_lugar_de_verdade_2512.py",
     "test_manutencao_robustez_2512.py",
     "test_selo_ao_encerrar_2512.py",
-    "test_unioes_revisadas_2512.py"
+    "test_unioes_revisadas_2512.py",
+    "test_validacao_0101.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "18 Outros",
