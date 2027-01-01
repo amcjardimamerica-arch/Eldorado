@@ -523,25 +523,26 @@ def test_em_andamento_no_azul_e_o_ranking_na_vitrine():
 
 
 def test_o_ceu_do_calendario_e_o_ranking_em_uma_linha():
-    """01/11/2026 (titular): as Oportunidades abertas com o mesmo céu do calendário (a rotina reutilizável); o ranking em
+    """01/11/2026 (titular): as Oportunidades abertas com o mesmo fundo do calendário (desde a R141, 01/01/2027, a paisagem de dia); o ranking em
     uma linha por empresa (o selo da qualificação primeiro, o nome e o CNPJ; a nota só com o número; sem «critérios
     levantados»); sem as linhas de dados do topo do ranking."""
     p = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
-    # a chamada das Oportunidades abertas espera a página carregar (a seção vem depois no documento) e a tela do céu tem
-    # um nome só dela (.estrelas é o das estrelinhas de avaliação, que a regra do céu esticava sobre a tela inteira)
-    assert 'ceuEm("sj-estrelas","sj");' in p and 'document.addEventListener("DOMContentLoaded",()=>ceuEm("oa-estrelas","v-editais",0.7))' in p
-    assert '<canvas class="oa-ceu" id="oa-estrelas"' in p and "#v-editais .estrelas{" not in p
+    # R141: um desenho só, atrás das páginas do Eldorado (.estrelas segue sendo só o nome das estrelinhas de avaliação)
+    dia = Path("eldorado/base/painel/pagina/eldorado-dia.js").read_text(encoding="utf-8")
+    assert '"v-calendario","v-editais"' in dia and p.count('id="eld-dia"') == 1 and "oa-estrelas" not in p and "#v-editais .estrelas{" not in p
     rk = "".join(Path("eldorado/base/painel/pagina", n).read_text(encoding="utf-8") for n in ("farol-empresas.js", "farol-empresas.css"))   # R128
     assert "#emp-ranking-caixa .ep-nome .ep-nivel{order:-1" in rk and "#emp-ranking-caixa .ep-esg small{display:none!important}" in rk
     assert "critérios levantados" not in p + rk and "ep-quando" in rk and "_ve.dataset.aba=aba" in p
 
 
 def test_menos_estrelas_e_o_vidro_fosco():
-    """01/11/2026 (titular): 30% menos estrelas nas Oportunidades abertas (o calendário igual); os Arquivados num único
+    """01/11/2026 (titular): os Arquivados num único
     painel de vidro fosco, com os botões legíveis (o fundo branco genérico de .ico removido); o Legislativo na mesma
     estética."""
     p = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
-    assert 'ceuEm("oa-estrelas","v-editais",0.7)' in p and 'ceuEm("sj-estrelas","sj");' in p and "Math.min(1800,w*h/800)*fator" in p
+    # R141 (01/01/2027): as estrelas saíram do Eldorado; a densidade de 70% segue no céu do Farol
+    ceu = Path("eldorado/base/painel/pagina/ceu-estrelado.js").read_text(encoding="utf-8")
+    assert "ceuEm(" not in p and 'ceuEm("fg-estrelas","fg-ceu",0.7)' in ceu and "Math.min(1800,w*h/800)*fator" in ceu
     # 01/11/2026 (titular): sem vidro leitoso; o Legislativo como era e os Arquivados no vidro dos tubos do Legislativo
     assert "vidro-fosco" not in p and '"ed-linhas arq-painel"' in p and 'class="leg-tubos"' in p and ".arq-painel::before" in p
     assert "#ed-grade .arq-mf .ico{display:flex!important;overflow:visible;gap:5px;background:none!important" in p

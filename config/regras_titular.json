@@ -2331,7 +2331,7 @@
     "testes/test_farol_calculadora_custos_3112.py::test_o_percentual_fica_ao_lado_do_nome_de_cada_area",
     "testes/test_farol_calculadora_custos_3112.py::test_cada_forma_diz_quanto_chega_quanto_desconta_e_quanto_custa",
     "testes/test_farol_calculadora_custos_3112.py::test_a_nota_da_doacao_direta_fica_no_relatorio_logo_abaixo_da_mesa",
-    "testes/test_farol_calculadora_custos_3112.py::test_o_ceu_do_farol_e_o_mesmo_do_eldorado_menos_na_agenda"
+    "testes/test_farol_calculadora_custos_3112.py::test_o_ceu_do_farol_e_estrelado_em_todas_as_paginas_menos_na_agenda"
    ]
   },
   {
@@ -2622,6 +2622,25 @@
     "testes/test_sala_no_farol_0101.py::test_a_sala_nao_mede_agenda_nem_prazo",
     "testes/test_sala_no_farol_0101.py::test_a_conferencia_do_navegador_nao_guarda_falha_que_passou",
     "testes/test_sala_no_farol_0101.py::test_o_orgao_certificado_entra_quando_o_livro_nao_tem"
+   ]
+  },
+  {
+   "id": "R141",
+   "data": "2027-01-01",
+   "tema": "a paisagem de dia no Eldorado, e o Farol no céu de estrelas",
+   "regra": "Todas as páginas do Eldorado (Início, Calendário, Oportunidades abertas, Bússola e Cartório) têm por trás a paisagem de dia aprovada pela titular: a Amazônia vista do alto de uma pirâmide de ouro, com dois tepuis, a cachoeira, o rio, o sol, as nuvens que andam e fazem sombra, quatro araras, três tucanos que voam juntos, cinco garças e o pássaro da associação pousado na pirâmide, de bico de canário. Os quadros são de vidro claro, fosco, e nenhum texto fica solto sobre o desenho. O Farol não recebe a paisagem: segue com o tema escuro e o céu de estrelas. Quem pede menos movimento recebe a paisagem parada, e ela para quando a página não está à vista.",
+   "porque": "titular, 01/01/2027, 19h56: «O restante está bom / Ao finalizar pode implantar em todas as páginas do eldorado. O farol deve manter o tema escuro de estrelas / Os tucanos devem voar mais juntos», depois de onze versões do desenho.",
+   "revoga": {
+    "decisões de 01/11 e 02/11/2026": "o céu estrelado no Calendário, nas Oportunidades abertas e no Cartório: no Eldorado agora é dia",
+    "R118": "só o exemplo do céu «do Eldorado»: o céu de estrelas agora é só do Farol, e continua como estava"
+   },
+   "onde": "eldorado/base/painel/pagina/fundo-serra.js (o desenho), eldorado-dia.js (em que páginas), eldorado-dia.css (o vidro claro), arte/dia/ (as imagens) e dashboard.html; eldorado/base/painel/dados.py (VERSIONADOS)",
+   "travas": [
+    "testes/test_eldorado_dia_0101.py::test_a_paisagem_esta_em_todas_as_paginas_do_eldorado",
+    "testes/test_eldorado_dia_0101.py::test_o_farol_continua_no_ceu_de_estrelas",
+    "testes/test_eldorado_dia_0101.py::test_as_aves_e_o_passaro_sao_os_que_a_titular_aprovou",
+    "testes/test_eldorado_dia_0101.py::test_a_paisagem_para_quando_ninguem_ve_ou_quem_olha_pede_menos_movimento",
+    "testes/test_cartorio_ceu.py::test_o_cartorio_tem_o_fundo_das_outras_etapas"
    ]
   }
  ]
