@@ -6,7 +6,7 @@
 (function(){
 "use strict";
 let X=null,CAM=null,camErro=false;
-const TXT={},espera={},S={velhas:false,q:"",tudo:"",achados:null,lendo:false};
+const TXT={},espera={},S={velhas:false,q:"",tudo:"",achados:null,lendo:false,ult:""};
 const g=()=>X.G(),A=()=>g().acervo||{itens:[],temas:[],ligas:{}},lei=id=>A().itens.find(x=>x.id===id),esc=t=>X.esc(t),perto=t=>X.norm(t);
 const SIT={"em vigor":["ok","em vigor"],revogada:["ur","revogada"]},sit=x=>{const s=SIT[x.situacao]||["al",x.situacao];return `<span class="fg-tag ${s[0]}">${esc(s[1])}</span>`;};
 const rumo=(id,art)=>`#biblioteca/normas/${id}${art?`/${encodeURIComponent(art)}`:""}`;
@@ -34,12 +34,14 @@ function achados(){
 const baixa=id=>TXT[id]?Promise.resolve(TXT[id]):espera[id]=espera[id]||X.pegar("leis/"+id).then(d=>TXT[id]=d.blocos).finally(()=>{delete espera[id];});
 async function procura(t){
   const q=perto(t).trim(),w=q.split(/\s+/).filter(Boolean);S.tudo=t;if(q.length<3){S.achados=null;return X.desenha();}
-  S.lendo=true;X.desenha();const fila=A().itens.filter(x=>x.tem_texto),l=[];let n=0,falhou=0;
+  S.lendo=true;X.desenha();const fila=A().itens.filter(x=>x.tem_texto);let l=[],n=0,falhou=0;
   await Promise.all([0,1,2,3,4,5,6,7].map(async()=>{for(let x;x=fila.shift();){try{await baixa(x.id);}catch(e){falhou++;}}}));
   for(const x of A().itens){const b=TXT[x.id];if(!b)continue;const por=new Map();for(const y of b)if(y.length===2){const k=y[0];por.set(k,(por.get(k)||"")+" "+y[1]);}
-    const arts=[];for(const [a,s] of por){const m=perto(s);if(!m.includes(q)&&!(w.length>1&&w.every(z=>m.includes(z))))continue;const i=Math.max(0,(m.indexOf(q)<0?m.indexOf(w[0]):m.indexOf(q))-70);arts.push([a,(i?"…":"")+s.slice(i,i+230).trim()+"…"]);}
-    if(arts.length){l.push({x,arts});n+=arts.length;}}
-  l.sort((a,b)=>b.arts.length-a.arts.length);S.achados={q:t,l:l.slice(0,30),de:l.length,n,falhou};S.lendo=false;X.desenha();
+    const arts=[];for(const [a,s] of por){const m=perto(s);if(!m.includes(q)&&!(w.length>1&&w.every(z=>m.includes(z))))continue;const i=Math.max(0,(m.indexOf(q)<0?m.indexOf(w[0]):m.indexOf(q))-70);arts.push([a,(i?"…":"")+s.slice(i,i+230).trim()+"…",m.includes(q)]);}
+    if(arts.length)l.push({x,arts});}
+  /* havendo a expressão inteira, só ela conta; as palavras soltas valem quando a expressão não aparece em lugar nenhum */
+  if(l.some(y=>y.arts.some(z=>z[2])))l=l.map(y=>({x:y.x,arts:y.arts.filter(z=>z[2])})).filter(y=>y.arts.length);
+  n=l.reduce((t,y)=>t+y.arts.length,0);l.sort((a,b)=>b.arts.length-a.arts.length);S.achados={q:t,l:l.slice(0,30),de:l.length,n,falhou};S.lendo=false;X.desenha();
 }
 /* ---------- uma lei: para que serve, os artigos que importam, onde o Farol usa e o texto ---------- */
 function usos(id){
@@ -49,7 +51,8 @@ function usos(id){
 }
 function uma(id,art){
   const x=lei(id);if(!x)return `<div class="fg-vazio">Esta lei não está no acervo. <a href="#biblioteca/normas">Ver todas</a></div>`;
-  const U=usos(id),b=TXT[id];if(!b&&x.tem_texto&&!espera[id])baixa(id).then(()=>{X.desenha();setTimeout(()=>leva(art),60);}).catch(()=>{TXT[id]=[];X.desenha();});
+  const U=usos(id),b=TXT[id];if(!b&&x.tem_texto&&!espera[id])baixa(id).then(()=>X.desenha()).catch(()=>{TXT[id]=[];X.desenha();});
+  if(b&&S.ult!==id+"/"+(art||"")){S.ult=id+"/"+(art||"");if(art)setTimeout(()=>leva(art),80);}/* chega no artigo citado; ao Voltar, fica onde estava */
   const mudou=new Set(x.mudou||[]),chave=new Map((x.chaves||[]).map(c=>[c.art,c.para]));
   const corpo=!x.tem_texto?`<p>O texto ainda não foi lido. Abra na fonte oficial.</p>`:!b?`<p class="meta" role="status">Abrindo o texto…</p>`:!b.length?`<p>O texto não abriu agora. Confira a internet ou use a fonte oficial.</p>`:texto(b,chave,mudou,art);
   const velhas=b?b.filter(y=>y.length===3).length:0;
@@ -68,7 +71,8 @@ function texto(b,chave,mudou,art){
     h+=`<div class="ac-p${chave.has(p.a)?" on":""}${p.a&&p.a===art?" aqui":""}"${id}>${chave.has(p.a)&&id?`<span class="fg-tag luz">${esc(chave.get(p.a))}</span>`:""}${mudou.has(p.a)&&id?`<span class="fg-tag al">mudou na última leitura</span>`:""}${l.map(y=>`<p${y.length===3?' class="velha"':""}>${y.length===3?'<span class="meta">redação antiga: </span>':""}${esc(y[1])}</p>`).join("")}</div>`;}
   return (q?`<p class="meta" role="status">${X.plural(n,"trecho","trechos")} com «${esc(S.q)}».</p>`:"")+(h||"<p>Nada nesta lei com essas palavras.</p>");
 }
-function leva(art){if(!art)return;const e=document.getElementById("ac-"+art);if(e)e.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});}
+function leva(art){if(!art||typeof document==="undefined")return;const e=document.getElementById("ac-"+art);if(e)e.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});}
+if(typeof document!=="undefined")document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('#fg-mesa a[href^="#biblioteca/normas/"]');if(!a)return;S.ult="";if(a.getAttribute("href")===location.hash)leva(decodeURIComponent(location.hash.split("/")[3]||""));},true);
 /* ---------- os tipos de recurso ---------- */
 const ul=(l,c)=>l&&l.length?`<ul${c?` class="${c}"`:""}>${l.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:"",pc=v=>v==null?"não abate":`${String(v).replace(".",",")}%`;
 const recurso=id=>(g().recursos||[]).find(x=>x.id===id),doTipo=ficha=>(g().recursos||[]).filter(r=>r.fichas.includes(ficha)),doRegime=r=>(g().recursos||[]).filter(x=>x.regimes.includes(r));
