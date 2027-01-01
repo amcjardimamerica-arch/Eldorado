@@ -17,8 +17,8 @@ from typing import Any
 
 PASTA = Path("verificacao/oscs")
 FONTE = "SEI da Prefeitura de Goiânia"
-MOTIVO = ("Goiânia", "{n} planos de trabalho lidos no SEI da Prefeitura, quase todos de 2026. O que falta é, na maior parte, de 2025 para trás: o SEI "
-          "mostra o processo, mas não abre o documento, e o caminho é o pedido de acesso à informação.")
+MOTIVO = ("Goiânia", "{n} planos de trabalho lidos no SEI da Prefeitura, quase todos de 2026. Na busca de 01/01/2027, outros 168 processos de 82 entidades "
+          "tinham o plano aberto no SEI, ainda não copiado. Nos demais, o SEI mostra o processo e não abre o plano, ou a parceria não traz o número.")
 SEM_CARGO = "Dirigente da entidade"
 
 
