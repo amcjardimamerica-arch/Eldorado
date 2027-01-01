@@ -36,10 +36,10 @@
 .fg :focus-visible{outline:3px solid var(--azul);outline-offset:2px;border-radius:8px}
 .fg-pular{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.fg-pular:focus{width:auto;height:auto;clip-path:none;left:10px;top:10px;background:var(--cartao);padding:10px;z-index:999}
 /* ---- o topo: só o botão central ---- */
-.fg #amc-topo .pg .row #amc-sub-1{--dx:-253px!important}.fg #amc-topo .amc-opt[aria-current]{outline:3px solid var(--luz);outline-offset:1px}
+.fg #amc-topo .pg .row #amc-sub-1{--dx:-280px!important}.fg #amc-topo .amc-opt[aria-current]{outline:3px solid var(--luz);outline-offset:1px}
 /* com a página rolada, a logomarca pequena fica no centro da barra do título; ao abrir, um claro separa os botões do texto de baixo */
-.fg.amc-compacto #amc-topo{top:-12px}.fg #amc-topo::before{content:"";position:absolute;inset:0 0 auto;height:204px;background:linear-gradient(var(--fundo) 84%,transparent);opacity:0;transition:opacity .15s;pointer-events:none}
-.fg.amc-compacto #amc-topo:has(.pg:hover,.pg:focus-within)::before{opacity:1}
+.fg.amc-compacto #amc-topo{top:-12px}.fg #amc-topo::before{content:"";position:absolute;inset:0 0 auto;height:254px;background:linear-gradient(var(--fundo) 84%,transparent);opacity:0;transition:opacity .15s;pointer-events:none}
+.fg.amc-compacto #amc-topo:has(.pg:hover,.pg.is-open,.pg:focus-within)::before{opacity:1}
 /* o céu da noite, parado e leve: as estrelas são pontos do próprio fundo */
 /* ---- o painel da associação (R91): os cartões de todas, os indicadores, o radar e o resumo; a parte tocada abre no lugar do radar ---- */
 .ass{display:grid;gap:14px}.ass .fg-cx.pa{padding:20px 24px 22px}.pa-i{scroll-margin-top:calc(var(--topo,68px) + 14px)}
@@ -102,7 +102,7 @@ html:has(>.fg){overflow-x:auto}body.fg{min-width:900px;overflow-x:clip}
 #fg-topo.preso{grid-template-columns:auto minmax(0,1fr) auto}#fg-topo.preso #fg-tit2{visibility:visible}
 #fg-topo.preso::before{content:"";position:absolute;z-index:-1;inset:-10px calc(50% - 50vw) auto;height:68px;background:color-mix(in srgb,var(--fundo) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--linha),0 12px 20px -18px rgba(17,24,58,.5)}
 /* com o menu aberto, a primeira linha da tela recua para os sub-botões se lerem */
-.me-t,.ag-barra,#fg-fase,#fg-pagina>:first-child{transition:opacity .18s}.fg-arte:has(.pg.is-open)~main #pv-titulo{opacity:.1}.fg-arte:has(.pg.is-open)~main :is(#fg-mesa>.me-t,#fg-pagina>:first-child:not(.ag),.ag-barra:first-child,#fg-fase){opacity:.28}
+.me-t,.ag-barra,#fg-fase,#fg-pagina>:first-child{transition:opacity .18s}#fg-dir{transition:opacity .18s}.fg-arte:has(.pg.is-open)~main #pv-titulo,.fg-arte:has(.pg:is(.exp-0,.exp-1))~main #fg-dir{opacity:.1}.fg-arte:has(.pg.is-open)~main :is(#fg-mesa>.me-t,#fg-pagina>:first-child:not(.ag),.ag-barra:first-child,#fg-fase){opacity:.28}
 .fx-tema h4::first-letter{text-transform:uppercase}
 .fg-luz{flex:none;width:44px;padding:0!important}.fg-luz svg{width:20px;height:20px}
 /* ---- a mesa ---- */

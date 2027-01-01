@@ -109,10 +109,14 @@ body.pv-escura #amc-topo .vnote{color:#85C1EA}
 #amc-topo .pg .row:nth-child(1){right:calc(100% + 22px)}
 #amc-topo .pg .row:nth-child(2){left:calc(100% + 22px)}
 /* as opções na horizontal, uma ao lado da outra, centralizadas embaixo do botão delas (titular, 01/11/2026) */
-#amc-topo .pg .row .amc-sub{position:absolute!important;top:calc(100% + 12px);left:50%;transform:translateX(calc(-50% + var(--dx,0px)));display:flex!important;flex-direction:row!important;
+/* 01/01/2027 (titular, R139): a fila abre abaixo do botão central, com a altura do pássaro pousado entre os dois: nem a opção nem o pássaro ficam sobre ele */
+#amc-topo .pg .row .amc-sub{position:absolute!important;top:calc(100% + 62px);left:50%;transform:translateX(calc(-50% + var(--dx,0px)));display:flex!important;flex-direction:row!important;
   flex-wrap:nowrap!important;justify-content:center!important;align-items:center!important;gap:8px!important;width:max-content;margin:0!important;padding:4px!important;
   max-width:none!important;max-height:0;overflow:hidden}
 #amc-topo .pg.exp-0 #amc-sub-0,#amc-topo .pg.exp-1 #amc-sub-1{max-height:140px!important;overflow:visible!important}
+/* o caminho do mouse entre o botão e a fila continua sendo menu: passar por ele não fecha */
+#amc-topo .pg.exp-0 #amc-sub-0::before,#amc-topo .pg.exp-1 #amc-sub-1::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:62px}
+#pv-titulo{transition:opacity .18s}body:not(.inicial):has(#amc-topo .pg:is(.exp-0,.exp-1)) #pv-titulo{opacity:.1}
 #amc-topo .pg .amc-sub li{transform:translateY(-8px) scale(.94)}
 #amc-topo .pg.exp-0 #amc-sub-0 li,#amc-topo .pg.exp-1 #amc-sub-1 li{transform:none}
 /* as opções em vidro (o cristal identifica estes ícones): translúcidas, com o brilho e o desfoque do vidro, tingidas
@@ -128,8 +132,8 @@ body.pv-escura #amc-topo .vnote{color:#85C1EA}
 /* ao rolar a página: só a logomarca, menor; ao passar o mouse, o tamanho cheio e os botões */
 body.amc-compacto #amc-topo .pg{transform:scale(.58)}
 body.amc-compacto #amc-topo .pg .row{opacity:0!important;pointer-events:none!important}
-body.amc-compacto #amc-topo .pg:hover,body.amc-compacto #amc-topo .pg:focus-within{transform:none}
-body.amc-compacto #amc-topo .pg:hover .row,body.amc-compacto #amc-topo .pg:focus-within .row{opacity:1!important;pointer-events:auto!important}
+body.amc-compacto #amc-topo .pg:is(:hover,.is-open),body.amc-compacto #amc-topo .pg:focus-within{transform:none}
+body.amc-compacto #amc-topo .pg:is(:hover,.is-open) .row,body.amc-compacto #amc-topo .pg:focus-within .row{opacity:1!important;pointer-events:auto!important}
 /* os botões principais só com o nome; o Eldorado em amarelo-ouro */
 #amc-topo .amc-main .ic,#amc-topo .amc-main small{display:none!important}
 #amc-topo .amc-main{min-width:0!important;padding:14px 26px!important;justify-content:center;white-space:nowrap}

@@ -2585,6 +2585,20 @@
     "testes/test_oscs_sei_0101.py::test_a_segunda_busca_soma_e_nao_troca_o_que_havia",
     "testes/test_oscs_sei_0101.py::test_o_arquivo_nao_tem_dado_pessoal"
    ]
+  },
+  {
+   "id": "R139",
+   "data": "2027-01-01",
+   "tema": "Botão central",
+   "regra": "O botão central fica grande no alto da tela e menor quando a página rola, com todos os movimentos do pássaro. O pássaro pousa sempre no lugar dele: no espaço ao lado do nome ou no canto de cima do botão escolhido, com a página rolada ou não. As opções do Eldorado e do Farol de Alexandria abrem numa fila só, abaixo do botão central, e nem elas nem o pássaro pousado ficam sobre ele.",
+   "porque": "01/01/2027, titular: «O botão central com passaro está ficando deslocado quando ele pousa. Ao selecionar o eldorado ou farol aparecem os icones de navegação abaixo que estão dando conflito com o botão central […] O botão central deve ser mantido grande no topo da tela e diminuído quando rolado a tela para baixo, da forma que está, mantendo todas as movimentações». O pouso era medido com o botão encolhido, e a fila abria 12 pontos acima da borda de baixo dele.",
+   "revoga": {},
+   "onde": "eldorado/base/painel/pagina/amc-menu.js; eldorado/base/painel/pagina/amc-menu.css; eldorado/base/painel/pagina/farol-gestao.css",
+   "travas": [
+    "testes/test_botao_central_0101.py::test_o_pouso_e_medido_pelo_desenho_e_nao_pela_tela_encolhida",
+    "testes/test_botao_central_0101.py::test_a_fila_de_opcoes_e_o_passaro_pousado_ficam_abaixo_do_botao_central",
+    "testes/test_botao_central_0101.py::test_o_botao_grande_no_alto_e_pequeno_ao_rolar_continua"
+   ]
   }
  ]
 }

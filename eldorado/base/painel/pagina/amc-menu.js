@@ -76,7 +76,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
   };
   // build the shared buttons markup for a design
   AMC.mainHTML = (i, cls) => { const d = AMC.dados[i]; return '<button type="button" class="amc-main b3d ' + (cls || '') + '" data-amc="main" data-i="' + i + '" aria-controls="amc-sub-' + i + '" style="--c:' + d.cor + ';--fg:' + onColor(d.cor) + '"><span class="ic">' + AMC.icon(i) + '</span><span class="tx"><b>' + d.rotulo + '</b><small>' + d.resumo + '</small></span></button>'; };
-  AMC.optsHTML = (g, cls) => { const d = AMC.dados[g]; return '<ul class="amc-sub" id="amc-sub-' + g + '" role="list" aria-label="' + d.rotulo + '">' + d.opcoes.map((t, i) => '<li style="--i:' + i + '"><button type="button" class="amc-opt b3d ' + (cls || '') + '" data-amc="opt" data-g="' + g + '" data-i="' + i + '" style="--c:' + d.cores[i] + ';--fg:' + onColor(d.cores[i]) + ';--i:' + i + '">' + t + '</button></li>').join('') + '</ul>'; };
+  AMC.optsHTML = (g, cls) => { const d = AMC.dados[g]; return '<ul class="amc-sub amc-keep" id="amc-sub-' + g + '" role="list" aria-label="' + d.rotulo + '">' + d.opcoes.map((t, i) => '<li style="--i:' + i + '"><button type="button" class="amc-opt b3d ' + (cls || '') + '" data-amc="opt" data-g="' + g + '" data-i="' + i + '" style="--c:' + d.cores[i] + ';--fg:' + onColor(d.cores[i]) + ';--i:' + i + '">' + t + '</button></li>').join('') + '</ul>'; };
   AMC.reduced = () => G.matchMedia && G.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // gentle 3D tilt that follows the pointer
   AMC.tilt = function (el, max) { if (AMC.reduced()) return; max = max || 10; el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; el.style.setProperty('--rx', (-y * max).toFixed(2) + 'deg'); el.style.setProperty('--ry', (x * max).toFixed(2) + 'deg'); el.style.setProperty('--gx', (50 + x * 60) + '%'); el.style.setProperty('--gy', (30 + y * 50) + '%'); }); el.addEventListener('pointerleave', () => { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); el.style.setProperty('--gx', '50%'); el.style.setProperty('--gy', '25%'); }); };
@@ -153,21 +153,24 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
     ruffle() { const s = this.svg; s.classList.remove('ruffle'); void s.offsetWidth; s.classList.add('ruffle'); }
   };
   // the bird's home is the slot beside the name inside the lockup
-  V.home = (root) => { const r = V.rel(root.querySelector('.lockup .slot'), root); return [r.cx, r.b - r.h * 0.02]; };
+  /* 01/01/2027 (titular, R139): o lugar do pouso é medido pelo desenho da página (offset), nunca pelo que está na tela: com a página rolada o botão está em 58%,
+     a medida da tela vinha encolhida e o pássaro pousava 28 pontos para o lado e 53 acima do lugar dele */
+  V.pouso = (el, root) => { const r = V.offsetIn(el, root), u = el.closest('.amc-sub'); if (u && u !== el) { const m = new DOMMatrix(getComputedStyle(u).transform); r.x += m.e; r.y += m.f; } return r; };
+  V.home = (root) => { const r = V.pouso(root.querySelector('.lockup .slot'), root); return [r.x + r.w / 2, r.y + r.h * 0.98]; };
   V.goHome = async (root, bird, o) => { root.classList.add('away'); bird.hovering = false; bird.ox = bird.oy = bird.ob = 0; const ok = await bird.go(V.home(root), 1, Object.assign({ lift: 40 }, o)); if (ok) { bird.face = 1; bird.s = 1; bird.flapOn(false); bird.apply(bird); root.classList.remove('away'); } return ok; };
   V.offsetIn = (el, root) => { let x = 0, y = 0, e = el; while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x, y, w: el.offsetWidth, h: el.offsetHeight }; };
   let actx = null; V.sound = { on: false, chirp(f) { if (!V.sound.on) return; try { actx = actx || new (G.AudioContext || G.webkitAudioContext)(); const t = actx.currentTime; [0, 0.11].forEach((dt, k) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime((f || 2000) * (k ? 1.15 : 1), t + dt); o.frequency.exponentialRampToValueAtTime((f || 2000) * (k ? 1.6 : 1.4), t + dt + 0.08); g.gain.setValueAtTime(0.0001, t + dt); g.gain.exponentialRampToValueAtTime(0.05, t + dt + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.09); o.connect(g).connect(actx.destination); o.start(t + dt); o.stop(t + dt + 0.1); }); } catch (e) { } } };
   // idle life: breathing (css), chirps, ruffles, hops, looking at the pointer and an occasional surprise flight around the name
   V.life = function (root, bird, busy, closed) {
     let lookT = 0;
-    root.addEventListener('pointermove', e => { if (busy() || bird.flying) return; const r = root.getBoundingClientRect(), dx = e.clientX - r.left - bird.x; const f = dx < -bird.w * 1.2 ? -1 : 1; if (f !== bird.face) { bird.face = f; bird.apply(bird); } clearTimeout(lookT); lookT = setTimeout(() => { if (!busy() && !bird.flying) { bird.face = 1; bird.apply(bird); } }, 2200); });
+    root.addEventListener('pointermove', e => { if (busy() || bird.flying) return; const r = root.getBoundingClientRect(), dx = (e.clientX - r.left) * root.offsetWidth / (r.width || 1) - bird.x; const f = dx < -bird.w * 1.2 ? -1 : 1; if (f !== bird.face) { bird.face = f; bird.apply(bird); } clearTimeout(lookT); lookT = setTimeout(() => { if (!busy() && !bird.flying) { bird.face = 1; bird.apply(bird); } }, 2200); });
     let last = Date.now();
     setInterval(async () => {
       if (busy() || bird.flying || document.hidden || A.reduced()) { last = Date.now(); return; }
       const idle = Date.now() - last; const r = Math.random();
       if (closed() && idle > 9000 && r < 0.35) {
-        last = Date.now(); const lk = V.rel(root.querySelector('.lockup'), root), h = V.home(root); bird.chirp(); root.classList.add('away');
-        await bird.path(t => [h[0] + (lk.r - h[0] + 34) * (1 - Math.cos(2 * Math.PI * t)) / 2, h[1] - 80 * Math.sin(Math.PI * t) - 26 * Math.sin(2 * Math.PI * t)], 2800);
+        last = Date.now(); const lk = V.pouso(root.querySelector('.lockup'), root), h = V.home(root); bird.chirp(); root.classList.add('away');
+        await bird.path(t => [h[0] + (lk.x + lk.w - h[0] + 34) * (1 - Math.cos(2 * Math.PI * t)) / 2, h[1] - 80 * Math.sin(Math.PI * t) - 26 * Math.sin(2 * Math.PI * t)], 2800);
         if (!busy()) await V.goHome(root, bird); return;
       }
       if (r < 0.4) bird.chirp(); else if (r < 0.7) bird.ruffle(); else bird.anim('hop', 600);
@@ -210,7 +213,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
     init(root) {
       const S = setup(root), bird = S.bird; let target = null;
       observe(root, S.resize); S.resize();
-      const perchOn = btn => { if (target === btn) return; target = btn; root.classList.add('away'); const r = V.rel(btn, root); bird.go([r.r - Math.min(26, r.w * 0.22), r.y + 3], 0.5); };
+      const perchOn = btn => { if (target === btn) return; target = btn; root.classList.add('away'); const r = V.pouso(btn, root); bird.go([r.x + r.w - Math.min(26, r.w * 0.22), r.y + 3], 0.5); };
       root.addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('.rows [data-amc]'); if (b && root.classList.contains('is-open')) perchOn(b); });
       root.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('.rows [data-amc]'); if (b) perchOn(b); });
       A.menu(root, { hover: true,
@@ -416,7 +419,7 @@ window.AMC_BIRD={"vb":[1000,752.2],"f":[{"c":"#001D7E","p":[[216.1,0.3],[306.1,2
     if(farol) farol.addEventListener('click',function(e){ if(!e.detail||e.pointerType==='touch'||!window.matchMedia('(hover:hover)').matches) return; e.stopImmediatePropagation(); if(NO_FAROL()) location.hash='inicio'; else location.href='farol.html'; },true);
     stage.querySelectorAll('[data-amc="main"]').forEach(function(b){ b.addEventListener('click',function(){ if(!pg.classList.contains('is-open')) AMCMenu.toggle(true); },true); });
     /* os sub-botões nunca saem da tela em janela estreita */
-    var cabe=function(){ stage.querySelectorAll('.amc-sub').forEach(function(u){ var p=u.parentNode.getBoundingClientRect(), w=u.scrollWidth, m=p.left+p.width/2, L=document.documentElement.clientWidth, d=0; if(m-w/2<8) d=8-(m-w/2); if(m+w/2>L-8) d=L-8-(m+w/2); u.style.setProperty('--dx',Math.round(d)+'px'); }); };
+    var cabe=function(){ stage.querySelectorAll('.amc-sub').forEach(function(u){ var g=pg.getBoundingClientRect(), r=u.parentNode, w=u.offsetWidth, m=g.left+g.width/2+r.offsetLeft+r.offsetWidth/2-pg.offsetWidth/2, L=document.documentElement.clientWidth, d=0; if(m-w/2<8) d=8-(m-w/2); if(m+w/2>L-8) d=L-8-(m+w/2); u.style.setProperty('--dx',Math.round(d)+'px'); }); };
     window.addEventListener('resize',cabe); stage.addEventListener('pointerover',cabe,{passive:true}); setTimeout(cabe,400);
     window.addEventListener('amc-menu',function(e){ var r=(e.detail||{}).rotulo; if(GESTAO[r]){ if(NO_FAROL()) location.hash=GESTAO[r]; else location.href='farol.html#'+GESTAO[r]; return; }
       var m=MAPA[r]; if(!m) return; if(NO_FAROL()){ location.href='dashboard.html#'+m[1]; return; }
