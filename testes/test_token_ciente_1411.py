@@ -3,7 +3,7 @@ import re
 import subprocess
 from pathlib import Path
 
-PAG = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
+PAG = "".join((Path("eldorado/base/painel/pagina") / n).read_text(encoding="utf-8") for n in ("github-pedido.js", "sala-controle.js"))
 T = "github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUV"
 
 
@@ -23,7 +23,7 @@ def test_a_mensagem_pelo_motivo_e_o_token_so_some_no_401():
     assert "token inválido ou vencido: gere outro" in PAG and "o token não tem a permissão Actions: Read and write" in PAG
     assert "o token não alcança o repositório Eldorado" in PAG
     i = PAG.index("window.ghDispatch=async function")
-    corpo = PAG[i:PAG.index("window.mtImediato", i)]
+    corpo = PAG[i:PAG.index("window.desenhaNeural", i)]
     assert 'if(r.status===401){ try{ localStorage.removeItem("eldorado_gh_token")' in corpo and "r.status===403){ try{ localStorage.removeItem" not in corpo
 
 

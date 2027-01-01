@@ -2599,6 +2599,28 @@
     "testes/test_botao_central_0101.py::test_a_fila_de_opcoes_e_o_passaro_pousado_ficam_abaixo_do_botao_central",
     "testes/test_botao_central_0101.py::test_o_botao_grande_no_alto_e_pequeno_ao_rolar_continua"
    ]
+  },
+  {
+   "id": "R140",
+   "data": "2027-01-01",
+   "tema": "a Sala de controle no Farol, com o sistema inteiro",
+   "regra": "A Sala de controle é o último botão do Farol de Alexandria, e mede o sistema inteiro: da coleta do Eldorado à entrega no Farol, com os dois bancos de dados. Do Farol e dos bancos ela mostra só erro e falha: a oportunidade validada que não chegou ao Farol, a que chegou com dado faltando, a ferramenta do Farol que não abre com os dados dela, o defeito no banco, a cópia dos livros atrasada e o dado que o banco recusou. Agenda, prazo e andamento de processo não entram na Sala, porque o Farol já os mostra. A conferência do Farol é feita no site que acabou de ser gerado e lida no site que está no ar; sem ela, a Sala diz «sem leitura». O que só existe no navegador da titular (guardar, ler e anexar) é conferido nele, e nada disso sai dele. O endereço antigo da Sala leva ao lugar novo, e a Sala abre mesmo quando os dados do Farol falham.",
+   "porque": "titular, 01/01/2027: «A sala de controle deve ser alterado para o último ícone do Farol. Veja as novas ferramentas desenvolvidas e coloque o monitoramento delas do farol na sala de controle. Os mostradores estão com indicadores apenas do eldorado até a entrega no Farol. Faça do sistema completo. Ao chegar no farol o processo está concluído, mas deve ter a entrega adequada. Não é para criar coisas por criar nem monitorar agendas ou processos, quero apenas conferencias de erros e falhas do sistema do farol e banco de dados […] Ao mudar o icone de local deve ser adequado também os processos e ferramentas que dependem do local atual para o novo local»",
+   "revoga": {
+    "R128": "o menu do Farol com cinco partes: agora são seis, e a Sala de controle é a última",
+    "R59": "só o exemplo do Farol à espera do ciente: o aviso de prazo perto saiu da Sala"
+   },
+   "onde": "eldorado/base/farol/entrega.py; eldorado/base/painel/sala.py; eldorado/base/painel/vivo.py; eldorado/base/painel/pagina/sala-controle.js, sala-controle.css, github-pedido.js, farol-gestao.js e amc-menu.js",
+   "travas": [
+    "testes/test_sala_no_farol_0101.py::test_a_sala_e_o_ultimo_botao_do_farol_e_saiu_do_eldorado",
+    "testes/test_sala_no_farol_0101.py::test_a_conferencia_acusa_arquivo_que_falta_vazio_ou_quebrado",
+    "testes/test_sala_no_farol_0101.py::test_o_que_chega_sem_orgao_ou_sem_ficha_e_acusado",
+    "testes/test_sala_no_farol_0101.py::test_a_sala_acusa_o_validado_que_nao_chegou_e_da_o_tempo_de_publicar",
+    "testes/test_sala_no_farol_0101.py::test_sem_a_conferencia_a_sala_diz_sem_leitura",
+    "testes/test_sala_no_farol_0101.py::test_a_producao_le_o_site_e_guarda_a_ultima_leitura",
+    "testes/test_sala_no_farol_0101.py::test_o_banco_com_defeito_e_acusado",
+    "testes/test_sala_no_farol_0101.py::test_a_sala_nao_mede_agenda_nem_prazo"
+   ]
   }
  ]
 }

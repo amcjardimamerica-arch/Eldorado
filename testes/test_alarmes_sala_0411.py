@@ -7,7 +7,7 @@ from eldorado.base.cerebro.regencia import _fechar_adiamentos
 
 
 def test_o_mostrador_do_servidor_tem_o_seu_escape():
-    h = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
+    h = Path("eldorado/base/painel/pagina/sala-controle.js").read_text(encoding="utf-8")
     bloco = h[h.index("/* O servidor do sistema (titular, 24/10/2026)"):h.index("function procs(M)")]
     assert "const e=s=>String(" in bloco
 

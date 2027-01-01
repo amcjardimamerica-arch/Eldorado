@@ -144,9 +144,9 @@ function trocaAssoc(id){usaAssoc(id);tela.tp=1;if(["caso","edital"].includes(rot
 /* quatro partes (R82): cada uma reúne o que trata do mesmo assunto; MORA diz em qual delas mora cada endereço */
 /* R88 (titular, 25/12/2026, 19h05): emendas, pedidos a empresas, leis de incentivo e as abertas o ano todo ficam em Projetos e editais, com o roteiro do
    Ministério Público dentro da lista das oportunidades (R117); o último botão é só a Biblioteca */
-const AREAS=[["hoje","Projetos e editais"],["agenda","Agenda"],["associacao","Associação"],["empresas","Empresas e Entidades"],["biblioteca","Biblioteca"]];
+const AREAS=[["hoje","Projetos e editais"],["agenda","Agenda"],["associacao","Associação"],["empresas","Empresas e Entidades"],["biblioteca","Biblioteca"],["sala","Sala de controle"]];
 const MORA={edital:"hoje",editais:"hoje",caso:"hoje",inscricoes:"hoje",captacao:"hoje",conta:"associacao"},mora=p=>MORA[p]||p;
-const NOMES={...Object.fromEntries(AREAS),editais:"Projetos e editais",inscricoes:"Projetos e editais",captacao:"Projetos e editais",conta:"Associação",edital:"Edital",caso:"Projeto"},PARA={hoje:"os projetos",edital:"o edital",caso:"o projeto",conta:"a cópia de segurança",associacao:"a associação",editais:"os editais",agenda:"a agenda",inscricoes:"as inscrições permanentes",captacao:"as emendas",empresas:"as empresas e entidades",biblioteca:"a Biblioteca"},CAPT={pedidos:"os pedidos",leis:"as leis de incentivo"};
+const NOMES={...Object.fromEntries(AREAS),editais:"Projetos e editais",inscricoes:"Projetos e editais",captacao:"Projetos e editais",conta:"Associação",edital:"Edital",caso:"Projeto"},PARA={hoje:"os projetos",edital:"o edital",caso:"o projeto",conta:"a cópia de segurança",associacao:"a associação",editais:"os editais",agenda:"a agenda",inscricoes:"as inscrições permanentes",captacao:"as emendas",empresas:"as empresas e entidades",biblioteca:"a Biblioteca",sala:"a Sala de controle"},CAPT={pedidos:"os pedidos",leis:"as leis de incentivo"};
 const FILHO={inscricoes:["Inscrição","a inscrição"],captacao:["Pedido a empresa","o pedido"]};
 /* o caminho que a pessoa fez: o Voltar leva à tela de antes, no ponto em que ela estava; sem caminho, à tela de cima */
 let trilha=[];
@@ -159,12 +159,12 @@ const antes_=()=>trilha.length>1?trilha[trilha.length-2].h:cima(rota.h||"hoje");
 /* mostra a mesa ou a parte em uso: uma de cada vez, sempre na largura toda (titular, 24/12/2026, 23h12: «diversas telas divididas ao meio») */
 function mostra(){
   const abre=rota.p!=="hoje",B=$("fg-mesa");if(abre&&!B.hidden)B.querySelectorAll("[data-tp]").forEach(x=>tela.tpx[x.dataset.tp]=x.scrollLeft);
-  B.hidden=abre;$("fg-parte").hidden=!abre;$("fg-emp").hidden=rota.p!=="empresas";}
+  B.hidden=abre;$("fg-parte").hidden=!abre;$("fg-emp").hidden=rota.p!=="empresas";mostraSala(rota.p==="sala");}
 function cabecalho(){
   const id=F.associacao(),l=lista(),h=rota.h||"hoje",v=antes_(),abre=rota.p!=="hoje",x=rota.p==="caso"&&F.aberto()?ctx().casos.find(y=>y.id===F.aberto()):null,u=ler(kCopia());
   mostra();
   const V=$("fg-volta");V.setAttribute("href",abre?"#"+(v||"hoje"):"dashboard.html");V.querySelector("em").textContent=` para ${abre?paraTela(v||"hoje"):"o painel"}`;$("fg-tit").textContent=$("fg-tit2").textContent=nomeTela(h);
-  $("fg-dir").innerHTML=(abre?l.length>1&&!["associacao","conta"].includes(rota.p)?`<select class="fg-busca" data-m="assoc" aria-label="Associação em uso">${l.map(y=>`<option value="${esc(y.id)}"${y.id===id?" selected":""}>${esc(corta(y.nome,40))}</option>`).join("")}</select>`:""
+  $("fg-dir").innerHTML=(abre?l.length>1&&!["associacao","conta","sala"].includes(rota.p)?`<select class="fg-busca" data-m="assoc" aria-label="Associação em uso">${l.map(y=>`<option value="${esc(y.id)}"${y.id===id?" selected":""}>${esc(corta(y.nome,40))}</option>`).join("")}</select>`:""
     :`<a class="fg-bt nu" href="#conta">${u?`Cópia de ${dd(u.slice(0,10))}`:"Fazer cópia"}</a>${bt("projeto-novo","+ Novo projeto",{},"forte")}`)+(soNoite()?"":`<button type="button" class="fg-bt fg-luz" data-a="luz" aria-label="${DIA_()?"Mudar para a noite":"Mudar para o dia"}" title="${DIA_()?"Mudar para a noite":"Mudar para o dia"}">${DIA_()?LUAS:SOL}</button>`);
   marcaMenu();
   const f=$("fg-fase");f.innerHTML=x?cabProjeto(x,id):"";f.hidden=!x;poeConferencia(x);
@@ -175,7 +175,7 @@ function cabProjeto(x,id){const v=numero(x.c.valor_aprovado||x.c.valor_pedido);
 /* a noite é a cara do Farol (R82); quem preferir o claro troca no botão do sol, e a escolha fica neste navegador. Na cena do farol é sempre noite */
 const SOL=`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.300v2.200M2.500 12h2.200M19.300 12h2.200M5.300 5.300l1.500 1.500M17.200 17.200l1.500 1.500M18.700 5.300l-1.500 1.500M6.800 17.200l-1.500 1.500"/></svg>`,LUAS=`<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.500 14.600A8.600 8.600 0 0 1 9.400 3.500a8.600 8.600 0 1 0 11.100 11.100z"/></svg>`;
 const DIA_=()=>ler("amc_farol_luz")==="dia",naCena=()=>rota.p==="agenda"&&tela.ag.v!=="lista"&&CENA_;
-const soNoite=()=>naCena()||rota.p==="empresas";      // o vidro do Ranking e das Entidades foi feito para o céu escuro
+const soNoite=()=>naCena()||rota.p==="empresas"||rota.p==="sala";      // o vidro do Ranking e das Entidades foi feito para o céu escuro
 function luz(){document.body.classList.toggle("noite",!DIA_()||soNoite());document.body.classList.toggle("emp",rota.p==="empresas");document.body.classList.toggle("pv-escura",document.body.classList.contains("noite"));document.body.classList.toggle("mar",naCena());document.body.classList.toggle("ceu",rota.p!=="agenda"&&document.body.classList.contains("noite"));}
 /* o menu é um só: os sub-botões do «Farol de Alexandria», no topo do painel (R80); aqui só se marca neles a parte em uso */
 function marcaMenu(){const p=mora(rota.p),n=(AREAS.find(x=>x[0]===p)||[])[1];document.querySelectorAll("#amc-sub-1 .amc-opt").forEach(b=>{if(b.textContent.trim()===n)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current");});}
@@ -190,7 +190,7 @@ function navega(){const y0=window.scrollY;fechaEmp();let h=location.hash.slice(1
   if(p==="associacao"&&b)tela.foco=b;
   const parteAs=p==="conta"?"guardado":p==="associacao"&&PARTES.includes(a)?a:"";if(["associacao","conta"].includes(p))tela.ab=parteAs;
   if(rota.p==="caso"){if(!F.edital(a))deOutra(a);if(!F.edital(a)){vai("hoje");return;}if(F.aberto()!==a)F.abrir(a);if(b)F.parte(b);}else if(F.aberto())F.fechar();
-  _ctx=null;desenhar();if(p==="empresas")abreEmp(a);
+  _ctx=null;desenhar();if(p==="empresas")abreEmp(a);if(p==="sala")abreSala();
   if(!mesma){/* a parte nova começa no alto; a de antes volta no ponto em que estava */
     window.scrollTo(0,y);
     if(antes){const o=p==="hoje"&&mostra.de&&[...document.querySelectorAll("#fg-mesa a")].find(x=>x.getAttribute("href")===mostra.de);(o||$("fg-tit")).focus({preventScroll:true});}mede();}
@@ -202,7 +202,7 @@ function desenhar(){
   _ctx=null;const s=assina(document.activeElement),y=window.scrollY;mostra();luz();
   if(rota.p==="caso"){$("fg-pagina").innerHTML="";F.desenhar();}
   else if(rota.p==="hoje"){$("fg-pagina").innerHTML="";desenhaMesa();}
-  else{let h;try{h=TELAS[rota.p]();}catch(e){console.error(e);h=`<div class="fg-nota ur">Esta parte não abriu. O que você guardou continua igual. ${bt("copiar","Baixar a cópia")}</div>`;}$("fg-pagina").innerHTML=h;}
+  else{let h;try{h=TELAS[rota.p]();}catch(e){console.error(e);anota(nomeTela(rota.h),e);h=`<div class="fg-nota ur">Esta parte não abriu. O que você guardou continua igual. ${bt("copiar","Baixar a cópia")}</div>`;}$("fg-pagina").innerHTML=h;}
   cabecalho();poeMar();mede();calAgua();if(s){const a=[...document.querySelectorAll("#fg-corpo :is([data-a],[data-g],[data-m],[data-fx])")].find(x=>assina(x)===s);if(a)a.focus({preventScroll:true});}
   window.scrollTo(0,y);const n=ctx().avisos.filter(a=>!a.visto).length;document.title=(n?`(${n}) `:"")+nomeTela(rota.h)+" · Farol de Alexandria";
 }
@@ -751,7 +751,7 @@ function numeros(casos){const pl=M.placar(casos);return `<div class="fg-num"><di
 /* desenha a mesa sem perder o ponto em que cada linha do tempo estava; na primeira vez, ela abre em hoje */
 function desenhaMesa(){
   const B=$("fg-mesa");B.querySelectorAll("[data-tp]").forEach(x=>{if(x.clientWidth)tela.tpx[x.dataset.tp]=x.scrollLeft||tela.tpx[x.dataset.tp]||0;});const ab=[...B.querySelectorAll("details")].map(x=>x.open);let h;
-  try{h=mesa();}catch(e){console.error(e);h=`<div class="fg-nota ur">A linha do tempo não abriu. O que você guardou continua igual. ${bt("copiar","Baixar a cópia")}</div>`;}
+  try{h=mesa();}catch(e){console.error(e);anota("Projetos e editais",e);h=`<div class="fg-nota ur">A linha do tempo não abriu. O que você guardou continua igual. ${bt("copiar","Baixar a cópia")}</div>`;}
   B.innerHTML=h;B.querySelectorAll("details").forEach((x,i)=>x.open=!!ab[i]);
   B.querySelectorAll("[data-tp]").forEach(x=>{const k=x.dataset.tp;if(tela.tpx[k]!=null&&tela.tp===undefined)x.scrollLeft=tela.tpx[k];else poeHoje(x);});tela.tp=undefined;
 }
@@ -920,10 +920,37 @@ function carregaEmp(){return lendoE=lendoE||(async()=>{const L=window.FAROL_EMP;
 /* o último pedido vale: quem saiu da parte enquanto ela carregava não é trazido de volta */
 async function abreEmp(a){const h=rota.h,N=$("fg-emp-aviso")||$("fg-emp").insertAdjacentElement("afterbegin",Object.assign(document.createElement("p"),{id:"fg-emp-aviso",className:"fg-carregando"}));
   if(!window.AMCEmpresas){N.hidden=false;N.textContent="Abrindo as empresas e entidades…";}
-  try{await carregaEmp();}catch(e){if(rota.h===h){N.hidden=false;N.innerHTML=`Esta parte não carregou. Confira a internet. ${bt("emp-tenta","Tentar de novo",{},"mini")}`;}return;}
+  try{await carregaEmp();}catch(e){anota("Empresas e Entidades",e);if(rota.h===h){N.hidden=false;N.innerHTML=`Esta parte não carregou. Confira a internet. ${bt("emp-tenta","Tentar de novo",{},"mini")}`;}return;}
   N.hidden=true;if(rota.h===h)AMCEmpresas.mostra(abaEmp()==="entidades"?"entidades":"ranking",a&&a!=="entidades"?a:"");
   /* o endereço com a empresa vale uma vez: o Voltar devolve a lista, a página e os filtros em uso, sem reabrir a ficha fechada */
   if(rota.h===h&&a&&a!=="entidades"){history.replaceState(null,"","#empresas");rota.a=undefined;rota.h="empresas";const u=trilha[trilha.length-1];if(u&&u.k==="empresas")u.h="empresas";}}
+/* =================== A SALA DE CONTROLE (R140, titular, 01/01/2027) ===================
+   O desenho e a medição são os de sempre (sala-controle.js, baixado só aqui); o que o Farol acrescenta é a conferência de falhas deste computador:
+   guardar, ler o que foi guardado, abrir os arquivos anexados, a última gravação no Drive e as telas que não abriram. Nada disso sai do navegador (R68). */
+let lendoS=null;
+const kFalhas="amc_farol_falhas",falhas=()=>{try{const l=JSON.parse(ler(kFalhas)||"[]");return Array.isArray(l)?l:[];}catch(e){return [];}};
+function anota(onde,e){const o=String(onde).slice(0,80),q=String((e&&e.message)||e||"").slice(0,160),l=falhas().filter(x=>x.onde!==o||x.erro!==q);l.unshift({em:new Date().toISOString(),onde:o,erro:q});grava(kFalhas,JSON.stringify(l.slice(0,20)));}
+const daqui_=u=>!!u&&String(u).startsWith(location.origin+"/");   // só o que é do site: o erro de uma extensão do navegador não é falha do Farol
+window.addEventListener("error",ev=>{if(ev.message&&daqui_(ev.filename))anota(nomeTela(rota.h||"hoje"),ev.message);});
+window.addEventListener("unhandledrejection",ev=>{const r=ev.reason;if(r&&r.stack&&String(r.stack).includes(location.origin+"/"))anota(nomeTela(rota.h||"hoje"),r);});
+async function confereAqui(){const r=[],limite=new Date(Date.now()-7*864e5).toISOString(),poe=(nome,ok,motivo)=>r.push({nome,ok,motivo});
+  let ok=true;try{localStorage.setItem("amc_farol_teste","1");ok=localStorage.getItem("amc_farol_teste")==="1";localStorage.removeItem("amc_farol_teste");}catch(e){ok=false;}
+  poe("Guardar neste navegador",ok,ok?"o navegador guarda o que você escreve":"o navegador não deixou guardar: libere espaço ou saia do modo anônimo");
+  const ruins=[];let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith("amc_farol_v1_"))continue;n++;try{const v=JSON.parse(localStorage.getItem(k));if(!v||typeof v!=="object")throw 0;}catch(e){ruins.push((lista().find(x=>x.id===k.slice(13))||{}).nome||"uma associação");}}}catch(e){}
+  poe("Ler o que foi guardado",!ruins.length,ruins.length?`não abre: ${ruins.join("; ")}. Traga a última cópia de segurança`:n?`${plural(n,"associação lida","associações lidas")} por inteiro`:"nada guardado ainda");
+  try{await Promise.race([cofre.chave("teste"),new Promise((_,er)=>setTimeout(()=>er(new Error("sem resposta")),6000))]);poe("Arquivos anexados",true,"o lugar dos arquivos abre");}catch(e){poe("Arquivos anexados",false,"o lugar dos arquivos anexados não abriu neste navegador");}
+  if(DR.ligado())poe("Cópia no Google Drive",!dr.erro,dr.erro||"a última gravação não teve erro");
+  const f=falhas().filter(x=>x.em>limite);poe("Telas do Farol",!f.length,f.length?`${plural(f.length,"erro","erros")} nos últimos 7 dias`:"nenhuma tela falhou nos últimos 7 dias");
+  return {itens:r,falhas:f};}
+window.AMCFarolLocal={confere:confereAqui,limpa:()=>{try{localStorage.removeItem(kFalhas);}catch(e){}}};
+function mostraSala(sim){$("fg-sala").hidden=!sim;$("v-neural").classList.toggle("oculto",!sim);if(!sim&&window.nvFecha&&$("nv-holo"))nvFecha();}
+function carregaSala(){return lendoS=lendoS||(async()=>{const L=window.FAROL_SALA;L.css.forEach(u=>{if(document.querySelector(`link[data-sala="${u}"]`))return;const l=document.createElement("link");l.rel="stylesheet";l.href=u;l.dataset.sala=u;document.head.appendChild(l);});
+  for(const u of L.js){if(carregaSala[u])continue;await poeScript(u);carregaSala[u]=1;}})().catch(e=>{lendoS=null;throw e;});}
+async function abreSala(){const N=$("fg-sala-aviso");if(!window.desenhaNeural){N.hidden=false;N.textContent="Abrindo a Sala de controle…";}
+  try{await carregaSala();}catch(e){anota("Sala de controle",e);N.hidden=false;N.innerHTML=`A Sala de controle não carregou. Confira a internet. ${bt("sala-tenta","Tentar de novo",{},"mini")}`;return;}
+  N.hidden=true;if(!$("fg-sala").hidden)desenhaNeural();}
+/* sem os dados do Farol, a Sala abre do mesmo jeito: é nela que se vê o que falhou */
+function soSala(){const s=location.hash==="#sala";$("fg-mesa").hidden=s;$("fg-parte").hidden=!s;$("fg-tit").textContent=s?"Sala de controle":"Projetos e editais";mostraSala(s);if(s)abreSala();}
 /* o processo pode ser de outra associação deste navegador: ela passa a ser a que está em uso */
 function deOutra(id){recebePedidos();if(est().casos[id])return;const a=lista().find(x=>(lerAssoc(x.id).casos||{})[id]);if(a)usaAssoc(a.id);}
 function tCaptacao(){
@@ -1310,7 +1337,7 @@ const janFicha=()=>janela("Dados para copiar nos portais",`<p class="meta">Um to
 const janDias=()=>janela("Contar dias úteis",`<div class="fg-form"><label class="fg-campo"><span>A partir de</span><input type="date" id="fg-du-de" data-m="du" value="${hoje()}"></label><label class="fg-campo"><span>Quantos dias</span><input id="fg-du-n" data-m="du" value="5"></label></div><p id="fg-du">${diasUteis(hoje(),5)}</p>`);
 const diasUteis=(de,n)=>{if(!ehData(de)||!(n>0&&n<400))return "Escreva o dia e a quantidade.";const f=M.maisUteis(de,+n,G);let d=de,fe=[];while(d<f){d=mais(d,1);const x=M.feriado(d,G);if(x&&![0,6].includes(M.semana(d)))fe.push(`${dd(d)} ${x}`);}return `<b>${plural(+n,"dia útil termina","dias úteis terminam")} em ${br(f)}, ${DIA[M.semana(f)]}.</b>${fe.length?` Pulou: ${esc(fe.join("; "))}.`:""} <span class="meta">Não conta o primeiro dia. Feriados nacionais, de Goiás e de Goiânia; ponto facultativo e recesso do órgão ficam por conferir.</span>`;};
 const papelEmpresa=t=>{const c=est().casos[F.aberto()];if(c&&c.empresa)word(M.papeis(t,ctx(),hoje(),{empresa:c.empresa,projeto:c.projeto}));};
-const TELAS={hoje:()=>"",agenda:()=>tAgenda(),editais:tEditais,edital:tEdital,caso:()=>"",associacao:()=>tAssociacao(),inscricoes:tInscricoes,captacao:tCaptacao,biblioteca:tBiblioteca,empresas:tEmpEnt,conta:()=>tAssociacao()};
+const TELAS={hoje:()=>"",agenda:()=>tAgenda(),editais:tEditais,edital:tEdital,caso:()=>"",associacao:()=>tAssociacao(),inscricoes:tInscricoes,captacao:tCaptacao,biblioteca:tBiblioteca,empresas:tEmpEnt,sala:()=>"",conta:()=>tAssociacao()};
 
 /* =================== O QUE CADA BOTÃO FAZ =================== */
 function poe(cam,v){const p=cam.split("/");let o=est();for(let i=0;i<p.length-1;i++){if(["__proto__","constructor","prototype"].includes(p[i]))return;if(o[p[i]]==null||typeof o[p[i]]!=="object")o[p[i]]=/^\d+$/.test(p[i+1])&&["precos","parcelas","gastos"].includes(p[i])?[]:{};o=o[p[i]];}const k=p[p.length-1];if(v===""&&["prazos"].includes(p[p.length-2]))delete o[k];else o[k]=v;}
@@ -1326,7 +1353,7 @@ const ACAO={
   "mesa-f":b=>{const v=b.dataset.v,fora=rota.p!=="hoje";tela.mesa.f=!fora&&tela.mesa.f===v?"":v;tela.tp=1;if(fora)vai("hoje");else desenhaMesa();},"mesa-as":b=>{tela.mesa.as=b.dataset.v;tela.tp=1;if(b.dataset.v)usaAssoc(b.dataset.v);desenhar();},
   luz:()=>{grava("amc_farol_luz",DIA_()?"noite":"dia");desenhar();},"bib-r":b=>{tela.bib.r=b.dataset.v;desenhar();},...(AC()?AC().ACAO:{}),"ac-regime":b=>{tela.bib.r=b.dataset.v;vai("biblioteca/fases");},rola:b=>{const l=b.parentNode.querySelector(".ag-l");l.scrollBy({left:+b.dataset.n*l.clientWidth*.7,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});},
   tp:b=>{const l=b.parentNode.querySelector(".tp-l");l.scrollBy({left:+b.dataset.n*l.clientWidth*.7,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});},"fi-p":b=>{tela.fi=b.dataset.v;desenhar();},
-  "emp-tenta":()=>abreEmp(rota.a),
+  "emp-tenta":()=>abreEmp(rota.a),"sala-tenta":()=>abreSala(),
   "projeto-novo":()=>janela("Novo projeto",`<div class="fg-passos">${G.prontos?`<a class="fg-passo" data-a="fecha" href="#editais/prontos"><div><b>Pegar um projeto pronto</b><div class="meta">${quantosProntos()} modelos já escritos, com quem já recebeu por projeto assim e onde pedir em 2027.</div></div><span class="seta" aria-hidden="true">›</span></a>`:""}<a class="fg-passo" data-a="fecha" href="#editais"><div><b>Escolher um edital aberto</b><div class="meta">Com a sua chance e 10 ideias de plano.</div></div><span class="seta" aria-hidden="true">›</span></a><a class="fg-passo" data-a="fecha" href="#captacao/emendas"><div><b>Buscar uma emenda parlamentar</b><div class="meta">Quem destina para associações, e quanto.</div></div><span class="seta" aria-hidden="true">›</span></a><a class="fg-passo" href="${AS_EMPRESAS}"><div><b>Pedir recursos a uma empresa</b><div class="meta">Escolha a empresa em Empresas e Entidades; o pedido vira um projeto aqui.</div></div><span class="seta" aria-hidden="true">›</span></a><button type="button" class="fg-passo" data-a="proc-novo"><span><b>Registrar um projeto que já existe</b><span class="meta" style="display:block">Inscrito, aprovado ou em execução fora do Farol.</span></span><span class="seta" aria-hidden="true">›</span></button></div>`),
   passo:b=>janelaPasso(b.dataset.id),"passo-vai":b=>{const {id,v}=b.dataset,x=dadosDe("fg-fpasso"),c=est().casos[id];if(!x||!c)return;if(c.empresa){const s=(est().empresas=est().empresas||{})[c.empresa.id]=est().empresas[c.empresa.id]||{};s.estagio={submetida:"proposta",selecionada:"apoia",nao_selecionada:"nao"}[v]||s.estagio;}c.datas=c.datas||{};for(const k of ["envio","resultado","resultado_previsto"])if(k in x)c.datas[k]=x[k];for(const k of ["protocolo","valor_pedido","valor_aprovado","termo"])if(k in x)c[k]=x[k];for(const k of ["inicio","fim"])if(k in x)(c.execucao=c.execucao||{})[k]=x[k];
     poeFase(id,v);fecha();if(v==="em_recurso"){desenhar();return vai(`caso/${id}/recurso`);}if(rota.p==="caso"){F.abrir(id);F.parte("processo");}desenhar();avisa({submetida:"Inscrição registrada. O Farol procura o resultado três vezes por dia.",selecionada:"Aprovado. O próximo passo é assinar o termo.",em_execucao:"Em execução. Os prazos das contas já estão na linha do tempo.",prestacao_de_contas:"Agora é a prestação de contas.",encerrada:"Projeto concluído.",nao_selecionada:"Registrado. Se ainda couber recurso, o prazo está no projeto."}[v]);},
@@ -1431,7 +1458,7 @@ const ehCelular=()=>/Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(
 (async function(){
   if(ehCelular()){$("fg-mesa").innerHTML=`<div class="fg-nota"><b>O Farol abre só no computador, como o painel.</b></div>`;return;}
   let D;try{D=await Promise.all([pegar("farol"),pegar("farol_gestao"),pegar("farol_resultados").catch(()=>({resultados:{}}))]);}
-  catch(e){$("fg-mesa").innerHTML=`<div class="fg-nota ur"><b>Os dados do Farol não carregaram.</b> Confira a internet e abra de novo. O que você guardou neste navegador continua igual.</div>`;return;}
+  catch(e){anota("Dados do Farol",e);$("fg-mesa").innerHTML=`<div class="fg-nota ur"><b>Os dados do Farol não carregaram.</b> Confira a internet e abra de novo. O que você guardou neste navegador continua igual. <a href="#sala">Ver na Sala de controle</a></div>`;soSala();window.addEventListener("hashchange",soSala);return;}
   const [fa,g,rs]=D;G=g;RES=rs||{};PRM=fa.parametros||{};
   const enq=JSON.parse(JSON.stringify(fa.enquadramento||[])),LT=(G.leituras||{}).leituras||{};PADRAO=((enq[0]||{}).associacao)||"principal";
   (enq[0]?enq[0].editais:[]).forEach(e=>{const l=LT[e.id];if(!l)return;e.titulo_site=e.titulo;if(l.nome_curto)e.titulo=l.nome_curto;if(ehData(l.fim_lido))e.fim=l.fim_lido;});

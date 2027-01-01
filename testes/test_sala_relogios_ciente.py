@@ -24,14 +24,14 @@ def test_relogio_so_com_bom_e_ruim_e_a_etapa_8():
     assert sala.RELOGIOS["regencia"] == ["rg_regencia", "ma_cobertura", "dg_finalidade"]
 
 
-def test_o_farol_tem_o_ciente_e_as_licoes_nos_alertas():
+def test_o_farol_so_tem_falhas_e_as_licoes_nos_alertas():
     d = _sala()
-    f = next(x for x in d["instrumentos"] if x["id"] == "fa_fecham_7d")
-    assert "ids" in f and "novos" in f and f["valor"] == len(f["ids"])
+    # R140 (titular, 01/01/2027: «Não é para […] monitorar agendas ou processos»): o aviso de prazo perto saiu da Sala; o Farol já o mostra
+    assert {x["id"] for x in d["instrumentos"] if x["id"].startswith("fa_")} == {"fa_entrega", "fa_incompletas", "fa_ferramentas"}
     for x in d["instrumentos"]:
         if x["id"] in sala.ETAPAS["investigacao"] and x["estado"] in ("amarelo", "vermelho"):
             assert x.get("licao") and x["licao"]["chave"].startswith(x["id"] + ":")
-    h = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
+    h = Path("eldorado/base/painel/pagina/sala-controle.js").read_text(encoding="utf-8")
     assert '<div class="medidas">${medidas(et)}${pulso(et)}</div>' in h and "med-rel" in h and "med-num" in h
     assert 'ghDispatch("ciente.yml"' in h and Path(".github/workflows/ciente.yml").exists()
 

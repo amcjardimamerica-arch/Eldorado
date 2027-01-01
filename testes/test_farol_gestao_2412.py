@@ -187,7 +187,7 @@ def test_nada_da_gestao_sai_do_navegador():
 def test_a_gestao_tem_pagina_propria_e_esta_no_menu():
     p, menu, html = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html"))
     # R75 (titular, 24/12/2026, 14h34): os sub-botões do Farol são as telas da gestão, os mesmos no painel e na página do Farol
-    assert p.count("farol.html") >= 4 and '"opcoes": ["Projetos e editais", "Agenda", "Associação", "Empresas e Entidades", "Biblioteca"]' in menu and "location.href='farol.html'" in menu
+    assert p.count("farol.html") >= 4 and '"opcoes": ["Projetos e editais", "Agenda", "Associação", "Empresas e Entidades", "Biblioteca", "Sala de controle"]' in menu and "location.href='farol.html'" in menu
     assert all(f'<script src="{n}"></script>' in html for n in ("amc-menu.js", "farol.js", "farol-motor.js", "farol-cena.js", "farol-drive.js", "farol-gestao.js")) and 'href="farol-gestao.css"' in html
     js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("farol-gestao.js", "farol-gestao.css"))
     assert all(f"function {t}(" in js for t in ("mesa", "tAgenda", "tEditais", "tEdital", "tAssociacao", "tInscricoes", "tCaptacao", "pGuardado", "horizonte"))
@@ -204,7 +204,7 @@ def test_o_farol_tem_um_menu_so_e_cada_parte_ocupa_a_tela_inteira():
     p, menu, html, js, css = ((PAGINA / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.js", "farol.html", "farol-gestao.js", "farol-gestao.css"))
     assert all(f'id="{i}"' in html and f'id="{i}"' in p for i in ("amc-topo", "amc-stage", "pv-titulo"))                     # o botão central é o mesmo do painel
     nomes = re.findall(r'\["(\w+)","([^"]+)"\]', re.search(r'const AREAS=\[(.+?)\];', js).group(1))
-    assert [n for _, n in nomes] == ["Projetos e editais", "Agenda", "Associação", "Empresas e Entidades", "Biblioteca"]     # R128: a quinta parte; R82: quatro partes; R88: o que cada uma reúne
+    assert [n for _, n in nomes] == ["Projetos e editais", "Agenda", "Associação", "Empresas e Entidades", "Biblioteca", "Sala de controle"]     # R140: a Sala é a última; R128: a quinta parte; R82: quatro partes; R88: o que cada uma reúne
     assert all(f'"{n}":"{k}"' in menu for k, n in nomes)                                       # o sub-botão leva à parte de mesmo nome
     # R80 (24/12, 23h52): «os botões replicam ainda os mesmos botões do botão central no topo padrão». O menu é só o do topo; nenhuma faixa repete os nomes
     assert "fg-console" not in html + js + css and "<nav" not in html + js and "amc-sub-1{display:none" not in css and "birdSVG" not in js
@@ -239,7 +239,7 @@ def test_sete_partes_viraram_quatro_sem_perder_ferramenta():
     js = (PAGINA / "farol-gestao.js").read_text(encoding="utf-8")
     assert 'const MORA={edital:"hoje",editais:"hoje",caso:"hoje",inscricoes:"hoje",captacao:"hoje",conta:"associacao"}' in js
     telas = re.search(r"const TELAS=\{(.+?)\};", js).group(1)
-    assert set(re.findall(r"(\w+):", telas)) == {"hoje", "agenda", "editais", "edital", "caso", "associacao", "inscricoes", "captacao", "empresas", "biblioteca", "conta"}   # os endereços antigos continuam abrindo
+    assert set(re.findall(r"(\w+):", telas)) == {"hoje", "agenda", "editais", "edital", "caso", "associacao", "inscricoes", "captacao", "empresas", "biblioteca", "sala", "conta"}   # R140: mais a Sala; os endereços antigos continuam abrindo
     assert "${faixa(fa,todos)}" in js
     assert "<h3>Cópia de segurança</h3>" in js and all(f'F.biblioteca("{x}")' in js for x in ("leis", "oportunidades", "prazos"))
     assert all(f'["{k}","{n}"]' in js for k, n in (("semana", "Semana"), ("mes", "Mês"), ("farol", "Tudo"), ("lista", "Lista")))

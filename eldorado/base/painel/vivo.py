@@ -60,16 +60,18 @@ def _mapa(raiz: Path, cer: sqlite3.Connection) -> dict[str, Any]:
 
 def montar(raiz: Path = Path("."), com_mapa: bool = True) -> tuple[dict[str, Any], dict[str, Any] | None]:
     """A Sala (o mesmo conteúdo que o site publicava) e o mapa dos arquivos, medidos nos bancos desta máquina."""
+    from ..farol.entrega import ler_publicada
     from .dados import Sistema, _molde, _motores
     from .pilotos import montar as pilotos_montar
     from .sala import montar as sala_montar
 
+    entrega = ler_publicada() if os.environ.get("GITHUB_ACTIONS") == "true" else None   # R140: a entrega, lida no site no ar
     sis = Sistema(raiz)
     try:
         _status, _descricao, sala = _motores(sis)
         sc = _molde(ARQ_SALA)
         sc["detalhes"].update(sala)
-        medido = sala_montar(sis.bib, sis.cer, raiz, sc["detalhes"].get("motores") or [])
+        medido = sala_montar(sis.bib, sis.cer, raiz, sc["detalhes"].get("motores") or [], entrega=entrega)
         detalhes = {**sc["detalhes"], **medido.pop("detalhes")}
         sc.update(medido)
         sc["detalhes"] = detalhes

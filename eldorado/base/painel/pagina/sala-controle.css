@@ -1,0 +1,206 @@
+/* A SALA DE CONTROLE (R140, titular, 01/01/2027: «A sala de controle deve ser alterado para o último ícone do Farol»). Saiu do dashboard.html com o mesmo
+   desenho; só é baixada quando a parte abre (FAROL_SALA, em farol.html). As letras ficam no próprio site: a tela do Farol não busca nada de fora. */
+@font-face{font-family:"Michroma";src:url(arte/fonte-michroma.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Saira Semi Condensed";src:url(arte/fonte-saira-sc-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Saira Semi Condensed";src:url(arte/fonte-saira-sc-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Saira Semi Condensed";src:url(arte/fonte-saira-sc-600.woff2) format("woff2");font-weight:600;font-display:swap}
+#fg-sala .oculto{display:none!important}
+/* SALA DE CONTROLE (nome restaurado em 12/10/2026) v3 — "a constelação" (titular, 11/10/2026; docs/prompts/PROMPT-SALA-DE-CONTROLE-CONSTELACAO-2026-10-11.md)
+   Desktop, largura total. O céu (canvas) é o fundo, sem paralaxe; as estrelas de dados são os motores. Paralaxe, 3D e
+   morph só nas informações e na janela de detalhe. Estilo restrito a esta seção. */
+#v-neural,#nv-portal{--ceu0:#070C24;--ceu1:#151B45;--estrela:#EAF2FF;--aurora:#5EE6C8;--violeta:#9B8CFF;--ambar:#FFB347;--coral:#FF6B6B;--nevoa:#8B93B8;--vidro:rgba(16,22,58,.70);
+  font-family:"Saira Semi Condensed","Saira","Arial Narrow",sans-serif;color:var(--estrela)}
+#v-neural .obs{position:relative;width:calc(100vw - var(--sbw,0px));margin-left:calc(50% - 50vw + var(--sbw,0px) / 2);background:transparent}
+/* R118 e R140: o céu estrelado é o do Farol (#fg-ceu, ceu-estrelado.js); a Sala não desenha outro por cima */
+#v-neural canvas.ceu{position:fixed;top:0;left:0;display:block;width:100vw;height:100vh;z-index:0;pointer-events:none}
+/* 24/10/2026 (titular): o fundo fixo ao rolar (sem paralaxe); a rede (as linhas entre as etapas, as constelações e as
+   estrelas dos motores) presa ao conteúdo, numa camada vetorial remedida quando o conteúdo muda: sempre no lugar */
+
+#v-neural .mapa-arq{position:relative;margin-top:34px;padding:22px 24px 26px;--v:#16a34a;--am:#d97706;--r:#dc2626;--c:#a3a3a3;--acc:#7fb0de;--mot:#b89cf5;--ban:#5cc5d8}
+#v-neural .mapa-topo{display:flex;gap:20px;justify-content:space-between;align-items:flex-start}
+#v-neural .mapa-topo h3{margin:0 0 6px;font-size:20px}#v-neural .mapa-topo p{margin:0;font-size:13px;max-width:95ch;line-height:1.5}
+#v-neural #nv-mapa-q{min-width:300px;background:rgba(7,12,36,.6);border:1px solid rgba(155,140,255,.35);color:#EAF2FF;border-radius:8px;padding:8px 10px;font:inherit}
+#v-neural .mapa-leg{display:flex;flex-wrap:wrap;gap:16px;margin:14px 0 10px;font-size:12.5px;color:#C9CFEA}
+#v-neural .mapa-leg i{display:inline-block;vertical-align:middle;margin-right:6px}
+#v-neural .mapa-leg .pt{width:10px;height:10px;border-radius:50%}#v-neural .mapa-leg .anel{background:transparent;border:2px solid;width:12px;height:12px}
+#v-neural .mapa-leg .ln{width:18px;height:2px}
+#v-neural .mapa-placar{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 16px}
+#v-neural .mapa-placar div{background:rgba(7,12,36,.55);border:1px solid rgba(155,140,255,.2);border-radius:10px;padding:8px 12px;font-size:12px;color:#C9CFEA}
+#v-neural .mapa-placar b{display:block;font-size:20px;color:#EAF2FF}
+#v-neural .mapa-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+#v-neural .mapa-col h4{margin:0 0 10px;font-size:14px;display:flex;align-items:center;gap:8px}
+#v-neural .mapa-grupo{margin:0 0 12px;padding:8px 10px;border:1px solid rgba(155,140,255,.14);border-radius:10px;background:rgba(7,12,36,.35)}
+#v-neural .mapa-grupo .gt{font-size:11.5px;color:#8B93B8;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+#v-neural .mapa-arq .st{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;color:#DDE3F7;padding:3px 4px;border-radius:6px;cursor:pointer;font:12.5px/1.3 "Saira Semi Condensed",sans-serif}
+#v-neural .mapa-arq .st:hover,#v-neural .mapa-arq .st.sel{background:rgba(127,176,222,.14)}#v-neural .mapa-arq .st.lig{background:rgba(22,163,74,.12)}
+#v-neural .mapa-arq .st .dot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2px #0b1030,0 0 0 4px var(--anel)}
+#v-neural .mapa-arq .st small{margin-left:auto;color:#8B93B8;font-size:10.5px}
+#v-neural .mapa-arq .st.oculto{display:none}#v-neural .mapa-arq.foco .st:not(.sel):not(.lig){opacity:.35}
+#v-neural .mapa-linhas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#v-neural .mapa-ficha{display:none;position:fixed;top:90px;right:18px;width:min(420px,32vw);max-height:calc(100vh - 110px);z-index:30;background:rgba(10,15,44,.97);border:1px solid rgba(127,176,222,.45);border-radius:12px;padding:16px 18px;font-size:13px;line-height:1.5;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#v-neural .mapa-arq.com-ficha .mapa-cols{margin-right:min(440px,34vw)}
+@media (max-width:1100px){#v-neural .mapa-ficha{position:sticky;top:auto;bottom:12px;width:auto;margin-top:16px}#v-neural .mapa-arq.com-ficha .mapa-cols{margin-right:0}}
+#v-neural .mapa-ficha.aberta{display:block}#v-neural .mapa-ficha dt{color:#8B93B8;font-size:11.5px;margin-top:8px;text-transform:uppercase;letter-spacing:.04em}
+#v-neural .mapa-ficha dd{margin:2px 0 0}#v-neural .mapa-ficha code{font-size:12px;color:#BFD6F2}
+#v-neural .mapa-ficha .fechar{float:right;background:none;border:1px solid rgba(155,140,255,.35);color:#EAF2FF;border-radius:6px;padding:3px 10px;cursor:pointer}
+@media (max-width:1100px){#v-neural .mapa-cols{grid-template-columns:1fr}}
+#v-neural svg.rede{position:absolute;top:0;left:0;width:100%;z-index:0;pointer-events:none;overflow:visible}
+#v-neural svg.rede .cons line{stroke:rgba(155,140,255,.30);stroke-width:.9}
+#v-neural svg.rede .cons circle{fill:#EAF2FF;opacity:.8}
+#v-neural svg.rede .cons.acesa line{stroke:rgba(94,230,200,.9);stroke-width:1.6}
+#v-neural svg.rede .cons.acesa circle{opacity:1}
+#v-neural svg.rede .vermelha{animation:nvpisca 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+#v-neural svg.rede .ambar{animation:nvpisca 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes nvpisca{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.72)}}
+@media (prefers-reduced-motion: reduce){#v-neural svg.rede .vermelha,#v-neural svg.rede .ambar{animation:none}}
+#v-neural .palco{position:relative;z-index:1;padding:42px 3.2vw 70px}
+#v-neural .mx,#nv-portal .mx{font-family:"Michroma","Saira",sans-serif;letter-spacing:.02em}
+#v-neural .faint,#nv-portal .faint{color:var(--nevoa)}
+/* observatório */
+#v-neural .topo{display:grid;grid-template-columns:minmax(280px,25%) minmax(0,1fr) minmax(300px,29%);gap:28px;align-items:stretch;margin-bottom:34px}
+#v-neural .titulo h2{margin:0;font:400 34px/1.05 "Michroma",sans-serif}
+#v-neural .titulo p{margin:12px 0 18px;color:#C9CFEA;font-size:16px;line-height:1.5;max-width:46ch}
+#v-neural .vidro{background:var(--vidro);contain:paint;border:1px solid rgba(155,140,255,.22);
+  border-radius:22px;box-shadow:0 30px 70px -40px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.06)}
+#v-neural .nucleo{display:flex;gap:18px;align-items:center;padding:16px 20px}
+/* 24/10/2026 (titular): o servidor abaixo do índice; a altura limitada à do painel de alarmes (preenche o que sobra da coluna) */
+#v-neural .topo>.titulo{display:flex;flex-direction:column;min-height:0}
+#v-neural .titulo .esteira{flex:1 1 auto;margin-top:16px;padding:14px 16px;display:flex;flex-direction:column}
+#v-neural .titulo .tubo{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#v-neural .titulo .tubo b{font-size:clamp(13px,1vw,17px)}
+#v-neural .maquina{padding:14px 16px;overflow:visible;display:flex;flex-direction:column}   /* sem rolagem: a altura acompanha o conteúdo */
+#v-neural .maquina h3{margin:0 0 10px;font-size:14px}
+#v-neural .maquina .mq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#v-neural .maquina .med{background:rgba(7,12,36,.45);border:1px solid rgba(155,140,255,.18);border-radius:10px;padding:6px 6px 8px;text-align:center;min-width:0}
+#v-neural .maquina .med .rod{font-size:10.5px;line-height:1.3;margin-top:4px;overflow-wrap:anywhere}
+#v-neural .maquina .med svg{display:block;margin:0 auto}#v-neural .maquina .med small{font-size:12px;color:#C9CFEA;margin-top:2px}
+#v-neural .maquina .med b{font:400 20px "Michroma",sans-serif;color:#EAF2FF}#v-neural .maquina .med small{display:block;color:#8B93B8;font-size:11px;margin-bottom:4px}
+#v-neural .maquina .barra{position:relative;height:6px;border-radius:4px;background:rgba(155,140,255,.18);margin-top:6px;overflow:visible}
+#v-neural .maquina .barra i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+#v-neural .maquina .barra .alvo{position:absolute;top:-3px;bottom:-3px;width:2px;background:#EAF2FF;opacity:.7;left:85%}
+#v-neural .maquina .curva{margin-top:10px}#v-neural .maquina .rod{margin-top:8px;color:#8B93B8;font-size:11.5px;line-height:1.45}
+#v-neural .contagens{display:grid;gap:8px;font-size:15px}
+#v-neural .contagens span{display:flex;align-items:center;gap:9px}
+#v-neural .contagens i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 12px currentColor}
+#v-neural .alarmes{padding:16px 18px}
+#v-neural .alarmes h3,#v-neural .esteira h3{margin:0 0 10px;font:600 15px "Saira Semi Condensed",sans-serif;color:#C9CFEA}
+#v-neural .janelas{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:6px}
+#v-neural .jan{border:0;text-align:left;cursor:pointer;border-radius:10px;padding:8px 10px;font:500 13.5px/1.2 "Saira Semi Condensed",sans-serif;background:rgba(255,255,255,.05);color:#AEB5D6;
+  display:flex;gap:8px;align-items:center;min-height:40px;transition:transform .2s,background .2s}
+#v-neural .jan .luz{width:10px;height:10px}
+#v-neural .jan.amarelo{background:rgba(255,179,71,.16);color:#FFE2B5}
+#v-neural .jan.operacao{background:rgba(125,180,255,.14);color:#D6E6FF}
+#v-neural .jan.vermelho{background:rgba(255,61,79,.20);color:#FFD6DA;box-shadow:inset 0 0 0 1px rgba(255,61,79,.45),0 0 22px -6px rgba(255,61,79,.6)}
+#v-neural .jan:hover{transform:translateY(-2px);background:rgba(155,140,255,.18)}
+@keyframes pulsa{50%{transform:scale(1.7);opacity:.6}}
+/* LUZ DE ESTRELA (11/10): núcleo branco, cor no meio, halo largo — a vermelha cintila como Antares; as outras brilham fixas */
+#v-neural .luz,#nv-portal .luz{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;position:relative;vertical-align:middle;
+  background:radial-gradient(circle at 50% 50%,#fff 0 22%,var(--lc) 46%,var(--lc) 62%,transparent 74%);box-shadow:0 0 6px 1px var(--lc),0 0 16px 3px var(--lh)}
+#v-neural .luz.verde,#nv-portal .luz.verde{--lc:#5EE6C8;--lh:rgba(94,230,200,.38)}
+#v-neural .luz.amarelo,#nv-portal .luz.amarelo{--lc:#FFC266;--lh:rgba(255,194,102,.38)}
+#v-neural .luz.operacao,#nv-portal .luz.operacao{--lc:#7DB4FF;--lh:rgba(125,180,255,.38)}
+#v-neural .luz.cinza,#nv-portal .luz.cinza{--lc:#DDE4FF;--lh:rgba(221,228,255,.30)}
+#v-neural .luz.vermelho,#nv-portal .luz.vermelho{--lc:#FF3D4F;--lh:rgba(255,61,79,.55);animation:cintila 2.3s infinite}
+#v-neural .luz.vermelho::after,#nv-portal .luz.vermelho::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;
+  background:linear-gradient(90deg,transparent 46%,rgba(255,120,130,.75) 50%,transparent 54%),linear-gradient(0deg,transparent 46%,rgba(255,120,130,.75) 50%,transparent 54%);
+  border-radius:50%;opacity:.75;animation:raios 2.3s infinite}
+@keyframes cintila{0%,100%{filter:brightness(1);box-shadow:0 0 6px 1px #FF3D4F,0 0 18px 4px rgba(255,61,79,.55)}
+  12%{filter:brightness(1.55);box-shadow:0 0 9px 2px #FF6A76,0 0 28px 8px rgba(255,61,79,.75)}24%{filter:brightness(.8)}
+  37%{filter:brightness(1.35);box-shadow:0 0 8px 2px #FF5363,0 0 24px 6px rgba(255,61,79,.65)}55%{filter:brightness(.9)}
+  71%{filter:brightness(1.6);box-shadow:0 0 10px 3px #FF7A84,0 0 32px 10px rgba(255,61,79,.8)}86%{filter:brightness(.85)}}
+@keyframes raios{0%,100%{transform:scale(.7) rotate(0deg);opacity:.45}12%{transform:scale(1.15) rotate(8deg);opacity:.9}37%{transform:scale(.95) rotate(-4deg);opacity:.7}71%{transform:scale(1.25) rotate(6deg);opacity:1}}
+#v-neural .esteira{padding:16px 18px}
+#v-neural .tubo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px}
+#v-neural .tubo div{background:rgba(94,230,200,.07);border-radius:12px;padding:8px 10px}
+#v-neural .tubo b{display:block;font:400 clamp(13px,1.05vw,18px) "Michroma",sans-serif;color:var(--aurora);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-neural .tubo small{font-size:12px;color:#AEB5D6;display:block;line-height:1.2}
+/* faixas das etapas */
+#v-neural .faixa{position:relative;display:grid;grid-template-columns:minmax(260px,21%) 1fr minmax(300px,24%);gap:26px;align-items:center;margin:0 0 54px;padding:22px 26px;cursor:pointer;
+  transition:border-color .3s,box-shadow .3s}
+#v-neural .faixa:hover{border-color:rgba(94,230,200,.45)}
+#v-neural .faixa:focus-visible{outline:3px solid var(--aurora);outline-offset:4px}
+
+#v-neural .etq{display:flex;gap:16px;align-items:flex-start}
+#v-neural .etq .num{font:400 40px/1 "Michroma",sans-serif;color:transparent;-webkit-text-stroke:1px rgba(155,140,255,.85)}
+#v-neural .etq h3{margin:2px 0 6px;font:400 19px "Michroma",sans-serif}
+#v-neural .etq p{margin:0;color:#C9CFEA;font-size:14.5px;line-height:1.45}
+#v-neural .etq .est{display:inline-block;margin-top:10px;font:600 12.5px "Saira Semi Condensed",sans-serif;padding:3px 10px;border-radius:999px}
+#v-neural .medidas{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+#v-neural .med{display:flex;flex-direction:column;align-items:center;gap:2px;width:118px;border:0;background:none;color:inherit;cursor:pointer;padding:0}
+#v-neural .med small{font-size:12.5px;text-align:center;color:#AEB5D6;line-height:1.2;min-height:30px}
+#v-neural .cnt{display:flex;flex-direction:column;justify-content:center;min-width:120px;padding:6px 0 6px 14px;border-left:1px solid rgba(155,140,255,.25)}
+#v-neural .cnt b{font:400 24px/1.1 "Michroma",sans-serif}
+#v-neural .cnt small{font-size:12.5px;color:#AEB5D6;margin-top:4px}
+#v-neural .pulso{flex:1;min-width:190px;margin-left:8px;padding:10px 14px;border-radius:14px;background:rgba(94,230,200,.06);font-size:13px;color:#C9CFEA}
+#v-neural .pulso b{color:var(--aurora);font:400 13px "Michroma",sans-serif}
+#v-neural .lista,#nv-portal .lista{font-size:13.5px;line-height:1.35}
+#v-neural .lista h4,#nv-portal .lista h4{margin:0 0 8px;font:600 13px "Saira Semi Condensed",sans-serif;color:#C9CFEA}
+#v-neural .lista div,#nv-portal .lista div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed rgba(155,140,255,.18)}
+#v-neural .lista div span:first-child,#nv-portal .lista div span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v-neural .lista div b,#nv-portal .lista div b{font-weight:600;color:var(--estrela);white-space:nowrap}
+#v-neural .lista .barra,#nv-portal .lista .barra{display:block;padding:0;border:0;height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:3px;overflow:hidden}
+#v-neural .barra i,#nv-portal .barra i{display:block;height:100%;background:linear-gradient(90deg,var(--violeta),var(--aurora))}
+/* sistema nervoso */
+#v-neural .nervoso{display:grid;grid-template-columns:1.3fr 1fr;gap:26px;margin-top:10px;align-items:stretch}
+#v-neural .fl,#v-neural .tempo .ev{cursor:pointer;border:0;text-align:left;font:inherit;color:inherit;transition:background .2s}
+#v-neural .fl:hover,#v-neural .tempo .ev:hover{background:rgba(94,230,200,.10)}
+#v-neural .fluxos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;padding:16px}
+#v-neural .fl{display:flex;gap:9px;align-items:center;font-size:13.5px;color:#C9CFEA;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.04)}
+#v-neural .fl i{width:9px;height:9px;border-radius:50%;flex:none}
+#v-neural .tempo{position:relative;padding:16px 18px;min-height:240px}
+#v-neural .tempo .rol{position:absolute;left:18px;right:12px;top:48px;bottom:14px;overflow:auto;padding-right:6px}
+#v-neural .tempo .ev{display:flex;gap:12px;width:100%;padding:6px 6px;font-size:13.5px;color:#C9CFEA;border-bottom:1px solid rgba(255,255,255,.05);background:none;border-radius:8px}
+#v-neural .tempo b{font:400 12px "Michroma",sans-serif;color:var(--aurora);min-width:108px}
+#v-neural .dica,#nv-portal .dica{position:fixed;z-index:970;pointer-events:none;background:rgba(10,14,40,.92);border:1px solid rgba(94,230,200,.4);border-radius:10px;padding:7px 10px;font-size:13px;display:none;max-width:280px}
+/* janela-holograma */
+#v-neural .veu,#nv-portal .veu{position:fixed;inset:0;z-index:960;background:radial-gradient(circle at 50% 45%,rgba(21,27,69,.55),rgba(3,6,20,.86));backdrop-filter:blur(6px);opacity:0;transition:opacity .35s;pointer-events:none}
+#v-neural .veu.on,#nv-portal .veu.on{opacity:1;pointer-events:auto}
+#v-neural #v-neural .nv-procs{max-height:150px;overflow:hidden}
+#v-neural .nv-proc{display:grid;grid-template-columns:minmax(0,1fr) 70px 54px;gap:6px;align-items:center;font-size:11.5px;line-height:1.6}
+#v-neural .nv-proc .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-neural .nv-proc .b{height:5px;background:rgba(155,140,255,.18);border-radius:3px;overflow:hidden}
+#v-neural .nv-proc .b i{display:block;height:5px;background:#9B8CFF}
+#v-neural .nv-proc .v{text-align:right;font-variant-numeric:tabular-nums}
+.holo .nv-ciente{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#5EE6C8;color:#0E1430;font-weight:800;font-size:14px;cursor:pointer}
+.holo .nv-ciente:focus-visible{outline:2px solid #EAF2FF;outline-offset:3px}
+.holo,#nv-portal .holo{position:fixed;z-index:961;left:50%;top:50%;width:min(1180px,88vw);max-height:86vh;box-sizing:border-box;overflow:auto;transform-origin:top left;padding:30px 34px 34px;
+  background:linear-gradient(160deg,rgba(32,38,92,.94),rgba(12,17,46,.96));border:1px solid rgba(94,230,200,.35);border-radius:26px;
+  box-shadow:0 0 0 1px rgba(155,140,255,.12),0 40px 120px -30px rgba(94,230,200,.35),inset 0 1px 0 rgba(255,255,255,.08);display:none}
+#v-neural .holo::before,#nv-portal .holo::before{content:"";position:absolute;inset:0;border-radius:26px;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px)}
+#v-neural .holo .conteudo,#nv-portal .holo .conteudo{opacity:0;transition:opacity .22s .2s}#v-neural .holo.pronta .conteudo{opacity:1}
+#v-neural .holo h3,#nv-portal .holo h3{margin:4px 0 6px;font:400 26px "Michroma",sans-serif}
+#v-neural .holo .fechar,#nv-portal .holo .fechar{float:right;border:1px solid rgba(94,230,200,.5);background:transparent;color:var(--aurora);border-radius:999px;padding:7px 16px;font:600 14px "Saira Semi Condensed",sans-serif;cursor:pointer}
+#v-neural .medidas{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+#v-neural .med-rel{display:flex;flex-wrap:wrap;gap:10px}
+#v-neural .med-num{display:flex;flex-wrap:wrap;gap:6px}
+#v-neural .cnt-c{display:flex;flex-direction:column;justify-content:center;min-width:104px;max-width:180px;padding:5px 9px;border:0;border-left:3px solid var(--c);border-radius:8px;background:rgba(155,140,255,.07);color:inherit;text-align:left;cursor:pointer}
+#v-neural .cnt-c b{font:400 16px/1.15 "Michroma",sans-serif}#v-neural .cnt-c small{font-size:11px;color:#AEB5D6;margin-top:3px;line-height:1.25}
+#v-neural .medidas .pulso{margin-left:0;flex:none;width:auto}
+.ciente-b{margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(224,123,0,.10);border:1px solid rgba(224,123,0,.35);font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ciente-b.licao{background:rgba(94,230,200,.07);border-color:rgba(94,230,200,.35)}
+.bt-ciente{border:0;border-radius:8px;padding:6px 10px;background:#E07B00;color:#fff;font-weight:600;cursor:pointer}.ciente-ok{color:#5EE6C8;font-weight:600}
+#v-neural .holo .grade,#nv-portal .holo .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:16px;margin-top:18px}
+#v-neural .holo .inst,#nv-portal .holo .inst{background:rgba(255,255,255,.04);border:1px solid rgba(155,140,255,.18);border-radius:18px;padding:16px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;overflow:hidden}
+#v-neural .holo .inst h4,#nv-portal .holo .inst h4{margin:0 0 4px;font:600 16px "Saira Semi Condensed",sans-serif}
+#v-neural .holo dl,#nv-portal .holo dl{margin:6px 0 0;display:grid;grid-template-columns:82px minmax(0,1fr);gap:4px 10px;font-size:13.5px;line-height:1.4}
+#v-neural .holo dt,#nv-portal .holo dt{color:var(--nevoa)}#v-neural .holo dd{margin:0;color:#DDE2F6;overflow-wrap:anywhere}
+#v-neural .holo .inst>div,#nv-portal .holo .inst>div{min-width:0}
+#v-neural .holo .bloco,#nv-portal .holo .bloco{margin-top:22px}
+#v-neural .holo .bloco h4,#nv-portal .holo .bloco h4{margin:0 0 10px;font:400 14px "Michroma",sans-serif;color:var(--aurora)}
+#v-neural [data-det],#nv-portal [data-det]{cursor:pointer;border-radius:7px;transition:background .2s}
+#v-neural [data-det]:hover,#nv-portal [data-det]:hover{background:rgba(94,230,200,.12)!important}
+#nv-portal .det-caixa{grid-column:1/-1;margin:6px 0 10px;padding:12px 14px;border-radius:12px;background:rgba(94,230,200,.08);border:1px solid rgba(94,230,200,.35);font-size:13.5px;line-height:1.5;color:#DDE2F6}
+#nv-portal .det-caixa b{color:#EAF2FF}#nv-portal .det-caixa .faint{color:#8B93B8}
+#nv-portal .cabeca-const{display:flex;gap:16px;align-items:center;margin:2px 0 10px;padding:10px 14px;border-radius:14px;background:rgba(155,140,255,.10);border:1px solid rgba(155,140,255,.28)}
+#nv-portal .cabeca-const b{font:400 15px "Michroma",sans-serif;color:#EAF2FF}
+#v-neural .tubo button,#v-neural .nucleo,#v-neural .contagens span{cursor:pointer}
+#v-neural .tubo button{border:0;text-align:left;font:inherit;color:inherit;background:rgba(94,230,200,.07);border-radius:12px;padding:8px 10px}
+#v-neural .tubo button:hover{background:rgba(94,230,200,.16)}
+#v-neural .matriz,#nv-portal .matriz{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}
+#v-neural .matriz span,#nv-portal .matriz span{font-size:12px;padding:5px 7px;border-radius:7px;background:rgba(255,255,255,.04);display:flex;gap:6px;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#v-neural .matriz i,#nv-portal .matriz i{width:7px;height:7px;border-radius:50%;flex:none}
+@media (prefers-reduced-motion:reduce){#v-neural .faixa,#v-neural .faixa .cam,#v-neural .jan,#v-neural .veu{transition:none}#v-neural .jan.vermelho i{animation:none}}
+
+/* 11/10 (auditoria do Chrome): regras da janela copiadas para o portal, uma a uma — antes só a 1ª regra de cada linha */
+#nv-portal .holo.pronta .conteudo{opacity:1}
+#nv-portal .holo dd{margin:0;color:#DDE2F6;overflow-wrap:anywhere}

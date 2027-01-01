@@ -339,13 +339,10 @@ window.fichaEmpresa=async function(uid,opc){
 window.fichaApoiador=window.fichaEmpresa;   // nome antigo, para não quebrar chamada remanescente
 
 /* HISTÓRICO DE DOAÇÕES (Rouanet) dentro da ficha da empresa (titular, 25/09): as doadoras vivem na lista de
-   destinação tributária, não numa segunda lista. O histórico vem em fatias pelo começo do CNPJ
-   (dados/doadoras/h/NN.json), carregado só quando a ficha abre. */
-const _doaFatias={}; const _brl=v=>"R$ "+Number(v||0).toLocaleString("pt-BR",{maximumFractionDigits:0});
+   destinação tributária, não numa segunda lista. O total vem com a ficha; o ano a ano não é gerado. */
+const _brl=v=>"R$ "+Number(v||0).toLocaleString("pt-BR",{maximumFractionDigits:0});
 window.historicoRouanet=async function(cnpj){
-  const cn=String(cnpj||"").replace(/\D/g,""); if(cn.length<8) return null;
-  const f=cn.slice(0,2); if(!_doaFatias[f]){ try{ const r=await fetch(`dados/doadoras/h/${f}.json?v=${Date.now()}`); _doaFatias[f]=r.ok?await r.json():{}; }catch(e){ _doaFatias[f]={}; } }
-  return _doaFatias[f][cn]||null;
+  return null;   // 01/01/2027 (R140): as fatias ano a ano nunca foram geradas pelo sistema; cada ficha pedia um arquivo que não existe
 };
 window.htmlHistoricoRouanet=function(e,h){
   const s=e.salic||{}; if(!s.total&&!h) return "";
@@ -355,7 +352,7 @@ window.htmlHistoricoRouanet=function(e,h){
     (h?`${anos.map(([a,v])=>`<div style="display:grid;grid-template-columns:44px 1fr 120px;gap:8px;align-items:center;font-size:12px"><span>${a}</span><div class="hist-barra" style="width:${Math.max(2,100*v/mx)}%"></div><span style="text-align:right;font-variant-numeric:tabular-nums">${_brl(v)}</span></div>`).join("")}
         <div class="fdoc-t">Estado de destino do recurso</div><div class="cfg-tags">${Object.entries(h.por_uf_destino||{}).map(([u,v])=>`<span>${esc(u)} · ${_brl(v)}</span>`).join("")||"<span class=meta>sem estado identificado</span>"}</div>
         <div class="fdoc-t">Projetos apoiados (mais recentes)</div><table class="cfg-t"><tbody>${(h.projetos||[]).slice(0,40).map(x=>`<tr><td>${esc(x.data||"")}</td><td>${esc(x.projeto||"PRONAC "+x.pronac)}</td><td>${esc(x.uf||"")}</td><td style="text-align:right;white-space:nowrap">${_brl(x.valor)}</td></tr>`).join("")}</tbody></table>`
-      :`<p class=meta>O ano a ano, os projetos apoiados e o estado de destino desta empresa estão sendo coletados no servidor, das maiores doadoras para as menores; aparecem aqui assim que a coleta passar por ela.</p>`);
+      :`<p class=meta>O ano a ano e os projetos apoiados por esta empresa estão na consulta pública do SALIC, do Ministério da Cultura.</p>`);
 };
 
 /* ===== A EMPRESA NO PERGAMINHO (titular, 01/11/2026): o popup "Pergaminho" (pergaminho.js/css, carregados só ao abrir) ===== */

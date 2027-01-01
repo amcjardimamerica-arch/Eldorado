@@ -973,7 +973,8 @@ VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "perg
                "oscs-trilha.js", "oscs-parlamentares.js", "oscs-emendas.js", "oscs-processos.js", "biblioteca-historico.js", "biblioteca-historico.css",
                "farol.css", "farol.js",
                "giroscopio/giroscopio.html", "farol-documentos.js", "farol-plano.js", "farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js",
-               "farol-drive.js", "farol-acervo.js", "farol-agua.js", "ceu-estrelado.js", "empresas-pedido.js", "farol-empresas.js", "farol-empresas.css")
+               "farol-drive.js", "farol-acervo.js", "farol-agua.js", "ceu-estrelado.js", "empresas-pedido.js", "farol-empresas.js", "farol-empresas.css",
+               "sala-controle.css", "sala-controle.js", "github-pedido.js")
 
 
 def _versionar(saida: Path) -> dict[str, str]:
@@ -1057,6 +1058,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     except Exception as e:  # noqa: BLE001 — a lista não derruba o painel; o motivo aparece na aba
         D["proximas_aberturas"], D["proximas_aberturas_erro"] = [], f"{type(e).__name__}: {str(e)[:200]}"
     arquivos: dict[str, Any] = {"farol.json": farol}
+    erros_farol: dict[str, str] = {"editais": D["enquadramento_erro"]} if D.get("enquadramento_erro") else {}   # R140: o que falhou ao montar o Farol
     # 24/12/2026 (R73): a gestão da captação — as regras públicas, as empresas a visitar e os resultados achados
     try:
         from ..farol import gestao as _gestao
@@ -1208,6 +1210,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
         from ..farol import acervo as _acervo
         _acervo.publicar(raiz, saida / "dados" / "leis")
     except Exception as e:  # noqa: BLE001 — sem o texto, a Biblioteca segue com a lista e o endereço oficial
+        erros_farol["leis"] = f"o texto das leis não saiu: {type(e).__name__}: {str(e)[:120]}"
         print(f"::warning::Farol, acervo de leis: {type(e).__name__}: {str(e)[:200]}")
     for nome, v in arquivos.items():
         if isinstance(v, dict) and nome in ("motores.json", "status_motores.json"):
@@ -1217,6 +1220,13 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
                         m.update({k: status_pilotos[m["id"]][k] for k in ("luz", "ultima", "resultado") if k in m or k == "luz"})
         (saida / "dados" / nome).write_text(_json(v), encoding="utf-8")
     _versionar(saida)
+    # R140 (titular, 01/01/2027): a entrega no Farol, conferida no site pronto; a produção lê e mostra na Sala de controle
+    try:
+        from ..farol.entrega import conferir as _conferir
+        _conferir(saida, fora_da_associacao, {(r[0], r[1]) for r in sis.bib.execute(
+            "SELECT livro_id, item FROM certidao WHERE situacao = 'dispensado' AND item IN ('Órgão / financiador', 'Objeto')")}, erros_farol, D["livros_de"])
+    except Exception as e:  # noqa: BLE001 — a conferência não derruba o painel; sem ela, a Sala diz «sem leitura»
+        print(f"::warning::Farol, conferência da entrega: {type(e).__name__}: {str(e)[:200]}")
     texto = _json(D)
     (saida / "dashboard-dados.json").write_text(texto, encoding="utf-8")
     (saida / "dashboard-dados.js").write_text(f"window.DADOS={texto};", encoding="utf-8")

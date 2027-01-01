@@ -196,7 +196,7 @@ def test_a_sala_e_enviada_logo_depois_de_medida_e_avisa_quando_religa(tmp_path):
     f = json.loads((tmp_path / "painel_vivo/sala_controle.json").read_text())["fonte"]
     assert f["origem"] == "produção" and f["religando_desde"] and f["religando_motivo"] == "troca de ciclo" and f["religando_espera_min"] == 45
     assert not vivo.marcar_religando(tmp_path / "nada")
-    pagina = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
+    pagina = Path("eldorado/base/painel/pagina/sala-controle.js").read_text(encoding="utf-8")
     assert "A produção está religando" in pagina and "A produção está PARADA" in pagina and "religando_desde" in pagina
 
 

@@ -25,7 +25,7 @@ def test_todo_instrumento_tem_a_classe_declarada(tmp_path):
     s = _sala(tmp_path)
     inst = s["instrumentos"]
     assert inst and all(x.get("classe") in ("operacao", "falha") for x in (inst.values() if isinstance(inst, dict) else inst))
-    assert {"ve_para_o_chrome", "de_decisoes", "es_expurgo", "fa_fecham_7d", "ab_link_oficial"} <= OPERACAO
+    assert {"ve_para_o_chrome", "de_decisoes", "es_expurgo", "ab_link_oficial"} <= OPERACAO
 
 
 def test_fila_do_chrome_acima_do_limite_nao_tira_a_etapa_externa_do_verde():

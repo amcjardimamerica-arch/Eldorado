@@ -68,7 +68,7 @@ def test_o_relogio_da_sala_a_cada_15_minutos_no_maximo():
 
 
 def test_a_pagina_mostra_a_origem_a_idade_e_o_que_mudou():
-    p = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
+    p = Path("eldorado/base/painel/pagina/sala-controle.js").read_text(encoding="utf-8")
     assert "Medida pela própria produção" in p and "nvMudou(" in p and "medição atrasada" in p and "Aguardando a medição da produção" in p
     assert "atualiza a cada passagem do maestro" not in p
 
@@ -218,7 +218,7 @@ def test_o_mapa_separa_a_causa_propria_da_herdada():
     """Passo 10: a R45 continua (âmbar se algum usuário falha), e o mapa diz se o âmbar é herdado."""
     s = Path("eldorado/base/cerebro/mapa_arquivos.py").read_text(encoding="utf-8")
     assert s.count("herdado.add(p)") == 2 and '{"h": 1}' in s
-    assert "âmbar herdado de quem usa" in Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
+    assert "âmbar herdado de quem usa" in Path("eldorado/base/painel/pagina/sala-controle.js").read_text(encoding="utf-8")
 
 
 def test_o_prazo_antes_da_ficha_e_dispensado(bancos, gravador):

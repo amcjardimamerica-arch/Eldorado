@@ -27,7 +27,7 @@ from eldorado.base.nucleo.eventos import ler
 from eldorado.base.painel import sala
 
 T = datetime.now(timezone.utc).replace(microsecond=0)
-PAGINA = Path("eldorado/base/painel/pagina/dashboard.html")
+PAGINA = Path("eldorado/base/painel/pagina/sala-controle.js")          # R140: a Sala mora no Farol, no arquivo dela
 
 
 def _ha(horas: float) -> str:
@@ -109,7 +109,7 @@ def test_o_livro_guardado_de_outro_estado_nao_deixa_o_lote_sem_retorno(bancos, t
 # o script da Sala inteiro, fora do navegador: os elementos da página são caixas que guardam o que o script escreve nelas
 NAVEGADOR = r"""
 const {pagina, medida} = JSON.parse(require("fs").readFileSync(0, "utf8")), nada = () => {}, caixa = {};
-const codigo = [...pagina.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(c => c.includes("window.desenhaNeural="));
+const codigo = pagina;
 const el = i => caixa[i] ||= new Proxy({innerHTML: "", textContent: "", style: {setProperty: nada}, classList: {add: nada, remove: nada}}, {get: (o, k) => k in o ? o[k] : nada});
 const tela = {window: {}, localStorage: {getItem: nada}, matchMedia: () => ({}), addEventListener: nada, requestAnimationFrame: nada, setInterval: nada, innerWidth: 0,
   IntersectionObserver: class { observe() {} }, ResizeObserver: class { observe() {} }, fetch: async () => ({ok: true, json: async () => medida}),

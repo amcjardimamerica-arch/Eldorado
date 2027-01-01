@@ -266,7 +266,8 @@ def test_o_fluxo_que_nao_roda_na_agenda_dele_sai_do_verde(monkeypatch):
     monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout=0: io.BytesIO(json.dumps({"workflow_runs": [execucao]}).encode()))
     fluxos = {f["nome"]: f for f in sala._github(T)}
     vigia, farol, qualidade, ciclo = (fluxos[n] for n in ("Vigia", "Resultados dos editais (Farol)", "Qualidade", "Eldorado"))
-    pagina = next(x for x in PAINEL.read_text(encoding="utf-8").split("<script>") if "const luzFluxo=" in x)
+    sala_js = (PAINEL.parent / "sala-controle.js").read_text(encoding="utf-8")            # R140: a Sala mora no Farol; a parte da página é a dos fluxos
+    pagina = next(x for x in sala_js.split("\n(function(){") if "const luzFluxo=" in x)
     quadro = pagina[pagina.index('    $("nv-fluxos").innerHTML='):pagina.index('    $("nv-tempo").innerHTML=')]
     consts = "\n".join([*re.findall(r"^  const (?:e|n|idade|PT|atrasoFluxo)=.*$", pagina, re.M), re.search(r"  const luzFluxo=[\s\S]*?\};\n", pagina).group(0)])
 

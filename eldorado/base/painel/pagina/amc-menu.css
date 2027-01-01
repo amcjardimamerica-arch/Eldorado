@@ -90,8 +90,8 @@ body.inicial #app > header::before{content:"";position:absolute;top:-18px;left:5
   background:url(arte/cabecalho-sem-logo.png) center top / 100% auto no-repeat;
   background-image:image-set(url(arte/cabecalho-sem-logo.webp) type("image/webp"),url(arte/cabecalho-sem-logo.png) type("image/png"));z-index:-1;pointer-events:none}
 body.inicial #app > header{padding-top:calc(100vw * 343 / 1536 - 18px)!important}
-/* as páginas escuras (o Calendário e a Sala de controle) assumem o céu também atrás do topo transparente */
-body:has(#v-calendario:not(.oculto)),body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 38% 48%,#1E2742 0,#121A31 42%,#0A0F1F 78%,#070A15 100%) fixed!important}
+/* a página escura (o Calendário) assume o céu também atrás do topo transparente */
+body:has(#v-calendario:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 38% 48%,#1E2742 0,#121A31 42%,#0A0F1F 78%,#070A15 100%) fixed!important}
 #app > header{background:transparent!important;padding:150px 0 0!important;text-align:center;position:relative;z-index:40;border:0!important;box-shadow:none!important;outline:0!important}
 /* O BOTÃO FIXO NO TOPO (titular, 01/11/2026): a logomarca no centro; o Eldorado à esquerda e o Farol de Alexandria à
    direita, na mesma linha, cada um com as opções abrindo embaixo dele; acima, o espaço para o pássaro voar */

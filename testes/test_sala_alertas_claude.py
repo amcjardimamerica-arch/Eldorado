@@ -11,6 +11,6 @@ def test_expurgo_e_chrome_so_acima_de_50_ou_de_uma_semana():
 
 
 def test_a_sobrecarga_tem_a_marca_de_ciencia():
-    h = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
+    h = Path("eldorado/base/painel/pagina/sala-controle.js").read_text(encoding="utf-8")
     assert "Ciente — retirar o alerta" in h and "SC=filtraCientes(await r.json())" in h and "SC=filtraCientes(novo)" in h
     assert "nvAlerta('${e(j.id)}',this)" in h

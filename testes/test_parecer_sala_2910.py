@@ -72,7 +72,7 @@ def test_o_diario_se_divide_em_partes():
 
 
 def test_a_sala_le_os_campos_certos():
-    p = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
+    p = Path("eldorado/base/painel/pagina/sala-controle.js").read_text(encoding="utf-8")
     s = Path("eldorado/base/painel/sala.py").read_text(encoding="utf-8")
     assert '"cartorio_itens": _eficiencia_itens(bib, AB)' in s and '"proximo_passo": _proximo_passo(bib, AB)' in s
     assert '"comparacao_r01": _comparacao_r01(cer, agora)' in s and "motores = _motores_com_luz(mods, cer, agora)" in s
@@ -382,7 +382,7 @@ def test_a_prevencao_vigia_quarentena_e_tendencias():
     assert len(conftest.QUARENTENA_REDE) == 6
     s = Path("eldorado/base/painel/sala.py").read_text(encoding="utf-8")
     for i in ('"es_orfaos"', '"hi_crescimento"', '"ma_memoria_etapa"'):
-        assert i in s and i in Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
+        assert i in s and i in Path("eldorado/base/painel/pagina/sala-controle.js").read_text(encoding="utf-8")
 
 
 def test_os_lotes_do_dia_cobrem_a_fila_inteira():

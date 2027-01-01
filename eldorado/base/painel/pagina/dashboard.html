@@ -6,8 +6,8 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <meta name="robots" content="noindex,nofollow">
-<!-- R128 (titular, 31/12/2026): o Ranking de empresas foi para o Farol; o endereço antigo leva direto para lá, com a mesma empresa -->
-<script>(function(){var m=/^#empresas(?:\/(.*))?$/.exec(location.hash);if(m)location.replace("farol.html#empresas/"+(m[1]||"goias"));})()</script>
+<!-- R128 (titular, 31/12/2026): o Ranking de empresas foi para o Farol; o endereço antigo leva direto para lá, com a mesma empresa. R140 (01/01/2027): a Sala de controle também -->
+<script>(function(){var m=/^#empresas(?:\/(.*))?$/.exec(location.hash);if(m)location.replace("farol.html#empresas/"+(m[1]||"goias"));if(location.hash==="#neural")location.replace("farol.html#sala");})()</script>
 <title>Painel · A.M.C. Jardim América</title>
 <style>
 :root{--fundo:#FBFBFA;--cartao:#FFFFFF;--tinta:#23272E;--suave:#68707C;--linha:#E4E1D8;
@@ -939,7 +939,7 @@ footer{color:var(--suave);font-size:12px;text-align:center;padding-top:26px}
 <button data-v="calendario" class="on">Calendário</button>
 <button data-v="editais">Oportunidades Abertas</button>
 <button data-v="bussola">Bússola</button>
-<button data-v="cartorio">Cartório</button><button data-v="neural">Sala de controle</button>
+<button data-v="cartorio">Cartório</button>
 </div>
 <div class="subnav oculto" id="nav-farol">
 <button data-v="f-editais" class="on">Enquadramento</button>
@@ -961,7 +961,6 @@ footer{color:var(--suave);font-size:12px;text-align:center;padding-top:26px}
     <button onclick="modulo('eldorado');mostra('editais')">Oportunidades Abertas</button>
     <button onclick="modulo('eldorado');mostra('bussola')">Bússola</button>
     <button onclick="modulo('eldorado');mostra('cartorio')" title="Certidões de fonte oficial e eficiência por item">Cartório</button>
-    <button onclick="modulo('eldorado');mostra('neural')" title="Rede neural e maestro: cada função num mostrador, com acionamento, efeito e resultado">Sala de controle</button>
   </nav>
 </div>
 <div class="hotzona" id="hot-farol">
@@ -971,6 +970,7 @@ footer{color:var(--suave);font-size:12px;text-align:center;padding-top:26px}
     <button onclick="modulo('farol');mostra('f-editais')">Enquadramento</button>
     <button onclick="modulo('farol');mostra('f-documentos')">Documentos</button>
     <button onclick="modulo('farol');mostra('f-biblioteca')">Biblioteca</button>
+    <button onclick="location.href='farol.html#sala'" title="O sistema inteiro: cada função num mostrador, da coleta à entrega no Farol">Sala de controle</button>
   </nav>
 </div>
 </div>
@@ -1165,9 +1165,9 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
   <nav class="nav" aria-label="Navegação">
     <div class="grupo"><button type="button" id="sj-inicio">Início</button></div>   <!-- 29/10/2026 (titular): só o botão principal, sem menu -->
     <div class="grupo"><button type="button" aria-haspopup="true">Eldorado</button>
-      <div class="menu" role="menu"><button type="button" role="menuitem" data-ir="eldorado:calendario">Calendário</button><button type="button" role="menuitem" data-ir="eldorado:editais">Oportunidades Abertas</button><button type="button" role="menuitem" data-ir="eldorado:bussola">Bússola</button><button type="button" role="menuitem" data-ir="eldorado:cartorio">Cartório</button><button type="button" role="menuitem" data-ir="eldorado:neural">Sala de controle</button></div></div>
+      <div class="menu" role="menu"><button type="button" role="menuitem" data-ir="eldorado:calendario">Calendário</button><button type="button" role="menuitem" data-ir="eldorado:editais">Oportunidades Abertas</button><button type="button" role="menuitem" data-ir="eldorado:bussola">Bússola</button><button type="button" role="menuitem" data-ir="eldorado:cartorio">Cartório</button></div></div>
     <div class="grupo"><button type="button" aria-haspopup="true">Farol de Alexandria</button>
-      <div class="menu" role="menu"><button type="button" role="menuitem" onclick="location.href='farol.html'">Gestão da captação</button><button type="button" role="menuitem" data-ir="farol:f-editais">Enquadramento</button><button type="button" role="menuitem" data-ir="farol:f-documentos">Documentos</button><button type="button" role="menuitem" data-ir="farol:f-biblioteca">Biblioteca</button></div></div>
+      <div class="menu" role="menu"><button type="button" role="menuitem" onclick="location.href='farol.html'">Gestão da captação</button><button type="button" role="menuitem" data-ir="farol:f-editais">Enquadramento</button><button type="button" role="menuitem" data-ir="farol:f-documentos">Documentos</button><button type="button" role="menuitem" data-ir="farol:f-biblioteca">Biblioteca</button><button type="button" role="menuitem" onclick="location.href='farol.html#sala'">Sala de controle</button></div></div>
   </nav>
   <div class="duas">
     <div class="palco">
@@ -1257,8 +1257,6 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",()=>ceuEm("oa-estrelas","v-editais",0.7));
   else ceuEm("oa-estrelas","v-editais",0.7);
   // 02/11/2026 (titular): a Sala de controle sob o mesmo céu do calendário (o fundo e as estrelas cintilantes)
-  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",()=>ceuEm("nv-estrelas","v-neural"));
-  else ceuEm("nv-estrelas","v-neural");
   // 02/11/2026 (titular): o Cartório sob o mesmo céu
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",()=>ceuEm("ca-estrelas","v-cartorio"));
   else ceuEm("ca-estrelas","v-cartorio");   // 29/10/2026: o início vai direto à página inicial
@@ -2235,718 +2233,6 @@ colunas, com o navegador das áreas, os filtros de antes, os 12 quadradinhos de 
 </section>
 
 <!-- ============ ELDORADO · BÚSSOLA ============ -->
-<section id="v-neural" class="oculto">
-<style>
-/* SALA DE CONTROLE (nome restaurado em 12/10/2026) v3 — "a constelação" (titular, 11/10/2026; docs/prompts/PROMPT-SALA-DE-CONTROLE-CONSTELACAO-2026-10-11.md)
-   Desktop, largura total. O céu (canvas) é o fundo, sem paralaxe; as estrelas de dados são os motores. Paralaxe, 3D e
-   morph só nas informações e na janela de detalhe. Estilo restrito a esta seção. */
-#v-neural,#nv-portal{--ceu0:#070C24;--ceu1:#151B45;--estrela:#EAF2FF;--aurora:#5EE6C8;--violeta:#9B8CFF;--ambar:#FFB347;--coral:#FF6B6B;--nevoa:#8B93B8;--vidro:rgba(16,22,58,.70);
-  font-family:"Saira Semi Condensed","Saira","Arial Narrow",sans-serif;color:var(--estrela)}
-#v-neural .obs{position:relative;width:calc(100vw - var(--sbw,0px));margin-left:calc(50% - 50vw + var(--sbw,0px) / 2);background:transparent}
-/* 02/11/2026 (titular): a Sala sob o MESMO céu do calendário e das Oportunidades abertas (o fundo e as estrelas cintilantes) */
-body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 38% 48%,#1E2742 0,#121A31 42%,#0A0F1F 78%,#070A15 100%) fixed}
-#v-neural canvas.ceu-sj{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;display:block}
-#v-neural canvas.ceu{position:fixed;top:0;left:0;display:block;width:100vw;height:100vh;z-index:0;pointer-events:none}
-/* 24/10/2026 (titular): o fundo fixo ao rolar (sem paralaxe); a rede (as linhas entre as etapas, as constelações e as
-   estrelas dos motores) presa ao conteúdo, numa camada vetorial remedida quando o conteúdo muda: sempre no lugar */
-
-#v-neural .mapa-arq{position:relative;margin-top:34px;padding:22px 24px 26px;--v:#16a34a;--am:#d97706;--r:#dc2626;--c:#a3a3a3;--acc:#7fb0de;--mot:#b89cf5;--ban:#5cc5d8}
-#v-neural .mapa-topo{display:flex;gap:20px;justify-content:space-between;align-items:flex-start}
-#v-neural .mapa-topo h3{margin:0 0 6px;font-size:20px}#v-neural .mapa-topo p{margin:0;font-size:13px;max-width:95ch;line-height:1.5}
-#v-neural #nv-mapa-q{min-width:300px;background:rgba(7,12,36,.6);border:1px solid rgba(155,140,255,.35);color:#EAF2FF;border-radius:8px;padding:8px 10px;font:inherit}
-#v-neural .mapa-leg{display:flex;flex-wrap:wrap;gap:16px;margin:14px 0 10px;font-size:12.5px;color:#C9CFEA}
-#v-neural .mapa-leg i{display:inline-block;vertical-align:middle;margin-right:6px}
-#v-neural .mapa-leg .pt{width:10px;height:10px;border-radius:50%}#v-neural .mapa-leg .anel{background:transparent;border:2px solid;width:12px;height:12px}
-#v-neural .mapa-leg .ln{width:18px;height:2px}
-#v-neural .mapa-placar{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 16px}
-#v-neural .mapa-placar div{background:rgba(7,12,36,.55);border:1px solid rgba(155,140,255,.2);border-radius:10px;padding:8px 12px;font-size:12px;color:#C9CFEA}
-#v-neural .mapa-placar b{display:block;font-size:20px;color:#EAF2FF}
-#v-neural .mapa-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
-#v-neural .mapa-col h4{margin:0 0 10px;font-size:14px;display:flex;align-items:center;gap:8px}
-#v-neural .mapa-grupo{margin:0 0 12px;padding:8px 10px;border:1px solid rgba(155,140,255,.14);border-radius:10px;background:rgba(7,12,36,.35)}
-#v-neural .mapa-grupo .gt{font-size:11.5px;color:#8B93B8;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
-#v-neural .mapa-arq .st{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;color:#DDE3F7;padding:3px 4px;border-radius:6px;cursor:pointer;font:12.5px/1.3 "Saira Semi Condensed",sans-serif}
-#v-neural .mapa-arq .st:hover,#v-neural .mapa-arq .st.sel{background:rgba(127,176,222,.14)}#v-neural .mapa-arq .st.lig{background:rgba(22,163,74,.12)}
-#v-neural .mapa-arq .st .dot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2px #0b1030,0 0 0 4px var(--anel)}
-#v-neural .mapa-arq .st small{margin-left:auto;color:#8B93B8;font-size:10.5px}
-#v-neural .mapa-arq .st.oculto{display:none}#v-neural .mapa-arq.foco .st:not(.sel):not(.lig){opacity:.35}
-#v-neural .mapa-linhas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-#v-neural .mapa-ficha{display:none;position:fixed;top:90px;right:18px;width:min(420px,32vw);max-height:calc(100vh - 110px);z-index:30;background:rgba(10,15,44,.97);border:1px solid rgba(127,176,222,.45);border-radius:12px;padding:16px 18px;font-size:13px;line-height:1.5;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.45)}
-#v-neural .mapa-arq.com-ficha .mapa-cols{margin-right:min(440px,34vw)}
-@media (max-width:1100px){#v-neural .mapa-ficha{position:sticky;top:auto;bottom:12px;width:auto;margin-top:16px}#v-neural .mapa-arq.com-ficha .mapa-cols{margin-right:0}}
-#v-neural .mapa-ficha.aberta{display:block}#v-neural .mapa-ficha dt{color:#8B93B8;font-size:11.5px;margin-top:8px;text-transform:uppercase;letter-spacing:.04em}
-#v-neural .mapa-ficha dd{margin:2px 0 0}#v-neural .mapa-ficha code{font-size:12px;color:#BFD6F2}
-#v-neural .mapa-ficha .fechar{float:right;background:none;border:1px solid rgba(155,140,255,.35);color:#EAF2FF;border-radius:6px;padding:3px 10px;cursor:pointer}
-@media (max-width:1100px){#v-neural .mapa-cols{grid-template-columns:1fr}}
-#v-neural svg.rede{position:absolute;top:0;left:0;width:100%;z-index:0;pointer-events:none;overflow:visible}
-#v-neural svg.rede .cons line{stroke:rgba(155,140,255,.30);stroke-width:.9}
-#v-neural svg.rede .cons circle{fill:#EAF2FF;opacity:.8}
-#v-neural svg.rede .cons.acesa line{stroke:rgba(94,230,200,.9);stroke-width:1.6}
-#v-neural svg.rede .cons.acesa circle{opacity:1}
-#v-neural svg.rede .vermelha{animation:nvpisca 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-#v-neural svg.rede .ambar{animation:nvpisca 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes nvpisca{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.72)}}
-@media (prefers-reduced-motion: reduce){#v-neural svg.rede .vermelha,#v-neural svg.rede .ambar{animation:none}}
-#v-neural .palco{position:relative;z-index:1;padding:42px 3.2vw 70px}
-#v-neural .mx,#nv-portal .mx{font-family:"Michroma","Saira",sans-serif;letter-spacing:.02em}
-#v-neural .faint,#nv-portal .faint{color:var(--nevoa)}
-/* observatório */
-#v-neural .topo{display:grid;grid-template-columns:minmax(280px,25%) minmax(0,1fr) minmax(300px,29%);gap:28px;align-items:stretch;margin-bottom:34px}
-#v-neural .titulo h2{margin:0;font:400 34px/1.05 "Michroma",sans-serif}
-#v-neural .titulo p{margin:12px 0 18px;color:#C9CFEA;font-size:16px;line-height:1.5;max-width:46ch}
-#v-neural .vidro{background:var(--vidro);contain:paint;border:1px solid rgba(155,140,255,.22);
-  border-radius:22px;box-shadow:0 30px 70px -40px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.06)}
-#v-neural .nucleo{display:flex;gap:18px;align-items:center;padding:16px 20px}
-/* 24/10/2026 (titular): o servidor abaixo do índice; a altura limitada à do painel de alarmes (preenche o que sobra da coluna) */
-#v-neural .topo>.titulo{display:flex;flex-direction:column;min-height:0}
-#v-neural .titulo .esteira{flex:1 1 auto;margin-top:16px;padding:14px 16px;display:flex;flex-direction:column}
-#v-neural .titulo .tubo{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#v-neural .titulo .tubo b{font-size:clamp(13px,1vw,17px)}
-#v-neural .maquina{padding:14px 16px;overflow:visible;display:flex;flex-direction:column}   /* sem rolagem: a altura acompanha o conteúdo */
-#v-neural .maquina h3{margin:0 0 10px;font-size:14px}
-#v-neural .maquina .mq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#v-neural .maquina .med{background:rgba(7,12,36,.45);border:1px solid rgba(155,140,255,.18);border-radius:10px;padding:6px 6px 8px;text-align:center;min-width:0}
-#v-neural .maquina .med .rod{font-size:10.5px;line-height:1.3;margin-top:4px;overflow-wrap:anywhere}
-#v-neural .maquina .med svg{display:block;margin:0 auto}#v-neural .maquina .med small{font-size:12px;color:#C9CFEA;margin-top:2px}
-#v-neural .maquina .med b{font:400 20px "Michroma",sans-serif;color:#EAF2FF}#v-neural .maquina .med small{display:block;color:#8B93B8;font-size:11px;margin-bottom:4px}
-#v-neural .maquina .barra{position:relative;height:6px;border-radius:4px;background:rgba(155,140,255,.18);margin-top:6px;overflow:visible}
-#v-neural .maquina .barra i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
-#v-neural .maquina .barra .alvo{position:absolute;top:-3px;bottom:-3px;width:2px;background:#EAF2FF;opacity:.7;left:85%}
-#v-neural .maquina .curva{margin-top:10px}#v-neural .maquina .rod{margin-top:8px;color:#8B93B8;font-size:11.5px;line-height:1.45}
-#v-neural .contagens{display:grid;gap:8px;font-size:15px}
-#v-neural .contagens span{display:flex;align-items:center;gap:9px}
-#v-neural .contagens i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 12px currentColor}
-#v-neural .alarmes{padding:16px 18px}
-#v-neural .alarmes h3,#v-neural .esteira h3{margin:0 0 10px;font:600 15px "Saira Semi Condensed",sans-serif;color:#C9CFEA}
-#v-neural .janelas{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:6px}
-#v-neural .jan{border:0;text-align:left;cursor:pointer;border-radius:10px;padding:8px 10px;font:500 13.5px/1.2 "Saira Semi Condensed",sans-serif;background:rgba(255,255,255,.05);color:#AEB5D6;
-  display:flex;gap:8px;align-items:center;min-height:40px;transition:transform .2s,background .2s}
-#v-neural .jan .luz{width:10px;height:10px}
-#v-neural .jan.amarelo{background:rgba(255,179,71,.16);color:#FFE2B5}
-#v-neural .jan.operacao{background:rgba(125,180,255,.14);color:#D6E6FF}
-#v-neural .jan.vermelho{background:rgba(255,61,79,.20);color:#FFD6DA;box-shadow:inset 0 0 0 1px rgba(255,61,79,.45),0 0 22px -6px rgba(255,61,79,.6)}
-#v-neural .jan:hover{transform:translateY(-2px);background:rgba(155,140,255,.18)}
-@keyframes pulsa{50%{transform:scale(1.7);opacity:.6}}
-/* LUZ DE ESTRELA (11/10): núcleo branco, cor no meio, halo largo — a vermelha cintila como Antares; as outras brilham fixas */
-#v-neural .luz,#nv-portal .luz{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;position:relative;vertical-align:middle;
-  background:radial-gradient(circle at 50% 50%,#fff 0 22%,var(--lc) 46%,var(--lc) 62%,transparent 74%);box-shadow:0 0 6px 1px var(--lc),0 0 16px 3px var(--lh)}
-#v-neural .luz.verde,#nv-portal .luz.verde{--lc:#5EE6C8;--lh:rgba(94,230,200,.38)}
-#v-neural .luz.amarelo,#nv-portal .luz.amarelo{--lc:#FFC266;--lh:rgba(255,194,102,.38)}
-#v-neural .luz.operacao,#nv-portal .luz.operacao{--lc:#7DB4FF;--lh:rgba(125,180,255,.38)}
-#v-neural .luz.cinza,#nv-portal .luz.cinza{--lc:#DDE4FF;--lh:rgba(221,228,255,.30)}
-#v-neural .luz.vermelho,#nv-portal .luz.vermelho{--lc:#FF3D4F;--lh:rgba(255,61,79,.55);animation:cintila 2.3s infinite}
-#v-neural .luz.vermelho::after,#nv-portal .luz.vermelho::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;
-  background:linear-gradient(90deg,transparent 46%,rgba(255,120,130,.75) 50%,transparent 54%),linear-gradient(0deg,transparent 46%,rgba(255,120,130,.75) 50%,transparent 54%);
-  border-radius:50%;opacity:.75;animation:raios 2.3s infinite}
-@keyframes cintila{0%,100%{filter:brightness(1);box-shadow:0 0 6px 1px #FF3D4F,0 0 18px 4px rgba(255,61,79,.55)}
-  12%{filter:brightness(1.55);box-shadow:0 0 9px 2px #FF6A76,0 0 28px 8px rgba(255,61,79,.75)}24%{filter:brightness(.8)}
-  37%{filter:brightness(1.35);box-shadow:0 0 8px 2px #FF5363,0 0 24px 6px rgba(255,61,79,.65)}55%{filter:brightness(.9)}
-  71%{filter:brightness(1.6);box-shadow:0 0 10px 3px #FF7A84,0 0 32px 10px rgba(255,61,79,.8)}86%{filter:brightness(.85)}}
-@keyframes raios{0%,100%{transform:scale(.7) rotate(0deg);opacity:.45}12%{transform:scale(1.15) rotate(8deg);opacity:.9}37%{transform:scale(.95) rotate(-4deg);opacity:.7}71%{transform:scale(1.25) rotate(6deg);opacity:1}}
-#v-neural .esteira{padding:16px 18px}
-#v-neural .tubo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px}
-#v-neural .tubo div{background:rgba(94,230,200,.07);border-radius:12px;padding:8px 10px}
-#v-neural .tubo b{display:block;font:400 clamp(13px,1.05vw,18px) "Michroma",sans-serif;color:var(--aurora);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#v-neural .tubo small{font-size:12px;color:#AEB5D6;display:block;line-height:1.2}
-/* faixas das etapas */
-#v-neural .faixa{position:relative;display:grid;grid-template-columns:minmax(260px,21%) 1fr minmax(300px,24%);gap:26px;align-items:center;margin:0 0 54px;padding:22px 26px;cursor:pointer;
-  transition:border-color .3s,box-shadow .3s}
-#v-neural .faixa:hover{border-color:rgba(94,230,200,.45)}
-#v-neural .faixa:focus-visible{outline:3px solid var(--aurora);outline-offset:4px}
-
-#v-neural .etq{display:flex;gap:16px;align-items:flex-start}
-#v-neural .etq .num{font:400 40px/1 "Michroma",sans-serif;color:transparent;-webkit-text-stroke:1px rgba(155,140,255,.85)}
-#v-neural .etq h3{margin:2px 0 6px;font:400 19px "Michroma",sans-serif}
-#v-neural .etq p{margin:0;color:#C9CFEA;font-size:14.5px;line-height:1.45}
-#v-neural .etq .est{display:inline-block;margin-top:10px;font:600 12.5px "Saira Semi Condensed",sans-serif;padding:3px 10px;border-radius:999px}
-#v-neural .medidas{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
-#v-neural .med{display:flex;flex-direction:column;align-items:center;gap:2px;width:118px;border:0;background:none;color:inherit;cursor:pointer;padding:0}
-#v-neural .med small{font-size:12.5px;text-align:center;color:#AEB5D6;line-height:1.2;min-height:30px}
-#v-neural .cnt{display:flex;flex-direction:column;justify-content:center;min-width:120px;padding:6px 0 6px 14px;border-left:1px solid rgba(155,140,255,.25)}
-#v-neural .cnt b{font:400 24px/1.1 "Michroma",sans-serif}
-#v-neural .cnt small{font-size:12.5px;color:#AEB5D6;margin-top:4px}
-#v-neural .pulso{flex:1;min-width:190px;margin-left:8px;padding:10px 14px;border-radius:14px;background:rgba(94,230,200,.06);font-size:13px;color:#C9CFEA}
-#v-neural .pulso b{color:var(--aurora);font:400 13px "Michroma",sans-serif}
-#v-neural .lista,#nv-portal .lista{font-size:13.5px;line-height:1.35}
-#v-neural .lista h4,#nv-portal .lista h4{margin:0 0 8px;font:600 13px "Saira Semi Condensed",sans-serif;color:#C9CFEA}
-#v-neural .lista div,#nv-portal .lista div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed rgba(155,140,255,.18)}
-#v-neural .lista div span:first-child,#nv-portal .lista div span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#v-neural .lista div b,#nv-portal .lista div b{font-weight:600;color:var(--estrela);white-space:nowrap}
-#v-neural .lista .barra,#nv-portal .lista .barra{display:block;padding:0;border:0;height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:3px;overflow:hidden}
-#v-neural .barra i,#nv-portal .barra i{display:block;height:100%;background:linear-gradient(90deg,var(--violeta),var(--aurora))}
-/* sistema nervoso */
-#v-neural .nervoso{display:grid;grid-template-columns:1.3fr 1fr;gap:26px;margin-top:10px;align-items:stretch}
-#v-neural .fl,#v-neural .tempo .ev{cursor:pointer;border:0;text-align:left;font:inherit;color:inherit;transition:background .2s}
-#v-neural .fl:hover,#v-neural .tempo .ev:hover{background:rgba(94,230,200,.10)}
-#v-neural .fluxos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;padding:16px}
-#v-neural .fl{display:flex;gap:9px;align-items:center;font-size:13.5px;color:#C9CFEA;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.04)}
-#v-neural .fl i{width:9px;height:9px;border-radius:50%;flex:none}
-#v-neural .tempo{position:relative;padding:16px 18px;min-height:240px}
-#v-neural .tempo .rol{position:absolute;left:18px;right:12px;top:48px;bottom:14px;overflow:auto;padding-right:6px}
-#v-neural .tempo .ev{display:flex;gap:12px;width:100%;padding:6px 6px;font-size:13.5px;color:#C9CFEA;border-bottom:1px solid rgba(255,255,255,.05);background:none;border-radius:8px}
-#v-neural .tempo b{font:400 12px "Michroma",sans-serif;color:var(--aurora);min-width:108px}
-#v-neural .dica,#nv-portal .dica{position:fixed;z-index:80;pointer-events:none;background:rgba(10,14,40,.92);border:1px solid rgba(94,230,200,.4);border-radius:10px;padding:7px 10px;font-size:13px;display:none;max-width:280px}
-/* janela-holograma */
-#v-neural .veu,#nv-portal .veu{position:fixed;inset:0;z-index:90;background:radial-gradient(circle at 50% 45%,rgba(21,27,69,.55),rgba(3,6,20,.86));backdrop-filter:blur(6px);opacity:0;transition:opacity .35s;pointer-events:none}
-#v-neural .veu.on,#nv-portal .veu.on{opacity:1;pointer-events:auto}
-#v-neural #v-neural .nv-procs{max-height:150px;overflow:hidden}
-#v-neural .nv-proc{display:grid;grid-template-columns:minmax(0,1fr) 70px 54px;gap:6px;align-items:center;font-size:11.5px;line-height:1.6}
-#v-neural .nv-proc .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#v-neural .nv-proc .b{height:5px;background:rgba(155,140,255,.18);border-radius:3px;overflow:hidden}
-#v-neural .nv-proc .b i{display:block;height:5px;background:#9B8CFF}
-#v-neural .nv-proc .v{text-align:right;font-variant-numeric:tabular-nums}
-.holo .nv-ciente{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#5EE6C8;color:#0E1430;font-weight:800;font-size:14px;cursor:pointer}
-.holo .nv-ciente:focus-visible{outline:2px solid #EAF2FF;outline-offset:3px}
-.holo,#nv-portal .holo{position:fixed;z-index:91;left:50%;top:50%;width:min(1180px,88vw);max-height:86vh;box-sizing:border-box;overflow:auto;transform-origin:top left;padding:30px 34px 34px;
-  background:linear-gradient(160deg,rgba(32,38,92,.94),rgba(12,17,46,.96));border:1px solid rgba(94,230,200,.35);border-radius:26px;
-  box-shadow:0 0 0 1px rgba(155,140,255,.12),0 40px 120px -30px rgba(94,230,200,.35),inset 0 1px 0 rgba(255,255,255,.08);display:none}
-#v-neural .holo::before,#nv-portal .holo::before{content:"";position:absolute;inset:0;border-radius:26px;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px)}
-#v-neural .holo .conteudo,#nv-portal .holo .conteudo{opacity:0;transition:opacity .22s .2s}#v-neural .holo.pronta .conteudo{opacity:1}
-#v-neural .holo h3,#nv-portal .holo h3{margin:4px 0 6px;font:400 26px "Michroma",sans-serif}
-#v-neural .holo .fechar,#nv-portal .holo .fechar{float:right;border:1px solid rgba(94,230,200,.5);background:transparent;color:var(--aurora);border-radius:999px;padding:7px 16px;font:600 14px "Saira Semi Condensed",sans-serif;cursor:pointer}
-#v-neural .medidas{display:flex;flex-direction:column;align-items:stretch;gap:8px}
-#v-neural .med-rel{display:flex;flex-wrap:wrap;gap:10px}
-#v-neural .med-num{display:flex;flex-wrap:wrap;gap:6px}
-#v-neural .cnt-c{display:flex;flex-direction:column;justify-content:center;min-width:104px;max-width:180px;padding:5px 9px;border:0;border-left:3px solid var(--c);border-radius:8px;background:rgba(155,140,255,.07);color:inherit;text-align:left;cursor:pointer}
-#v-neural .cnt-c b{font:400 16px/1.15 "Michroma",sans-serif}#v-neural .cnt-c small{font-size:11px;color:#AEB5D6;margin-top:3px;line-height:1.25}
-#v-neural .medidas .pulso{margin-left:0;flex:none;width:auto}
-.ciente-b{margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(224,123,0,.10);border:1px solid rgba(224,123,0,.35);font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.ciente-b.licao{background:rgba(94,230,200,.07);border-color:rgba(94,230,200,.35)}
-.bt-ciente{border:0;border-radius:8px;padding:6px 10px;background:#E07B00;color:#fff;font-weight:600;cursor:pointer}.ciente-ok{color:#5EE6C8;font-weight:600}
-#v-neural .holo .grade,#nv-portal .holo .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:16px;margin-top:18px}
-#v-neural .holo .inst,#nv-portal .holo .inst{background:rgba(255,255,255,.04);border:1px solid rgba(155,140,255,.18);border-radius:18px;padding:16px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;overflow:hidden}
-#v-neural .holo .inst h4,#nv-portal .holo .inst h4{margin:0 0 4px;font:600 16px "Saira Semi Condensed",sans-serif}
-#v-neural .holo dl,#nv-portal .holo dl{margin:6px 0 0;display:grid;grid-template-columns:82px minmax(0,1fr);gap:4px 10px;font-size:13.5px;line-height:1.4}
-#v-neural .holo dt,#nv-portal .holo dt{color:var(--nevoa)}#v-neural .holo dd{margin:0;color:#DDE2F6;overflow-wrap:anywhere}
-#v-neural .holo .inst>div,#nv-portal .holo .inst>div{min-width:0}
-#v-neural .holo .bloco,#nv-portal .holo .bloco{margin-top:22px}
-#v-neural .holo .bloco h4,#nv-portal .holo .bloco h4{margin:0 0 10px;font:400 14px "Michroma",sans-serif;color:var(--aurora)}
-#v-neural [data-det],#nv-portal [data-det]{cursor:pointer;border-radius:7px;transition:background .2s}
-#v-neural [data-det]:hover,#nv-portal [data-det]:hover{background:rgba(94,230,200,.12)!important}
-#nv-portal .det-caixa{grid-column:1/-1;margin:6px 0 10px;padding:12px 14px;border-radius:12px;background:rgba(94,230,200,.08);border:1px solid rgba(94,230,200,.35);font-size:13.5px;line-height:1.5;color:#DDE2F6}
-#nv-portal .det-caixa b{color:#EAF2FF}#nv-portal .det-caixa .faint{color:#8B93B8}
-#nv-portal .cabeca-const{display:flex;gap:16px;align-items:center;margin:2px 0 10px;padding:10px 14px;border-radius:14px;background:rgba(155,140,255,.10);border:1px solid rgba(155,140,255,.28)}
-#nv-portal .cabeca-const b{font:400 15px "Michroma",sans-serif;color:#EAF2FF}
-#v-neural .tubo button,#v-neural .nucleo,#v-neural .contagens span{cursor:pointer}
-#v-neural .tubo button{border:0;text-align:left;font:inherit;color:inherit;background:rgba(94,230,200,.07);border-radius:12px;padding:8px 10px}
-#v-neural .tubo button:hover{background:rgba(94,230,200,.16)}
-#v-neural .matriz,#nv-portal .matriz{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}
-#v-neural .matriz span,#nv-portal .matriz span{font-size:12px;padding:5px 7px;border-radius:7px;background:rgba(255,255,255,.04);display:flex;gap:6px;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#v-neural .matriz i,#nv-portal .matriz i{width:7px;height:7px;border-radius:50%;flex:none}
-@media (prefers-reduced-motion:reduce){#v-neural .faixa,#v-neural .faixa .cam,#v-neural .jan,#v-neural .veu{transition:none}#v-neural .jan.vermelho i{animation:none}}
-
-/* 11/10 (auditoria do Chrome): regras da janela copiadas para o portal, uma a uma — antes só a 1ª regra de cada linha */
-#nv-portal .holo.pronta .conteudo{opacity:1}
-#nv-portal .holo dd{margin:0;color:#DDE2F6;overflow-wrap:anywhere}
-</style>
-<div class="obs" id="nv-obs">
-  <canvas class="ceu-sj" id="nv-estrelas" aria-hidden="true"></canvas><canvas class="ceu" id="nv-ceu" aria-hidden="true"></canvas>
-  <div class="palco" id="nv-palco">
-  <svg class="rede" id="nv-rede" aria-hidden="true"></svg>
-    <div class="topo">
-      <div class="titulo"><h2>Sala de controle</h2>
-        <p>Cada estrela deste céu é um motor do Eldorado; cada constelação, uma etapa da rede neural. Siga o sinal de cima para baixo e clique em qualquer etapa, mostrador ou estrela para abrir o detalhe.</p>
-        <div class="vidro nucleo" onclick="nvVisao(this)" title="abrir a composição do índice"><div id="nv-indice" style="width:150px"></div><div class="contagens" id="nv-contagens"></div></div>
-        <div class="vidro esteira"><h3>O caminho do dado</h3><div class="tubo" id="nv-tubo"></div><div class="faint" id="nv-leitura" style="font-size:12px;margin-top:10px">lendo…</div><div id="nv-mudou" style="font-size:12px;margin-top:8px;line-height:1.45"></div></div></div>
-      <div class="vidro alarmes"><h3 id="nv-alarmes-tit">Painel de alarmes</h3><div class="janelas" id="nv-janelas"></div></div>
-      <div class="vidro maquina" id="nv-maquina" aria-label="O servidor do sistema: processador, memória, disco, GPU e rede"><h3>O servidor do sistema</h3><div class="faint">lendo…</div></div>
-    </div>
-    <div id="nv-faixas"></div>
-    <div class="nervoso">
-      <div class="vidro"><div style="padding:16px 18px 0" class="lista"><h4>Sistema nervoso · fluxos automáticos</h4></div><div class="fluxos" id="nv-fluxos"></div></div>
-      <div class="vidro tempo" id="nv-tempo"></div>
-    </div>
-    <section class="vidro mapa-arq" id="nv-mapa" aria-label="Mapa dos arquivos do sistema">
-      <div class="mapa-topo"><div><h3 class="mx">Mapa dos arquivos do sistema</h3>
-        <p class="faint">O mapa REAL: cada ligação é extraída do código e das configurações que a produção executa (as importações, os nós dos workflows, os fluxos do GitHub, o registro dos motores, os eventos que gravam os bancos e as tabelas lidas). <span id="nv-mapa-em"></span></p></div>
-        <input id="nv-mapa-q" type="search" placeholder="buscar arquivo, componente ou ligação" aria-label="buscar no mapa"></div>
-      <div class="mapa-leg"><span><i class="pt" style="background:#16a34a"></i>ponto: funcionamento (rodou sem erro quando chamado)</span><span><i class="pt anel" style="border-color:#d97706"></i>círculo: finalidade (verde, âmbar, vermelho)</span>
-        <span><i class="ln" style="background:#7fb0de"></i>usa</span><span><i class="ln" style="background:#16a34a"></i>é usado por</span><span><i class="ln" style="background:#dc2626"></i>ligação em erro</span><span><i class="pt" style="background:#a3a3a3"></i>sem medição ou parado</span></div>
-      <div class="mapa-placar" id="nv-mapa-placar"></div>
-      <div class="mapa-cols" id="nv-mapa-cols"></div>
-      <svg class="mapa-linhas" id="nv-mapa-linhas" aria-hidden="true"></svg>
-      <aside class="mapa-ficha" id="nv-mapa-ficha" aria-live="polite"></aside>
-    </section>
-  </div>
-  <div class="dica" id="nv-dica"></div>
-  <div class="veu" id="nv-veu"></div>
-  <div class="holo" id="nv-holo" role="dialog" aria-modal="true"></div>
-</div>
-<script>
-/* O servidor do sistema (titular, 24/10/2026): a última leitura do servidor do GitHub onde o sistema roda (o governador
-   grava a cada passagem): o processador, a memória, o disco e a GPU, com a marca do alvo de 85%, e as últimas 3 horas. */
-(function(){
-  const $=id=>document.getElementById(id), pc=v=>v==null?"—":Math.round(v*100)+"%";
-  /* 04/11/2026: o escape deste bloco (a lista dos processos usava um que não existe aqui; o erro caía no catch e o mostrador
-     inteiro ficava em «lendo…») */
-  const e=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const cor=v=>v==null?"#8B93B8":v>=.95?"#FF6B6B":v>=.85?"#FFB347":v>=.6?"#5EE6C8":"#7fb0de";
-  function med(nome,v,extra){ return `<div class="med"><small>${nome}</small><b style="color:${cor(v)}">${pc(v)}</b><div class="barra"><i style="width:${Math.min(100,Math.round((v||0)*100))}%;background:${cor(v)}"></i><span class="alvo" title="alvo: 85%"></span></div>${extra?`<div class="rod">${extra}</div>`:""}</div>`; }
-  function curva(S){ if(!S||S.length<2) return ""; const W=260,H=54, t0=new Date(S[0].em).getTime(), t1=new Date(S[S.length-1].em).getTime()||t0+1;
-    const x=e=>((new Date(e).getTime()-t0)/Math.max(1,t1-t0))*W, y=v=>H-(v||0)*H, L=k=>S.map((p,i)=>(i?"L":"M")+x(p.em).toFixed(1)+","+y(p[k]).toFixed(1)).join("");
-    return `<svg class="curva" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(.85)}" y2="${y(.85)}" stroke="#EAF2FF" stroke-dasharray="3 3" opacity=".5"/><path d="${L("p")}" fill="none" stroke="#5EE6C8" stroke-width="1.6"/><path d="${L("m")}" fill="none" stroke="#b89cf5" stroke-width="1.6"/></svg><div class="rod"><span style="color:#5EE6C8">processador</span> · <span style="color:#b89cf5">memória</span> · tracejado: o alvo de 85% · últimas 3 h</div>`; }
-  /* 04/11/2026 (titular): os processos que mais ocupam a memória, no tamanho da janela do mostrador */
-  function procs(M){ const L=(M.processos||[]); if(!L.length) return `<div class="rod">os processos aparecem na próxima leitura da máquina</div>`;
-    const mx=Math.max(...L.map(x=>x.mb||0),1);
-    return `<div class="rod nv-procs"><div style="margin-bottom:4px">processos que mais ocupam a memória</div>`+L.map(x=>`<div class="nv-proc" title="${e(x.nome)}: ${x.mb} MB"><span class="n">${e(x.nome)}</span><span class="b"><i style="width:${Math.max(2,Math.round(100*(x.mb||0)/mx))}%"></i></span><span class="v">${(x.mb||0)>=1024?((x.mb/1024).toFixed(1)+" GB"):(x.mb+" MB")}</span></div>`).join("")+`</div>`; }
-  function desenhar(M){ const el=$("nv-maquina"); if(!el) return;
-    if(!M||!M.em){ el.innerHTML='<h3>O servidor do sistema</h3><div class="faint">aguardando a primeira leitura do servidor (a cada 5 minutos)</div>'; return; }
-    const relogio=x=>`<div class="med" title="${x.motivo||""}">${window.nvMostrador?window.nvMostrador(x,84):""}<small>${x.nome}</small><div class="rod">${x.id==="sv_rede"&&M.rede?`↓ ${M.rede.entrada_mb_s} · ↑ ${M.rede.saida_mb_s} MB/s`:(x.id==="sv_gpu"?"sem placa de vídeo":(x.motivo||"").split(" · ")[0])}</div></div>`;
-    el.innerHTML=`<h3>O servidor do sistema</h3><div class="mq">${(M.instrumentos||[]).map(relogio).join("")}</div>`+
-      curva(M.serie)+procs(M); }
-  function ler(){ fetch("dados/sala_controle.json?"+Date.now()).then(r=>r.json()).then(d=>desenhar(d.maquina)).catch(()=>{}); }
-  const alvo=$("nv-maquina"); if(!alvo) return; let t=null;
-  new IntersectionObserver(es=>{ if(es.some(x=>x.isIntersecting)){ ler(); clearInterval(t); t=setInterval(ler,60000);} else clearInterval(t); }).observe(alvo);
-})();
-</script>
-<script>
-/* O mapa dos arquivos do sistema (titular, 24/10/2026): o mapa REAL (dados/mapa_arquivos.json, extraído do código e das
-   configurações que a produção executa) com a medição de cada arquivo: o ponto, o círculo e as ligações. */
-(function(){
-  const $=id=>document.getElementById(id), esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const COR={v:"var(--v)",a:"var(--am)",r:"var(--r)",c:"var(--c)"}, NOMEC={v:"verde",a:"âmbar",r:"vermelho",c:"cinza"};
-  const PC={BASE:"var(--acc)",MOTORES:"var(--mot)",BANCO:"var(--ban)"}, NP={BASE:"Base",MOTORES:"Motores",BANCO:"Banco"};
-  const TIPO={importa:"importa",fluxo:"fluxo (nó do workflow)",sequencia:"sequência do fluxo",configura:"configura",grava:"grava (evento)",le:"lê",aciona:"aciona (produção)",define:"define o esquema"};
-  let M=null, POR={}, USA={}, USADO={}, fixo=null, ativo=null, carregado=false;
-  function carregar(){ if(carregado) return; carregado=true;
-    fetch("dados/mapa_arquivos.json?"+Date.now()).then(r=>r.json()).then(d=>{ M=d; montar(); }).catch(()=>{ $("nv-mapa-cols").innerHTML='<div class="faint">o mapa dos arquivos ainda não foi gerado</div>'; }); }
-  function montar(){ POR={}; USA={}; USADO={}; M.nos.forEach((n,i)=>{POR[n.id]=n; n.k=i; USA[n.id]=[]; USADO[n.id]=[];});
-    M.arestas.forEach(a=>{ if(USA[a.de]) USA[a.de].push(a); if(USADO[a.para]) USADO[a.para].push(a); });
-    $("nv-mapa-em").textContent=M.medido_em?`Medido pela própria produção em ${new Date(M.medido_em).toLocaleString("pt-BR")}.`:((M.fonte||{}).motivo||"");
-    const cont=k=>M.nos.filter(n=>n.p===k).length, parados=M.nos.filter(n=>!n.alcancado).length;
-    $("nv-mapa-placar").innerHTML=[[M.nos.length,"arquivos"],[M.arestas.length,"ligações reais"],[cont("v"),"funcionando"],[cont("r"),"em erro"],[cont("c"),"sem medição ou parados"],
-      [M.nos.filter(n=>n.c==="v").length,"finalidade cumprida"],[parados,"fora da produção"],[M.nos.filter(n=>n.id.endsWith(".py")&&!n.testado).length,"código sem teste"],
-      [M.nos.filter(n=>(n.c==="a"||n.c==="r")&&!n.h).length,"causas próprias (âmbar ou vermelho)"],[M.nos.filter(n=>n.h).length,"âmbar herdado de quem usa"]]
-      .map(([v,t])=>`<div><b>${v}</b>${esc(t)}</div>`).join("");
-    const G={BASE:{},MOTORES:{},BANCO:{}}; M.nos.forEach(n=>{(G[n.parte][n.componente]=G[n.parte][n.componente]||[]).push(n);});
-    const ordem=(a,b)=>a[0].startsWith("motor ")-b[0].startsWith("motor ")||a[0].localeCompare(b[0]);
-    $("nv-mapa-cols").innerHTML=["BASE","MOTORES","BANCO"].map(p=>`<div class="mapa-col"><h4><i class="pt" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${PC[p]}"></i>${NP[p]} · ${M.nos.filter(n=>n.parte===p).length}</h4>`+
-      Object.entries(G[p]).sort(ordem).map(([g,L])=>`<div class="mapa-grupo"><div class="gt">${esc(g)}</div>`+L.map(n=>`<button class="st" id="ma-${n.k}" data-c="${esc(n.id)}" title="${esc(n.m||"")}"
-        data-b="${esc((n.id+" "+g+" "+(n.f||"")+" "+(USA[n.id]||[]).map(a=>a.rotulo).join(" ")).toLowerCase())}"><i class="dot" style="background:${COR[n.p]||COR.c};--anel:${COR[n.c]||COR.c}"></i><span>${esc(n.id.replace("eldorado/",""))}</span><small>${(USA[n.id].length+USADO[n.id].length)}</small></button>`).join("")+`</div>`).join("")+`</div>`).join("");
-  }
-  const el=c=>POR[c]?$("ma-"+POR[c].k):null;
-  function desenhar(c){ const sv=$("nv-mapa-linhas"), S=$("nv-mapa"); sv.innerHTML=""; S.querySelectorAll(".st.sel,.st.lig").forEach(e=>e.classList.remove("sel","lig")); if(!c){S.classList.remove("foco"); return;}
-    const e=el(c); if(!e) return; S.classList.add("foco"); e.classList.add("sel"); const R=S.getBoundingClientRect(), cen=x=>{const r=x.getBoundingClientRect(); return [r.left-R.left+10,r.top-R.top+r.height/2];};
-    const [x1,y1]=cen(e); let o=""; const L=M.linhas||{};
-    const ln=(a,outro,base)=>{ const b=el(outro); if(!b||b.classList.contains("oculto")) return; b.classList.add("lig"); const [x2,y2]=cen(b); const dx=Math.max(50,Math.abs(x2-x1)*.35);
-      const cor=L[a.de+">"+a.para]==="r"?"var(--r)":base; o+=`<path d="M${x1},${y1} C${x1-dx},${y1} ${x2-dx},${y2} ${x2},${y2}" fill="none" stroke="${cor}" stroke-width="1.7" opacity=".9"/><circle cx="${x2}" cy="${y2}" r="3.4" fill="${cor}"/>`; };
-    USA[c].forEach(a=>ln(a,a.para,"var(--acc)")); USADO[c].forEach(a=>ln(a,a.de,"var(--v)")); sv.innerHTML=o+`<circle cx="${x1}" cy="${y1}" r="5" fill="var(--acc)"/>`; }
-  function lista(L,lado){ if(!L.length) return "—"; return L.map(a=>{const o=lado==="usa"?a.para:a.de; return `<div><code>${esc(o.replace("eldorado/",""))}</code> · ${esc(TIPO[a.tipo]||a.tipo)}${a.rotulo?" · "+esc(a.rotulo):""}</div>`;}).join(""); }
-  function abrir(c){ const n=POR[c]; if(!n) return; fixo=c; desenhar(c); const F=$("nv-mapa-ficha");
-    F.innerHTML=`<button class="fechar" id="nv-mapa-fx">Fechar</button><div class="faint">${esc(NP[n.parte])} · ${esc(n.componente)}</div><h3 class="mx" style="margin:6px 0 4px;font-size:15px">${esc(n.id)}</h3>
-      <dl><dt>Finalidade</dt><dd>${esc(n.f||"—")}</dd>
-      <dt>Funcionamento (o ponto)</dt><dd><b style="color:${COR[n.p]}">${NOMEC[n.p]}</b> · ${esc(n.m||"")}</dd>
-      <dt>Finalidade cumprida (o círculo)</dt><dd><b style="color:${COR[n.c]}">${NOMEC[n.c]}</b></dd>
-      <dt>Na produção</dt><dd>${n.alcancado?"alcançado a partir dos fluxos da produção":"<b style='color:var(--c)'>fora do funcionamento</b>: nenhum fluxo da produção o alcança"}${n.id.endsWith(".py")?(n.testado?" · com teste":" · <b>sem teste</b>"):""}</dd>
-      ${n.tabelas&&n.tabelas.length?`<dt>Tabelas</dt><dd>${n.tabelas.map(t=>`<code>${esc(t)}</code>`).join(" ")}</dd>`:""}
-      <dt>Usa (${USA[c].length})</dt><dd>${lista(USA[c],"usa")}</dd><dt>É usado por (${USADO[c].length})</dt><dd>${lista(USADO[c],"usado")}</dd></dl>`;
-    F.classList.add("aberta"); $("nv-mapa").classList.add("com-ficha"); requestAnimationFrame(()=>desenhar(c)); $("nv-mapa-fx").onclick=fechar; }
-  function fechar(){ $("nv-mapa-ficha").classList.remove("aberta"); $("nv-mapa").classList.remove("com-ficha"); fixo=null; ativo=null; desenhar(null); }
-  document.addEventListener("click",ev=>{ const b=ev.target.closest("#nv-mapa .st"); if(b) abrir(b.dataset.c); });
-  document.addEventListener("mouseover",ev=>{ const b=ev.target.closest("#nv-mapa .st"); if(b&&!fixo&&b.dataset.c!==ativo){ativo=b.dataset.c; desenhar(ativo);} });
-  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&fixo) fechar(); });
-  addEventListener("resize",()=>{ if(fixo||ativo) desenhar(fixo||ativo); });
-  document.addEventListener("input",ev=>{ if(ev.target.id!=="nv-mapa-q") return; const t=ev.target.value.trim().toLowerCase();
-    document.querySelectorAll("#nv-mapa .st").forEach(e=>e.classList.toggle("oculto",!!t&&!e.dataset.b.includes(t))); if(fixo) desenhar(fixo); });
-  const io=new IntersectionObserver(es=>{ if(es.some(x=>x.isIntersecting)) carregar(); else if(fixo) fechar(); }); const alvo=$("nv-mapa"); if(alvo) io.observe(alvo);
-})();
-</script>
-<script>
-(function(){
-  const COR={verde:"#5EE6C8",amarelo:"#FFB347",vermelho:"#FF6B6B",cinza:"#8B93B8",operacao:"#7DB4FF"}, EST={verde:"normal",amarelo:"atenção",vermelho:"alarme",cinza:"sem leitura",operacao:"operação · pede o ciente"};
-  // 17/11/2026 (R59): o indicador de operação fora da faixa tem cor própria e pede o ciente — não é falha
-  const corDe=x=>x&&x.classe==="operacao"&&(x.estado==="amarelo"||x.estado==="vermelho")?"operacao":(x?x.estado:"cinza");
-  const ETAPAS=[   /* 18/10/2026 (titular): os 9 compartimentos da sala, na ordem do workflow; a Regência avalia cada um */
-    {id:"regencia",nome:"Regência",faz:"A rede neural organiza todas as informações do sistema, avalia se cada compartimento está sendo cumprido e aciona as ferramentas para chegar aos livros completos.",ids:["rg_regencia","pa_passagem","pa_falhas","al_abertos","ma_cobertura","ma_esgotados","dg_finalidade","ma_memoria_etapa"]},
-    {id:"coleta",nome:"Coleta",faz:"Os motores encontram as oportunidades; cada motor é uma estrela e precisa ler dentro da sua cadência.",ids:["mo_saude","mo_sinais","mo_cadencia","mo_retentativa","mo_fora_da_fila","es_coleta"]},
-    {id:"certificacao",nome:"Certificação",faz:"O Cartório, hub dos livros: cada livro é verificado um a um, com todas as ferramentas e até 3 tentativas por ferramenta.",ids:["ca_12","es_esteira_parada","es_parcial"]},
-    {id:"investigacao",nome:"Investigação",faz:"O Interceptador e os Pilotos pesquisam o que o Cartório não alcança.",ids:["pi_interceptador","pi_espiao","pi_piloto","pi_missoes","pi_vagas"]},
-    {id:"externa",nome:"Verificação externa",faz:"A exceção: o que esgotou as tentativas vai ao Claude no Chrome, que resolve de forma definitiva.",ids:["ve_para_o_chrome","de_decisoes","es_expurgo","ve_bloqueadas","ve_importado","al_externa"]},
-    {id:"repositorio",nome:"Repositório",faz:"Um banco só: um registro por oportunidade, nenhum dado fora dos livros.",ids:["ab_link_oficial","es_banco_unico","hi_crescimento"]},
-    {id:"biblioteca",nome:"Biblioteca",faz:"Cada oportunidade tem o seu livro, com histórico e motor que vigia a próxima edição.",ids:["hi_uso","es_orfaos"]},
-    {id:"aprendizado",nome:"Comandante e Aprendizado",faz:"O Comandante decide (em paralelo com a ordem fixa, por enquanto) e o Aprendizado mede: a rede, as decisões avaliadas e o rendimento contra a ordem fixa.",ids:["rn_auc","rn_precisao","rn_revocacao","rn_brier","rn_treino","cm_comparacao","cm_decisoes","rn_acerto_50","rn_rotulos"]},
-    {id:"farol",nome:"Farol de Alexandria",faz:"O que está completo — 12 de 12, com livro e prazo vigente — chega ao Farol.",ids:["fa_fecham_7d"]}];
-  const CURTO={rg_regencia:"compartimentos cumpridos",fl_fila:"livros prontos na fila",mo_retentativa:"aguardando nova tentativa",mo_fora_da_fila:"fora da fila",es_curadoria:"links aprovados",es_parcial:"documentos sem texto",es_expurgo:"indicados para o expurgo",es_banco_unico:"bancos fora dos livros",ma_cobertura:"cobertura do dia",ma_esgotados:"sem leitura completa",mo_saude:"funcionando",mo_cadencia:"fora da cadência",es_coleta:"coletados",rn_auc:"discernimento",
-    rn_precisao:"precisão",rn_revocacao:"revocação",rn_brier:"erro de calibração",cm_comparacao:"Comandante × ordem fixa",cm_decisoes:"decisões do Comandante",rn_treino:"idade do modelo",es_abertas:"abertas",es_livros:"com livro",es_vigilancia:"livros vigiados",
-    ca_12:"itens certificados",pi_interceptador:"na fila do Interceptador",pi_espiao:"achados do Espião aceitos",pi_piloto:"tentativas do Interceptador",em_rankings:"empresas nos rankings",es_validadas:"validadas",es_fichas:"fichas",de_decisoes:"livros aguardando o Claude",al_externa:"alimentação externa",dg_finalidade:"finalidade do sistema",hi_uso:"arquivos sem uso",hi_frio:"pacotes no arquivo frio"};
-  /* 18/10 (titular): na Coleta, cada MOTOR é uma estrela — amarela/vermelha quando há atenção/erro */
-  const estrelasMotores=et=>{ if(et.id!=="coleta"||!SC) return ""; const c=(SC.compartimentos||[]).find(x=>x.id==="coleta"); const M=(c&&c.estrelas)||[];
-    if(!M.length) return ""; const ord={vermelho:0,amarelo:1,cinza:2,verde:3}; const L=[...M].sort((a,b)=>(ord[a.estado]??2)-(ord[b.estado]??2));
-    return `<div class="faint" style="font-size:12px;margin:2px 0 6px">${L.length} motores · ${L.filter(m=>m.estado==="vermelho").length} em erro · ${L.filter(m=>m.estado==="amarelo").length} em atenção</div><div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">`+
-      L.map(m=>`<span title="${e(m.nome)} — ${e(m.resultado)}" style="color:${COR[m.estado]||COR.cinza};font-size:15px;line-height:1">★</span>`).join("")+`</div>`; };
-  let SC=null, foco=null, ESTRELAS=[], NOS=[], ativa=false, quieto=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  /* 02/11/2026 (titular): o alarme de SOBRECARGA tem a marca de ciência — ao abrir, «Ciente — retirar o alerta» o tira do
-     painel neste navegador; se a sobrecarga voltar a acontecer (outra ocorrência), ele reaparece */
-  const CIENTE_K="sala-cientes";
-  const cientes=()=>{ try{ return JSON.parse(localStorage.getItem(CIENTE_K)||"{}")||{}; }catch(err){ return {}; } };
-  const ehSobrecarga=a=>/comandante:carga/.test(a.modulo||"")||/carga está acima/i.test((a.motivo||"")+" "+(a.nome||""));
-  const marcaCiente=a=>String(a.quando||"")+"|"+String(a.repeticoes||"");
-  function filtraCientes(d){ if(!d) return d; const c=cientes(); d.anunciadores=(d.anunciadores||[]).filter(a=>!(ehSobrecarga(a)&&c[a.id]===marcaCiente(a))); return d; }
-  window.nvCiente=function(id){ const a=((SC&&SC.anunciadores)||[]).find(x=>x.id===id); if(!a) return; const c=cientes(); c[id]=marcaCiente(a);
-    try{ localStorage.setItem(CIENTE_K,JSON.stringify(c)); }catch(err){} filtraCientes(SC); nvFecha(); desenha(); };
-  window.nvAlerta=function(id,origem){ const a=((SC&&SC.anunciadores)||[]).find(x=>x.id===id); if(!a) return; const H=$("nv-holo"), V=$("nv-veu"); foco=null;
-    H.innerHTML=`<div class="conteudo"><button class="fechar" onclick="nvFecha()">Fechar</button><div class="faint" style="font-size:13px">alarme do sistema${a.modulo?" · "+e(a.modulo):""}</div>
-      <h3>${e(a.nome||"Alarme")}</h3><p style="color:#C9CFEA;margin:6px 0;max-width:80ch">${e(a.motivo||"")}</p>
-      <div class="faint">aberto em ${dm(a.quando)}${a.repeticoes?` · ${a.repeticoes} ocorrência(s)`:""}</div>
-      ${ehSobrecarga(a)?`<div style="margin-top:18px"><button class="nv-ciente" type="button" onclick="nvCiente('${e(a.id)}')">Ciente — retirar o alerta</button>
-      <div class="faint" style="font-size:12.5px;margin-top:8px;max-width:70ch">A sobrecarga é a proteção do governador funcionando: os voos do Interceptador caem para 2 e, com a memória acima de 92% por 15 minutos, o ciclo é reiniciado. Ao marcar ciente, o alerta sai do painel neste navegador; se a sobrecarga voltar a acontecer, ele reaparece.</div></div>`:""}</div>`;
-    abrirJanela(H,V,origem); };
-  const $=id=>document.getElementById(id);
-  const e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const n=v=>v==null?"—":typeof v==="number"?v.toLocaleString("pt-BR",{maximumFractionDigits:Math.abs(v)<1&&v!==0?3:1}):e(v);
-  const idade=h=>h==null?"sem registro":h<1?`há ${Math.max(1,Math.round(h*60))} min`:h<48?`há ${Math.round(h)} h`:`há ${Math.round(h/24)} dias`;
-  const dm=q=>{const t=new Date(q);return isNaN(t)?"—":t.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(",","");};
-  const I=id=>(SC.instrumentos||[]).find(x=>x.id===id);
-  const PT={success:"concluído",failure:"falhou",in_progress:"em execução",queued:"na fila",pending:"aguardando",cancelled:"cancelado",completed:"concluído",skipped:"pulado",waiting:"aguardando"};
-  /* 29/10/2026: em execução é verde (o ciclo é permanente, por desenho); a cor é a da última execução TERMINADA:
-     falha vermelho, sucesso verde, cancelada (pela implantação) cinza */
-  // 25/12/2026 (R45): o fluxo de agenda que não roda dentro do limite dele é amarelo, com o motivo: parado há 7 dias, o Vigia seguia verde
-  const atrasoFluxo=f=>f.limite_h&&f.idade_h>f.limite_h?` · atrasado (limite: ${n(f.limite_h)} h)`:"";
-  const luzFluxo=f=>{const c=f.situacao==="completed"?f.conclusao:(f.ultima_conclusao||null);
-    return c==="failure"?"vermelho":atrasoFluxo(f)?"amarelo":(f.situacao!=="completed"||c==="success")?"verde":"cinza";};
-  // 24/12/2026 (R59): a cor que conta para a etapa, igual à de sala.py (efetivo e ORDEM): a operação não a tira do verde
-  const efetivo=x=>{const c=corDe(x); return c==="operacao"?"verde":c;};
-  const pior=L=>["vermelho","amarelo","cinza","verde"].find(k=>L.some(x=>x&&efetivo(x)===k))||"cinza";
-  function fontes(){ if($("fonte-nv3"))return; const l=document.createElement("link"); l.id="fonte-nv3"; l.rel="stylesheet";
-    l.href="https://fonts.googleapis.com/css2?family=Michroma&family=Saira+Semi+Condensed:wght@400;500;600&display=swap"; document.head.appendChild(l); }
-  /* mostrador: arco de 270°, faixas normal/atenção/alarme no anel externo, valor em arco luminoso e ponto-ponteiro */
-  window.nvMostrador=(x,t)=>mostrador(x,t);
-  function mostrador(x,t){
-    const esc=x.escala||[0,1], [a,b]=esc, v=typeof x.valor==="number"?x.valor:null, c=t/2, r=t*.36, R=t*.45, A0=135, A1=405;
-    const ang=q=>A0+(A1-A0)*Math.min(1,Math.max(0,(q-a)/(b-a))), P=(g,rr)=>[c+rr*Math.cos(g*Math.PI/180),c+rr*Math.sin(g*Math.PI/180)];
-    const arc=(g0,g1,rr)=>{const [x0,y0]=P(g0,rr),[x1,y1]=P(g1,rr);return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${rr} ${rr} 0 ${g1-g0>180?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;};
-    let z=""; const f=x.faixa;
-    if(f){const N=f.normal||[null,null],AL=f.alarme||[null,null], seg=(q0,q1,cor)=>{if(q1>q0) z+=`<path d="${arc(ang(q0),ang(q1),R)}" stroke="${cor}" stroke-width="${t*.022}" fill="none" opacity=".9"/>`;};
-      const lo=AL[0]!=null?AL[0]:a, no=N[0]!=null?N[0]:lo, hi=AL[1]!=null?AL[1]:b, nh=N[1]!=null?N[1]:hi;
-      seg(a,lo,COR.vermelho); seg(lo,no,COR.amarelo); seg(no,nh,COR.verde); seg(nh,hi,COR.amarelo); seg(hi,b,COR.vermelho);}
-    let tk=""; for(let i=0;i<=27;i++){const g=A0+i*10,[x0,y0]=P(g,r+t*.05),[x1,y1]=P(g,r+t*(i%3?.075:.095));tk+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="rgba(234,242,255,${i%3?.18:.4})" stroke-width="1"/>`;}
-    const gv=v==null?A0:ang(v), L=Math.PI*r*(270/180), frac=(gv-A0)/270, [px,py]=P(gv,r), cor=COR[corDe(x)]||COR.cinza, id="g"+Math.random().toString(36).slice(2,8);
-    const txt=v==null?"—":(x.unidade==="%"?Math.round(v)+"%":n(v));
-    return `<svg viewBox="0 0 ${t} ${t}" width="${t}" height="${t}" role="img" aria-label="${e(x.nome)}: ${txt}"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="#9B8CFF"/><stop offset="1" stop-color="${cor}"/></linearGradient>
-      <filter id="${id}b"><feGaussianBlur stdDeviation="2.4"/></filter></defs>${z}${tk}
-      <path d="${arc(A0,A1-.01,r)}" stroke="rgba(255,255,255,.07)" stroke-width="${t*.06}" fill="none" stroke-linecap="round"/>
-      <path class="va" d="${arc(A0,A1-.01,r)}" stroke="url(#${id})" stroke-width="${t*.06}" fill="none" stroke-linecap="round" style="stroke-dasharray:${L.toFixed(1)};stroke-dashoffset:${(L*(1-frac)).toFixed(1)}" data-l="${L.toFixed(1)}" data-o="${(L*(1-frac)).toFixed(1)}"/>
-      <g class="vivo" data-c="${c}" data-a="${(gv-A0).toFixed(1)}"><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${t*.06}" fill="${cor}" filter="url(#${id}b)"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${t*.028}" fill="#fff"/></g>
-      <text x="${c}" y="${c+t*.05}" text-anchor="middle" font-family="Michroma,Saira,sans-serif" font-size="${t*(txt.length>5?.13:.16)}" fill="#EAF2FF">${txt}</text></svg>`;
-  }
-  function trilha(id,w=180){ const v=(SC.historico||[]).map(p=>(p.v||{})[id]).filter(q=>typeof q==="number"); if(v.length<2) return `<span class="faint">a tendência aparece depois de duas passagens</span>`;
-    const mn=Math.min(...v),mx=Math.max(...v),h=30,dx=w/(v.length-1);
-    return `<svg width="${w}" height="${h}"><polyline points="${v.map((y,i)=>`${(i*dx).toFixed(1)},${(h-3-(mx===mn?h/2:(y-mn)/(mx-mn)*(h-6))).toFixed(1)}`).join(" ")}" fill="none" stroke="#5EE6C8" stroke-width="1.8"/></svg>`; }
-  function faixaTxt(f,u){ if(!f) return "sem régua (o instrumento fica cinza)"; if(f.regra) return f.regra; const N=f.normal||[null,null],A=f.alarme||[null,null],p=[],s=u?" "+u:"";
-    if(N[0]!=null||N[1]!=null) p.push("normal "+(N[0]!=null&&N[1]!=null?`de ${n(N[0])} a ${n(N[1])}`:N[0]!=null?`a partir de ${n(N[0])}`:`até ${n(N[1])}`)+s);
-    if(A[0]!=null) p.push(`alarme abaixo de ${n(A[0])}${s}`); if(A[1]!=null) p.push(`alarme acima de ${n(A[1])}${s}`); return p.join("; "); }
-  const linhas=(obj,lim=6,fmt,tipo)=>Object.entries(obj||{}).sort((a,b)=>(typeof b[1]==="number"?b[1]:0)-(typeof a[1]==="number"?a[1]:0)).slice(0,lim)
-    .map(([k,v])=>`<div${tipo?` data-det="${tipo}|${e(k)}"`:""}><span title="${e(k)}">${e(k)}</span><b>${fmt?fmt(v):n(v)}</b></div>`).join("");
-  /* o que cada etapa lista ao lado dos mostradores (resumo) e no holograma (completo) */
-  function resumo(et){ const D=SC.detalhes||{}, M=SC.mimico||[];
-    switch(et.id){
-      case "regencia":{const c={}; (D.maestro||[]).forEach(m=>c[m.cobertura||"—"]=(c[m.cobertura||"—"]||0)+1); return `<h4>Cobertura dos ${n((D.maestro||[]).length)} motores planejados</h4>`+linhas(c,5);}
-      case "coleta":{const f=(D.motores||[]).filter(m=>m.luz==="vermelho"), a=(D.motores||[]).filter(m=>m.luz==="amarelo");
-        /* 05/11/2026 (titular): além das falhas, os motores com SINAL de perda (fonte pendente ou abandonada, sem novidade) */
-        return `<h4>Motores em falha (${f.length})</h4>`+(f.slice(0,5).map(m=>`<div title="${e(m.resultado||"")}"><span>${e(m.nome)}</span><b style="color:${COR.vermelho}">falha</b></div>`).join("")||"<div><span>nenhum</span></div>")
-          +`<h4>Motores com sinal de perda (${a.length})</h4>`+(a.slice(0,8).map(m=>`<div title="${e(m.resultado||"")}"><span>${e(m.nome)}</span><b style="color:${COR.amarelo}">${e(((m.resultado||"").split("⚠")[1]||"sinal").trim().slice(0,46))}</b></div>`).join("")||"<div><span>nenhum</span></div>");}
-      case "repositorio": return `<h4>De onde vêm as abertas</h4>`+linhas(D.por_origem,6);
-      case "aprendizado":{const R=D.rede_entregou||{}; /* 29/10/2026: os números da rede (antes lia campos que não existem: NaN) */ return `<h4>O que a rede entregou</h4><div><span>pendentes avaliados</span><b>${n(R.pendentes_avaliados)}</b></div><div><span>pendentes prováveis reais</span><b>${n(R.pendentes_provaveis_reais)}</b></div><div><span>decisões usadas para aprender</span><b>${n(R.decisoes_no_treino)}</b></div>${R.aviso?`<div class="faint" style="font-size:12px">${e(R.aviso)}</div>`:""}`+linhas(D.proximo_passo,4);}
-      case "biblioteca": return `<h4>Estantes das abertas</h4>`+linhas(D.estantes,4);
-      case "certificacao": return `<h4>Eficiência por item</h4>`+Object.entries(D.cartorio_itens||{}).sort((a,b)=>(a[1].eficiencia||0)-(b[1].eficiencia||0)).slice(0,5)
-        .map(([k,v])=>`<div style="display:block"><span style="display:flex;justify-content:space-between"><span>${e(k)}</span><b>${Math.round(100*(v.eficiencia||0))}%</b></span><div class="barra"><i style="width:${Math.round(100*(v.eficiencia||0))}%"></i></div></div>`).join("");
-      case "investigacao": return `<h4>Fila do Interceptador</h4>`+linhas(D.interceptador_fila,4)+`<h4 style="margin-top:10px">A escada de acesso em uso</h4>`+(Object.keys(D.escada||{}).length?linhas(D.escada,8):`<div class="faint" style="font-size:12px">ainda sem registro: a escada passou a registrar o degrau em 29/10/2026</div>`);
-      case "externa": return `<h4>Fila de reprocessamento</h4>`+linhas(Object.fromEntries(Object.entries(D.reprocessar||{}).map(([k,v])=>[k.split(":")[0].split("→")[0].trim(),v])),4);
-      case "farol": return `<h4>Chegada</h4><div><span>validadas no Farol (agora)</span><b style="color:${COR.verde}">${n(M[7]?.valor)}</b></div><div><span>fecham em até 7 dias</span><b>${n((I("fa_fecham_7d")||{}).valor)}</b></div>`;
-    } return ""; }
-  function contadores(et){ const R=SC.instrumentos||[], M=SC.mimico||[]; const c=(v,t)=>`<div class="cnt"><b>${n(v)}</b><small>${e(t)}</small></div>`;
-    switch(et.id){
-      case "regencia": return c((SC.detalhes?.maestro||[]).length,"motores planejados hoje");
-      case "repositorio": return c(M[2]?.valor,"abertas (agora)")+c(M[7]?.valor,"validadas no Farol")+c((M[2]?.valor||0)-(M[7]?.valor||0),"em verificação (na esteira)");
-      case "externa": return c(M[6]?.valor,"na verificação externa")+c(Object.values(SC.detalhes?.reprocessar||{}).reduce((s,x)=>s+(x||0),0),"a reprocessar");
-      case "farol": return c(M[7]?.valor,"prontas para o Farol");
-    } return ""; }
-  function estadoVisto(x){ return x.id==="fa_fecham_7d"&&x.estado!=="verde"&&(x.novos||[]).length&&cienteSala("farol",x.novos)?"verde":x.estado; }
-  function pulso(et){ const L=et.ids.map(I).filter(Boolean); const q=L.filter(x=>x.quando).sort((a,b)=>String(b.quando).localeCompare(String(a.quando)))[0];
-    const base=L.find(x=>typeof x.valor==="number");
-    return `<div class="pulso cam" style="--d:.8"><div>último sinal <b>${q?idade(q.idade_h):"—"}</b></div><div class="faint" style="margin:3px 0 6px">${q?e(q.nome)+" · a cada "+n(q.cadencia_h)+" h":"aguardando a primeira leitura"}</div>${base?trilha(base.id,170):""}</div>`; }
-  /* 09/11/2026 (titular): o cartão de cada etapa em três linhas — os RELÓGIOS dos parâmetros mais importantes (só com a faixa
-     do bom e do ruim) no topo; os demais NÚMEROS compactos na linha de baixo; o ÚLTIMO SINAL na última linha */
-  const ehRelogio=x=>x.relogio&&x.escala&&typeof x.valor==="number";
-  function medidas(et){ const L=et.ids.map(I).filter(Boolean), R=L.filter(ehRelogio), N=L.filter(x=>!ehRelogio(x));
-    const rel=R.map(x=>`<button class="med cam" style="--d:1.6" onclick="event.stopPropagation();nvHolo('${et.id}',this,'${x.id}')">${mostrador(x,104)}<small>${e(CURTO[x.id]||x.nome)}</small></button>`).join("");
-    const num=N.map(x=>`<button class="cnt-c cam" style="--d:1.2;--c:${COR[corDe(x)]||COR.cinza}" onclick="event.stopPropagation();nvHolo('${et.id}',this,'${x.id}')" title="${e(x.motivo||"")}"><b class="mx">${n(x.valor)}</b><small>${e(CURTO[x.id]||x.nome)}</small></button>`).join("");
-    return `${rel?`<div class="med-rel">${rel}</div>`:""}<div class="med-num">${num}${contadores(et)}</div>`; }
-  /* holograma: nasce do elemento clicado (morph do retângulo de origem até o centro) */
-  function completo(et){ const D=SC.detalhes||{}; let h="";
-    if(et.id==="regencia") h=`<div class="bloco"><h4>Plano do maestro · ${n((D.maestro||[]).length)} motores</h4><div class="matriz">${(D.maestro||[]).map(m=>`<span data-det="maestro|${e(m.motor)}" title="${e(m.motor)} · ${e(m.cobertura)} · tentativas ${n(m.tentativas)}"><i style="background:${m.cobertura==="completa"?COR.verde:m.cobertura==="parcial"?COR.amarelo:m.cobertura==="pendente_local"?COR.violeta||"#9B8CFF":COR.cinza}"></i>${e(m.motor)}</span>`).join("")}</div></div>`;
-    if(et.id==="coleta") h=`<div class="bloco"><h4>Cada motor · ${n((D.motores||[]).length)}</h4><div class="matriz">${(D.motores||[]).map(m=>`<span data-det="motor|${e(m.id)}" title="${e(m.resultado)}"><i style="background:${m.luz==="vermelho"?COR.vermelho:m.luz==="verde"?COR.verde:COR.cinza}"></i>${e(m.nome)}</span>`).join("")}</div></div>`;
-    if(et.id==="repositorio"||et.id==="aprendizado") h=`<div class="bloco"><h4>Próximo passo de cada aberta</h4><div class="lista">${linhas(D.proximo_passo,10,null,"passo")}</div></div><div class="bloco"><h4>Etapa da esteira</h4><div class="lista">${linhas(D.por_etapa,9,null,"etapa")}</div></div><div class="bloco"><h4>De onde vêm as abertas</h4><div class="lista">${linhas(D.por_origem,9,null,"origem")}</div></div>`;
-    if(et.id==="biblioteca") h=`<div class="bloco"><h4>Estantes</h4><div class="lista">${linhas(D.estantes,4,null,"estante")}</div></div>`;
-    if(et.id==="certificacao") h=`<div class="bloco"><h4>Os 12 itens</h4><div class="lista">${Object.entries(D.cartorio_itens||{}).map(([k,v])=>`<div style="display:block" data-det="item|${e(k)}"><span style="display:flex;justify-content:space-between"><span>${e(k)}</span><b>${Math.round(100*(v.eficiencia||0))}% · ${n(v.obtidos)} obtidos de ${n(v.faltavam)}</b></span><div class="barra"><i style="width:${Math.round(100*(v.eficiencia||0))}%"></i></div></div>`).join("")}</div></div>`;
-    if(et.id==="investigacao") h=`<div class="bloco"><h4>Últimas missões do Interceptador</h4><div class="lista">${(D.interceptador_missoes||[]).map((m,ix)=>`<div data-det="missao|${ix}"><span title="${e(m.alvo)}">${dm(m.em)} · ${e(m.alvo)}</span><b>${e(m.modo)}</b></div>`).join("")}</div></div>
-      <div class="bloco"><h4>Famílias de busca do Espião</h4><div class="lista">${Object.entries(D.espiao_familias||{}).sort((a,b)=>(b[1].usos||0)-(a[1].usos||0)).map(([k,v])=>`<div data-det="familia|${e(k)}"><span>${e(k.replace(/_/g," "))}</span><b>${n(v.usos)} voos · ${n(v.achados)} achados · ${n(v.empresas)} empresas</b></div>`).join("")}</div></div>`;
-    if(et.id==="externa") h=`<div class="bloco"><h4>Fila de reprocessamento</h4><div class="lista">${linhas(D.reprocessar,14,null,"reproc")}</div></div>`;
-    return h; }
-  function instrumentoHtml(x){ return `<div class="inst" id="nv-i-${x.id}" data-det="hist|${x.id}" title="clique para ver o histórico das leituras">${ehRelogio(x)?mostrador(x,120):`<div class="mx" style="font-size:26px;align-self:center;text-align:center">${n(x.valor)}<div class="faint" style="font:500 13px Saira Semi Condensed">${e(x.unidade||"")}</div></div>`}
-      <div><h4>${e(x.nome)}</h4><span style="color:${COR[corDe(x)]};font-weight:600;font-size:13.5px">${EST[corDe(x)]}</span> <span class="faint" style="font-size:13px">· ${e(x.motivo)}</span>
-      <dl><dt>O que faz</dt><dd>${e(x.faz)}</dd><dt>Acionado</dt><dd>${x.quando?dm(x.quando)+" · "+idade(x.idade_h):"sem registro"} (a cada ${n(x.cadencia_h)} h)</dd>
-      <dt>Efeito</dt><dd>${e(x.efeito)}</dd><dt>Resultado</dt><dd><b>${n(x.valor)} ${e(x.unidade||"")}</b> — ${e(x.resultado)}</dd><dt>Faixa</dt><dd>${e(faixaTxt(x.faixa,x.unidade))}</dd>
-      <dt>Tendência</dt><dd>${trilha(x.id)}</dd></dl>${cienteHtml(x)}</div></div>`; }
-  /* 09/11/2026 (titular): o «ciente» — o do Farol (o alerta apaga e volta só com um livro novo) e o da lição de cada alerta
-     (a lição é validada e entra no aprendizado permanente). Grava no Cérebro pelo fluxo ciente.yml; o navegador já reflete */
-  function cienteHtml(x){
-    if(x.id==="fa_fecham_7d"&&(x.novos||[]).length&&!cienteSala("farol",x.novos))
-      return `<div class="ciente-b"><b>${x.novos.length}</b> validada(s) fechando em até 7 dias ainda não vistas. <button class="bt-ciente" onclick="event.stopPropagation();nvCienteFarol(this)">Ciente — retirar o alerta</button>${ajudaToken()}</div>`;
-    if(x.licao){ const L=x.licao, ok=L.validada||cienteSala("aprendizado",[L.chave]);
-      return `<div class="ciente-b licao"><div><b>Aprendizado deste alerta</b> — ${e(L.texto)}</div>${ok?`<span class="ciente-ok">validado${L.validada_em?" em "+e(String(L.validada_em).slice(0,16).replace("T"," ")):" (registrando)"}</span>`
-        :`<button class="bt-ciente" onclick="event.stopPropagation();nvCienteLicao('${e(x.id)}',this)">Ciente — validar o aprendizado</button>${ajudaToken()}`}</div>`; }
-    return ""; }
-  // 14/11/2026 (R56, S18): o estado do token, o botão «trocar o token» e os passos para gerar um token novo
-  function ajudaToken(){ return ` <span class="meta" style="display:block;margin-top:6px">${e(ghTokenInfo())} · <a href="#" onclick="event.preventDefault();event.stopPropagation();ghTrocarToken()">trocar o token</a>
-    <details onclick="event.stopPropagation()" style="display:inline"><summary style="display:inline;cursor:pointer;text-decoration:underline">como gerar o token</summary>
-    <ol style="margin:6px 0 0 18px"><li>No GitHub: Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
-    <li>Repository access: só o repositório <b>Eldorado</b>.</li><li>Permissions → Repository → <b>Actions: Read and write</b>.</li>
-    <li>Validade: a maior que o GitHub oferecer.</li><li>Copie o token (começa por <code>github_pat_</code>) e cole aqui; a página confere antes de guardar.</li>
-    <li>Não use o token de administração do projeto: esta página guarda o token no navegador.</li></ol></details></span>`; }
-  function cienteSala(tipo,lista){ try{ const C=JSON.parse(localStorage.getItem("eldorado_ciente_"+tipo)||"[]"); return lista.every(k=>C.includes(k)); }catch(e){ return false; } }
-  function marcaCienteSala(tipo,lista){ try{ const k="eldorado_ciente_"+tipo, C=JSON.parse(localStorage.getItem(k)||"[]"); localStorage.setItem(k,JSON.stringify([...new Set([...C,...lista])].slice(-500))); }catch(e){} }
-  window.nvCienteFarol=async function(bt){ const x=I("fa_fecham_7d"); if(!x) return; bt.disabled=true; bt.textContent="registrando…";
-    const r=await ghDispatch("ciente.yml",{tipo:"farol",chave:"fa_fecham_7d",ids:(x.ids||[]).join(",")});
-    if(r&&r.ok){ marcaCienteSala("farol",x.ids||[]); bt.outerHTML=`<span class="ciente-ok">ciente registrado — o alerta volta só com uma oportunidade nova</span>`; }
-    else { bt.disabled=false; bt.textContent="Ciente — retirar o alerta"; alert("O ciente não chegou ao sistema ("+((r&&r.motivo)||"sem resposta")+")."); } };
-  window.nvCienteLicao=async function(id,bt){ const x=I(id); if(!x||!x.licao) return; bt.disabled=true; bt.textContent="registrando…";
-    const r=await ghDispatch("ciente.yml",{tipo:"aprendizado",chave:x.licao.chave,texto:x.licao.texto});
-    if(r&&r.ok){ marcaCienteSala("aprendizado",[x.licao.chave]); bt.outerHTML=`<span class="ciente-ok">validado — entra no aprendizado permanente</span>`; }
-    else { bt.disabled=false; bt.textContent="Ciente — validar o aprendizado"; alert("O ciente não chegou ao sistema ("+((r&&r.motivo)||"sem resposta")+")."); } };
-  const SIGN={estante:{ouro:"livro com recorrência comprovada: dá para prever a próxima edição com segurança",prata:"há histórico anterior, mas falta prova para prever com segurança",
-      bronze:"só a edição atual: o livro ainda precisa de histórico",sem_livro:"oportunidade aberta ainda sem livro na Biblioteca"},
-    origem:{agregador:"veio de um agregador de editais (pista; a prova é no site oficial)",interceptador:"veio da investigação do Interceptador",site_oficial:"lida direto no site oficial",
-      espiao:"descoberta pelo Piloto Espião",querido_diario:"publicação no Querido Diário",pncp:"Portal Nacional de Contratações Públicas",revisao:"incluída pela revisão humana",diario_oficial:"diário oficial"}};
-  function detalheItem(tipo,chave){ const D=SC.detalhes||{};
-    if(tipo==="motor"||tipo==="maestro"){ const mo=(D.motores||[]).find(m=>m.id===chave||m.nome===chave), pl=(D.maestro||[]).find(m=>m.motor===chave||(mo&&m.motor===mo.id));
-      return `<b>${e(mo?.nome||chave)}</b> <span class="faint">(${e(chave)})</span><br>${mo?`estado: <span class="luz ${mo.luz==="vermelho"?"vermelho":mo.luz==="verde"?"verde":mo.luz==="amarelo"?"amarelo":"cinza"}" style="width:9px;height:9px"></span> ${mo.luz==="vermelho"?"em falha":mo.luz==="verde"?"funcionando":"inativo"} · última leitura ${dm(mo.ultima_leitura)}<br>resultado do dia: ${e(mo.resultado||"—")}<br>`:""}
-        ${pl?`plano do maestro hoje: cobertura <b>${e(pl.cobertura)}</b> · prioridade ${n(pl.prioridade)} · diagnóstico ${e(pl.diagnostico||"—")} · tentativas hoje ${n(pl.tentativas)} · coleta ${e(pl.coleta||"—")}${pl.abertura_proxima?` · ${n(pl.abertura_proxima)} livros com abertura próxima no índice`:""}`:"sem plano do maestro para hoje"}`; }
-    if(tipo==="hist"){ const L=(SC.historico||[]).map(q=>({em:q.em,v:(q.v||{})[chave]})).filter(q=>typeof q.v==="number").slice(-12).reverse(), x=I(chave);
-      return `<b>Histórico das leituras · ${e(x?.nome||chave)}</b><br>${L.length?L.map(q=>`${dm(q.em)} — <b>${n(q.v)}</b> ${e(x?.unidade||"")}`).join("<br>"):"<span class='faint'>as leituras se acumulam a cada passagem do maestro</span>"}`; }
-    if(tipo==="missao"){ const m=(D.interceptador_missoes||[])[+chave]; return m?`<b>Missão de ${dm(m.em)}</b><br>alvo: ${e(m.alvo)}<br>modo: ${e(m.modo)}${m.resultado?`<br>resultado: ${e(m.resultado)}`:""}`:"—"; }
-    if(tipo==="familia"){ const f=(D.espiao_familias||{})[chave]||{}; const tx=f.usos?Math.round(100*(f.achados||0)/f.usos):0;
-      return `<b>Família de busca: ${e(chave.replace(/_/g," "))}</b><br>${n(f.usos)} voos · ${n(f.achados)} achados (${tx}% dos voos) · ${n(f.empresas)} empresas novas<br><span class="faint">o Espião usa mais as famílias que rendem mais (aprendizado por recompensa)</span>`; }
-    if(tipo==="item"){ const v=(D.cartorio_itens||{})[chave]||{}; return `<b>${e(chave)}</b><br>faltavam ${n(v.faltavam)} · obtidos na fonte oficial ${n(v.obtidos)} · dispensados ${n(v.dispensados)} · eficiência <b>${Math.round(100*(v.eficiencia||0))}%</b><br><span class="faint">eficiência = obtidos ÷ itens que faltavam quando entraram no Cartório</span>`; }
-    const mapa={passo:D.proximo_passo,etapa:D.por_etapa,estante:D.estantes,origem:D.por_origem,reproc:D.reprocessar}[tipo]||{}; const v=mapa[chave], tot=Object.values(mapa).reduce((s,q)=>s+(typeof q==="number"?q:0),0);
-    const sig=(SIGN[tipo]||{})[chave]||{passo:"é o próximo passo que a esteira dará com estas oportunidades",etapa:"é a etapa da esteira em que estas oportunidades estão agora",reproc:"é o motivo pelo qual estes registros voltaram para ser relidos na fonte"}[tipo]||"";
-    return `<b>${e(chave)}</b><br><b>${n(v)}</b> de ${n(tot)} (${tot?Math.round(100*v/tot):0}%)${sig?`<br><span class="faint">${e(sig)}</span>`:""}`; }
-  function ligarDetalhes(H){ H.onclick=ev=>{ const el=ev.target.closest("[data-det]"); if(!el||!H.contains(el)||ev.target.closest("a,.fechar")) return;
-      const prox=el.nextElementSibling; if(prox&&prox.classList.contains("det-caixa")){ prox.remove(); return; }
-      H.querySelectorAll(".det-caixa").forEach(c=>c.remove()); const [tipo,...r]=el.dataset.det.split("|"); const c=document.createElement("div"); c.className="det-caixa"; c.innerHTML=detalheItem(tipo,r.join("|"));
-      el.insertAdjacentElement("afterend",c); }; }
-  window.nvVisao=function(origem){ const H=$("nv-holo"),V=$("nv-veu"); foco=null; document.querySelectorAll("#nv-rede g.cons.acesa").forEach(g=>g.classList.remove("acesa")); const ord=["vermelho","amarelo","operacao","cinza","verde"];
-    H.innerHTML=`<div class="conteudo"><button class="fechar" onclick="nvFecha()">Fechar</button><div class="faint" style="font-size:13px">observatório</div><h3>Índice de saúde do sistema: ${n(SC.indice_saude)}</h3>
-      <p style="color:#C9CFEA;margin:0;max-width:80ch">Cada instrumento conta 100 quando normal, 50 em atenção e 0 em alarme; o de operação conta como normal e o sem leitura fica fora. O índice é a média. Clique num instrumento para abrir a etapa dele.</p>
-      ${ord.map(k=>{const L=(SC.instrumentos||[]).filter(x=>corDe(x)===k); return L.length?`<div class="bloco"><h4><span class="luz ${k}"></span>&nbsp; ${EST[k]} · ${L.length}</h4><div class="lista">${L.map(x=>`<div onclick="nvHolo('${(ETAPAS.find(t=>t.ids.includes(x.id))||{id:"farol"}).id}',this,'${x.id}')" style="cursor:pointer"><span>${e(x.nome)}</span><b>${n(x.valor)} ${e(x.unidade||"")}</b></div>`).join("")}</div></div>`:"";}).join("")}</div>`;
-    abrirJanela(H,V,origem,null); };
-  window.nvHolo=function(etId,origem,instId){
-    const et=ETAPAS.find(x=>x.id===etId); if(!et) return; const H=$("nv-holo"), V=$("nv-veu"); foco=etId; document.querySelectorAll("#nv-rede g.cons.acesa").forEach(g=>g.classList.remove("acesa")); acenderConstelacao(etId,true);
-    const L=et.ids.map(I).filter(Boolean);
-    const C=CONSTELACOES[et.id];
-    H.innerHTML=`<div class="conteudo"><button class="fechar" onclick="nvFecha()">Fechar</button>${C?`<div class="cabeca-const">${desenhoConst(C)}<div><span class="faint" style="font-size:12.5px">constelação desta etapa</span><br><b>${e(C.nome)}</b><br><span style="color:#C9CFEA;font-size:13.5px">${e(C.rel)}</span></div></div>`:""}<div class="faint" style="font-size:13px">etapa ${ETAPAS.indexOf(et)+1} de ${ETAPAS.length} · ${EST[pior(L)]}</div>
-      <h3>${e(et.nome)}</h3><p style="color:#C9CFEA;margin:0;max-width:80ch">${e(et.faz)}</p>${L.length?`<div class="grade">${L.map(instrumentoHtml).join("")}</div>`:""}${completo(et)}</div>`;
-    abrirJanela(H,V,origem,instId); observarVivos(H);
-  };
-  function desenhoConst(C){ const w=96,h=64; return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${C.a.map(([a,b])=>{const A=C.p[a],B=C.p[b];return `<line x1="${(4+A[0]*(w-8)).toFixed(1)}" y1="${(4+A[1]*(h-8)).toFixed(1)}" x2="${(4+B[0]*(w-8)).toFixed(1)}" y2="${(4+B[1]*(h-8)).toFixed(1)}" stroke="rgba(155,140,255,.75)" stroke-width="1.2"/>`;}).join("")}
-      ${C.p.map(([x,y,m])=>`<circle cx="${(4+x*(w-8)).toFixed(1)}" cy="${(4+y*(h-8)).toFixed(1)}" r="${m===1?2.8:m===2?2.1:1.5}" fill="#EAF2FF"/>`).join("")}</svg>`; }
-  function abrirJanela(H,V,origem,instId){ ligarDetalhes(H);
-    clearTimeout(H._tFecha); clearTimeout(H._tPronta); H._sessao=(H._sessao||0)+1; const sessao=H._sessao;   // cancela o fechamento pendente
-    H.style.transition="none"; H.style.transform="none"; H.style.display="block"; H.classList.remove("pronta");
-    const w=H.offsetWidth, h=Math.min(H.offsetHeight, Math.round(innerHeight*.86));   // tamanho real, sem a transformação anterior
-    const o=(origem&&origem.getBoundingClientRect)?origem.getBoundingClientRect():{left:innerWidth/2-40,top:innerHeight/2-20,width:80,height:40};
-    H.style.transform=`translate(${o.left-innerWidth/2}px,${o.top-innerHeight/2}px) scale(${o.width/w},${o.height/h})`;
-    V.classList.add("on"); void H.offsetWidth;
-    H.style.transition=quieto?"none":"transform .55s cubic-bezier(.2,.85,.2,1)"; H.style.transform=`translate(${-w/2}px,${-h/2}px) scale(1,1)`;
-    H.scrollTop=0; H.classList.add("pronta");
-    requestAnimationFrame(()=>{ if(H._sessao===sessao&&!instId) H.scrollTop=0; });   // a janela de uma etapa abre sempre no começo
-    H._tPronta=setTimeout(()=>{ if(H._sessao!==sessao) return; if(!instId) H.scrollTop=0; if(instId){const el=$("nv-i-"+instId); if(el){H.scrollTop=Math.max(0,el.offsetTop-90); el.style.borderColor="rgba(94,230,200,.7)";}} H.querySelector(".fechar").focus({preventScroll:true});},quieto?0:380);
-    H._origem=origem;
-  }
-  window.nvFluxo=function(i,origem){ const f=(SC.fluxos||[])[i]; if(!f) return; const H=$("nv-holo"),V=$("nv-veu"); foco=null; document.querySelectorAll("#nv-rede g.cons.acesa").forEach(g=>g.classList.remove("acesa"));
-    H.innerHTML=`<div class="conteudo"><button class="fechar" onclick="nvFecha()">Fechar</button><div class="faint" style="font-size:13px">sistema nervoso · fluxo automático</div>
-      <h3>${e(f.nome)}</h3><div style="margin:8px 0 4px"><span class="luz ${luzFluxo(f)}"></span>&nbsp; última execução <b>${PT[f.conclusao||f.situacao]||e(f.situacao)}</b> · ${dm(f.quando)} · ${idade(f.idade_h)}${atrasoFluxo(f)}</div>
-      <div class="grade" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
-        <div class="inst" style="grid-template-columns:1fr"><div><h4>Execução</h4><dl><dt>Situação</dt><dd>${e(PT[f.situacao]||f.situacao)}</dd><dt>Resultado</dt><dd>${e(PT[f.conclusao]||f.conclusao||"em andamento")}</dd>
-          <dt>Duração</dt><dd>${f.duracao_min!=null?n(f.duracao_min)+" min":"—"}</dd><dt>Disparo</dt><dd>${e({schedule:"agenda automática",workflow_dispatch:"disparo manual ou por outro fluxo",push:"gravação no repositório"}[f.evento]||f.evento||"—")}</dd></dl>
-          ${f.url?`<p style="margin:12px 0 0"><a href="${e(f.url)}" target="_blank" rel="noopener" style="color:var(--aurora)">Abrir a execução no GitHub</a></p>`:""}</div></div>
-        <div class="inst" style="grid-template-columns:1fr"><div><h4>Últimas execuções</h4><div class="lista">${(f.ultimas||[]).map(u=>`<div><span><span class="luz ${luzFluxo(u)}" style="width:9px;height:9px;margin-right:8px"></span>${dm(u.quando)}</span><b>${e(PT[u.conclusao||u.situacao]||u.situacao)}</b></div>`).join("")||"<div><span>sem registro</span></div>"}</div></div></div>
-      </div></div>`;
-    abrirJanela(H,V,origem,null); };
-  window.nvFecha=function(){ const H=$("nv-holo"),V=$("nv-veu"); if(H.style.display!=="block") return; const o=H._origem&&H._origem.getBoundingClientRect?H._origem.getBoundingClientRect():null;
-    const r={width:H.offsetWidth,height:Math.min(H.offsetHeight,Math.round(innerHeight*.86))}; H.classList.remove("pronta");
-    clearTimeout(H._tPronta); const sessao=H._sessao;
-    if(o&&!quieto){ H.style.transform=`translate(${o.left-innerWidth/2}px,${o.top-innerHeight/2}px) scale(${o.width/r.width},${o.height/r.height})`;
-      H._tFecha=setTimeout(()=>{ if(H._sessao===sessao) H.style.display="none"; },520); } else H.style.display="none";
-    V.classList.remove("on"); foco=null; document.querySelectorAll("#nv-rede g.cons.acesa").forEach(g=>g.classList.remove("acesa")); };
-  /* céu: estrelas de fundo e estrelas de dados (os motores); constelações ligam as etapas; o sinal viaja entre elas */
-  const CONSTELACOES={
-    regencia:{nome:"Lira",rel:"o instrumento do maestro",p:[[.50,.05,1],[.66,.14,3],[.42,.36,3],[.38,.62,3],[.60,.95,2],[.73,.70,3]],a:[[0,1],[0,2],[2,3],[3,4],[4,5],[5,2]]},
-    coleta:{nome:"Virgem",rel:"a espiga: a colheita",p:[[.56,.95,1],[.62,.74,3],[.45,.55,2],[.40,.38,3],[.28,.22,2],[.70,.50,3],[.88,.44,3],[.25,.70,3],[.08,.88,3]],a:[[0,1],[1,2],[2,5],[5,6],[2,3],[3,4],[1,7],[7,8]]},
-    repositorio:{nome:"Ursa Maior",rel:"a grande concha que guarda",p:[[.72,.14,1],[.74,.46,2],[.52,.54,2],[.49,.26,3],[.33,.18,2],[.19,.22,2],[.04,.38,2]],a:[[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]]},
-    aprendizado:{nome:"Sagitário",rel:"o arqueiro: precisão",p:[[.40,.84,1],[.43,.56,2],[.20,.66,3],[.52,.34,3],[.66,.55,2],[.82,.44,2],[.84,.72,3],[.69,.78,2]],a:[[2,1],[1,3],[3,4],[4,1],[4,5],[5,6],[6,7],[7,4],[7,0],[0,1]]},
-    biblioteca:{nome:"Ursa Menor",rel:"a Polar diz onde buscar",p:[[.04,.20,1],[.22,.26,3],[.38,.36,3],[.55,.44,3],[.80,.30,2],[.83,.58,3],[.60,.64,3]],a:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]]},
-    certificacao:{nome:"Libra",rel:"a balança: certificar",p:[[.50,.08,2],[.20,.44,2],[.14,.88,3],[.76,.40,3],[.82,.82,3]],a:[[0,1],[0,3],[1,3],[1,2],[3,4]]},
-    investigacao:{nome:"Órion",rel:"o caçador",p:[[.20,.12,1],[.75,.16,2],[.48,.02,3],[.38,.52,2],[.48,.50,2],[.58,.48,2],[.28,.92,2],[.80,.88,1]],a:[[0,2],[2,1],[0,3],[1,5],[3,4],[4,5],[3,6],[5,7]]},
-    externa:{nome:"Cruzeiro do Sul",rel:"a orientação final",p:[[.50,.96,1],[.45,.04,2],[.86,.46,1],[.14,.40,3],[.62,.56,3]],a:[[1,0],[2,3]]},
-    farol:{nome:"Carina",rel:"Canopo guia os navegadores",p:[[.04,.30,1],[.30,.48,3],[.50,.60,2],[.86,.78,1],[.70,.40,2],[.96,.46,3],[.56,.18,3]],a:[[0,1],[1,2],[2,3],[2,4],[4,5],[4,6]]}};
-  function semente(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return ()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return ((h>>>0)%10000)/10000;};}
-  let FUNDO=[];
-  function montarCeu(){ const P=$("nv-palco"), W=P.clientWidth, H=P.scrollHeight, rnd=semente("eldorado"); ESTRELAS=[];
-    // o fundo: estrelas na TELA (fixas ao rolar), não no conteúdo
-    FUNDO=[]; for(let i=0;i<300;i++) FUNDO.push({x:rnd(),y:rnd(),r:rnd()*1.1+.2,a:rnd()*.6+.15,tw:rnd()*6.28});
-    const faixas=[...document.querySelectorAll("#v-neural .faixa")], top=P.getBoundingClientRect().top;
-    const pl=P.getBoundingClientRect().left;
-    NOS=faixas.map((f,k)=>{const r=f.getBoundingClientRect(), xs=[.18,.82]; return {x:r.left-pl+r.width*xs[k%2],xin:r.left-pl+r.width*xs[(k+1)%2],y:r.top-top+r.height/2,y0:r.top-top,y1:r.bottom-top,id:f.dataset.et};});
-    const motores=(SC.detalhes?.motores||[]), nc=NOS.find(x=>x.id==="coleta"), cobre=nc?[nc.y0+10,nc.y1-10]:[0,H];
-    motores.forEach(m=>{const g=semente(m.id); ESTRELAS.push({x:W*.04+g()*W*.92,y:cobre[0]+g()*(cobre[1]-cobre[0]),r:2.1,a:.95,tw:g()*6.28,dado:m});});
-    // estrelas de ERRO: cada instrumento em alarme (vermelha cintilante) ou em atenção (âmbar) atrás da faixa da sua etapa
-    ETAPAS.forEach(et=>{ const no=NOS.find(x=>x.id===et.id); if(!no) return; const erros=[];
-      et.ids.map(I).filter(x=>x&&["vermelho","amarelo"].includes(efetivo(x))).forEach(x=>erros.push({nome:x.nome,motivo:x.motivo,nivel:x.estado}));
-      if(et.id==="farol") (SC.fluxos||[]).filter(f=>f.conclusao==="failure").forEach(f=>erros.push({nome:"Fluxo com falha: "+f.nome,motivo:"última execução falhou",nivel:"vermelho"}));
-      (SC.anunciadores||[]).filter(a=>a.id==="es_vigilancia_resumo"&&et.id==="biblioteca").forEach(a=>erros.push({nome:a.nome,motivo:a.motivo,nivel:a.nivel}));
-      erros.forEach((er,k)=>{ const g=semente(et.id+":"+k+":"+er.nome); ESTRELAS.push({x:W*.05+g()*W*.9,y:no.y0+14+g()*(no.y1-no.y0-28),r:2.4,a:1,tw:g()*6.28,erro:er}); }); });
-    NOS.forEach((no,k)=>{ const C=CONSTELACOES[no.id]; if(!C){no.cons=[];no.arestas=[];return;} const ah=no.y1-no.y0-34, aw=Math.min(W*.30,ah*1.9), x0=W*(k%2?.40:.36)-aw/2+W*.08;
-      no.cons=C.p.map(([x,y,m])=>({x:x0+x*aw,y:no.y0+17+y*ah,m})); no.arestas=C.a; no.nome=C.nome; no.rel=C.rel; no.lx=x0; no.ly=no.y0+14; });
-    redeSVG(W,H); }
-  // a rede, presa ao conteúdo: as linhas entre as etapas (com o sinal correndo), as constelações e as estrelas de dado
-  function redeSVG(W,H){ const sv=$("nv-rede"); if(!sv) return; sv.setAttribute("height",H); sv.style.height=H+"px"; sv.setAttribute("viewBox",`0 0 ${W} ${H}`);
-    const f=v=>v.toFixed(1); let o=`<defs><radialGradient id="nvbr"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".18" stop-color="#EAF2FF"/><stop offset="1" stop-color="#EAF2FF" stop-opacity="0"/></radialGradient>
-      <radialGradient id="nvvm"><stop offset="0" stop-color="#fff"/><stop offset=".2" stop-color="#FF3D4F"/><stop offset="1" stop-color="#FF3D4F" stop-opacity="0"/></radialGradient>
-      <radialGradient id="nvam"><stop offset="0" stop-color="#fff"/><stop offset=".2" stop-color="#FFC266"/><stop offset="1" stop-color="#FFC266" stop-opacity="0"/></radialGradient>
-      <radialGradient id="nvsn"><stop offset="0" stop-color="#5EE6C8" stop-opacity=".95"/><stop offset="1" stop-color="#5EE6C8" stop-opacity="0"/></radialGradient></defs>`;
-    for(let i=0;i<NOS.length-1;i++){ const A=NOS[i],B=NOS[i+1], ay=A.y1+2, by=B.y0-2, c1=ay+(by-ay)*.95, c2=by-(by-ay)*.95, d=`M${f(A.x)},${f(ay)} C${f(A.x)},${f(c1)} ${f(B.x)},${f(c2)} ${f(B.x)},${f(by)}`;
-      o+=`<path d="${d}" fill="none" stroke="rgba(130,180,240,.8)" stroke-width="2"/>`;
-      for(const [px,py] of [[A.x,ay],[B.x,by]]) o+=`<circle cx="${f(px)}" cy="${f(py)}" r="3.6" fill="#EAF2FF"/><circle cx="${f(px)}" cy="${f(py)}" r="9" fill="none" stroke="rgba(94,230,200,.55)" stroke-width="1"/>`;
-      if(!quieto) for(let k=0;k<3;k++) o+=`<circle r="9" fill="url(#nvsn)"><animateMotion dur="2.2s" begin="${(-(k/3+i*.11)*2.2).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`; }
-    for(const no of NOS){ if(!no.cons||!no.cons.length) continue; o+=`<g class="cons${foco===no.id||no.hover?" acesa":""}" data-et="${no.id}">`;
-      (no.arestas||[]).forEach(([a,b])=>{const P1=no.cons[a],P2=no.cons[b]; if(P1&&P2) o+=`<line x1="${f(P1.x)}" y1="${f(P1.y)}" x2="${f(P2.x)}" y2="${f(P2.y)}"/>`;});
-      no.cons.forEach(p=>{ const r=(p.m===1?3.4:p.m===2?2.5:1.8); o+=`<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${(r*1.6).toFixed(1)}" fill="url(#nvbr)" style="fill:url(#nvbr)"/>`; }); o+=`</g>`; }
-    for(const s of ESTRELAS){ if(s.erro&&s.erro.nivel==="amarelo") o+=`<circle class="ambar" cx="${f(s.x)}" cy="${f(s.y)}" r="11" fill="url(#nvam)"/>`;
-      else if((s.erro&&s.erro.nivel==="vermelho")||(s.dado&&s.dado.luz==="vermelho")) o+=`<g class="vermelha"><circle cx="${f(s.x)}" cy="${f(s.y)}" r="18" fill="url(#nvvm)"/><path d="M${f(s.x-16)},${f(s.y)}H${f(s.x+16)}M${f(s.x)},${f(s.y-16)}V${f(s.y+16)}" stroke="rgba(255,120,130,.8)" stroke-width="1"/></g>`;
-      else if(s.dado) o+=`<circle cx="${f(s.x)}" cy="${f(s.y)}" r="8" fill="${s.dado.luz==="verde"?COR.verde:s.dado.luz==="amarelo"?COR.amarelo:COR.cinza}" opacity="${s.dado.luz==="amarelo"?".9":".55"}"/><circle cx="${f(s.x)}" cy="${f(s.y)}" r="2.6" fill="#EAF2FF"/>`; }
-    sv.innerHTML=o; }
-  function acenderConstelacao(id,sim){ const g=document.querySelector(`#nv-rede g.cons[data-et="${id}"]`); if(g) g.classList.toggle("acesa",!!sim); }
-  // ponteiros vivos: cada luz oscila em torno do valor (ruído suave de duas frequências), só nos mostradores visíveis
-  const VIS_G=new Set(); const obsG=new IntersectionObserver(es=>es.forEach(en=>{ en.target.querySelectorAll(".vivo").forEach(g=>en.isIntersecting?VIS_G.add(g):VIS_G.delete(g)); }));
-  function observarVivos(raiz){ raiz.querySelectorAll("svg").forEach(s=>{ if(s.querySelector(".vivo")) obsG.observe(s); }); }
-  function vivos(t){ if(!ativa&&!$("nv-holo").classList.contains("pronta")) return; if(quieto) return;
-    let k=0; VIS_G.forEach(g=>{ k++; if(!g.isConnected){ VIS_G.delete(g); return; }
-      const c=+g.dataset.c, a=+g.dataset.a, amp=Math.min(5,4+(270-a)*0), fi=k*1.7;
-      const d=amp*(Math.sin(t/430+fi)*.6+Math.sin(t/167+fi*2.3)*.3+Math.sin(t/1210+fi*.7)*.4);
-      const lim=Math.max(-a,Math.min(270-a,d)); g.setAttribute("transform",`rotate(${lim.toFixed(2)} ${c} ${c})`); }); }
-  const SPR={}; function sprite(nome,cor,r){ if(SPR[nome]) return SPR[nome]; const c=document.createElement("canvas"); c.width=c.height=r*2; const g=c.getContext("2d");
-    const hg=g.createRadialGradient(r,r,0,r,r,r); hg.addColorStop(0,"rgba(255,255,255,.95)"); hg.addColorStop(.18,cor); hg.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=hg; g.beginPath(); g.arc(r,r,r,0,6.28); g.fill(); return SPR[nome]=c; }
-  let ultimoQuadro=0;
-  let ultimoFundo=0;
-  function desenharCeu(t){ if(ativa&&t-ultimoQuadro<32){ requestAnimationFrame(desenharCeu); return; } ultimoQuadro=t;
-    vivos(t); const cv=$("nv-ceu"); if(!cv||!ativa) return;
-    if(t-ultimoFundo>=120||!ultimoFundo){ ultimoFundo=t;   // o fundo fixo: só o cintilar, sem acompanhar a rolagem
-      const dpr=Math.min(1.5,devicePixelRatio||1), W=cv.clientWidth, Hh=cv.clientHeight;
-      if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(Hh*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr);}
-      const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,Hh); g.fillStyle="#EAF2FF";
-      /* 02/11/2026: os pontos fixos deram lugar ao céu do calendário (#nv-estrelas) */ g.globalAlpha=1; }
-    requestAnimationFrame(desenharCeu); }
-  function interacoes(){ const P=$("nv-palco"), dica=$("nv-dica");
-    document.querySelectorAll("#v-neural .faixa").forEach(f=>{ const no=()=>NOS.find(x=>x.id===f.dataset.et);
-      // página estática (titular, 11/10): só a constelação da etapa acende com o mouse
-      f.addEventListener("pointerenter",()=>{const k=no(); if(k){k.hover=true; acenderConstelacao(k.id,true);}});
-      f.addEventListener("pointerleave",()=>{const k=no(); if(k){k.hover=false; acenderConstelacao(k.id,false);}}); });
-    // estrela de dado: passar o mouse diz qual motor é; clicar abre a coleta
-    P.addEventListener("pointermove",ev=>{ const sobreVidro=!!ev.target.closest(".vidro"); const pr=P.getBoundingClientRect(), x=ev.clientX-pr.left, y=ev.clientY-pr.top;
-      // sinapse entre as faixas: o nó de saída ou de entrada diz de qual etapa para qual
-      if(!sobreVidro){ for(let k=0;k<NOS.length-1;k++){ const A=NOS[k],Bn=NOS[k+1]; const pa=[A.x,A.y1+2], pb=[Bn.x,Bn.y0-2];
-          if(Math.hypot(pa[0]-x,pa[1]-y)<14||Math.hypot(pb[0]-x,pb[1]-y)<14||(y>A.y1&&y<Bn.y0&&Math.abs(x-(A.x+(Bn.x-A.x)*((y-A.y1)/Math.max(1,Bn.y0-A.y1))))<40&&false)){
-            const nA=(ETAPAS.find(t=>t.id===A.id)||{}).nome, nB=(ETAPAS.find(t=>t.id===Bn.id)||{}).nome;
-            dica.style.display="block";dica.style.left=(ev.clientX+14)+"px";dica.style.top=(ev.clientY+12)+"px";
-            dica.innerHTML=`<b>Sinapse</b><br>${e(nA)} → ${e(nB)}<br><span style="color:#8B93B8">clique para abrir ${e(nB)}</span>`; P.style.cursor="pointer"; P._estrela={sinapse:Bn.id}; return; } } }
-      const s=ESTRELAS.find(q=>(q.dado||q.erro)&&Math.hypot(q.x-x,q.y-y)<12); if(s){dica.style.display="block";dica.style.left=(ev.clientX+14)+"px";dica.style.top=(ev.clientY+12)+"px";
-        dica.innerHTML=s.dado?`<b>${e(s.dado.nome)}</b><br><span style="color:${s.dado.luz==="vermelho"?COR.vermelho:COR.verde}">${s.dado.luz==="vermelho"?"em falha":"funcionando"}</span> · ${e(s.dado.resultado||"")}`
-          :`<b>${e(s.erro.nome)}</b><br><span style="color:${COR[s.erro.nivel]}">${EST[s.erro.nivel]}</span> · ${e(s.erro.motivo||"")}`; P.style.cursor="pointer"; P._estrela=s;}
-      else {dica.style.display="none"; P.style.cursor=""; P._estrela=null;} });
-    P.addEventListener("click",ev=>{ const s=P._estrela; if(!s||ev.target.closest(".vidro")) return; const o={getBoundingClientRect:()=>({left:ev.clientX-6,top:ev.clientY-6,width:12,height:12})};
-      if(s.sinapse) return nvHolo(s.sinapse,o); if(s.dado) return nvHolo("coleta",o); if(s.erro){ const et=ETAPAS.find(t=>s.y>=(NOS.find(q=>q.id===t.id)||{}).y0&&s.y<=(NOS.find(q=>q.id===t.id)||{}).y1); return nvHolo(et?et.id:"farol",o); } });
-    // números que sobem ao entrar na tela
-    const io=new IntersectionObserver(es=>es.forEach(en=>{ if(!en.isIntersecting||quieto) return; en.target.querySelectorAll(".va").forEach(p=>{p.style.transition="none";p.style.strokeDashoffset=p.dataset.l; void p.getBoundingClientRect(); p.style.transition="stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1)"; p.style.strokeDashoffset=p.dataset.o;}); io.unobserve(en.target); }),{threshold:.35});
-    document.querySelectorAll("#v-neural .faixa").forEach(f=>io.observe(f));
-    const vis=new IntersectionObserver(es=>{ const v=es[0].isIntersecting&&!document.hidden; if(v&&!ativa){ativa=true;requestAnimationFrame(desenharCeu);} else if(!v) ativa=false; });
-    vis.observe($("nv-obs")); document.addEventListener("visibilitychange",()=>{ if(document.hidden) ativa=false; else if(!$("v-neural").classList.contains("oculto")){ativa=true;requestAnimationFrame(desenharCeu);} });
-    addEventListener("resize",()=>montarCeu());
-    let espera=null; new ResizeObserver(()=>{ clearTimeout(espera); espera=setTimeout(()=>{ if(SC) montarCeu(); },150); }).observe($("nv-palco"));
-  }
-  function barraRolagem(){ document.documentElement.style.setProperty("--sbw",(innerWidth-document.documentElement.clientWidth)+"px"); }
-  addEventListener("resize",barraRolagem);
-  function desenha(){ barraRolagem(); const d=SC, c=d.contagem||{}, M=d.mimico||[];
-    $("nv-indice").innerHTML=mostrador({nome:"Índice de saúde",valor:d.indice_saude,escala:[0,100],faixa:{normal:[80,null],alarme:[50,null]},estado:d.indice_saude>=80?"verde":d.indice_saude>=50?"amarelo":"vermelho"},150);
-    $("nv-contagens").innerHTML=`<div class="faint" style="font-size:13px">índice de saúde do sistema</div>`+["verde","amarelo","vermelho","cinza"].map(k=>`<span style="color:${COR[k]}"><span class="luz ${k}"></span><b style="color:#EAF2FF">${c[k]||0}</b>&nbsp;${EST[k]}</span>`).join("");
-    const etDe=id=>(ETAPAS.find(t=>t.ids.includes(id))||{}).id||"farol";
-    const jan=(d.instrumentos||[]).map(x=>({id:x.id,nome:x.nome,nivel:corDe(x),motivo:x.motivo,et:etDe(x.id)})).concat((d.anunciadores||[]).filter(a=>!(d.instrumentos||[]).some(x=>x.id===a.id)).map(a=>({id:a.id,nome:a.nome,nivel:a.nivel,motivo:a.motivo,anun:true,et:a.sub==="Fluxos"?"farol":a.sub==="Esteira"?"biblioteca":"farol"})));
-    const ord={vermelho:0,amarelo:1,operacao:2,cinza:3,verde:4}; jan.sort((a,b)=>ord[a.nivel]-ord[b.nivel]);
-    /* 06/11/2026 (parecer): o mesmo universo da legenda do índice — os instrumentos; os anunciadores, à parte */
-    { const ji=jan.filter(j=>!j.anun), ja=jan.filter(j=>j.anun), op=ji.filter(j=>j.nivel==="operacao").length;
-      $("nv-alarmes-tit").textContent=`Painel de alarmes · ${ji.filter(j=>j.nivel!=="verde").length-op} de ${ji.length} instrumentos fora do verde`+(op?` · ${op} de operação`:"")+(ja.length?` · ${ja.length} anunciador(es) aceso(s)`:""); }
-    $("nv-janelas").innerHTML=jan.map(j=>`<button class="jan ${j.nivel}" title="${e(j.motivo)}" onclick="${j.anun?`nvAlerta('${e(j.id)}',this)`:`nvHolo('${j.et}',this,'${e(j.id)}')`}"><span class="luz ${j.nivel==="verde"?"verde":j.nivel}"></span>${e(j.nome)}</button>`).join("");
-    const TUBO={"Coleta":"coleta","Distintas":"repositorio","Abertas":"repositorio","Com livro":"biblioteca","Cartório":"certificacao","Interceptador":"investigacao","Verificação externa":"externa","Prontas para o Farol":"farol"};
-    $("nv-tubo").innerHTML=M.map(m=>`<button onclick="nvHolo('${TUBO[m.etapa]||"farol"}',this)" title="abrir a etapa"><b>${n(m.valor)}</b><small>${e(m.etapa)}</small></button>`).join("");
-    nvFonte(); nvMudou(d);
-    $("nv-faixas").innerHTML=ETAPAS.map((et,k)=>{ const L=et.ids.map(I).filter(Boolean); const p=et.id==="farol"&&(d.fluxos||[]).some(f=>f.conclusao==="failure")?pior([...L,{estado:"amarelo"}])
-        :pior(L.length?L:[{estado:"cinza"}]);   /* 02/11/2026 (titular): a Verificação externa pelo estado dos seus instrumentos, como as demais (antes: amarela com qualquer livro na fila do Chrome, sem nenhum instrumento que mostrasse o motivo) */
-      return `<div class="faixa vidro" data-et="${et.id}" tabindex="0" role="button" aria-label="Etapa ${k+1}: ${e(et.nome)}, ${EST[p]}" onclick="nvHolo('${et.id}',this)" onkeydown="if(event.key==='Enter')nvHolo('${et.id}',this)">
-        <div class="etq cam" style="--d:.6"><span class="num">${String(k+1).padStart(2,"0")}</span><div><h3>${e(et.nome)}</h3><p>${e(et.faz)}</p>
-          <span class="est" style="background:${COR[p]}22;color:${COR[p]}">${EST[p]}</span></div></div>
-        <div class="medidas">${medidas(et)}${pulso(et)}</div>
-        <div class="lista cam" style="--d:1">${estrelasMotores(et)}${resumo(et)}</div></div>`; }).join("");
-    $("nv-fluxos").innerHTML=(d.fluxos||[]).map((f,i)=>{const k=luzFluxo(f);
-      return `<button class="fl" onclick="nvFluxo(${i},this)" title="abrir o detalhe do fluxo"><span class="luz ${k}"></span><span>${e(f.nome)}<br><small class="faint">${idade(f.idade_h)} · ${e(PT[f.conclusao||f.situacao]||f.situacao)}${atrasoFluxo(f)}</small></span></button>`;}).join("")||`<div class="fl">a leitura dos fluxos acontece na próxima passagem do maestro</div>`;
-    $("nv-tempo").innerHTML=`<div class="lista"><h4>Linha do tempo · acionamentos</h4></div><div class="rol">`+(d.linha_do_tempo||[]).map(t=>{ /* 29/10/2026: o sistema publica {em, evento}; antes a página lia quando/nome/estado e desenhava linhas vazias */
-      const q=t.quando||t.em, nm=t.nome||t.evento||"", es=t.estado||(/falh|erro|recus/i.test(nm)?"vermelho":"verde");
-      return `<button class="ev" onclick="nvHolo('${(ETAPAS.find(x=>x.ids.includes(t.id))||{id:"farol"}).id}',this,'${e(t.id||"")}')" title="abrir o detalhe"><b>${dm(q)}</b><span><span class="luz ${es}" style="width:9px;height:9px;margin-right:8px"></span>${e(nm)}${t.sub?` · <span class="faint">${e(t.sub)}</span>`:""}</span></button>`;}).join("")||`<div class="ev">nenhum acionamento registrado nas últimas horas</div>`+`</div>`;
-    requestAnimationFrame(()=>{ montarCeu(); interacoes(); observarVivos($("nv-palco")); });
-  }
-  /* R53 (titular, 10/11/2026): a Sala é a medida PELA PRODUÇÃO — a página diz de onde veio, quando foi medida, a idade
-     agora (atualizada a cada minuto) e o que mudou desde a medição anterior; sem a medição da produção, diz isso. */
-  function nvFonte(){ const el=$("nv-leitura"); if(!el||!SC) return; const f=SC.fonte||{};
-    if(f.origem!=="produção"){ el.innerHTML=`<b style="color:${COR.amarelo}">Aguardando a medição da produção</b> · ${e(f.motivo||"")}`; return; }
-    const med=new Date(f.medido_em), idade=Math.max(0,Math.round((Date.now()-med.getTime())/60000));
-    /* 11/11/2026 (reanálise): a produção avisa quando encerra a execução — religando (âmbar) até o prazo; depois, PARADA */
-    if(f.religando_desde){ const r=new Date(f.religando_desde), ha=Math.max(0,Math.round((Date.now()-r.getTime())/60000)), esp=f.religando_espera_min||45,
-        hr=r.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}), hmed=med.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
-      el.innerHTML= ha<=esp
-        ? `<span class="luz amarelo" style="width:9px;height:9px;margin-right:6px"></span><b style="color:${COR.amarelo}">A produção está religando</b> desde ${hr} (${e(f.religando_motivo||"troca de ciclo")}) · há ${ha} min · a medição volta em cerca de 20 min · última medição da produção às ${hmed}`
-        : `<span class="luz vermelho" style="width:9px;height:9px;margin-right:6px"></span><b style="color:${COR.vermelho}">A produção está PARADA há ${ha} min</b> (encerrou às ${hr}: ${e(f.religando_motivo||"troca de ciclo")}, e não voltou a medir) · religar em GitHub → Actions → Eldorado → Run workflow · última medição às ${hmed}`;
-      return; }
-    const k=idade<=30?"verde":idade<=60?"amarelo":"vermelho", hm=x=>x.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
-    el.innerHTML=`<span class="luz ${k}" style="width:9px;height:9px;margin-right:6px"></span><b style="color:#EAF2FF">Medida pela própria produção</b> às ${hm(med)}`
-      +` (${dm(f.medido_em)}) · há ${idade} min${f.execucao?` · execução ${e(f.execucao)}`:""}${f.ciclo?` · ciclo ${e(f.ciclo)}`:""}`
-      +` · nova medição a cada ${e(f.intervalo_min||15)} min (limite ${e(f.intervalo_max_min||15)} min)`
-      +(k!=="verde"?` · <b style="color:${COR[k]}">medição atrasada: a produção não publicou nos últimos ${idade} min</b>`:""); }
-  function nvMudou(d){ const el=$("nv-mudou"); if(!el) return; const m=d.mudancas; if(!m){ el.innerHTML=""; return; }
-    const it=(l,c,s)=>(l||[]).slice(0,6).map(x=>`<span style="color:${COR[c]}">${s} ${e(x.nome)} <small class="faint">(${e(EST[x.antes]||x.antes)} → ${e(EST[x.agora]||x.agora)})</small></span>`).join(" · ");
-    el.innerHTML=`<b>O que mudou</b>${m.desde?` desde ${dm(m.desde)}`:""}: ${e(m.resumo)}`
-      +((m.melhoraram||[]).length?`<br>${it(m.melhoraram,"verde","▲")}`:"")+((m.pioraram||[]).length?`<br>${it(m.pioraram,"vermelho","▼")}`:""); }
-  setInterval(()=>{ if(!document.hidden&&SC) nvFonte(); },60000);
-  window.desenhaNeural=async function(){ fontes();
-    if(SC){ ativa=true; requestAnimationFrame(desenharCeu); return; }
-    for(const u of ["dados/sala_controle.json?t="+Date.now(),"dados/sala_controle.json?v="+Date.now()]){
-      try{ const r=await fetch(u,{cache:"no-store"}); if(r.ok){ SC=filtraCientes(await r.json()); break; } }catch(err){} }
-    if(!SC){ $("nv-leitura").textContent="A sala de controle aparece depois da próxima passagem do maestro."; return; }
-    desenha(); };
-  // 14/10 (titular): dados em tempo real — a cada 1 minuto busca a leitura; se mudou, redesenha sem mexer na rolagem
-  // nem fechar a janela aberta (o fluxo 37 refaz a leitura logo que qualquer fluxo de dados termina)
-  setInterval(async()=>{
-    if(document.hidden||!SC||$("v-neural").classList.contains("oculto")||(document.getElementById("nv-holo")||{style:{}}).style.display==="block") return;   // janela aberta: espera fechar
-    try{ const r=await fetch("dados/sala_controle.json?t="+Date.now(),{cache:"no-store"});
-      if(!r.ok) return; const novo=await r.json(); if(!novo||novo.em===SC.em) return;
-      const y=window.scrollY; SC=filtraCientes(novo); desenha(); requestAnimationFrame(()=>window.scrollTo(0,y)); }catch(err){}
-  },60000);
-  // portal: a janela, o véu e a dica ficam no corpo da página — nenhum container do painel a recorta
-  (function(){ const P=document.createElement("div"); P.id="nv-portal"; document.body.appendChild(P); ["nv-veu","nv-holo","nv-dica"].forEach(k=>{const el=$(k); if(el) P.appendChild(el);}); })();
-  $("nv-veu").addEventListener("click",()=>nvFecha());
-  document.addEventListener("keydown",ev=>{ if(ev.key==="Escape") nvFecha(); });
-})();
-</script>
-</section>
-
 <section id="v-bussola" class="oculto" style="margin-top:14px">
 
 <!-- topo do modelo: título, logotipo, cidade dourada e navegação por hover -->
@@ -3149,7 +2435,7 @@ body:has(#v-neural:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 3
 <script src="mapa-brasil.js?v=20260927213410"></script>
 <script src="mapa-arte.js?v=20260927213410"></script>
 <script src="dashboard-dados.js?v=20260927213410"></script>
-<script src="farol-documentos.js"></script><script src="farol-plano.js"></script><script src="farol.js"></script>
+<script src="github-pedido.js"></script><script src="farol-documentos.js"></script><script src="farol-plano.js"></script><script src="farol.js"></script>
 <script>
 (function(){
 "use strict";
@@ -3213,7 +2499,7 @@ async function _lerFonte(cam,u){
 document.addEventListener("DOMContentLoaded",()=>{ try{ const L=(window.DADOS||{}).livros_de; if(!L) return;
   const b=document.createElement("div"); b.id="aviso-livros";
   b.style.cssText="position:sticky;top:0;z-index:50;background:#7DB4FF;color:#0B1530;padding:6px 12px;font-size:13px;text-align:center";
-  b.textContent=`Dados dos livros de ${new Date(L).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})} · a Sala de controle é a medida agora pela produção`;
+  b.textContent=`Dados dos livros de ${new Date(L).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})} · a Sala de controle, no Farol, é a medida agora pela produção`;
   document.body.prepend(b); }catch(e){} });
 window.recarregarDados=async function(){
   try{ const r=await fetch("dashboard-dados.js"); if(!r.ok) return false;
@@ -3369,7 +2655,7 @@ document.addEventListener("scroll",()=>{tip.style.display="none";},true);
 const escondeTip=()=>{if(typeof tip!=="undefined")tip.style.display="none";};
 
 /* ================= NAVEGAÇÃO ================= */
-const VISTAS=["inicio","calendario","editais","bussola","cartorio","f-documentos","f-editais","f-biblioteca","neural"];
+const VISTAS=["inicio","calendario","editais","bussola","cartorio","f-documentos","f-editais","f-biblioteca"];
 let vAtual=null;
 window.vistaAtual=()=>vAtual;
 window.trocaVista=function(v){VISTAS.forEach(x=>$("v-"+x).classList.toggle("oculto",x!==v));
@@ -3387,7 +2673,6 @@ window.trocaVista=function(v){VISTAS.forEach(x=>$("v-"+x).classList.toggle("ocul
   /* a página aparece primeiro; o desenho pesado vem no quadro seguinte (num computador lento o Cartório ficava 3 s em branco) */
   requestAnimationFrame(()=>setTimeout(()=>{ if(vAtual!==v) return;
     if(v==="cartorio"&&window.desenhaCartorio) window.desenhaCartorio();
-    if(v==="neural"&&window.desenhaNeural) window.desenhaNeural();
     document.dispatchEvent(new CustomEvent("amc-vista",{detail:v})); },0)); }   // quem só trabalha com a página aberta espera este aviso
 /* 31/12/2026 (titular: «abrem algumas paginas antes da pagina que o botão indica»): o módulo abria o Calendário e só depois
    vinha a página pedida. Agora vale o ÚLTIMO pedido: o anterior, ainda não atendido, é cancelado. O endereço acompanha a
@@ -5242,55 +4527,6 @@ window.mtDetalhe=function(id){const m=(window._mtPorId||{})[id]||MT.find(x=>x.id
      <div class=meta style="margin-top:8px">${m.pagina?`<a href="${esc(m.pagina)}" target=_blank rel="noopener noreferrer">página de publicação ↗</a> <span class=tag>${esc(m.confianca_pagina||"")}</span>`:"<em>sem página conhecida</em>"} · validação: <strong>${esc(m.validacao)}</strong>${m.http?" (HTTP "+m.http+")":""}${m.ultima_leitura?" · lida em "+br(m.ultima_leitura.slice(0,10)):""}${m.ultimo_url?` · <a href="${esc(m.ultimo_url)}" target=_blank rel="noopener noreferrer">último edital ↗</a>`:""}${m.regime_prazo?` · prazo: ${esc(m.regime_prazo.replace(/_/g," "))} (${esc(m.certeza_prazo||"")})`:""}</div>
      ${m.faltam?`<div class="mt-diag">⚠ faltam ${m.faltam.split("|").length} camada(s): ${esc(m.faltam.replace(/\|/g," · "))}<br><b>causa:</b> ${esc(m.causa||"")} · <b>ação:</b> ${esc(m.acao||"")}</div>`:`<div class="mt-diag ok">✓ 12 itens obtidos — motor pode parar</div>`}
      <div style="margin-top:10px;display:flex;gap:8px;align-items:center">${iconesAcao(m.id,m.programa)} <span class=meta>fósforo: busca imediata</span></div>`);};
-/* DISPARO DIRETO (titular, 24/09): o fósforo e a partida do Piloto acionam o GitHub Actions daqui,
-   sem abrir o GitHub. Na primeira vez pedem um token (fine-grained, só este repositório, permissão
-   Actions: read and write), guardado só neste navegador. */
-const GH_REPO="amcjardimamerica-arch/Eldorado";
-/* 14/11/2026 (R56, S16 e S18 — a titular: «reiniciei o token 3 vezes e não aceitou»): a página guardava tudo o que era colado
-   (aspas, crase, quebra de linha, um rótulo antes do token) e apagava o token em qualquer recusa, com a mesma mensagem para o
-   401 e o 403. Agora: só o trecho que é token do GitHub; a conferência no GitHub ANTES de guardar; a mensagem pelo motivo; o
-   token só é esquecido no 401; o dono e a validade à vista; o botão «trocar o token». */
-window.ghExtrair=function(texto){ const m=String(texto||"").replace(/\s+/g,"").match(/github_pat_[A-Za-z0-9_]+|gh[pousr]_[A-Za-z0-9]{20,}/); return m?m[0]:""; };   // o token nunca tem espaço: a quebra de linha no meio some
-window.ghMotivo=function(st){ return st===401?"token inválido ou vencido: gere outro":st===403?"o token não tem a permissão Actions: Read and write"
-  :st===404?"o token não alcança o repositório Eldorado":"o GitHub respondeu HTTP "+st; };
-window.ghConferir=async function(tok){
-  const H={"Authorization":"Bearer "+tok,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
-  try{
-    const r=await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/ciente.yml`,{headers:H});
-    if(r.status!==200) return {ok:false,status:r.status,motivo:ghMotivo(r.status)};
-    let dono="", vence=r.headers.get("github-authentication-token-expiration")||"";
-    try{ const u=await fetch("https://api.github.com/user",{headers:H}); if(u.ok){ dono=(await u.json()).login||""; vence=vence||u.headers.get("github-authentication-token-expiration")||""; } }catch(e){}
-    return {ok:true,dono,vence};
-  }catch(e){ return {ok:false,status:0,motivo:"sem conexão com o GitHub: "+String(e).slice(0,80)}; }
-};
-window.ghToken=async function(pedir){
-  let t=""; try{ t=localStorage.getItem("eldorado_gh_token")||""; }catch(e){}
-  if(t||!pedir) return t;
-  const colado=prompt("Cole o token do GitHub (fine-grained, só o repositório Eldorado, permissão Actions: Read and write). Pode colar o texto como veio: a página aproveita só o token. Fica guardado apenas neste navegador.")||"";
-  if(!colado.trim()) return "";
-  t=ghExtrair(colado);
-  if(!t){ alert("O texto colado não tem um token do GitHub (ele começa por github_pat_). Copie de novo, só o token."); return ""; }
-  const c=await ghConferir(t);
-  if(!c.ok){ alert("O token não foi aceito: "+c.motivo+"."); return ""; }
-  try{ localStorage.setItem("eldorado_gh_token",t); localStorage.setItem("eldorado_gh_token_info",JSON.stringify({dono:c.dono,vence:c.vence,em:new Date().toISOString()})); }catch(e){}
-  alert("Token aceito"+(c.dono?" — de "+c.dono:"")+(c.vence?"; vence em "+c.vence:"; a validade aparece em github.com/settings/tokens")+".");
-  return t;
-};
-window.ghTrocarToken=async function(){ try{ localStorage.removeItem("eldorado_gh_token"); localStorage.removeItem("eldorado_gh_token_info"); }catch(e){}
-  const t=await ghToken(true); if(t&&typeof desenhar==="function") try{ desenhar(); }catch(e){} return t; };
-window.ghTokenInfo=function(){ try{ const t=localStorage.getItem("eldorado_gh_token"), i=JSON.parse(localStorage.getItem("eldorado_gh_token_info")||"{}");
-  return t?`token de ${i.dono||"?"} · ${i.vence?"vence em "+i.vence:"a validade não é informada ao navegador: confira em github.com/settings/tokens"}`:"sem token neste navegador"; }catch(e){ return "sem token neste navegador"; } };
-window.ghDispatch=async function(workflow,inputs){
-  const tok=await ghToken(true); if(!tok) return {ok:false,motivo:"sem token"};
-  try{
-    const r=await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/${workflow}/dispatches`,{method:"POST",
-      headers:{"Authorization":"Bearer "+tok,"Accept":"application/vnd.github+json","Content-Type":"application/json","X-GitHub-Api-Version":"2022-11-28"},
-      body:JSON.stringify({ref:"main",inputs:inputs||{}})});
-    if(r.status===204) return {ok:true};
-    if(r.status===401){ try{ localStorage.removeItem("eldorado_gh_token"); localStorage.removeItem("eldorado_gh_token_info"); }catch(e){} }
-    return {ok:false,motivo:ghMotivo(r.status)+(r.status===401?" (o token foi esquecido; clique de novo para colar outro)":"")};
-  }catch(e){ return {ok:false,motivo:"sem conexão com o GitHub: "+String(e).slice(0,80)}; }
-};
 window.mtImediato=async function(id,nome){
   const e=mtEstado();e.imediatos=e.imediatos||{};e.imediatos[id]=new Date().toISOString();mtSalva(e);desenhaMotores();
   abreModal(`<h3 style="margin:0">Fósforo riscado — busca imediata</h3><div class=meta>${esc(nome)}</div>`,

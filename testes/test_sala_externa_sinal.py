@@ -4,6 +4,6 @@ from pathlib import Path
 
 
 def test_a_verificacao_externa_acende_pelos_seus_instrumentos():
-    p = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
+    p = Path("eldorado/base/painel/pagina/sala-controle.js").read_text(encoding="utf-8")
     assert 'et.id==="externa"?((M[6]' not in p
     assert ':pior(L.length?L:[{estado:"cinza"}]);' in p

@@ -91,7 +91,8 @@ def montar(bib: sqlite3.Connection, abertos: list[Any], mecanismos: list[Any], c
         link = d.get("link_oficial") or d.get("link_divulgacao")
         fim = d.get("inscricao_fim")
         ficha = {"id": d["id"], "titulo": html.unescape(d["titulo"] or "").strip(),
-                 "orgao": d["orgao"] if d.get("orgao_lido") else orgao_do_endereco(link, d.get("orgao") or ""),   # o edital diz antes do endereço
+                 # o edital diz antes do endereço; sem nome no livro, vale o certificado pelo Cartório (R140)
+                 "orgao": d["orgao"] if d.get("orgao_lido") else orgao_do_endereco(link, d.get("orgao") or c.get("Órgão / financiador") or ""),
                  "classe": r_["classe"], "rotulo": r_["rotulo"],
                  "nota": r_["nota"] - (15 if r_["sem_dinheiro"] else 0), "sem_dinheiro": r_["sem_dinheiro"], "motivos": r_["motivos"],
                  "condicoes": r_["condicoes"], "fim": fim, "valor": c.get("Valor") or "", "objeto": c.get("Objeto") or "",

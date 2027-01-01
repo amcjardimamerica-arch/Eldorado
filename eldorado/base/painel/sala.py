@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -22,11 +23,11 @@ ETAPAS = {
     "investigacao": ["pi_interceptador", "pi_espiao", "pi_piloto", "pi_missoes", "pi_vagas"],
     # 04/11/2026 (titular): a verificação externa e o expurgo são da etapa 5 (antes acendiam também as etapas 3 e 4)
     "externa": ["ve_para_o_chrome", "de_decisoes", "es_expurgo", "ve_bloqueadas", "ve_importado", "al_externa"],
-    "repositorio": ["ab_link_oficial", "es_banco_unico", "hi_crescimento"],
+    "repositorio": ["bd_integridade", "bd_copia", "bd_recusados", "ab_link_oficial", "es_banco_unico", "hi_crescimento"],
     "biblioteca": ["hi_uso", "es_orfaos"],
     # 09/11/2026 (titular): «O Comandante contra a ordem fixa» no lugar da idade do modelo
     "aprendizado": ["rn_auc", "rn_precisao", "rn_revocacao", "rn_brier", "cm_comparacao", "rn_treino", "cm_decisoes", "rn_acerto_50", "rn_rotulos"],
-    "farol": ["fa_fecham_7d"],
+    "farol": ["fa_entrega", "fa_incompletas", "fa_ferramentas"],   # R140 (01/01/2027): só falhas; o prazo perto saiu
 }
 ORDEM = {"vermelho": 0, "amarelo": 1, "cinza": 2, "verde": 3}
 
@@ -34,12 +35,38 @@ ORDEM = {"vermelho": 0, "amarelo": 1, "cinza": 2, "verde": 3}
 # espera do Claude no Chrome ou da titular são indicadores de operação: aparecem na Sala com cor própria e pedem só o ciente;
 # não pintam a etapa, não contam contra a Regência nem descontam do índice de saúde. Amarelo e vermelho ficam só para falha.
 # 24/12/2026: o último veredito e os lotes sem retorno medem a mesma espera (o veredito recusado ou fora do formato abre alarme)
-OPERACAO = {"ve_para_o_chrome", "de_decisoes", "es_expurgo", "fa_fecham_7d", "ab_link_oficial", "ve_importado", "ve_bloqueadas"}
+OPERACAO = {"ve_para_o_chrome", "de_decisoes", "es_expurgo", "ab_link_oficial", "ve_importado", "ve_bloqueadas"}
 
 
 def efetivo(x: dict) -> str:
     """A cor que conta para a etapa, a Regência e o índice: o instrumento de operação fora da faixa conta como verde."""
     return "verde" if x.get("classe") == "operacao" and x.get("estado") in ("amarelo", "vermelho") else x.get("estado", "cinza")
+
+
+# R140: a folga entre a validação e o site (o painel sai a cada 15 min; a gravação e a remontagem levam mais), e a idade do site no ar
+TOLERA_ENTREGA_H, VELHO_H, CADA_INTEGRIDADE_H = 3, (2, 6), 6
+_INTEGRIDADE: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
+def _bancos(bib: sqlite3.Connection, cer: sqlite3.Connection) -> list[dict[str, Any]]:
+    """R140: a conferência do próprio SQLite nos dois bancos (páginas, tabelas e índices). Leva segundos: a mesma resposta vale por 6 h."""
+    r = []
+    for nome, con in (("Biblioteca", bib), ("Cérebro", cer)):
+        arq = next((x[2] for x in con.execute("PRAGMA database_list") if x[1] == "main"), "") or ""
+        antes = _INTEGRIDADE.get(arq) if arq else None
+        if antes and time.monotonic() - antes[0] < CADA_INTEGRIDADE_H * 3600 and antes[1]["estado"] == "verde":
+            r.append(antes[1])
+            continue
+        try:
+            achado = [str(x[0]) for x in con.execute("PRAGMA quick_check(5)")]
+        except sqlite3.DatabaseError as e:
+            achado = [f"{type(e).__name__}: {e}"]
+        ok = achado == ["ok"]
+        x = {"nome": nome, "estado": "verde" if ok else "vermelho", "motivo": "íntegro" if ok else "; ".join(achado)[:240]}
+        if arq:
+            _INTEGRIDADE[arq] = (time.monotonic(), x)
+        r.append(x)
+    return r
 
 
 def _causa(mensagem: str | None) -> str:
@@ -115,10 +142,10 @@ RELOGIOS = {
     "certificacao": ["ca_12", "es_esteira_parada"],
     "investigacao": ["pi_interceptador", "pi_missoes"],
     "externa": ["ve_para_o_chrome", "ve_importado"],
-    "repositorio": ["ab_link_oficial", "hi_crescimento"],
+    "repositorio": ["bd_copia", "ab_link_oficial", "hi_crescimento"],
     "biblioteca": ["es_orfaos"],
     "aprendizado": ["rn_auc", "rn_precisao", "rn_revocacao", "rn_brier", "cm_comparacao", "cm_decisoes", "rn_acerto_50", "rn_rotulos"],
-    "farol": ["fa_fecham_7d"],
+    "farol": ["fa_entrega", "fa_incompletas"],
 }
 
 
@@ -226,7 +253,8 @@ def _github(agora: datetime) -> list[dict[str, Any]]:
 
 
 def montar(
-    bib: sqlite3.Connection, cer: sqlite3.Connection, raiz: Path, motores: list[dict[str, Any]], agora: datetime | None = None
+    bib: sqlite3.Connection, cer: sqlite3.Connection, raiz: Path, motores: list[dict[str, Any]], agora: datetime | None = None,
+    entrega: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     agora = agora or datetime.now(timezone.utc)
     iso = agora.isoformat(timespec="seconds")
@@ -995,21 +1023,62 @@ def montar(
     _pl = round(100 * _conf / abertas) if abertas else None
     I("ab_link_oficial", "Abertas com o link oficial confirmado (%)", _pl, _faixa(_pl, 80, 50),
       f"{_conf} de {abertas} abertas com a origem confirmada no site oficial", iso, faixa={"normal": [80, None], "alarme": [50, None]}, cadencia_h=0.25)
-    # 09/11/2026 (titular): o «ciente» do Farol — o alerta apaga quando a titular declara ciente e volta só com um livro novo
-    _ids7 = sorted(r[0] for r in bib.execute(f"SELECT l.id {AB} AND p_ab.fase = 'farol' AND d.inscricao_fim BETWEEN "
-                                             "date('now', '-3 hours') AND date('now', '-3 hours', '+7 days')"))   # a data de Brasília
-    _7d = len(_ids7)
-    _cien = _ciente(cer, "farol", "fa_fecham_7d")
-    _novos7 = [x for x in _ids7 if x not in set(_cien.get("ids") or [])]
-    I("fa_fecham_7d", "Validadas no Farol que fecham em até 7 dias", _7d,
-      "verde" if not _novos7 else "amarelo",
-      (f"{_7d} validada(s) fechando em até 7 dias; ciente da titular em {str(_cien.get('em'))[:16]}"
-       + (f" — {len(_novos7)} nova(s) depois do ciente" if _novos7 else ""))
-      if _cien else f"{_7d} oportunidade(s) validada(s) com a inscrição terminando em até 7 dias: decidir", iso,
-      faixa={"normal": [None, 0], "alarme": [None, 30],
-             "regra": "atenção com alguma validada fechando em até 7 dias que a titular ainda não viu (o ciente apaga; um livro novo acende)"},
-      cadencia_h=0.25)
-    inst["fa_fecham_7d"].update({"ids": _ids7, "novos": _novos7, "ciente": _cien or None})
+    # ---- 09 Farol (R140, titular, 01/01/2027): só erros e falhas da entrega. A conferência é a do site publicado (farol/entrega.py), que a
+    # produção lê e passa aqui; sem ela, «sem leitura» (R45). O aviso de prazo perto saiu: é agenda, e o Farol já a mostra
+    E_ = entrega if (entrega or {}).get("ferramentas") else None
+    sem_ = (entrega or {}).get("motivo") or "aguardando a conferência do Farol publicado"
+    no_farol = bib.execute(f"SELECT l.id, l.titulo, p_ab.entrou_em {AB} AND p_ab.fase = 'farol'").fetchall()
+    faltam_, idade_e = [], None
+    if E_:
+        la, idade_e = set(E_.get("ids") or []), _idade_h(E_.get("gerado_em"), agora)
+        base_ = min(str(E_.get("livros_de") or E_["gerado_em"]), str(E_["gerado_em"]))      # os livros do site podem ser de uma hora anterior (C-03)
+        limite_ = (datetime.fromisoformat(base_.replace("Z", "+00:00")) - timedelta(hours=TOLERA_ENTREGA_H)).isoformat()
+        faltam_ = [{"id": x[0], "titulo": str(x[1] or x[0])[:160]} for x in no_farol if x[0] not in la and str(x[2] or "") < limite_]
+    nomes_ = lambda L: "; ".join(x["titulo"][:60] for x in L[:3]) + ("…" if len(L) > 3 else "")  # noqa: E731
+    n_ = len(faltam_) if E_ else None
+    I("fa_entrega", "Validadas que não chegaram ao Farol", n_, _faixa(n_, 0, 3, False),
+      sem_ if not E_ else f"{'não chegou' if n_ == 1 else 'não chegaram'}: {nomes_(faltam_)}" if faltam_
+      else f"as {len(no_farol)} validadas abertas estão no Farol publicado", iso,
+      faixa={"normal": [None, 0], "alarme": [None, 3]}, efeito="o que foi validado aparece no Farol para decidir", cadencia_h=0.25)
+    inc_ = (E_ or {}).get("incompletos") or []
+    n_ = len(inc_) if E_ else None
+    I("fa_incompletas", "Entregues no Farol com dado faltando", n_, _faixa(n_, 0, 10, False),
+      sem_ if not E_ else "; ".join(f"{x['titulo'][:50]}: falta {', '.join(x['falta'])}" for x in inc_[:3]) + ("…" if len(inc_) > 3 else "") if inc_
+      else f"{E_.get('entregues')} oportunidades entregues com título, órgão, endereço, objeto e ficha", iso,
+      faixa={"normal": [None, 0], "alarme": [None, 10]}, efeito="o projeto começa com os dados do edital já preenchidos", cadencia_h=0.25)
+    fer_ = [dict(x) for x in (E_ or {}).get("ferramentas") or []]
+    if E_ and (idade_e is None or idade_e > VELHO_H[0]):                            # o site parou de ser refeito: o que o Farol mostra está velho
+        fer_.append({"id": "publicacao", "nome": "Publicação do Farol", "estado": "vermelho" if idade_e is None or idade_e > VELHO_H[1] else "amarelo",
+                     "motivo": f"o Farol no ar é de {idade_e} h atrás" if idade_e is not None else "o Farol no ar não diz de quando é"})
+    ruins_ = [x for x in fer_ if x.get("estado") != "verde"]
+    I("fa_ferramentas", "Ferramentas do Farol com erro", len(ruins_) if E_ else None,
+      "cinza" if not E_ else "vermelho" if any(x.get("estado") == "vermelho" for x in ruins_) else "amarelo" if ruins_ else "verde",
+      sem_ if not E_ else "; ".join(f"{x['nome']}: {x['motivo']}" for x in ruins_[:3]) if ruins_
+      else f"as {len(fer_)} ferramentas abrem com os dados delas", iso,
+      faixa={"regra": f"verde sem nenhuma; alarme com qualquer ferramenta que não abre; atenção com o Farol no ar há mais de {VELHO_H[0]} h"},
+      efeito="cada parte do Farol abre com os dados dela", cadencia_h=0.25)
+    farol_ = {"lido_em": (E_ or {}).get("lido_em") or (iso if E_ else None), "motivo": None if E_ else sem_, "entregues": (E_ or {}).get("entregues"),
+              "ferramentas": fer_, "faltam": faltam_[:30], "incompletos": inc_[:30]}
+
+    # ---- os bancos de dados (R140): a integridade, a cópia dos livros e o que o banco recusou
+    bancos_ = _bancos(bib, cer)
+    defeitos_ = [x for x in bancos_ if x["estado"] == "vermelho"]
+    I("bd_integridade", "Defeitos nos bancos de dados", len(defeitos_), "vermelho" if defeitos_ else "verde",
+      "; ".join(f"{x['nome']}: {x['motivo']}" for x in bancos_), iso,
+      faixa={"regra": "verde com a Biblioteca e o Cérebro íntegros; alarme com qualquer defeito"},
+      efeito="nenhum livro nem aprendizado se perde", cadencia_h=CADA_INTEGRIDADE_H)
+    try:
+        copia_ = max((str(x["em"]) for x in json.loads((raiz / "backups/livros/indice.json").read_text(encoding="utf-8"))["copias"]), default=None)
+    except (OSError, ValueError, KeyError, TypeError):
+        copia_ = None
+    dias_ = round((_idade_h(copia_, agora) or 0) / 24, 1) if copia_ else None
+    I("bd_copia", "Dias desde a última cópia dos livros", dias_, _faixa(dias_, 4, 7, False),
+      f"última cópia em {copia_[:16].replace('T', ' ')}; é feita a cada 3 dias" if copia_ else "nenhuma cópia dos livros encontrada", copia_,
+      faixa={"normal": [None, 4], "alarme": [None, 7]}, efeito="se o banco se perder, os livros voltam da cópia", cadencia_h=72)
+    rec_ = q(cer, "SELECT COUNT(*) FROM alarme WHERE fechado_em IS NULL AND mensagem LIKE 'evento recusado%'")
+    I("bd_recusados", "Dados que o banco recusou gravar", rec_, _faixa(rec_, 0, 5, False),
+      f"{rec_} em aberto; o motivo de cada um está no painel de alarmes" if rec_ else "nenhum dado recusado em aberto", iso,
+      faixa={"normal": [None, 0], "alarme": [None, 5]}, efeito="tudo o que os motores acham entra nos livros", cadencia_h=0.25)
 
     # ---- R59: a classe de cada instrumento (operação ou falha)
     for i_, x_ in inst.items():
@@ -1138,6 +1207,7 @@ def montar(
         hist[d]["concluidas" if e == "concluida" else "falhas" if e == "falhou" else "outras"] += 1
     detalhes = {
         "fora_da_cadencia": fora_cad,
+        "farol": farol_, "bancos": bancos_,                     # R140
         "com_erro": com_erro,
         "maestro": _maestro(cer, reg, {m for m in reg if (leu.get(m) or "") >= h30}, agora),
         "interceptador_missoes": _missoes_interceptador(cer),
