@@ -144,6 +144,7 @@ def achadas(pecas: dict[str, Any], p: dict[str, Any]) -> list[Any]:
     """O que se achou fora das bases: [tipo, data, onde, endereço], pelo instrumento, pela emenda ou pelo número do processo."""
     ks = [f"i:{p['inst']}"] if p["inst"] else []
     ks += [f"e:{e}:{p['cn']}" for e in p["ems"]] + [f"p:{p['cn']}:{n}" for n in sorted(p["pr"])]
+    ks += [] if p["ems"] else [f"v:{p['cn']}:{r['ano']}:{r.get('mecanismo')}:{int(r.get('valor') or 0)}" for r in p["rec"]]   # a emenda que a fonte não numera
     ks += [f"r:{m[1]}" for r in p["rec"] if r.get("especie") == "Lei Rouanet" and (m := re.search(r"projetos/(\w+)", r.get("fonte") or ""))]
     ks += [] if p["inst"] or p["ems"] or p["pr"] else [f"x:{p['cn']}:{p['ano']}:{p['tipo']}"]
     vis: dict[str, Any] = {}
