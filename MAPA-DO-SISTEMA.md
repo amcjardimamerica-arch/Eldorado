@@ -21,8 +21,8 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 1 | `.github/workflows/implantar.yml` | name: Implantar (parar, implantar e religar) A regra R09 da titular (25/10/2026, a segunda forma): nunca o mei | em funcionamento | passagem |  | 2 |
 | 2 | `config/arquivos.json` | O catálogo dos arquivos do sistema (o inventário). | em funcionamento |  | inventario, mapa_arquivos, medicao, comandos | 2 |
 | 3 | `config/eldorado.toml` | Configuração do Eldorado. Validada na carga: chave desconhecida ou valor fora do limite impede a passagem. | em funcionamento |  | comandos, config | 4 |
-| 4 | `eldorado/__init__.py` |  | pacote |  |  | 273 |
-| 5 | `eldorado/base/__init__.py` |  | pacote |  |  | 223 |
+| 4 | `eldorado/__init__.py` |  | pacote |  |  | 274 |
+| 5 | `eldorado/base/__init__.py` |  | pacote |  |  | 224 |
 | 6 | `eldorado/base/nucleo/comandos.py` | Os comandos da plataforma: os mesmos no GitHub, no computador da titular e (depois) no painel. | em funcionamento | consolidar, copia_livros, drive, manutencao, memoria, analise_externa, releitura, fila, governador, inventario, pilotos, pilotos_permanentes, regencia, relatorio_turno, retencao, pilotos, solucao, agenda, definicao, executor, fila, nos, config, correcoes, eventos, gravador, ia, portao_regras, dados, vivo, api, escada, leve, navegador, ponte_br, fabrica, motor, otimizacao | .github/workflows/eldorado.yml (eldorado permanente) | 11 |
 | 7 | `scripts/gerar_ponte.py` | 14/11/2026 (R56, S6): gera a lista DOMINIOS do ponte/ponte.php a partir de config/ponte_dominios.txt (os sites | em funcionamento |  | qualidade | 1 |
 | 8 | `scripts/gravar.sh` | !/usr/bin/env bash Grava o trabalho no repositório: os eventos sempre (texto, pequeno); o banco uma vez por di | em funcionamento |  | eldorado | 18 |
@@ -224,7 +224,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 |---|---|---|---|---|---|---|
 | 155 | `config/farol.toml` | O Farol de Alexandria (titular, 23/12/2026, R68): os parâmetros da segunda parte do Eldorado, trazidos das pre | em funcionamento |  | casos | 1 |
 | 156 | `config/farol_cadastros_mp.json` | Os cadastros permanentes do Ministério Público e o roteiro para pedir os dois, para qualquer associação do Far | em funcionamento |  | casos | 1 |
-| 157 | `eldorado/base/farol/__init__.py` | O Farol de Alexandria: a segunda parte do Eldorado, que decide e prepara (titular, 23/12/2026, R68). | pacote |  |  | 20 |
+| 157 | `eldorado/base/farol/__init__.py` | O Farol de Alexandria: a segunda parte do Eldorado, que decide e prepara (titular, 23/12/2026, R68). | pacote |  |  | 21 |
 | 158 | `eldorado/base/farol/bairros.py` | Os números oficiais dos bairros de Goiânia para a justificativa dos planos (titular, 24/12/2026: «Construir ne | desligado (ninguém o usa nem o aciona) | territorio |  | 1 |
 | 159 | `eldorado/base/farol/casos.py` | O caso de cada oportunidade no Farol: os FATOS do edital que a decisão usa (titular, 23/12/2026, R68). | em funcionamento | identidade, territorio, enquadramento | escrita, gestao, dados | 8 |
 | 160 | `eldorado/base/farol/criterios.py` | Os critérios de julgamento do edital, lidos sem IA (titular, 24/12/2026: a chance de ganhar de cada associação | em funcionamento | territorio | gestao | 2 |
@@ -236,10 +236,10 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 166 | `eldorado/base/farol/resultados.py` | A busca ativa dos resultados do Farol (titular, 24/12/2026: «vindo ainda buscar ativamente quando os resultado | em funcionamento | territorio | escrita, gestao, preparo | 1 |
 | 167 | `eldorado/base/transferencia/__init__.py` |  | pacote |  |  | 1 |
 | 168 | `eldorado/base/transferencia/farol.py` | A transferência ao Farol (etapa 08 do plano): o único ponto de comunicação com a segunda metade do sistema. | em funcionamento |  | passagem, nó 22 «farol» | 1 |
-| 169 | `eldorado/base/farol/acervo.py` | O acervo de leis do Farol (titular, 31/12/2026, R121): o texto de cada norma que o Farol usa, como a fonte ofi | em funcionamento | preparo, leitores | gestao, dados | 1 |
+| 169 | `eldorado/base/farol/acervo.py` | O acervo de leis do Farol (titular, 31/12/2026, R121): o texto de cada norma que o Farol usa, como a fonte ofi | em funcionamento | preparo, leitores | gestao, dados | 2 |
 | 170 | `eldorado/base/farol/escrita.py` | O texto do plano para cada edital, escrito pela inteligência do próprio sistema (titular, 24/12/2026: «Constru | em funcionamento | casos, gestao, preparo, resultados, territorio | preparo | 1 |
 | 171 | `eldorado/base/farol/preparo.py` | O preparo de cada edital aberto (titular, 24/12/2026: «Construir nessa ordem»; R78): abre o documento oficial  | em funcionamento | escrita, modelos, resultados, territorio, api, escada, leve, navegador, leitores | acervo, escrita, gestao | 1 |
-| 172 | `eldorado/base/farol/gestao.py` | A gestão da captação no Farol: as regras públicas que a página usa (titular, 24/12/2026, R73). | em funcionamento | acervo, casos, criterios, preparo, resultados | escrita, dados | 13 |
+| 172 | `eldorado/base/farol/gestao.py` | A gestão da captação no Farol: as regras públicas que a página usa (titular, 24/12/2026, R73). | em funcionamento | acervo, casos, criterios, preparo, resultados | escrita, dados | 14 |
 
 ## 13 Aprendizado: pertinência, auditoria, completude, avaliação, curador, memória e skills
 

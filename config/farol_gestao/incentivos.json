@@ -1,5 +1,5 @@
 {
- "o_que_e": "As leis de incentivo e quanto quem doa pode abater em 2026 e 2027 (R73), com a base e o que não foi confirmado.",
+ "o_que_e": "As leis de incentivo e quanto quem doa pode abater em 2026 e 2027 (R73), com a base e o que não foi confirmado. Onde a lei não abate, ou devolve sem percentual do imposto, «sem_percentual» diz isso na tela (R131).",
  "itens": [
   {
    "id": "rouanet_art18_pj",
@@ -123,7 +123,7 @@
    "nome": "Lei Rouanet, artigos 18 e 26 (pessoa física)",
    "tributo": "Imposto de renda da pessoa física (IRPF)",
    "quem": "pessoa_fisica",
-   "limite": "6% do imposto devido, em conjunto com fundos da criança e do idoso, audiovisual e reciclagem",
+   "limite": "6% do imposto devido, em conjunto com fundos da criança e do idoso e audiovisual",
    "percentual": 6,
    "percentual_efetivo_2026": 6,
    "percentual_efetivo_2027": 6,
@@ -169,11 +169,11 @@
    "nome": "Lei do Audiovisual (empresa)",
    "tributo": "Imposto de renda da pessoa jurídica (IRPJ)",
    "quem": "pessoa_juridica_lucro_real",
-   "limite": "Artigo 1º-A (patrocínio): 4% do imposto devido, dentro do teto conjunto de 4%. Artigo 1º (compra de cotas): 1% do imposto devido.",
+   "limite": "Artigo 1º-A (patrocínio): 4% do imposto devido. Artigo 1º (compra de cotas): 3%. Os dois ficam dentro do teto conjunto de 4%.",
    "percentual": 4,
    "percentual_efetivo_2026": 3.6,
    "percentual_efetivo_2027": 4,
-   "deducao": "100% do valor, até o limite.",
+   "deducao": "100% do valor, até o limite. O patrocínio do artigo 1º-A não pode ser lançado como despesa.",
    "base": [
     {
      "norma": "Lei 8.685/1993, artigos 1º e 1º-A",
@@ -186,16 +186,28 @@
     {
      "norma": "Lei Complementar 242/2026, artigos 7º e 8º (cultura e esporte fora do corte a partir de 2027)",
      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp242.htm"
+    },
+    {
+     "norma": "Decreto 9.580/2018, artigo 546, parágrafo 3º (3% na compra de cotas)",
+     "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/decreto/D9580.htm"
+    },
+    {
+     "norma": "Instrução Normativa SRF 267/2002, artigo 28 (os mesmos 3%)",
+     "url": "https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=15148&visao=anotado"
+    },
+    {
+     "norma": "Lei 9.323/1996, artigo 1º (subiu de 1% para 3%)",
+     "url": "https://www.planalto.gov.br/ccivil_03/leis/l9323.htm"
     }
    ],
-   "observacao": "Limite de 3,6% em 2026, com o corte, e de 4% em 2027, sem ele. Artigo 1º: 0,9% em 2026 e 1% em 2027. Vale até 2029. O corte mexe no teto: doação abaixo do teto é abatida inteira. O projeto precisa de aprovação da Ancine.",
+   "observacao": "Limite de 3,6% em 2026, com o corte, e de 4% em 2027, sem ele. Artigo 1º: 2,7% em 2026, por conta nossa com o corte de 10%, e 3% em 2027. Vale até 2029. O corte mexe no teto: doação abaixo do teto é abatida inteira. O projeto precisa de aprovação da Ancine.",
    "conferencia": "confirmado",
    "nao_confirmado": [],
    "fontes": [
     {
      "titulo": "Lei 8.685/1993",
      "url": "https://www.planalto.gov.br/ccivil_03/leis/l8685.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Demonstrativo dos Gastos Tributários, PLOA 2026",
@@ -205,12 +217,12 @@
     {
      "titulo": "Lei Complementar 224/2025",
      "url": "https://www.planalto.gov.br/ccivil_03/LEIS/LCP/Lcp224.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Lei Complementar 242/2026",
      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp242.htm",
-     "conferido_em": "2026-12-29"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Receita Federal, perguntas sobre a redução de incentivos, versão 5, 30/07/2026",
@@ -230,7 +242,7 @@
    "nome": "Lei do Audiovisual (pessoa física)",
    "tributo": "Imposto de renda da pessoa física (IRPF)",
    "quem": "pessoa_fisica",
-   "limite": "Artigo 1º-A: 6% do imposto devido, no teto conjunto. Artigo 1º (compra de cotas): 3%.",
+   "limite": "6% do imposto devido, no teto conjunto com cultura e fundos. Não há limite separado para a compra de cotas.",
    "percentual": 6,
    "percentual_efetivo_2026": 6,
    "percentual_efetivo_2027": 6,
@@ -252,7 +264,7 @@
     {
      "titulo": "Lei 8.685/1993",
      "url": "https://www.planalto.gov.br/ccivil_03/leis/l8685.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Receita Federal, destinação como pessoa física, 26/10/2026",
@@ -271,7 +283,7 @@
    "nome": "Lei de Incentivo ao Esporte (empresa)",
    "tributo": "Imposto de renda da pessoa jurídica (IRPJ)",
    "quem": "pessoa_juridica_lucro_real",
-   "limite": "2% do imposto devido até 2027 e 3% a partir de 2028. Projeto de inclusão social: 4%, somado à Lei Rouanet e à Lei do Audiovisual.",
+   "limite": "2% do imposto devido até 2027 e 3% a partir de 2028. Projeto de inclusão social: 4%, somado à Lei Rouanet e à Lei do Audiovisual. Os dois limites do esporte não somam: juntos vão até 4%.",
    "percentual": 2,
    "percentual_efetivo_2026": 1.8,
    "percentual_efetivo_2027": 2,
@@ -288,23 +300,40 @@
     {
      "norma": "Lei Complementar 242/2026, artigos 7º e 8º (cultura e esporte fora do corte a partir de 2027)",
      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp242.htm"
+    },
+    {
+     "norma": "Solução de Consulta Cosit 4/2026 (Diário Oficial de 26/01/2026), lida em reprodução: os 2% e os 4% do esporte não somam",
+     "url": "https://www.legisweb.com.br/legislacao/?id=489849"
+    },
+    {
+     "norma": "Decreto 12.861/2026, artigo 2º",
+     "url": "https://www.legisweb.com.br/legislacao/?id=491504"
     }
    ],
-   "observacao": "Limite de 1,8% em 2026, com o corte, e de 2% em 2027, sem ele. Inclusão social: 3,6% em 2026 e 4% em 2027. A Receita confirma o corte de 2026 nas perguntas 21 e 36. O proponente precisa ter natureza esportiva ou ser instituição de ensino, com projeto aprovado no Ministério do Esporte.",
+   "observacao": "Limite de 1,8% em 2026, com o corte, e de 2% em 2027, sem ele. Inclusão social: 3,6% em 2026 e 4% em 2027. A Receita confirma o corte de 2026 nas perguntas 21 e 36. O proponente precisa ter natureza esportiva ou ser instituição de ensino, com projeto aprovado no Ministério do Esporte. A portaria do ministério (artigo 24) fala em 4% também para formação e esporte para toda a vida, mas a lei só dá 4% à inclusão social. A conta segue a lei.",
    "conferencia": "confirmado",
    "nao_confirmado": [
-    "Até 2027, o limite de 2% é observado junto com o de 1% da Lei 14.260/2021 (reciclagem). A forma de somar os dois não foi conferida em regulamento."
+    {
+     "texto": "O valor máximo do país para o esporte em 2027, que o governo fixa por ato próprio (Lei Complementar 222/2025, artigo 12). Não foi localizado.",
+     "motivo": "futuro",
+     "perguntar": "Ministério do Esporte, Lei de Incentivo ao Esporte"
+    },
+    {
+     "texto": "Se formação e esporte para toda a vida têm mesmo 4%, como diz a Portaria 10/2026, artigo 24. Use 2%, que é o lado seguro.",
+     "motivo": "so_no_orgao",
+     "perguntar": "Receita Federal, pelo canal de consulta do site gov.br/receitafederal"
+    }
    ],
    "fontes": [
     {
      "titulo": "Lei Complementar 222/2025",
      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp222.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Lei Complementar 224/2025",
      "url": "https://www.planalto.gov.br/ccivil_03/LEIS/LCP/Lcp224.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Receita Federal, perguntas sobre a redução de incentivos, versão 5, 30/07/2026",
@@ -314,7 +343,17 @@
     {
      "titulo": "Lei Complementar 242/2026",
      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp242.htm",
-     "conferido_em": "2026-12-29"
+     "conferido_em": "2027-01-01"
+    }
+   ],
+   "conferido": [
+    {
+     "texto": "Os 2% e os 4% não somam. A Receita respondeu na Solução de Consulta Cosit 4, de 23/01/2026, sobre a lei antiga, que tinha os mesmos limites. A Lei Complementar 222/2025 repete a regra: o limite «será de 4%» na inclusão social.",
+     "url": "https://www.legisweb.com.br/legislacao/?id=489849"
+    },
+    {
+     "texto": "A reciclagem saiu da conta. O abatimento valia por cinco anos e terminou em 31/12/2026 (Lei 14.260/2021, artigo 3º). Até lá, ela dividia os 2% com o esporte.",
+     "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp222.htm"
     }
    ]
   },
@@ -640,9 +679,14 @@
      "url": "https://www.gov.br/saude/pt-br/acesso-a-informacao/participacao-social/chamamentos-publicos/2026/chamamento-publico-no-07-2026-se-pronas/portaria-interministerial-mf-ms-no-83-de-4-de-dezembro-de-2026.pdf"
     }
    ],
-   "observacao": "Limite efetivo com o corte: 0,9% em 2026 e 0,8% em 2027, ainda a confirmar com o orçamento de 2027. Teto do programa em 2027: R$ 515.045.937,51, para doações de dezembro de 2026 a novembro de 2027. Só para instituições de prevenção e combate ao câncer, certificadas ou qualificadas, com ação aprovada no Ministério da Saúde. Em regra, associação de bairro não se enquadra.",
+   "observacao": "Limite efetivo com o corte: 0,9% em 2026 e 0,8% em 2027, ainda a confirmar com o orçamento de 2027. Teto do programa em 2027: R$ 515.045.937,51, para doações de dezembro de 2026 a novembro de 2027. Só para instituições de prevenção e combate ao câncer, certificadas ou qualificadas, com ação aprovada no Ministério da Saúde. Em regra, associação de bairro não se enquadra. Prefira depositar até 30/11/2027, dentro do período da portaria.",
    "conferencia": "parcial",
    "nao_confirmado": [
+    {
+     "texto": "A Receita trocou a lista de exceções do corte em 31/12/2026, pela Instrução Normativa 2.360, vista só em notícia. Se este programa estiver na lista nova, o limite volta a 1%. Até ler, use 0,8%.",
+     "motivo": "nao_abriu",
+     "perguntar": "Receita Federal, normas.receita.fazenda.gov.br, buscar o número 2360"
+    },
     {
      "texto": "Se o corte de 20% alcança o Pronon em 2027. O corte só atinge o que está no demonstrativo do orçamento do ano. O demonstrativo do projeto da LDO 2027 mostra o programa como não vigente, porque foi feito antes da Lei 15.513/2026. Se ele ficar fora do orçamento de 2027, o teto pode ser de 1%. Até lá, use 0,8%, que é o lado seguro.",
      "motivo": "futuro",
@@ -663,12 +707,12 @@
     {
      "titulo": "Lei 12.715/2012",
      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12715.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Lei 15.513/2026",
      "url": "https://planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15513.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Demonstrativo dos Gastos Tributários, PLOA 2026",
@@ -678,7 +722,7 @@
     {
      "titulo": "Lei Complementar 224/2025",
      "url": "https://www.planalto.gov.br/ccivil_03/LEIS/LCP/Lcp224.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Renúncias de receita de 2027, anexo do projeto da LDO 2027 (Ministério do Planejamento)",
@@ -730,23 +774,17 @@
    ],
    "observacao": "O parágrafo 6º do artigo 4º ainda traz o limite antigo de 1% para a pessoa física, mas a autorização do início do artigo passou a citar só empresas. Doações feitas até 31/12/2025 seguem a regra da época.",
    "conferencia": "confirmado",
-   "nao_confirmado": [
-    {
-     "texto": "A página da Receita sobre doação da pessoa física, de 26/10/2026, ainda mostra o limite de 1%. Ela está em choque com a lei. Não ofereça a pessoa física.",
-     "motivo": "so_no_orgao",
-     "perguntar": "Receita Federal, pelo canal de consulta do site gov.br/receitafederal"
-    }
-   ],
+   "nao_confirmado": [],
    "fontes": [
     {
      "titulo": "Lei 15.513/2026",
      "url": "https://planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15513.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Lei 12.715/2012",
      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12715.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Receita Federal, destinação como pessoa física, 26/10/2026",
@@ -768,8 +806,13 @@
     {
      "texto": "A pessoa física não abate mais doação ao Pronon feita de 2026 em diante. Três fontes oficiais batem: o artigo 4º da Lei 12.715/2012, na redação da Lei 15.513/2026, só fala em empresas; o demonstrativo de 2027 mostra o programa como encerrado em 31/12/2025 para a pessoa física; e a portaria com o teto de 2027 só trata de empresas.",
      "url": "https://www.gov.br/planejamento/pt-br/assuntos/orcamento/orcamentos-anuais/2027/pldo/anexo-iv-15-1-renuncia-de-rec-adm-e-prev_2027.pdf/@@display-file/file"
+    },
+    {
+     "texto": "A página da Receita de 26/10/2026 ainda mostra 1% para a pessoa física. Ela está atrasada: a lei mudou no mesmo ano, e a Receita não pode dar por página um abatimento que a lei tirou. Não ofereça à pessoa física.",
+     "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12715.htm"
     }
-   ]
+   ],
+   "sem_percentual": "não abate"
   },
   {
    "id": "pronas_pcd_pj",
@@ -803,9 +846,14 @@
      "url": "https://www.gov.br/saude/pt-br/acesso-a-informacao/participacao-social/chamamentos-publicos/2026/chamamento-publico-no-07-2026-se-pronas/portaria-interministerial-mf-ms-no-83-de-4-de-dezembro-de-2026.pdf"
     }
    ],
-   "observacao": "Limite efetivo com o corte: 0,9% em 2026 e 0,8% em 2027, ainda a confirmar com o orçamento de 2027. Teto do programa em 2027: R$ 189.672.514,29, para doações de dezembro de 2026 a novembro de 2027. Só para instituições que tratam pessoas com deficiência, certificadas ou qualificadas, com ação aprovada no Ministério da Saúde. Em regra, associação de bairro não se enquadra.",
+   "observacao": "Limite efetivo com o corte: 0,9% em 2026 e 0,8% em 2027, ainda a confirmar com o orçamento de 2027. Teto do programa em 2027: R$ 189.672.514,29, para doações de dezembro de 2026 a novembro de 2027. Só para instituições que tratam pessoas com deficiência, certificadas ou qualificadas, com ação aprovada no Ministério da Saúde. Em regra, associação de bairro não se enquadra. Prefira depositar até 30/11/2027, dentro do período da portaria.",
    "conferencia": "parcial",
    "nao_confirmado": [
+    {
+     "texto": "A Receita trocou a lista de exceções do corte em 31/12/2026, pela Instrução Normativa 2.360, vista só em notícia. Se este programa estiver na lista nova, o limite volta a 1%. Até ler, use 0,8%.",
+     "motivo": "nao_abriu",
+     "perguntar": "Receita Federal, normas.receita.fazenda.gov.br, buscar o número 2360"
+    },
     {
      "texto": "Se o corte de 20% alcança o Pronas/PCD em 2027. O corte só atinge o que está no demonstrativo do orçamento do ano. O demonstrativo do projeto da LDO 2027 mostra o programa como não vigente, porque foi feito antes da Lei 15.513/2026. Se ele ficar fora do orçamento de 2027, o teto pode ser de 1%. Até lá, use 0,8%, que é o lado seguro.",
      "motivo": "futuro",
@@ -826,12 +874,12 @@
     {
      "titulo": "Lei 12.715/2012",
      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12715.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Lei 15.513/2026",
      "url": "https://planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15513.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Demonstrativo dos Gastos Tributários, PLOA 2026",
@@ -841,7 +889,7 @@
     {
      "titulo": "Lei Complementar 224/2025",
      "url": "https://www.planalto.gov.br/ccivil_03/LEIS/LCP/Lcp224.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Renúncias de receita de 2027, anexo do projeto da LDO 2027 (Ministério do Planejamento)",
@@ -893,23 +941,17 @@
    ],
    "observacao": "O parágrafo 6º do artigo 4º ainda traz o limite antigo de 1% para a pessoa física, mas a autorização do início do artigo passou a citar só empresas. Doações feitas até 31/12/2025 seguem a regra da época.",
    "conferencia": "confirmado",
-   "nao_confirmado": [
-    {
-     "texto": "A página da Receita sobre doação da pessoa física, de 26/10/2026, ainda mostra o limite de 1%. Ela está em choque com a lei. Não ofereça a pessoa física.",
-     "motivo": "so_no_orgao",
-     "perguntar": "Receita Federal, pelo canal de consulta do site gov.br/receitafederal"
-    }
-   ],
+   "nao_confirmado": [],
    "fontes": [
     {
      "titulo": "Lei 15.513/2026",
      "url": "https://planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15513.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Lei 12.715/2012",
      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12715.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Receita Federal, destinação como pessoa física, 26/10/2026",
@@ -931,19 +973,24 @@
     {
      "texto": "A pessoa física não abate mais doação ao Pronas/PCD feita de 2026 em diante. Três fontes oficiais batem: o artigo 4º da Lei 12.715/2012, na redação da Lei 15.513/2026, só fala em empresas; o demonstrativo de 2027 mostra o programa como encerrado em 31/12/2025 para a pessoa física; e a portaria com o teto de 2027 só trata de empresas.",
      "url": "https://www.gov.br/planejamento/pt-br/assuntos/orcamento/orcamentos-anuais/2027/pldo/anexo-iv-15-1-renuncia-de-rec-adm-e-prev_2027.pdf/@@display-file/file"
+    },
+    {
+     "texto": "A página da Receita de 26/10/2026 ainda mostra 1% para a pessoa física. Ela está atrasada: a lei mudou no mesmo ano, e a Receita não pode dar por página um abatimento que a lei tirou. Não ofereça à pessoa física.",
+     "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12715.htm"
     }
-   ]
+   ],
+   "sem_percentual": "não abate"
   },
   {
    "id": "goyazes",
    "nome": "Programa Goyazes",
    "tributo": "ICMS de Goiás",
    "quem": "contribuinte_icms",
-   "limite": "Sem teto por empresa no decreto. Há teto global por ano: R$ 40 milhões em 2026.",
+   "limite": "Não há percentual do imposto por empresa. O limite é o total do Estado por ano: R$ 40 milhões em 2026",
    "percentual": null,
    "percentual_efetivo_2026": null,
    "percentual_efetivo_2027": null,
-   "deducao": "Até 100% do valor aplicado no projeto volta como crédito de ICMS.",
+   "deducao": "Até 100% do valor aplicado no projeto volta como crédito de ICMS, depois da autorização da Secretaria da Economia.",
    "base": [
     {
      "norma": "Decreto 4.852/1997 (RCTE), Anexo IX, artigo 11, LXXVII, incluído pelo Decreto 10.227/2023",
@@ -956,19 +1003,35 @@
     {
      "norma": "Lei 13.613/2000",
      "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Leis/L_13613.htm"
+    },
+    {
+     "norma": "Instrução Normativa Secult 3/2026 (o saldo que sobrou em 2026, vista em busca: R$ 8.051.858,33)",
+     "url": "https://goias.gov.br/cultura/wp-content/uploads/sites/25/2026/07/in2026pg.pdf"
+    },
+    {
+     "norma": "Decreto estadual 10.273/2023 (mudou o limite do crédito; texto ainda não lido)",
+     "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10273.htm"
     }
    ],
-   "observacao": "A empresa precisa de inscrição estadual regular e de autorização prévia da Secretaria da Economia. O atendimento segue a ordem das cartas de patrocínio. A captação ocorre no exercício da aprovação do projeto. Os percentuais de 3%, 2% e 1% por faixa de ICMS, ainda presentes em um guia da Secult, foram revogados em 20/03/2023 (Instrução Normativa 1.552/2023-GSE). O corte federal da Lei Complementar 224/2025 não alcança o ICMS.",
+   "observacao": "Vale para a empresa que paga ICMS pelo regime normal, qualquer que seja o regime do imposto de renda. A do Simples deve perguntar antes à Economia. O depósito só vem depois da autorização, e o atendimento segue a ordem das cartas de patrocínio. Por isso a calculadora não soma o Goyazes ao imposto de renda. Os percentuais de 3%, 2% e 1% por faixa de ICMS, ainda presentes em um guia da Secult, foram revogados em 20/03/2023 (Instrução Normativa 1.552/2023-GSE). O corte federal da Lei Complementar 224/2025 não alcança o ICMS.",
    "conferencia": "confirmado",
    "nao_confirmado": [
-    "O teto de 2027 não foi localizado.",
-    "O decreto lido fixava teto de R$ 20 milhões. A norma que elevou a R$ 40 milhões não foi lida. O valor vem da página da Secult."
+    {
+     "texto": "O total de 2027. A Secult anunciou R$ 40 milhões; a norma ainda não saiu.",
+     "motivo": "futuro",
+     "perguntar": "Programa Goyazes, goyazes.secult@goias.gov.br"
+    },
+    {
+     "texto": "Se a empresa do Simples pode usar o crédito. A lei do Simples, em regra, não deixa usar incentivo de ICMS.",
+     "motivo": "so_no_orgao",
+     "perguntar": "Secretaria da Economia de Goiás, goias.gov.br/economia"
+    }
    ],
    "fontes": [
     {
      "titulo": "Decreto 10.227/2023",
      "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10227.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
     },
     {
      "titulo": "Goyazes, para empresários",
@@ -983,7 +1046,18 @@
     {
      "titulo": "Instrução Normativa 1.552/2023-GSE",
      "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1552_2023.htm",
-     "conferido_em": "2026-12-24"
+     "conferido_em": "2027-01-01"
+    }
+   ],
+   "sem_percentual": "volta até 100%, em ICMS",
+   "conferido": [
+    {
+     "texto": "O crédito está no regulamento do ICMS, incluído pelo Decreto 10.227/2023, lido na Secretaria da Economia. Ele não fixa percentual nem teto por empresa.",
+     "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10227.htm"
+    },
+    {
+     "texto": "A Secult anunciou R$ 40 milhões para a edição de 2027.",
+     "url": "https://goias.gov.br/cultura/secult-goias-prepara-mudancas-no-programa-goyazes-a-partir-de-contribuicoes-da-consulta-publica/"
     }
    ]
   },
@@ -1009,13 +1083,17 @@
     {
      "norma": "Lei 14.546/2003, artigo 10, II (crédito de ICMS já revogado pela Lei 20.984/2021)",
      "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Leis/L_14546.htm"
+    },
+    {
+     "norma": "Decreto estadual 11.029/2026 (prorrogou o programa para 2027)",
+     "url": "https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/119340/pdf"
     }
    ],
-   "observacao": "O dinheiro vem do Fundo Protege, do orçamento, de emendas e de doações. O primeiro edital, de dezembro de 2025, ofereceu R$ 3,5 milhões, com projetos de R$ 10 mil a R$ 200 mil. Não oferecer a empresas como abatimento de ICMS.",
+   "observacao": "O programa vale em 2027: o Decreto 11.029, de 22/12/2026, o prorrogou, conforme houver orçamento. O dinheiro vem do Fundo Protege, do orçamento, de emendas e de doações. O edital de dezembro de 2025 ofereceu R$ 3,5 milhões, com projetos de R$ 10 mil a R$ 200 mil. Não ofereça a empresas como abatimento de ICMS.",
    "conferencia": "confirmado",
    "nao_confirmado": [
     {
-     "texto": "Edital para 2027: nada publicado até 31/12/2026. A lei diz que a continuidade do programa é definida a cada ano por decreto.",
+     "texto": "O edital de 2027: nada publicado até 31/12/2026. O programa já está prorrogado; falta a chamada.",
      "motivo": "futuro",
      "perguntar": "Secretaria de Esporte e Lazer, página Fale Conosco em goias.gov.br/esporte"
     }
@@ -1049,15 +1127,20 @@
     {
      "titulo": "Decreto estadual 10.827/2025 (Casa Civil de Goiás)",
      "url": "https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/111728/pdf",
-     "conferido_em": "2026-12-31"
+     "conferido_em": "2027-01-01"
     }
    ],
    "conferido": [
     {
      "texto": "A lei foi lida no Diário Oficial de Goiás de 24/11/2025, e o decreto no site da Casa Civil. Nenhum dos dois dá abatimento de imposto ao patrocinador.",
      "url": "https://diariooficial.abc.go.gov.br/portal/edicoes/download/6946"
+    },
+    {
+     "texto": "O decreto que prorrogou o programa para 2027 foi lido no site da Casa Civil. Ele condiciona os editais a dinheiro no orçamento.",
+     "url": "https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/119340/pdf"
     }
-   ]
+   ],
+   "sem_percentual": "não abate"
   },
   {
    "id": "doacao_lei_9249",
@@ -1164,6 +1247,50 @@
     {
      "texto": "O demonstrativo do projeto do orçamento de 2027 foi lido nesta linha: a doação está lá, com renúncia de R$ 449.401.104,00.",
      "url": "https://www.gov.br/planejamento/pt-br/assuntos/orcamento/orcamentos-anuais/2027/ploa-2027/volume_1.pdf/@@display-file/file"
+    }
+   ]
+  },
+  {
+   "id": "cultura_goiania",
+   "nome": "Lei de incentivo à cultura de Goiânia",
+   "tributo": "ISS ou IPTU de Goiânia",
+   "quem": "contribuinte_iss_iptu",
+   "limite": "Até 50% do ISS ou do IPTU devido no ano. O edital de cada ano fixa o valor por investidor",
+   "percentual": null,
+   "percentual_efetivo_2026": null,
+   "percentual_efetivo_2027": null,
+   "sem_percentual": "volta 80% ou 100%, em ISS ou IPTU",
+   "deducao": "Volta 80% do valor com a marca de quem apoia. Volta 100% sem a marca, ou com a marca se a empresa também puser 10% no Fundo de Apoio à Cultura.",
+   "base": [
+    {
+     "norma": "Lei municipal 7.957/2000, artigo 13, na redação da Lei 8.146/2002",
+     "url": "https://www.goiania.go.gov.br/html/gabinete_civil/sileg/dados/legis/2000/lo_20000106_000007957.html"
+    },
+    {
+     "norma": "Edital 7/2026 da Lei de Incentivo à Cultura de Goiânia",
+     "url": "https://www.goiania.go.gov.br/secult/wp-content/uploads/sites/5/2026/03/lic-edital-2026-07-lei-incentivo-cultura.pdf"
+    }
+   ],
+   "observacao": "É imposto da cidade, à parte do imposto de renda: a calculadora não soma. O projeto precisa ser aprovado no edital da Secretaria Municipal de Cultura. Não achamos lei municipal igual para o esporte.",
+   "conferencia": "confirmado",
+   "nao_confirmado": [
+    {
+     "texto": "O edital de 2027. Nada publicado até 31/12/2026.",
+     "motivo": "futuro",
+     "perguntar": "Secretaria Municipal de Cultura de Goiânia"
+    }
+   ],
+   "conferido": [
+    {
+     "texto": "O artigo 13 foi lido no site da Prefeitura, com os 80%, os 100% e o limite de 50% do imposto.",
+     "url": "https://www.goiania.go.gov.br/html/gabinete_civil/sileg/dados/legis/2000/lo_20000106_000007957.html"
+    }
+   ],
+   "fontes": [
+    {
+     "titulo": "Lei municipal 7.957/2000",
+     "url": "https://www.goiania.go.gov.br/html/gabinete_civil/sileg/dados/legis/2000/lo_20000106_000007957.html",
+     "conferido_em": "2027-01-01"
     }
    ]
   }

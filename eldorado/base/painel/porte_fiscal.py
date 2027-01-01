@@ -16,7 +16,7 @@ LEIS_2027 = (("rouanet", "Lei Rouanet", 4.0, "cultura, com projeto aprovado no S
              ("idoso", "Fundo da Pessoa Idosa", 0.8, "projeto chancelado pelo conselho"))
 AVISO = ("Estimativa nossa, em ordem de grandeza: serve para escolher a quem procurar, não para escrever em ofício. Confirmar com a "
          "contabilidade da empresa.")
-ICMS = "o Goyazes abate o ICMS do patrocinador, com projeto aprovado; o teto de cada empresa não foi confirmado na fonte oficial."
+ICMS = "o Goyazes abate o ICMS do patrocinador, com projeto aprovado e autorização da Economia. Não há percentual por empresa, só um total por ano."
 
 
 def _din(v: float) -> str:

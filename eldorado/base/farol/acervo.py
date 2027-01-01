@@ -243,8 +243,16 @@ def ler_pagina(conteudo: bytes, url: str) -> list[tuple[str, bool]]:
     return do_html(leitores.decodificar(conteudo))
 
 
+def _tudo(raiz: Path | str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """As leis do acervo e as que ainda esperam o texto (R131): a norma de «a_ler» entra na lista quando a leitura semanal traz o texto dela."""
+    d = json.loads((Path(raiz) / CATALOGO).read_text(encoding="utf-8"))
+    espera = d.get("a_ler") or []
+    lidas = {x["id"] for x in espera if ler(raiz, x["id"]).get("blocos")}
+    return d["itens"] + [x for x in espera if x["id"] in lidas], [x for x in espera if x["id"] not in lidas]
+
+
 def catalogo(raiz: Path | str = ".") -> list[dict[str, Any]]:
-    return json.loads((Path(raiz) / CATALOGO).read_text(encoding="utf-8"))["itens"]
+    return _tudo(raiz)[0]
 
 
 def ler(raiz: Path | str, lei: str) -> dict[str, Any]:
@@ -265,7 +273,7 @@ def bastante(x: dict[str, Any], blocos: list[list[Any]]) -> bool:
 def coletar(raiz: Path, buscar: Callable[[str], bytes], agora: datetime, minutos: float = 40, so: set[str] | None = None) -> dict[str, list[str]]:
     fim, conta = time.monotonic() + minutos * 60, {"lidas": [], "mudaram": [], "falhas": []}
     (raiz / PASTA).mkdir(parents=True, exist_ok=True)
-    fila = [x for x in catalogo(raiz) if x.get("url") and (not so or x["id"] in so)]
+    fila = [x for lista in _tudo(raiz) for x in lista if x.get("url") and (not so or x["id"] in so)]
     for x in sorted(fila, key=lambda y: ler(raiz, y["id"]).get("lida_em", "")):
         velho = ler(raiz, x["id"])
         if time.monotonic() > fim:
@@ -294,13 +302,13 @@ def coletar(raiz: Path, buscar: Callable[[str], bytes], agora: datetime, minutos
 def para_a_pagina(raiz: Path | str = ".") -> dict[str, Any]:
     """O índice do acervo, sem o texto: a página baixa o texto de uma lei só quando ela é aberta (dados/leis/<id>.json)."""
     d = json.loads((Path(raiz) / CATALOGO).read_text(encoding="utf-8"))
-    itens = []
-    for x in d["itens"]:
+    itens, (lidas, espera) = [], _tudo(raiz)
+    for x in lidas:
         t = ler(raiz, x["id"])
         arts = dict.fromkeys(b[0] for b in t.get("blocos") or [] if b[0])
         itens.append({**{k: v for k, v in x.items() if k not in ("recorte", "desde", "refs")}, "parte": bool(x.get("recorte")),
                       **{k: t[k] for k in ("lida_em", "mudou_em", "mudou") if t.get(k)}, "tem_texto": bool(t.get("blocos")), "artigos": len(arts)})
-    return {"temas": d["temas"], "itens": itens}
+    return {"temas": d["temas"], "itens": itens, "a_ler": [{k: x[k] for k in ("norma", "nome", "para_que", "url", "onde") if x.get(k)} for x in espera]}
 
 
 _TIPO = (r"Lei Complementar|Decreto-Lei|Lei|Decreto|Instru[çc][ãa]o Normativa(?: [A-Z][\w/-]*)?|Resolu[çc][ãa]o(?: Normativa| Conjunta)?(?: [A-Z][\w/-]*)*|"

@@ -1,13 +1,13 @@
 {
  "o_que_e": "A calculadora das leis de incentivo (R104, R107, R108 e R109): a tabela do imposto da pessoa física, as alíquotas da empresa no lucro real, as opções de destinação separadas por área, quais projetos entram em cada uma, as divisões prontas e os cuidados e o que mudam a CBS, o IBS e o imposto mínimo das altas rendas. O percentual de cada lei vem de incentivos.json.",
- "conferido_em": "2026-12-31",
+ "conferido_em": "2027-01-01",
  "anos": [
   "2027",
   "2026"
  ],
  "pf": {
   "tabela_de": "2026",
-  "aviso_ano": "A tabela de 2027 é a mesma de 2026 até sair lei nova.",
+  "aviso_ano": "A tabela de 2027 é a mesma de 2026. Em 01/01/2027 não achamos lei nova.",
   "faixas": [
    [
     29145.6,
@@ -381,7 +381,7 @@
     "devolve": 100,
     "recebe": "Obra ou projeto aprovado na Ancine.",
     "precisa": "Projeto aprovado na Ancine para captar.",
-    "faz": "Deposita na conta do projeto e guarda o recibo.",
+    "faz": "Deposita na conta do projeto e guarda o recibo. Não lança como despesa.",
     "area": "cultura",
     "tipo": "Patrocínio",
     "entra": "filme e série com projeto aprovado na Ancine.",
@@ -426,7 +426,7 @@
     "devolve": 100,
     "recebe": "Fundo público da criança, do município, do Estado ou da União. Não vai direto para a associação.",
     "precisa": "Registro no conselho da criança e projeto escolhido no edital do conselho.",
-    "faz": "Deposita na conta do fundo e pede o recibo ao conselho.",
+    "faz": "Deposita na conta do fundo e pede o recibo ao conselho. Não lança como despesa.",
     "area": "fundos",
     "tipo": "Doação ao fundo",
     "entra": "reforço, contraturno e proteção, por edital do conselho.",
@@ -440,7 +440,7 @@
     "devolve": 100,
     "recebe": "Fundo público da pessoa idosa, do município, do Estado ou da União. Não vai direto para a associação.",
     "precisa": "Projeto escolhido no edital do conselho da pessoa idosa.",
-    "faz": "Deposita na conta do fundo e pede o recibo ao conselho.",
+    "faz": "Deposita na conta do fundo e pede o recibo ao conselho. Não lança como despesa.",
     "area": "fundos",
     "tipo": "Doação ao fundo",
     "entra": "convivência, saúde e proteção, por edital do conselho.",
@@ -454,7 +454,7 @@
     "devolve": 100,
     "recebe": "Instituição de combate ao câncer com ação aprovada no Ministério da Saúde.",
     "precisa": "Certificação de entidade beneficente, ou qualificação como organização social ou OSCIP, na área do câncer. Associação de bairro, em regra, não se enquadra.",
-    "faz": "Deposita na conta da ação aprovada e guarda o recibo.",
+    "faz": "Deposita na conta da ação aprovada e guarda o recibo. Não lança como despesa.",
     "area": "pronon",
     "tipo": "Doação ou patrocínio",
     "entra": "atendimento, formação e pesquisa em câncer, por entidade certificada.",
@@ -468,7 +468,7 @@
     "devolve": 100,
     "recebe": "Instituição de saúde da pessoa com deficiência com ação aprovada no Ministério da Saúde.",
     "precisa": "Entidade que trata pessoa com deficiência, com certificação ou qualificação na saúde, ou que atende de graça e tem cadastro no CNES.",
-    "faz": "Deposita na conta da ação aprovada e guarda o recibo.",
+    "faz": "Deposita na conta da ação aprovada e guarda o recibo. Não lança como despesa.",
     "area": "pronas",
     "tipo": "Doação ou patrocínio",
     "entra": "atendimento gratuito à pessoa com deficiência, com cadastro no CNES.",
@@ -501,7 +501,7 @@
     "PRONAS/PCD"
    ]
   ],
-  "teto": "Cultura e esporte de inclusão social dividem um limite só. O esporte comum, os dois fundos, o PRONON e o PRONAS têm cada um o seu, e somam.",
+  "teto": "Cultura e esporte de inclusão social dividem um limite só. No esporte, comum e inclusão juntos vão até 4%, e o comum, até 2%. Os dois fundos, o PRONON e o PRONAS têm cada um o seu, e somam.",
   "sem_abatimento": "Só a empresa no lucro real abate do imposto de renda. No lucro presumido e no Simples o abatimento federal é zero.",
   "fontes": [
    {
@@ -563,6 +563,14 @@
    {
     "norma": "Conselho de Recursos Fiscais, processo 16327.721674/2011-60, julgado em agosto de 2026, lido em notícia",
     "url": "https://rotadajurisprudencia.com.br/2026/08/carf-afasta-deducao-de-patrocinio-da-lei-rouanet-da-base-de-calculo-da-csll/"
+   },
+   {
+    "norma": "Solução de Consulta Cosit 4/2026 (Diário Oficial de 26/01/2026), lida em reprodução: os 2% e os 4% do esporte não somam",
+    "url": "https://www.legisweb.com.br/legislacao/?id=489849"
+   },
+   {
+    "norma": "Lei 9.323/1996, artigo 1º: os 3% na compra de cotas do audiovisual",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l9323.htm"
    }
   ],
   "direta": {
@@ -594,7 +602,8 @@
    ]
   },
   "fora": [
-   "Goyazes: a empresa que paga ICMS em Goiás pode receber até 100% de volta como crédito, em qualquer regime, com inscrição regular e autorização da Economia. Não tem teto por empresa, e sim um total por ano para o Estado.",
+   "Goyazes: a empresa que paga ICMS em Goiás pode receber até 100% de volta como crédito, com inscrição regular e autorização da Economia antes do depósito. Vale para quem paga ICMS pelo regime normal, qualquer que seja o regime do imposto de renda. Não há percentual do imposto por empresa, e sim um total por ano para o Estado.",
+   "Cultura em Goiânia: quem paga ISS ou IPTU pode receber 80% ou 100% de volta, até metade do imposto da cidade, com projeto aprovado no edital do município.",
    "Patrocínio com marca: vale para qualquer regime, sem abater do imposto por estas leis."
   ],
   "trimestre": "Quem apura o imposto por trimestre usa o limite de cada trimestre, com depósito dentro dele.",
@@ -880,7 +889,7 @@
   "cuidados": [
    [
     "Não lance como despesa o que já abate 100%.",
-    "No artigo 18, no esporte, nos fundos, no PRONON e no PRONAS, o valor volta ao lucro na conta do imposto. Em agosto de 2026 o Conselho de Recursos Fiscais manteve a cobrança de uma empresa que também baixou a CSLL."
+    "No artigo 18, no audiovisual, no esporte, nos fundos, no PRONON e no PRONAS, o valor volta ao lucro na conta do imposto. Em agosto de 2026 o Conselho de Recursos Fiscais manteve a cobrança de uma empresa que também baixou a CSLL no artigo 18."
    ],
    [
     "No artigo 26, faça as duas contas.",
@@ -911,9 +920,9 @@
  "nao_confirmado": [
   "A lei não diz se os 6% da pessoa física contam antes ou depois da redução de quem ganha até R$ 88.200,00 no ano. A conta usa o imposto já reduzido, que dá o menor valor.",
   "A Receita ainda não atualizou as perguntas e respostas para 2027. O corte dos fundos da criança e do idoso, do PRONON e do PRONAS em 2027 vem do texto da lei.",
-  "A lei não diz se a empresa pode usar os 2% do esporte comum e, no mesmo ano, os 4% do esporte de inclusão. A conta soma os dois, porque cada um tem seu limite. Confirme antes de usar os dois juntos.",
-  "PRONON e PRONAS para pessoa física ficam fora da conta: a lei atual só cita empresas, e a página da Receita ainda mostrava 1% em 26/10/2026.",
-  "A economia de CSLL do artigo 26: a Lei 9.249/1995 aceita as doações da Lei Rouanet como despesa, mas não fala em patrocínio, e não achamos resposta da Receita sobre isso. A tela mostra o custo com e sem a CSLL.",
+  "Se o esporte de formação e o esporte para toda a vida têm 4%, como diz a Portaria 10/2026 do ministério, ou 2%, como diz a lei. A conta usa 2%.",
+  "A Instrução Normativa 2.360, de 30/12/2026, trocou a lista do que fica fora do corte de 20%. Só a vimos em notícia. Se o PRONON e o PRONAS estiverem na lista, o limite deles sobe de 0,8% para 1%.",
+  "A economia de CSLL no patrocínio do artigo 26: a Lei 9.249/1995 aceita as doações da Lei Rouanet como despesa, mas não fala em patrocínio, e não achamos resposta da Receita sobre isso. No patrocínio, a tela mostra o custo com e sem a CSLL.",
   "Se o patrocínio incentivado com marca paga CBS e IBS: a lei separa a doação sem contrapartida da que beneficia o doador, e não há resposta oficial. A tela mostra o risco, sem descontar do valor.",
   "Se a destinação reduz o imposto mínimo das altas rendas: a conta segue o texto da lei, e a Receita não se manifestou."
  ],
@@ -1058,7 +1067,7 @@
      "inclusão social"
     ]
    ],
-   "dica": "A empresa que já gastou o limite da cultura ainda tem o do esporte comum inteiro. A que não investe em cultura pode usar esse limite no esporte de inclusão.",
+   "dica": "A empresa que já gastou o limite da cultura ainda tem o do esporte comum inteiro. A que não investe em cultura pode usar esse limite no esporte de inclusão. Os dois do esporte não somam: juntos vão até 4%.",
    "aviso": "A diferença de limite vale para a empresa. Para a pessoa física, todo esporte tem o mesmo limite. Os exemplos são nossos; quem confirma é o Ministério do Esporte.",
    "fontes": [
     {
@@ -1068,6 +1077,10 @@
     {
      "norma": "Decreto 12.861/2026, artigos 2º, 4º, 5º, 12, 16 e 23",
      "url": "https://www.legisweb.com.br/legislacao/?id=491504"
+    },
+    {
+     "norma": "Solução de Consulta Cosit 4/2026 (Diário Oficial de 26/01/2026), lida em reprodução: os 2% e os 4% do esporte não somam",
+     "url": "https://www.legisweb.com.br/legislacao/?id=489849"
     }
    ]
   },
@@ -1228,7 +1241,7 @@
     {
      "nome": "Tem regra própria, fora desta conta",
      "itens": [
-      "Escola e universidade sem fins lucrativos criadas por lei federal: até 1,5% do lucro operacional, antes do corte"
+      "Escola e universidade sem fins lucrativos criadas por lei federal: 1,5% do lucro operacional na lei, ou 1,2% em 2027 com o corte, por conta nossa"
      ]
     }
    ],
@@ -1308,11 +1321,11 @@
   "pf": [
    [
     "Renda total acima de R$ 600.000,00 no ano tem imposto mínimo.",
-    "Ele chega a 10% a partir de R$ 1.200.000,00 e conta também dividendos e outros isentos. Escreva esses valores em Mais opções."
+    "Ele chega a 10% a partir de R$ 1.200.000,00 e conta também dividendos, aplicação tributada na fonte e 13º. Escreva esses valores no campo do alto da calculadora. Não contam, entre outros, poupança, LCI, LCA, CRI, CRA, herança e a maior parte do ganho de capital."
    ],
    [
     "Quem paga o complemento pode perder o abatimento.",
-    "A lei desconta do mínimo o imposto já reduzido pela destinação. O que se abate de um lado volta como complemento do outro. A Receita ainda não se manifestou."
+    "A lei desconta do mínimo o imposto já reduzido pela destinação. O que se abate de um lado pode voltar como complemento do outro. A conta não desconta o imposto já pago na fonte, então mostra o pior caso. A Receita ainda não se manifestou."
    ],
    [
     "Quem ganha salário, em geral, não é atingido.",
