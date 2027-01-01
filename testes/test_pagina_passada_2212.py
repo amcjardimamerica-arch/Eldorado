@@ -41,3 +41,11 @@ def test_os_casos_de_cada_regra():
 def test_o_espiao_usa_o_filtro_nos_tres_caminhos():
     s = Path("eldorado/motores/pilotos/espiao.py").read_text(encoding="utf-8")
     assert s.count("pagina_passada.conferir(") == 3                                             # a missão, a listagem aberta e a varredura
+
+
+def test_na_virada_do_ano_o_edital_do_ano_que_acabou_ainda_entra():
+    """Em 01/01/2027 o Espião passou a recusar toda página com 2026 no endereço, e os editais de dezembro fecham em janeiro e fevereiro."""
+    u = "https://fundacaoalfa.org/edital-2026.pdf"
+    assert P.motivo("Edital Alfa", u, [], date(2027, 1, 1)) is None
+    assert P.motivo("Edital Alfa", u, [], date(2027, 6, 1)) == "página de um ano anterior, sem data futura"
+    assert P.motivo("Edital Alfa", u.replace("2026", "2025"), [], date(2027, 1, 1)) == "página de um ano anterior, sem data futura"

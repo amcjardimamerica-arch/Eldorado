@@ -16,6 +16,7 @@ import re
 from datetime import date, timedelta
 
 DIAS = 365
+VIRADA = 120          # nos primeiros meses do ano, a página do ano que acabou ainda pode ser edital aberto (o mesmo prazo de mapa_original.py)
 CONTINUO = re.compile(r"(?i)fluxo cont[íi]nuo|\bcont[íi]nu[oa]s?\b|perman(?:ente|entemente)|sem prazo de encerramento|em aberto|a qualquer (?:tempo|momento)|"
                       r"any ?time|rolling|year[- ]round|on an ongoing basis|todo o ano|ano todo|programa de doa|donor.program")
 # no corpo da página só a frase inteira conta («melhoria contínua» e «quadro permanente» aparecem em qualquer notícia)
@@ -45,7 +46,7 @@ def motivo(titulo: str, url: str, datas: list[str], hoje: date, texto: str = "")
     if ultima and ultima < (hoje - timedelta(days=DIAS)).isoformat():
         return "página parada: a última data tem mais de um ano"
     ano = max((int(a) for a in ANO.findall(f"{url} {titulo}")), default=0)
-    if ano and ano < hoje.year:
+    if ano and ano < (hoje - timedelta(days=VIRADA)).year:          # 01/01/2027: o edital de dezembro ainda vale em janeiro
         return "página de um ano anterior, sem data futura"
     return None
 
