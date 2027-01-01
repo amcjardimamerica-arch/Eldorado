@@ -2515,6 +2515,20 @@
     "testes/test_licoes_dos_motores_0101.py::test_o_ciclo_chama_as_duas_e_a_gravacao_leva_a_lista",
     "testes/test_licoes_dos_motores_0101.py::test_quem_publica_e_paga_o_proprio_edital_nao_e_divulgador"
    ]
+  },
+  {
+   "id": "R135",
+   "data": "2027-01-01",
+   "tema": "o plano da emenda do Estado que o SEI da UFG abre",
+   "regra": "O SEI do Estado não abre ao público, mas a universidade guarda cópia do plano de trabalho das emendas que passam por uma fundação de apoio, e o SEI da UFG abre. Cada plano achado lá entra no recurso pelo número do processo do Estado, ou pela emenda e o CNPJ quando o Estado não publica o número, com o documento e o processo da UFG. O plano que cobre só uma parte da emenda aparece como parte, e o recurso não passa a completo por causa dele. CPF e conta do plano não entram.",
+   "porque": "titular, 01/01/2027: «Pegue os que tem acesso controlado por capcha apenas, como SEI municipal» e «continue / Preencha tudo que precisar e deixe apenas os capchas»",
+   "revoga": {},
+   "onde": "verificacao/oscs/planos-ufg-*.json, eldorado/base/painel/oscs_processos.py e pagina/oscs-processos.js",
+   "travas": [
+    "testes/test_oscs_ufg_0101.py::test_o_plano_da_ufg_entra_no_recurso_certo",
+    "testes/test_oscs_ufg_0101.py::test_o_plano_de_uma_parte_nao_completa_a_emenda",
+    "testes/test_oscs_ufg_0101.py::test_o_arquivo_nao_tem_dado_pessoal"
+   ]
   }
  ]
 }

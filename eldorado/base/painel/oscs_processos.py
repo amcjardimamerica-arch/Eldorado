@@ -41,7 +41,13 @@ def numeros(t: Any) -> set[str]:
 
 def ler(raiz: Path = Path(".")) -> dict[str, Any]:
     fs = sorted((raiz / PASTA).glob("pecas-*.json.gz"))
-    return json.loads(gzip.decompress(fs[-1].read_bytes())) if fs else {}
+    d = json.loads(gzip.decompress(fs[-1].read_bytes())) if fs else {}
+    for f in sorted((raiz / PASTA).glob("planos-ufg-*.json"))[-1:] if d else []:   # R135: o plano da emenda do Estado que o SEI da UFG abre
+        u = json.loads(f.read_text(encoding="utf-8"))
+        for k, v in u["pecas"].items():
+            d["pecas"][k] = [*v, *(d["pecas"].get(k) or [])]
+        d["motivos"] = [*(d.get("motivos") or []), [u["motivo"][0], u["motivo"][1].format(n=u["documentos"])]]
+    return d
 
 
 def _chave(cnpj: str, r: dict[str, Any]) -> tuple[Any, ...]:
@@ -153,7 +159,7 @@ def situar(p: dict[str, Any], termo: dict[str, Any] | None, plano: dict[str, Any
     fechado = "f" if p["esf"] in ("estadual", "municipal") and (p["pr"] or p["tipo"] == "emenda") else "n"
     pago = p["pago"] > 0 or "pago" in sit
     origem = "a" if p["ems"] or (t.get("sel") or ["nv"])[0] != "nv" or any((r.get("sel") or ["nv"])[0] != "nv" for r in p["rec"]) else "p"
-    x = {"plano": "a" if pl or tem & {"plano", "projeto"} else "p" if t.get("m") or t.get("i") else fechado,
+    x = {"plano": "a" if pl or tem & {"plano", "projeto"} else "p" if t.get("m") or t.get("i") or "planoparte" in tem else fechado,
          "parecer": "a" if pl.get("pa") or "parecer" in tem else "p" if pl.get("h") or citadas or tem & {"projeto", "extrato", "autoriza"} else fechado,
          "termo": "a" if t.get("u") or tem & {"termo", "extrato"} else "p" if p["inst"] or "gestor" in tem else
                   "c" if not pago and not sit & ASSINOU and pl else fechado,
