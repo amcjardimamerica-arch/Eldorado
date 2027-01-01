@@ -1361,12 +1361,12 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
 --ok:#1E7E4B;--okf:#E8F4EC;--disp:#1F4F8A;--dispf:#E8F0FB;--falta:#B23A2E;--faltaf:#FBEAE7;--ja:#8A919C;
 box-sizing:border-box;}
 /* R141 (01/01/2027): o Cartório sob a paisagem de dia, como as outras páginas do Eldorado (eldorado-dia.js e eldorado-dia.css) */
-/* as faixas de largura inteira deixam o céu aparecer; os painéis, cartões e tabelas ficam como estão; o texto solto sobre o céu fica claro */
+/* as faixas de largura inteira deixam o céu aparecer; os painéis, cartões e tabelas ficam como estão; o texto fora dos painéis fica escuro, sobre o vidro claro (R141) */
 #cl2,#cl3,#cl4{background:transparent!important;border-bottom-color:transparent!important}
-:is(#cl2,#cl3,#cl4,#v-cartorio .car-main) :is(h1,h2,h3,h4,p,.sub,.meta,small,label):not(:is(.pn,.kpi,.med2,.c2-livro,.card,.ficha,table,details,.bloco,.c2-gaveta,.c2-tip,.aviso,.it,.lv,.det,.barra,.linha,dialog) *){color:#E8E2D0!important}
+:is(#cl2,#cl3,#cl4,#v-cartorio .car-main) :is(h1,h2,h3,h4,p,.sub,.meta,small,label):not(:is(.pn,.kpi,.med2,.c2-livro,.card,.ficha,table,details,.bloco,.c2-gaveta,.c2-tip,.aviso,.it,.lv,.det,.barra,.linha,dialog) *){color:#2E3747!important}
 :is(#cl2,#cl3,#cl4) kbd{color:#23272E}
-#v-cartorio .grupo>.gc span,#v-cartorio .grupo>.gc b,#v-cartorio .c2-dica{color:#E8E2D0!important}
-#v-cartorio .grupo>.gc{border-bottom-color:rgba(232,226,208,.35)!important}
+#v-cartorio .grupo>.gc span,#v-cartorio .grupo>.gc b,#v-cartorio .c2-dica{color:#2E3747!important}
+#v-cartorio .grupo>.gc{border-bottom-color:rgba(0,29,126,.2)!important}
 #v-cartorio *{box-sizing:inherit}
 
 #v-cartorio{margin:0;background:transparent;color:var(--tinta);font:15px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
