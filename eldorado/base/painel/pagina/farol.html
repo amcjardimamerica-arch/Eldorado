@@ -40,6 +40,12 @@
 </main>
 <dialog id="fg-dialogo" aria-labelledby="fg-dialogo-tit"></dialog>
 <div id="fg-aviso" role="status" aria-live="polite"></div>
+<!-- o botão que volta ao alto da página, o mesmo do Eldorado (R130, titular, 01/01/2027): só aparece depois de descer, e só a página longa desce -->
+<button id="btn-topo" type="button" aria-label="Voltar ao topo da página" title="Voltar ao topo"><img src="img/logo-topo.png" alt=""><span class="seta">&#8593;</span></button>
+<script>(function(){var b=document.getElementById("btn-topo");if(!b)return;
+function v(){b.classList.toggle("ver",(window.scrollY||document.documentElement.scrollTop)>300);}
+window.addEventListener("scroll",v,{passive:true});v();
+b.addEventListener("click",function(){window.scrollTo({top:0,behavior:"smooth"});});})();</script>
 <noscript><p class="fg-carregando">O Farol precisa de JavaScript para funcionar neste navegador.</p></noscript>
 <script src="amc-menu.js"></script>
 <script src="farol-documentos.js"></script>
