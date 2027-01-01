@@ -13,8 +13,10 @@ from eldorado.motores.descoberta.metabusca import ROTAS_GERAIS, Metabusca
 from eldorado.motores.descoberta.pistas import Pista
 from eldorado.motores.pilotos.espiao import Espiao
 
+# 01/01/2027: o endereço do exemplo leva o ano corrente. Com 2026 fixo, a virada do ano fazia o filtro da página de um ano anterior barrar o exemplo
+ALFA = f"https://fundacaoalfa.org/edital-{datetime.now().year}.pdf"
 PAG = {"https://fundacaoalfa.org/editais": ("Editais abertos", "lista de editais"),
-       "https://fundacaoalfa.org/edital-2026.pdf": ("Edital Fundação Alfa 2026", "Edital: inscrições abertas para organizações da sociedade civil sem fins lucrativos."),
+       ALFA: (f"Edital Fundação Alfa {datetime.now().year}", "Edital: inscrições abertas para organizações da sociedade civil sem fins lucrativos."),
        "https://institutodelta.org.br/edital": ("Edital Instituto Delta", "Edital: inscrições abertas para organizações da sociedade civil sem fins lucrativos.")}
 
 
@@ -70,9 +72,9 @@ def test_a_pagina_barrada_nao_volta_por_30_dias(tmp_path):
 
 def test_a_listagem_e_aberta_e_cada_edital_entra_separado(tmp_path):
     e = _esp(tmp_path, lambda q: ([Pista(titulo="Editais", link="https://fundacaoalfa.org/editais", origem="busca")], ["ddgs-bing: 1 pista(s), 1 nova(s)"]),
-             abrir_listagem=lambda u: ["https://fundacaoalfa.org/edital-2026.pdf"])
+             abrir_listagem=lambda u: [ALFA])
     m = e.missao()
-    assert [a.link_oficial for a in m["achados"]] == ["https://fundacaoalfa.org/edital-2026.pdf"] and m["motivos"]["listagem aberta"] == 1
+    assert [a.link_oficial for a in m["achados"]] == [ALFA] and m["motivos"]["listagem aberta"] == 1
 
 
 def test_a_varredura_do_cadastro(tmp_path):
