@@ -25,16 +25,19 @@ const D={ligado:()=>!!le(K),pagina:()=>(le(K)||{}).p||"",em:id=>(le(K+"_em",{})[
 D.liga=async t=>{const c=abreCodigo(t),r=await pede("teste",{},c);if(PAGINA_.test(r.pagina||""))c.p=r.pagina;poe(K,c);return r;};
 /* a chave deste navegador nasce aqui e vai uma vez só, para o programa da própria pessoa, que guarda apenas a impressão dela */
 D.ligaPor=async o=>{const k=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,"0")).join(""),r=await pede("ligar",{token:o.t,nova:k},{u:o.u,k:""});poe(K,{u:o.u,k,p:PAGINA_.test(r.pagina||"")?r.pagina:o.p});return r;};
+/* a marca da última versão do Drive que este navegador já conhece (R141): sem ela, a ficha mudada em outro computador passaria despercebida */
+D.marca=id=>(le(K+"_em",{})[id]||{}).marca||"";D.sel=id=>(le(K+"_em",{})[id]||{}).sel||"";D.selo=t=>t.length+":"+soma(t);
+D.vi=(id,marca,sel,em)=>{const N=le(K+"_em",{}),x=N[id]=N[id]||{};x.marca=marca;if(sel!=null)x.sel=sel;if(em&&!x.em)x.em=em;poe(K+"_em",N);};
 D.desliga=()=>{poe(K,null);poe(K+"_em",null);};
 D.lista=async()=>(await pede("lista")).associacoes||[];
 D.baixa=async id=>{const r=await pede("baixa",{arquivo:id});return {nome:r.nome,tipo:r.tipo,dados:deB64(r.b64)};};
 D.visto=(pasta,cadastro)=>pede("visto",{pasta,cadastro});
 /* guarda uma associação: o que está escrito e só os arquivos que o Drive ainda não tem */
 let fila=Promise.resolve();
-D.guarda=(id,E,arquivos)=>fila=fila.catch(()=>0).then(async()=>{const T=le(K+"_em",{}),txt=JSON.stringify(E),ja=T[id]||{},sel=txt.length+":"+soma(txt);if(ja.sel===sel&&!ja.falta)return {igual:true};
+D.guarda=(id,E,arquivos)=>fila=fila.catch(()=>0).then(async()=>{const T=le(K+"_em",{}),txt=JSON.stringify(E),ja=T[id]||{},sel=D.selo(txt);if(ja.sel===sel&&!ja.falta)return {igual:true};
   const p=E.perfil||{},r=await pede("guarda",{id,nome:p.razao_social||"Associação sem nome",cnpj:p.cnpj||"",dados:txt}),tem=new Set(r.tem||[]);let falta=0;
   for(const a of arquivos){if(tem.has(a.id))continue;if(a.tamanho>18874368){falta++;continue;}await pede("arquivo",{id,arquivo:{id:a.id,nome:a.nome,tipo:a.tipo||"application/octet-stream",b64:b64(a.dados)}});}
-  const N=le(K+"_em",{});N[id]={em:new Date().toISOString(),sel,url:/^https:\/\/drive\.google\.com\//.test(r.url||"")?r.url:"",grandes:falta};poe(K+"_em",N);return {falta};});
+  const N=le(K+"_em",{});N[id]={...(N[id]||{}),em:new Date().toISOString(),sel,url:/^https:\/\/drive\.google\.com\//.test(r.url||"")?r.url:"",grandes:falta};poe(K+"_em",N);return {falta};});
 const soma=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36);};
 /* o cadastro que chegou pelo link vira a ficha da associação: só preenche o que está vazio, nunca troca o que já foi escrito no Farol. Devolve o que entrou, com
    o valor, para a pessoa poder desfazer, e o que veio diferente do que já estava aqui, para ela escolher (R92) */
