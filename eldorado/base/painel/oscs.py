@@ -152,6 +152,7 @@ def grafia_dos_municipios(arquivo: Path = Path("config/missao/territorio_goias.j
 def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     from . import oscs_biblioteca as biblioteca  # R106: os planos de trabalho inteiros e o que eles ensinam
     from . import oscs_emendas as emendas  # R105: o destino na lei, as mudanças e o processo de cada emenda
+    from . import oscs_guarda as guarda  # R122: conta, Pix, CPF, RG e moradia nunca saem; sobrando um, a publicação para
     from . import oscs_parlamentares as parlamentares
     from . import oscs_processos as pecas  # R110: o que já se tem de cada processo de aprovação e o que falta
     from . import oscs_sei as sei  # R120: o que a entidade declarou no plano de trabalho entregue à Prefeitura de Goiânia
@@ -178,7 +179,7 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     for e in ents:
         ficha = {k: e[k] for k in DA_FICHA if e.get(k)}
         if ficha.get("recursos"):
-            ficha["recursos"] = [{**{k: sei.sem_conta(v) if k == "objeto" else v for k, v in r.items() if k != "chaves"},
+            ficha["recursos"] = [{**{k: v for k, v in r.items() if k != "chaves"},
                                   **({"em": x} if (x := liga(r)) else {})} for r in ficha["recursos"]]
         if set(ficha) - {"fontes"}:
             fichas[e["cnpj"]] = ficha
@@ -213,7 +214,9 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
         **biblioteca.publicar(biblioteca.ler(raiz), emendas.ler(raiz), {e["cnpj"]: e["area"] for e in ents}, ano),
         "financiadores.json": {"levantado_em": f.get("levantado_em"), "total": len(fin), "com_motor": sum(bool(x["motores"]) for x in fin), "itens": fin},
     }
-    return {**saida, **pecas.completar(saida, raiz)}
+    saida = guarda.limpar_tudo({**saida, **pecas.completar(saida, raiz)})
+    guarda.conferir(saida)
+    return saida
 
 
 def so_publico(dados: dict[str, Any]) -> list[str]:

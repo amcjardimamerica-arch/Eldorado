@@ -22,14 +22,6 @@ MOTIVO = ("Goiânia", "{n} planos de trabalho lidos no SEI da Prefeitura, quase 
 SEM_CARGO = "Dirigente da entidade"
 
 
-# a conta bancária escrita no texto do empenho ou do plano sai antes de publicar, venha de que fonte vier
-CONTA = re.compile(r"(?i)(?<!\w)(?:ag[êe]ncia|ag\.|conta corrente|c/c)[:.]{0,2}\s{0,2}(?:n[º°.]{1,2})?\s{0,2}\d[\d.]{1,11}-?[\dxX]?(?!\d)")
-
-
-def sem_conta(t: Any) -> Any:
-    return CONTA.sub("[retirado]", t) if isinstance(t, str) else t
-
-
 def ler(raiz: Path = Path(".")) -> dict[str, Any]:
     fs = sorted((raiz / PASTA).glob("sei-goiania-*.json.gz"))
     return json.loads(gzip.decompress(fs[-1].read_bytes())) if fs else {}

@@ -1980,6 +1980,21 @@
     "testes/test_farol_biblioteca_leis_0101.py::test_a_base_legal_abre_a_lei_no_artigo",
     "testes/test_farol_biblioteca_leis_0101.py::test_as_telas_abrem_sem_buraco"
    ]
+  },
+  {
+   "id": "R122",
+   "data": "2026-12-31",
+   "tema": "a publicação para se houver conta, Pix, CPF, RG ou moradia",
+   "regra": "Conta bancária, agência, chave Pix, CPF, RG e endereço residencial não vão ao site nem aos arquivos das entidades de Goiás, mesmo quando o documento público os traz. Todo texto é limpo antes de publicar e, se ainda sobrar um desses dados, a publicação para e diz em que arquivo está, sem repetir o número. O endereço da sede, o CNPJ, o telefone e o e-mail declarados pela entidade continuam.",
+   "porque": "31/12/2026: a conta bancária de duas entidades, escrita no objeto do plano de trabalho, apareceu na ficha por cerca de 20 minutos",
+   "revoga": {},
+   "onde": "eldorado/base/painel/oscs_guarda.py, chamado em oscs.py (montar) e em oscs_novos.py (recurso)",
+   "travas": [
+    "testes/test_oscs_guarda_3112.py::test_o_dado_proibido_e_achado_e_sai",
+    "testes/test_oscs_guarda_3112.py::test_o_que_nao_e_proibido_fica_inteiro",
+    "testes/test_oscs_guarda_3112.py::test_a_publicacao_para_e_nao_repete_o_numero",
+    "testes/test_oscs_guarda_3112.py::test_os_arquivos_do_repositorio_estao_limpos"
+   ]
   }
  ]
 }
