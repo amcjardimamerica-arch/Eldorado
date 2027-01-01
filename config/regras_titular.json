@@ -2570,6 +2570,21 @@
     "testes/test_emenda_acompanhada_0101.py::test_o_arquivo_entra_na_publicacao_e_o_cnpj_nao_vai_no_pedido",
     "testes/test_emenda_acompanhada_0101.py::test_toda_associacao_do_navegador_e_acompanhada_pelas_telas_de_verdade"
    ]
+  },
+  {
+   "id": "R138",
+   "data": "2027-01-01",
+   "tema": "a segunda busca de planos no SEI de Goiânia",
+   "regra": "Os planos de trabalho que o SEI da Prefeitura de Goiânia abre ao público nos processos que ainda estavam sem plano entram na ficha e no processo da entidade, pelo número do processo e pelo CNPJ. Conta o documento mais novo que seja plano de fato: o formulário em branco, o e-mail e o pedido de prorrogação não contam como plano, e o plano de outra entidade não entra na ficha de quem só aparece na lei. O contato e o dirigente do plano entram em quem não tinha; o que já havia fica. CPF, conta e telefone de residência não entram.",
+   "porque": "titular, 01/01/2027: «Pegue os que tem acesso controlado por capcha apenas, como SEI municipal», «Baixar todos» e «Faça tudo para deixar no chrome os processos completos»",
+   "revoga": {},
+   "onde": "verificacao/oscs/planos-goiania-*.json e eldorado/base/painel/oscs_sei.py",
+   "travas": [
+    "testes/test_oscs_sei_0101.py::test_cada_plano_da_segunda_busca_entra_na_ficha_e_no_processo_da_entidade",
+    "testes/test_oscs_sei_0101.py::test_formulario_em_branco_e_plano_de_outra_entidade_ficam_de_fora",
+    "testes/test_oscs_sei_0101.py::test_a_segunda_busca_soma_e_nao_troca_o_que_havia",
+    "testes/test_oscs_sei_0101.py::test_o_arquivo_nao_tem_dado_pessoal"
+   ]
   }
  ]
 }

@@ -17,18 +17,31 @@ from typing import Any
 
 PASTA = Path("verificacao/oscs")
 FONTE = "SEI da Prefeitura de Goiânia"
-MOTIVO = ("Goiânia", "{n} planos de trabalho lidos no SEI da Prefeitura, quase todos de 2026. Na busca de 01/01/2027, outros 168 processos de 82 entidades "
-          "tinham o plano aberto no SEI, ainda não copiado. Nos demais, o SEI mostra o processo e não abre o plano, ou a parceria não traz o número.")
+MOTIVO = ("Goiânia", "{n} planos de trabalho lidos no SEI da Prefeitura, quase todos de 2026; {m} vieram da busca de 01/01/2027. Em outros {s} processos o SEI "
+          "só abre o formulário em branco ou o pedido de prorrogação, e em {o} o plano é de outra entidade. Nos demais, o SEI mostra o processo e não abre o "
+          "plano, ou a parceria não traz o número.")
 SEM_CARGO = "Dirigente da entidade"
 
 
 def ler(raiz: Path = Path(".")) -> dict[str, Any]:
     fs = sorted((raiz / PASTA).glob("sei-goiania-*.json.gz"))
-    return json.loads(gzip.decompress(fs[-1].read_bytes())) if fs else {}
+    d = json.loads(gzip.decompress(fs[-1].read_bytes())) if fs else {}
+    for f in sorted((raiz / PASTA).glob("planos-goiania-*.json"))[-1:] if d else []:   # R138: a segunda busca soma e não troca nada do que já havia
+        u = json.loads(f.read_text(encoding="utf-8"))
+        tem = {(p["p"], p["n"]): p for p in d["planos"]}
+        novos = [p for p in u["planos"] if (p["p"], p["n"]) not in tem]
+        for p in u["planos"]:                                          # o que a primeira leitura pôs no CNPJ do fundo ou de um parceiro volta a quem entregou
+            tem.get((p["p"], p["n"]), p)["c"] = p["c"]
+        d["planos"] += novos
+        d["documentos"] += len(novos)
+        d["segunda"] = {"m": u["documentos"], "s": u["sem_plano"], "o": u["de_outra"]}
+        for k in ("contatos", "presidentes"):
+            d[k] = {**u[k], **d[k]}
+    return d
 
 
 def motivo(d: dict[str, Any]) -> list[list[str]]:
-    return [[MOTIVO[0], MOTIVO[1].format(n=f"{d['documentos']:,}".replace(",", "."))]] if d else []
+    return [[MOTIVO[0], MOTIVO[1].format(n=f"{d['documentos']:,}".replace(",", "."), **(d.get("segunda") or {"m": 0, "s": 0, "o": 0}))]] if d else []
 
 
 def _letras(s: Any) -> list[str]:
