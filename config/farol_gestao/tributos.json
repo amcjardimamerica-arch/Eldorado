@@ -1367,7 +1367,7 @@
  "outros": {
   "o_que_e": "Os impostos do Estado e da cidade que também se destinam (R132): quanto volta, o limite e quem recebe. Só entra o que a lei local manda abater do imposto e que uma associação de Goiânia pode receber.",
   "conferido_em": "2027-01-01",
-  "aviso": "A conta mostra só o ICMS, o ISS e o IPTU. O efeito no imposto de renda e na CSLL de quem apoia não está somado: o contador confirma.",
+  "aviso": "O apoio por ICMS, ISS ou IPTU pode mudar o imposto de renda e a CSLL de quem apoia. Esse efeito não está na conta: o contador confirma.",
   "lista": [
    {
     "id": "icms",
@@ -1418,10 +1418,11 @@
     "lei": "goyazes",
     "porcao": 100,
     "teto": null,
-    "explica": "Volta tudo em crédito de ICMS. Não há limite por empresa: o que limita é o valor do projeto, o ICMS a pagar e o total do Estado, de R$ 40 milhões em 2026.",
+    "explica": "Volta tudo em crédito de ICMS. A norma não fixa limite por empresa: o que limita é o valor do projeto, o ICMS a pagar e o total do Estado no ano.",
     "projeto": {
      "maximo": 500000,
-     "texto": "Projeto de associação: até R$ 500.000,00. Festival: até R$ 1.000.000,00. Projeto em caráter excepcional: até R$ 300.000,00."
+     "texto": "Projeto de associação: até R$ 500.000,00. Festival: até R$ 1.000.000,00. Projeto em caráter excepcional: até R$ 300.000,00.",
+     "primeira": 30
     },
     "formas": [
      {
@@ -1431,12 +1432,13 @@
       "tipo": "Apoio, só com divulgação da marca",
       "devolve": 100,
       "fundo": 0,
-      "entra": "música, dança, teatro, circo, hip-hop, audiovisual, literatura, artesanato e festival, com projeto aprovado na Secult."
+      "entra": "música, dança, teatro, circo, audiovisual, literatura, artesanato, patrimônio, museu, biblioteca, ponto de cultura, festival e outras áreas, com projeto aprovado na Secult."
      }
     ],
     "quem_recebe": [
      "Projeto cultural aprovado e publicado no Diário Oficial do Estado.",
      "A associação precisa ter atividade artística ou cultural no CNPJ (artigo 11 da Instrução Normativa 1/2026).",
+     "O programa cobra taxa de 5% sobre o valor do apoio, e a associação prova o pagamento na prestação de contas (artigos 60 e 90). Em R$ 100.000,00, são R$ 5.000,00.",
      "Projeto só social, de esporte ou de saúde não entra."
     ],
     "como": [
@@ -1445,12 +1447,32 @@
      "As cartas de todas as empresas, juntas, precisam fechar o valor aprovado. A fila é por ordem de chegada.",
      "A Secretaria da Economia publica a autorização para a empresa.",
      "Só depois a empresa deposita na conta do projeto e manda o comprovante em até 5 dias úteis.",
-     "A empresa lança o crédito na escrituração fiscal e paga menos ICMS. O que sobrar pode ser usado nos anos seguintes."
+     "A empresa lança o crédito na escrituração fiscal e paga menos ICMS. O que sobrar pode ser usado nos anos seguintes, se a autorização saiu no mesmo ano da aprovação do projeto."
     ],
     "cuidados": [
      [
+      "A edição de 2027 ainda não abriu.",
+      "A norma do ano deve sair em janeiro."
+     ],
+     [
       "Não deposite antes da autorização.",
       "Sem o despacho da Economia, o valor não volta."
+     ],
+     [
+      "Tudo no mesmo ano.",
+      "A autorização e o depósito precisam sair no ano em que o projeto foi aprovado."
+     ],
+     [
+      "Há uma taxa de 5%.",
+      "Ela é calculada sobre o valor do apoio. Ponha no orçamento do projeto."
+     ],
+     [
+      "Há valor mínimo por carta.",
+      "A primeira carta cobre pelo menos 30% do valor aprovado, e as outras, pelo menos 10%."
+     ],
+     [
+      "Fundo Protege.",
+      "Não confirmamos se este crédito paga a contribuição ao fundo, que é de 15% em alguns benefícios. Pergunte à Secretaria da Economia."
      ],
      [
       "Empresa do Simples.",
@@ -1475,7 +1497,11 @@
       "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10227.htm"
      },
      {
-      "norma": "Instrução Normativa Secult 1/2026, artigos 2º, 9º, 11, 12 e 44 a 46",
+      "norma": "Decreto estadual 10.273/2023 (mudou o total do Estado; texto ainda não lido)",
+      "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10273.htm"
+     },
+     {
+      "norma": "Instrução Normativa Secult 1/2026, artigos 2º, 9º, 11, 12, 14, 44 a 46, 60 e 90",
       "url": "https://goias.gov.br/cultura/wp-content/uploads/sites/25/2026/04/IN1_2026.pdf"
      },
      {
@@ -1486,14 +1512,16 @@
       "norma": "Goyazes, página para empresários",
       "url": "https://goias.gov.br/cultura/programa-goyazes/para-empresarios/"
      }
-    ]
+    ],
+    "taxa": 5,
+    "espera": "A norma de 2027 do Goyazes ainda não saiu. Só vale com projeto aprovado e autorização da Economia."
    },
    "goiania": {
     "nome": "Lei de incentivo à cultura de Goiânia",
     "lei": "cultura_goiania",
     "porcao": 50,
     "teto": 20000,
-    "explica": "As três formas dividem dois limites: metade do imposto do ano e R$ 20.000,00 por investidor, somando ISS e IPTU.",
+    "explica": "As três formas dividem dois limites: metade do imposto do ano e R$ 20.000,00 por investidor. A lei não diz se os R$ 20.000,00 são por ano ou por projeto. A conta usa por ano, somando ISS e IPTU.",
     "projeto": {
      "maximo": 60000,
      "texto": "Cada projeto capta até R$ 60.000,00. Com R$ 20.000,00 por investidor, são pelo menos três para encher."
@@ -1529,11 +1557,13 @@
     ],
     "quem_recebe": [
      "Projeto cultural aprovado no edital da Secretaria Municipal de Cultura, com certificado válido.",
-     "A associação precisa ter três anos de domicílio em Goiânia (artigo 1º da Lei 7.957/2000).",
+     "A associação precisa ter três anos de domicílio em Goiânia (artigo 1º) e provar um ano de atividade cultural (artigo 6º).",
+     "Precisa da certidão negativa de tributos da cidade e das contas do projeto anterior aprovadas (artigos 6º e 17).",
+     "Pelo menos metade do orçamento precisa ser gasta em Goiânia (Decreto 2.871/2015, artigo 4º).",
      "Projeto só social, de esporte ou de saúde não entra."
     ],
     "como": [
-     "A associação aprova o projeto no edital do ano e recebe o certificado, que vale 180 dias.",
+     "A associação aprova o projeto no edital do ano e recebe o certificado. Só se capta nos 180 dias dele.",
      "Quem apoia assina o termo de compromisso e mostra o carnê do IPTU ou a previsão do ISS.",
      "A Secretaria de Finanças emite o recibo de investimento em nome de quem apoia.",
      "Quem apoia deposita na conta do projeto.",
@@ -1541,12 +1571,28 @@
     ],
     "cuidados": [
      [
+      "O edital de 2027 ainda não saiu.",
+      "Sem projeto aprovado, a conta é só uma previsão."
+     ],
+     [
       "Só com o certificado do projeto.",
       "Sem ele a Prefeitura não emite o recibo."
      ],
      [
+      "O certificado não se renova.",
+      "Passados os 180 dias, não dá para captar."
+     ],
+     [
+      "O dinheiro espera na conta.",
+      "Ele só é liberado depois de entrar metade dos recibos, com a autorização da Secretaria. O que não for usado volta à cidade."
+     ],
+     [
       "Dívida não serve.",
       "Imposto em dívida ativa ou de auto de infração não pode ser usado."
+     ],
+     [
+      "O total da cidade é limitado.",
+      "É 1,5% do que ela arrecada por ano com ISS e IPTU (artigo 14)."
      ],
      [
       "ISS com alíquota abaixo de 4%.",
@@ -1563,18 +1609,19 @@
     ],
     "fontes": [
      {
-      "norma": "Lei municipal 7.957/2000, artigos 1º, 9º e 12 a 16",
+      "norma": "Lei municipal 7.957/2000, artigos 1º, 6º, 9º, 12 a 17 e 21",
       "url": "https://www.goiania.go.gov.br/html/gabinete_civil/sileg/dados/legis/2000/lo_20000106_000007957.html"
      },
      {
-      "norma": "Decreto municipal 2.871/2015, artigo 5º (as três formas)",
+      "norma": "Decreto municipal 2.871/2015, artigos 4º, 5º, 20, 24 e 28",
       "url": "https://www.goiania.go.gov.br/html/gabinete_civil/sileg/dados/legis/2015/dc_20151126_000002871.html"
      },
      {
       "norma": "Edital 7/2026 da Lei de Incentivo à Cultura de Goiânia",
       "url": "https://www.goiania.go.gov.br/secult/wp-content/uploads/sites/5/2026/03/lic-edital-2026-07-lei-incentivo-cultura.pdf"
      }
-    ]
+    ],
+    "espera": "Ainda não há edital de 2027 em Goiânia. Só vale com projeto aprovado e certificado dentro do prazo."
    }
   },
   "fora": [
@@ -1592,15 +1639,15 @@
    ],
    [
     "Cultura de Jataí, Aparecida de Goiânia e Formosa",
-    "As leis existem, mas só aceitam projeto de quem é da cidade. Não servem à associação de Goiânia."
+    "As leis existem, mas pedem domicílio na cidade ou, em Aparecida, pagar ISS lá. Não servem à associação de Goiânia."
    ],
    [
     "IPVA, ITBI e ITCD",
-    "Nenhum aceita destinação. O ITCD é o imposto de quem recebe a doação: há isenção até R$ 20.000,00 por quem recebe e regra própria para entidade sem fins lucrativos."
+    "Não achamos lei que aceite destinação. O ITCD é o imposto de quem recebe a doação: há isenção quando o valor recebido, somando dois anos, não passa de R$ 20.000,00. A partir de 22/03/2027 vale regra nova para entidade sem fins lucrativos de relevância pública e social."
    ],
    [
     "Nota Fiscal Goiana e Sua Nota, Nossa Cidade",
-    "Dão desconto a quem pede nota com CPF. Não são doação a projeto."
+    "São prêmios e descontos para quem pede nota com CPF, e não doação a projeto. O de Goiânia ainda não começou."
    ],
    [
     "Doação de mercadoria",
@@ -1608,7 +1655,9 @@
    ]
   ],
   "nao_confirmado": [
-   "O total do Goyazes em 2027. A Secult anunciou R$ 40 milhões, e a norma ainda não saiu.",
+   "O total do Goyazes. A Secult informou R$ 40 milhões para 2026 e anunciou o mesmo para 2027. O decreto de 2023 dizia R$ 20 milhões por ano, e a norma que aumentou ainda não foi lida.",
+   "Se o crédito do Goyazes paga a contribuição ao Fundo Protege, de 15% em alguns benefícios. Perguntar à Secretaria da Economia.",
+   "Se a Instrução Normativa 2/2026 mudou o mínimo por carta do Goyazes. O texto ainda não foi lido.",
    "O edital de 2027 da lei de Goiânia. Nada publicado até 01/01/2027.",
    "Se os R$ 20.000,00 por investidor da lei de Goiânia valem por ano ou por projeto. A conta usa por ano, somando ISS e IPTU, que é a leitura mais prudente.",
    "Se na forma de 80% o recibo pode passar de metade do imposto. A conta segue o texto da lei: o que não passa da metade é o abatimento.",

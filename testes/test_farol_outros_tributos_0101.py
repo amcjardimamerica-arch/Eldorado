@@ -22,11 +22,11 @@ def roda(casos):
     if not shutil.which("node"):
         pytest.skip("sem o Node nesta máquina")
     js = """const M=require("./eldorado/base/painel/pagina/farol-motor.js"),{G,casos}=JSON.parse(require("fs").readFileSync(0,"utf8"));
-      process.stdout.write(JSON.stringify(casos.map(([quem,...p])=>{let e={quem,ano:"2027",lei:"todas",regime:"real",setor:"geral"};
-        for(const x of p)e=x[0]==="ir"?M.digita(e,x[1],x[2]):x.length===2?M.digitaOutro(e,x[0],x[1]):M.divideOutro(G,e,x[0],x[1],x[2]);
+      process.stdout.write(JSON.stringify(casos.map(([quem,...p])=>{let meta=null,e={quem,ano:"2027",lei:"todas",regime:"real",setor:"geral"};
+        for(const x of p)if(x[0]==="projeto")meta=x[1];else e=x[0]==="ir"?M.digita(e,x[1],x[2]):x.length===2?M.digitaOutro(e,x[0],x[1]):M.divideOutro(G,e,x[0],x[1],x[2]);
         const o=M.outros(G,e);return {o,ir:M.reparte(G,e),soma:M.somaTudo(G,e),por:Object.fromEntries(o.lista.map(t=>[t.id,t])),
-          alertas:Object.fromEntries(o.lista.map(t=>[t.id,M.alertasOutro(G,e,t.id).map(a=>a[1]).join(" ")])),
-          word:JSON.stringify(M.papeis("destinacao",{est:{perfil:{razao_social:"Associação Modelo"}},G},"2027-01-01",{e,nome:"Empresa Modelo"}))};})));"""
+          meta:meta&&Object.fromEntries(o.lista.map(t=>[t.id,M.metaOutro(G,e,t.id,meta)])),alertas:Object.fromEntries(o.lista.map(t=>[t.id,M.alertasOutro(G,e,t.id).map(a=>a[1]).join(" ")])),
+          word:JSON.stringify(M.papeis("destinacao",{est:{perfil:{razao_social:"Associação Modelo"}},G},"2027-01-01",{e,nome:"Empresa Modelo",meta:meta&&M.metaDoProjeto(G,e,"art18",meta),valor:meta}))};})));"""
     r = subprocess.run(["node", "-e", js], input=json.dumps({"G": {"tributos": G["tributos"], "incentivos": G["incentivos"]}, "casos": casos}), capture_output=True, text=True, timeout=90)
     assert r.returncode == 0, r.stderr[:900]
     return json.loads(r.stdout)
@@ -121,7 +121,7 @@ def test_a_tela_tem_uma_aba_por_imposto_e_a_mesma_mesa():
     assert ordem == sorted(ordem)
     forma = TELA[TELA.index("const calTresO="):TELA.index("const calNumO=")]
     assert all(x in forma for x in ("Projeto recebe", "Imposto descontado", "Custo", 'type="range"', "cal-omax"))
-    assert "trib:tela.cal.trib" in TELA and "setor:tela.cal.setor,trib,outros}" in TELA      # trocar de aba ou limpar uma não apaga as outras
+    assert "g[a.quem]=a;" in TELA and "trib:a.trib" in TELA and "setor:tela.cal.setor,trib,outros}" in TELA      # trocar de aba ou limpar uma não apaga as outras
     assert len(OUT["fora"]) >= 6 and all(a and b for a, b in OUT["fora"]) and OUT["nao_confirmado"]
     for p in OUT["programas"].values():
         assert p["quem_recebe"] and p["como"] and p["cuidados"] and all(f["url"].startswith("https://") for f in p["fontes"])
@@ -132,4 +132,35 @@ def test_o_word_leva_os_outros_impostos():
                                ["pj", ["ir", "imposto", "100000"], ["icms", "40000"], ["icms", "goyazes", "50000"]], ["pj", ["ir", "imposto", "100000"]]])
     assert "R$ 18.750,00" in so_iss["word"] and "1. O que muda para quem apoia" in so_iss["word"] and "3. Como fazer" not in so_iss["word"]
     assert "Programa Goyazes" in tudo["word"] and "Tudo somado" in tudo["word"] and "1. O que muda para quem doa" in tudo["word"]
+    assert "Imposto de renda, da parte 1" in tudo["word"] and "taxa de 5%" in tudo["word"] and "norma de 2027" in tudo["word"]
     assert "Os outros impostos" not in nada["word"] and "3. Como fazer" in nada["word"]
+
+
+def test_a_escolha_da_pessoa_vale_em_qualquer_ordem_e_sobrevive_ao_campo_apagado():
+    a, b, c, d = roda([["pj", ["iptu", "30000"], ["iptu", "gyn_marca", "max"], ["iss", "100000"]], ["pj", ["iss", "100000"], ["iptu", "30000"], ["iptu", "gyn_marca", "max"]],
+                       ["pj", ["iss", "30000"], ["iss", "gyn_marca", "max"], ["iss", ""], ["iss", "20000"]], ["pj", ["iss", "100000"], ["iptu", "3000"]]])
+    for r in (a, b):
+        assert (r["por"]["iss"]["total"], r["por"]["iptu"]["total"]) == (1250, 18750)
+    assert [f["v"] for f in c["por"]["iss"]["formas"] if f["id"] == "gyn_marca"] == [12500]
+    assert "O ISS já usa R$ 20.000,00" in d["alertas"]["iptu"]               # o zero do IPTU vem explicado
+
+
+def test_a_taxa_do_goyazes_e_a_falta_do_edital_aparecem():
+    g, c = roda([["pj", ["icms", "40000"], ["icms", "goyazes", "100000"]], ["pj", ["iss", "30000"], ["iss", "gyn_marca", "max"]]])
+    assert g["por"]["icms"]["taxa"] == 5000 and "taxa de 5%: R$ 5.000,00" in g["alertas"]["icms"] and "norma de 2027" in g["alertas"]["icms"]
+    assert "edital de 2027" in c["alertas"]["iss"] and "Até R$ 15.000,00, a doação sem a marca custa zero" in c["alertas"]["iss"]
+    assert "Protege" in json.dumps(OUT["programas"]["goyazes"]["cuidados"], ensure_ascii=False)
+
+
+def test_o_projeto_conta_so_o_que_a_lei_aceita_e_vai_ao_word():
+    a, b, c = roda([["pj", ["iss", "1000000"], ["iss", "gyn_doacao", "60000"], ["projeto", "60.000,00"]], ["pj", ["icms", "40000"], ["icms", "goyazes", "50000"], ["projeto", "500.000,00"]],
+                    ["pj", ["ir", "imposto", "100000"], ["icms", "40000"], ["icms", "goyazes", "50000"], ["projeto", "200.000,00"]]])
+    assert (a["meta"]["iss"]["este"], a["meta"]["iss"]["falta"], a["meta"]["iss"]["minimo"]) == (20000, 40000, 3)
+    assert "passa do limite" in a["word"] and "dentro dos limites da lei" not in a["word"]
+    assert b["meta"]["icms"]["primeira"] == 150000 and "2. O projeto" in b["word"] and "faltam R$ 450.000,00" in b["word"] and "3. Como fazer" in b["word"]
+    assert "4. O projeto" in c["word"] and "5. Como fazer" in c["word"] and "cobre R$ 50.000,00" in c["word"]
+
+
+def test_o_numero_grande_da_tela_respeita_o_maximo_por_investidor():
+    assert "reais(Math.min(t.limite,t.P.teto||Infinity))" in TELA[TELA.index("function calResO("):TELA.index("const CAL_RELO=")]
+    assert "abate até ${reais(teu)}" in TELA
