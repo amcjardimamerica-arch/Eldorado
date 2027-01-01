@@ -52,7 +52,7 @@ function usos(id){
 function uma(id,art){
   const x=lei(id);if(!x)return `<div class="fg-vazio">Esta lei não está no acervo. <a href="#biblioteca/normas">Ver todas</a></div>`;
   const U=usos(id),b=TXT[id];if(!b&&x.tem_texto&&!espera[id])baixa(id).then(()=>X.desenha()).catch(()=>{TXT[id]=[];X.desenha();});
-  if(b&&S.ult!==id+"/"+(art||"")){S.ult=id+"/"+(art||"");if(art)setTimeout(()=>leva(art),80);}/* chega no artigo citado; ao Voltar, fica onde estava */
+  if(b)chega(id+"/"+(art||""),art);
   const mudou=new Set(x.mudou||[]),chave=new Map((x.chaves||[]).map(c=>[c.art,c.para]));
   const corpo=!x.tem_texto?`<p>O texto ainda não foi lido. Abra na fonte oficial.</p>`:!b?`<p class="meta" role="status">Abrindo o texto…</p>`:!b.length?`<p>O texto não abriu agora. Confira a internet ou use a fonte oficial.</p>`:texto(b,chave,mudou,art);
   const velhas=b?b.filter(y=>y.length===3).length:0;
@@ -72,7 +72,10 @@ function texto(b,chave,mudou,art){
   return (q?`<p class="meta" role="status">${X.plural(n,"trecho","trechos")} com «${esc(S.q)}».</p>`:"")+(h||"<p>Nada nesta lei com essas palavras.</p>");
 }
 function leva(art){if(!art||typeof document==="undefined")return;const e=document.getElementById("ac-"+art);if(e)e.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});}
-if(typeof document!=="undefined")document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('#fg-mesa a[href^="#biblioteca/normas/"]');if(!a)return;S.ult="";if(a.getAttribute("href")===location.hash)leva(decodeURIComponent(location.hash.split("/")[3]||""));},true);
+/* uma lei ou um tipo aberto por dentro começa no alto dele, ou no artigo citado; ao Voltar, a página fica onde estava */
+function chega(k,art){if(S.ult===k)return;const antes=S.ult;S.ult=k;if(art||antes)setTimeout(()=>art?leva(art):topo(),80);}
+function topo(){const e=typeof document!=="undefined"&&document.querySelector(".bb>.ac-h,.bb>.ac-t,.bb>.ac-g");if(!e)return;const y=e.getBoundingClientRect().top;if(y<90||y>innerHeight*.7)e.scrollIntoView({block:"start"});}
+if(typeof document!=="undefined")document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('#fg-mesa a[href^="#biblioteca/normas/"]');if(!a)return;S.ult="-";if(a.getAttribute("href")===location.hash)leva(decodeURIComponent(location.hash.split("/")[3]||""));},true);
 /* ---------- os tipos de recurso ---------- */
 const ul=(l,c)=>l&&l.length?`<ul${c?` class="${c}"`:""}>${l.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:"",pc=v=>v==null?"não abate":`${String(v).replace(".",",")}%`;
 const recurso=id=>(g().recursos||[]).find(x=>x.id===id),doTipo=ficha=>(g().recursos||[]).filter(r=>r.fichas.includes(ficha)),doRegime=r=>(g().recursos||[]).filter(x=>x.regimes.includes(r));
@@ -100,8 +103,8 @@ function umRecurso(id){
 }
 /* ---------- as entradas ---------- */
 const partes={lista,recursos};
-function normas(acha,q,b,c){if(q||!b)return lista(acha,q);return uma(b,c);}
-function tipos(acha,q,b){return q?recursos(acha):b?umRecurso(b):`<p class="meta" style="margin:0 0 12px">De onde vem cada dinheiro, quem pode, como se capta, o que paga e como se presta contas.</p>${recursos(acha)}`;}
+function normas(acha,q,b,c){if(!q&&!b)chega("leis");if(q||!b)return lista(acha,q);return uma(b,c);}
+function tipos(acha,q,b){if(!q)chega("tipo/"+(b||""));return q?recursos(acha):b?umRecurso(b):`<p class="meta" style="margin:0 0 12px">De onde vem cada dinheiro, quem pode, como se capta, o que paga e como se presta contas.</p>${recursos(acha)}`;}
 const ACAO={"ac-velhas":()=>{S.velhas=!S.velhas;X.desenha();},"ac-tudo":()=>{const i=document.querySelector('[data-m="ac-tudo"]');procura(i?i.value:"");}};
 window.FarolAcervo={liga:x=>{X=x;},base,normas,tipos,leva,doTipo,doRegime,recurso,lei,partes,ACAO,quantas:()=>A().itens.length,busca:v=>{S.q=v;},tudo:v=>{S.tudo=v;},S,texto};
 })();

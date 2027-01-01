@@ -142,6 +142,6 @@ def test_as_leis_sao_relidas_toda_semana():
 def test_a_lei_abre_no_artigo_citado_e_a_busca_conta_a_expressao_inteira():
     """01/01/2027, visto no site: com o texto já baixado a página ficava no alto, e «utilidade pública» contava «utilidades» e «públicas» soltas."""
     js = (PAGINA / "farol-acervo.js").read_text(encoding="utf-8")
-    assert "if(art)setTimeout(()=>leva(art),80)" in js and 'S.ult=""' in js
+    assert 'chega(id+"/"+(art||""),art)' in js and 'chega("tipo/"+(b||""))' in js and 'S.ult="-"' in js
     assert "l.some(y=>y.arts.some(z=>z[2]))" in js
     assert ".bb>.fg-cx+.fg-cx{margin-top:14px}" in (PAGINA / "farol-gestao.css").read_text(encoding="utf-8")
