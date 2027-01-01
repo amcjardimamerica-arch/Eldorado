@@ -178,7 +178,8 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     for e in ents:
         ficha = {k: e[k] for k in DA_FICHA if e.get(k)}
         if ficha.get("recursos"):
-            ficha["recursos"] = [{**{k: v for k, v in r.items() if k != "chaves"}, **({"em": x} if (x := liga(r)) else {})} for r in ficha["recursos"]]
+            ficha["recursos"] = [{**{k: sei.sem_conta(v) if k == "objeto" else v for k, v in r.items() if k != "chaves"},
+                                  **({"em": x} if (x := liga(r)) else {})} for r in ficha["recursos"]]
         if set(ficha) - {"fontes"}:
             fichas[e["cnpj"]] = ficha
         s = e.get("site") or {}

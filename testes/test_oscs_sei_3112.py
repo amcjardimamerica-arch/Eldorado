@@ -12,6 +12,9 @@ def saida():
     return oscs.montar()
 
 
+BANCO = re.compile(r"(?i)dados banc[áa]rios|(?<!\w)(?:ag[êe]ncia|ag\.|ag:|conta corrente|c/c)[:.]{0,2}\s{0,2}(?:n\w?[º°.]{0,2})?\s{0,2}:?\s{0,2}\d[\d.]{2,}")
+
+
 def test_plano_liga_pelo_numero_e_cnpj_ou_pela_emenda_e_nada_por_suposicao():
     ps = [{"cn": "11111111000111", "pr": {"2640000000011"}, "ems": [], "rec": []}, {"cn": "22222222000122", "pr": set(), "ems": ["m2026/7.19"], "rec": []}]
     x = {"d": "2026-08-01", "t": "Emenda Parlamentar Municipal"}
@@ -42,7 +45,7 @@ def test_o_arquivo_publico_nao_tem_dado_pessoal():
     d = oscs_sei.ler()
     t = json.dumps(d, ensure_ascii=False)
     assert d["documentos"] >= 3000 and len(d["contatos"]) > 300 and len(d["presidentes"]) > 300
-    assert not re.search(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b", t)
+    assert not re.search(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b", t) and not BANCO.search(t)
     for p in d["planos"]:
         assert set(p) <= {"n", "p", "d", "c", "em", "de", "v", "ob", "og", "pg", "t", "im"}
         assert not re.search(r"[\w.+-]+@[\w-]+\.\w|\bCPF\b[^.;]{0,20}\d{6}|\b\d{11}\b|\b(?:ag[êe]ncia|conta corrente)\b\W{0,3}\d{3}", p.get("ob") or "", re.I), p["n"]
@@ -55,5 +58,6 @@ def test_os_planos_de_goiania_aparecem_na_ficha_e_na_conta(saida):
     com = sum(z.get("1a", 0) for _, e, z, _ in saida["oscs_processos.json"]["linhas"] if e == "municipal")
     assert com >= 1600
     assert any(m[0] == "Goiânia" for m in saida["oscs_processos.json"]["motivos"])
+    assert not [c for c, x in f.items() if oscs_sei.CONTA.search(json.dumps(x, ensure_ascii=False))]
     for x in f.values():                                               # o nome de pessoa jurídica que carrega o CPF do dono sai sem ele
         assert not re.search(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b", json.dumps(x.get("planos_sei") or "", ensure_ascii=False))
