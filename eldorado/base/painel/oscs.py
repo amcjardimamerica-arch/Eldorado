@@ -35,7 +35,7 @@ SEM_RECURSO = ("não acatada", "não contemplada", "suplente")   # a entidade co
 CONTATO_PUBLICO = ("Processo", "Receita", "Transferegov")   # documento público (R93); outra página pública só com o endereço dela; o particular nunca
 DO_CADASTRO = ("abertura", "situacao", "cnae", "bairro", "cep", "endereco", "filiais", "conferido")   # a ordem das colunas de oscs_cadastro.json
 FORA_DE_GOIAS = "Fora de Goiás"   # R105: a entidade com sede em outro estado que recebeu emenda para Goiás; a cidade vai no endereço
-DA_FICHA = ("contato", "presidente", "declarado", "plano",
+DA_FICHA = ("contato", "presidente", "declarado", "plano", "planos_sei",
             "redes", "trajetoria", "trajetoria_fonte", "titulos", "projetos", "n_projetos", "recursos", "n_recursos", "apoiadores", "fontes")
 
 
@@ -154,6 +154,7 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     from . import oscs_emendas as emendas  # R105: o destino na lei, as mudanças e o processo de cada emenda
     from . import oscs_parlamentares as parlamentares
     from . import oscs_processos as pecas  # R110: o que já se tem de cada processo de aprovação e o que falta
+    from . import oscs_sei as sei  # R120: o que a entidade declarou no plano de trabalho entregue à Prefeitura de Goiânia
     from . import oscs_trilha as trilha
     from .oscs_novos import ler_novos, refazer, somar  # R98: o que entrou depois do levantamento, lido pelo próprio Eldorado
     novos, t = ler_novos(raiz), trilha.ler(raiz)
@@ -166,6 +167,7 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     ents, ibge = d.get("entidades") or [], grafia_dos_municipios()
     for e in ents:
         e["municipio"] = ibge.get(_letras(e["municipio"]), e["municipio"])
+    sei.completar_fichas(ents, sei.ler(raiz))
     areas = [a for a, _ in Counter(e["area"] for e in ents).most_common()]
     muns = sorted({e["municipio"] for e in ents})
     nats = sorted({e.get("natureza") or "" for e in ents})

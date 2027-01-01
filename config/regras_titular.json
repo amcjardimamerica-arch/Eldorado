@@ -1946,6 +1946,22 @@
    "travas": [
     "testes/test_comandante_expurgo.py::test_o_livro_ja_lido_no_edital_fica_guardado"
    ]
+  },
+  {
+   "id": "R120",
+   "data": "2026-12-31",
+   "tema": "os planos de trabalho de Goiânia nas fichas e nos processos",
+   "regra": "O que a entidade declara no plano de trabalho entregue à Prefeitura de Goiânia (telefone, WhatsApp, e-mail, quem dirige, objeto, valor, emenda, secretaria e processo) aparece na ficha dela, com o documento e a data. Vale o documento mais novo e nada do que já havia sai. O plano é ligado ao processo do recurso pelo número do processo e o CNPJ, ou pela emenda e o CNPJ, e conta como peça achada. Plano sem CNPJ ou sem dirigente fica assim: nada é completado por suposição, e o nome da Receita que não bate aparece ao lado, a conferir. CPF, conta bancária, endereço residencial e contato de gabinete de vereador não vão ao site.",
+   "porque": "titular, 27/12/2026, 10h28: «Quero nome completo do presidente e todos dados declarados no plano de trabalho / O Eldorado deve ser um sistema completo»",
+   "revoga": {},
+   "onde": "eldorado/base/painel/oscs_sei.py, oscs_processos.py (processos) e pagina/oscs.js (doSei); dados em verificacao/oscs/sei-goiania-*.json.gz",
+   "travas": [
+    "testes/test_oscs_sei_3112.py::test_plano_liga_pelo_numero_e_cnpj_ou_pela_emenda_e_nada_por_suposicao",
+    "testes/test_oscs_sei_3112.py::test_presidente_do_documento_mais_novo_e_o_da_receita_a_conferir",
+    "testes/test_oscs_sei_3112.py::test_nada_do_que_havia_na_ficha_sai",
+    "testes/test_oscs_sei_3112.py::test_o_arquivo_publico_nao_tem_dado_pessoal",
+    "testes/test_oscs_sei_3112.py::test_os_planos_de_goiania_aparecem_na_ficha_e_na_conta"
+   ]
   }
  ]
 }

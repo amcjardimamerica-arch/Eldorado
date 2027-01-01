@@ -15,6 +15,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from . import oscs_sei
+
 PASTA = Path("verificacao/oscs")
 DESDE = 2020
 PECAS = (("origem", "De onde veio o dinheiro"), ("plano", "Plano de trabalho"), ("parecer", "Parecer"), ("termo", "Termo assinado"),
@@ -187,13 +189,16 @@ def bases(saida: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any], dict[s
     return saida.get("oscs_termos.json") or {}, planos, emendas
 
 
-def processos(saida: dict[str, Any], pecas: dict[str, Any]) -> tuple[list[dict[str, Any]], list[Any]]:
+def processos(saida: dict[str, Any], pecas: dict[str, Any], sei: dict[str, Any] | None = None) -> tuple[list[dict[str, Any]], list[Any]]:
     """Cada processo com as seis letras em `pz` e o que se achou em `pd`."""
     termos, planos, emendas = bases(saida)
     ps, automaticos = agrupar(saida["oscs_fichas.json"], termos, emendas)
-    for p in ps:
+    do_sei = oscs_sei.ligar(ps, sei or {})
+    for i, p in enumerate(ps):
         citadas = any(len(g) > 12 and g[12] and g[2] == p["cn"] for e in p["ems"] for g in emendas[e].get("pg") or [])
         p["pd"] = achadas(pecas, p)
+        if v := do_sei.get(i):                                         # R120: o plano entregue no SEI de Goiânia
+            p["pd"] = [oscs_sei.peca(v), *p["pd"]]
         p["pz"] = situar(p, termos.get(p["inst"]), planos.get(p["inst"]), citadas, p["pd"])
         p["g"] = resumo(p["pz"])
     return ps, automaticos
@@ -201,8 +206,8 @@ def processos(saida: dict[str, Any], pecas: dict[str, Any]) -> tuple[list[dict[s
 
 def completar(saida: dict[str, Any], raiz: Path = Path(".")) -> dict[str, Any]:
     """Põe `pz` em cada recurso e publica a conta do que se tem e do que falta."""
-    lido = ler(raiz)
-    ps, automaticos = processos(saida, lido.get("pecas") or {})
+    lido, sei = ler(raiz), oscs_sei.ler(raiz)
+    ps, automaticos = processos(saida, lido.get("pecas") or {}, sei)
     conta: dict[tuple[int, str], Counter[str]] = defaultdict(Counter)
     valor: dict[tuple[int, str], Counter[str]] = defaultdict(Counter)
     for p in ps:
@@ -217,6 +222,6 @@ def completar(saida: dict[str, Any], raiz: Path = Path(".")) -> dict[str, Any]:
         conta[k].update([p["g"], "total", *(f"{i}{c}" for i, c in enumerate(p["pz"]))])
         valor[k][p["g"]] += round(max(p["pago"], 0))
     return {"oscs_processos.json": {
-        "lido_em": lido.get("lido_em"), "pecas": [n for _, n in PECAS], "estados": ESTADOS, "motivos": lido.get("motivos") or [],
+        "lido_em": lido.get("lido_em"), "pecas": [n for _, n in PECAS], "estados": ESTADOS, "motivos": [*(lido.get("motivos") or []), *oscs_sei.motivo(sei)],
         "linhas": [[a, e, dict(c), dict(valor[a, e])] for (a, e), c in sorted(conta.items())],
         "automaticos": dict(sorted(Counter(r["ano"] for _, r in automaticos).items()))}}
