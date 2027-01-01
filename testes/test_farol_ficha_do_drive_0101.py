@@ -92,3 +92,11 @@ def test_a_atuacao_cadastrada_aparece_sem_valer_ponto():
     assert 'class="ra-d"' not in v["nada"] and 'class="ra-d"' in v["mini"]
     css = (PAG / "farol-gestao.css").read_text(encoding="utf-8")
     assert re.search(r"\.ra-d\{[^}]*stroke-dasharray", css) and "cadastrada, falta a prova" in JS and "comprovada, a que vale ponto" in JS
+
+
+def test_a_fundacao_nao_vira_atividade_nem_prova_de_experiencia():
+    """A data de fundação não diz que a associação nunca parou, e a certidão do cartório prova um marco, não o que ela faz."""
+    v = _tela("""const f={id:"x",nome:"X",orgao:"O",base:[],requisitos:[{doc:"experiencia",nome:"Experiência"}]},E=t=>({perfil:{fundada_em:"1983-04-24",experiencias:[{id:"1",titulo:"T",tipo:t,provas:[{tipo:"outro"}]}]}});
+      sai({marco:M.inscricao(f,E("marco"),"2027-01-01").itens?.[0].ok,evento:M.inscricao(f,E("evento"),"2027-01-01").itens?.[0].ok,ficha:M.ficha(E("marco")).map(x=>x.rotulo||x.nome||x[0]||JSON.stringify(x))});""")
+    assert v["marco"] is False and v["evento"] is True and "Data de fundação" in v["ficha"] and "Data de abertura" not in v["ficha"]
+    assert "Em atividade desde" not in (PAG / "farol-motor.js").read_text(encoding="utf-8")
