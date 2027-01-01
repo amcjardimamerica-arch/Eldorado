@@ -31,6 +31,7 @@ _RISCO = {"strike", "s", "del"}
 _VAZIAS = {"br", "hr", "img", "input", "meta", "link", "col", "base", "area", "wbr"}
 _ART = re.compile(r"^[\"“”'‘’«\s]*Art(?:igo)?s?\s*\.?\s*(\d{1,3}(?:\.\d{3})*|\d+)\s*(?:[º°ªo]\b\.?|[º°ª])?\s*(?:[-–]\s*([A-Z]{1,2})\b(?![a-zà-ú]))?", re.I)
 _UNICO = re.compile(r"^[\"“”'\s]*Artigo\s+[úu]nico", re.I)
+_TROCA = str.maketrans({"Ɵ": "ti", "ơ": "tí", "Ʃ": "tt", "ﬁ": "fi", "ﬂ": "fl", "ﬀ": "ff", "ﬃ": "ffi"})   # as letras juntas que alguns arquivos da Câmara trocam
 _COMECO = re.compile(r"^(?:Art(?:igo)?\.?\s*\d|§+\s*\d|Par[áa]grafo [úu]nico|[IVXLCDM]{1,8}\s*[-–—]\s|[a-z]{1,2}\)\s|\d{1,2}(?:\.\d+)*\s*[-.)]\s|CAP[ÍI]TULO\b|T[ÍI]TULO\b|Se[çc][ãa]o\b|SE[ÇC][ÃA]O\b|ANEXO\b|LIVRO\b)")
 
 
@@ -111,7 +112,7 @@ def do_html(pagina: str) -> list[tuple[str, bool]]:
 
 def do_pdf(paginas: list[str]) -> list[tuple[str, bool]]:
     """As linhas do arquivo viram parágrafos: um artigo, um parágrafo, um inciso ou um título começa outro. O cabeçalho repetido sai."""
-    linhas = [[re.sub(r"\s+", " ", ln).strip() for ln in p.splitlines()] for p in paginas]
+    linhas = [[re.sub(r"\s+", " ", ln).strip() for ln in p.translate(_TROCA).splitlines()] for p in paginas]
     chave = lambda ln: re.sub(r"\d+", "#", ln)                       # noqa: E731
     conta = Counter(k for p in linhas for k in {chave(ln) for ln in p if ln})
     repete = {k for k, n in conta.items() if len(paginas) >= 3 and n > len(paginas) * .6 and not _COMECO.match(k)}
