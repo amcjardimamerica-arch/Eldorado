@@ -12,7 +12,7 @@ from eldorado.base.painel import sala
 
 PAGINA = Path("eldorado/base/painel/pagina")
 T = datetime.now(timezone.utc).replace(microsecond=0)
-LIVRO = {"id": "L-1", "titulo": "Edital de apoio a projetos culturais", "orgao": "Instituto Exemplo", "url": "https://exemplo.org/edital", "objeto": "Cultura"}
+LIVRO = {"id": "L-1", "titulo": "Edital de apoio a projetos culturais", "orgao": "Instituto Exemplo", "url": "https://exemplo.org/edital", "objeto": "Cultura", "etapa": "farol"}
 
 
 def _le(nome: str) -> str:
@@ -86,10 +86,11 @@ def test_a_conferencia_acusa_arquivo_que_falta_vazio_ou_quebrado(tmp_path):
 
 
 def test_o_que_chega_sem_orgao_ou_sem_ficha_e_acusado(tmp_path):
-    editais = [{**LIVRO, "iguais": [{"id": "L-9"}]}, {**LIVRO, "id": "L-2", "orgao": " "}, {**LIVRO, "id": "L-3"}, {**LIVRO, "id": "L-4", "objeto": ""}]
+    editais = [{**LIVRO, "iguais": [{"id": "L-9"}]}, {**LIVRO, "id": "L-2", "orgao": " "}, {**LIVRO, "id": "L-3"}, {**LIVRO, "id": "L-4", "objeto": ""},
+               {**LIVRO, "id": "L-5", "orgao": "", "etapa": "analise externa"}]                                 # ainda na esteira: andamento, não entrega
     r = entrega.conferir(_site(tmp_path, editais, ("L-1", "L-2", "L-4")), fora={"L-7": "só para prefeituras"}, dispensados={("L-4", "Objeto")})
     assert {x["id"]: x["falta"] for x in r["incompletos"]} == {"L-2": ["órgão"], "L-3": ["ficha do projeto"]}
-    assert r["entregues"] == 5 and set(r["ids"]) == {"L-1", "L-2", "L-3", "L-4", "L-9", "L-7"}                # o que não serve à associação chegou, e o Farol diz por quê
+    assert r["entregues"] == 5 and set(r["ids"]) == {"L-1", "L-2", "L-3", "L-4", "L-5", "L-9", "L-7"}                # o que não serve à associação chegou, e o Farol diz por quê
 
 
 def test_o_orgao_certificado_entra_quando_o_livro_nao_tem():
@@ -107,6 +108,10 @@ def test_a_sala_acusa_o_validado_que_nao_chegou_e_da_o_tempo_de_publicar(bancos,
     velha = {**e, "gerado_em": (T - timedelta(hours=9)).isoformat()}                                       # o site parou de ser refeito
     i = _medir(bancos, tmp_path, entrega=velha)
     assert i["fa_ferramentas"]["estado"] == "vermelho" and "9" in i["fa_ferramentas"]["motivo"]
+    for de in ((T - timedelta(days=5)).isoformat(), "desconhecida"):                                       # página nova com livros velhos (C-03) não passa por em dia
+        assert _medir(bancos, tmp_path, entrega={**e, "livros_de": de})["fa_ferramentas"]["estado"] == "vermelho"
+    i = _medir(bancos, tmp_path, entrega={**e, "livros_de": (T - timedelta(hours=48)).isoformat()})
+    assert i["fa_entrega"]["valor"] == 0 and "2 nova(s) à espera" in i["fa_entrega"]["motivo"]              # nunca «todas chegaram» quando não chegaram
 
 
 def test_sem_a_conferencia_a_sala_diz_sem_leitura(bancos, tmp_path):
@@ -118,7 +123,9 @@ def test_sem_a_conferencia_a_sala_diz_sem_leitura(bancos, tmp_path):
 
 def test_a_producao_le_o_site_e_guarda_a_ultima_leitura(monkeypatch):
     monkeypatch.setattr(entrega, "_ULTIMA", {})
-    boa = json.dumps({"ferramentas": [{"id": "emendas", "nome": "Emendas", "estado": "verde", "motivo": "ok"}], "ids": ["L-1"]}).encode()
+    monkeypatch.setattr(entrega, "_SEM_EMENDAS", [0])
+    certa = {"gerado_em": T.isoformat(), "ferramentas": [{"id": "emendas", "nome": "Emendas", "estado": "verde", "motivo": "ok"}], "ids": ["L-1"], "incompletos": []}
+    boa = json.dumps(certa).encode()
 
     def no_ar(url, metodo="GET"):
         if "onisciente" in url:
@@ -129,9 +136,12 @@ def test_a_producao_le_o_site_e_guarda_a_ultima_leitura(monkeypatch):
         raise OSError("sem rede")
 
     assert entrega.ler_publicada(abrir=caiu, agora=0)["motivo"].startswith("a conferência do Farol não respondeu")
-    d = entrega.ler_publicada(abrir=no_ar, agora=100)
-    assert d["ids"] == ["L-1"] and d["ferramentas"][0]["estado"] == "vermelho" and d["lido_em"]                # a lista de emendas mora no site vizinho
-    assert entrega.ler_publicada(abrir=caiu, agora=100 + 59 * 60) is d
+    cores = [entrega.ler_publicada(abrir=no_ar, agora=100)["ferramentas"][0]["estado"] for _ in range(3)]
+    assert cores == ["verde", "verde", "vermelho"]                                                          # a lista de emendas mora no site vizinho; uma queda da rede não acende
+    d = entrega.ler_publicada(abrir=caiu, agora=100 + 59 * 60)
+    assert d["ids"] == ["L-1"] and d["lido_em"] and d["ferramentas"][0]["estado"] == "verde"                # a guardada é a leitura boa, sem a marca
+    for ruim in ({**certa, "gerado_em": None}, {**certa, "ferramentas": ["x"]}, {**certa, "incompletos": [{"id": "a"}]}, []):
+        assert "motivo" in entrega.ler_publicada(abrir=lambda u, m="GET", r=ruim: json.dumps(r).encode(), agora=10**6)       # formato de outra versão não derruba a Sala
     assert "motivo" in entrega.ler_publicada(abrir=caiu, agora=100 + 61 * 60)
     vivo = Path("eldorado/base/painel/vivo.py").read_text(encoding="utf-8")
     assert "entrega = ler_publicada()" in vivo and "entrega=entrega" in vivo
@@ -160,6 +170,10 @@ def test_o_banco_com_defeito_e_acusado(bancos, tmp_path, monkeypatch):
     ruim = sqlite3.connect(arq)
     r = {x["nome"]: x["estado"] for x in sala._bancos(ruim, bancos[1])}
     assert r == {"Biblioteca": "vermelho", "Cérebro": "verde"}
+    cheio, preso = tmp_path / "preso.db", sqlite3.connect(tmp_path / "preso.db", isolation_level=None)
+    preso.execute("CREATE TABLE t(a)")
+    preso.execute("BEGIN EXCLUSIVE")
+    assert sala._bancos(sqlite3.connect(cheio, timeout=0), bancos[1])[0]["estado"] == "cinza"               # ocupado não é defeito
 
 
 def test_a_sala_nao_mede_agenda_nem_prazo(bancos, tmp_path):
@@ -169,3 +183,14 @@ def test_a_sala_nao_mede_agenda_nem_prazo(bancos, tmp_path):
     novos = [x for k, x in i.items() if k.startswith(("fa_", "bd_"))]
     assert len(novos) == 6 and all(x["classe"] == "falha" and x["faixa"] for x in novos)
     assert "fa_fecham_7d" not in _le("sala-controle.js")
+
+
+def test_a_conferencia_do_navegador_nao_guarda_falha_que_passou():
+    """Uma queda de internet não deixa a Sala acesa por sete dias, e a falha de gravar no Drive só sai com uma gravação boa."""
+    js, s = _le("farol-gestao.js"), _le("sala-controle.js")
+    olha = js[js.index("async function olhaDrive()"):].split("\n", 1)[0]
+    assert "kGravou" not in olha and js.count("grava(kGravou,") == 2 and "ler(kGravou)||dr.erro" in js
+    for parte in ("Dados do Farol", "Sala de controle: carregar", "Empresas e Entidades: carregar", "Projetos e editais"):
+        assert f'abriu("{parte}")' in js and f'anota("{parte}",e,1)' in js
+    assert "ResizeObserver loop" in js and '$("nv-holo").style.display==="block"' in js and "#nv-mapa-ficha.aberta" in js       # o Esc fecha a janela, e não a Sala
+    assert s.count("requestAnimationFrame(desenharCeu)") == 1 and "cancelAnimationFrame(pedido)" in s and '$("nv-token").innerHTML=ajudaToken()' in s

@@ -17,6 +17,8 @@ def test_o_molde_nao_tem_nenhum_dado():
 def test_a_pagina_le_so_o_proprio_site():
     s = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
     assert "raw.githubusercontent.com" not in s and "Eldorado0" not in s
+    pasta = Path("eldorado/base/painel/pagina")                                                # R140: a Sala e o Farol têm arquivos próprios, e a regra vale em todos
+    assert not [p.name for p in [*pasta.glob("*.js"), *pasta.glob("*.html")] if re.search(r"raw\.githubusercontent\.com|Eldorado0", p.read_text(encoding="utf-8"))]
     assert 'const REPO_RAW="";' in s and 'window.tokenLeitura=()=>"";' in s
     assert "eldorado_fluxo_valido_sistema_novo" in s                                          # o navegador descarta o mapa antigo
 

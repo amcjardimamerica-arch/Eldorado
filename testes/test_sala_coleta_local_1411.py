@@ -22,7 +22,7 @@ def _cer(linhas):
 def test_a_sala_nao_tem_o_mostrador_das_fontes_do_computador_local():
     assert "mo_pendentes_local" not in sala.ETAPAS["coleta"] and "mo_pendentes_local" not in sala.RELOGIOS["coleta"]
     assert 'I("mo_pendentes_local"' not in Path("eldorado/base/painel/sala.py").read_text(encoding="utf-8")
-    assert "mo_pendentes_local" not in Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
+    assert not [p.name for n in ("dashboard.html", "sala-controle.js") if "mo_pendentes_local" in (p := Path("eldorado/base/painel/pagina") / n).read_text(encoding="utf-8")]
 
 
 def test_a_fonte_do_computador_local_nao_acende_o_motor():

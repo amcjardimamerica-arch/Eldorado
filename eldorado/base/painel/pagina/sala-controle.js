@@ -14,7 +14,7 @@
     </div>
     <div id="nv-faixas"></div>
     <div class="nervoso">
-      <div class="vidro"><div style="padding:16px 18px 0" class="lista"><h4>Sistema nervoso · fluxos automáticos</h4></div><div class="fluxos" id="nv-fluxos"></div></div>
+      <div class="vidro"><div style="padding:16px 18px 0" class="lista"><h4>Sistema nervoso · fluxos automáticos</h4></div><div class="fluxos" id="nv-fluxos"></div><div style="padding:0 18px 16px;font-size:13px" id="nv-token"></div></div>
       <div class="vidro tempo" id="nv-tempo"></div>
     </div>
     <section class="vidro mapa-arq" id="nv-mapa" aria-label="Mapa dos arquivos do sistema">
@@ -66,9 +66,11 @@
   const COR={v:"var(--v)",a:"var(--am)",r:"var(--r)",c:"var(--c)"}, NOMEC={v:"verde",a:"âmbar",r:"vermelho",c:"cinza"};
   const PC={BASE:"var(--acc)",MOTORES:"var(--mot)",BANCO:"var(--ban)"}, NP={BASE:"Base",MOTORES:"Motores",BANCO:"Banco"};
   const TIPO={importa:"importa",fluxo:"fluxo (nó do workflow)",sequencia:"sequência do fluxo",configura:"configura",grava:"grava (evento)",le:"lê",aciona:"aciona (produção)",define:"define o esquema"};
-  let M=null, POR={}, USA={}, USADO={}, fixo=null, ativo=null, carregado=false;
-  function carregar(){ if(carregado) return; carregado=true;
-    fetch("dados/mapa_arquivos.json?"+Date.now()).then(r=>r.json()).then(d=>{ M=d; montar(); }).catch(()=>{ $("nv-mapa-cols").innerHTML='<div class="faint">o mapa dos arquivos ainda não foi gerado</div>'; }); }
+  let M=null, POR={}, USA={}, USADO={}, fixo=null, ativo=null, carregado=0, aVista=false;
+  function carregar(){ if(Date.now()-carregado<300000) return; carregado=Date.now();   // R140: relido a cada 5 minutos com o mapa à vista, e de novo quando falha
+    fetch("dados/mapa_arquivos.json?"+Date.now()).then(r=>r.json()).then(d=>{ if(M&&M.medido_em===d.medido_em) return; M=d; montar(); filtrar(); if(fixo) POR[fixo]?abrir(fixo):fechar(); })
+      .catch(()=>{ carregado=0; if(!M) $("nv-mapa-cols").innerHTML='<div class="faint">o mapa dos arquivos não respondeu; a página tenta de novo sozinha</div>'; }); }
+  setInterval(()=>{ if(aVista&&!document.hidden) carregar(); },60000);
   function montar(){ POR={}; USA={}; USADO={}; M.nos.forEach((n,i)=>{POR[n.id]=n; n.k=i; USA[n.id]=[]; USADO[n.id]=[];});
     M.arestas.forEach(a=>{ if(USA[a.de]) USA[a.de].push(a); if(USADO[a.para]) USADO[a.para].push(a); });
     $("nv-mapa-em").textContent=M.medido_em?`Medido pela própria produção em ${new Date(M.medido_em).toLocaleString("pt-BR")}.`:((M.fonte||{}).motivo||"");
@@ -105,9 +107,10 @@
   document.addEventListener("mouseover",ev=>{ const b=ev.target.closest("#nv-mapa .st"); if(b&&!fixo&&b.dataset.c!==ativo){ativo=b.dataset.c; desenhar(ativo);} });
   document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&fixo) fechar(); });
   addEventListener("resize",()=>{ if(fixo||ativo) desenhar(fixo||ativo); });
-  document.addEventListener("input",ev=>{ if(ev.target.id!=="nv-mapa-q") return; const t=ev.target.value.trim().toLowerCase();
-    document.querySelectorAll("#nv-mapa .st").forEach(e=>e.classList.toggle("oculto",!!t&&!e.dataset.b.includes(t))); if(fixo) desenhar(fixo); });
-  const io=new IntersectionObserver(es=>{ if(es.some(x=>x.isIntersecting)) carregar(); else if(fixo) fechar(); }); const alvo=$("nv-mapa"); if(alvo) io.observe(alvo);
+  document.addEventListener("input",ev=>{ if(ev.target.id==="nv-mapa-q") filtrar(); });
+  function filtrar(){ const t=($("nv-mapa-q").value||"").trim().toLowerCase();
+    document.querySelectorAll("#nv-mapa .st").forEach(e=>e.classList.toggle("oculto",!!t&&!e.dataset.b.includes(t))); if(fixo) desenhar(fixo); }
+  const io=new IntersectionObserver(es=>{ aVista=es.some(x=>x.isIntersecting); if(aVista) carregar(); else if(fixo) fechar(); }); const alvo=$("nv-mapa"); if(alvo) io.observe(alvo);
 })();
 (function(){
   const COR={verde:"#5EE6C8",amarelo:"#FFB347",vermelho:"#FF6B6B",cinza:"#8B93B8",operacao:"#7DB4FF"}, EST={verde:"normal",amarelo:"atenção",vermelho:"alarme",cinza:"sem leitura",operacao:"operação · pede o ciente"};
@@ -269,7 +272,7 @@
         :`<button class="bt-ciente" onclick="event.stopPropagation();nvCienteLicao('${e(x.id)}',this)">Ciente — validar o aprendizado</button>${ajudaToken()}`}</div>`; }
     return ""; }
   // 14/11/2026 (R56, S18): o estado do token, o botão «trocar o token» e os passos para gerar um token novo
-  function ajudaToken(){ return ` <span class="meta" style="display:block;margin-top:6px">${e(ghTokenInfo())} · <a href="#" onclick="event.preventDefault();event.stopPropagation();ghTrocarToken()">trocar o token</a>
+  function ajudaToken(){ return ` <span class="meta" style="display:block;margin-top:6px">${e(window.ghTokenInfo?ghTokenInfo():"")} · <a href="#" onclick="event.preventDefault();event.stopPropagation();ghTrocarToken()">trocar o token</a>
     <details onclick="event.stopPropagation()" style="display:inline"><summary style="display:inline;cursor:pointer;text-decoration:underline">como gerar o token</summary>
     <ol style="margin:6px 0 0 18px"><li>No GitHub: Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
     <li>Repository access: só o repositório <b>Eldorado</b>.</li><li>Permissions → Repository → <b>Actions: Read and write</b>.</li>
@@ -404,16 +407,17 @@
       const lim=Math.max(-a,Math.min(270-a,d)); g.setAttribute("transform",`rotate(${lim.toFixed(2)} ${c} ${c})`); }); }
   const SPR={}; function sprite(nome,cor,r){ if(SPR[nome]) return SPR[nome]; const c=document.createElement("canvas"); c.width=c.height=r*2; const g=c.getContext("2d");
     const hg=g.createRadialGradient(r,r,0,r,r,r); hg.addColorStop(0,"rgba(255,255,255,.95)"); hg.addColorStop(.18,cor); hg.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=hg; g.beginPath(); g.arc(r,r,r,0,6.28); g.fill(); return SPR[nome]=c; }
-  let ultimoQuadro=0;
+  let ultimoQuadro=0, pedido=0;
+  function quadro(){ if(pedido&&window.cancelAnimationFrame) cancelAnimationFrame(pedido); pedido=requestAnimationFrame(desenharCeu); }   // R140: um laço só, por mais que a aba troque
   let ultimoFundo=0;
-  function desenharCeu(t){ if(ativa&&t-ultimoQuadro<32){ requestAnimationFrame(desenharCeu); return; } ultimoQuadro=t;
+  function desenharCeu(t){ if(ativa&&t-ultimoQuadro<32){ quadro(); return; } ultimoQuadro=t;
     vivos(t); const cv=$("nv-ceu"); if(!cv||!ativa) return;
     if(t-ultimoFundo>=120||!ultimoFundo){ ultimoFundo=t;   // o fundo fixo: só o cintilar, sem acompanhar a rolagem
       const dpr=Math.min(1.5,devicePixelRatio||1), W=cv.clientWidth, Hh=cv.clientHeight;
       if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(Hh*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr);}
       const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,Hh); g.fillStyle="#EAF2FF";
       /* 02/11/2026: os pontos fixos deram lugar ao céu do calendário (hoje, o do Farol) */ g.globalAlpha=1; }
-    requestAnimationFrame(desenharCeu); }
+    quadro(); }
   function interacoes(){ const P=$("nv-palco"), dica=$("nv-dica");
     document.querySelectorAll("#v-neural .faixa").forEach(f=>{ const no=()=>NOS.find(x=>x.id===f.dataset.et);
       // página estática (titular, 11/10): só a constelação da etapa acende com o mouse
@@ -437,8 +441,8 @@
       else {dica.style.display="none"; P.style.cursor=""; P._estrela=null;} });
     P.addEventListener("click",ev=>{ const s=P._estrela; if(!s||ev.target.closest(".vidro")) return; const o={getBoundingClientRect:()=>({left:ev.clientX-6,top:ev.clientY-6,width:12,height:12})};
       if(s.sinapse) return nvHolo(s.sinapse,o); if(s.dado) return nvHolo("coleta",o); if(s.erro){ const et=ETAPAS.find(t=>s.y>=(NOS.find(q=>q.id===t.id)||{}).y0&&s.y<=(NOS.find(q=>q.id===t.id)||{}).y1); return nvHolo(et?et.id:"regencia",o); } });
-    const vis=new IntersectionObserver(es=>{ const v=es[0].isIntersecting&&!document.hidden; if(v&&!ativa){ativa=true;requestAnimationFrame(desenharCeu);} else if(!v) ativa=false; });
-    vis.observe($("nv-obs")); document.addEventListener("visibilitychange",()=>{ if(document.hidden) ativa=false; else if(!$("v-neural").classList.contains("oculto")){ativa=true;requestAnimationFrame(desenharCeu);} });
+    const vis=new IntersectionObserver(es=>{ const v=es[0].isIntersecting&&!document.hidden; if(v&&!ativa){ativa=true;quadro();} else if(!v) ativa=false; });
+    vis.observe($("nv-obs")); document.addEventListener("visibilitychange",()=>{ if(document.hidden) ativa=false; else if(!$("v-neural").classList.contains("oculto")){ativa=true;quadro();} });
     addEventListener("resize",()=>montarCeu());
     let espera=null; new ResizeObserver(()=>{ clearTimeout(espera); espera=setTimeout(()=>{ if(SC) montarCeu(); },150); }).observe($("nv-palco"));
   }
@@ -465,6 +469,7 @@
           <span class="est" style="background:${COR[p]}22;color:${COR[p]}">${EST[p]}</span></div></div>
         <div class="medidas">${medidas(et)}${pulso(et)}</div>
         <div class="lista cam" style="--d:1">${estrelasMotores(et)}${resumo(et)}</div></div>`; }).join("");
+    $("nv-token").innerHTML=ajudaToken();   // R56: o lugar fixo de ver e trocar o token
     $("nv-fluxos").innerHTML=(d.fluxos||[]).map((f,i)=>{const k=luzFluxo(f);
       return `<button class="fl" onclick="nvFluxo(${i},this)" title="abrir o detalhe do fluxo"><span class="luz ${k}"></span><span>${e(f.nome)}<br><small class="faint">${idade(f.idade_h)} · ${e(PT[f.conclusao||f.situacao]||f.situacao)}${atrasoFluxo(f)}</small></span></button>`;}).join("")||`<div class="fl">a leitura dos fluxos acontece na próxima passagem do maestro</div>`;
     $("nv-tempo").innerHTML=`<div class="lista"><h4>Linha do tempo · acionamentos</h4></div><div class="rol">`+(d.linha_do_tempo||[]).map(t=>{ /* 29/10/2026: o sistema publica {em, evento}; antes a página lia quando/nome/estado e desenhava linhas vazias */
@@ -495,14 +500,15 @@
       +((m.melhoraram||[]).length?`<br>${it(m.melhoraram,"verde","▲")}`:"")+((m.pioraram||[]).length?`<br>${it(m.pioraram,"vermelho","▼")}`:""); }
   setInterval(()=>{ if(!document.hidden&&SC) nvFonte(); },60000);
   window.desenhaNeural=async function(){
-    if(SC){ await juntaLocal(SC); desenha(); ativa=true; requestAnimationFrame(desenharCeu); return; }
+    if(SC){ await juntaLocal(SC); desenha(); ativa=true; quadro(); return; }
     for(const u of ["dados/sala_controle.json?t="+Date.now(),"dados/sala_controle.json?v="+Date.now()]){
       try{ const r=await fetch(u,{cache:"no-store"}); if(r.ok){ SC=filtraCientes(await r.json()); await juntaLocal(SC); break; } }catch(err){} }
-    if(!SC){ $("nv-leitura").textContent="A sala de controle aparece depois da próxima passagem do maestro."; return; }
+    if(!SC){ $("nv-leitura").textContent="A leitura da Sala não chegou; a página tenta de novo sozinha a cada minuto."; return; }
     desenha(); };
   // 14/10 (titular): dados em tempo real — a cada 1 minuto busca a leitura; se mudou, redesenha sem mexer na rolagem
   // nem fechar a janela aberta (o fluxo 37 refaz a leitura logo que qualquer fluxo de dados termina)
   setInterval(async()=>{
+    if(!SC&&!document.hidden&&!$("v-neural").classList.contains("oculto")) return desenhaNeural();
     if(document.hidden||!SC||$("v-neural").classList.contains("oculto")||(document.getElementById("nv-holo")||{style:{}}).style.display==="block") return;   // janela aberta: espera fechar
     try{ const r=await fetch("dados/sala_controle.json?t="+Date.now(),{cache:"no-store"});
       if(!r.ok) return; const novo=await r.json(); if(!novo||novo.em===SC.em) return;

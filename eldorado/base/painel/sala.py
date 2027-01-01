@@ -58,7 +58,12 @@ def _bancos(bib: sqlite3.Connection, cer: sqlite3.Connection) -> list[dict[str, 
             r.append(antes[1])
             continue
         try:
-            achado = [str(x[0]) for x in con.execute("PRAGMA quick_check(5)")]
+            achado = [str(x[0]) for x in con.execute("PRAGMA integrity_check(5)")]
+        except sqlite3.OperationalError as e:
+            if (getattr(e, "sqlite_errorcode", 0) & 0xFF) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):      # ocupado não é defeito
+                r.append({"nome": nome, "estado": "cinza", "motivo": "o banco estava ocupado; a próxima leitura confere"})
+                continue
+            achado = [f"{type(e).__name__}: {e}"]
         except sqlite3.DatabaseError as e:
             achado = [f"{type(e).__name__}: {e}"]
         ok = achado == ["ok"]
@@ -1028,17 +1033,26 @@ def montar(
     E_ = entrega if (entrega or {}).get("ferramentas") else None
     sem_ = (entrega or {}).get("motivo") or "aguardando a conferência do Farol publicado"
     no_farol = bib.execute(f"SELECT l.id, l.titulo, p_ab.entrou_em {AB} AND p_ab.fase = 'farol'").fetchall()
-    faltam_, idade_e = [], None
+    faltam_, idade_e, esperam_ = [], None, 0
     if E_:
-        la, idade_e = set(E_.get("ids") or []), _idade_h(E_.get("gerado_em"), agora)
-        base_ = min(str(E_.get("livros_de") or E_["gerado_em"]), str(E_["gerado_em"]))      # os livros do site podem ser de uma hora anterior (C-03)
+        la = set(E_.get("ids") or [])
+        try:                                                                       # os livros do site podem ser de uma hora anterior (C-03): vale a mais antiga
+            base_ = min((datetime.fromisoformat(str(x).replace("Z", "+00:00")).astimezone(timezone.utc)
+                         for x in (E_.get("livros_de"), E_["gerado_em"]) if x)).isoformat()
+        except ValueError:                                                         # a guarda não diz de quando são os livros
+            base_ = str(E_["gerado_em"])
+            idade_e = None
+        else:
+            idade_e = _idade_h(base_, agora)
         limite_ = (datetime.fromisoformat(base_.replace("Z", "+00:00")) - timedelta(hours=TOLERA_ENTREGA_H)).isoformat()
         faltam_ = [{"id": x[0], "titulo": str(x[1] or x[0])[:160]} for x in no_farol if x[0] not in la and str(x[2] or "") < limite_]
+        esperam_ = sum(x[0] not in la for x in no_farol) - len(faltam_)
     nomes_ = lambda L: "; ".join(x["titulo"][:60] for x in L[:3]) + ("…" if len(L) > 3 else "")  # noqa: E731
     n_ = len(faltam_) if E_ else None
     I("fa_entrega", "Validadas que não chegaram ao Farol", n_, _faixa(n_, 0, 3, False),
       sem_ if not E_ else f"{'não chegou' if n_ == 1 else 'não chegaram'}: {nomes_(faltam_)}" if faltam_
-      else f"as {len(no_farol)} validadas abertas estão no Farol publicado", iso,
+      else f"{len(no_farol) - esperam_} validada(s) aberta(s) no Farol publicado"
+      + (f" e {esperam_} nova(s) à espera da próxima publicação" if esperam_ else ""), iso,
       faixa={"normal": [None, 0], "alarme": [None, 3]}, efeito="o que foi validado aparece no Farol para decidir", cadencia_h=0.25)
     inc_ = (E_ or {}).get("incompletos") or []
     n_ = len(inc_) if E_ else None
@@ -1063,7 +1077,8 @@ def montar(
     # ---- os bancos de dados (R140): a integridade, a cópia dos livros e o que o banco recusou
     bancos_ = _bancos(bib, cer)
     defeitos_ = [x for x in bancos_ if x["estado"] == "vermelho"]
-    I("bd_integridade", "Defeitos nos bancos de dados", len(defeitos_), "vermelho" if defeitos_ else "verde",
+    I("bd_integridade", "Defeitos nos bancos de dados", len(defeitos_),
+      "vermelho" if defeitos_ else "cinza" if any(x["estado"] == "cinza" for x in bancos_) else "verde",
       "; ".join(f"{x['nome']}: {x['motivo']}" for x in bancos_), iso,
       faixa={"regra": "verde com a Biblioteca e o Cérebro íntegros; alarme com qualquer defeito"},
       efeito="nenhum livro nem aprendizado se perde", cadencia_h=CADA_INTEGRIDADE_H)

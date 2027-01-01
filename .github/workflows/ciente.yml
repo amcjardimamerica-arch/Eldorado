@@ -1,11 +1,11 @@
 name: Ciente (pela titular, na Sala de controle)
-# 09/11/2026 (titular): o botão «Ciente» da Sala grava no Cérebro — o do Farol (o prazo próximo: o alerta volta só com um livro
-# novo) e o da lição de um alerta (validada, entra no aprendizado permanente). Só grava eventos e republica o painel.
+# 09/11/2026 (titular): o botão «Ciente» da Sala grava no Cérebro a lição de um alerta (validada, entra no
+# aprendizado permanente). O do Farol (prazo próximo) saiu da Sala em 01/01/2027 (R140); as marcas antigas ficam guardadas. Só grava eventos e republica o painel.
 on:
   workflow_dispatch:
     inputs:
       tipo:
-        description: "farol ou aprendizado"
+        description: "aprendizado (o do farol saiu da Sala: R140)"
         required: true
       chave:
         description: "o instrumento ou a chave do alerta"

@@ -99,20 +99,34 @@ def conferir(saida: Path, fora: dict[str, str] | None = None, dispensados: set[t
     lista = [x for a in (farol.get("enquadramento") or [])[:1] for x in a.get("editais") or []]
     casos, disp = farol.get("casos") or {}, dispensados or set()
     incompletos = []
-    for x in lista:
+    prontos = [x for x in lista if x.get("etapa") == "farol"]           # o que ainda está na esteira é andamento, não entrega
+    for x in prontos:
         falta = [n for c, n, item in CAMPOS if not str(x.get(c) or "").strip() and (x["id"], item) not in disp]
         if x["id"] not in casos:
             falta.append("ficha do projeto")
         if falta:
             incompletos.append({"id": x["id"], "titulo": str(x.get("titulo") or x["id"])[:160], "falta": falta})
     r = {"gerado_em": _agora(), "livros_de": livros_de, "ferramentas": ferramentas, "incompletos": incompletos,
-         "entregues": len({x["id"] for x in lista} | {y["id"] for x in lista for y in x.get("iguais") or []}),
+         "entregues": len({x["id"] for x in prontos} | {y["id"] for x in prontos for y in x.get("iguais") or []}),
          "ids": sorted({x["id"] for x in lista} | {y["id"] for x in lista for y in x.get("iguais") or []} | set(fora or {}))}
     (dados / ARQUIVO).write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return r
 
 
 _ULTIMA: dict[str, Any] = {}
+_SEM_EMENDAS = [0]                           # leituras seguidas em que a lista de emendas não respondeu
+
+
+def _valida(d: Any) -> dict[str, Any]:
+    """A conferência no formato que a Sala usa. Fora dele (site e produção em versões diferentes), é «sem leitura», e não um erro que derruba a Sala."""
+    texto = lambda x, *c: isinstance(x, dict) and all(isinstance(x.get(k), str) for k in c)  # noqa: E731
+    ok = (texto(d, "gerado_em") and isinstance(d.get("ids"), list) and isinstance(d.get("ferramentas"), list) and d["ferramentas"]
+          and all(texto(x, "id", "nome", "estado", "motivo") for x in d["ferramentas"]) and isinstance(d.get("incompletos"), list)
+          and all(texto(x, "id", "titulo") and isinstance(x.get("falta"), list) for x in d["incompletos"]))
+    if not ok:
+        raise ValueError("a conferência publicada não tem o formato esperado")
+    datetime.fromisoformat(d["gerado_em"].replace("Z", "+00:00"))
+    return d
 
 
 def ler_publicada(site: str = SITE, abrir=None, agora: float | None = None) -> dict[str, Any]:
@@ -126,19 +140,19 @@ def ler_publicada(site: str = SITE, abrir=None, agora: float | None = None) -> d
 
     abrir, t = abrir or _abrir, time.monotonic() if agora is None else agora
     try:
-        d = json.loads(abrir(f"{site}Eldorado/dados/{ARQUIVO}?t={int(time.time())}"))
-        if not isinstance(d, dict) or not d.get("ferramentas") or not isinstance(d.get("ids"), list):
-            raise ValueError("a conferência publicada não tem o formato esperado")
+        d = _valida(json.loads(abrir(f"{site}Eldorado/dados/{ARQUIVO}?t={int(time.time())}")))
     except Exception as e:  # noqa: BLE001 — a rede falhou ou o site não tem a conferência: a Sala diz isso
         if _ULTIMA and t - _ULTIMA["t"] <= VALE_MIN * 60:
             return _ULTIMA["d"]
         return {"motivo": f"a conferência do Farol não respondeu: {type(e).__name__}: {str(e)[:120]}"}
-    try:
-        abrir(site + EMENDAS, "HEAD")
-    except Exception as e:  # noqa: BLE001
-        for f in d["ferramentas"]:
-            if f.get("id") == "emendas":
-                f.update(estado="vermelho", motivo=f"a lista de emendas não respondeu ({type(e).__name__})")
     d["lido_em"] = _agora()
     _ULTIMA.update(t=t, d=d)
+    try:
+        abrir(site + EMENDAS, "HEAD")
+        _SEM_EMENDAS[0] = 0
+    except Exception as e:  # noqa: BLE001 — uma queda da rede não é defeito: acende na terceira leitura seguida, ou já quando o arquivo não existe
+        _SEM_EMENDAS[0] += 3 if getattr(e, "code", None) in (404, 410) else 1
+        if _SEM_EMENDAS[0] >= 3:
+            return {**d, "ferramentas": [{**f, "estado": "vermelho", "motivo": f"a lista de emendas não responde ({type(e).__name__})"}
+                                         if f["id"] == "emendas" else f for f in d["ferramentas"]]}
     return d

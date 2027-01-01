@@ -993,8 +993,8 @@ def ciente(
     texto: str = typer.Option("", "--texto", help="aprendizado: a lição validada"),
     eventos: str = typer.Option("operacao", "--eventos"),
 ):
-    """09/11/2026 (titular): o «ciente» do painel, gravado no Cérebro. FAROL: a lista dos livros vistos — o alerta do prazo
-    próximo apaga e volta quando surge um livro fora dela. APRENDIZADO: a lição do alerta, validada pela titular, entra no
+    """09/11/2026 (titular): o «ciente» do painel, gravado no Cérebro. FAROL: a lista dos livros vistos; a Sala não a usa mais
+    desde 01/01/2027 (R140). APRENDIZADO: a lição do alerta, validada pela titular, entra no
     aprendizado permanente; o «ciente» fica registrado pela chave do alerta."""
     import json as _json
 

@@ -202,7 +202,7 @@ function desenhar(){
   _ctx=null;const s=assina(document.activeElement),y=window.scrollY;mostra();luz();
   if(rota.p==="caso"){$("fg-pagina").innerHTML="";F.desenhar();}
   else if(rota.p==="hoje"){$("fg-pagina").innerHTML="";desenhaMesa();}
-  else{let h;try{h=TELAS[rota.p]();}catch(e){console.error(e);anota(nomeTela(rota.h),e);h=`<div class="fg-nota ur">Esta parte não abriu. O que você guardou continua igual. ${bt("copiar","Baixar a cópia")}</div>`;}$("fg-pagina").innerHTML=h;}
+  else{let h;try{h=TELAS[rota.p]();abriu(nomeTela(rota.h));}catch(e){console.error(e);anota(nomeTela(rota.h),e,1);h=`<div class="fg-nota ur">Esta parte não abriu. O que você guardou continua igual. ${bt("copiar","Baixar a cópia")}</div>`;}$("fg-pagina").innerHTML=h;}
   cabecalho();poeMar();mede();calAgua();if(s){const a=[...document.querySelectorAll("#fg-corpo :is([data-a],[data-g],[data-m],[data-fx])")].find(x=>assina(x)===s);if(a)a.focus({preventScroll:true});}
   window.scrollTo(0,y);const n=ctx().avisos.filter(a=>!a.visto).length;document.title=(n?`(${n}) `:"")+nomeTela(rota.h)+" · Farol de Alexandria";
 }
@@ -520,12 +520,12 @@ function pGuardado(){
    <h3>Associações neste navegador</h3><div class="fg-lista">${lista().map(x=>`<div class="fg-li" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(x.nome)}</b>${x.id===id?` <span class="fg-tag ok">em uso</span>`:""}</div><div class="fg-bts">${x.id===id?"":bt("assoc-usa","Usar",{id:x.id},"mini")}${bt("assoc-apaga","Excluir",{id:x.id},"mini nu perigo")}</div></div>`).join("")}</div><div class="fg-bts" style="margin-top:10px">${bt("assoc-nova","Incluir outra associação")}${doArquivo("Recuperar de um arquivo","nu")}</div>${ex.length?`<h4>Excluídas</h4><div class="fg-lista">${listaExcluidas()}</div>`:""}`;
 }
 /* ---------- o Drive em uso: envia sozinho, avisa quando chega um cadastro pelo link e traz para o Farol ---------- */
-const dr={indo:false,erro:"",t:null,novos:[],tudo:null};
+const dr={indo:false,erro:"",t:null,novos:[],tudo:null},kGravou="amc_farol_drive_falha";   // kGravou: o que falhou na última gravação; só outra gravação muda
 function agendaDrive(){if(!DR.ligado()||!temAlgo())return;clearTimeout(dr.t);dr.t=setTimeout(()=>enviaDrive(),15000);}
 /* sozinho, vai a associação em uso; no botão e ao ligar, vão todas as que têm algo escrito */
 const temEscrito=E=>cheio((E.perfil||{}).razao_social)||Object.keys(E.casos||{}).length||Object.keys(E.respostas||{}).length||(E.projetos||[]).length;
 async function enviaDrive(ja){if(!DR.ligado()||dr.indo)return;const L_=(ja?lista().map(x=>x.id):[F.associacao()]).map(id=>[id,JSON.parse(JSON.stringify(lerAssoc(id)))]).filter(x=>temEscrito(x[1]));if(!L_.length)return;dr.indo=true;if(ja)desenhar();
-  try{const r={falta:0,igual:true};for(const [id,E] of L_){const y=await DR.guarda(id,E,await daqui(E).catch(()=>[]));r.falta+=y.falta||0;r.igual=r.igual&&!!y.igual;}dr.erro=r.falta?`${plural(r.falta,"arquivo grande ficou","arquivos grandes ficaram")} só neste navegador.`:"";if(ja)avisa(r.igual?"O Drive já estava em dia.":"Tudo guardado no Drive.");}catch(e){dr.erro=e.message;if(ja)avisa(e.message);}
+  try{const r={falta:0,igual:true};for(const [id,E] of L_){const y=await DR.guarda(id,E,await daqui(E).catch(()=>[]));r.falta+=y.falta||0;r.igual=r.igual&&!!y.igual;}dr.erro=r.falta?`${plural(r.falta,"arquivo grande ficou","arquivos grandes ficaram")} só neste navegador.`:"";grava(kGravou,dr.erro);if(ja)avisa(r.igual?"O Drive já estava em dia.":"Tudo guardado no Drive.");}catch(e){dr.erro=e.message;grava(kGravou,e.message);if(ja)avisa(e.message);}
   dr.indo=false;if(ja||rota.p==="associacao"||rota.p==="conta")redesenhaDepois();}
 async function olhaDrive(){if(!DR.ligado()||olhaDrive.vez)return;olhaDrive.vez=1;try{dr.tudo=await DR.lista();dr.visto=Date.now();dr.erro="";dr.novos=dr.tudo.flatMap(a=>(a.cadastros||[]).filter(c=>!c.visto).map(c=>({...c,pasta:a.pasta,url:a.url,pessoais:a.pessoais,nome:c.nome||a.nome,arquivos:(a.arquivos||[]).filter(x=>x.cadastro===c.id)})));if(dr.novos.length)await puxaCadastros();}catch(e){dr.erro=e.message;}olhaDrive.vez=0;}
 const soNum=t=>String(t||"").toUpperCase().replace(/[^0-9A-Z]/g,""),doDrive=u=>/^https:\/\/(?:drive|docs)\.google\.com\/[^\s"'<>]+$/.test(u||"")?u:"";
@@ -751,7 +751,7 @@ function numeros(casos){const pl=M.placar(casos);return `<div class="fg-num"><di
 /* desenha a mesa sem perder o ponto em que cada linha do tempo estava; na primeira vez, ela abre em hoje */
 function desenhaMesa(){
   const B=$("fg-mesa");B.querySelectorAll("[data-tp]").forEach(x=>{if(x.clientWidth)tela.tpx[x.dataset.tp]=x.scrollLeft||tela.tpx[x.dataset.tp]||0;});const ab=[...B.querySelectorAll("details")].map(x=>x.open);let h;
-  try{h=mesa();}catch(e){console.error(e);anota("Projetos e editais",e);h=`<div class="fg-nota ur">A linha do tempo não abriu. O que você guardou continua igual. ${bt("copiar","Baixar a cópia")}</div>`;}
+  try{h=mesa();abriu("Projetos e editais");}catch(e){console.error(e);anota("Projetos e editais",e,1);h=`<div class="fg-nota ur">A linha do tempo não abriu. O que você guardou continua igual. ${bt("copiar","Baixar a cópia")}</div>`;}
   B.innerHTML=h;B.querySelectorAll("details").forEach((x,i)=>x.open=!!ab[i]);
   B.querySelectorAll("[data-tp]").forEach(x=>{const k=x.dataset.tp;if(tela.tpx[k]!=null&&tela.tp===undefined)x.scrollLeft=tela.tpx[k];else poeHoje(x);});tela.tp=undefined;
 }
@@ -911,7 +911,7 @@ async function migraEmpresas(){const E=est(),ids=Object.entries(E.empresas||{}).
    As duas telas têm arquivos próprios (farol-empresas.js, empresas-pedido.js e oscs*.js), que só são baixados quando a parte abre. Aqui ficam as abas, a
    troca de uma para a outra e o caminho de volta. Endereços: #empresas, #empresas/goias, #empresas/entidades e #empresas/ com o CNPJ da empresa. */
 let CONTA_E=null,lendoE=null;
-const abaEmp=()=>rota.a==="entidades"?"entidades":"empresas",porCima=()=>!!document.querySelector("dialog[open]")||!!(window.AMCEmpresas&&AMCEmpresas.lendo());
+const abaEmp=()=>rota.a==="entidades"?"entidades":"empresas",porCima=()=>!!document.querySelector("dialog[open]")||!!(window.AMCEmpresas&&AMCEmpresas.lendo())||!!($("nv-holo")&&$("nv-holo").style.display==="block")||!!document.querySelector("#nv-mapa-ficha.aberta");
 const fechaEmp=()=>{if(window.AMCEmpresas)AMCEmpresas.fecha();};
 const tEmpEnt=()=>abas("Empresas e entidades",[["empresas","Ranking de empresas",CONTA_E&&CONTA_E.ranking_empresas?`${CONTA_E.ranking_empresas.toLocaleString("pt-BR")} empresas`:"quem destina recursos"],["empresas/entidades","Entidades de Goiás",CONTA_E&&CONTA_E.oscs?`${CONTA_E.oscs.toLocaleString("pt-BR")} entidades${CONTA_E.financiadores?`, ${CONTA_E.financiadores.toLocaleString("pt-BR")} financiadores`:""}`:"quem recebe e quem financia"]],abaEmp()==="entidades"?"empresas/entidades":"empresas","ir");
 const poeScript=u=>new Promise((ok,er)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=()=>{s.remove();er(new Error(u));};document.head.appendChild(s);});
@@ -920,7 +920,7 @@ function carregaEmp(){return lendoE=lendoE||(async()=>{const L=window.FAROL_EMP;
 /* o último pedido vale: quem saiu da parte enquanto ela carregava não é trazido de volta */
 async function abreEmp(a){const h=rota.h,N=$("fg-emp-aviso")||$("fg-emp").insertAdjacentElement("afterbegin",Object.assign(document.createElement("p"),{id:"fg-emp-aviso",className:"fg-carregando"}));
   if(!window.AMCEmpresas){N.hidden=false;N.textContent="Abrindo as empresas e entidades…";}
-  try{await carregaEmp();}catch(e){anota("Empresas e Entidades",e);if(rota.h===h){N.hidden=false;N.innerHTML=`Esta parte não carregou. Confira a internet. ${bt("emp-tenta","Tentar de novo",{},"mini")}`;}return;}
+  try{await carregaEmp();abriu("Empresas e Entidades: carregar");}catch(e){anota("Empresas e Entidades: carregar",e,1);if(rota.h===h){N.hidden=false;N.innerHTML=`Esta parte não carregou. Confira a internet. ${bt("emp-tenta","Tentar de novo",{},"mini")}`;}return;}
   N.hidden=true;if(rota.h===h)AMCEmpresas.mostra(abaEmp()==="entidades"?"entidades":"ranking",a&&a!=="entidades"?a:"");
   /* o endereço com a empresa vale uma vez: o Voltar devolve a lista, a página e os filtros em uso, sem reabrir a ficha fechada */
   if(rota.h===h&&a&&a!=="entidades"){history.replaceState(null,"","#empresas");rota.a=undefined;rota.h="empresas";const u=trilha[trilha.length-1];if(u&&u.k==="empresas")u.h="empresas";}}
@@ -929,7 +929,9 @@ async function abreEmp(a){const h=rota.h,N=$("fg-emp-aviso")||$("fg-emp").insert
    guardar, ler o que foi guardado, abrir os arquivos anexados, a última gravação no Drive e as telas que não abriram. Nada disso sai do navegador (R68). */
 let lendoS=null;
 const kFalhas="amc_farol_falhas",falhas=()=>{try{const l=JSON.parse(ler(kFalhas)||"[]");return Array.isArray(l)?l:[];}catch(e){return [];}};
-function anota(onde,e){const o=String(onde).slice(0,80),q=String((e&&e.message)||e||"").slice(0,160),l=falhas().filter(x=>x.onde!==o||x.erro!==q);l.unshift({em:new Date().toISOString(),onde:o,erro:q});grava(kFalhas,JSON.stringify(l.slice(0,20)));}
+function anota(onde,e,abre){const o=String(onde).slice(0,80),q=String((e&&e.message)||e||"").slice(0,160);if(/^ResizeObserver loop/.test(q))return;const l=falhas().filter(x=>x.onde!==o||x.erro!==q);l.unshift({em:new Date().toISOString(),onde:o,erro:q,...(abre?{abre:1}:{})});grava(kFalhas,JSON.stringify(l.slice(0,20)));}
+/* a parte que não tinha aberto e agora abriu: a falha passou, e a Sala não fica acesa por uma queda de internet */
+function abriu(onde){const l=falhas(),r=l.filter(x=>!(x.abre&&x.onde===onde));if(r.length<l.length)grava(kFalhas,JSON.stringify(r));}
 const daqui_=u=>!!u&&String(u).startsWith(location.origin+"/");   // só o que é do site: o erro de uma extensão do navegador não é falha do Farol
 window.addEventListener("error",ev=>{if(ev.message&&daqui_(ev.filename))anota(nomeTela(rota.h||"hoje"),ev.message);});
 window.addEventListener("unhandledrejection",ev=>{const r=ev.reason;if(r&&r.stack&&String(r.stack).includes(location.origin+"/"))anota(nomeTela(rota.h||"hoje"),r);});
@@ -939,7 +941,7 @@ async function confereAqui(){const r=[],limite=new Date(Date.now()-7*864e5).toIS
   const ruins=[];let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith("amc_farol_v1_"))continue;n++;try{const v=JSON.parse(localStorage.getItem(k));if(!v||typeof v!=="object")throw 0;}catch(e){ruins.push((lista().find(x=>x.id===k.slice(13))||{}).nome||"uma associação");}}}catch(e){}
   poe("Ler o que foi guardado",!ruins.length,ruins.length?`não abre: ${ruins.join("; ")}. Traga a última cópia de segurança`:n?`${plural(n,"associação lida","associações lidas")} por inteiro`:"nada guardado ainda");
   try{await Promise.race([cofre.chave("teste"),new Promise((_,er)=>setTimeout(()=>er(new Error("sem resposta")),6000))]);poe("Arquivos anexados",true,"o lugar dos arquivos abre");}catch(e){poe("Arquivos anexados",false,"o lugar dos arquivos anexados não abriu neste navegador");}
-  if(DR.ligado())poe("Cópia no Google Drive",!dr.erro,dr.erro||"a última gravação não teve erro");
+  if(DR.ligado()){const q=ler(kGravou)||dr.erro,em=DR.em(F.associacao());poe("Cópia no Google Drive",!q,q||(em?`última gravação em ${hora(em)}, sem erro`:"ligado; a primeira gravação sai na próxima mudança"));}
   const f=falhas().filter(x=>x.em>limite);poe("Telas do Farol",!f.length,f.length?`${plural(f.length,"erro","erros")} nos últimos 7 dias`:"nenhuma tela falhou nos últimos 7 dias");
   return {itens:r,falhas:f};}
 window.AMCFarolLocal={confere:confereAqui,limpa:()=>{try{localStorage.removeItem(kFalhas);}catch(e){}}};
@@ -947,7 +949,7 @@ function mostraSala(sim){$("fg-sala").hidden=!sim;$("v-neural").classList.toggle
 function carregaSala(){return lendoS=lendoS||(async()=>{const L=window.FAROL_SALA;L.css.forEach(u=>{if(document.querySelector(`link[data-sala="${u}"]`))return;const l=document.createElement("link");l.rel="stylesheet";l.href=u;l.dataset.sala=u;document.head.appendChild(l);});
   for(const u of L.js){if(carregaSala[u])continue;await poeScript(u);carregaSala[u]=1;}})().catch(e=>{lendoS=null;throw e;});}
 async function abreSala(){const N=$("fg-sala-aviso");if(!window.desenhaNeural){N.hidden=false;N.textContent="Abrindo a Sala de controle…";}
-  try{await carregaSala();}catch(e){anota("Sala de controle",e);N.hidden=false;N.innerHTML=`A Sala de controle não carregou. Confira a internet. ${bt("sala-tenta","Tentar de novo",{},"mini")}`;return;}
+  try{await carregaSala();abriu("Sala de controle: carregar");}catch(e){anota("Sala de controle: carregar",e,1);N.hidden=false;N.innerHTML=`A Sala de controle não carregou. Confira a internet. ${bt("sala-tenta","Tentar de novo",{},"mini")}`;return;}
   N.hidden=true;if(!$("fg-sala").hidden)desenhaNeural();}
 /* sem os dados do Farol, a Sala abre do mesmo jeito: é nela que se vê o que falhou */
 function soSala(){const s=location.hash==="#sala";$("fg-mesa").hidden=s;$("fg-parte").hidden=!s;$("fg-tit").textContent=s?"Sala de controle":"Projetos e editais";mostraSala(s);if(s)abreSala();}
@@ -1458,8 +1460,8 @@ const ehCelular=()=>/Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(
 (async function(){
   if(ehCelular()){$("fg-mesa").innerHTML=`<div class="fg-nota"><b>O Farol abre só no computador, como o painel.</b></div>`;return;}
   let D;try{D=await Promise.all([pegar("farol"),pegar("farol_gestao"),pegar("farol_resultados").catch(()=>({resultados:{}}))]);}
-  catch(e){anota("Dados do Farol",e);$("fg-mesa").innerHTML=`<div class="fg-nota ur"><b>Os dados do Farol não carregaram.</b> Confira a internet e abra de novo. O que você guardou neste navegador continua igual. <a href="#sala">Ver na Sala de controle</a></div>`;soSala();window.addEventListener("hashchange",soSala);return;}
-  const [fa,g,rs]=D;G=g;RES=rs||{};PRM=fa.parametros||{};
+  catch(e){anota("Dados do Farol",e,1);$("fg-mesa").innerHTML=`<div class="fg-nota ur"><b>Os dados do Farol não carregaram.</b> Confira a internet e abra de novo. O que você guardou neste navegador continua igual. <a href="#sala">Ver na Sala de controle</a></div>`;soSala();window.addEventListener("hashchange",soSala);return;}
+  abriu("Dados do Farol");const [fa,g,rs]=D;G=g;RES=rs||{};PRM=fa.parametros||{};
   const enq=JSON.parse(JSON.stringify(fa.enquadramento||[])),LT=(G.leituras||{}).leituras||{};PADRAO=((enq[0]||{}).associacao)||"principal";
   (enq[0]?enq[0].editais:[]).forEach(e=>{const l=LT[e.id];if(!l)return;e.titulo_site=e.titulo;if(l.nome_curto)e.titulo=l.nome_curto;if(ehData(l.fim_lido))e.fim=l.fim_lido;});
   const P={rotuloNota:"preparo para este edital",farol:fa,D:{enquadramento:enq,editais:[],biblioteca:{detalhe:{leis:{por_tema:(G.leis||[]).reduce((o,x)=>{const t=/tramita/.test(x.situacao||"")?"votações, projetos de lei e notícias em tramitação":x.tema||"leis";(o[t]=o[t]||[]).push(x);return o;},{})}}},proximas_aberturas:G.aberturas||[]},partes:partesDe,extra:{empresa:pEmpresa,chance:(e)=>corpoChance(F.aberto()),ideias:()=>corpoIdeias(F.aberto()),processo:pProcesso,lei:pLei,recurso:pRecurso,dinheiro:pDinheiro,guardados:pGuardados,arquivos:pPapeis},
