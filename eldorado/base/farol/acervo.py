@@ -26,7 +26,7 @@ from typing import Any
 CATALOGO, PASTA = Path("config/farol_gestao/leis.json"), Path("verificacao/farol_leis")
 RELER = 6                                                           # dias: a rotina é semanal
 _BLOCO = {"p", "div", "br", "tr", "li", "ul", "ol", "table", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "center", "hr", "section", "article", "td", "th", "pre"}
-_FORA = {"script", "style", "head", "noscript", "svg", "nav", "button", "select", "form"}
+_FORA = {"script", "style", "head", "noscript", "svg", "nav", "button", "select"}      # «form» não: a página da Prefeitura abre e não fecha
 _RISCO = {"strike", "s", "del"}
 _VAZIAS = {"br", "hr", "img", "input", "meta", "link", "col", "base", "area", "wbr"}
 _ART = re.compile(r"^[\"“”'‘’«\s]*Art(?:igo)?s?\s*\.?\s*(\d{1,3}(?:\.\d{3})*|\d+)\s*(?:[º°ªo]\b\.?|[º°ª])?\s*(?:[-–]\s*([A-Z]{1,2})\b(?![a-zà-ú]))?", re.I)
