@@ -570,7 +570,7 @@ async function abrePorta(b){if(!porta)return;b.disabled=true;b.textContent="Liga
 /* o que o sistema já sabe da associação (R92, «tendo as informações do sistema»): a lista pública de organizações de Goiás que o Eldorado levanta (R83), achada pelo
    CNPJ. Baixa o arquivo inteiro e procura aqui: o CNPJ nunca sai deste navegador. É informação de fora, com a fonte: só vira evento da associação se a pessoa incluir */
 const SIS={st:"",g:null,f:null},publico=n=>fetch(`dados/${n}.json`).then(r=>{if(!r.ok)throw new Error(n);return r.json();});
-function pegaSis(){if(SIS.st)return;SIS.st="lendo";Promise.all([publico("oscs_goias"),publico("oscs_fichas")]).then(([g,f])=>{SIS.g=g;SIS.f=f;SIS.st="ok";if(rota.p==="associacao")redesenhaDepois();}).catch(()=>{SIS.st="erro";});}
+function pegaSis(){if(SIS.st)return;SIS.st="lendo";const l=publico;Promise.all([l("oscs_goias"),l("oscs_fichas")]).then(([g,f])=>{SIS.g=g;SIS.f=f;SIS.st="ok";if(rota.p==="associacao")redesenhaDepois();}).catch(()=>{SIS.st="erro";});}
 const doSis=E=>{const cn=soNum((E.perfil||{}).cnpj);if(cn.length!==14||SIS.st!=="ok")return null;const l=(SIS.g.linhas||[]).find(x=>x[0]===cn);return l?{l,f:SIS.f[cn]||{},g:SIS.g}:{l:null,g:SIS.g};};
 function pSistema(E){if(soNum((E.perfil||{}).cnpj).length!==14)return "";if(!SIS.st)setTimeout(pegaSis,300);const x=doSis(E);if(!x)return "";const em=br(x.g.levantado_em);
   if(!x.l)return `<section class="pa-s"><h3>O que o Eldorado já tem sobre ela</h3><p class="as-vz">Este CNPJ não está na lista pública de organizações de Goiás, levantada em ${em}. A lista só traz entidades ativas com sede no estado.</p></section>`;
@@ -1425,7 +1425,7 @@ function seguirEmendas(){
     conta.n+=r.novas.length;conta.a+=r.andaram.length;if(r.novas.length+r.andaram.length)nomes.push((E.perfil||{}).razao_social||a.nome);}
   _em.clear();_ctx=null;if(conta.n||conta.a){avisa([conta.n&&plural(conta.n,"emenda entrou no acompanhamento","emendas entraram no acompanhamento"),conta.a&&plural(conta.a,"emenda mudou de fase","emendas mudaram de fase")].filter(Boolean).join(" e ")+(nomes.length===1&&lista().length>1?`: ${corta(nomes[0],90)}`:"")+".");}
   redesenhaDepois();}
-function pegaEmendas(){return lendoEm=lendoEm||Promise.all([pegar("emendas","../onisciente/"),regEm||publico("oscs_emendas_entidade").catch(()=>{REG_ERRO=true;return null;})]).then(([d,r])=>{brutoEm=d;regEm=r;if(r)REG_ERRO=false;_em.clear();cruzaEmendas();if(!EMD)throw new Error("formato");}).catch(()=>{EMD_ERRO=true;lendoEm=null;}).then(()=>{redesenhaDepois();});}
+function pegaEmendas(){return lendoEm=lendoEm||Promise.all([pegar("emendas","../onisciente/"),regEm||publico("oscs_entidade_emendas").catch(()=>{REG_ERRO=true;return null;})]).then(([d,r])=>{brutoEm=d;regEm=r;if(r)REG_ERRO=false;_em.clear();cruzaEmendas();if(!EMD)throw new Error("formato");}).catch(()=>{EMD_ERRO=true;lendoEm=null;}).then(()=>{redesenhaDepois();});}
 /* ACESSO SÓ PELO COMPUTADOR (titular, 24/09), igual ao painel: a página não abre no celular */
 const ehCelular=()=>/Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(navigator.userAgent||"")||matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<820;
 (async function(){

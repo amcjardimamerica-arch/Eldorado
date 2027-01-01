@@ -152,7 +152,7 @@ def grafia_dos_municipios(arquivo: Path = Path("config/missao/territorio_goias.j
 def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     from . import oscs_biblioteca as biblioteca  # R106: os planos de trabalho inteiros e o que eles ensinam
     from . import oscs_emendas as emendas  # R105: o destino na lei, as mudanças e o processo de cada emenda
-    from . import oscs_emendas_entidade as emendas_entidade
+    from . import oscs_entidade_emendas as emendas_entidade
     from . import oscs_guarda as guarda  # R122: conta, Pix, CPF, RG e moradia nunca saem; sobrando um, a publicação para
     from . import oscs_parlamentares as parlamentares
     from . import oscs_processos as pecas  # R110: o que já se tem de cada processo de aprovação e o que falta
@@ -217,7 +217,7 @@ def montar(raiz: Path = Path("."), config: Path = MOTORES) -> dict[str, Any]:
     }
     saida.update(pecas.completar(saida, raiz))
     # R135: as emendas de cada entidade num arquivo só, para o Farol achar a da associação sem perguntar o CNPJ dela a ninguém
-    saida["oscs_emendas_entidade.json"] = emendas_entidade.por_entidade(saida["oscs_fichas.json"], {e["cnpj"]: e["razao"] for e in ents}, lido_em)
+    saida["oscs_entidade_emendas.json"] = emendas_entidade.por_entidade(saida["oscs_fichas.json"], {e["cnpj"]: e["razao"] for e in ents}, lido_em)
     saida = guarda.limpar_tudo(saida)
     guarda.conferir(saida)
     return saida

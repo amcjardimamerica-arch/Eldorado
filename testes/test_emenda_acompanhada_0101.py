@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from eldorado.base.painel.oscs_emendas_entidade import CAMPOS, por_entidade
+from eldorado.base.painel.oscs_entidade_emendas import CAMPOS, por_entidade
 
 PAG = Path("eldorado/base/painel/pagina")
 MOTOR, JS = ((PAG / n).read_text(encoding="utf-8") for n in ("farol-motor.js", "farol-gestao.js"))
@@ -114,9 +114,9 @@ def test_o_arquivo_por_entidade_junta_as_partes_e_nao_repete():
 
 def test_o_arquivo_entra_na_publicacao_e_o_cnpj_nao_vai_no_pedido():
     fonte = Path("eldorado/base/painel/oscs.py").read_text(encoding="utf-8")
-    i = fonte.index('saida["oscs_emendas_entidade.json"]')
+    i = fonte.index('saida["oscs_entidade_emendas.json"]')
     assert i < fonte.index("guarda.limpar_tudo(saida)") < fonte.index("guarda.conferir(saida)"), "passa pela mesma guarda de dados proibidos"
-    assert 'publico("oscs_emendas_entidade")' in JS and not re.search(r"publico\([^)]*cnpj", JS) and "fetch(" not in MOTOR
+    assert 'publico("oscs_entidade_emendas")' in JS and not re.search(r"publico\([^)]*cnpj", JS) and "fetch(" not in MOTOR
     assert "R135" in JS and "REG_ERRO" in JS and "emendas de anos anteriores não carregaram agora" in JS
 
 
