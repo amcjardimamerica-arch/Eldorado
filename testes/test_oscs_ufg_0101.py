@@ -17,7 +17,7 @@ def ps():
 def test_o_plano_da_ufg_entra_no_recurso_certo(ps):
     com = {n: p for p in ps for n in p["pr"] if any("SEI da UFG" in x[2] for x in p["pd"])}
     assert com["202500005013542"]["cn"] == "00799205000189" and com["202500005013542"]["pz"][1] == "a"
-    assert sum("SEI da UFG" in x[2] for p in ps for x in p["pd"]) >= 17              # nenhum plano achado fica sem recurso
+    assert sum("SEI da UFG" in x[2] for p in ps for x in p["pd"]) >= 69              # nenhum plano achado fica sem recurso
     assert any("UFG" in m[0] for m in oscs_processos.ler()["motivos"])
 
 
