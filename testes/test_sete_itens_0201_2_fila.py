@@ -9,7 +9,7 @@ import test_sete_itens_0201_2 as base
 from test_sete_itens_0201_2 import ABERTA, FORA, HOJE, LISTA, SEM_PRAZO, _pagina, acionar, hoje  # noqa: F401
 
 from eldorado.motores.canal import motor as mm
-from eldorado.motores.canal.estado import NAO_ABRIU_MAXIMO
+from eldorado.motores.canal.estado import NAO_ABRIU_DIAS, NAO_ABRIU_MAXIMO
 
 B = "https://fundo.exemplo.org.br"
 TODAS = [f"{B}/editais/edital-de-projetos-sociais-{i:03d}/" for i in range(NAO_ABRIU_MAXIMO + 10, 0, -1)]      # a mais nova primeiro
@@ -138,3 +138,46 @@ def test_a_recusada_por_outro_motivo_sai_da_fila(acionar, monkeypatch):  # noqa:
 
 def test_a_pagina_sem_edital_citado_continua_como_antes(acionar):  # noqa: F811
     assert not _dia(acionar, 0, base._site(SEM_PRAZO))[0] and base.PAG not in _dia(acionar, 1, base._site(ABERTA))[1]
+
+
+# ------------------------------------------------------------------ a segunda revisão: o fim da repetição, e só as que ficaram de fora voltam
+def test_o_site_que_bloqueia_de_vez_para_de_ser_pedido_no_fim_do_prazo_da_fila(acionar):  # noqa: F811
+    site = {LISTA: _lista(TODAS), **dict.fromkeys(TODAS, FORA)}
+    acionar(HOJE, site)
+    for n in (1, 20, 44, 45):
+        assert len(_dia(acionar, n, site, 3)[1]) > 3, n
+    for n in (*range(NAO_ABRIU_DIAS + 1, NAO_ABRIU_DIAS + 4), 92, 138):
+        assert _dia(acionar, n, site, 3)[1] == [LISTA], n
+    novas = [f"{B}/editais/edital-de-projetos-sociais-{i}/" for i in (901, 902)]          # a lista muda e o site volta: nada ficou preso
+    site.update({LISTA: _lista(novas + TODAS), **dict.fromkeys([*novas, *TODAS], ABERTA.replace("31/01/2027", "30/06/2027"))})
+    assert sorted(u for n in range(139, 143) for u in _dia(acionar, n, site, 3)[0]) == sorted(novas + TODAS)
+
+
+def test_na_releitura_as_ja_lidas_e_recusadas_nao_sao_pedidas_de_novo(acionar):  # noqa: F811
+    boas = [f"{B}/editais/edital-de-projetos-sociais-{i}/" for i in range(300, 340)]
+    site = {LISTA: _lista(boas + TODAS), **dict.fromkeys(boas, SEM_PRAZO), **dict.fromkeys(TODAS, FORA)}
+    acionar(HOJE, site)
+    for n in range(1, 4):
+        assert not set(boas) & set(_dia(acionar, n, site, 3)[1]), n
+    site[boas[0]] = ABERTA
+    site[LISTA] = _lista([f"{B}/editais/edital-de-projetos-sociais-400/", *boas, *TODAS])  # a lista mudou de verdade: todas são lidas
+    assert _dia(acionar, 4, site)[0] == [boas[0]]
+
+
+def test_quando_o_site_volta_aos_poucos_o_prazo_das_que_ficaram_de_fora_conta_de_novo(acionar):  # noqa: F811
+    site = {LISTA: _lista(TODAS), **dict.fromkeys(TODAS, FORA)}
+    acionar(HOJE, site)
+    site[TODAS[0]] = SEM_PRAZO
+    _a, _p, m = acionar(HOJE + timedelta(days=30), site)
+    assert m.estado.transbordo("Lista")[0] == HOJE + timedelta(days=30)
+
+
+@pytest.mark.parametrize("texto", [
+    "Lote 1: inscrições até 20/12/2026. Lote 2: conforme o edital.", "Inscrições até 20/12/2026. Errata: o prazo foi ampliado, conforme o edital.",
+    "Inscrições até 10/03/2024. Novo edital disponível.", "Inscrições até 20/12/2026. O 2º ciclo está no edital.", "Inscrições até 20/12/2026. O prazo foi estendido.",
+    "Inscrições até 20/12/2026. Veja a segunda edição.", "Inscrições até 20/12/2026. A próxima chamada está no edital."])
+def test_o_outro_lote_e_o_prazo_ampliado_esperam_o_edital(texto, acionar):  # noqa: F811
+    u = TODAS[0]
+    site = {LISTA: _lista([u]), u: _divulga(u, texto), _pdf(u): FORA}
+    acionar(HOJE, site)
+    assert _dia(acionar, 1, {**site, _pdf(u): ABERTA})[0] == [u]

@@ -41,7 +41,7 @@ from ..descoberta.palavras_de_entrada import (  # noqa: F401
 from ..descoberta.pistas import Pista
 from ..leitura import leitores
 from ..leitura.pdf import LeitorPDF
-from .estado import EstadoMotor
+from .estado import NAO_ABRIU_DIAS, EstadoMotor
 
 DOCUMENTO = re.compile(r"(?i)(?:\.(pdf|docx?|xlsx?|ods|odt|pptx|zip|7z|rar)|/pdf/?)(?:$|\?)")   # 08/11: ".../123/pdf" (APIs de legislação)
 VISTA_PLONE = re.compile(r"(?i)(\.(?:pdf|docx?|xlsx?|ods|odt|pptx))/view/?$")   # 08/11/2026: "arquivo.pdf/view" → "arquivo.pdf"
@@ -600,7 +600,12 @@ _INSCRICAO_CONTINUA = re.compile(r"(?:inscric|prazo|submiss|propost)[^.;\n]{0,60
                                  r"|fluxo continuo[^.;\n]{0,60}(?:inscric|prazo|submiss|propost)"
                                  r"|inscric(?:ao|oes) (?:permanentes?|continuas?)\b")
 
-PODE_TER_VOLTADO = re.compile(r"(?i)prorrog|reabert|reabr|retificac|novo prazo|nova data|novas inscric|extended|serao abert|dias[^.]{0,40} contad")
+PODE_TER_VOLTADO = re.compile(r"(?i)prorrog|reabert|reabr|retificac|novo prazo|nova data|novas inscric|extended|serao abert|dias[^.]{0,40} contad"
+                              r"|ampliad|ampliac\w+ d[eo] prazo|estendid|dilatad|dilac\w+ d[eo] prazo|adiad|postergad|errata|aditivo|prazo (?:\w+ ){0,3}alterad"
+                              # o outro lote, ciclo ou edição, que pode estar aberto
+                              r"|\b(?:nov|proxim|segund|terceir|quart)[ao] (?:edital|edicao|chamad|chamament|ciclo|lote|etapa|fase|turma|rodada|selecao)"
+                              r"|\b[2-9][ao]?\.? (?:edicao|chamada|ciclo|lote|etapa|fase|turma|rodada)|\b(?:edicao|chamada|ciclo|lote|etapa|fase|turma|rodada)"
+                              r" (?:n\S* )?(?:0?[2-9]|ii+|iv)\b")
 DIZ_O_FIM = re.compile(r"(?i)\bate\b|prazo|encerr|termin|limite|ultimo dia|deadline|\bdue\b|clos(?:e|ing)|\bby\b")
 DO_COMECO_AO_FIM = re.compile(r"(?i)[\w/.]{0,10}(?: de \d{4})?\s*(?:a|ao|e|to|-|–)\s*(?:o )?(?:dia )?")      # «…/2026 a », entre as duas datas
 DIZ_O_COMECO = re.compile(r"(?i)\binici|\bcomec|\babert(?:ura|[oa]s? (?:em|desde))|\babr(?:em|iu|iram|e)\b|a partir|\bdesde\b|\bopen|\bstart")
@@ -789,6 +794,7 @@ class MotorCanal(Motor):
                 self.relatorio.append(f"{fonte.nome}: já lida hoje (R49: uma leitura por dia em cada local)")
                 continue
             relida = self.estado.assinatura(fonte.nome) == RELER      # a lista só volta pelas páginas que ficaram fora da fila
+            transbordou, a_de_antes = self.estado.transbordo(fonte.nome)
             try:
                 pistas = self._descobrir(fonte)
             except Pendente as e:
@@ -825,6 +831,8 @@ class MotorCanal(Motor):
             # mesmas a cada acionamento, batia no tempo máximo e nunca passava delas (o AltEditais, desde 15/12). A rodada guarda
             # o que já foi lido até a fonte terminar; terminada, a leitura seguinte começa de novo, com todas as páginas.
             lidas = antes = self.estado.rodada(fonte.nome)
+            if relida and self.estado.assinatura(fonte.nome) != a_de_antes:
+                lidas = antes = set()                               # a lista mudou de verdade: todas são lidas de novo
             da_lista: list[Achado] = []
             for pista in pistas:
                 if _t.monotonic() - self._inicio_leitura > self.cfg.acesso.tempo_maximo_s:
@@ -873,11 +881,19 @@ class MotorCanal(Motor):
                 self.estado.leitura(fonte.nome, _agora(), achados=entregues, erro=falta)
                 self.relatorio.append(f"{fonte.nome}: {len(pistas)} pista(s), {entregues} achado(s) · {falta}")
                 continue
-            if antes:
-                self.estado.guardar_rodada(fonte.nome, set(), _agora())   # a rodada terminou: a próxima lê tudo de novo
-            if (fora := len(self.estado.de_fora(fonte.nome))) and fonte.tipo in ("pagina", "cadeia"):      # os outros tipos já são lidos inteiros todo dia
+            fora = self.estado.de_fora(fonte.nome) if fonte.tipo in ("pagina", "cadeia") else set()      # os outros tipos já são lidos inteiros todo dia
+            desde = transbordou or hoje_local()
+            if fora and (hoje_local() - desde).days < NAO_ABRIU_DIAS:
+                # só voltam as que não couberam: as já lidas e recusadas ficam na rodada. E o site que bloqueia de vez para no fim do prazo da fila
+                self.estado.guardar_transbordo(fonte.nome, desde, _agora())
+                self.estado.guardar_rodada(fonte.nome, lidas - {self.estado._marca_da_pagina(u) for u in fora}, _agora())
                 self.estado.gravar_assinatura(fonte.nome, RELER, _agora())
-                self.relatorio.append(f"{fonte.nome}: {fora} página(s) que não abriram não couberam na fila; a lista é relida no dia seguinte")
+                self.relatorio.append(f"{fonte.nome}: {len(fora)} página(s) que não abriram não couberam na fila; a lista é relida no dia seguinte")
+            else:
+                if antes:
+                    self.estado.guardar_rodada(fonte.nome, set(), _agora())   # a rodada terminou: a próxima lê tudo de novo
+                if transbordou and not fora:
+                    self.estado.guardar_transbordo(fonte.nome, None, _agora())
             muda = None if entregues else self._por_que_muda(fonte, pistas)
             self.estado.leitura(fonte.nome, _agora(), achados=entregues, detalhe=muda)
             self.relatorio.append(f"{fonte.nome}: {len(pistas)} pista(s), {entregues} achado(s)" + (f" · {muda}" if muda else ""))
@@ -925,6 +941,8 @@ class MotorCanal(Motor):
                     (editais_fora if edital else self._calados).add(edital or site)
                     continue
                 self.estado.tirar_nao_abriu(nome, link)             # abriu: a resposta agora é a da leitura
+                if self.estado.transbordo(nome)[0]:                 # o site voltou a abrir: o prazo das que não couberam na fila conta de novo
+                    self.estado.guardar_transbordo(nome, hoje_local(), _agora(), manter=True)
                 if achado is not None:
                     entregues += 1
                     self.estado.marcar_entregue(self._chave(pista), _agora(), achado.id, nome)
@@ -1178,18 +1196,21 @@ class MotorCanal(Motor):
         foi entregue: a página permanente não volta todo dia, e a prorrogação e a edição nova voltam."""
         if not self._le_o_texto(f):
             return None
-        from ..descoberta.texto_do_financiador import chamada_da_pagina
+        from ..descoberta.texto_do_financiador import chamada_da_pagina, nome_na_chave
         # «até 15 de março», sem o ano: só com a data que a página declara; a calculada seria a de uma notícia do lado, e a chamada de 2024 reabriria
         m = re.search(rb"""<meta[^>]+article:published_time["'][^>]*content=["'](20\d\d-\d\d-\d\d)""", conteudo)
         publicado = m[1].decode() if m else None
+        try:
+            date.fromisoformat(publicado or "")
+        except ValueError:                                          # «2027-02-30»: a data impossível é como se não houvesse
+            publicado = None
         continua = lambda t: self._continuo(Pista(titulo="", link=f.url, origem=""), None, t)  # noqa: E731
         c = chamada_da_pagina(conteudo, f.url, lambda t: _prazo_vigente_no_texto(_sem_relacionadas(t), publicado=publicado), continua, publicado)
         if c is None:
             return None
         fim = c.prazo.isoformat() if c.prazo else None
-        nome = " ".join(re.findall(r"[a-z0-9]+", _sem_acento(c.titulo)))
         # as datas divergentes sem dono não dão fim (a data errada passaria por prazo informado pela fonte): a chave guarda a última delas
-        marca = hashlib.sha256(f"{f.url.rstrip('/')}|{nome}|{fim or c.ultima or 'continuo'}".encode()).hexdigest()[:16]
+        marca = hashlib.sha256(f"{f.url.rstrip('/')}|{nome_na_chave(c.titulo)}|{fim or c.ultima or 'continuo'}".encode()).hexdigest()[:16]
         return Pista(titulo=c.titulo, link=f.url, origem="texto da própria página",
                      extra={"chave_da_chamada": f"chamada:{marca}", **({"fim": fim} if fim else {})})
 
@@ -1213,7 +1234,11 @@ class MotorCanal(Motor):
             f = f.model_copy(update={"url": preencher(f.url, hoje_local())})
         if f.tipo == "pagina":
             ass = vigilancia.assinatura(r.conteudo, f.seletor)
-            propria = self._da_propria_pagina(f, r.conteudo)
+            try:
+                propria = self._da_propria_pagina(f, r.conteudo)
+            except Exception as e:  # noqa: BLE001 — o texto da página nunca derruba a leitura dos links dela
+                propria = None
+                self.relatorio.append(f"{f.nome}: o texto da própria página não foi lido ({type(e).__name__}: {str(e)[:120]})")
             if propria:                                             # a assinatura não vê as datas: a prorrogação é mudança
                 ass = f"{ass} {self._chave(propria)}"
             if self._pagina_ja_lida(f, ass):
@@ -1303,6 +1328,7 @@ class MotorCanal(Motor):
         self._lista_vazia = not ficam
         # as vagas do dia: primeiro as nunca abertas, depois as abertas há mais tempo; por fim as que não abriram, que já têm a fila delas
         olhadas, hoje = self.estado.olhadas(f.nome), hoje_local().isoformat()
+        ficam = [p for p in ficam if olhadas.get(self._marca_olhada(p)) != hoje]      # R49: a que a fila das que não abriram já leu hoje
         vagas = PAGINAS_POR_GRUPO - (sum(d == hoje for d in olhadas.values()) if self.estado.rodada(f.nome) else 0)     # a leitura cortada pelo tempo continua
         ficam.sort(key=lambda p: (self.estado.na_fila(f.nome, p.link) is not None, olhadas.get(self._marca_olhada(p), "")))
         return ficam[:max(vagas, 0)]

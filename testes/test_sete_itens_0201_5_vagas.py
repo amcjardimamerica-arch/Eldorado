@@ -182,3 +182,14 @@ def test_a_falha_de_hoje_nao_apaga_a_leitura_boa_de_ontem(tmp_path):
         estado.leitura(y["nome"], "2027-03-20T12:00:00+00:00")
     x = maurilandia(hoje + timedelta(days=10))
     assert x["ultima"] == "2027-03-20" and not x["motivo"]
+
+
+def test_a_pagina_que_a_fila_leu_hoje_nao_e_pedida_de_novo_pela_busca(mundo):
+    """R49: a página fora do ar ontem era pedida duas vezes no dia em que voltava: pela fila das que não abriram e pela busca."""
+    mundo.pistas = mundo.pagina(range(4))
+    mundo.fora = {1: "status 503"}
+    mundo.dia(0)
+    mundo.fora = {}
+    for n in (1, 2):
+        mundo.dia(n)
+        assert mundo.abertas.count(1) == 1, n

@@ -170,6 +170,18 @@ class EstadoMotor:
         """As páginas que não abriram nesta leitura e não couberam na fila: a fonte não pode ser dada como «sem mudança»."""
         return self._de_fora.get(fonte, set())
 
+    def transbordo(self, fonte: str) -> tuple[date | None, str]:
+        """Desde que dia a fila desta fonte não cabe (None: cabe), e a assinatura da lista nesse tempo: a gravada passa a ser a de «reler»."""
+        dia, _, assinatura = (self.assinatura(f"transbordou · {fonte}") or "").partition(" ")
+        return (date.fromisoformat(dia) if dia else None), assinatura
+
+    def guardar_transbordo(self, fonte: str, desde: date | None, em: str, manter: bool = False) -> None:
+        """manter: só o dia muda; a assinatura da lista continua a guardada."""
+        lista = self.transbordo(fonte)[1] if manter else self.assinatura(fonte) or ""
+        valor = f"{desde.isoformat()} {lista}" if desde else ""
+        if valor != (self.assinatura(f"transbordou · {fonte}") or ""):
+            self.gravar_assinatura(f"transbordou · {fonte}", valor, em)
+
     def na_fila(self, fonte: str, link: str) -> dict[str, Any] | None:
         return self._nao_abriu(fonte).get(link)
 
