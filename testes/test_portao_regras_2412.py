@@ -132,3 +132,18 @@ def test_o_portao_tem_tempo_e_navegador_para_todas_as_travas():
     com_a_pasta = [i for i, p in enumerate(passos) if "PLAYWRIGHT_BROWSERS_PATH: /tmp/navegador-das-travas" in p]
     assert com_a_pasta == [navegador[0], portao[0]]                          # só estes dois passos
     assert "playwright install chromium" in Path(".github/workflows/qualidade.yml").read_text(encoding="utf-8")
+
+
+def test_o_comando_do_fluxo_usa_o_limite_do_portao(tmp_path, monkeypatch):
+    """02/01/2027: o comando «eldorado travas» trazia 12 minutos próprios, e o limite novo do portão não chegava à produção."""
+    from typer.testing import CliRunner
+
+    from eldorado.base.nucleo import comandos
+    pedidos = []
+    monkeypatch.setattr(comandos, "_cfg", lambda _: ({}, tmp_path, tmp_path))
+    monkeypatch.setattr(P, "conferir", lambda **k: pedidos.append(k["limite_s"]) or
+                        {"em": "", "duracao_s": 0, "regras": 0, "travas": 0, "conferidas": 0, "quebradas": [], "nao_conferidas": [], "lentas": []})
+    for argumentos in (["travas"], ["travas", "--limite-min", "2"]):
+        r = CliRunner().invoke(comandos.app, argumentos)
+        assert r.exit_code == 0, r.output
+    assert pedidos == [P.LIMITE_S, 120]

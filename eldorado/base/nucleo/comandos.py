@@ -475,7 +475,7 @@ def copia_drive():
 @app.command()
 def travas(
     partes: int = typer.Option(0, help="quantas partes ao mesmo tempo (0: uma por núcleo da máquina, até 4)"),
-    limite_min: float = typer.Option(12, help="para aqui e diz o que ficou sem conferir (o passo do fluxo tem 15 minutos)"),
+    limite_min: float = typer.Option(0, help="para aqui e diz o que ficou sem conferir (0: o limite do portão, LIMITE_S)"),
     config: Path = CONFIG,
 ):
     """O portão das regras da titular: roda todas as travas do registro (config/regras_titular.json) e o teste-mestre.
@@ -484,7 +484,7 @@ def travas(
 
     _, dados, _ = _cfg(config)
     portao_regras.em_andamento(dados)
-    r = portao_regras.conferir(partes=partes, limite_s=limite_min * 60)
+    r = portao_regras.conferir(partes=partes, limite_s=limite_min * 60 or portao_regras.LIMITE_S)
     portao_regras.guardar(r, dados)
     textos = {x["id"]: x["regra"][:90] for x in json.loads(portao_regras.REGISTRO.read_text(encoding="utf-8"))["regras"]}
     for q in r["quebradas"]:
