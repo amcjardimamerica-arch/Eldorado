@@ -15,7 +15,7 @@ import unicodedata
 import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Iterable, Literal
+from typing import Any, Callable, Iterable, Literal
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -27,7 +27,7 @@ from ..acesso.escada import Bloqueado, Escada, Indisponivel, Pendente
 from ..acesso.leve import DegrauLeve
 from ..acesso.local import DegrauLocal
 from ..acesso.navegador import DegrauLightpanda, DegrauNavegador
-from ..descoberta import arquivos_web, dados_abertos, estrutura_site, vigilancia
+from ..descoberta import arquivos_web, dados_abertos, edicoes, estrutura_site, vigilancia
 from ..descoberta.metabusca import Metabusca
 from ..descoberta.municipios import citados, na_pergunta
 from ..descoberta.palavras_de_entrada import (  # noqa: F401
@@ -130,6 +130,9 @@ class CfgFonte(_Base):
     cadeia: list[CfgElo] = Field(default_factory=list)          # tipo "cadeia": os elos, do primeiro (o endereço da fonte) ao último
     especial: dict[str, Any] = Field(default_factory=dict)      # destino especial: o mapa desta fonte (vale sobre o do motor)
     pista: CfgPistaCadeia | None = None
+    # 02/01/2027 (item 6 do parecer): o diário numerado, na fonte em cadeia: onde está, em cada item da lista de edições, o número e a data
+    # dela (como nos campos do primeiro elo). O Cérebro guarda a última edição, e o número pulado é cobrado até ser lido
+    edicoes: dict[Literal["numero", "data"], str] = Field(default_factory=dict)
     # 08/11/2026: o filtro da fonte (campo → expressão): só seguem as pistas cujos campos casam — titulo, resumo, link ou
     # qualquer dado do item (orgao, uf, municipio, dono...). Ex.: o dono institucional de uma oportunidade do Mapa da Cultura.
     filtro: dict[str, str] = Field(default_factory=dict)
@@ -1216,16 +1219,22 @@ class MotorCanal(Motor):
         fila, pedidos = self._fila(f, hoje), set()
         de_um_dia = len(UM_DIA.findall(f.url)) == 1
         sessao = {"sessao": True} if any(e.corpo for e in elos) else {}
+        listas: dict[str, bytes | None] = {}                         # as listas de edições desta leitura, para o caderno do diário numerado
 
         def buscar(url: str, *corpo: Any) -> Any:
             pedidos.add(url)
-            return self.escada.buscar(url, *corpo, **sessao)
+            r = self.escada.buscar(url, *corpo, **sessao)
+            if url in listas:
+                listas[url] = r.conteudo
+            return r
 
         def ler(url: str, guardado: dict[str, Any] | None = None) -> tuple[list[dict[str, Any]], list[Exception]]:
             """24/12/2026: os itens (da cadeia inteira ou, no que estava na fila, do elo que tinha falhado em diante) e os motivos do que não
             abriu. Antes a falha era só uma linha do relatório, e a lista vazia passava por boa: 2.471 leituras em cadeia, nenhuma falha.
             O que abriu sai da fila; o documento que não abriu fica nela (menos o do formulário: o endereço não diz o que foi pedido)."""
             ja, comeco, motivos = len(relato), guardado.get("elo", 0) if guardado else 0, []
+            if f.edicoes and not comeco:
+                listas[url] = None
             itens = percorrer(buscar, url, elos[comeco:], relato, guardado.get("item")) if guardado else percorrer(buscar, url, elos, relato)
             for u in pedidos - {x.endereco for x in relato if isinstance(x, Falha)}:
                 fila.pop(u, None)
@@ -1254,7 +1263,9 @@ class MotorCanal(Motor):
                 if not novos:
                     break
             relato.append(f"{pg - f.paginacao.inicio + 1} página(s) lida(s), {len(itens)} item(ns)")
+        conferir_edicoes = self._cobrar_edicoes(f, elos, listas, pedidos, relato, fila, hoje) if f.edicoes else lambda: None
         if motivos and not itens:
+            conferir_edicoes()
             self.relatorio.extend(f"{f.nome}: {x}" for x in relato[:10])
             raise motivos[0]
         atrasados: list[dict[str, Any]] = []
@@ -1265,6 +1276,7 @@ class MotorCanal(Motor):
                 if url in fila:                                      # falhou de novo: vai para o fim da fila, até o dia seguinte
                     fila[url] = fila.pop(url)
                 break
+        conferir_edicoes()
         self.relatorio.extend(f"{f.nome}: {x}" for x in relato[:10])
         if not itens and any(isinstance(x, Vazia) for x in relato):     # 31/12/2026: o dia sem publicação não é defeito da fonte
             self._vazia_da_cadeia = next(str(x) for x in relato if isinstance(x, Vazia))
@@ -1285,6 +1297,67 @@ class MotorCanal(Motor):
             return atrasadas or None
         self.estado.gravar_assinatura(f.nome, self._assinatura_com_a_regra(f, ass), _agora())
         return pistas + atrasadas
+
+    def _cobrar_edicoes(self, f: CfgFonte, elos: list[Any], listas: dict[str, bytes | None], pedidos: set[str], relato: list[str],
+                        fila: dict[str, dict[str, Any]], hoje: date) -> Callable[[], None]:
+        """02/01/2027 (item 6 do parecer): o diário numerado. Anota no caderno as edições que as listas mostram e põe na fila o que falta: o
+        documento que a própria lista aponta ou, no diário pedido por dia, as listas dos dias entre as duas edições lidas. Devolve a conferência,
+        para depois de a fila ser lida."""
+        from ..descoberta.cadeia import Falha, formatar
+        caderno = self.estado.abrir_caderno(f.nome)
+        por_dia = len(UM_DIA.findall(f.url)) == 1 and EDICAO_DE_ONTEM.search(f.url) is not None
+
+        def vistas() -> dict[int, list[edicoes.Edicao]]:
+            saida: dict[int, list[edicoes.Edicao]] = {}
+            for url, conteudo in listas.items():
+                for e in edicoes.da_lista(conteudo, url, elos[0], f.edicoes, _para_data) if conteudo else []:
+                    saida.setdefault(e.numero, []).append(e)
+            return saida
+
+        def endereco(e: edicoes.Edicao) -> str:
+            return formatar(elos[1].url or "", e.item) if len(elos) > 1 else ""
+
+        def dias(x: dict[str, Any]) -> list[str]:
+            """As listas dos dias em que a edição que falta pode ter saído, com o que a fila guarda de cada uma."""
+            if not (por_dia and x["de"] and x["ate"]):
+                return []
+            de, ate = date.fromisoformat(x["de"]), date.fromisoformat(x["ate"])
+            return [(de + timedelta(days=n + 1)).isoformat() for n in range((ate - de).days or 1)][:POR_LER_DIAS]
+        antes, na_lista = caderno.get("ultima"), vistas()
+        if aviso := edicoes.anotar(caderno, [e for v in na_lista.values() for e in v], hoje):
+            self.relatorio.append(f"{f.nome}: {aviso}")
+        cobradas = {int(n) for n in caderno.get("faltam", {})} | ({antes} if antes is not None else set())
+        if caderno.get("ultima") != antes or "enderecos" not in caderno:
+            lidos = set(caderno.get("enderecos") or []) if antes is not None else {endereco(e) for v in na_lista.values() for e in v}
+            caderno["enderecos"] = [endereco(e) for e in na_lista.get(caderno.get("ultima"), [])]
+        else:
+            lidos = set(caderno["enderecos"])
+        for n in sorted(cobradas & set(na_lista)):                   # da última já vista, só a edição extra, que leva o mesmo número
+            for e in na_lista[n]:
+                if (u := endereco(e)) and u not in pedidos and u not in lidos:
+                    fila.setdefault(u, {"em": hoje.isoformat(), "elo": 1, "item": e.item})
+        for n, x in caderno.get("faltam", {}).items():
+            for dia in dias(x) if int(n) not in na_lista else []:
+                if (u := preencher(f.url, date.fromisoformat(dia))) not in pedidos:
+                    fila.setdefault(u, {"em": dia})
+
+        def conferir() -> None:
+            agora, abertos = vistas(), pedidos - {x.endereco for x in relato if isinstance(x, Falha)}
+
+            def lida(n: int) -> bool | None:
+                x = caderno["faltam"][str(n)]
+                guardados = x.setdefault("enderecos", [])
+                guardados += [u for e in agora.get(n, []) if (u := endereco(e)) and u not in guardados]
+                if guardados:
+                    x["enderecos"] = [u for u in guardados if u not in abertos]
+                    if not x["enderecos"]:
+                        return True
+                    return False if all(u in pedidos and u not in fila for u in x["enderecos"]) else None    # pedido, e o site disse que não existe
+                if por_dia:
+                    return False if all(preencher(f.url, date.fromisoformat(d)) in abertos for d in dias(x)) else None
+                return False if len(agora) > 1 else None             # a lista do ano sem o número; a página só da edição do dia nada prova
+            self.relatorio.extend(f"{f.nome}: {x}" for x in edicoes.conferir(caderno, hoje, lida))
+        return conferir
 
     def _fila(self, f: CfgFonte, hoje: date) -> dict[str, dict[str, Any]]:
         """O que falta ler desta fonte (24/12/2026): o que não abriu nos outros dias e, na fonte que pede a edição de ontem, a leitura de

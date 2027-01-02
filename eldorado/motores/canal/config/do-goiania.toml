@@ -69,6 +69,7 @@ nome = "Diário Oficial de Goiânia — lista oficial do ano → as duas ediçõ
 url = "https://www.goiania.go.gov.br/shtml//portal/casacivil/lista_diarios.asp?ano={hoje:%Y}"
 tipo = "cadeia"
 papel = "principal"
+edicoes = { numero = 're:_0*(\d+)(?:_edi)?\.pdf', data = 're:/do_(\d{8})_' }   # 02/01/2027: o número pulado é cobrado até ser lido
 
 [[fonte.cadeia]]
 formato = "html"

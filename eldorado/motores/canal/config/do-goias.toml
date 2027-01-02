@@ -22,6 +22,7 @@ nome = "Diário Oficial do Estado — os atos legislativos do terceiro setor (le
 url = "https://diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/{hoje-1:%Y-%m-%d}.json"   # 24/12/2026: à meia-noite a do dia ainda não saiu
 tipo = "cadeia"
 papel = "alternativa"
+edicoes = { numero = "numero", data = "data" }   # 02/01/2027: o número pulado é cobrado até ser lido
 # 02/01/2027: só leis; os editais da mesma edição vêm da fonte principal
 lexico = { entrada_comum = false, exige_na_pagina = ["re:inscricoes|periodo de inscric|prazo (de|para) (as? )?(inscric|envio|entrega|apresenta|receb)|edital de (chamamento|chamada|selecao|fomento|premia|credenciamento)|(aviso|abertura) (de|do) (edital|chamamento|credenciamento|chamada)|torna publico .{0,200}(chamamento|selecao|credenciamento|edital)|recebimento d(e|as) (propostas|projetos|envelopes)"], termos = ["re:terceiro setor|sociedade civil|(^| )oscs?( |$|,)|organiza[çc][õo]es? (da sociedade civil|sociais|n[ãa]o governamentais)|sem fins lucrativos|filantr[óo]p|cebas|13.019|mrosc|utilidade p[úu]blica|subven[çc]|termo de (fomento|colabora)|associa[çc][õo]es|entidades? (sociais|assistenciais|sem fins|beneficentes|filantr|culturais|esportivas)|voluntari|emendas? (parlamentar|impositiv|individua)|doa[çc][ãa]o (de|a) (bens|materiais|im[óo]veis|recursos)|chamamento p[úu]blico|cooperativas? (sociais|solid)|economia solid|organiza[çc][ãa]o social"], vetos = ["re:aquisicao de generos alimenticios|agricultura familiar e do empreendedor familiar rural|lei n?.? ?11\\.?947", "re:desapropria|imiss[ãa]o na posse|denomina|t[íi]tulo de cidad[ãa]o|honra ao m[ée]rito|medalha|comenda|sess[ãa]o solene|homenage|campanhas? de utilidade p|informa[çc][õo]es de utilidade p|emissoras de (r[áa]dio|televis)|decreto or[çc]ament|cr[ée]dito (suplementar|especial)|abre (ao|cr[ée]dito)|servid[ãa]o administrativa|nomea|exonera|f[ée]rias|aposentadoria|pens[ãa]o|licen[çc]a|dia (estadual|municipal) d", "re:novembro negro|banda marcial|apresenta[çc][ãa]o (de|da|do) banda|outubro rosa|novembro azul|calend[áa]rio c[íi]vico"], termos_em = "tudo" }   # 09/11/2026: o léxico do motor alego-pl (cada fonte reunida mantém o próprio filtro)
 
@@ -71,6 +72,7 @@ nome = "Diário Oficial de Goiás — edições de ontem (os suplementos publica
 url = "https://diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/{hoje-1:%Y-%m-%d}.json"
 tipo = "cadeia"
 papel = "alternativa"
+edicoes = { numero = "numero", data = "data" }   # 02/01/2027: o número pulado é cobrado até ser lido
 
 [[fonte.cadeia]]
 formato = "json"
@@ -91,6 +93,8 @@ resumo = "{caminho} · edição {numero} · protocolo {protocolo}"
 # 08/11/2026 (passada no Chrome): a busca de texto completo do próprio DOE (a mesma do formulário "Buscar no ABC", Elasticsearch)
 # com período — nos 30 d achou 13 chamamentos para OSC e cultura (Santo Antônio do Descoberto, DGPP, SEDS, CMDCA Catalão, PNAB de
 # Quirinópolis, Vianópolis, Mossâmedes, Piracanjuba, Panamá…) que a leitura da edição do dia trazia com título genérico ("Edital").
+# 02/01/2027: 53 leituras, nenhum achado; as 45 primeiras pediam o texto «{termo}». Das 8 seguintes não se guardou a resposta, e a causa não tem
+# prova: a leitura passa a dizer se a consulta veio vazia ou se trouxe texto em que nenhum aviso foi reconhecido
 [[fonte]]
 nome = "Diário Oficial de Goiás — busca de texto completo: avisos de chamamento público (ontem e hoje)"
 url = "https://diariooficial.abc.go.gov.br/busca/busca/buscar/query/1/di:{hoje-1:%Y-%m-%d}/df:{hoje:%Y-%m-%d}/?1=1&q=%22{termo}%22"
@@ -124,6 +128,7 @@ nome = "Diário Oficial do Estado — as matérias do Ministério Público, da d
 url = "https://diariooficial.abc.go.gov.br/apifront/portal/edicoes/edicoes_from_data/{hoje-1:%Y-%m-%d}.json"   # 24/12/2026: à meia-noite a do dia ainda não saiu
 tipo = "cadeia"
 papel = "alternativa"
+edicoes = { numero = "numero", data = "data" }   # 02/01/2027: o número pulado é cobrado até ser lido
 lexico = { exige_na_pagina = ["re:inscricoes|periodo de inscric|prazo (de|para) (as? )?(inscric|envio|entrega|apresenta|receb)|edital de (chamamento|chamada|selecao|fomento|premia|credenciamento)|(aviso|abertura) (de|do) (edital|chamamento|credenciamento|chamada)|torna publico .{0,200}(chamamento|selecao|credenciamento|edital)|recebimento d(e|as) (propostas|projetos|envelopes)"], termos = ["re:destina|tac\\b|ajustamento de conduta|doa[çc][ãa]o|cadastr|chamamento|edital|entidade|compor|presta[çc][ãa]o pecuni"], vetos = ["re:aquisicao de generos alimenticios|agricultura familiar e do empreendedor familiar rural|lei n?.? ?11\\.?947", "re:concurso|est[áa]gio|licita|preg[ãa]o|resultado final|nomea|exonera", "re:credenciamento (p[úu]blico )?(para cadastro )?de bachar|bachar[ée]is|capacita[çc][ãa]o|\\bcursos?\\b|\\bpalestras?\\b|semin[áa]rio|\\breuni[ãa]o|\\bvisitas?\\b|\\bcampanhas?\\b|como atuar"], termos_em = "tudo" }   # 09/11/2026: o léxico do motor mpgo-destinacao (cada fonte reunida mantém o próprio filtro)
 
 [[fonte.cadeia]]

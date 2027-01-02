@@ -111,6 +111,7 @@ def percorrer(buscar: Callable[[str], Any], url: str, elos: list[Elo], relatorio
     atuais: list[dict[str, Any]] = [{**(campos or {}), "_url": url}]
     for n, elo in enumerate(elos):
         proximos: list[dict[str, Any]] = []
+        reconhecidos = 0
         for pai in atuais:
             endereco = pai["_url"] if n == 0 else formatar(elo.url or "", pai)
             corpo = {formatar(k, pai): formatar(v, pai) for k, v in elo.corpo.items()} if elo.corpo else None
@@ -121,6 +122,7 @@ def percorrer(buscar: Callable[[str], Any], url: str, elos: list[Elo], relatorio
                     texto = str(pai.get(elo.campos["de"]) or "")
                     filhos = [{k: re.sub(r"\s+", " ", v or "").strip() for k, v in m.groupdict().items()}
                               for m in re.finditer(elo.itens, texto)][:elo.limite]
+                    reconhecidos += len(filhos)
                     for f in filhos:
                         item = {**{k: v for k, v in pai.items() if k not in ("_url", elo.campos["de"])}, **f, "_url": pai["_url"]}
                         if all(re.search(rx, str(item.get(campo) or ""), re.I) for campo, rx in elo.filtro.items()):
@@ -156,5 +158,7 @@ def percorrer(buscar: Callable[[str], Any], url: str, elos: list[Elo], relatorio
                 relatorio.append(Vazia(f"elo {n + 1}: {len(filhos)} publicação(ões) lida(s), nenhuma do assunto"))
             elif not filhos and elo.formato == "json" and _lista_vazia(r.conteudo, elo):
                 relatorio.append(Vazia(f"elo {n + 1}: a consulta respondeu, sem publicação no período"))
+        if atuais and not reconhecidos and elo.formato == "linhas" and elo.campos.get("de"):   # 02/01/2027: não é o mesmo que a consulta vazia
+            relatorio.append(f"elo {n + 1}: {len(atuais)} texto(s) lido(s), nenhum registro reconhecido")
         atuais = proximos
     return atuais

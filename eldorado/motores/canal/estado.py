@@ -55,6 +55,7 @@ class EstadoMotor:
         self._entregue_fonte: dict[str, str] = {}
         self._por_ler: dict[str, dict[str, dict[str, Any]]] = {}
         self._paginas: dict[str, dict[str, dict[str, Any]]] = {}
+        self._cadernos: dict[str, dict[str, Any]] = {}
 
     # ---- a entrega ao Cérebro ----
     def _entregar(self, tipo: str, dados: dict[str, Any]) -> None:
@@ -114,6 +115,12 @@ class EstadoMotor:
         ser entregue continua na fila."""
         self._por_ler[fonte] = {**novos, **json.loads(self.assinatura(f"por ler · {fonte}") or "{}")}
         return self._por_ler[fonte]
+
+    def abrir_caderno(self, fonte: str) -> dict[str, Any]:
+        """02/01/2027: o caderno de edições de um diário numerado (descoberta/edicoes.py): a última vista e as que faltam ler. Como a fila, só é
+        gravado com a leitura terminada: a cortada pelo tempo não entregou os atos."""
+        self._cadernos[fonte] = json.loads(self.assinatura(f"edições · {fonte}") or "{}")
+        return self._cadernos[fonte]
 
     # ---- a página do achado que não abriu (02/01/2027): não foi lida, logo não foi recusada; é pedida de novo no dia seguinte ----
     def _nao_abriu(self, fonte: str) -> dict[str, dict[str, Any]]:
@@ -236,6 +243,9 @@ class EstadoMotor:
         fila = self._por_ler.pop(fonte, None)
         if fila is not None and (valor := json.dumps(fila, ensure_ascii=False)) != (self.assinatura(f"por ler · {fonte}") or "{}"):
             self.gravar_assinatura(f"por ler · {fonte}", valor, em)
+        caderno = self._cadernos.pop(fonte, None)
+        if caderno is not None and (valor := json.dumps(caderno, ensure_ascii=False)) != (self.assinatura(f"edições · {fonte}") or "{}"):
+            self.gravar_assinatura(f"edições · {fonte}", valor, em)
         self.gravar_nao_abriu(fonte, em)
 
     def retorno(self, achado: str, fonte: str | None, decisao: str, motivo: str | None, em: str) -> None:

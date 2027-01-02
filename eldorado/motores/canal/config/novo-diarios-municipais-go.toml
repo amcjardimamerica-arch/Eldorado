@@ -25,6 +25,8 @@ nome = "Diário Municipal de Goiás (AGM) — a edição do dia → os atos, com
 url = "https://www.diariomunicipal.com.br/agm/"
 tipo = "cadeia"
 papel = "principal"
+# 02/01/2027: o número que falta fica à vista. O site só mostra a edição do dia, e as anteriores pedem um formulário nunca gravado: sem endereço inventado
+edicoes = { numero = 're:publicado_(\d+)_', data = 're:publicado_\d+_(\d{4}-\d\d-\d\d)' }
 
 [[fonte.cadeia]]
 formato = "html"
@@ -76,6 +78,8 @@ tipo = "pagina"
 papel = "alternativa"
 
 # 09/11/2026: local novo (novo — pesquisa Chrome 09/11) — fonte
+# 02/01/2027: o rótulo «FGM» não tem prova. Na relação de cidades do Querido Diário (gravada em 23/10/2026), só Picos, do Piauí, publica neste
+# endereço, e nenhuma das 16 goianas. Fica como está até alguém abrir a página: o endereço só sai por decisão da titular
 [[fonte]]
 nome = "Diário Oficial dos Municípios (FGM) — consulta geral"
 url = "https://www.diarioficialdosmunicipios.org/consulta/ConPublicacaoGeral/ConPublicacaoGeral.php"
