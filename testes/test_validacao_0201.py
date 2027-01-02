@@ -133,3 +133,37 @@ def test_o_ato_do_diario_nao_recebe_a_edicao_de_outro_estado():
     assert Voo()._a10(livro("https://www-storage.voxtecnologia.com.br/?m=sigpub.publicacao&f=3392&i=publicado_114694.pdf#ato-309")) == []
     # o site da própria prefeitura continua sendo procurado
     assert Voo()._a10(livro("https://www.goiania.go.gov.br/diario/do.pdf#ato-12")) == ["https://www.goiania.go.gov.br/edital.pdf"]
+
+
+def test_a_contestacao_da_titular_nao_e_reaberta_pela_regua(gravador, bancos, tmp_path, monkeypatch):
+    """A primeira passagem depois do reparo reabriu o prazo alheio de Posse («19 de dezembro de 2026»), de Porangatu e de Goiatuba (a mesma
+    conferência que devolve o prazo contestado por uma régua errada) e os arquivou de novo. A contestação da titular fica."""
+    from datetime import date, timedelta
+
+    from conftest import ev
+    from test_edicao_nova_2512 import Linha
+    from test_linha_cartorio import VALORES, livro
+    from test_selo_ao_encerrar_2512 import DEPOIS
+
+    from eldorado.base.cartorio import auditoria
+    from eldorado.base.nucleo.correcoes import identidade_da_certidao
+
+    item, fim = "Prazo de inscrição", f"{date.today() + timedelta(days=60):%d/%m/%Y}"
+    linha = Linha(gravador, bancos, tmp_path)
+    linha.gravar([e for e in livro("P", "preparacao", itens=tuple(VALORES)) if e.dados.get("item") != item])
+    linha.gravar([ev("certidao.gravada", livro_id="P", item=item, valor=f"até {fim}", trecho=f"As inscrições vão até {fim}.", pagina=1,
+                     fase="certificacao", situacao="contestado", em=DEPOIS)])
+    cid = linha.b.execute("SELECT id FROM certidao WHERE item = ?", (item,)).fetchone()[0]
+    assert auditoria.a_reabrir(linha.b).get("P") == {cid}                            # a que a régua contestou volta
+    monkeypatch.setattr(auditoria, "CONTESTADAS_PELA_TITULAR", frozenset({identidade_da_certidao(linha.b, cid)["prova"]}))
+    assert "P" not in auditoria.a_reabrir(linha.b)                                    # a que a titular contestou fica
+
+
+def test_a_lista_da_titular_e_a_do_reparo_dos_seis_avisos():
+    import json
+    from pathlib import Path
+
+    from eldorado.base.cartorio.auditoria import CONTESTADAS_PELA_TITULAR
+    reparo = Path(__file__).parent.parent / "eventos/2027/01/02/titular-avisos-0201.jsonl"
+    provas = {json.loads(x)["dados"]["prova"] for x in reparo.read_text(encoding="utf-8").splitlines() if '"certidao.contestada"' in x}
+    assert provas and provas <= CONTESTADAS_PELA_TITULAR

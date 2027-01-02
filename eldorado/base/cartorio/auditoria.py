@@ -578,6 +578,23 @@ def respostas_a_reabrir(con: sqlite3.Connection) -> dict[str, set[int]]:
     return saida
 
 
+# 02/01/2027 (titular: a validação de 02/01; «Qualquer ordem já está autorizado»): as certidões que a titular contestou por virem de outra
+# edição ou de outro diário (os 6 avisos de Goiás: eventos/2027/01/02/titular-avisos-0201.jsonl), pela prova, a mesma em qualquer banco.
+# A reabertura de `a_reabrir` é para o que uma RÉGUA errada contestou; a contestação da titular nunca volta sozinha. Sem isto, a primeira
+# passagem reabriu o prazo alheio de Posse, Porangatu e Goiatuba e os arquivou de novo
+CONTESTADAS_PELA_TITULAR = frozenset({
+    "11e9d6715834072705e76387", "13ed13a64a714b72ca48034d", "15350a080eb03b4dc22e4e8a", "195f351c2b01c6136a29f539", "20de9ef50c80db3448c372f9",
+    "2886e951a3c653a0fb6c1bb5", "2c7f854e7a418d916c33b0e4", "2ede7e65212d82fa2fbdfb19", "30d373ddc52d21858cc42d20", "367d8ac1e089c78fafdfa713",
+    "39048615994c449d129b2d25", "4eabd6962db85a9e6bf5cdcc", "50e64781300f8e2f042a4a09", "516b102c8d95f01daecbfc9e", "5260b12bf1e008f1c92db36b",
+    "547d1da0d70f90d56a2cbdca", "558951ac709f2e7107cd03c4", "58432591c0218d69441be34f", "58f7bcd4dd49f1a4e7e4fc49", "5af3bdd15d1e7b63960edd5a",
+    "5f1e5f1f2a6b4234195d35e9", "609abb9c784983d20c1498ab", "6f29f3eaeb7c8d5bbe41ba31", "767d526cf4f384b99b125865", "781af82744907dfd8ed363aa",
+    "7a193f6781e58909f23ac4a3", "7b7c18db2110e502faa4046d", "7e81ac38c1c1093e372f855a", "924a34e2ea8276690c86685f", "930cf581cb80f612b4a483fa",
+    "a5d72a25049f685cbe338cb6", "a7461d36007aaed091444780", "ac6b35208657e35a972ea2d9", "af62c5f4564d4baa4aade4c7", "b13c95682164f239a8ffa288",
+    "bd68a0e4394f1ecb2a49fbde", "c321b98bda5f555346f80bed", "d80367a4f3785b5cd50a8e8a", "e25b46226a51f7e87cb11a84", "e8ecca69bc49f7f0185e99ac",
+    "f2254e190baa3ac6daf6e5cd", "f3c2bf1c33cb58b04153f93f",
+})
+
+
 def a_reabrir(con: sqlite3.Connection) -> dict[str, set[int]]:
     """{livro: as certidões que uma régua errada contestou e que voltam a valer}: o prazo contínuo que o Claude leu (`prazos_a_reabrir`) e,
     desde 24/12/2026, a data sem ano que a conferência deixou de ver como data («27 de fevereiro») e a resposta por extenso de quem leu o
@@ -615,6 +632,10 @@ def a_reabrir(con: sqlite3.Connection) -> dict[str, set[int]]:
     for lid in [x for x in todas if x in abertas]:
         todas[lid] = {cid for cid in todas[lid] if not da_passada(dict(zip(
             ("livro_id", "item", "em"), con.execute("SELECT livro_id, item, em FROM certidao WHERE id = ?", (cid,)).fetchone(), strict=True)), abertas)}
+        if not todas[lid]:
+            del todas[lid]
+    for lid in list(todas):                                 # 02/01/2027: a contestação da titular fica (CONTESTADAS_PELA_TITULAR)
+        todas[lid] = {cid for cid in todas[lid] if identidade_da_certidao(con, cid).get("prova") not in CONTESTADAS_PELA_TITULAR}
         if not todas[lid]:
             del todas[lid]
     return todas
