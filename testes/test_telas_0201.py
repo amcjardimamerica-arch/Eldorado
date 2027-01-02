@@ -13,7 +13,7 @@ import pytest
 P = Path("eldorado/base/painel/pagina")
 PAG, CSS, FAROL = ((P / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.css", "farol-gestao.css"))
 SJ = PAG[PAG.index('<div id="sj">'):PAG.index("</section>\n<section id=\"v-piloto-posto\"")]
-CAL = PAG[PAG.index("  const CANON=["):PAG.index("let larg=0;")]
+CAL = PAG[PAG.index("  const CANON=["):PAG.index('$("sj-hoje").onclick=')]
 
 
 def test_o_botao_central_menor_em_todas_as_paginas():
@@ -36,13 +36,20 @@ def test_o_calendario_trava_o_objeto_e_so_a_lista_rola():
 
 
 def test_o_filtro_por_tema_comeca_em_todos_e_nao_perde_edital():
-    assert 'TEMA=""' in PAG and ">Todos <small>${vale.length}</small>" in CAL and "return l.length?l:[GER[0]]" in CAL     # sem tema conhecido, Várias áreas
+    assert 'TEMA=""' in PAG and '<option value="">Todos os temas (${vale.length})</option>' in CAL and "return l.length?l:[GER[0]]" in CAL     # sem tema conhecido, Várias áreas
     assert "semFora(DOMES)" in CAL and "botaoFora(DOMES)" in CAL                                                       # R67: a um clique
 
 
 def test_a_medida_do_mes_e_os_dias_que_faltam_continuam():
     for peca in ("for(let d=1;d<=nd;d++)", 'class="hojecol"', 'class="ini"', 'class="selo', 'class="faixa', 'class="resta', "${MES[mes].toLowerCase()}"):
         assert peca in CAL, peca
+
+
+def test_o_campo_dos_dias_so_tem_dias():
+    """Titular, 02/01/2027: «os dias do mês devem ter seu campo sem nome ou preenchimento de letras e informações, tendo somente os dias»."""
+    assert "DSTQQSS" not in PAG and 'class="mais"' not in CAL
+    regua = CAL[CAL.index('<div class="regua">'):CAL.index("const partes=")]
+    assert "nome(x)" not in regua and "br(x" not in regua
 
 
 def test_a_leitura_dupla_usa_a_largura_toda_e_filtra():
@@ -126,13 +133,26 @@ def test_na_tela_de_verdade_a_pagina_nao_rola_e_o_filtro_funciona(tela):
     assert tela.evaluate(topo) == antes and tela.evaluate("()=>document.querySelector('#sj .agenda').getBoundingClientRect().bottom<=innerHeight")      # nem o foco empurra o quadro
     for alvo in ("sj-ant", "sj-seg"):                                                       # nada por cima das setas do mês
         assert tela.evaluate("i=>{const b=document.getElementById(i).getBoundingClientRect();return document.elementFromPoint(b.x+b.width/2,b.y+b.height/2).id}", alvo) == alvo
-    assert tela.get_attribute('#sj-temas [data-t=""]', "aria-pressed") == "true"
+    assert tela.input_value("#sj-tema") == "" and tela.evaluate("()=>document.querySelector('#sj-tema option').textContent") == "Todos os temas (40)"
     vistos = tela.evaluate("()=>{const c=document.getElementById('sj-lista');c.scrollTop=0;const r=c.getBoundingClientRect();return [...c.querySelectorAll('.lin')].filter(l=>{const b=l.getBoundingClientRect();return b.top>=r.top&&b.bottom<=r.bottom}).length}")
     assert vistos >= 9, vistos                                                              # antes eram 5 nesta mesma tela
     for tema, n in (("Cultura", 10), ("Educação", 10), ("Saúde", 10), ("Várias áreas", 10), ("", 40)):       # o de dois temas aparece nos dois
-        toca(tela, f'#sj-temas [data-t="{tema}"]')
+        tela.evaluate("v=>{const s=document.getElementById('sj-tema');s.value=v;s.dispatchEvent(new Event('change'))}", tema)
         assert tela.locator("#sj .lin").count() == n, tema
     assert "<b>" not in tela.inner_html("#sj .lin >> nth=0 >> .nome") and "R$ 10.000,50" in tela.inner_text("#sj .lin >> nth=0 >> .det")
+
+
+@pytest.mark.parametrize(("larg", "alt"), [(1366, 768), (1920, 1080), (1280, 720)])
+def test_o_objeto_3d_tem_o_tamanho_de_sempre(tela, larg, alt):
+    """O giroscópio se enquadra pelo lado menor do quadro dele: a altura da janela menos 16, como antes de o objeto ser travado."""
+    tela.set_viewport_size({"width": larg, "height": alt})
+    tela.evaluate("()=>mostra('calendario')")
+    tela.wait_for_function("()=>document.querySelector('#sj .palco').offsetHeight>0")
+    w, h = tela.evaluate("()=>{const q=document.getElementById('sj-objeto').getBoundingClientRect();return [q.width,q.height]}")
+    nomes = tela.evaluate("""()=>{const l=[...document.querySelectorAll('#sj .lin')].slice(0,9);return l.every(e=>{const r=e.querySelector('.regua').getBoundingClientRect();
+        return [...e.querySelectorAll('.nome,.det,.resta')].every(t=>t.getBoundingClientRect().right<=r.left)&&/^\\d*$/.test(e.querySelector('.regua').textContent.trim())})&&/^[\\d\\s]+$/.test(document.querySelector('#sj-dias .dd').textContent)}""")
+    tela.set_viewport_size({"width": 1366, "height": 768})
+    assert h == alt - 16 and w >= h and nomes, (w, h, nomes)
 
 
 def test_na_tela_de_verdade_a_leitura_dupla_ocupa_a_janela(tela):
