@@ -22,7 +22,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 1 | `.github/workflows/implantar.yml` | name: Implantar (parar, implantar e religar) A regra R09 da titular (25/10/2026, a segunda forma): nunca o mei | em funcionamento | passagem |  | 2 |
 | 2 | `config/arquivos.json` | O catálogo dos arquivos do sistema (o inventário). | em funcionamento |  | inventario, mapa_arquivos, medicao, comandos | 2 |
 | 3 | `config/eldorado.toml` | Configuração do Eldorado. Validada na carga: chave desconhecida ou valor fora do limite impede a passagem. | em funcionamento |  | comandos, config | 4 |
-| 4 | `eldorado/__init__.py` |  | pacote |  |  | 301 |
+| 4 | `eldorado/__init__.py` |  | pacote |  |  | 303 |
 | 5 | `eldorado/base/__init__.py` |  | pacote |  |  | 235 |
 | 6 | `eldorado/base/nucleo/comandos.py` | Os comandos da plataforma: os mesmos no GitHub, no computador da titular e (depois) no painel. | em funcionamento | consolidar, copia_livros, drive, manutencao, memoria, analise_externa, releitura, fila, governador, inventario, pilotos, pilotos_permanentes, regencia, relatorio_turno, retencao, pilotos, solucao, agenda, definicao, executor, fila, nos, config, correcoes, eventos, gravador, ia, portao_regras, dados, vivo, api, escada, leve, navegador, ponte_br, cobertura_municipios, fabrica, motor, otimizacao | .github/workflows/eldorado.yml (eldorado permanente) | 11 |
 | 7 | `scripts/gerar_ponte.py` | 14/11/2026 (R56, S6): gera a lista DOMINIOS do ponte/ponte.php a partir de config/ponte_dominios.txt (os sites | em funcionamento |  | qualidade | 1 |
@@ -126,21 +126,21 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 80 | `config/ponte_dominios.txt` | Os domínios lidos pela ponte da HostGator (o IP brasileiro): a mesma lista que o ponte.php aceita (do Eldorado | em funcionamento |  | ponte_br | 2 |
 | 81 | `config/searxng/settings.yml` | O SearXNG do próprio fluxo (plano C: a metabusca própria, sem custo): só local, sem limitador, com a saída em  | em funcionamento |  | mapa_arquivos, instalar | 0 |
 | 82 | `eldorado/base/motor_modelo/__init__.py` |  | pacote |  |  | 0 |
-| 83 | `eldorado/motores/__init__.py` |  | pacote |  |  | 114 |
+| 83 | `eldorado/motores/__init__.py` |  | pacote |  |  | 116 |
 | 84 | `eldorado/motores/acesso/__init__.py` |  | pacote |  |  | 31 |
-| 85 | `eldorado/motores/canal/__init__.py` |  | pacote |  |  | 50 |
+| 85 | `eldorado/motores/canal/__init__.py` |  | pacote |  |  | 52 |
 | 86 | `eldorado/motores/canal/estado.py` | O aprendizado de cada motor, entregue ao Cérebro (titular, 24/10/2026): NENHUM motor tem banco de dados. O mot | em funcionamento | esquema, eventos, gravador | consolidar, dados, motor | 7 |
-| 87 | `eldorado/motores/descoberta/__init__.py` |  | pacote |  |  | 42 |
+| 87 | `eldorado/motores/descoberta/__init__.py` |  | pacote |  |  | 44 |
 | 88 | `eldorado/motores/descoberta/municipios.py` | Os 246 municípios goianos: o nome de cada um no texto, no endereço e na busca aberta por grupo de cidades (02/ | em funcionamento |  | cobertura_municipios, motor | 1 |
 | 89 | `eldorado/motores/descoberta/palavras_de_entrada.py` | As palavras que chamam edital, numa lista só, para todos os motores de busca (02/01/2027, item 4 do parecer do | em funcionamento |  | motor | 1 |
 | 90 | `eldorado/motores/descoberta/pistas.py` | O formato comum das cinco formas de descoberta: a pista (título, link, data, de onde veio). | em funcionamento |  | motor, arquivos_web, dados_abertos, estrutura_site, mapa_original, metabusca, subpaginas | 18 |
 | 91 | `eldorado/motores/descoberta/vigilancia.py` | Forma 5: a vigilância: só segue quando a página mudou. | em funcionamento |  | motor | 2 |
-| 92 | `eldorado/motores/leitura/__init__.py` |  | pacote |  |  | 17 |
+| 92 | `eldorado/motores/leitura/__init__.py` |  | pacote |  |  | 19 |
 | 93 | `eldorado/motores/leitura/atos.py` | O recorte dos atos (canivete suíço): a edição inteira de um diário em PDF ou texto → um ato por cabeçalho. | em funcionamento |  | motor, cadeia, interceptador | 3 |
 | 94 | `eldorado/motores/leitura/enriquecer.py` | O enriquecimento de cada achado (o canivete do motor padrão; plano C, as ferramentas adotadas): o que o texto  | em funcionamento | valor | encaminhamento, motor, pagina_passada | 2 |
 | 95 | `eldorado/motores/leitura/expurgo.py` | O expurgo seguro: tira só o que se repete na faixa do cabeçalho e do rodapé (pela posição na página). | em funcionamento |  | pdf | 1 |
 | 96 | `eldorado/motores/leitura/normalizar.py` | A normalização: datas, valores, números por extenso e CNPJ, a partir do texto literal. | em funcionamento | valor | auditoria, janela, motor, periodo, pagina_passada | 6 |
-| 97 | `eldorado/motores/leitura/prazo_vigente.py` | O prazo de inscrição vigente na página lida: a pergunta do exige_prazo, igual para todos os motores (02/01/202 | em funcionamento |  | motor, texto_do_financiador | 2 |
+| 97 | `eldorado/motores/leitura/prazo_vigente.py` | O prazo de inscrição vigente na página lida: a pergunta do exige_prazo, igual para todos os motores (02/01/202 | em funcionamento |  | motor, texto_do_financiador | 4 |
 | 98 | `ponte/ponte.php` | PONTE BRASIL do Eldorado (25/10/2026): a mesma ponte do Eldorado0, com os domínios de TODOS os motores do sist | em funcionamento |  | ponte_br | 3 |
 | 99 | `.github/workflows/ponte-teste.yml` | name: Ponte BR (teste) Testa a ponte da HostGator (o IP brasileiro) com os sites que recusam a nuvem (25/10/20 | o teste da ponte da HostGator, sob demanda (o ciclo testa a ponte no início) | __init__ |  | 0 |
 | 100 | `eldorado/motores/canal/cobertura_municipios.py` | A relação de cobertura dos 246 municípios goianos (02/01/2027, item 5 do parecer dos motores): cada um com a f | em funcionamento | municipios | comandos | 2 |
@@ -158,12 +158,12 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 112 | `eldorado/motores/descoberta/fonte_oficial.py` | Seguir até a fonte oficial: na página de DIVULGAÇÃO (notícia, post, agregador), o documento OFICIAL do edital. | em funcionamento | origem, escada | pilotos, biblioteca, motor, interceptador | 4 |
 | 113 | `eldorado/motores/acesso/leve.py` | Degrau 2: requisição leve com assinatura de navegador real (TLS e cabeçalhos de um Chrome). | em funcionamento | escada, ponte_br | releitura, preparo, comandos, completa, motor | 1 |
 | 114 | `eldorado/motores/canal/fabrica.py` | A fábrica de motores: executa a orientação de design (eldorado/motores/skills/criar-motor/SKILL.md). | em funcionamento | motor | comandos | 2 |
-| 115 | `eldorado/motores/canal/motor.py` | O motor genérico de canal: um motor é uma CONFIGURAÇÃO (um arquivo TOML), sem código próprio. | em funcionamento | fora_de_goias, regras_portao, contratos, seguranca, api, arquivo_web, escada, leve, local, navegador, ponte_br, estado, periodo, arquivos_web, cadeia, dados_abertos, edicoes, estrutura_site, fonte_oficial, mapa_original, metabusca, municipios, palavras_de_entrada, pistas, subpaginas, texto_do_financiador, vigilancia, atos, enriquecer, leitores, normalizar, ocr, pdf, prazo_vigente | config/modulos.toml (alego-pl); config/modulos.toml (bussola-social); config/modulos.toml (camara-goiania-pl); config/mo | 49 |
+| 115 | `eldorado/motores/canal/motor.py` | O motor genérico de canal: um motor é uma CONFIGURAÇÃO (um arquivo TOML), sem código próprio. | em funcionamento | fora_de_goias, regras_portao, contratos, seguranca, api, arquivo_web, escada, leve, local, navegador, ponte_br, estado, periodo, arquivos_web, cadeia, dados_abertos, edicoes, estrutura_site, fonte_oficial, mapa_original, metabusca, municipios, palavras_de_entrada, pistas, subpaginas, texto_do_financiador, vigilancia, atos, enriquecer, leitores, normalizar, ocr, pdf, prazo_vigente | config/modulos.toml (alego-pl); config/modulos.toml (bussola-social); config/modulos.toml (camara-goiania-pl); config/mo | 51 |
 | 116 | `eldorado/motores/descoberta/cadeia.py` | A leitura em cadeia (canivete suíço): a lista → cada item → o detalhe → o texto, sem código por fonte. | em funcionamento | estrutura_site, atos, leitores | motor, edicoes | 4 |
 | 117 | `eldorado/motores/descoberta/edicoes.py` | O caderno de edições de um diário numerado (02/01/2027, item 6 do parecer dos motores): a última edição vista  | em funcionamento | motor, cadeia | motor | 2 |
 | 118 | `eldorado/motores/descoberta/estrutura_site.py` | Forma 3: a estrutura do site: o mapa do site, os feeds (RSS e Atom), a API do WordPress e os links da página. | em funcionamento | pistas, subpaginas | motor, cadeia, mapa_original, subpaginas, texto_do_financiador, interceptador | 15 |
 | 119 | `eldorado/motores/descoberta/subpaginas.py` | As subpáginas novas do domínio (titular, 08/11/2026 — R49: a segunda etapa de cada local de busca). | em funcionamento | estrutura_site, pistas | motor, estrutura_site, mapa_original | 4 |
-| 120 | `eldorado/motores/descoberta/texto_do_financiador.py` | O texto da própria página do financiador (02/01/2027, item 7 do parecer dos motores): a página que É o edital. | em funcionamento | estrutura_site, prazo_vigente | motor | 2 |
+| 120 | `eldorado/motores/descoberta/texto_do_financiador.py` | O texto da própria página do financiador (02/01/2027, item 7 do parecer dos motores): a página que É o edital. | em funcionamento | estrutura_site, prazo_vigente | motor | 4 |
 | 121 | `eldorado/motores/descoberta/mapa_original.py` | O mapa do site ORIGINAL (titular, 23/10/2026): com o histórico do livro, ele tem um site de divulgação e um si | em funcionamento | estrutura_site, pistas, subpaginas | motor | 3 |
 | 122 | `eldorado/motores/leitura/audio.py` | O leitor de áudio e vídeo (plano C: faster-whisper): transcreve em português as transmissões e os vídeos que a | em funcionamento | leitores | leitores | 1 |
 | 123 | `eldorado/motores/leitura/compactado.py` | Arquivos ZIP, 7Z e RAR: abre e entrega cada arquivo interno ao leitor do seu tipo. | em funcionamento | leitores | leitores | 0 |

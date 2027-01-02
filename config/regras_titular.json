@@ -2811,8 +2811,8 @@
    "id": "R150",
    "data": "2027-01-02",
    "tema": "Um só leitor de prazo, e a página que não abriu não é página sem prazo",
-   "regra": "O leitor de prazo é um só para todos os motores que exigem prazo. Aceita a data na linha do rótulo ou na de baixo, em números ou com o nome do mês, em português, inglês, espanhol, francês, alemão e italiano. Data de publicação, resultado, recurso, evento, vigência, execução, relatório, prestação de contas ou fim do projeto não é prazo de inscrição. O objeto do edital (celebração de termo, execução de serviço, premiação) não é outra etapa: só conta como etapa quando rotula a data; a etapa citada de passagem não toma o prazo da frase que tem a sua própria palavra de fim; a entrega da documentação, dos envelopes ou das propostas é prazo de inscrição. No cronograma, a tabela inteira diz se a data vem antes ou depois da etapa; no empate, não há prazo. A página que não abriu não é recusada: é pedida de novo a partir do dia seguinte, uma vez por dia, por até 45 dias; se não couber na fila, a lista é relida e só se pedem as que ficaram de fora. A página que abriu e só espera o edital citado é pedida em intervalos que dobram, até 7 dias (o local de busca continua lido todo dia, R49); com o prazo vencido escrito nela, não espera.",
-   "porque": "titular, 02/01/2027: «1 sim», em resposta à pergunta se os sete itens do parecer dos motores (seção 6) deviam ser aplicados, um por vez e com teste. Este é o item 2. O leitor perdia o prazo escrito na linha de baixo e em outras línguas, e recusava como «sem prazo» a página que só não tinha aberto.",
+   "regra": "O leitor de prazo é um só para todos os motores que exigem prazo. Aceita a data na linha do rótulo ou na de baixo, em números ou com o nome do mês, em português, inglês, espanhol, francês, alemão e italiano. Data de publicação, resultado, recurso, evento, vigência, execução, relatório, prestação de contas ou fim do projeto não é prazo de inscrição. O objeto do edital (celebração de termo, execução de serviço, premiação) não é outra etapa: só conta como etapa quando rotula a data; a etapa citada de passagem não toma o prazo da frase que tem a sua própria palavra de fim; a entrega da documentação, dos envelopes ou das propostas é prazo de inscrição. No cronograma, a tabela inteira diz se a data vem antes ou depois da etapa; no empate, o leitor não dá prazo e vale a dúvida. A página que não abriu não é recusada: é pedida de novo a partir do dia seguinte, uma vez por dia, por até 45 dias; se não couber na fila, a lista é relida e só se pedem as que ficaram de fora. A página que abriu e só espera o edital citado é pedida em intervalos que dobram, até 7 dias (o local de busca continua lido todo dia, R49); com o prazo vencido escrito nela, não espera. A pergunta do prazo tem três respostas. Prazo lido: a página entra. Prazo duvidoso: a página entra sem data de fim, com a marca «prazo a conferir» no achado e a contagem no relatório do motor. Nenhum prazo: a página não entra. É duvidosa a página em que o leitor não achou prazo, mas há data vigente cuja frase não é claramente de outra etapa. O nome de etapa que é o tema do edital («pagamento por serviços ambientais», «vigência do chamamento») não recusa a página. A inscrição vencida ou encerrada só fecha a data que vem depois dela e é do mesmo edital. A data sem ano só toma o ano da data do resultado, da publicação ou da notícia escrita logo depois, nunca o da vigência, da execução ou do evento. Triagem, seleção, habilitação, ajuste e defesa das propostas, e o que só o vencedor entrega, não são prazo de inscrição. A lista que muda apaga a recusa das páginas já lidas, para a prorrogação ser vista, e é lida inteira; uma página que não abre não cala o site.",
+   "porque": "titular, 02/01/2027: «1 sim», em resposta à pergunta se os sete itens do parecer dos motores (seção 6) deviam ser aplicados, um por vez e com teste. Este é o item 2. O leitor perdia o prazo escrito na linha de baixo e em outras línguas, e recusava como «sem prazo» a página que só não tinha aberto. As três respostas vieram da conferência de 02/01/2027: remendar o leitor frase por frase não acaba, e o edital bom não pode se perder por uma redação nova.",
    "revoga": {},
    "onde": "eldorado/motores/leitura/prazo_vigente.py, eldorado/motores/canal/motor.py, eldorado/motores/canal/estado.py (a fila, no Cérebro, por evento), eldorado/base/motor_modelo/modelo.toml",
    "travas": [
@@ -2857,7 +2857,36 @@
     "testes/test_sete_itens_0201_2_fila.py::test_o_site_que_bloqueia_de_vez_para_de_ser_pedido_no_fim_do_prazo_da_fila",
     "testes/test_sete_itens_0201_2_fila.py::test_na_releitura_as_ja_lidas_e_recusadas_nao_sao_pedidas_de_novo",
     "testes/test_sete_itens_0201_2_fila.py::test_quando_o_site_volta_aos_poucos_o_prazo_das_que_ficaram_de_fora_conta_de_novo",
-    "testes/test_sete_itens_0201_2_fila.py::test_o_outro_lote_e_o_prazo_ampliado_esperam_o_edital"
+    "testes/test_sete_itens_0201_2_fila.py::test_o_outro_lote_e_o_prazo_ampliado_esperam_o_edital",
+    "testes/test_sete_itens_0201_2_duvida.py::test_nenhuma_frase_que_a_versao_anterior_aceitava_e_recusada",
+    "testes/test_sete_itens_0201_2_duvida.py::test_as_frases_que_o_leitor_passa_a_ler",
+    "testes/test_sete_itens_0201_2_duvida.py::test_a_inscricao_sem_ano_toma_o_da_data_que_vem_depois_na_linha",
+    "testes/test_sete_itens_0201_2_duvida.py::test_o_evento_que_acaba_e_a_proposta_julgada_nao_sao_inscricao",
+    "testes/test_sete_itens_0201_2_duvida.py::test_a_inscricao_do_evento_que_termina_continua_lida",
+    "testes/test_sete_itens_0201_2_duvida.py::test_a_data_claramente_de_outra_etapa_e_a_inscricao_fechada_nao_sao_duvida",
+    "testes/test_sete_itens_0201_2_duvida.py::test_so_a_inscricao_mesmo_fechada_tira_a_duvida",
+    "testes/test_sete_itens_0201_2_duvida.py::test_a_leitura_ampla_e_a_da_versao_anterior",
+    "testes/test_sete_itens_0201_2_duvida.py::test_a_corrente_de_linhas_so_com_a_data_e_rapida",
+    "testes/test_sete_itens_0201_2_duvida.py::test_a_pagina_duvidosa_entra_com_a_marca_e_sem_fim",
+    "testes/test_sete_itens_0201_2_duvida.py::test_a_pagina_com_o_prazo_lido_nao_leva_a_marca",
+    "testes/test_sete_itens_0201_2_duvida.py::test_a_duvidosa_nao_vai_para_a_fila_das_que_nao_abriram",
+    "testes/test_sete_itens_0201_2_duvida.py::test_a_pagina_so_com_outra_etapa_continua_recusada",
+    "testes/test_sete_itens_0201_2_duvida.py::test_o_motor_modelo_explica_a_duvida",
+    "testes/test_sete_itens_0201_2_duvida.py::test_a_lista_que_muda_na_releitura_apaga_a_rodada_e_a_prorrogacao_e_lida",
+    "testes/test_sete_itens_0201_2_duvida.py::test_uma_pagina_que_nunca_abre_nao_cala_as_boas_do_mesmo_site",
+    "testes/test_sete_itens_0201_2_duvida.py::test_na_fila_o_site_que_abriu_uma_pagina_so_e_calado_depois_de_tres_falhas_seguidas",
+    "testes/test_sete_itens_0201_2_duvida.py::test_a_lista_mudada_com_o_site_fora_do_ar_pede_cada_pagina_uma_vez_no_dia",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_o_tema_do_edital_nao_recusa_a_pagina",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_a_etapa_que_rotula_a_data_continua_recusada",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_o_outro_edital_da_pagina_nao_fecha_a_duvida",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_o_mesmo_edital_fechado_continua_recusado",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_o_ano_so_vem_do_resultado_ou_da_publicacao_ao_lado",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_o_ano_escrito_antes_que_concorda_com_o_da_vizinha_nao_atrapalha",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_muitas_datas_sem_ano_numa_linha_so_sao_rapidas",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_a_etapa_da_proposta_entregue_nao_e_prazo_certo",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_a_inscricao_de_verdade_continua_lida",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_a_entrega_depois_da_inscricao_fechada_e_duvida",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_a_boa_depois_de_muitas_que_nao_abrem_sai_no_mesmo_dia"
    ]
   },
   {
@@ -2975,7 +3004,7 @@
    "id": "R155",
    "data": "2027-01-02",
    "tema": "A página do financiador também é lida como edital",
-   "regra": "Nos motores de fundações e institutos (27, 28 e 29), o motor lê o texto da própria página, e não só os links. Ela só vira achado se tiver a chamada, o público de entidades e o prazo aberto; o contínuo só entra no motor que já aceita contínuo. O fim gravado é sempre o da inscrição; com datas divergentes sem dono, a página entra sem o fim. Página de lista, institucional, encerrada, revogada, só para convidadas ou de quem só divulga edital de outros não entra; fornecedor, vestibular, curso, vaga, doador e campanha de doação não são edital de entidade. A seção de edição anterior ou de outro edital não fecha o edital aberto. A mesma página só volta quando a chamada ou o prazo mudar; contador de dias e total de inscritos não fazem achado novo.",
+   "regra": "Nos motores de fundações e institutos (27, 28 e 29), o motor lê o texto da própria página, e não só os links. Ela só vira achado se tiver a chamada, o público de entidades e o prazo aberto; o contínuo só entra no motor que já aceita contínuo. O fim gravado é sempre o da inscrição; com datas divergentes sem dono, a página entra sem o fim. Página de lista, institucional, encerrada, revogada, só para convidadas ou de quem só divulga edital de outros não entra; fornecedor, vestibular, curso, vaga, doador e campanha de doação não são edital de entidade. A seção de edição anterior ou de outro edital não fecha o edital aberto. A mesma página só volta quando a chamada ou o prazo mudar; contador de dias e total de inscritos não fazem achado novo. Nesta página, a dúvida do prazo (R150) não basta: o prazo tem de ser lido, e a data sem ano só vale com a data de publicação que a própria página declara. A tarja «Últimos dias» ou «D-10» ao lado do título não faz parte do nome; a duração que é do nome fica.",
    "porque": "titular, 02/01/2027: «1 sim», em resposta à pergunta se os sete itens do parecer dos motores (seção 6) deviam ser aplicados, um por vez e com teste. Este é o item 7. Em 30 dos livros bons, o endereço do edital é a própria página do financiador, e nenhuma das 113 fontes desses motores lia o texto dela.",
    "revoga": {},
    "onde": "eldorado/motores/descoberta/texto_do_financiador.py, eldorado/motores/canal/motor.py (_da_propria_pagina)",
@@ -3023,7 +3052,14 @@
     "testes/test_sete_itens_0201_7_pagina.py::test_o_total_de_inscritos_nao_faz_um_achado_por_dia",
     "testes/test_sete_itens_0201_7_pagina.py::test_o_numero_do_edital_e_o_ano_continuam_na_chave",
     "testes/test_sete_itens_0201_7_pagina.py::test_as_outras_formas_do_contador_saem_do_nome",
-    "testes/test_sete_itens_0201_7_pagina.py::test_a_data_impossivel_ou_a_falha_do_texto_nao_derruba_os_links"
+    "testes/test_sete_itens_0201_7_pagina.py::test_a_data_impossivel_ou_a_falha_do_texto_nao_derruba_os_links",
+    "testes/test_sete_itens_0201_2_duvida.py::test_a_pagina_do_financiador_continua_a_exigir_o_prazo_lido",
+    "testes/test_sete_itens_0201_2_duvida.py::test_a_lista_longa_de_duracoes_nao_trava_o_limpador",
+    "testes/test_sete_itens_0201_2_duvida.py::test_o_nome_verdadeiro_do_edital_fica_inteiro",
+    "testes/test_sete_itens_0201_2_duvida.py::test_o_contador_continua_saindo_do_nome",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_a_pagina_permanente_sem_o_ano_nao_reabre",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_a_etapa_sozinha_na_pagina_do_financiador_nao_e_gravada_como_fim",
+    "testes/test_sete_itens_0201_2_conferencia.py::test_a_tarja_ao_lado_do_nome_nao_vira_outro_edital"
    ]
   }
  ]
