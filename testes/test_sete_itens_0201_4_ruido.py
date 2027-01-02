@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import pytest
+from test_sete_itens_0201_4 import _busca, motores  # noqa: F401 — os motores carregados uma vez
 
 from eldorado.motores.canal.motor import _sem_acento
 from eldorado.motores.descoberta.palavras_de_entrada import chama_edital, sem_falsos_barrados
-from testes.test_sete_itens_0201_4 import _busca, motores  # noqa: F401 — os motores carregados uma vez
 
 NOTICIA = ("Empresa financia projetos sociais há 10 anos", "Vereador apoia entidades em Goiânia", "Governo apoia organizações com R$ 2 milhões",
            "Banco financia projetos sociais desde 2026", "Deputada apoia associações atingidas pela chuva", "Cantora apoia ONGs de proteção animal",

@@ -4,8 +4,9 @@ Antes o rodízio só valia no índice sem datas: com doze mapas de notícias mai
 """
 from __future__ import annotations
 
+from test_sete_itens_0201_3 import MAPA, _indice, _ler, _paginas
+
 from eldorado.motores.descoberta.estrutura_site import MAPAS_INTERNOS, _mapas_do_mais_novo
-from testes.test_sete_itens_0201_3 import MAPA, _indice, _ler, _paginas
 
 B = "https://cidade.exemplo/"
 EDITAL = f"{B}editais/chamamento-osc/"

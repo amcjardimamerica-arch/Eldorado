@@ -6,10 +6,10 @@ import re
 from datetime import date, timedelta
 
 import pytest
+from test_sete_itens_0201_6 import GOIANIA, GOIAS, Site, caderno, ler, numeros, relogio, site_de_goiania, site_de_goias  # noqa: F401
 
 from eldorado.motores.acesso.escada import Indisponivel
 from eldorado.motores.descoberta.edicoes import Edicao, acertar_datas, anotar
-from testes.test_sete_itens_0201_6 import GOIANIA, GOIAS, Site, caderno, ler, numeros, relogio, site_de_goiania, site_de_goias  # noqa: F401
 
 ZERO = date(2026, 12, 1)
 
