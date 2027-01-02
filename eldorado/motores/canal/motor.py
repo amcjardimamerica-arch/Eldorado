@@ -160,6 +160,7 @@ class CfgFonte(_Base):
     # as perguntas em rodízio, uma por dia: a fonte é lida todo dia (R49), e o que muda é o assunto
     termos_do_dia: list[str] = Field(default_factory=list)
     exige_prazo: bool = False                 # o mesmo do léxico, só para esta fonte, com o resto do léxico do motor
+    texto_da_pagina: bool | None = None       # 02/01/2027: o mesmo da leitura do motor, só para esta fonte (false: a página de quem só divulga)
 
 
 class CfgAcesso(_Base):
@@ -182,6 +183,9 @@ class CfgLeitura(_Base):
     paginas_dos_achados: bool = False         # a página do achado como documento oficial (ex.: a íntegra da matéria do DOU)
     tabelas: Literal["nao", "uteis", "todas"] = "uteis"
     max_documentos: int = Field(20, ge=0, le=500)
+    # 02/01/2027 (item 7 do parecer): nas fontes do tipo pagina, a própria página também pode ser o edital, e não só os links dela: com a chamada, o
+    # público de entidades e o prazo aberto no texto, ela vira achado (descoberta/texto_do_financiador.py); só volta se a chamada ou o prazo mudar
+    texto_da_pagina: bool = False
 
 
 class CfgLexico(_Base):
@@ -809,6 +813,7 @@ class MotorCanal(Motor):
             # mesmas a cada acionamento, batia no tempo máximo e nunca passava delas (o AltEditais, desde 15/12). A rodada guarda
             # o que já foi lido até a fonte terminar; terminada, a leitura seguinte começa de novo, com todas as páginas.
             lidas = antes = self.estado.rodada(fonte.nome)
+            da_lista: list[Achado] = []
             for pista in pistas:
                 if _t.monotonic() - self._inicio_leitura > self.cfg.acesso.tempo_maximo_s:
                     # 27/10/2026: o tempo dentro de uma fonte grande (o diário): a fonte não é dada como lida e volta primeiro
@@ -822,7 +827,8 @@ class MotorCanal(Motor):
                     break
                 if pista.link.rstrip("/") in proprios:
                     continue                                        # o próprio programa já é entregue pela seção programa
-                if not self._passa_entrada(pista) or self._ja_entregue(pista.link) or self.estado._marca_da_pagina(pista.link) in antes:
+                chave = self._chave(pista)
+                if not self._passa_entrada(pista) or self._ja_entregue(chave) or self.estado._marca_da_pagina(chave) in antes:
                     continue
                 if self.estado.tentada_hoje(fonte.nome, pista.link, hoje_local()):
                     continue                                        # não abriu hoje mesmo: a próxima tentativa é a de amanhã
@@ -832,10 +838,14 @@ class MotorCanal(Motor):
                     self.relatorio.append(f"{fonte.nome}: o achado {pista.link[:120]} falhou ({type(e).__name__}: {str(e)[:150]})")
                     continue
                 if achado is None:
-                    lidas = lidas | {self.estado._marca_da_pagina(pista.link)}
+                    lidas = lidas | {self.estado._marca_da_pagina(chave)}
+                    continue
+                if chave != pista.link and (igual := self._ja_veio_pelo_link(achado, da_lista)):
+                    self.estado.marcar_entregue(chave, _agora(), igual.id, fonte.nome)
                     continue
                 entregues += 1
-                self.estado.marcar_entregue(pista.link, _agora(), achado.id, fonte.nome)
+                self.estado.marcar_entregue(chave, _agora(), achado.id, fonte.nome)
+                da_lista.append(achado)
                 yield achado
             if parou:
                 return                                              # a fonte pela metade não é dada como lida: volta primeiro
@@ -871,7 +881,7 @@ class MotorCanal(Motor):
                     break
                 pista = Pista(titulo=x["titulo"], link=link, origem=x.get("origem") or "", data=x.get("data"), resumo=x.get("resumo"),
                               extra=x.get("extra") or {})
-                if self._ja_entregue(link) or not self._passa_entrada(pista):
+                if self._ja_entregue(self._chave(pista)) or not self._passa_entrada(pista):
                     self.estado.tirar_nao_abriu(nome, link)
                     continue
                 pedidas += 1
@@ -888,7 +898,7 @@ class MotorCanal(Motor):
                 self.estado.tirar_nao_abriu(nome, link)             # abriu: a resposta agora é a da leitura
                 if achado is not None:
                     entregues += 1
-                    self.estado.marcar_entregue(link, _agora(), achado.id, nome)
+                    self.estado.marcar_entregue(self._chave(pista), _agora(), achado.id, nome)
                     yield achado
             self.estado.gravar_nao_abriu(nome, _agora())
             if entregues:
@@ -986,7 +996,7 @@ class MotorCanal(Motor):
                 self.relatorio.append(f"alvo {alvo.nome}: fora da janela prevista — lido assim mesmo (R49)")   # leitura diária
             for n, url in enumerate(alvo.enderecos):
                 fonte = CfgFonte(nome=f"alvo · {alvo.id}", url=url, tipo="pagina", papel="principal" if n == 0 else "alternativa", seletor=alvo.seletor,
-                                 cria_livro_se=alvo.cria_livro_se)
+                                 cria_livro_se=alvo.cria_livro_se, texto_da_pagina=False)   # o alvo já entrega a própria página
                 try:
                     pistas = self._descobrir(fonte)
                     url = self.endereco_lido                        # 24/12/2026: o endereço lido (com a data preenchida), nunca o modelo:
@@ -1112,7 +1122,10 @@ class MotorCanal(Motor):
     def _regra_da_fonte(self, f: CfgFonte) -> str:
         import hashlib
         partes = [str(f.seletor), str(f.blocos_sem_link), repr(sorted(f.filtro.items())), f.releitura,
-                  (f.lexico or self.cfg.lexico).model_dump_json(exclude_defaults=True), self.cfg.leitura.model_dump_json(exclude_defaults=True)]
+                  (f.lexico or self.cfg.lexico).model_dump_json(exclude_defaults=True),
+                  self.cfg.leitura.model_dump_json(exclude_defaults=True, exclude={"texto_da_pagina"})]
+        if self._le_o_texto(f):                                     # 02/01/2027: só as fontes que passam a ler o texto são relidas; os alvos, não
+            partes.append("o texto da página")
         if self._usa_lista_comum(f.lexico or self.cfg.lexico):      # 02/01/2027: palavra nova na lista comum manda reler a página uma vez
             partes.append(EXPRESSOES)
         return hashlib.sha256("|".join(partes).encode()).hexdigest()[:12]
@@ -1128,6 +1141,40 @@ class MotorCanal(Motor):
             return True
         return not vigilancia.mudou(antes, nova)
 
+    def _le_o_texto(self, f: CfgFonte) -> bool:
+        return f.tipo == "pagina" and (self.cfg.leitura.texto_da_pagina if f.texto_da_pagina is None else f.texto_da_pagina)
+
+    def _da_propria_pagina(self, f: CfgFonte, conteudo: bytes) -> Pista | None:
+        """02/01/2027 (item 7 do parecer): a própria página como edital. A chave (a chamada e o prazo) toma o lugar do endereço no registro do que já
+        foi entregue: a página permanente não volta todo dia, e a prorrogação e a edição nova voltam."""
+        if not self._le_o_texto(f):
+            return None
+        from ..descoberta.texto_do_financiador import chamada_da_pagina
+        # «até 15 de março», sem o ano: só com a data que a página declara; a calculada seria a de uma notícia do lado, e a chamada de 2024 reabriria
+        m = re.search(rb"""<meta[^>]+article:published_time["'][^>]*content=["'](20\d\d-\d\d-\d\d)""", conteudo)
+        publicado = m[1].decode() if m else None
+        continua = lambda t: self._continuo(Pista(titulo="", link=f.url, origem=""), None, t)  # noqa: E731
+        c = chamada_da_pagina(conteudo, f.url, lambda t: _prazo_vigente_no_texto(_sem_relacionadas(t), publicado=publicado), continua)
+        if c is None:
+            return None
+        fim = c.prazo.isoformat() if c.prazo else None
+        nome = " ".join(re.findall(r"[a-z0-9]+", _sem_acento(c.titulo)))
+        marca = hashlib.sha256(f"{f.url.rstrip('/')}|{nome}|{fim or 'continuo'}".encode()).hexdigest()[:16]
+        return Pista(titulo=c.titulo, link=f.url, origem="texto da própria página",
+                     extra={"chave_da_chamada": f"chamada:{marca}", **({"fim": fim} if fim else {})})
+
+    @staticmethod
+    def _chave(pista: Pista) -> str:
+        """O que identifica a pista no registro do que já foi entregue: o endereço ou, no texto da própria página, a chamada e o prazo."""
+        return (pista.extra or {}).get("chave_da_chamada") or pista.link
+
+    @staticmethod
+    def _ja_veio_pelo_link(achado: Achado, da_lista: list[Achado]) -> Achado | None:
+        """O achado desta leitura que é o mesmo edital da própria página: o mesmo documento, ou o nome dela inteiro no título dele."""
+        palavras = lambda t: set(re.findall(r"[a-z]{3,}|\d+", _sem_acento(t or "")))  # noqa: E731
+        nome, oficial = palavras(achado.titulo), achado.link_oficial
+        return next((a for a in da_lista if (oficial and oficial in (a.link_divulgacao, a.link_oficial)) or nome <= palavras(a.titulo)), None)
+
     def _descobrir_bruto(self, f: CfgFonte) -> list[Pista] | None:
         buscar = self.escada.buscar
         if f.tipo == "pagina":
@@ -1136,6 +1183,9 @@ class MotorCanal(Motor):
             f = f.model_copy(update={"url": preencher(f.url, hoje_local())})
         if f.tipo == "pagina":
             ass = vigilancia.assinatura(r.conteudo, f.seletor)
+            propria = self._da_propria_pagina(f, r.conteudo)
+            if propria:                                             # a assinatura não vê as datas: a prorrogação é mudança
+                ass = f"{ass} {self._chave(propria)}"
             if self._pagina_ja_lida(f, ass):
                 return None
             chave, regiao = (f.url, f.seletor or ""), f"região · {f.nome}"
@@ -1150,6 +1200,9 @@ class MotorCanal(Motor):
             if not pistas:
                 self._texto_da_ultima_pagina = estrutura_site.texto_visivel(r.conteudo)
             self.estado.gravar_assinatura(f.nome, self._assinatura_com_a_regra(f, ass), _agora())
+            if propria:                                             # o link da página para ela mesma (o menu) não é outro edital
+                ela = set(_variantes_do_endereco(f.url))
+                pistas = [p for p in pistas if p.link.split("#")[0] not in ela] + [propria]      # por último: o link com o edital vale mais
             return pistas
         if f.tipo == "feed":
             return estrutura_site.feed(buscar, f.url)
@@ -1732,7 +1785,8 @@ class MotorCanal(Motor):
         portal) nem quando o texto cita uma data dentro da janela (o prazo de agora): a data da página pode estar errada."""
         lx = self._lx()
         extra = pista.extra or {}
-        if not (lx.idade_maxima_dias and extra.get("data_lida_na_pagina") and pista.data) or str(pista.origem or "").startswith("alvo "):
+        if not (lx.idade_maxima_dias and extra.get("data_lida_na_pagina") and pista.data) or str(pista.origem or "").startswith("alvo ") or \
+                extra.get("chave_da_chamada"):                       # a página permanente do financiador: a data é a do portal
             return False
         idade = _idade_dias(pista.data)
         if idade is None or idade <= lx.idade_maxima_dias:
@@ -1758,7 +1812,9 @@ class MotorCanal(Motor):
         return True
 
     def _motivo_entrada(self, pista: Pista) -> str | None:
-        if not self._passa_lexico(pista.titulo, pista.resumo or "", pista.link or ""):
+        # 02/01/2027: o texto da própria página já provou a chamada, e o endereço foi escolhido na configuração: do léxico, só os vetos do título
+        da_pagina = bool((pista.extra or {}).get("chave_da_chamada"))
+        if not self._passa_lexico(pista.titulo, pista.resumo or "", "" if da_pagina else pista.link or "", chamada=da_pagina):
             return "léxico"
         if TITULO_GENERICO.search(pista.titulo or "") and not NOME_DE_ARQUIVO.search(pista.titulo or "") and not DOCUMENTO.search(pista.link or ""):
             return "título genérico de link (menu ou chamada de notícia)"
@@ -1792,11 +1848,11 @@ class MotorCanal(Motor):
         """02/01/2027: a lista única de palavras que chamam edital vale em todo motor que busca edital; não no que só acompanha ou vigia."""
         return lx.entrada_comum and self.cfg.motor.papel in ("busca", "claude")
 
-    def _passa_lexico(self, titulo: str, resumo: str = "", link: str = "") -> bool:
+    def _passa_lexico(self, titulo: str, resumo: str = "", link: str = "", chamada: bool = False) -> bool:
         lx = self._lx()
         t, tudo = _sem_acento(titulo), _sem_acento(f"{titulo} {resumo}")
         comum = self._usa_lista_comum(lx)
-        if lx.termos and not self._casa(t if lx.termos_em == "titulo" else tudo, lx.termos) and not (comum and chama_edital(t)):
+        if lx.termos and not chamada and not self._casa(t if lx.termos_em == "titulo" else tudo, lx.termos) and not (comum and chama_edital(t)):
             return False
         if comum:                                                      # «extrato do edital», «concurso de projetos»: a palavra solta não barra
             t, tudo = sem_falsos_barrados(t), sem_falsos_barrados(tudo)
@@ -1895,7 +1951,7 @@ class MotorCanal(Motor):
         canivete = self._canivete(documento, texto_do_ato, html_bruto, pista.link)
         escada = {"motor": self.cfg.motor.id, "fonte": fonte.nome, "degrau": (r.degrau if ler and r is not None else None) or degrau_lista}
         m = self.cfg.motor
-        chave = hashlib.sha256(pista.link.encode()).hexdigest()[:16]
+        chave = hashlib.sha256(self._chave(pista).encode()).hexdigest()[:16]
         titulo = pista.titulo
         do_endereco = (pista.extra or {}).get("titulo_do_endereco")
         do_mapa = pista.origem == "mapa do site"                  # 27/12/2026: o endereço não é título

@@ -42,6 +42,7 @@ nomes_anteriores = «nomes_anteriores»       # os motores antigos reunidos nest
 #                                           # metabusca, uma busca por grupo de cidades: {municipios} na pergunta vira os nomes, e só fica a página que cita um
 # termos_do_dia = ['"chamamento público" ({municipios}) Goiás', 'edital cultura ({municipios}) Goiás']   # as perguntas em rodízio, uma por dia
 # exige_prazo = true                        # 02/01/2027: só nesta fonte, a página precisa ter prazo de inscrição aberto (o resto do léxico é o do motor)
+# texto_da_pagina = false                   # 02/01/2027: só nesta fonte, o contrário do que diz a [leitura] (a página de quem só divulga edital de outros)
 # cria_livro = true                         # 24/12/2026 (R70): no motor que só acompanha ou só vigia, a fonte que abre edital
 # cria_livro_se = 'edital|chamamento'         # 31/12/2026 (R70): o mesmo, só para o título que casa (o portal que mistura notícia e edital); vale também no alvo
 
@@ -151,6 +152,8 @@ paginas_dos_achados = true                  # ler a página de cada achado
 seguir_oficial = true                       # a busca cega: da divulgação a um documento candidato à origem
 tabelas = "nao"                             # PDF: extrair tabelas (nao | sim)
 max_documentos = 30
+# texto_da_pagina = true                    # 02/01/2027: nas fontes do tipo pagina do site de quem PAGA, a própria página pode ser o edital: com a chamada, o
+#                                           # público de entidades e o prazo aberto no texto, vira achado; só volta quando a chamada ou o prazo muda
 
 # O LÉXICO PRÓPRIO DA FONTE (o comum da missão é herdado): o que abrir e o que vetar.
 [lexico]
