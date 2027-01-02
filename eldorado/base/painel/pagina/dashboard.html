@@ -1152,7 +1152,8 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
 #sj .resta{grid-row:1/3;align-self:center;margin-left:4px;text-align:center;font:500 10.5px/1 "Alegreya Sans",sans-serif;color:var(--c-suave)}
 #sj .resta b{display:block;font:700 18px/1 "Alegreya Sans",sans-serif;color:#24685A}#sj .resta.logo b{color:#8C5A08}#sj .resta.urg,#sj .resta.urg b{color:#C22F17}#sj .resta.hj b{font-size:14px}
 #sj .nome{align-self:end;font:700 13.5px/16px "Alegreya Sans",sans-serif;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
-#sj .det{grid-column:2;grid-row:2;font:500 12px/15px "Alegreya Sans",sans-serif;color:var(--c-suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sj .det{grid-column:2;grid-row:2;font:500 12px/15px "Alegreya Sans",sans-serif;color:var(--c-suave);white-space:nowrap;display:flex;min-width:0;overflow:hidden}
+#sj .det b{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:#2F4439}#sj .det b+span:not(:empty)::before{content:"·";margin:0 4px}#sj .det span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #sj .regua{--dia:calc(100%/var(--dias));position:relative;grid-column:3;grid-row:1/3;margin:-2px 0;background:linear-gradient(90deg,#E3EBE5 1px,transparent 1px) 0 0/var(--dia) 100%}
 #sj .hojecol{position:absolute;top:0;bottom:-1px;width:var(--dia);background:rgba(201,52,30,.16);box-shadow:inset 1px 0 0 #C9341E,inset -1px 0 0 #C9341E;pointer-events:none}
 #sj .faixa{position:absolute;top:calc(50% - 5px);height:10px;border-radius:5px;background:var(--cor);z-index:1}#sj .faixa.antes{border-top-left-radius:0;border-bottom-left-radius:0}#sj .faixa.segue{border-top-right-radius:0;border-bottom-right-radius:0}
@@ -1160,10 +1161,10 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
 #sj .ini{position:absolute;top:calc(50% - 8px);width:3px;height:16px;border-radius:2px;background:#0F7E8C;z-index:2}
 #sj .selo{position:absolute;top:calc(50% - 9px);right:auto;min-width:18px;height:18px;padding:0 2px;border:0;letter-spacing:0;transform:translateX(-50%);display:grid;place-items:center;border-radius:9px;background:#24685A;color:#fff;font:700 11.5px/1 "Alegreya Sans",sans-serif;box-shadow:0 0 0 1.5px #fff;z-index:3}#sj .selo.urg{background:#C22F17}
 /* o edital sob o mouse, por inteiro */
-#sj .destaque{min-height:58px;padding:7px 12px 8px;background:#1F4D40;color:#fff}
+#sj .destaque{box-sizing:border-box;height:76px;padding:7px 12px 8px;background:#1F4D40;color:#fff}
 #sj .destaque b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:700 14px/1.2 "Alegreya Sans",sans-serif}
-#sj .destaque span{display:block;margin-top:2px;font:500 12.5px/1.25 "Alegreya Sans",sans-serif;color:#D5E8DF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sj .vazio{padding:20px 14px;color:var(--c-suave)}
+#sj .destaque span{display:block;margin-top:2px;font:500 12.5px/1.25 "Alegreya Sans",sans-serif;color:#D5E8DF;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#sj .vazio{padding:20px 14px;color:var(--c-suave);font-size:14px}#sj .vazio button{margin-top:10px;min-height:32px;padding:0 14px;border:1px solid #C9D8CF;border-radius:10px;background:#fff;color:var(--c-tinta);font-weight:600}
 @media (max-width:980px){#sj .duas{grid-template-columns:1fr}#sj .palco{height:560px}}
 </style>
 <div id="sj">
@@ -1199,13 +1200,14 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
   const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const MES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
   // os temas de cada edital: todos os que o campo da área cita, na ordem em que aparecem; o primeiro dá a cor. Sem tema conhecido → Várias áreas
-  const CANON=[["Cultura","#C08A1E",/cultur|\bartes?\b|cinema|audiovisual|patrim[oô]nio|m[uú]sica|teatro|literat/i],["Educação","#3F78BE",/educa|escola|ensino/i],["Meio ambiente","#4F9A3A",/ambient|clim|biodivers|natureza|carbono|energia|res[ií]duo|sustent/i],
-    ["Saúde","#2C93B4",/sa[uú]de|m[eé]dic/i],["Assistência social","#B4602C",/assist[eê]ncia social|socioassist|vulnerab|situa[cç][aã]o de rua/i],["Criança e adolescente","#C75C84",/crian|adolesc|inf[aâ]nc/i],["Juventude","#8C6BC8",/juven|jovens/i],["Pessoa idosa","#8A7A58",/idos/i],
+  const CANON=[["Cultura","#C08A1E",/(?<!agri|silvi)cultur|\bartes?\b|cinema|audiovisual|patrim[oô]nio|m[uú]sica|teatro|literat/i],["Educação","#3F78BE",/educa|escola|ensino/i],["Meio ambiente","#4F9A3A",/ambient|clim|biodivers|natureza|carbono|energia|res[ií]duo|sustent/i],
+    ["Saúde","#2C93B4",/sa[uú]de|m[eé]dic/i],["Assistência social","#B4602C",/assist[eê]ncia social|socioassist|vulnerab|situa[cç][aã]o de rua/i],["Criança e adolescente","#C75C84",/crian|adolesc|inf[aâ]nc/i],["Juventude","#8C6BC8",/juven|jovens/i],["Pessoa idosa","#8A7A58",/\bidos[oa]/i],
     ["Pessoa com deficiência","#5A66C4",/defici[eê]ncia|acessibilid/i],["Esporte","#2F9E6B",/esport/i],["Direitos humanos","#B03A5B",/direitos|igualdade|g[eê]nero|justi[cç]a|mulher|racis|racia|lgbt|migrant|democr/i],
-    ["Trabalho e renda","#B5761A",/empreend|inclus[aã]o produtiva|trabalh|renda|economia|qualifica|forma[cç][aã]o t[eé]cnica|neg[oó]cio/i],["Ciência e tecnologia","#1F8F88",/ci[eê]ncia|tecnolog|inova|digital|pesquisa/i],["Segurança alimentar","#9A7B12",/aliment|agricult|rural|agro/i],["Moradia e cidade","#6C7A89",/moradia|urban|habita|cidade\b/i],["Turismo","#3D8FA8",/turis/i]];
+    ["Trabalho e renda","#B5761A",/empreend|inclus[aã]o (?:social e )?produtiva|trabalh|renda|economia|qualifica|forma[cç][aã]o t[eé]cnica|neg[oó]cio/i],["Ciência e tecnologia","#1F8F88",/(?<![a-zà-ú])ci[eê]ncia|tecnolog|inova|digital|pesquisa/i],["Segurança alimentar","#9A7B12",/aliment|agricult|rural|agro/i],["Moradia e cidade","#6C7A89",/moradia|urban|habita|cidade\b/i],["Turismo","#3D8FA8",/turis/i]];
   const GER=["Várias áreas","#7D9489"],COR=Object.fromEntries([...CANON.map(c=>[c[0],c[1]]),GER]);
-  const temas=x=>x._t||(x._t=(()=>{const t=String(x.area||""),l=CANON.map(([n,,r])=>[n,t.search(r)]).filter(y=>y[1]>=0).sort((a,b)=>a[1]-b[1]).map(y=>y[0]);return l.length?l:[GER[0]]})()),area=x=>temas(x)[0];
-  const hoje=new Date(),HJ=hoje.toISOString().slice(0,10);let ano=hoje.getFullYear(),mes=hoje.getMonth(),TODOS=[],TEMA="";
+  const temas=x=>x._t||(x._t=(()=>{const t=String(x.area||"")+" ; "+String(((x.checklist||{})["Área de atuação"]||{}).v||""),l=CANON.map(([n,,r])=>[n,t.search(r)]).filter(y=>y[1]>=0).sort((a,b)=>a[1]-b[1]).map(y=>y[0]);return l.length?l:[GER[0]]})()),area=x=>temas(x)[0];
+  const hoje=new Date(),HJ=[hoje.getFullYear(),String(hoje.getMonth()+1).padStart(2,"0"),String(hoje.getDate()).padStart(2,"0")].join("-");   // o dia daqui, e não o de Londres: depois das 21h a conta adiantava um dia
+  let ano=hoje.getFullYear(),mes=hoje.getMonth(),TODOS=[],TEMA="";
   const dias=d=>Math.round((new Date(d+"T12:00:00")-new Date(HJ+"T12:00:00"))/864e5);
   const falta=d=>{const n=dias(d);return n<=0?"fecha hoje":n===1?"fecha amanhã":"fecha em "+n+" dias"};
   const br=d=>d?d.slice(8,10)+"/"+d.slice(5,7):"";
@@ -1223,9 +1225,10 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
     $("sj-nome").textContent=nome(x);$("sj-info").textContent=[p,LUGAR(x),v,t].filter(Boolean).join(" · ");$("sj-info").title=$("sj-info").textContent;
     enviar({tipo:"selecionar",indice:+el.dataset.k})}
   const LUGAR=x=>x.uf==="BR"?"Brasil":x.uf||"";
-  const nome=x=>{const t=String(x.titulo||"").replace(/\.(html?|pdf|php)$/i,"").replace(/\s+(?:[0-9a-f]{8}(?:\s[0-9a-f]{1,4}){1,3}(?:\s[0-9a-f]{1,12})?|(?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{6,8})$/i,"").replace(/^\s*[-–—]\s*/,"").trim();return t.charAt(0).toUpperCase()+t.slice(1)};
-  /* o valor como está no livro, até a primeira vírgula ou parêntese: nada é somado nem arredondado */
-  const valor=x=>{const v=((x.checklist||{}).Valor||{});return v.s==="comprovado"?String(v.v||"").split(/;|\(|,(?!\d)/)[0].trim():""};
+  const nome=x=>{const t=String(x.titulo||"").replace(/\.(html?|pdf|php)$/i,"").replace(/\s+(?:(?=[\d\s]*[a-f])[0-9a-f]{8}(?:\s[0-9a-f]{1,4}){1,3}(?:\s[0-9a-f]{1,12})?|(?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{6,8})$/i,"").replace(/^\s*[-–—]\s*/,"").trim();return t.charAt(0).toUpperCase()+t.slice(1)};
+  /* o valor como está no livro: inteiro no rodapé e no aviso do mouse; na linha, o começo dele, com «…» sempre que fica algo de fora. Nenhum número sai pela metade */
+  const valor=x=>{const v=((x.checklist||{}).Valor||{});return v.s==="comprovado"?String(v.v||"").replace(/\s+/g," ").trim():""};
+  const curto=x=>{const v=valor(x);let c=v.split(/;|\(|,(?!\d)/)[0].trim();if(c.length>34){c=c.slice(0,35).replace(/\s?\S*$/,"");let a;do{a=c;c=c.replace(/\s*(?:R\$|US\$|USD|EUR|€|\b(?:de|a|e|até|por|em|da|do|para|no|na)|\d[\d.,]*)$/,"")}while(a!==c)}return c&&c.length<v.replace(/[.;]$/,"").length?c+"…":c};
   const alinha=()=>{const cl=$("sj-lista");document.querySelector("#sj .agenda").style.setProperty("--barra",cl.offsetWidth-cl.clientWidth+"px")};   // a barra de rolagem: os dias do alto continuam em cima dos de baixo
   function desenhar(){
     const nd=new Date(ano,mes+1,0).getDate(),mm=String(mes+1).padStart(2,"0"),ini=`${ano}-${mm}-01`,fim=`${ano}-${mm}-${nd}`,agora=HJ>=ini&&HJ<=fim,hj=agora?+HJ.slice(8,10):0;
@@ -1237,19 +1240,20 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
     let cab="";for(let d=1;d<=nd;d++)cab+=`<div class="${d===hj?"hoje":d%2&&!(hj&&Math.abs(d-hj)===1)?"":"par"}"><b>${d}</b></div>`;
     $("sj-dias").innerHTML=`<div class="rot">Faltam</div><div class="rot">Edital</div><div class="dd">${cab}</div>`;
     LISTA=vale.filter(x=>!TEMA||temas(x).includes(TEMA)).sort((a,b)=>a.fim.localeCompare(b.fim)||String(a.titulo).localeCompare(String(b.titulo)));prazos();
-    const cx=$("sj-lista");if(!LISTA.length){cx.innerHTML='<div class="vazio">Nenhuma inscrição aberta com data neste mês.</div>'+BF;alinha();return}
+    const cx=$("sj-lista");const noMes=MES[mes].toLowerCase(),ne=n=>`${n} ${n===1?"edital":"editais"}`;
+    $("sj-nome").textContent=TEMA?`${TEMA}: ${ne(LISTA.length)} em ${noMes}`:`${ne(vale.length)} em ${noMes}, ${fecham} ${fecham===1?"fecha":"fecham"} no mês`;$("sj-info").textContent=LISTA.length?"Passe o mouse num edital: aqui aparecem os dados dele, e a esfera mostra o prazo.":"";$("sj-info").title="";
+    if(!LISTA.length){cx.innerHTML=`<div class="vazio">${TEMA&&vale.length?`Nenhum edital de ${E(TEMA)} em ${noMes}.<br><button type="button" id="sj-todos">Ver os ${vale.length} do mês</button>`:"Nenhuma inscrição aberta com data neste mês."}</div>`+BF;const q=$("sj-todos");if(q)q.onclick=()=>{TEMA="";desenhar();sel.focus()};alinha();return}
     const pc=n=>(n/nd*100).toFixed(2)+"%";
-    const linha=(x,k)=>{const n=dias(x.fim),antes=!x.inicio||x.inicio<ini,s=antes?1:+x.inicio.slice(8,10),fecha=x.fim<=fim,f=fecha?+x.fim.slice(8,10):nd,urg=n<=3,cor=COR[TEMA||area(x)],v=valor(x);
-      return `<div class="lin grade2${x.fora?" fora":""}" style="--cor:${cor}" data-k="${k}" role="button" tabindex="0" aria-label="${E(nome(x))}, ${falta(x.fim)}" title="${E(nome(x))}, ${falta(x.fim)}${x.fora?", não serve à associação: "+E(x.fora):""}. Clique para abrir o livro">
+    const linha=(x,k)=>{const n=dias(x.fim),antes=!x.inicio||x.inicio<ini,s=antes?1:+x.inicio.slice(8,10),fecha=x.fim<=fim,f=fecha?+x.fim.slice(8,10):nd,urg=n<=3,cor=COR[TEMA||area(x)],v=curto(x),abre=x.inicio&&x.inicio>HJ?`abre ${br(x.inicio)}`:"",ate=fecha?"":`até ${br(x.fim)}${x.fim.slice(0,4)===String(ano)?"":"/"+x.fim.slice(0,4)}`,fixo=[abre,ate,v].filter(Boolean).map(E).join(" · ");
+      return `<div class="lin grade2${x.fora?" fora":""}" style="--cor:${cor}" data-k="${k}" role="button" tabindex="0" aria-label="${E(nome(x))}, ${falta(x.fim)}" title="${E([nome(x),falta(x.fim),valor(x),LUGAR(x),x.orgao].filter(Boolean).join(" · "))}${x.fora?", não serve à associação: "+E(x.fora):""}. Clique para abrir o livro">
         <div class="resta${n<=0?" hj":""}${urg?" urg":n<=10?" logo":""}">${n<=0?"<b>hoje</b>":`<b>${n}</b>${n===1?"dia":"dias"}`}</div>
-        <div class="nome">${E(nome(x))}</div><div class="det">${[fecha?"":`até ${br(x.fim)}${x.fim.slice(0,4)===String(ano)?"":"/"+x.fim.slice(0,4)}`,TEMA?temas(x).filter(t=>t!==TEMA).slice(0,2).join(", "):area(x),v,LUGAR(x),x.orgao].filter(Boolean).map(E).join(" · ")}</div>
+        <div class="nome">${E(nome(x))}</div><div class="det">${fixo?`<b>${fixo}</b>`:""}<span>${[TEMA?temas(x).filter(t=>t!==TEMA).slice(0,2).join(", "):area(x),LUGAR(x),x.orgao].filter(Boolean).map(E).join(" · ")}</span></div>
         <div class="regua">${hj?`<i class="hojecol" style="left:${pc(hj-1)}"></i>`:""}${hj>s?`<i class="faixa passou${antes?" antes":""} segue" style="left:${pc(s-1)};width:${pc(hj-s)}"></i>`:""}<i class="faixa${antes&&hj<=s||hj>s?" antes":""}${fecha?"":" segue"}" style="left:${pc(Math.max(s,hj)-1)};width:${pc(f-Math.max(s,hj)+1)}"></i>
           ${antes?"":`<i class="ini" style="left:${pc(s-1)}"></i>`}${fecha?`<b class="selo${urg?" urg":""}" style="left:clamp(9px,${pc(f-.5)},calc(100% - 9px))">${f}</b>`:""}</div></div>`};
     const partes=[["Fecham em até 7 dias",x=>agora&&dias(x.fim)<=7],[`Fecham em ${MES[mes].toLowerCase()}`,x=>x.fim<=fim],["Seguem abertas depois do mês",()=>true]],postos=new Set();
     cx.innerHTML=partes.map(([r,q])=>{const l=LISTA.map((x,k)=>[x,k]).filter(([x,k])=>!postos.has(k)&&q(x));l.forEach(y=>postos.add(y[1]));return l.length?`<div class="sep">${r}<small>${l.length}</small></div>`+l.map(y=>linha(...y)).join(""):""}).join("")+(BF?`<div style="padding:4px 12px">${BF}</div>`:"");cx.scrollTop=0;
     cx.querySelectorAll(".lin").forEach(l=>{l.addEventListener("click",()=>abrir(l))});
     alinha();
-    const ne=(n,s)=>`${n} ${n===1?"edital "+s:"editais "+s+"s"}`;$("sj-nome").textContent=TEMA?`${TEMA}: ${ne(LISTA.length,"aberto")} em ${MES[mes].toLowerCase()}`:`${ne(vale.length,"aberto")} em ${MES[mes].toLowerCase()}, ${fecham} ${fecham===1?"fecha":"fecham"} no mês`;$("sj-info").textContent="Passe o mouse num edital: aqui aparecem os dados dele, e a esfera mostra o prazo.";
   }
   // 01/11/2026 (titular): clicar no prazo abre o livro da oportunidade (a mesma porta das Oportunidades abertas: o livro em 3D, ou a ficha quando o 3D
   // não está disponível); passar o mouse só destaca e mostra no giroscópio. Pelo teclado, as setas andam de edital em edital
@@ -1263,7 +1267,7 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
   new ResizeObserver(alinha).observe($("sj-lista"));   // a página abre escondida: a medida sai quando ela aparece
   $("sj-hoje").onclick=()=>{ano=hoje.getFullYear();mes=hoje.getMonth();desenhar()};
   $("sj-ant").onclick=()=>{mes--;if(mes<0){mes=11;ano--}desenhar()};$("sj-seg").onclick=()=>{mes++;if(mes>11){mes=0;ano++}desenhar()};
-  document.addEventListener("amc-fora",()=>{if(TODOS.length)desenhar()});
+  document.addEventListener("amc-fora",()=>{if(TODOS.length){const la=cxl.contains(document.activeElement);desenhar();const b=cxl.querySelector(".bt-fora");if(la&&b)b.focus()}});
   (window._CEDO=window._CEDO||{})["dados/fluxo_oportunidades.json"]=fetch("dados/fluxo_oportunidades.json?v="+Date.now());   // o mapa usa esta mesma leitura
   window._CEDO["dados/fluxo_oportunidades.json"].then(r=>r.ok?r.clone().json():null).then(F=>{
     const vistos=new Set();TODOS=Object.values((F&&F.itens_por_uf)||{}).flat().filter(x=>x.fim&&x.fim>=HJ&&!(x.inicio&&x.inicio>x.fim)).filter(x=>{const k=x.id||x.titulo;if(vistos.has(k))return false;vistos.add(k);return true});
@@ -1877,7 +1881,7 @@ de margem a margem, com a dica do cursor, a gaveta da esteira e a trajetória do
 #cl3 #ld-lista{max-height:min(560px,calc(100vh - 190px));overflow-y:auto;overscroll-behavior:auto;scrollbar-width:thin;border:1px solid #DCE3EB;border-radius:10px;background:#fff}#cl3 #ld-lista:focus-visible{outline:2px solid var(--az2);outline-offset:2px}
 #cl3 .ld-l{padding:8px 10px 8px 14px;border-bottom:1px solid #E8EDF3;font-size:13px;line-height:1.35;color:var(--t)}#cl3 .ld-l:hover{background:#F6F9FC}#cl3 .ld-l p{margin:0}#cl3 .ld-t b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:650}#cl3 .ld-t small{display:block;font-size:12px;color:var(--s);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cl3 .ld-a{display:flex;gap:14px;font-size:12.5px}#cl3 .ld-a :is(a,button){padding:0;border:0;background:none;color:var(--az);font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}#cl3 .ld-r{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#cl3 .ld-c{position:relative;min-width:0}#cl3 .ld-c b{font-weight:600}
-#cl3 .dif{background:#FFE9DC;color:#9A3209;border-radius:4px;padding:0 5px;margin-left:-5px}#cl3 .ld-c em{margin-left:8px;font-style:normal;font-size:12px;font-weight:650}#cl3 .ld-c .sim{color:var(--ok)}#cl3 .ld-c .nao{color:#B3261E}#cl3 .ld-m{color:var(--s);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#cl3 .dif{background:#FFE9DC;color:#9A3209;border-radius:4px;padding:0 5px;margin-left:-5px}#cl3 .ld-c em{font-style:normal;font-size:12px;font-weight:650}#cl3 .ld-c .sim{color:var(--ok)}#cl3 .ld-c .nao{color:#B3261E}#cl3 .ld-m{color:var(--s);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 #cl3 .ld-p{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px;margin-top:8px}#cl3 .ld-p[hidden]{display:none}#cl3 blockquote{margin:0;padding:8px 12px;border-radius:8px;background:#EEF3F9;font-size:12.5px;line-height:1.45;color:var(--t)}#cl3 blockquote b{display:block;color:#B3261E}
 #cl3 .ld-mais{display:block;width:100%;min-height:40px;border:0;background:#F1F6FC;color:var(--az);font:600 13px/1 system-ui;cursor:pointer}#cl3 :is(.ld-vz,.ld-nota){margin:0;padding:10px 14px;font-size:12.5px;color:var(--s)}#cl3 .ld-nota{padding:8px 0 0}#cl3 #s3-dupla button:focus-visible{outline:2px solid var(--az2);outline-offset:2px}
 @media (max-width:1180px){#cl3 .duo{grid-template-columns:1fr}#cl3 .ld-alto{grid-template-columns:1fr}#cl3 .ld-k{grid-template-columns:repeat(3,1fr)}}
@@ -1905,10 +1909,10 @@ de margem a margem, com a dica do cursor, a gaveta da esteira e a trajetória do
   /* R146 (titular, 02/01/2027: «aprimore a apresentação destes indicadores com UX design para aproveitar melhor todo o espaço»): os indicadores ocupam a largura toda e são
      também o filtro; embaixo, uma tabela põe as duas leituras e a do Claude lado a lado, com o ponto em que discordam marcado. As frases citadas abrem na própria linha */
   const a=document.getElementById("s3-dupla-corpo"),E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),$=i=>document.getElementById(i);
-  const D=p=>!p?"sem prazo":p==="continuo"?"sem data final":"até "+p.split("-").reverse().join("/"),pct=(x,n)=>n?Math.round(100*x/n):0,PAG=30;
+  const D=p=>!p?"não achou o prazo":p==="continuo"?"sem data final":"até "+p.split("-").reverse().join("/"),pct=(x,n)=>n?Math.round(100*x/n):0,PAG=30;
   const T=[["discordam","Discordam","#C2410C"],["sem prazo","Nenhum achou o prazo","#B8862B"],["concordam","Concordam","#1E7E4B"]],f={r:"discordam",p:"",q:"",n:PAG};let I=[],t={};
-  const L=(r,c,ok,dif)=>`<div class="ld-c"><span class="ld-r">${c}</span><p><b class="${dif.includes("pode participar")?"dif":""}">${r.decisao==="fora"?"Não serve":"Pode participar"}</b>${ok==null?"":`<em class="${ok?"sim":"nao"}">${ok?"acertou":"errou"}</em>`}</p>
-    <p><span class="${dif.includes("prazo")?"dif":""}">${D(r.prazo)}${r.encerrado?", já encerrou":""}</span></p>${r.anos||dif.includes("tempo mínimo")?`<p><span class="${dif.includes("tempo mínimo")?"dif":""}">${r.anos?`pede ${E(r.anos)} ano${r.anos>1?"s":""} de existência`:"não achou tempo mínimo"}</span></p>`:""}${r.decisao==="fora"&&r.motivo?`<p class="ld-m" title="${E(r.motivo)}">${E(r.motivo)}</p>`:""}</div>`;
+  const L=(r,c,ok,dif)=>`<div class="ld-c"><span class="ld-r">${c}</span><p><b class="${dif.includes("pode participar")?"dif":""}">${r.decisao==="fora"?"Não serve":"Pode participar"}</b></p>
+    <p><span class="${dif.includes("prazo")?"dif":""}">${D(r.prazo)}${r.encerrado?", já encerrou":""}</span></p>${r.anos||dif.includes("tempo mínimo")?`<p><span class="${dif.includes("tempo mínimo")?"dif":""}">${r.anos?`pede ${E(r.anos)} ano${r.anos>1?"s":""} de existência`:"não achou tempo mínimo"}</span></p>`:""}${r.decisao==="fora"&&r.motivo?`<p class="ld-m" title="${E(r.motivo)}">${E(r.motivo)}</p>`:""}${ok==null?"":`<p><em class="${ok?"sim":"nao"}">${ok?"Igual ao Claude":"Diferente do Claude"}</em></p>`}</div>`;
   const X=x=>{const c=x.claude,url=/^https?:/.test(x.documento||"")?x.documento:"",pr=Object.values(x.provas||{}).filter(p=>p&&p.trecho),dv=x.divergencias||[];
     return `<article class="ld-l"><div class="ld-t"><b title="${E(x.titulo)}">${E(x.titulo)}</b><small>${E(x.orgao||"")}</small><p class="ld-a">${url?`<a href="${E(url)}" target="_blank" rel="noopener noreferrer" title="${x.na_divulgacao?"O edital não foi achado: este é o site que o divulgou":"Abrir o edital"}">${x.na_divulgacao?"Só a divulgação":"Edital"} ↗</a>`:""}${pr.length?`<button type="button" class="ld-b" aria-expanded="false">Frases citadas (${pr.length})</button>`:""}</p></div>
       ${L(x.sistema,"Código do sistema",c&&c.sistema_acertou,dv)}${L(x.ia,"Inteligência própria",c&&c.ia_acertou,dv)}

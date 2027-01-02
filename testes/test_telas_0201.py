@@ -147,7 +147,7 @@ def test_o_objeto_3d_tem_o_tamanho_de_sempre(tela, larg, alt):
     """O giroscópio se enquadra pelo lado menor do quadro dele: a altura da janela menos 16, como antes de o objeto ser travado."""
     tela.set_viewport_size({"width": larg, "height": alt})
     tela.evaluate("()=>mostra('calendario')")
-    tela.wait_for_function("()=>document.querySelector('#sj .palco').offsetHeight>0")
+    tela.wait_for_function("a=>innerHeight===a&&document.querySelector('#sj .palco').offsetHeight===a-16", arg=alt, timeout=10000)   # a janela acabou de mudar de tamanho
     w, h = tela.evaluate("()=>{const q=document.getElementById('sj-objeto').getBoundingClientRect();return [q.width,q.height]}")
     nomes = tela.evaluate("""()=>{const l=[...document.querySelectorAll('#sj .lin')].slice(0,9);return l.every(e=>{const r=e.querySelector('.regua').getBoundingClientRect();
         return [...e.querySelectorAll('.nome,.det,.resta')].every(t=>t.getBoundingClientRect().right<=r.left)&&/^\\d*$/.test(e.querySelector('.regua').textContent.trim())})&&/^[\\d\\s]+$/.test(document.querySelector('#sj-dias .dd').textContent)}""")
@@ -168,3 +168,50 @@ def test_na_tela_de_verdade_a_leitura_dupla_ocupa_a_janela(tela):
     assert tela.locator('#ld-lista a[href^="javascript"]').count() == 0
     toca(tela, '#s3-dupla [data-r="concordam"]')
     assert tela.locator("#ld-lista .ld-l").count() == 3
+
+
+def _no_node(codigo: str):
+    """Roda no Node os trechos verdadeiros da página que classificam o tema e mostram o valor."""
+    import json
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        pytest.skip("sem o Node aqui")
+    i = PAG.index('  const CANON=[["Cultura"')
+    temas = PAG[i:PAG.index("  const hoje=new Date()", i)]
+    j = PAG.index("  const nome=x=>{const t=String(x.titulo")
+    valor = PAG[j:PAG.index("  const alinha=", j)]
+    r = subprocess.run(["node", "-e", temas + valor + f"\nconsole.log(JSON.stringify({codigo}))"], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr[-400:]
+    return json.loads(r.stdout)
+
+
+def test_o_tema_nao_sai_de_pedaco_de_palavra():
+    """Agricultura não é Cultura, deficiência e eficiência não são Ciência, resíduos sólidos não são idosos; e a área inteira conta, não só as 120 primeiras letras."""
+    t = _no_node("""['agricultura familiar','Pessoa com deficiência','eficiência energética','resíduos sólidos','Inclusão social e produtiva','cultura, ciência e pessoas idosas']
+      .map(a=>temas({area:a})).concat([temas({area:'Cultura',checklist:{'Área de atuação':{v:'Cultura; Saúde'}}})])""")
+    assert t[0] == ["Segurança alimentar"] and t[1] == ["Pessoa com deficiência"]
+    assert t[2] == ["Meio ambiente"] or "Ciência e tecnologia" not in t[2]
+    assert "Pessoa idosa" not in t[3] and t[4] == ["Trabalho e renda"]
+    assert t[5] == ["Cultura", "Ciência e tecnologia", "Pessoa idosa"] and t[6] == ["Cultura", "Saúde"]
+
+
+def test_o_valor_nunca_e_cortado_no_meio_do_numero():
+    """O que fica de fora é avisado com reticências, e o rodapé mostra o valor inteiro."""
+    v = _no_node("""['R$ 75.000,00','Até R$ 90 mil (12 meses); R$ 150 mil (24 meses)','valor global estimado para a parceria de R$ 1.104.000,00','']
+      .map(v=>{const x={checklist:{Valor:{s:'comprovado',v}}};return [curto(x),valor(x)]})""")
+    assert v[0] == ["R$ 75.000,00", "R$ 75.000,00"]
+    assert v[1] == ["Até R$ 90 mil…", "Até R$ 90 mil (12 meses); R$ 150 mil (24 meses)"]
+    assert v[2][0].endswith("…") and "R$" not in v[2][0] and v[2][1].endswith("1.104.000,00") and v[3] == ["", ""]
+
+
+def test_o_dia_do_calendario_e_o_daqui():
+    """Depois das 21h de Brasília já é amanhã em Londres: a conta dos dias não pode adiantar."""
+    assert "HJ=[hoje.getFullYear()" in CAL and "HJ=hoje.toISOString()" not in CAL
+
+
+def test_mes_sem_edital_do_tema_diz_isso(tela):
+    tela.evaluate("()=>{mostra('calendario');document.getElementById('sj-hoje').click();const s=document.getElementById('sj-tema');s.value=[...s.options].find(o=>o.value).value;s.dispatchEvent(new Event('change'));for(let i=0;i<30;i++)document.getElementById('sj-ant').click()}")
+    nome, vazio = tela.evaluate("()=>[document.getElementById('sj-nome').textContent,(document.querySelector('#sj .vazio')||{}).textContent||'']")
+    tela.evaluate("()=>{const s=document.getElementById('sj-tema');s.value='';s.dispatchEvent(new Event('change'));document.getElementById('sj-hoje').click()}")
+    assert ": 0 editais em" in nome and "Nenhum" in vazio, (nome, vazio)
