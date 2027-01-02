@@ -711,6 +711,21 @@ def _legislativo(sis, agora: str) -> dict[str, Any]:
             "total": len(itens), "por_casa": dict(por_casa), "por_tipo": dict(por_tipo), "itens": itens}
 
 
+ARQUIVADAS_NO_MAPA = 25
+
+
+def arquivadas(itens: list[dict[str, Any]], agora: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """R156 (titular, 02/01/2027): a lista inteira das arquivadas sai num arquivo próprio, lido só a pedido, e o arquivo que toda página carrega
+    leva as 25 encerradas mais recentes, a conta e os valores dos filtros. As 4.258 eram 1,75 dos 3,25 MB dele. Antes vêm as que já encerraram, da
+    mais recente para a mais antiga; depois as arquivadas com o prazo adiante (um prazo de 2111 abria a lista) e, no fim, as sem data."""
+    hoje = agora[:10]
+    ordem = sorted(itens, key=lambda x: str(x.get("fim") or ""), reverse=True)
+    ordem.sort(key=lambda x: 2 if not x.get("fim") else 0 if str(x["fim"])[:10] < hoje else 1)
+    return ({"em": agora, "itens": ordem},
+            {"arquivados": ordem[:ARQUIVADAS_NO_MAPA], "arquivados_total": len(ordem),
+             "arquivados_ufs": sorted({x["uf"] for x in ordem if x.get("uf")}), "arquivados_areas": sorted({x["area"] for x in ordem if x.get("area")})})
+
+
 def _marcar_fora(fluxo: dict[str, Any], fora: dict[str, str]) -> int:
     """R67 (titular, 23/12/2026: «ficar apresentando apenas aquilo que é oportunidade»): o livro aberto que o Enquadramento diz
     não servir à associação leva o motivo em «fora»; o calendário e a lista de abertas o tiram da vista principal, com um botão
@@ -1184,14 +1199,15 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
         arquivos["leitura_dupla.json"] = {"gerado_em": agora, "erro": f"{type(e).__name__}: {str(e)[:200]}", "itens": []}
     arquivos["fluxo_oportunidades.json"] = _fluxo(sis, agora)
     _marcar_fora(arquivos["fluxo_oportunidades.json"], fora_da_associacao)
-    arquivos["fluxo_oportunidades.json"]["arquivados"] = [
+    arquivos["arquivados.json"], _resumo = arquivadas([
         {"id": r["id"], "titulo": r["titulo"], "orgao": r["orgao"] or "", "uf": r["uf"] or "", "inicio": r["inscricao_inicio"], "fim": r["inscricao_fim"],
          "area": r["area_d"] or r["tema"] or "", "url": r["link_oficial"] or r["link_divulgacao"] or "", "selo": r["estrela"] or "",
-         "estado_export": "encerrado", "etapa": r["fase"] or ""} for r in sis.livros_arquivados()]
+         "estado_export": "encerrado", "etapa": r["fase"] or ""} for r in sis.livros_arquivados()], agora)
+    arquivos["fluxo_oportunidades.json"].update(_resumo)
     arquivos["legislativo.json"] = _legislativo(sis, agora)
     # 01/11/2026: os números das quatro abas das Oportunidades abertas (a página não baixa o ranking inteiro para contar)
     _f, _r = arquivos["fluxo_oportunidades.json"], arquivos.get("ranking_apoiadores.json") or {}
-    arquivos["abas.json"] = {"em_andamento": sum(len(v) for v in (_f.get("itens_por_uf") or {}).values()), "encerrado": len(_f.get("arquivados") or []),
+    arquivos["abas.json"] = {"em_andamento": sum(len(v) for v in (_f.get("itens_por_uf") or {}).values()), "encerrado": _f["arquivados_total"],
                              "ranking_empresas": sum((v or {}).get("total", 0) for v in (_r.get("listas") or {}).values()),
                              "legislativo": arquivos["legislativo.json"].get("total", 0),
                              "oscs": arquivos["oscs_goias.json"]["total"], "financiadores": arquivos["financiadores.json"]["total"]}

@@ -46,7 +46,7 @@
     "test_parecer_sala_2910.py",
     "test_passagem.py"
    ],
-   "linhas": 15836,
+   "linhas": 15837,
    "situacao": "em funcionamento",
    "ordem": 2
   },
@@ -99,6 +99,7 @@
     "test_aprendizado_chrome_3112.py",
     "test_aptidao_2212.py",
     "test_arquitetura_bancos.py",
+    "test_arquivadas_0201.py",
     "test_auditoria.py",
     "test_banco_camada4.py",
     "test_bancos.py",
@@ -383,6 +384,7 @@
     "test_travas_motores.py",
     "test_unioes_revisadas_2512.py",
     "test_validacao_0101.py",
+    "test_validacao_0201.py",
     "test_validacao_2712.py",
     "test_validacao_3112.py",
     "test_veredito_nome_repetido_1212.py",
@@ -418,6 +420,7 @@
     "test_aprendizado_chrome_3112.py",
     "test_aptidao_2212.py",
     "test_arquitetura_bancos.py",
+    "test_arquivadas_0201.py",
     "test_auditoria.py",
     "test_bronze_so_depois_do_chrome_2212.py",
     "test_c05_espiao_nao_repete_no_voo_2511.py",
@@ -638,6 +641,7 @@
     "test_travas_motores.py",
     "test_unioes_revisadas_2512.py",
     "test_validacao_0101.py",
+    "test_validacao_0201.py",
     "test_validacao_2712.py",
     "test_validacao_3112.py",
     "test_veredito_nome_repetido_1212.py",
@@ -654,7 +658,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/comandos.py",
-   "linhas": 1050,
+   "linhas": 1052,
    "finalidade": "Os comandos da plataforma: os mesmos no GitHub, no computador da titular e (depois) no painel.",
    "depende_de": [
     "eldorado/banco/consolidar.py",
@@ -717,6 +721,7 @@
     "test_nucleo_revisada_2512.py",
     "test_parada_implantacao_2212.py",
     "test_pilotos_no_painel.py",
+    "test_portao_regras_2412.py",
     "test_reanalise_sala_1111.py",
     "test_telas_revisada_2512.py"
    ],
@@ -1131,6 +1136,7 @@
     "test_telas_revisada_2512.py",
     "test_tentativa_numerada.py",
     "test_validacao_0101.py",
+    "test_validacao_0201.py",
     "test_validacao_2712.py"
    ],
    "situacao": "pacote",
@@ -1538,7 +1544,7 @@
   },
   {
    "arquivo": "eldorado/base/nucleo/portao_regras.py",
-   "linhas": 233,
+   "linhas": 256,
    "finalidade": "O portão das regras da titular: confere todas as travas do registro (config/regras_titular.json) antes de o ciclo começar.",
    "depende_de": [
     "eldorado/base/nucleo/alarmes.py",
@@ -1553,7 +1559,8 @@
    ],
    "testes": [
     "test_nucleo_revisada_2512.py",
-    "test_portao_regras_2412.py"
+    "test_portao_regras_2412.py",
+    "test_validacao_0201.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "02 Núcleo: contratos, eventos e gravação",
@@ -3811,6 +3818,7 @@
     "test_telas_revisada_2512.py",
     "test_teto_interceptador_1412.py",
     "test_travas_motores.py",
+    "test_validacao_0201.py",
     "test_validacao_2712.py",
     "test_validacao_3112.py",
     "test_vetos_analise_externa_1411.py"
@@ -5742,6 +5750,7 @@
     "test_sete_itens_0201_7.py",
     "test_teto_interceptador_1412.py",
     "test_unioes_revisadas_2512.py",
+    "test_validacao_0201.py",
     "test_validacao_2712.py",
     "test_validacao_3112.py"
    ],
@@ -5930,7 +5939,7 @@
   },
   {
    "arquivo": "eldorado/base/missao/regras_portao.py",
-   "linhas": 758,
+   "linhas": 780,
    "finalidade": "As regras do portão da missão das oportunidades — aproveitadas do Eldorado0, com fidelidade.",
    "depende_de": [
     "eldorado/base/missao/territorio.py"
@@ -5978,7 +5987,7 @@
   },
   {
    "arquivo": "eldorado/base/missao/portao.py",
-   "linhas": 103,
+   "linhas": 105,
    "finalidade": "O portão da missão das oportunidades (titular, 16/10/2026), com as regras aproveitadas do Eldorado0.",
    "depende_de": [
     "eldorado/base/comandante/organizar.py",
@@ -5998,7 +6007,8 @@
     "test_encerramento_2512.py",
     "test_lugar_de_verdade_2512.py",
     "test_missao.py",
-    "test_selo_ao_encerrar_2512.py"
+    "test_selo_ao_encerrar_2512.py",
+    "test_validacao_0201.py"
    ],
    "situacao": "em funcionamento",
    "etapa": "07 Missão: o perfil do que se procura",
@@ -6692,6 +6702,7 @@
     "test_rede_neural.py",
     "test_telas_revisada_2512.py",
     "test_teto_interceptador_1412.py",
+    "test_validacao_0201.py",
     "test_validacao_3112.py"
    ],
    "situacao": "pacote",
@@ -6862,7 +6873,7 @@
   },
   {
    "arquivo": "eldorado/motores/pilotos/interceptador.py",
-   "linhas": 884,
+   "linhas": 905,
    "finalidade": "O PILOTO INTERCEPTADOR (do Eldorado0, titular, 26/09/2026): \"o Espião descobre; o Interceptador comprova\".",
    "depende_de": [
     "eldorado/base/cartorio/auditoria.py",
@@ -6924,6 +6935,7 @@
     "test_rede_neural.py",
     "test_telas_revisada_2512.py",
     "test_teto_interceptador_1412.py",
+    "test_validacao_0201.py",
     "test_validacao_3112.py"
    ],
    "situacao": "em funcionamento",
@@ -7652,9 +7664,10 @@
     "test_c08_empresas_r61_2511.py",
     "test_pilotos_no_painel.py",
     "test_regras_titular.py",
-    "test_travas_motores.py"
+    "test_travas_motores.py",
+    "test_validacao_0201.py"
    ],
-   "linhas": 3066,
+   "linhas": 3101,
    "situacao": "em funcionamento",
    "ordem": 181
   },
@@ -8595,6 +8608,7 @@
    "usado_por": [],
    "testes": [
     "test_aptidao_2212.py",
+    "test_arquivadas_0201.py",
     "test_cadastro_go_2412.py",
     "test_cartorio_site.py",
     "test_cartorio_tempo_real.py",
@@ -9069,7 +9083,7 @@
   },
   {
    "arquivo": "eldorado/base/painel/dados.py",
-   "linhas": 1245,
+   "linhas": 1261,
    "finalidade": "Os dados do painel, gerados do sistema novo (titular, 23/10/2026): o site é a imagem atual do sistema.",
    "depende_de": [
     "eldorado/base/analise/previsao.py",
@@ -9102,6 +9116,7 @@
     "eldorado/base/painel/vivo.py"
    ],
    "testes": [
+    "test_arquivadas_0201.py",
     "test_cadastro_go_2412.py",
     "test_correcoes_2311.py",
     "test_eldorado_dia_0101.py",

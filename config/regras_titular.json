@@ -3061,6 +3061,41 @@
     "testes/test_sete_itens_0201_2_conferencia.py::test_a_etapa_sozinha_na_pagina_do_financiador_nao_e_gravada_como_fim",
     "testes/test_sete_itens_0201_2_conferencia.py::test_a_tarja_ao_lado_do_nome_nao_vira_outro_edital"
    ]
+  },
+  {
+   "id": "R156",
+   "data": "2027-01-02",
+   "tema": "Arquivadas",
+   "regra": "A página das Arquivadas mostra só as 25 oportunidades encerradas mais recentes e oculta as demais, com um filtro para escolher 25, 100 ou todas; o padrão é sempre 25. O arquivo de dados que todas as páginas carregam leva só essas 25, a contagem e os valores dos filtros: a lista inteira sai num arquivo à parte, buscado só quando a pessoa pede 100 ou todas, ou filtra por área ou estado. Primeiro vêm as já encerradas, da mais recente para a mais antiga; depois as arquivadas antes do prazo e as sem data. O que a titular marcou como inscrito ou descartado aparece antes e não conta nas 25. Nenhum livro é apagado: a contagem mostra quantas há no total.",
+   "porque": "Ordem da titular, 02/01/2027: «Faça em paralelo a melhoria da página do eldorado, arquivadas, onde apresente apenas as últimas 25 oportunidades encerradas e oculte as demais para não gerar peso no carregamento do sistema. Coloque como filtro a opção de 25, 100 ou todas, mostrando apenas 25 por padrão». As 4.258 arquivadas eram 1,75 MB dos 3,25 MB do arquivo que toda página do Eldorado carrega, e a lista abria com um prazo de 2111.",
+   "revoga": "",
+   "onde": [
+    "eldorado/base/painel/dados.py (arquivadas)",
+    "eldorado/base/painel/pagina/dashboard.html (desenhaEditais, buscaArquivadas)"
+   ],
+   "travas": [
+    "testes/test_arquivadas_0201.py::test_o_arquivo_de_toda_pagina_leva_so_as_25_encerradas_mais_recentes",
+    "testes/test_arquivadas_0201.py::test_a_geracao_do_site_separa_a_lista_inteira",
+    "testes/test_arquivadas_0201.py::test_abre_com_25_e_busca_o_resto_so_a_pedido",
+    "testes/test_arquivadas_0201.py::test_o_filtro_de_estado_procura_na_lista_inteira",
+    "testes/test_arquivadas_0201.py::test_o_que_a_titular_marcou_nao_some_nas_25",
+    "testes/test_arquivadas_0201.py::test_sem_a_lista_inteira_a_pagina_avisa_e_mostra_as_recentes"
+   ]
+  },
+  {
+   "id": "R157",
+   "data": "2027-01-02",
+   "tema": "Legislativo",
+   "regra": "O Legislativo mostra os últimos 25 achados, com um filtro para 25, 100 ou todos; o padrão é sempre 25. Os filtros de casa, tipo e busca procuram em todos os atos, e cada coluna diz quantos mostra do total. Atrás das colunas não há painel nem cor: a paisagem do fundo aparece. O texto «dados de… lidos às… dados do próprio site» não aparece nesta tela.",
+   "porque": "Ordem da titular, 02/01/2027: «No sistema eldorado, legislativo, quero que também limite a apresentação nos últimos 25 achados, permitindo que seja aumentado as informações apresentadas na tela para 100 ou todas com filtro. Observe que nesta parte existe um fundo azul atrás das caixas de texto tampando a tela de fundo. remova este fundo azul e o texto ao final \"dados de 02/01 06:31 · lidos às 06:33 · dados do próprio site (gerados pelo sistema)\"».",
+   "revoga": "",
+   "onde": [
+    "eldorado/base/painel/pagina/dashboard.html (leg-caixa, desenhaLegislativo)"
+   ],
+   "travas": [
+    "testes/test_arquivadas_0201.py::test_o_legislativo_mostra_25_e_aumenta_a_pedido",
+    "testes/test_arquivadas_0201.py::test_o_legislativo_nao_tampa_a_paisagem_nem_mostra_o_selo"
+   ]
   }
  ]
 }
