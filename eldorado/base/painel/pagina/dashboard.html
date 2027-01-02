@@ -925,7 +925,7 @@ footer{color:var(--suave);font-size:12px;text-align:center;padding-top:26px}
 <svg id="i-fila" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#23272E" stroke-width="1.9" stroke-linecap="round" style="display:none">
 <path d="M4 6.5h16M4 12h11M4 17.5h7"/></svg>
 </svg>
-<!-- R141 (titular, 01/01/2027): a paisagem de dia atrás de todas as páginas do Eldorado; o Farol segue com o céu de estrelas -->
+<!-- R141 (titular, 01/01/2027): a paisagem de dia atrás das páginas do Eldorado, menos o Calendário (R142); o Calendário e o Farol têm o céu de estrelas -->
 <div id="eld-dia" aria-hidden="true" hidden><canvas></canvas></div>
 <main id="app" class="oculto">
 <header style="text-align:center;padding-top:4px">
@@ -1091,8 +1091,9 @@ a régua do mês, o início, hoje e o selo do último dia. O fundo jade e latão
 body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.oculto)) #nav-eldorado{display:none!important}
 #sj{--fundo1:#3A6250;--fundo2:#284A3B;--fundo3:#1E3B2F;--cartao:#203D31;--cab:#264837;--linha:#355848;--grade:#2F5040;--tinta:#F0E7D1;--suave:#B3C4B2;--latao:#D6A84A;
  width:100vw;margin-left:calc(50% - 50vw);position:relative;overflow:clip;color:var(--tinta);font-family:"Alegreya Sans",system-ui,sans-serif;
- /* R141 (01/01/2027): o fundo é a paisagem de dia do Eldorado (eldorado-dia.js) */
- background:transparent;padding:0 clamp(14px,2vw,32px) 32px;box-sizing:border-box;min-height:100vh}
+ /* R142 (titular, 01/01/2027, 21h10: «volte ao fundo preto estrelado que estava antes»): o céu de estrelas de antes, com a rotina de ceu-estrelado.js */
+ background:radial-gradient(ellipse 60% 60% at 38% 48%,#1E2742 0,#121A31 42%,#0A0F1F 78%,#070A15 100%);padding:0 clamp(14px,2vw,32px) 32px;box-sizing:border-box;min-height:100vh}
+#sj .estrelas{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}   /* 30/10/2026: só a janela visível (leve) */
 #sj>nav,#sj .duas{position:relative;z-index:1}
 #sj *{box-sizing:border-box}
 #sj .lin{cursor:pointer}
@@ -1161,7 +1162,7 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
 @media (prefers-reduced-motion:reduce){#sj .raios,#sj .raios2,#sj .faixa::after,#sj .selo i{animation:none}}
 @media (max-width:980px){#sj .duas{grid-template-columns:1fr}#sj .palco{position:relative;top:0;height:560px;min-height:0}}
 </style>
-<div id="sj">
+<div id="sj"><canvas class="estrelas" id="sj-estrelas" aria-hidden="true"></canvas>
   <nav class="nav" aria-label="Navegação">
     <div class="grupo"><button type="button" id="sj-inicio">Início</button></div>   <!-- 29/10/2026 (titular): só o botão principal, sem menu -->
     <div class="grupo"><button type="button" aria-haspopup="true">Eldorado</button>
@@ -2438,11 +2439,15 @@ async function _lerFonte(cam,u){
     catch(e){ _FONTES[cam]={fonte:"falhou nas três fontes",lido_em:new Date(),ok:false}; throw e; }
   }
 }
-/* 23/11/2026 (C-03): a aplicação dos eventos não terminou no tempo da publicação — os livros são os de uma hora anterior */
+/* 23/11/2026 (C-03): a aplicação dos eventos não terminou no tempo da publicação — os livros são os de uma hora anterior.
+   R142 (01/01/2027): sem hora conhecida (livros_de «desconhecida»), a faixa diz isso em palavras; «Invalid Date» nunca mais chega à tela */
+function textoDosLivros(L){ const d=/^\d{4}-\d\d-\d\d/.test(String(L))?new Date(L):new Date(NaN);
+  return isNaN(d)?"Os números desta página podem estar atrasados. A próxima atualização entra sozinha em alguns minutos."
+    :`Os números desta página são de ${d.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}. A próxima atualização entra sozinha em alguns minutos.`; }
 document.addEventListener("DOMContentLoaded",()=>{ try{ const L=(window.DADOS||{}).livros_de; if(!L) return;
   const b=document.createElement("div"); b.id="aviso-livros";
   b.style.cssText="position:sticky;top:0;z-index:50;background:#7DB4FF;color:#0B1530;padding:6px 12px;font-size:13px;text-align:center";
-  b.textContent=`Dados dos livros de ${new Date(L).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})} · a Sala de controle, no Farol, é a medida agora pela produção`;
+  b.textContent=textoDosLivros(L);
   document.body.prepend(b); }catch(e){} });
 window.recarregarDados=async function(){
   try{ const r=await fetch("dashboard-dados.js"); if(!r.ok) return false;
@@ -6712,6 +6717,7 @@ function lista(){
 })();
 </script>
 <script src="amc-menu.js"></script>
+<script src="ceu-estrelado.js"></script>
 <script src="fundo-serra.js"></script>
 <script src="eldorado-dia.js"></script>
 <!-- 02/11/2026 (titular): o livro da oportunidade (capa e 4 páginas) no lugar do livro 3D -->

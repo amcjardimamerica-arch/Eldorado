@@ -600,7 +600,8 @@ def test_o_painel_so_guarda_a_reserva_de_seis_em_seis_horas_quando_ha_a_guarda_d
         assert renovar("09:40", outra) and not renovar("09:40", outra, idade_min=5), outra
     (tmp_path / "verificacao" / "vereditos" / "novo.json").write_text("{}", encoding="utf-8")
     assert not renovar("06:05", do_ciclo) and not renovar("09:40", "")                                    # o veredito só desta publicação não entra
-    assert passo["id"] == "guarda" and passo["env"] == {"GUARDA": "${{ steps.guarda_restaurada.outputs.cache-matched-key }}"}
+    de_qual = "${{ steps.guarda_restaurada.outputs.cache-matched-key || steps.guarda_de_novo.outputs.cache-matched-key }}"   # R142: a segunda tentativa
+    assert passo["id"] == "guarda" and passo["env"] == {"GUARDA": de_qual}
 
 
 # --------------------------------------------------------------------------------- 8. o Painel baixa só o que a guarda não tem

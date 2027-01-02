@@ -1,5 +1,5 @@
 /* O DIA DO ELDORADO (R141, 01/01/2027): a paisagem da Amazônia atrás das páginas do Eldorado e o vidro claro dos quadros por cima dela.
-   Tudo aqui vale só com body.eld-dia, que eldorado-dia.js põe nas cinco páginas do Eldorado. O Farol não carrega este arquivo: ele segue no céu de estrelas. */
+   Tudo aqui vale só com body.eld-dia, que eldorado-dia.js põe nas páginas do Eldorado, menos o Calendário (R142). O Farol não carrega este arquivo: ele segue no céu de estrelas. */
 #eld-dia{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}#eld-dia[hidden]{display:none}
 #eld-dia canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s}#eld-dia.pronta canvas{opacity:1}#eld-dia canvas[hidden]{display:none}
 body.eld-dia{background:linear-gradient(180deg,#3E86CC 0,#A9D3F0 46%,#6F9F74 54%,#3F6E45 100%) fixed;--vd:rgba(255,255,255,.86);--vd-l:rgba(255,255,255,.8);--suave:#454F61}
@@ -16,11 +16,6 @@ body.eld-dia #amc-topo .vnote{color:#001D7E}
 body.eld-dia :is(#v-inicio,#v-bussola) .cartao,body.eld-dia #v-bussola>.mets .met,
 body.eld-dia #v-cartorio :is(.pn,.kpi,.med2,.mostrador,.card,.tab,details.c,.vazio){background:var(--vd);border-color:var(--vd-l);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);box-shadow:inset 0 1px 0 #fff,0 18px 34px -20px rgba(3,24,62,.55)}
 body.eld-dia .cartao .cartao,body.eld-dia #v-cartorio :is(.pn,.med2,.mostrador,details.c) :is(.pn,.kpi,.med2,.card,.tab){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none}
-
-body.eld-dia.inicial #app > header::before{-webkit-mask:linear-gradient(#000 97%,transparent);mask:linear-gradient(#000 97%,transparent)}
-/* o Início: a imagem do alto fica inteira e se dissolve na paisagem num véu branco; o nome da página, sobre o véu, continua escuro */
-body.eld-dia.inicial #app > header::after{content:"";position:absolute;z-index:-2;left:50%;width:100vw;transform:translateX(-50%);top:calc(100vw * 330 / 1536 - 18px);height:140px;background:linear-gradient(180deg,rgba(253,253,253,1),rgba(253,253,253,.86) 45%,rgba(253,253,253,0));pointer-events:none}
-body.eld-dia.inicial #pv-titulo h2{color:#211915;text-shadow:0 0 12px #fff}body.eld-dia.inicial #pv-titulo::before{content:none}
 
 /* o Cartório: o texto que ficava solto sobre o céu ganha o mesmo vidro claro */
 body.eld-dia #v-cartorio :is(.c2-topo,.s3-topo,.a4-topo)>div:first-child{background:var(--vd);border:1px solid var(--vd-l);border-radius:12px;padding:12px 16px;-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 18px 34px -20px rgba(3,24,62,.55)}

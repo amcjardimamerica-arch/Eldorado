@@ -1,9 +1,10 @@
 /* O DIA DO ELDORADO (R141; titular, 01/01/2027, 19h56: «pode implantar em todas as páginas do eldorado. O farol deve manter o tema escuro de estrelas»).
-   A paisagem (fundo-serra.js) fica atrás de todas as páginas do Eldorado: Início, Calendário, Oportunidades abertas, Bússola e Cartório.
+   A paisagem (fundo-serra.js) fica atrás das páginas do Eldorado: Início, Oportunidades abertas, Bússola e Cartório. O Calendário voltou ao céu de estrelas
+   (R142; 21h10: «Na parte eldorado, calendário, volte ao fundo preto estrelado que estava antes»).
    As vistas antigas do Farol que ainda abrem nesta página (f-editais, f-documentos e f-biblioteca) não a recebem, e farol.html não carrega este arquivo.
    Um desenho só para todas elas: trocar de página não recomeça a paisagem, e fora do Eldorado ela para de desenhar. */
 (function(){
-  const PAGINAS=["v-inicio","v-calendario","v-editais","v-bussola","v-cartorio"];
+  const PAGINAS=["v-inicio","v-editais","v-bussola","v-cartorio"];
   const caixa=document.getElementById("eld-dia"), cv=caixa&&caixa.querySelector("canvas"); if(!cv) return;
   let cena=null;
   function poe(){

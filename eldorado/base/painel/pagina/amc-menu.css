@@ -84,11 +84,10 @@ button:focus-visible,.b3d:focus-visible{outline:3px solid var(--focus);outline-o
 /* a página inicial também (titular, 01/11/2026: "a página inicial não faz parte de todas as páginas?"): o topo novo; a
    imagem do cabeçalho sai (a logomarca e os botões estavam desenhados nela) */
 #v-inicio .hero-arte{display:none!important}
-/* a imagem do cabeçalho refeita sem a logomarca e sem os botões desenhados (titular, 01/11/2026): por trás do botão, na
-   largura toda da tela; a logomarca nova pousa no espaço vazio do centro; o nome "Início" logo abaixo da imagem */
-body.inicial #app > header::before{content:"";position:absolute;top:-18px;left:50%;width:100vw;transform:translateX(-50%);height:calc(100vw * 343 / 1536);
-  background:url(arte/cabecalho-sem-logo.png) center top / 100% auto no-repeat;
-  background-image:image-set(url(arte/cabecalho-sem-logo.webp) type("image/webp"),url(arte/cabecalho-sem-logo.png) type("image/png"));z-index:-1;pointer-events:none}
+/* R142 (titular, 01/01/2027, 21h10: «remova o desenho do topo. Mantenha apenas a trilha do sistema […] da forma que está, apenas removendo o fundo. Não
+   refaça»): a trilha é o desenho de antes, recortado dele ponto a ponto (estudos/trilha_inicio/recortar.py), no mesmo lugar e no mesmo tamanho; atrás dela, a paisagem */
+body.inicial #app > header::before{content:"";position:absolute;top:calc(100vw * 196 / 1536 - 18px);left:50%;width:100vw;transform:translateX(-50%);height:calc(100vw * 147 / 1536);
+  background:url(arte/trilha-inicio.webp) center top / 100% auto no-repeat;z-index:-1;pointer-events:none}
 body.inicial #app > header{padding-top:calc(100vw * 343 / 1536 - 18px)!important}
 /* a página escura (o Calendário) assume o céu também atrás do topo transparente */
 body:has(#v-calendario:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 38% 48%,#1E2742 0,#121A31 42%,#0A0F1F 78%,#070A15 100%) fixed!important}

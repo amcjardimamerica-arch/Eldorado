@@ -70,6 +70,22 @@ jobs:
           restore-keys: |
             eldorado-bancos-
             painel-bancos-
+      - name: De novo, se a guarda sumiu durante o download (R142)
+        # 01/01/2027: em duas publicações seguidas (19h52 e 20h59) o ciclo apagou a guarda de uma hora antes enquanto esta a baixava («The
+        # specified blob does not exist»). Sem ela a aplicação não coube no tempo, o site saiu com livros velhos, e a faixa azul, com «Invalid
+        # Date». O ciclo guarda a nova antes de apagar a anterior: pedir de novo encontra a nova
+        id: guarda_de_novo
+        if: ${{ !steps.guarda_restaurada.outputs.cache-matched-key }}
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            dados/biblioteca.db
+            dados/cerebro.db
+            dados/aplicados.json
+          key: painel-bancos-${{ github.run_id }}
+          restore-keys: |
+            eldorado-bancos-
+            painel-bancos-
       - name: O histórico que a guarda não tem (sem ela, o repositório inteiro)
         # a rede que falha uma vez não derruba a publicação; se não vier, ela falha aqui: nunca sai um site sem os eventos de agora
         run: |
@@ -88,7 +104,7 @@ jobs:
         # cada 6 horas. Eram cerca de 159 cópias de 1,1 GB por dia, num espaço de 10 GB em que também fica o modelo da IA
         id: guarda
         env:
-          GUARDA: ${{ steps.guarda_restaurada.outputs.cache-matched-key }}
+          GUARDA: ${{ steps.guarda_restaurada.outputs.cache-matched-key || steps.guarda_de_novo.outputs.cache-matched-key }}
         run: |
           python - <<'PY' >> "$GITHUB_OUTPUT"
           import datetime, glob, json, os

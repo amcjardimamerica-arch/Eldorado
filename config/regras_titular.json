@@ -2642,6 +2642,25 @@
     "testes/test_eldorado_dia_0101.py::test_a_paisagem_para_quando_ninguem_ve_ou_quem_olha_pede_menos_movimento",
     "testes/test_cartorio_ceu.py::test_o_cartorio_tem_o_fundo_das_outras_etapas"
    ]
+  },
+  {
+   "id": "R142",
+   "data": "2027-01-01",
+   "tema": "o Calendário no céu de estrelas, só a trilha no topo do Início e a faixa dos livros sem data inválida",
+   "regra": "O Calendário do Eldorado tem o fundo preto estrelado de antes, e não a paisagem. Na página inicial, a paisagem aparece inteira, desde o topo; o desenho que havia ali saiu, e dele ficou só a trilha (Descobrir, Confirmar, Enquadrar, Decidir e Preparar), igual ao desenho original e sem o fundo: ela é recortada dele, nunca refeita. A faixa azul que avisa quando os números são de uma hora anterior diz a data, ou diz em palavras que eles podem estar atrasados: uma data inválida nunca aparece.",
+   "porque": "titular, 01/01/2027, 21h10: «Na parte eldorado, calendário, volte ao fundo preto estrelado que estava antes / Coloque o fundo na pagina inicial também e remova o desenho do topo. Mantenha apenas a trilha do sistema com descobrir, confirmar, enquadrar, decidir e preparar, da forma que está, apenas removendo o fundo. Não refaça, quero o mesmo desenho atual so removendo o fundo da tela / No topo da tela tem um texto com uma faixa azul dizendo \"Dados dos livros de Invalid Date [...]\" corrija isso».",
+   "revoga": {
+    "R141": "só a paisagem no Calendário, que volta ao céu de estrelas; as outras quatro páginas do Eldorado continuam com ela",
+    "decisões de 29/10/2026": "só a imagem do cabeçalho no topo da página inicial: dela fica a trilha"
+   },
+   "onde": "eldorado/base/painel/pagina/eldorado-dia.js (em que páginas), ceu-estrelado.js, dashboard.html (#sj e textoDosLivros), amc-menu.css e arte/trilha-inicio.webp (a trilha); estudos/trilha_inicio/recortar.py (como foi recortada); .github/workflows/painel.yml (a guarda pedida de novo)",
+   "travas": [
+    "testes/test_eldorado_dia_0101.py::test_a_paisagem_esta_em_todas_as_paginas_do_eldorado",
+    "testes/test_eldorado_dia_0101.py::test_o_calendario_tem_o_ceu_de_estrelas_de_antes",
+    "testes/test_eldorado_dia_0101.py::test_o_inicio_tem_so_a_trilha_sobre_a_paisagem",
+    "testes/test_eldorado_dia_0101.py::test_a_faixa_dos_livros_nunca_mostra_data_invalida",
+    "testes/test_eldorado_dia_0101.py::test_a_guarda_apagada_durante_o_download_e_pedida_de_novo"
+   ]
   }
  ]
 }
