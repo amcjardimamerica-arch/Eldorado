@@ -1121,7 +1121,8 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
  #sj{--esq:max(min(94vh,100vw - 600px),100vw - 1240px)}   /* a parte do objeto: só o que o anel e as placas de data ocupam; o resto é da janela */
  #sj .duas{height:100%;grid-template-rows:minmax(0,1fr)}
  #sj .palco{--lado:max(100vh - 16px,560px);width:calc(var(--lado)*1.06);height:var(--lado);margin:calc(8px + 5vh) 0 0 calc((var(--esq) - var(--lado)*1.06)/2)}   /* o tamanho de sempre do objeto: a altura da janela menos 16 */
- #sj .agenda{margin:196px 0 12px;min-height:0}
+ /* a janela começa depois da metade da tela e depois das placas de data em qualquer posição do anel (titular, 02/01/2027); o objeto não muda */
+ #sj .agenda{margin:196px 0 12px max(50vw + 12px - var(--esq),max(100vh - 16px,560px)*.488 + 14px - var(--esq)/2);min-height:0}
  body:has(#v-calendario:not(.oculto)) #pv-titulo{position:relative;z-index:6;pointer-events:none}   /* o título no centro, no lugar de sempre */
 }
 #sj .palco iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;z-index:2;pointer-events:none}
@@ -1133,41 +1134,42 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
 #sj .raios{background:repeating-conic-gradient(from 0deg,rgba(226,180,96,.24) 0deg 6deg,transparent 6deg 45deg);animation:sj-gira 120s linear infinite}
 #sj .raios2{background:repeating-conic-gradient(from 22.5deg,rgba(150,226,206,.16) 0deg 4deg,transparent 4deg 45deg);animation:sj-giraR 180s linear infinite}
 #sj .halo{width:1100px;height:1100px;margin:-550px 0 0 -550px;background:radial-gradient(circle,rgba(255,200,140,.05) 0,rgba(255,200,140,.025) 30%,transparent 62%)}   /* um calor muito difuso (sem disco à vista atrás da estrela) */
-#sj .agenda{--c-fundo:#F7F4EC;--c-cab:#EEF4F0;--c-linha:#DCE5DF;--c-grade:#DDE7E1;--c-tinta:#17261F;--c-suave:#4F6359;--dias:31;container:agenda/inline-size;display:flex;flex-direction:column;
- position:relative;z-index:3;background:var(--c-fundo);color:var(--c-tinta);border:1px solid #CFDDD5;border-radius:16px;overflow:clip;box-shadow:0 18px 50px rgba(12,34,24,.35),0 0 0 1px rgba(214,168,74,.25)}
-#sj .agenda button{font-family:"Alegreya Sans",sans-serif;cursor:pointer;padding:0}#sj .agenda :is(button,.lin):focus-visible{outline:2px solid #1F6E60;outline-offset:-2px}
-#sj .agenda-topo{display:flex;align-items:center;gap:6px;padding:5px 12px 5px 10px;background:var(--c-cab);border-bottom:1px solid var(--c-linha)}
-#sj .agenda-topo h2{margin:0;font:400 20px/1.1 Marcellus,Georgia,serif;color:var(--c-tinta);min-width:9.2em;text-align:center}
-#sj .agenda-topo button{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid #C9D8CF;background:#fff;color:var(--c-tinta);font-size:16px;line-height:1}
+#sj .agenda{--c-fundo:#fff;--c-tinta:#14203D;--c-suave:#46526E;--dias:31;--dw:clamp(11.2px,.84vw,16px);font-variant-numeric:lining-nums tabular-nums;container:agenda/inline-size;display:flex;flex-direction:column;
+ position:relative;z-index:3;background:var(--c-fundo);color:var(--c-tinta);border:1px solid #14307F;border-radius:16px;overflow:clip;box-shadow:0 18px 50px rgba(12,34,24,.35),0 0 0 1px rgba(214,168,74,.25)}
+#sj .agenda button{font-family:"Alegreya Sans",sans-serif;cursor:pointer;padding:0}#sj .agenda :is(button,.lin):focus-visible{outline:2px solid #3D6BDA;outline-offset:-2px}
+#sj .agenda-topo{display:flex;align-items:center;gap:6px;padding:7px 14px;background:#14307F}
+#sj .agenda-topo h2{margin:0;font:400 20px/1.1 Marcellus,Georgia,serif;color:#fff;min-width:9.2em;text-align:center}
+#sj .agenda-topo button{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid #7F97D8;background:transparent;color:#fff;font-size:16px;line-height:1}
 #sj .agenda-topo #sj-hoje{width:auto;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600}
 /* o filtro por tema: uma lista de seleção, com a conta de cada um; «Todos os temas» é o começo */
-#sj .agenda-topo select{flex:0 1 250px;min-width:0;margin-left:auto;height:32px;padding:0 8px;border:1px solid #C9D8CF;border-radius:10px;background:#fff;color:var(--c-tinta);font:600 14px/1 "Alegreya Sans",sans-serif;cursor:pointer}
-#sj .agenda-topo select:focus-visible{outline:2px solid #1F6E60;outline-offset:1px}#sj .agenda-topo select.on{background:#1F4D40;border-color:#1F4D40;color:#fff}#sj .agenda-topo select option{background:#fff;color:var(--c-tinta)}
-/* cada edital: os dias que faltam, o nome e o valor em cima; embaixo, a linha do prazo na largura toda, com um quadrinho para cada dia do mês */
-#sj .grade2{display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:10px;padding:0 12px 0 0}
-#sj .cabd{background:var(--c-cab);border-bottom:1px solid #C9D8CF;padding-right:calc(12px + var(--barra,0px));align-items:center}
-#sj .cabd .rot{font:600 11.5px/1 "Alegreya Sans",sans-serif;color:var(--c-suave);text-align:center;margin-left:4px}
-#sj .cabd .dd{grid-column:2/4;display:grid;grid-template-columns:repeat(var(--dias),minmax(0,1fr))}
-#sj .cabd .dd div{display:grid;place-items:center;height:24px;font:700 12px/1 "Alegreya Sans",sans-serif;font-variant-numeric:lining-nums tabular-nums;color:var(--c-tinta);white-space:nowrap}
-#sj .cabd .dd .hoje{color:#fff;background:#C9341E;border-radius:5px 5px 0 0}#sj .cabd .dd b{font-weight:700}
-#sj #sj-lista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9DB8AB transparent}
-#sj .sep{position:sticky;top:0;z-index:4;display:flex;gap:7px;padding:3px 12px;background:#E9E3D2;font:700 12px/1.35 "Alegreya Sans",sans-serif;color:#3A3322}#sj .sep small{font-size:12px;font-weight:600}
-#sj .lin{position:relative;isolation:isolate;justify-content:stretch;row-gap:2px;grid-template-rows:auto 13px;padding-block:3px 4px;border-bottom:1px solid var(--c-linha);transition:background-color .15s;scroll-margin-top:24px}
-#sj .lin:hover,#sj .lin.sel{background-color:#E3F1EA}#sj .lin.fora{opacity:.62}
-#sj .lin::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cor)}
-#sj .resta{grid-row:1/3;align-self:center;margin-left:4px;text-align:center;font:500 11px/1 "Alegreya Sans",sans-serif;color:var(--c-suave)}
-#sj .resta b{display:block;font:700 19px/1 "Alegreya Sans",sans-serif;font-variant-numeric:lining-nums;color:#24685A}#sj .resta.logo b{color:#8C5A08}#sj .resta.urg,#sj .resta.urg b{color:#C22F17}#sj .resta.hj b{font-size:14px}
-#sj .nome,#sj .val{font:700 14px/16px "Alegreya Sans",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:lining-nums}#sj .val{max-width:260px;text-align:right;color:#24685A}
-#sj .regua{--dia:calc(100%/var(--dias));position:relative;grid-column:2/4;height:13px}
-#sj .regua::before,#sj .regua::after{content:"";position:absolute;inset:0;background:#DFE8E2}#sj .regua::after{z-index:2;background:linear-gradient(90deg,var(--c-fundo) 2px,transparent 2px) -1px 0/var(--dia) 100%}#sj :is(.lin:hover,.lin.sel) .regua::after{background-image:linear-gradient(90deg,#E3F1EA 2px,transparent 2px)}
-#sj .faixa{position:absolute;top:0;height:13px;background:var(--cor);z-index:1}#sj .faixa.passou{opacity:.38}
-#sj .hojecol{position:absolute;top:-2px;bottom:-2px;width:var(--dia);border:2px solid #C9341E;border-radius:3px;z-index:3;pointer-events:none}
-#sj .selo{position:absolute;top:0;width:var(--dia);height:13px;padding:0;border:0;border-radius:0;box-shadow:none;background:#1F4D40;z-index:1}#sj .selo.urg{background:#C22F17}   /* o último dia, só pela cor: dentro da barra não entra texto nem número (titular, 02/01/2027) */
+#sj .agenda-topo select{flex:0 1 250px;min-width:0;margin-left:auto;height:32px;padding:0 8px;border:1px solid #7F97D8;border-radius:10px;background:#14307F;color:#fff;font:600 14px/1 "Alegreya Sans",sans-serif;cursor:pointer}
+#sj .agenda-topo select:focus-visible{outline:2px solid #fff;outline-offset:1px}#sj .agenda-topo select.on{border-color:#FFD21E}#sj .agenda-topo select option{background:#fff;color:var(--c-tinta)}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(arte/fonte-barlow-condensed-600.woff2) format("woff2")}   /* estreita, para os 31 dias caberem; do próprio site, para não depender de fora */
+/* à esquerda o nome do edital e, embaixo, a área e o lugar; à direita, os dias do mês com a barra do prazo. Um não entra no outro */
+#sj :is(.cabd,.gq){display:grid;grid-template-columns:minmax(0,1fr) calc(var(--dw)*var(--dias));padding-right:12px}
+#sj .cabd{background:#fff;border-bottom:2px solid #14307F;padding-right:calc(12px + var(--barra,0px));align-items:center}
+#sj .cabd .rot{padding-left:18px;font:500 14px/1 "Alegreya Sans",sans-serif;color:var(--c-suave)}
+#sj .cabd .dd{display:grid;grid-template-columns:repeat(var(--dias),minmax(0,1fr))}
+#sj .cabd .dd div{display:grid;place-items:center;height:28px;font:600 clamp(10.5px,.75vw,14px)/1 "Barlow Condensed",sans-serif;color:var(--c-tinta);white-space:nowrap}
+#sj .cabd .dd .hoje{color:#fff;background:#14307F;border-radius:4px 4px 0 0}#sj .cabd .dd b{font-weight:600}
+#sj #sj-lista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#14307F #E4ECFB}
+#sj .gq{border-bottom:2px solid #C9D3E6;--k:#3D6BDA}#sj .gq.urg{--k:#D8432B}#sj .gq.logo{--k:#DE9320}   /* os que fecham no mesmo dia, juntos */
+#sj .prj{min-width:0;padding:3px 0}
+#sj .lin{display:block;min-height:0;margin:0;border:0;padding:6px 12px 6px 14px;cursor:pointer}#sj .lin+.lin{box-shadow:inset 0 1px #E3E9F4}#sj .lin.sel{background:#E4ECFB}#sj .lin.fora{opacity:.62}
+#sj .nome{display:block;font:600 14.5px/18px "Barlow Condensed","Alegreya Sans",sans-serif;color:var(--c-tinta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sj .onde{display:flex;overflow:hidden;justify-content:space-between;gap:6px;white-space:nowrap;margin-top:1px;font:500 13.5px/17px "Alegreya Sans",sans-serif;color:#33415F}
+#sj .onde span{flex:none}#sj .prj .lin .onde .sj-ar{font:inherit;color:#33415F}#sj .onde i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--cor)}
+#sj .onde .cid{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:#14307F}#sj .onde svg{width:11px;height:13px;margin:0 4px -1px 0;fill:#14307F}
+/* a barra do prazo: nenhum texto nem número dentro dela (titular, 02/01/2027); o último dia e o de hoje, só pela cor e pelo contorno */
+#sj .tira{position:relative;cursor:pointer;background:linear-gradient(90deg,#DCE3F0 1px,transparent 1px) 0 0/var(--dw) 100%}
+#sj .tira i{position:absolute;top:9px;bottom:9px;pointer-events:none}
+#sj .tira .fx{background:linear-gradient(90deg,#fff 1px,transparent 1px) 0 0/var(--dw) 100%,color-mix(in srgb,var(--k) 42%,#fff)}#sj .tira .ult{background:var(--k);border-radius:0 5px 5px 0}
+#sj .tira .hj{top:0;bottom:-2px;background:#14307F14;border:solid #14307F;border-width:0 1px}
 /* o edital sob o mouse, por inteiro */
-#sj .destaque{box-sizing:border-box;flex:none;height:86px;padding:6px 14px;background:#1F4D40;color:#fff}
-#sj .destaque b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font:700 15px/19px "Alegreya Sans",sans-serif}
-#sj .destaque span{display:block;margin-top:3px;font:500 13.5px/17px "Alegreya Sans",sans-serif;color:#D5E8DF;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-#sj .vazio{padding:20px 14px;color:var(--c-suave);font-size:14px}#sj .vazio button{margin-top:10px;min-height:32px;padding:0 14px;border:1px solid #C9D8CF;border-radius:10px;background:#fff;color:var(--c-tinta);font-weight:600}
+#sj .destaque{box-sizing:border-box;flex:none;height:98px;padding:8px 18px;background:#EAF0FB;color:var(--c-tinta);border-top:2px solid #14307F}
+#sj .destaque b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font:700 16px/20px "Alegreya Sans",sans-serif}
+#sj .destaque span{margin-top:4px;font:500 14.5px/18px "Alegreya Sans",sans-serif;color:#33415F;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#sj .vazio{padding:20px 14px;color:var(--c-suave);font-size:14px}#sj .vazio button{margin-top:10px;min-height:32px;padding:0 14px;border:1px solid #7F97D8;border-radius:10px;background:#fff;color:var(--c-tinta);font-weight:600}
 @media (max-width:980px){#sj .duas{grid-template-columns:1fr}#sj .palco{height:560px}#sj #sj-lista{max-height:70vh}}
 </style>
 <div id="sj"><canvas class="estrelas" id="sj-estrelas" aria-hidden="true"></canvas>
@@ -1185,7 +1187,7 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
     </div>
     <section class="agenda" aria-label="O calendário das oportunidades">
       <div class="agenda-topo"><button type="button" id="sj-ant" aria-label="Mês anterior">‹</button><h2 id="sj-mes" aria-live="polite"></h2><button type="button" id="sj-seg" aria-label="Mês seguinte">›</button><button type="button" id="sj-hoje" hidden title="Voltar ao mês de hoje">Hoje</button><select id="sj-tema" aria-label="Filtrar por tema"></select></div>
-      <div class="cabd grade2" id="sj-dias" aria-hidden="true"></div>
+      <div class="cabd" id="sj-dias" aria-hidden="true"></div>
       <div id="sj-lista"></div>
       <div class="destaque"><b id="sj-nome">Carregando as oportunidades…</b><span id="sj-info">Passe o mouse numa oportunidade: a esfera mostra o prazo dela.</span></div>
     </section>
@@ -1225,49 +1227,69 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
   obj.addEventListener("load",()=>{[800,2500,6000].forEach(t=>setTimeout(prazos,t))});
   function selecionar(el){const x=LISTA[+el.dataset.k];if(!x)return;document.querySelectorAll("#sj .lin.sel").forEach(l=>l.classList.remove("sel"));el.classList.add("sel");
     const t=`${temas(x).join(", ")}${x.orgao?". "+x.orgao:""}`,ano4=d=>br(d)+(d.slice(0,4)===HJ.slice(0,4)?"":"/"+d.slice(0,4)),p=(x.inicio?(x.inicio>HJ?"Abre em ":"De ")+ano4(x.inicio)+(x.inicio>HJ?" e vai até ":" a "):"Até ")+ano4(x.fim)+", "+falta(x.fim),v=valor(x);
-    $("sj-nome").textContent=nome(x);$("sj-info").textContent=[p,LUGAR(x),v,t].filter(Boolean).join(" · ");$("sj-info").title=$("sj-info").textContent;
+    $("sj-nome").textContent=nome(x);$("sj-info").textContent=[x.fora?"Não serve à associação: "+x.fora:"",p,CIDADE(x),v,t].filter(Boolean).join(" · ");$("sj-info").title=$("sj-info").textContent;
     enviar({tipo:"selecionar",indice:+el.dataset.k})}
-  const LUGAR=x=>x.uf==="BR"?"Brasil":x.uf||"";
   const nome=x=>{const t=String(x.titulo||"").replace(/\.(html?|pdf|php)$/i,"").replace(/\s+(?:(?=[\d\s]*[a-f])[0-9a-f]{8}(?:\s[0-9a-f]{1,4}){1,3}(?:\s[0-9a-f]{1,12})?|(?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{6,8})$/i,"").replace(/^\s*[-–—]\s*/,"").trim();return t.charAt(0).toUpperCase()+t.slice(1)};
-  /* o valor como está no livro: inteiro no rodapé e no aviso do mouse; na linha, o começo dele, com «…» sempre que fica algo de fora. Nenhum número sai pela metade */
+  /* o valor como está no livro, inteiro, na caixa de baixo; na linha ele não aparece (titular, 02/01/2027) */
   const valor=x=>{const v=((x.checklist||{}).Valor||{});return v.s==="comprovado"?String(v.v||"").replace(/\s+/g," ").trim():""};
-  const curto=x=>{const v=valor(x);let c=v.split(/;|\(|,(?!\d)/)[0].trim();if(c.length>34){c=c.slice(0,35).replace(/\s?\S*$/,"");let a;do{a=c;c=c.replace(/\s*(?:R\$|US\$|USD|EUR|€|\b(?:de|a|e|até|por|em|da|do|para|no|na)|\d[\d.,]*)$/,"")}while(a!==c)}return c&&c.length<v.replace(/[.;]$/,"").length?c+"…":c};
   const alinha=()=>{const cl=$("sj-lista");document.querySelector("#sj .agenda").style.setProperty("--barra",cl.offsetWidth-cl.clientWidth+"px")};   // a barra de rolagem: os dias do alto continuam em cima dos de baixo
+  /* a cidade a que o edital se aplica, pelo território comprovado; sem cidade, o estado, o país ou «Não informada» */
+  const UFS={GO:"Goiás",TO:"Tocantins",DF:"Distrito Federal",SC:"Santa Catarina",RS:"Rio Grande do Sul",BA:"Bahia",SP:"São Paulo",RJ:"Rio de Janeiro",MG:"Minas Gerais",PR:"Paraná",MT:"Mato Grosso",MS:"Mato Grosso do Sul"};
+  const CIDADE=x=>{const v=String((((x.checklist||{})["Território"])||{}).v||"").trim(),g=x.uf==="GO"?" (GO)":"",ex=v.match(/execução em ([A-ZÀ-Ú][\wÀ-ú' ]+?) \((\w\w)\)/),pf=String(x.orgao||"").match(/Prefeitura (?:Municipal )?de ([A-ZÀ-Ú][\wÀ-ú']+(?: (?:de |do |da )?[A-ZÀ-Ú][\wÀ-ú']+)*)/);
+    if(ex)return `${ex[1]} (${ex[2]})`;if(pf)return pf[1]+g+(/\bkm\b/.test(v)?" e região":"");
+    if(/^(internacional|mundial|todos os países|países|organizações sediadas|américa latina|áfrica|\d+ países|brasil e [A-Z])/i.test(v)&&!/^brasil \(/i.test(v))return "Internacional";
+    if(/^(nacional|brasil|em todo|todo |candidatura|atividades em|sem restrição)/i.test(v))return "Brasil";
+    const c=v.match(/^(?:Município de )?([A-ZÀ-Ú][\wÀ-ú']+(?: (?:de |do |da |e )?[A-ZÀ-Ú][\wÀ-ú']+)*)/),ne=/^(Goiás|Estado|Centro|Territ|Perif|Terras|Norte|Sul|Nordeste|Sudeste)/;
+    if(/^goiás,/i.test(v))return v;if(/^terras/i.test(v))return v.replace(/^terras indígenas/i,"T. Indígenas");if(/^estado do? /i.test(v)&&x.uf!=="GO")return v.replace(/^estado do? /i,"");
+    if(c&&!ne.test(c[1]))return c[1]+g+(/\bkm\b|região/.test(v)?" e região":"");
+    return x.uf==="BR"?"Brasil":x.uf?(UFS[x.uf]||x.uf):"Não informada"};
+  /* na linha, a cidade abreviada com o estado; por inteiro na caixa de baixo */
+  const TRAT={Senador:"Sen.",Aparecida:"Ap.",Santo:"Sto.",Santa:"Sta.",São:"S.",Presidente:"Pres.",Professor:"Prof.",Coronel:"Cel.",Doutor:"Dr.",Nossa:"N.",Senhora:"Sra.",Bela:"B.",Barro:"B.",Campo:"C.",Campos:"C.",Nova:"N.",Novo:"N.",Porto:"P.",Águas:"Ág.",Vila:"V.",Rio:"R.",Padre:"Pe."};
+  const CURTA=x=>{let c=CIDADE(x),uf=(c.match(/ \((\w\w)\)/)||[])[1],reg=/ e região$/.test(c);if(!uf)return c;c=c.replace(/ \(\w\w\).*$/,"");c=c.split(" e ").map(m=>{const w=m.split(" ");return w.length<2?m:w.map((k,i)=>i<w.length-1?(TRAT[k]??(/^d[eoa]s?$/.test(k)?"":k)):k).filter(Boolean).join(" ")}).map((m,i,L)=>L.length>1&&m.length>9?m.slice(0,6)+".":m).join("/");return c+"-"+uf+(reg?" e reg.":"")};
+  const AB={"Criança e adolescente":"Criança","Direitos humanos":"Dir. humanos","Ciência e tecnologia":"Ciência","Pessoa com deficiência":"PcD","Meio ambiente":"Ambiente","Assistência social":"Assist. social","Pessoa idosa":"Idosos","Segurança alimentar":"Seg. alimentar","Trabalho e renda":"Trabalho","Moradia e cidade":"Moradia"};
+  /* a área cabe inteira ao lado do lugar: por extenso, depois abreviada, depois a principal e quantas mais */
+  const cabe=()=>document.querySelectorAll("#sj .onde").forEach(o=>{const a=o.querySelector(".sj-ar"),c=o.querySelector(".cid"),T=a.dataset.t.split("|"),S=T.map(t=>AB[t]||t),op=[T.join(", "),S.join(", ")];for(let n=T.length-1;n>0;n--)op.push(S.slice(0,n).join(", ")+" +"+(T.length-n));for(const v of op){a.textContent=v;if(a.parentNode.offsetWidth+c.scrollWidth+8<=o.clientWidth)break}});
+  new ResizeObserver(()=>{alinha();cabe()}).observe($("sj-lista"));if(document.fonts){const de=()=>requestAnimationFrame(()=>requestAnimationFrame(cabe));document.fonts.addEventListener("loadingdone",de);Promise.allSettled(['500 13.5px "Alegreya Sans"','700 13.5px "Alegreya Sans"','600 14.5px "Barlow Condensed"'].map(f=>document.fonts.load(f))).then(de)}   // a conta do que cabe é refeita quando a letra chega
+  /* na linha sai só o que não é nome: a data do começo e o site que divulgou no fim */
+  const SIG=/^(OSCs?|OSCS|FMMA|CMAS|CMDCA|UFG|UFRRJ|ITR|PNAB|BNDES|GO|SP|RJ)$/;
+  const nomeL=x=>{const n=nome(x);let c=n.replace(/^\d{4}[.\-/]\d\d[.\-/]\d\d\s*[-–—]\s*/,"").replace(/^Aviso\s*[-–—]\s*/i,"").replace(/\s*(?:encerrado|até \d{1,2} de [a-zç]{3,9}\.? de \d{4})$/i,"").replace(/\s+[-–—|]\s+(?:Portal\b.*|\S+\.(?:org|com|gov|net)(?:\.br)?)$/i,"");
+    const u=c.match(/^(.{26,}?)\s+[-–—|]\s+([^-–—|]+)$/);if(u&&u[2].split(" ").length<4&&!/\d/.test(u[2]))c=u[1];
+    const L=c.replace(/[^A-Za-zÀ-ú]/g,"");if(L.length>12&&L.replace(/[^A-ZÀ-Ý]/g,"").length>L.length*.55){c=c.split(" ").map(w=>SIG.test(w.replace(/[^A-Za-z]/g,""))?w:w.toLowerCase()).join(" ");c=c.charAt(0).toUpperCase()+c.slice(1)}
+    return c.trim().length>7?c.trim():n};
   function desenhar(){
     const nd=new Date(ano,mes+1,0).getDate(),mm=String(mes+1).padStart(2,"0"),ini=`${ano}-${mm}-01`,fim=`${ano}-${mm}-${nd}`,agora=HJ>=ini&&HJ<=fim,hj=agora?+HJ.slice(8,10):0;
     $("sj-mes").textContent=MES[mes]+" de "+ano;$("sj-hoje").hidden=agora;document.querySelector("#sj .agenda").style.setProperty("--dias",nd);
-    const DOMES=TODOS.filter(x=>x.fim>=ini&&(x.inicio||x.fim)<=fim),BF=botaoFora(DOMES),vale=semFora(DOMES),g={};
+    const DOMES=TODOS.filter(x=>x.fim>=ini&&x.fim<=fim),BF=botaoFora(DOMES),vale=semFora(DOMES),g={};
     vale.forEach(x=>temas(x).forEach(t=>g[t]=(g[t]||0)+1));if(TEMA&&!g[TEMA])g[TEMA]=0;
-    const fecham=vale.filter(x=>x.fim<=fim).length,sel=$("sj-tema");
+    const sel=$("sj-tema");
     sel.innerHTML=`<option value="">Todos os temas (${vale.length})</option>`+Object.keys(g).sort((a,b)=>(a===GER[0])-(b===GER[0])||a.localeCompare(b,"pt-BR")).map(t=>`<option value="${E(t)}">${E(t)} (${g[t]})</option>`).join("");sel.value=TEMA;sel.classList.toggle("on",!!TEMA);
     let cab="";for(let d=1;d<=nd;d++)cab+=`<div${d===hj?' class="hoje"':""}><b>${d}</b></div>`;
-    $("sj-dias").innerHTML=`<div class="rot">Faltam</div><div class="dd">${cab}</div>`;
+    $("sj-dias").innerHTML=`<div class="rot">${vale.length} ${vale.length===1?"edital fecha":"editais fecham"} em ${MES[mes].toLowerCase()}</div><div class="dd">${cab}</div>`;
     LISTA=vale.filter(x=>!TEMA||temas(x).includes(TEMA)).sort((a,b)=>a.fim.localeCompare(b.fim)||String(a.titulo).localeCompare(String(b.titulo)));prazos();
     const cx=$("sj-lista");const noMes=MES[mes].toLowerCase(),ne=n=>`${n} ${n===1?"edital":"editais"}`;
-    $("sj-nome").textContent=TEMA?`${TEMA}: ${ne(LISTA.length)} em ${noMes}`:`${ne(vale.length)} em ${noMes}, ${fecham} ${fecham===1?"fecha":"fecham"} no mês`;$("sj-info").textContent=LISTA.length?"Passe o mouse num edital: aqui aparecem os dados dele, e a esfera mostra o prazo.":"";$("sj-info").title="";
-    if(!LISTA.length){cx.innerHTML=`<div class="vazio">${TEMA&&vale.length?`Nenhum edital de ${E(TEMA)} em ${noMes}.<br><button type="button" id="sj-todos">Ver os ${vale.length} do mês</button>`:"Nenhuma inscrição aberta com data neste mês."}</div>`+BF;const q=$("sj-todos");if(q)q.onclick=()=>{TEMA="";desenhar();sel.focus()};alinha();return}
-    const pc=n=>(n/nd*100).toFixed(2)+"%";
-    const linha=(x,k)=>{const n=dias(x.fim),antes=!x.inicio||x.inicio<ini,s=antes?1:+x.inicio.slice(8,10),fecha=x.fim<=fim,f=fecha?+x.fim.slice(8,10):nd,urg=n<=3,cor=COR[TEMA||area(x)],v=curto(x);
-      return `<div class="lin grade2${x.fora?" fora":""}" style="--cor:${cor}" data-k="${k}" role="button" tabindex="0" aria-label="${E(nome(x))}, ${falta(x.fim)}" title="${E([nome(x),falta(x.fim),valor(x),LUGAR(x),x.orgao].filter(Boolean).join(" · "))}${x.fora?", não serve à associação: "+E(x.fora):""}. Clique para abrir o livro">
-        <div class="resta${n<=0?" hj":""}${urg?" urg":n<=10?" logo":""}">${n<=0?"<b>hoje</b>":`<b>${n}</b>${n===1?"dia":"dias"}`}</div>
-        <div class="nome">${E(nome(x))}</div><div class="val">${E(v)}</div>
-        <div class="regua">${hj?`<i class="hojecol" style="left:${pc(hj-1)}"></i>`:""}${hj>s?`<i class="faixa passou" style="left:${pc(s-1)};width:${pc(hj-s)}"></i>`:""}<i class="faixa" style="left:${pc(Math.max(s,hj)-1)};width:${pc(f-Math.max(s,hj)+1)}"></i>
-          ${fecha?`<i class="selo${urg?" urg":""}" style="left:${pc(f-1)}"></i>`:""}</div></div>`};
-    const partes=[["Fecham em até 7 dias",x=>agora&&dias(x.fim)<=7],[`Fecham em ${MES[mes].toLowerCase()}`,x=>x.fim<=fim],["Seguem abertas depois do mês",()=>true]],postos=new Set();
-    cx.innerHTML=partes.map(([r,q])=>{const l=LISTA.map((x,k)=>[x,k]).filter(([x,k])=>!postos.has(k)&&q(x));l.forEach(y=>postos.add(y[1]));return l.length?`<div class="sep">${r}<small>${l.length}</small></div>`+l.map(y=>linha(...y)).join(""):""}).join("")+(BF?`<div style="padding:4px 12px">${BF}</div>`:"");cx.scrollTop=0;
+    $("sj-nome").textContent=TEMA?`${TEMA}: ${ne(LISTA.length)} em ${noMes}`:`${ne(vale.length)} ${vale.length===1?"fecha":"fecham"} em ${noMes}`;$("sj-info").textContent=LISTA.length?"Passe o mouse num edital: aqui aparecem os dados dele, e a esfera mostra o prazo. Clique para abrir o livro.":"";$("sj-info").title="";
+    if(!LISTA.length){cx.innerHTML=`<div class="vazio">${TEMA&&vale.length?`Nenhum edital de ${E(TEMA)} em ${noMes}.<br><button type="button" id="sj-todos">Ver os ${vale.length} do mês</button>`:`Nenhum edital aberto fecha em ${noMes}.`}</div>`+BF;const q=$("sj-todos");if(q)q.onclick=()=>{TEMA="";desenhar();sel.focus()};alinha();return}
+    const PINO='<svg viewBox="0 0 11 13" aria-hidden="true"><path d="M5.5 0A5 5 0 0 0 .5 5C.5 8.5 5.5 13 5.5 13s5-4.5 5-8a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>';
+    const linha=(x,k)=>`<div class="lin${x.fora?" fora":""}" style="--cor:${COR[TEMA||area(x)]}" data-k="${k}" role="button" tabindex="0" aria-label="${E(nome(x))}, ${falta(x.fim)}" title="${E([nome(x),temas(x).join(", "),CIDADE(x)].join(" · "))}${x.fora?", não serve à associação: "+E(x.fora):""}. Clique para abrir o livro">
+        <div class="nome">${E(nomeL(x))}</div><div class="onde"><span><i></i><b class="sj-ar" data-t="${E(temas(x).join("|"))}"></b></span><span class="cid">${PINO}${E(CURTA(x))}</span></div></div>`;
+    const gs=[],px=n=>`calc(var(--dw)*${n})`;LISTA.forEach((x,k)=>{const u=gs[gs.length-1];u&&u.c===x.fim?u.l.push([x,k]):gs.push({c:x.fim,l:[[x,k]]})});
+    cx.innerHTML=gs.map(({c,l})=>{const n=dias(c),f=+c.slice(8,10),a=Math.max(Math.min(...l.map(([x])=>x.inicio&&x.inicio>=ini?+x.inicio.slice(8,10):1)),hj||1);
+      return `<div class="gq${n<=3?" urg":n<=10?" logo":""}"><div class="prj">${l.map(y=>linha(...y)).join("")}</div><div class="tira"><i class="fx" style="left:${px(a-1)};width:${px(f-a+1)}"></i><i class="ult" style="left:${px(f-1)};width:${px(1)}"></i>${hj?`<i class="hj" style="left:${px(hj-1)};width:${px(1)}"></i>`:""}</div></div>`}).join("")+(BF?`<div style="padding:6px 18px">${BF}</div>`:"");cx.scrollTop=0;
     cx.querySelectorAll(".lin").forEach(l=>{l.addEventListener("click",()=>abrir(l))});
-    alinha();
+    alinha();cabe();
   }
   // 01/11/2026 (titular): clicar no prazo abre o livro da oportunidade (a mesma porta das Oportunidades abertas: o livro em 3D, ou a ficha quando o 3D
   // não está disponível); passar o mouse só destaca e mostra no giroscópio. Pelo teclado, as setas andam de edital em edital
   const abrir=l=>{selecionar(l);const x=LISTA[+l.dataset.k];if(x&&window.fichaOportunidade)window.fichaOportunidade(x)};
-  const daLinha=ev=>ev.target.closest("#sj .lin"),cxl=$("sj-lista");
-  cxl.addEventListener("mouseover",ev=>{const l=daLinha(ev);if(l&&!l.classList.contains("sel"))selecionar(l)});
+  const cxl=$("sj-lista");
+  // a barra do prazo também é do edital: o ponto dela na altura de um nome vale por ele
+  const daLinha=ev=>{const l=ev.target.closest("#sj .lin"),b=l?null:ev.target.closest("#sj .tira");return l||(b?[...b.parentNode.querySelectorAll(".lin")].find(q=>{const r=q.getBoundingClientRect();return ev.clientY>=r.top&&ev.clientY<=r.bottom}):null)};
+  cxl.addEventListener("click",ev=>{if(ev.target.closest(".tira")){const l=daLinha(ev);if(l)abrir(l)}});
+  cxl.addEventListener("mousemove",ev=>{const l=daLinha(ev);if(l&&!l.classList.contains("sel"))selecionar(l)});
   cxl.addEventListener("focusin",ev=>{const l=daLinha(ev);if(l)selecionar(l)});
   cxl.addEventListener("keydown",ev=>{const l=daLinha(ev);if(!l)return;if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();abrir(l)}
     else if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ev.preventDefault();const t=[...cxl.querySelectorAll(".lin")],p=t[t.indexOf(l)+(ev.key==="ArrowDown"?1:-1)];if(p)p.focus()}});
   $("sj-tema").onchange=ev=>{TEMA=ev.target.value;desenhar()};
-  new ResizeObserver(alinha).observe($("sj-lista"));   // a página abre escondida: a medida sai quando ela aparece
   $("sj-hoje").onclick=()=>{ano=hoje.getFullYear();mes=hoje.getMonth();desenhar()};
   $("sj-ant").onclick=()=>{mes--;if(mes<0){mes=11;ano--}desenhar()};$("sj-seg").onclick=()=>{mes++;if(mes>11){mes=0;ano++}desenhar()};
   document.addEventListener("amc-fora",()=>{if(TODOS.length){const la=cxl.contains(document.activeElement);desenhar();const b=cxl.querySelector(".bt-fora");if(la&&b)b.focus()}});

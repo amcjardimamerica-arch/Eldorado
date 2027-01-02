@@ -41,14 +41,14 @@ def test_o_filtro_por_tema_comeca_em_todos_e_nao_perde_edital():
 
 
 def test_a_medida_do_mes_e_os_dias_que_faltam_continuam():
-    for peca in ("for(let d=1;d<=nd;d++)", 'class="hojecol"', 'class="selo', 'class="faixa', 'class="resta', "${MES[mes].toLowerCase()}"):
+    for peca in ("for(let d=1;d<=nd;d++)", 'class="hj"', 'class="ult"', 'class="fx"', "falta(x.fim)", "${MES[mes].toLowerCase()}"):          # os dias que faltam: na caixa de baixo (R158)
         assert peca in CAL, peca
 
 
 def test_o_campo_dos_dias_so_tem_dias():
     """Titular, 02/01/2027: «os dias do mês devem ter seu campo sem nome ou preenchimento de letras e informações, tendo somente os dias»."""
     assert "DSTQQSS" not in PAG and 'class="mais"' not in CAL
-    regua = CAL[CAL.index('<div class="regua">'):CAL.index("const partes=")]
+    regua = CAL[CAL.index('<div class="tira">'):CAL.index("cx.scrollTop=0")]
     assert 'class="par"' not in CAL and '"par"' not in CAL                                              # nenhum dia é pulado
     assert "nome(x)" not in regua and "br(x" not in regua
 
@@ -69,7 +69,9 @@ def tela(tmp_path_factory):
     fim = (date(hoje.year + hoje.month // 12, hoje.month % 12 + 1, 1) - timedelta(days=1)).isoformat()
     areas = ["Cultura", "Saúde; educação", "Meio ambiente", "assunto sem tema"]
     itens = [{"id": f"i{k}", "titulo": f"Edital {k} <b>x</b>", "orgao": "Órgão", "uf": "GO", "area": areas[k % 4], "inicio": None, "fim": fim,
-              "checklist": {"Valor": {"s": "comprovado", "v": "R$ 10.000,50, em duas vezes"}}} for k in range(40)]
+              "checklist": {"Valor": {"s": "comprovado", "v": "R$ 10.000,50, em duas vezes"}, "Território": {"s": "comprovado", "v": "Senador Canedo"}}} for k in range(40)]
+    vem = date.fromisoformat(fim) + timedelta(days=10)                                                        # abertos hoje, mas fecham no mês que vem
+    itens += [{**itens[0], "id": f"v{k}", "titulo": f"Do mês que vem {k}", "inicio": hoje.isoformat(), "fim": (vem + timedelta(days=k)).isoformat()} for k in range(3)]
     (raiz / "dados/fluxo_oportunidades.json").write_text(json.dumps({"itens_por_uf": {"GO": itens}}), encoding="utf-8")
     lado = {"decisao": "pode", "motivo": "", "prazo": "", "anos": 0, "encerrado": False}
     grupos = ["discordam"] * 40 + ["sem prazo"] * 5 + ["concordam"] * 3
@@ -136,11 +138,13 @@ def test_na_tela_de_verdade_a_pagina_nao_rola_e_o_filtro_funciona(tela):
         assert tela.evaluate("i=>{const b=document.getElementById(i).getBoundingClientRect();return document.elementFromPoint(b.x+b.width/2,b.y+b.height/2).id}", alvo) == alvo
     assert tela.input_value("#sj-tema") == "" and tela.evaluate("()=>document.querySelector('#sj-tema option').textContent") == "Todos os temas (40)"
     vistos = tela.evaluate("()=>{const c=document.getElementById('sj-lista');c.scrollTop=0;const r=c.getBoundingClientRect();return [...c.querySelectorAll('.lin')].filter(l=>{const b=l.getBoundingClientRect();return b.top>=r.top&&b.bottom<=r.bottom}).length}")
-    assert vistos >= 9, vistos                                                              # antes eram 5 nesta mesma tela
+    assert vistos >= 7, vistos                                                              # em duas linhas, como a titular aprovou (R158)
     for tema, n in (("Cultura", 10), ("Educação", 10), ("Saúde", 10), ("Várias áreas", 10), ("", 40)):       # o de dois temas aparece nos dois
         tela.evaluate("v=>{const s=document.getElementById('sj-tema');s.value=v;s.dispatchEvent(new Event('change'))}", tema)
         assert tela.locator("#sj .lin").count() == n, tema
-    assert "<b>" not in tela.inner_html("#sj .lin >> nth=0 >> .nome") and tela.inner_text("#sj .lin >> nth=0 >> .val") == "R$ 10.000,50…"
+    assert "<b>" not in tela.inner_html("#sj .lin >> nth=0 >> .nome")
+    tela.evaluate("()=>document.querySelector('#sj .lin').focus()")
+    assert "R$ 10.000,50, em duas vezes" in tela.inner_text("#sj-info") and "R$" not in tela.inner_text("#sj-lista")       # o valor inteiro, só na caixa de baixo
 
 
 @pytest.mark.parametrize(("larg", "alt"), [(1366, 768), (1920, 1080), (1280, 720)])
@@ -150,8 +154,8 @@ def test_o_objeto_3d_tem_o_tamanho_de_sempre(tela, larg, alt):
     tela.evaluate("()=>mostra('calendario')")
     tela.wait_for_function("a=>innerHeight===a&&document.querySelector('#sj .palco').offsetHeight===a-16", arg=alt, timeout=10000)   # a janela acabou de mudar de tamanho
     w, h = tela.evaluate("()=>{const q=document.getElementById('sj-objeto').getBoundingClientRect();return [q.width,q.height]}")
-    nomes = tela.evaluate("""()=>{const l=[...document.querySelectorAll('#sj .lin')].slice(0,9);return l.every(e=>{const r=e.querySelector('.regua').getBoundingClientRect();
-        return [...e.querySelectorAll('.nome,.val')].every(t=>t.getBoundingClientRect().bottom<=r.top)&&e.querySelector('.resta').getBoundingClientRect().right<=r.left&&e.querySelector('.regua').textContent.trim()===''})&&/^[\\d\\s]+$/.test(document.querySelector('#sj-dias .dd').textContent)}""")
+    nomes = tela.evaluate("""()=>[...document.querySelectorAll('#sj .gq')].every(g=>{const r=g.querySelector('.tira').getBoundingClientRect();
+        return [...g.querySelectorAll('.nome,.onde')].every(t=>t.getBoundingClientRect().right<=r.left)&&g.querySelector('.tira').textContent===''})&&/^[\\d\\s]+$/.test(document.querySelector('#sj-dias .dd').textContent)""")
     tela.set_viewport_size({"width": 1366, "height": 768})
     assert h == alt - 16 and w >= h and nomes, (w, h, nomes)
 
@@ -165,21 +169,21 @@ def test_todos_os_dias_do_mes_aparecem_e_o_titulo_fica_no_centro(tela, larg, alt
     m = tela.evaluate("""()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),d=[...document.querySelectorAll('#sj-dias .dd b')],g=document.createRange();
         const nums=d.map(b=>{g.selectNodeContents(b);const q=g.getBoundingClientRect();return [q.left,q.right,getComputedStyle(b).visibility]});
         const t=r('#pv-titulo-txt'),a=r('#sj .agenda'),f=r('#pv-titulo'),x=r('#sj .destaque');
-        return {dias:d.map(b=>+b.textContent),limpos:nums.every((n,i)=>n[2]==='visible'&&(!i||n[0]>=nums[i-1][1]+1)),centro:Math.abs((t.left+t.right)/2-innerWidth/2),folga:a.top-f.bottom,painel:a.width/innerWidth,caixa:x.height>70&&x.bottom<=innerHeight}}""")
+        return {dias:d.map(b=>+b.textContent),limpos:nums.every((n,i)=>n[2]==='visible'&&(!i||n[0]>=nums[i-1][1]+1)),centro:Math.abs((t.left+t.right)/2-innerWidth/2),folga:a.top-f.bottom,painel:a.width/innerWidth,esq:a.left/innerWidth,caixa:x.height>70&&x.bottom<=innerHeight}}""")
     tela.set_viewport_size({"width": 1366, "height": 768})
     hoje = date.today()
     ultimo = (date(hoje.year + hoje.month // 12, hoje.month % 12 + 1, 1) - timedelta(days=1)).day
     assert m["dias"] == list(range(1, ultimo + 1)) and m["limpos"], m
-    assert m["centro"] < 12 and m["folga"] >= 0 and m["painel"] > 0.45 and m["caixa"], m
+    assert m["centro"] < 12 and m["folga"] >= 0 and 0.38 < m["painel"] < 0.5 and m["esq"] >= 0.5 and m["caixa"], m                 # a janela não passa da metade da tela (R158)
 
 
 def test_a_barra_de_prazo_nao_tem_texto_nenhum(tela):
     """Titular, 02/01/2027: a barra de prazo não deve ter texto dentro dela. Nem o número do último dia, nem conteúdo posto pelo estilo."""
     tela.evaluate("()=>mostra('calendario')")
     tela.wait_for_function("()=>document.querySelectorAll('#sj .lin').length")
-    textos = tela.evaluate("""()=>[...document.querySelectorAll('#sj .regua,#sj .regua *')].flatMap(e=>[e.textContent.trim(),
+    textos = tela.evaluate("""()=>[...document.querySelectorAll('#sj .tira,#sj .tira *')].flatMap(e=>[e.textContent.trim(),
         ...['::before','::after'].map(q=>getComputedStyle(e,q).content)]).filter(t=>!['','none','normal','""'].includes(t))""")
-    assert tela.locator("#sj .regua .selo").count() and textos == [], textos[:5]
+    assert tela.locator("#sj .tira .ult").count() and textos == [], textos[:5]
 
 
 def test_a_rolagem_acaba_com_o_conteudo(tela):
@@ -237,12 +241,46 @@ def test_o_tema_nao_sai_de_pedaco_de_palavra():
 
 
 def test_o_valor_nunca_e_cortado_no_meio_do_numero():
-    """O que fica de fora é avisado com reticências, e o rodapé mostra o valor inteiro."""
-    v = _no_node("""['R$ 75.000,00','Até R$ 90 mil (12 meses); R$ 150 mil (24 meses)','valor global estimado para a parceria de R$ 1.104.000,00','']
-      .map(v=>{const x={checklist:{Valor:{s:'comprovado',v}}};return [curto(x),valor(x)]})""")
-    assert v[0] == ["R$ 75.000,00", "R$ 75.000,00"]
-    assert v[1] == ["Até R$ 90 mil…", "Até R$ 90 mil (12 meses); R$ 150 mil (24 meses)"]
-    assert v[2][0].endswith("…") and "R$" not in v[2][0] and v[2][1].endswith("1.104.000,00") and v[3] == ["", ""]
+    """A linha não traz o valor (R158); a caixa de baixo mostra o valor inteiro, como está no livro, e só o comprovado."""
+    v = _no_node("""[['R$ 75.000,00','comprovado'],['valor global estimado para a parceria de R$ 1.104.000,00','comprovado'],['R$ 5','pendente']]
+      .map(([v,s])=>valor({checklist:{Valor:{s,v}}}))""")
+    assert v == ["R$ 75.000,00", "valor global estimado para a parceria de R$ 1.104.000,00", ""]
+
+
+def test_cada_mes_mostra_todos_os_que_fecham_nele_e_so_eles(tela):
+    """Titular, 02/01/2027: «tendo sempre como premissa a data de encerramento dentro do mês para mostrar todas que fecham naquele mês»."""
+    tela.evaluate("()=>{mostra('calendario');document.getElementById('sj-hoje').click()}")
+    nomes = "()=>[...document.querySelectorAll('#sj .lin .nome')].map(e=>e.textContent)"
+    deste = tela.evaluate(nomes)
+    toca(tela, "#sj-seg")
+    seguinte, rotulo = tela.evaluate(nomes), tela.inner_text("#sj-dias .rot")
+    toca(tela, "#sj-hoje")
+    assert len(deste) == 40 and not any("mês que vem" in n for n in deste)
+    assert seguinte == [f"Do mês que vem {k}" for k in range(3)] and rotulo.startswith("3 editais fecham em"), (seguinte, rotulo)
+
+
+def test_o_clique_no_edital_e_na_barra_dele_abre_o_livro(tela):
+    """Titular, 02/01/2027: «abrir o livro da oportunidade ao clicar no indicador dela». O nome e a barra do prazo, na altura dele, abrem o mesmo livro."""
+    tela.evaluate("()=>{mostra('calendario');document.getElementById('sj-hoje').click()}")
+    tela.wait_for_function("()=>{const l=document.querySelectorAll('#sj .lin')[3];return l&&l.offsetHeight>0}")
+    tela.evaluate("()=>{window._ficha=window.fichaOportunidade;window._abertos=[];window.fichaOportunidade=x=>{window._abertos.push(x.id)}}")
+    pontos = tela.evaluate("""()=>{const l=document.querySelectorAll('#sj .lin')[3],r=l.getBoundingClientRect(),b=l.closest('.gq').querySelector('.tira').getBoundingClientRect();return [[r.left+40,r.top+20],[b.right-20,r.top+20]]}""")
+    for x, y in pontos:
+        tela.mouse.click(x, y)
+    tela.evaluate("()=>document.querySelectorAll('#sj .lin')[3].focus()")
+    tela.keyboard.press("Enter")
+    abertos = tela.evaluate("()=>{window.fichaOportunidade=window._ficha;return window._abertos}")
+    assert len(abertos) == 3 and len(set(abertos)) == 1, abertos
+
+
+def test_cada_edital_em_duas_linhas_com_o_nome_a_area_e_a_cidade(tela):
+    """Titular, 02/01/2027: o nome na primeira linha; embaixo, a área e o lugar com a cidade abreviada; sem data, sem dias e sem valor."""
+    tela.evaluate("()=>mostra('calendario')")
+    tela.wait_for_function("()=>{const b=document.querySelector('#sj .sj-ar');return b&&b.textContent}")
+    altura, onde, inteira = tela.evaluate("()=>{const l=document.querySelector('#sj .lin');return [l.offsetHeight,l.querySelector('.onde').textContent,l.title]}")
+    assert altura <= 50 and "Cultura" in onde and "Sen. Canedo-GO" in onde and "Senador Canedo (GO)" in inteira, (altura, onde, inteira)
+    assert tela.locator("#sj :is(.resta,.val,.sep)").count() == 0
+    assert tela.evaluate("()=>getComputedStyle(document.querySelector('#sj .sj-ar')).color") == "rgb(51, 65, 95)"                # a área legível, não o cinza claro de outra parte da página
 
 
 def test_o_dia_do_calendario_e_o_daqui():

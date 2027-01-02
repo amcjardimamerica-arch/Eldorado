@@ -42,7 +42,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 16 | `eldorado/base/nucleo/__init__.py` |  | pacote |  |  | 102 |
 | 17 | `eldorado/base/nucleo/config.py` | A configuração da plataforma, validada na carga. | em funcionamento |  | comandos | 1 |
 | 18 | `eldorado/base/nucleo/contratos.py` | Os contratos do Eldorado. | em funcionamento |  | cartorio, edicao, indice, resgate, pertinencia, regencia, oportunidades, eventos, gravador, registro, motor, espiao, int | 31 |
-| 19 | `eldorado/base/nucleo/correcoes.py` | N-02 (manutenção de 25/11/2026; titular autorizou a regravação única em 25/11/2026): a certidão apontava para  | em funcionamento |  | auditoria, cartorio, identidade, solucao, alarmes, comandos, gravador | 2 |
+| 19 | `eldorado/base/nucleo/correcoes.py` | N-02 (manutenção de 25/11/2026; titular autorizou a regravação única em 25/11/2026): a certidão apontava para  | em funcionamento |  | auditoria, cartorio, identidade, solucao, alarmes, comandos, gravador | 3 |
 | 20 | `eldorado/base/nucleo/seguranca.py` | A segurança dos textos lidos: os padrões de injeção de instruções (prompt injection). | em funcionamento |  | motor, leitores | 1 |
 | 21 | `eldorado/base/nucleo/alarmes.py` | Nenhum erro é engolido: todo erro vira um evento de alarme, e o erro continua subindo. | em funcionamento | correcoes, eventos | regencia, regras, revisao_alarmes, organizar, executor, portao_regras | 2 |
 | 22 | `eldorado/base/nucleo/contrato_eventos.py` | O CONTRATO DOS EVENTOS (07/11/2026) — o evento que o banco recusaria é barrado ONDE NASCE, não no gravador. | em funcionamento | esquema, esquema, eventos | eventos | 1 |
@@ -198,7 +198,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 
 | Ordem | Arquivo | Finalidade | Situação | Depende de | Acionado por / usado por | Testes |
 |---|---|---|---|---|---|---|
-| 145 | `eldorado/base/cartorio/__init__.py` |  | pacote |  |  | 83 |
+| 145 | `eldorado/base/cartorio/__init__.py` |  | pacote |  |  | 84 |
 | 146 | `eldorado/base/cartorio/certificacao.py` | A certificação: cada item no texto oficial, com o valor, o trecho e a página. | em funcionamento | auditoria, datas_da_inscricao, janela, leitura_corrida, itens, territorio, valor, eventos | auditoria, cartorio, prazo_da_fonte, extratores, pagina_passada | 13 |
 | 147 | `eldorado/base/cartorio/origem.py` | A origem da oportunidade, decidida POR LIVRO, com evidência (titular, 23/10/2026). | em funcionamento |  | analise_externa, auditoria, cartorio, identidade, resgate, solucao, fonte_oficial, espiao, interceptador | 7 |
 | 148 | `eldorado/base/cartorio/passaporte.py` | O passaporte: move o livro entre as fases só com a autorização da Regência, e registra as tentativas (até 3). | em funcionamento | auditoria, regencia, eventos | analise_externa, auditoria, cartorio, identidade, resgate, encaminhamento, biblioteca, solucao | 5 |
@@ -281,7 +281,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 205 | `eldorado/base/cerebro/rede.py` | A rede neural única, de aprendizado contínuo (River): aprende a cada veredito e dá as notas. | em funcionamento | lote, eventos, motor, interceptador | passagem, nó 24 «rede» | 10 |
 | 206 | `eldorado/base/aprendizado/licoes_motor.py` | A lista de trabalho de cada motor, tirada das lições que o Claude deixa a cada livro lido (titular, 01/01/2027 | em funcionamento | aprendizado, eventos | aprendizado | 1 |
 | 207 | `eldorado/base/cerebro/aprendizado.py` | O ciclo de aprendizado: temporário (30 dias) → permanente, se funcionou; arquivado, se falhou; vencido, sai. | em funcionamento | licoes_motor, ciclo_pilotos, descartes, eventos, espiao | passagem, nó 25 «aprender» | 5 |
-| 208 | `eldorado/base/cartorio/auditoria.py` | A auditoria de cada livro: a validação individual e a decupagem dos dados em colunas (livro_dados). | em funcionamento | certificacao, datas_da_inscricao, edicao, identidade, janela, origem, passaporte, regua, resgate, selos, aprendizado, aptidao, itens, portao, regras_portao, territorio, correcoes, eventos, normalizar | passagem, nó 11 «auditar» | 39 |
+| 208 | `eldorado/base/cartorio/auditoria.py` | A auditoria de cada livro: a validação individual e a decupagem dos dados em colunas (livro_dados). | em funcionamento | certificacao, datas_da_inscricao, edicao, identidade, janela, origem, passaporte, regua, resgate, selos, aprendizado, aptidao, itens, portao, regras_portao, territorio, correcoes, eventos, normalizar | passagem, nó 11 «auditar» | 40 |
 
 ## 14 Análise e painel
 

@@ -148,7 +148,7 @@ def test_o_lago_dos_prazos():
     g = Path("eldorado/base/painel/pagina/giroscopio/giroscopio.html").read_text(encoding="utf-8")
     assert '<div id="sj">' in p and 'src="giroscopio/giroscopio.html?v=20261030d"' in p   # R141 (01/01/2027): a paisagem de dia no lugar do céu estrelado
     assert "grid-template-columns:var(--esq,3fr) minmax(0,1fr)" in p and "html:has(#v-calendario:not(.oculto)){overflow:hidden}" in p   # R146
-    assert "--c-fundo:#F7F4EC" in p and "#sj #sj-lista{flex:1;min-height:0;overflow-y:auto" in p and "overflow:clip" in p  # o quadro claro; só a lista rola (R146)
+    assert "--c-fundo:#fff;--c-tinta:#14203D" in p and "#sj #sj-lista{flex:1;min-height:0;overflow-y:auto" in p and "overflow:clip" in p  # o quadro claro, no desenho aprovado em 02/01/2027 (R158); só a lista rola (R146)
     assert "#sj .raios,#sj .raios2,#sj .halo{position:absolute;left:50%;top:50%" in p  # no centro da esfera (deslocada 6%, 29/10/2026)
     bloco = p[p.index('<div id="sj">') : p.index("</nav>", p.index('<div id="sj">'))]
     assert bloco.count('class="grupo"') == 3 and 'data-ir="farol:f-biblioteca"' in bloco
