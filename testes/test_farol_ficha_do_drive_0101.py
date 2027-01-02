@@ -97,11 +97,11 @@ def test_a_atuacao_cadastrada_aparece_sem_valer_ponto():
     assert re.search(r"\.ra-d\{[^}]*stroke-dasharray", css) and "cadastrada, falta a prova" in JS and "comprovada, a que vale ponto" in JS
 
 
-def test_a_fundacao_nao_vira_atividade_nem_prova_de_experiencia():
-    """A data de fundação não diz que a associação nunca parou, e a certidão do cartório prova um marco, não o que ela faz."""
+def test_o_cnpj_nao_vira_atividade_nem_o_marco_prova_experiencia():
+    """A data de abertura do CNPJ (é ela que o questionário pede) não diz que a associação nunca parou, e a certidão do cartório prova um marco, não o que ela faz."""
     v = _tela("""const f={id:"x",nome:"X",orgao:"O",base:[],requisitos:[{doc:"experiencia",nome:"Experiência"}]},E=t=>({perfil:{fundada_em:"1983-04-24",experiencias:[{id:"1",titulo:"T",tipo:t,provas:[{tipo:"outro"}]}]}});
       sai({marco:M.inscricao(f,E("marco"),"2027-01-01").itens?.[0].ok,evento:M.inscricao(f,E("evento"),"2027-01-01").itens?.[0].ok,ficha:M.ficha(E("marco")).map(x=>x.rotulo||x.nome||x[0]||JSON.stringify(x))});""")
-    assert v["marco"] is False and v["evento"] is True and "Data de fundação" in v["ficha"] and "Data de abertura" not in v["ficha"]
+    assert v["marco"] is False and v["evento"] is True and "Data de abertura" in v["ficha"]
     assert "Em atividade desde" not in (PAG / "farol-motor.js").read_text(encoding="utf-8")
 
 
@@ -155,3 +155,41 @@ def test_o_cadastro_de_quem_ja_esta_no_drive_espera_a_ficha_dela():
 def test_a_que_saiu_na_troca_destroca_no_mesmo_lugar():
     v = _tela(ESP + """comeca(ficha("Daqui",2));poeNuvem("a",ficha("DoDrive",16));await olhaDrive();await voltaDoDrive("pa");volta(lixo()[0].k);sai({nome:est().perfil.razao_social,lista:lista().length,lixo:LX()});""")
     assert v == {"nome": "Daqui", "lista": 1, "lixo": ["DoDrive"]}
+
+
+# ---------- a segunda volta dos revisores ----------
+DUAS = """const duas=()=>{GUARDA.set("amc_farol_v1_b",JSON.stringify(ficha("B1",1)));GUARDA.set("amc_farol_lista",JSON.stringify([{id:"a",nome:"A1"},{id:"b",nome:"B1"}]));};"""
+CAD = """let visto=0;const f0=fetch,cad=(cnpj,nome)=>globalThis.fetch=async(u,o)=>{const d=JSON.parse(o.body),r=await(await f0(u,o)).json();if(d.acao==="visto")visto=1;if(d.acao==="lista"&&!visto)r.associacoes.push({pasta:"pc",nome:"Cad",arquivos:[],cadastros:[{id:"c9",em:"2027-01-01",cadastro:{respostas:{cnpj,razao_social:nome}}}]});return{json:async()=>r}};"""
+
+
+def test_uma_que_falha_nao_segura_a_outra():
+    v = _tela(ESP + DUAS + """comeca(ficha("A1",1));duas();const ff=fetch;globalThis.fetch=async(u,o)=>{const d=JSON.parse(o.body);if(d.acao==="guarda"&&d.id==="a")throw new Error("x");return ff(u,o)};await enviaDrive(1);sai({n:Object.keys(NUVEM),pende:pende(),aviso:AVISOS.at(-1)});""")
+    assert v["n"] == ["b"] and v["pende"] == ["a"] and v["aviso"].startswith("Não subiu: A1.")
+
+
+def test_a_mudanca_automatica_nao_inverte_a_recomendacao_e_sobe():
+    v = _tela(ESP + DUAS + """comeca(ficha("A1",1,"2026-12-01T00:00:00.000Z"));duas();await enviaDrive(1);brutoEm={};EMD=null;M.emendas=()=>({nossas:[]});const antes=est().em;M.acompanhaEmendas=E=>{if(E.casos.X)return{mudou:false};E.casos.X={};return{mudou:true,novas:[1],andaram:[]}};
+      poeNuvem("a",ficha("A1",16));await olhaDrive();seguirEmendas();await enviaDrive();sai({em:est().em===antes,intacta:!est().casos.X,b:NUVEM.b.txt.includes('"X"'),forte:/fg-bt forte" data-a="dr-usa"/.test(fichasDoDrive())});""")
+    assert v == {"em": True, "intacta": True, "b": True, "forte": True}
+
+
+def test_o_cadastro_so_espera_a_ficha_que_pode_ser_a_mesma():
+    v = _tela(ESP + CAD + """comeca(ficha("A1",1));await enviaDrive();poeNuvem("z",ficha("Zeta",3));cad("99888777000166","Totalmente Outra");const b=DR.baixa;DR.baixa=async()=>{throw new Error("caiu")};await olhaDrive();sai({n:lista().map(x=>x.nome),tela:fichasDoDrive().includes("Nuvem z")});""")
+    assert v["n"][-1] == "Totalmente Outra" and v["tela"], "a ilegível aparece na tela e não segura o cadastro dos outros"
+
+
+def test_deixar_para_depois_nao_esconde_o_que_o_cadastro_espera():
+    v = _tela(ESP + CAD + """comeca(ficha("A1",1));est().perfil.cnpj="1";F.gravar();await enviaDrive();poeNuvem("b",ficha("Segunda",4));cad("11222333000181","Segunda");await olhaDrive();ficaDaqui("b");const some=fichasDoDrive();await olhaDrive();sai({some,volta:fichasDoDrive().includes("Segunda"),visto});""")
+    assert v == {"some": "", "volta": True, "visto": 0}
+
+
+def test_excluir_esquece_o_drive_e_a_troca_dupla_nao_repete():
+    v = _tela(ESP + """comeca(ficha("Primeira",9));await enviaDrive();await olhaDrive();PADRAO="a";guardaNoLixo("a","Primeira");saiDaLista("a");est().perfil.razao_social="Outra";registra();salva();await enviaDrive();const nuvem=nv(),oferta=dr.mais.length,n0=lixo().length;
+      const p=voltaDoDrive("pa"),q=voltaDoDrive("pa");await p;await q;const n1=lixo().length-n0;volta(lixo()[0].k);volta(lixo()[0].k);sai({nuvem,oferta,n1,lista:lista().length});""")
+    assert v == {"nuvem": "Primeira", "oferta": 1, "n1": 1, "lista": 1}
+
+
+def test_o_que_mudou_durante_o_envio_ou_antes_desta_versao_sobe():
+    v = _tela(ESP + """comeca(ficha("Minha",1));const ff=fetch;globalThis.fetch=async(u,o)=>{if(JSON.parse(o.body).acao==="guarda")await esp(60);return ff(u,o)};const p=enviaDrive();await esp(20);est().perfil.telefone="1";salva();enviaDrive();await p;await esp(200);const um=NUVEM.a.txt.includes("telefone");
+      est().perfil.email="e@e";F.gravar();const N=JSON.parse(GUARDA.get("amc_farol_drive_em"));delete N.a.marca;delete N.a.foi;GUARDA.set("amc_farol_drive_em",JSON.stringify(N));GUARDA.set("amc_farol_drive_pende","[]");await olhaDrive();await esp(250);sai({um,dois:NUVEM.a.txt.includes("e@e"),pende:pende()});""")
+    assert v == {"um": True, "dois": True, "pende": []}

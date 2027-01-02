@@ -30,6 +30,7 @@ D.marca=id=>(le(K+"_em",{})[id]||{}).marca||"";D.selo=t=>t.length+":"+soma(t);
 D.vi=(id,marca,sel,em)=>{const N=le(K+"_em",{}),x=N[id]=N[id]||{};x.marca=marca;if(sel!=null)x.sel=sel;if(em&&!x.em)x.em=em;poe(K+"_em",N);};
 /* o que já saiu daqui: o último inteiro (sel) e os três últimos textos mandados (foi), mesmo que um anexo tenha falhado depois. É assim que este navegador reconhece a própria ficha */
 D.meu=(id,s)=>{const x=le(K+"_em",{})[id]||{};return x.sel===s||(x.foi||[]).includes(s);};
+D.larga=id=>{const N=le(K+"_em",{});delete N[id];poe(K+"_em",N);};
 D.esquece=id=>{const N=le(K+"_em",{});if(N[id]){N[id].sel="";poe(K+"_em",N);}};
 const outroDrive=u=>{if(!D.mesmo(u))poe(K+"_em",null);};   // as marcas são de cada Drive: no novo, tudo sobe de novo
 D.desliga=()=>{poe(K,null);poe(K+"_em",null);};
