@@ -50,8 +50,8 @@ _INSCRICAO = (rf"{_ENTREGA}|inscric\w+|inscrev\w+|inscripc\w+|submiss\w+|submit\
               r"appl(?:y|ication|ications|ying)\b|credenciamento|propostas?\b|propuestas?\b|proposals?\b|solicitud\w*|depots?\b|domand[ae]\b|"
               r"presentazione|registration\w*|(?:ser|sejam) inscrit[ao]s?|envio d\w+ (?:propost|projet)\w+")
 # … e as palavras de fim de prazo, que sozinhas não dizem a etapa
-_FIM = (r"prazo\w*|data (?:final|limite)|ultimo dia|\btermin(?:a|am|ara|arao)\b|\bate\b|encerr\w+|limite|periodo|prorrog\w+|deadline|closing (?:date|"
-        r"on)|\bcloses\b|\bclosed? on\b|\bdue (?:date|by|on|in)\b|\b(?:is|are) due\b|open until|\buntil\b|"
+_FIM = (r"prazo\w*|data (?:final|limite)|ultimo dia|\b(?:termin|finaliz|acab)(?:a|am|ara|arao|ando)\b|\bate\b|encerr\w+|limite|periodo|prorrog\w+|deadline|"
+        r"closing (?:date|on)|\bcloses\b|\bclosed? on\b|\bdue (?:date|by|on|in)\b|\b(?:is|are) due\b|open until|\buntil\b|"
         r"\bplazo|\bhasta\b|\bcierr\w+|\bfecham? em\b|date limite|\bcloture|\bjusqu|\bavant le\b|\b\w{0,30}frist\b|\b\w{0,30}schluss\b|\bbis (?:zum|"
         r"spatestens|einschliesslich|\d)|"
         r"\bscaden\w+|\bentro (?:il|e non oltre|le)|\bfino al|\btermine\b")
@@ -66,15 +66,18 @@ _FIM_DO_PROJETO = (
     rf"(?:termino|encerramento|conclusao|finalizacao|fim) d[aeo]s? (?:{_OBRA}|execuc\w+|servicos?|contratos?|convenios?|termos?)\b|"
     rf"(?:(?<=^)|(?<=^ )|(?<=[,:(] )|(?<= e )|(?<= que ))(?:(?:os?|as?|todos os|todas as|cada) )?{_OBRA}"
     r"(?: (?!inscri|envi|receb|propost|submet|apresent|entreg|prazo|cadastr)\w+){0,4} (?:termin|encerr|conclu|finaliz|acab|realizad)\w*(?!(?: as)? inscric)")
+_E_DO_PROJETO = re.compile(_FIM_DO_PROJETO)
+# «inscrições de projetos, atividades e ações terminam em»: quem termina é a inscrição
+_LISTA_DA_INSCRICAO = re.compile(r"\binscric\w+ (?:abertas )?(?:de|para|d[ao]s) (?!.*\b(?:acab|encerr|dev|ser|ja)\w*)[^.;:\d]{0,80}$")
 # as outras etapas: a data delas nunca é o prazo de inscrição. «Recursos», no plural, é quase sempre o dinheiro
 OUTRA = re.compile(
     rf"\b(?:{_FIM_DO_PROJETO}|"
     r"relatorios? (?:fina\w+|parcia\w+|anua\w+|tecnic\w+|d[aeo]s? (?:\w+ )?(?:execuc|prestac|atividade|cumpriment|conclus|resultad|monitor)\w*)|"
     r"(?:entreg|envi|apresent)\w* (?:d?[ao]s? |de |su?[ao]s? )?relatorios?|(?:final|progress|interim|grant) reports?\b|"
     r"submit (?:\w+ ){0,3}reports?\b|rapport final|informe final|"
-    r"abschlussbericht|(?:vencedor[ae]?s?|contemplad[ao]s?|aprovad[ao]s?) (?:dev|ter[ao]|tem|pod)\w*|"
+    r"abschlussbericht|(?:vencedor[ae]?s?|contemplad[ao]s?|aprovad[ao]s?) (?:dev|ter[ao]|tem|pod|precis)\w*|"
     r"recursos (?:\w+ )?(?:dev|pod|ser)\w+ (?:ser )?(?:apresent|interpost|protocol|envi)\w+|resultad\w+|divulga\w+|publica(?:d[ao]s?|cao|coes|r)\b|publicou|"
-    r"postad\w+|atualizad\w+|homologa\w+|recurso\b|(?:interposic\w+|fase|p[rl]azos?|"
+    r"postad\w+|atualizad\w+|homologa\w+|recurso\b|recursa(?:l|is)\b|(?:interposic\w+|fase|p[rl]azos?|"
     r"periodo|apresentacao|julgamento|analise|resposta\w*) (?:d[eo]s?|para|aos) recursos|impugna\w+|contrarraz\w+|esclareciment\w+|julgament\w+|"
     r"reconsiderac\w+|questionament\w+|avaliac\w+|(?<!nviadas para )(?<!nviados para )analise\b|checagem|verificac\w+|classificac\w+|classificad\w+|"
     r"abertura d[aeo]s? (?:propostas|envelopes)|sess(?:ao|oes)|(?:escolhid|selecionad|realizad|comunicad)[ao]s?|eventos?|seminarios?|congressos?|"
@@ -98,9 +101,27 @@ _ROTULA = re.compile(r"\b(?:prazos?|periodo|tempo|datas?|inicio|termino|fase|eta
 _DO_EDITAL = re.compile(r"\b(?:edital|editais|chamamentos?|chamadas?|selecao|concurso|objeto|interessad[ao]s?)\b.{0,90}$")
 _PARA = re.compile(r"\b(?:para|visando|em assumir|objetivando) (?:a |o |as |os )?$")
 _OBJETO = re.compile(r" de (?:termos?|acordos?|parcerias?|convenios?|servic\w+|projetos?|acoes|atividades|recursos)\b")
-# estas, citadas de passagem na frase anterior, não tomam o «prazo» da frase da data («haverá avaliação técnica. Prazo até…»)
-_DE_PASSAGEM = re.compile(r"(?:avaliac|analise|relatorio|verificac|classificac|confirm|assinatura|pagamento|repasse|vigencia|checagem|"
-                           r"vencedor|contemplad|aprovad)")
+# «Serão selecionados 20 projetos. Prazo: …»: a etapa citada de passagem na frase anterior não toma a data da frase que tem a sua própria palavra de
+# fim. Toma quando a frase anterior é só o nome da etapa («Recurso», «Avaliação técnica»), quando fala do recurso, da impugnação ou do resultado
+# que já saiu, e quando manda o escolhido fazer alguma coisa («os vencedores devem enviar os documentos»)
+_SO_ATE = re.compile(r"\W*(?:(?:e|o|a|as|os|no|de|periodo|dia)\W+)*ate\b(?:\W+(?:o|as|dia))*\W*|.*\bperiodo\b(?! (?:de|para) (?:envi|receb|particip)).*")
+_NOME_DE_ETAPA = re.compile(r"\W*(?:[oa]s? )?(?:(?:(?:entrega|envio|apresentacao) d[aeo]s? )?(?:relatorio|prestacao de conta)|"
+                            r"resultado\b|divulgac|publicac|homologac|julgament|avaliac|analise|verificac|checagem|classificac|"
+                            r"abertura|sessao|vigencia|execuc|assinatura|celebrac|pagamento|desembolso|repasse|convocac|premiac|termino|encerramento|"
+                            r"conclusao|finalizac|fim|entrevista|reuniao|audiencia|cerimonia|solenidade|sorteio|esclareciment|confirmac)\w*(?: [a-z]+){0,5}\W*")
+_TEM_VERBO = re.compile(r"\b(?:sao|eh|sera|serao|pode|podem|deve|devem|recebe|recebem|tem|terao|apoia\w*|fica|ficam|pelo|pela|com|cabe|compete|ocorre|acontece|"
+                        r"comeca|inicia|dura|segue|considera|vai|e (?:obrigatori|feit|gratuit)[ao])\b")
+_TOMA_A_DATA = re.compile(
+    r"\brecurso\b(?! (?:financeir|public|d[ao] |de ))|\brecursos (?:contra|dev|pod|ser)|(?:interpo|apresent)\w+ (?:d[eo]s? |os )?recursos\b|\bimpugna|"
+    r"\bcontrarraz|\breconsiderac|\b(?:pedidos?|solicitac\w+) de esclareciment|\besclareciment\w+ (?:dev|pod)|\bappeals?\b|"
+    r"\bresultado (?:preliminar|parcial|provisorio|foi|ja|esta)\b|\b(?:saiu|publicou|divulgou|publicado|divulgado) o resultado|"
+    r"\b(?:selecionad|aprovad|contemplad|classificad|habilitad|premiad|escolhid)[ao]s\b.{0,30}\b(?:dev|precisa|ter[ao] (?:de|que)\b|tem (?:de|que)\b).{0,60}"
+    r"(?:envi|entreg|apresent|assin|comprov|prest|execut|compar|conclu|confirm)|"
+    r"\bvencedor[ae]s\b.{0,30}\b(?:dev|precisa|ter[ao] (?:de|que)\b|tem (?:de|que)\b)|"
+    r"\b(?:winners|selected \w+|finalists) (?:must|should|will (?:submit|send|sign))")
+# depois da data: «as entidades têm até 31/01/2027 para apresentar recurso»
+_PARA_OUTRA = re.compile(r"[\s,]*(?:as \d\S* )?para (?:\w+ ){0,3}?(?:recorrer|recursos?\b(?! financeir)|"
+                         r"impugn|contrarraz|assina|prestar contas|comprovar|conclu|executar)")
 # depois da data: «têm até 31/01/2027 para participar»
 _PARA_CONCORRER = re.compile(r"[\s,]*(?:as \d\S* )?para (?:participa|(?:se )?(?:inscrev|inscric|candidat)|concorrer|"
                              r"(?:a |o )?(?:submet|(?:envi|apresent|entreg)\w* "
@@ -120,7 +141,8 @@ _SEMANA = r"(?:segunda|terca|quarta|quinta|sexta)(?:[- ]feira)?|sabado|domingo|\
 # o que se escreve ao lado da data, sem mudar de assunto: a hora, o horário de atendimento, o dia da semana, «(horário de Brasília)»
 _AO_LADO = rf"(?:[\s,()]*(?:(?:de |das )?\d{{1,2}}h? as {_HORA}|{_HORA}|{_SEMANA}|(?:no )?horario (?:oficial )?d[eo] (?:brasilia|df)))"
 _LIGA = re.compile(rf"{_AO_LADO}{{0,3}}[\s,()]*(?:(?:e |and |y |et |und )?(?:a|ao|ate|to|until|till|through|hasta|al|au|jusqu'au|bis|"
-                   rf"fino al|-|–|—|(?:ate )?(?=as \d))|(?:e )?de \d{{1,2}}o? (?:a|ate)|(?:e|com) (?:termino|encerramento|fim)|-? ?(?:data )?final|"
+                   rf"fino al|-|–|—|(?:ate )?(?=as \d))|(?:e )?(?:se )?(?:termin|finaliz|encerr|acab|fech)(?:a|am|ara|arao|ando)(?:-se)?(?: ate)?|"
+                   rf"(?:e )?de \d{{1,2}}o? (?:a|ate)|(?:e|com) (?:termino|encerramento|fim)|-? ?(?:data )?final|"
                    rf"e das {_HORA} as {_HORA} e|e|and|y|et|und|)[\s:]*(?:(?:o|do|dia|el|il|le|as|de|em|no|zum|the|\(?(?:{_SEMANA})\)?,?|"
                    rf"{_HORA}(?: \(horario de brasilia\))?),?\s+){{0,5}}")
 # «a partir da data de publicação no Diário Oficial» diz desde quando vale, e «o edital tem vigência até» é o próprio prazo: não são outra etapa
@@ -154,7 +176,10 @@ _DATA_ANTES = re.compile(r"\s*:\s*([^\d;|]{4,90})")                             
 # quem é realizado: outro sujeito depois da inscrição («…, e a feira será realizada até») ou a própria inscrição («…, e devem ser realizadas até»)
 _OUTRO_SUJEITO = re.compile(r"(?:^|[,(]|\be\b|\bcuj[ao]s?\b|\bquando\b)\s*"
                             r"(?:(?:os?|as?|uma?|ess[ae]s?|est[ae]s?)\s+(?!todos|todas|partir|propria))|\bcom (?:\w+ ){1,2}$")
-_A_DEFINIR = re.compile(r"(?:a (?:definir|confirmar|divulgar)|em breve|[-–—]+)$")
+# a célula da etapa que ainda não tem dia: «a definir», «Fevereiro de 2027», «a partir de março», «até 30 dias após o resultado»
+_A_DEFINIR = re.compile(rf"(?:a (?:definir|confirmar|divulgar)|em breve|[-–—]+|(?:(?:previs\w+|em|ate|mes de|inicio de|final de|a partir de)[: ]+)*"
+                        rf"(?:{_MES})(?:(?: de |/| )(?:20)?\d\d)?|(?:em )?(?:ate )?\d+ (?:\([a-z ]+\) )?dias\b.{{0,60}}|"
+                        rf"(?:a partir d|apos |conforme ).{{0,60}})$")
 _JANELA = 160                                                                   # até onde a data ainda é do que a anunciou
 
 
@@ -250,6 +275,14 @@ def _outra(parte: str, depois: str = "", cima: str = "") -> re.Match[str] | None
     data, quando `parte` é a anterior a ela. `cima`: o começo da mesma frase, quando `parte` é só o pedaço depois da vírgula."""
     for m in OUTRA.finditer(parte):
         antes, resto = parte[:m.start()], parte[m.end():] + " " + depois
+        do_projeto = _E_DO_PROJETO.match(m[0])
+        if do_projeto or re.match(r"selecionad|escolhid", m[0]) and re.search(r"\bser(?:ao|a) $", antes):
+            # «… concluídos em 12 meses, e as propostas enviadas até», «serão selecionados 20 projetos, que devem ser inscritos até»: a mais perto
+            if any(not _SO_PROPOSTA.match(x[0]) or re.match(_ENTREGA, x[0]) for x in _E_INSCRICAO.finditer(parte[m.end():])):
+                continue
+            if do_projeto and not re.match(r"\W*(?:os|as|todos|todas|cada) |termino|encerramento|conclusao|finalizacao|fim ", m[0]) and \
+                    _LISTA_DA_INSCRICAO.search(cima + antes):
+                continue
         if m[0].startswith("realizad"):
             antes = cima + antes
             dela = list(_E_INSCRICAO.finditer(antes))
@@ -279,7 +312,10 @@ def _da_inscricao(linha: str, ini: int, fim_da_data: int, antes: list[tuple[int,
         if inscricao or outra:
             return bool(inscricao and not (outra and outra.start() < inscricao.start()))
     for a, fim, valeu in reversed(antes[-6:]):
-        if not _LIGA.fullmatch(linha[fim:ini]):
+        # na linha da tabela, «Inscrições | 10.01.2027 | 31.01.2027»: o começo e o fim em duas células
+        celulas = linha[fim:ini].strip() == "|" and linha[max(0, a - 9):a].rstrip()[-1:] == "|" and \
+            linha[fim_da_data:fim_da_data + 9].strip()[:1] in ("", "|")
+        if not (celulas or _LIGA.fullmatch(linha[fim:ini])):
             desde = max(desde, fim)
             break
         if valeu is not None:                                                   # o outro lado do mesmo período
@@ -302,8 +338,11 @@ def _da_inscricao(linha: str, ini: int, fim_da_data: int, antes: list[tuple[int,
             anterior = partes[len(partes) - n - 2] if n + 2 <= len(partes) else ""
             if (fica := _PARA_CONCORRER.match(linha[fim_da_data:fim_da_data + 90])) and not OUTRA.search(linha[fim_da_data:fim_da_data + fica.end() + 30]):
                 return True
+            if _PARA_OUTRA.match(linha[fim_da_data:fim_da_data + 90]):
+                return False
             outra = _outra(anterior, parte)
-            if outra and outra.start() > 3 and _DE_PASSAGEM.match(outra[0]) and re.search(r"\bprazo\b|\bdata limite\b", parte):
+            if outra and not _SO_ATE.fullmatch(parte) and not (_TOMA_A_DATA.search(anterior) or _e_rotulo(anterior.strip()) or
+                                                               _NOME_DE_ETAPA.fullmatch(anterior) and not _TEM_VERBO.search(anterior)):
                 return True
             return not (outra and not any(x.start() < outra.start() or not _SO_PROPOSTA.match(x[0]) for x in _E_INSCRICAO.finditer(anterior)))
     return None

@@ -133,3 +133,90 @@ def test_a_tabela_e_a_linha_enormes_continuam_rapidas():
         inicio = time.process_time()
         prazo_vigente(t, HOJE)
         assert time.process_time() - inicio < 15
+
+
+# ------------------------------------------------------------------ a segunda revisão (02/01/2027)
+@pytest.mark.parametrize("texto", [
+    "A análise das propostas cabe à comissão. O prazo vai até 31/01/2027", "A prestação de contas é obrigatória. Prazo: 31/01/2027",
+    "Os recursos serão repassados em duas parcelas. Prazo: 31/01/2027", "Selected projects receive funding for one year. Deadline: January 31, 2027",
+    "Serão selecionados 20 projetos. Prazo: 31/01/2027.",
+    "Serão selecionadas 10 organizações da sociedade civil. As interessadas têm até 31/01/2027.",
+    "Cada projeto selecionado receberá até R$ 50 mil. Prazo: 31/01/2027",
+    "Serão selecionados até 20 projetos, que devem ser inscritos até 31/01/2027.",
+    "Podem participar projetos executados por OSCs. Prazo até 31/01/2027.",
+    "Os projetos devem ser realizados em Goiás. Prazo: 31/01/2027.",
+    "Projetos com foco em resultados sociais. Prazo: 31/01/2027",
+    "O Instituto apoia eventos e oficinas. O edital fica aberto até 31/01/2027.",
+    "Dúvidas e esclarecimentos pelo e-mail contato@x.org. Prazo: 31/01/2027",
+    "Grants support events and workshops. Deadline: January 31, 2027",
+    "Serão escolhidas dez propostas de associações. Data limite: 31/01/2027",
+    "Os resultados serão publicados no site. Participe até 31/01/2027.",
+    "Premiação de R$ 10 mil para cada vencedor. Prazo: 31/01/2027",
+    "Oficinas e palestras podem receber apoio. O prazo termina em 31/01/2027.",
+    "O termo terá vigência de doze meses. A chamada encerra em 31/01/2027.",
+    "As ações serão realizadas em escolas públicas. As entidades interessadas têm até 31/01/2027.",
+    "O fundo já financiou eventos em cinco estados. O chamamento fica aberto até 31/01/2027",
+    "Winners receive up to $10,000. Deadline: January 31, 2027",
+    "Os editais foram publicados por três secretarias. O próximo prazo fecha em 31/01/2027",
+    "Haverá entrevista com os finalistas. Prazo final: 31/01/2027",
+    "Serão escolhidos 5 coletivos, que podem se inscrever até 31/01/2027.",
+    "As inscrições iniciam no dia 05/01/2027 e finalizam no dia 31/01/2027.",
+    "Inscrições iniciando em 05/01/2027 e finalizando em 31/01/2027",
+    "Recebimento das inscrições iniciando no dia 07 de janeiro de 2027 e finalizando no dia 31 de janeiro de 2027",
+    "Abertura das inscrições na plataforma | 38 dias | 10.01.2027 | 31.01.2027",
+    "Inscrições | 05/01/2027 | 31/01/2027 | no site",
+    "As inscrições começam em 05/01/2027 e acabam em 31/01/2027",
+    "Inscrições com início em 05/01/2027 e fecham em 31/01/2027",
+    "As inscrições abrem em 05/01/2027 e se encerram no dia 31/01/2027",
+    "Período de inscrição: inicia em 05/01/2027, terminando em 31/01/2027",
+    "Os projetos deverão ser concluídos em 12 meses. Prazo para envio: 31/01/2027.",
+    "Os projetos deverão ser concluídos em doze meses. Prazo para envio: 31/01/2027.",
+    "Os projetos deverão ser concluídos em 12 meses e as propostas enviadas até 31/01/2027.",
+    "As atividades devem ser concluídas em 12 meses e os projetos podem ser inscritos até 31/01/2027.",
+    "Inscrições de projetos, atividades e ações terminam em 31/01/2027.",
+    "As inscrições para cursos, obras e projetos encerram em 31/01/2027",
+    "As obras devem ser finalizadas em um ano, e as inscrições vão até 31/01/2027",
+    "Publicação do edital\n02/01/2027\nInscrições\n05/01/2027 a 31/01/2027\nResultado final\nFevereiro de 2027",
+    "Publicação do edital\n02/01/2027\nInscrições\n05/01/2027 a 31/01/2027\nResultado final\nFevereiro/2027",
+    "Publicação do edital\n02/01/2027\nInscrições\n05/01/2027 a 31/01/2027\nResultado final\nMarço",
+    "Publicação do edital\n02/01/2027\nInscrições\n05/01/2027 a 31/01/2027\nResultado final\nMês de março",
+    "Publicação do edital\n02/01/2027\nInscrições\n05/01/2027 a 31/01/2027\nResultado final\nA partir de março de 2027",
+    "Publicação do edital\n02/01/2027\nInscrições\n05/01/2027 a 31/01/2027\nResultado final\nAté 30 dias após o resultado",
+    "Publicação do edital\n02/01/2027\nInscrições\n05/01/2027 a 31/01/2027\nResultado final\nConforme cronograma",
+    "Publicação do edital\n02/01/2027\nInscrições\n05/01/2027 a 31/01/2027\nResultado final\nPrevisão: março de 2027",
+    "Publicação do edital\n02/01/2027\nInscrições\n05/01/2027 a 31/01/2027\nResultado final\nFinal de março"])
+def test_a_etapa_citada_de_passagem_nao_toma_o_prazo(texto):
+    """A frase anterior («serão selecionados 20 projetos»), o «finalizam em», o fim do projeto e a última etapa só com o mês perdiam o edital."""
+    assert prazo_vigente(texto, HOJE) == FIM
+
+
+@pytest.mark.parametrize("texto", [
+    "Recurso. Prazo: 31/01/2027",
+    "Avaliação técnica. Prazo: 31/01/2027",
+    "Os vencedores devem enviar os documentos. Prazo: 31/01/2027",
+    "Os projetos selecionados deverão assinar o termo. O prazo termina em 31/01/2027",
+    "O resultado preliminar foi publicado. O prazo vai até 31/01/2027",
+    "O resultado foi publicado. As entidades têm até 31/01/2027 para apresentar recurso.",
+    "A Secretaria publicou o resultado. As entidades têm até 31/01/2027 para recorrer.",
+    "O resultado sai depois. Até 31/01/2027",
+    "Serão selecionados 20 projetos até 31/01/2027",
+    "Oficinas gratuitas. Período: 05/01/2027 a 31/01/2027",
+    "Os eventos iniciam em 05/01/2027 e finalizam em 31/01/2027",
+    "A execução começa em 05/01/2027 e termina em 31/01/2027",
+    "Resultado | 10.01.2027 | 31.01.2027",
+    "Os projetos devem ser concluídos até 31/01/2027",
+    "Inscrições encerradas, e os projetos terminam em 31/01/2027",
+    "Pedidos de esclarecimento devem ser feitos por e-mail. Prazo: 31/01/2027",
+    "Cabe impugnação do edital. O prazo é 31/01/2027",
+    "Winners must sign the agreement. Deadline: January 31, 2027",
+    "Término dos projetos. Prazo: 31/01/2027",
+    "As atividades finalizam em 31/01/2027",
+    "Janeiro de 2026\nPublicação do edital\n20/12/2026\nInscrições\n31/01/2027\nResultado final",
+    "20/12/2026\nInscrições\n31/01/2027\nResultado\nFevereiro de 2027\nRecurso",
+    "Assinatura do termo. Data limite: 31/01/2027",
+    "As entidades aprovadas precisam comprovar a regularidade. Prazo: 31/01/2027",
+    "Os recursos contra o resultado são feitos no site. Prazo: 31/01/2027",
+    "Prestação de contas. Prazo: 31/01/2027", "Entrega do relatório pelos aprovados. Prazo: 31/01/2027", "Interposição de recursos pelo sistema. Prazo: 31/01/2027",
+    "Prazo recursal da habilitação: de 09/01/2027 a 31/01/2027"])
+def test_o_prazo_que_e_mesmo_da_etapa_anterior_continua_fora(texto):
+    assert prazo_vigente(texto, HOJE) is None
