@@ -15,6 +15,7 @@ from ..descoberta.municipios import _plano, goianos, rotulo
 PASTA = Path(__file__).parent / "config"
 GRUPO = "Executivo municipal"
 DIAS = 7
+BOA = "última boa · "
 SEM_ENDERECO = "sem site oficial conhecido: nenhum ato, livro ou evento do sistema traz o endereço (conferido em 02/01/2027)"
 # o site da prefeitura que não leva o nome inteiro do município
 APELIDOS = {"altoparaiso": "Alto Paraíso de Goiás", "aparecida": "Aparecida de Goiânia", "belavista": "Bela Vista de Goiás", "bomjesus": "Bom Jesus de Goiás",
@@ -39,8 +40,14 @@ def _fontes(pasta: Path) -> list[tuple[str, dict[str, Any], list[str]]]:
 def relacao(pasta: Path = PASTA, cerebro: sqlite3.Connection | None = None, hoje: date | None = None) -> list[dict[str, Any]]:
     """Um item por município: situacao («fonte», «busca» ou «sem fonte»), as fontes, o motivo e, com o Cérebro, se respondeu em 7 dias."""
     lidas: dict[tuple[str, str], tuple] = {}
+    boas: dict[tuple[str, str], str] = {}                            # a última leitura sem erro da fonte que hoje está em erro (estado.leitura)
     if cerebro is not None:
         lidas = {(m, n): (str(u or "")[:10], s, e) for m, n, u, s, e in cerebro.execute("SELECT motor, nome, ultima, situacao, ultimo_erro FROM motor_fonte")}
+        try:
+            boas = {(m, n.removeprefix(BOA)): str(v or "")[:10] for m, n, v in
+                    cerebro.execute("SELECT motor, fonte, valor FROM motor_assinatura WHERE substr(fonte, 1, ?) = ?", (len(BOA), BOA))}
+        except sqlite3.Error:                                        # o Cérebro de antes dessa memória
+            pass
     desde = ((hoje or date.today()) - timedelta(days=DIAS)).isoformat()
     por: dict[str, list[tuple[str, dict[str, Any]]]] = {m: [] for m in goianos()}
     for motor, f, municipios in _fontes(Path(pasta)):
@@ -54,10 +61,13 @@ def relacao(pasta: Path = PASTA, cerebro: sqlite3.Connection | None = None, hoje
                              "motivo": "" if proprias else SEM_ENDERECO}
         if cerebro is not None:
             leituras = [lidas.get((motor, f["nome"])) for motor, f in proprias or fs]
-            x["ultima"] = max((u for u, s, _ in filter(None, leituras) if s != "erro"), default="")
+            x["ultima"] = max([u for u, s, _ in filter(None, leituras) if s != "erro"] +
+                              [boas.get((motor, f["nome"]), "") for motor, f in proprias or fs], default="")
             x["respondeu"] = x["ultima"] >= desde
+            erro = next((e for _, s, e in filter(None, leituras) if s == "erro" and e), None)
+            if x["respondeu"] and erro and all(s == "erro" for _, s, _ in filter(None, leituras)):
+                x["motivo"] = "; ".join(filter(None, [x["motivo"], f"respondeu, mas a última tentativa falhou: {erro}"]))
             if not x["respondeu"]:
-                erro = next((e for _, s, e in filter(None, leituras) if s == "erro" and e), None)
                 falta = f"não respondeu: {erro}" if erro else f"sem leitura nos últimos {DIAS} dias" if any(leituras) else "ainda não foi lida"
                 x["motivo"] = "; ".join(filter(None, [x["motivo"], falta]))
         saida.append(x)

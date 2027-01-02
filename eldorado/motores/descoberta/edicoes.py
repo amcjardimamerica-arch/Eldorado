@@ -8,13 +8,14 @@ próprio site ou é a lista de um dia, na forma já configurada.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Callable, Iterable
 
 from .cadeia import Elo, _itens_html, _itens_json
 
 SALTO = 60                 # mais números que isso de uma vez: a numeração mudou, não são edições perdidas
 VEZES = 3                  # em quantos dias o site precisa responder sem o número para ele ser dado por inexistente
+FOLGA = 7                  # a edição sai com a data do próximo dia útil; além disso à frente de hoje, a data foi escrita errada
 DIAS = 45                  # o que já não tem inscrição a abrir (o mesmo da fila do que não abriu)
 
 
@@ -41,13 +42,34 @@ def _dia(t: str | None) -> date | None:
     return date.fromisoformat(t) if t else None
 
 
+def acertar_datas(vistas: Iterable[Edicao], hoje: date, ultima: int | None = None, em: date | None = None) -> list[Edicao]:
+    """A data escrita errada no nome da edição vale a da vizinha de número (com a última vista, do caderno, entre elas): a que está à frente de
+    hoje e a que sai da ordem entre duas vizinhas em ordem. A numeração que recomeça não tem vizinhas em ordem, e fica como está."""
+    vistas, limite = list(vistas), hoje + timedelta(days=FOLGA)
+    guardada = [(ultima, em)] if ultima is not None and em and em <= limite else []
+    certas = sorted({(e.numero, e.data) for e in vistas if e.data and e.data <= limite} | set(guardada))
+
+    def acertar(n: int, d: date | None) -> date | None:
+        if d is None:
+            return None
+        p = max((x for x in certas if n - SALTO <= x[0] < n), default=None)
+        q = min((x for x in certas if n < x[0] <= n + SALTO), default=None)
+        if d > limite:
+            return p[1] if p else q[1] if q else hoje
+        if p and ((d < p[1] and (not q or q[1] >= p[1])) or (q and p[1] <= q[1] < d)):
+            return p[1]
+        return d
+    return [replace(e, data=acertar(e.numero, e.data)) for e in vistas]
+
+
 def anotar(caderno: dict[str, Any], vistas: Iterable[Edicao], hoje: date) -> str | None:
     """Os números novos entram no caderno: o maior é a última edição, e os que faltam até ele passam a ser cobrados. Devolve o aviso, se houver."""
-    vistas = sorted(vistas, key=lambda e: (e.data or date.min, e.numero))
+    ultima, em = caderno.get("ultima"), _dia(caderno.get("em"))
+    vistas = sorted(acertar_datas(vistas, hoje, ultima, em), key=lambda e: (e.data or date.min, e.numero))
     faltam = caderno.setdefault("faltam", {})
     if not vistas:
         return None
-    ultima, em, nova = caderno.get("ultima"), _dia(caderno.get("em")), vistas[-1]
+    nova = vistas[-1]
     if nova.numero < (ultima or 0) and not (nova.data and em and nova.data > em):
         return None                                                  # a lista mostra uma edição mais antiga que a última vista
     aviso = None

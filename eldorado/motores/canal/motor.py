@@ -401,6 +401,7 @@ POR_LER_POR_VEZ = 6
 POR_LER_ATE_S = 120                          # a leitura da fonte, com as listas do dia, que já passou disto não pede mais nada da fila
 POR_LER_DIAS = 45
 PAGINAS_POR_GRUPO = 6                        # 02/01/2027: as páginas abertas por dia em cada busca por grupo de cidades
+BUSCADOR_RESPONDEU = re.compile(r"(?:searxng|ddgs-\w+): (?:[1-9]\d* pista|0 pista\(s\), 0 nova\(s\)$)")     # um buscador geral olhou
 RELER = "páginas fora da fila: reler"         # 02/01/2027: a assinatura da lista que tem página que não abriu e não coube na fila
 DE_NOVO_POR_VEZ = 12                         # 02/01/2027: as páginas que não abriram, pedidas de novo por acionamento do motor
 
@@ -1293,12 +1294,22 @@ class MotorCanal(Motor):
             self._busca_das_cidades = Metabusca(self.escada.buscar, searxng=f.url or None, tematicas=False)
         pistas, relato = self._busca_das_cidades.consultar(pergunta)
         self.relatorio.extend(f"{f.nome}: {x}" for x in relato)
-        if not any(re.search(r": \d+ pista", x) for x in relato):       # ninguém respondeu: a cidade não foi olhada, e a fonte tenta de novo
-            raise Indisponivel("nenhum buscador respondeu: " + "; ".join(relato)[:200])
         ficam = [p for p in pistas if citados(f"{p.titulo} {p.resumo or ''}", f.municipios, p.link) and self._passa_entrada(p)
                  and not self._ja_entregue(p.link)]
+        if not ficam and not any(BUSCADOR_RESPONDEU.match(x) for x in relato):
+            # ninguém olhou a cidade: a fonte tenta de novo. O zero do Marginalia (índice pequeno) ou o do SearXNG com buscadores mudos não é resposta
+            raise Indisponivel("nenhum buscador geral respondeu: " + "; ".join(relato)[:200])
         self._lista_vazia = not ficam
-        return ficam[:PAGINAS_POR_GRUPO]
+        # as vagas do dia: primeiro as nunca abertas, depois as abertas há mais tempo; por fim as que não abriram, que já têm a fila delas
+        olhadas, hoje = self.estado.olhadas(f.nome), hoje_local().isoformat()
+        vagas = PAGINAS_POR_GRUPO - (sum(d == hoje for d in olhadas.values()) if self.estado.rodada(f.nome) else 0)     # a leitura cortada pelo tempo continua
+        ficam.sort(key=lambda p: (self.estado.na_fila(f.nome, p.link) is not None, olhadas.get(self._marca_olhada(p), "")))
+        return ficam[:max(vagas, 0)]
+
+    def _marca_olhada(self, p: Pista) -> str:
+        """A página com o prazo aberto que a busca mostra dela: a edição nova no mesmo endereço conta como página nunca aberta."""
+        prazo = _prazo_vigente_no_texto(f"{p.titulo or ''}\n{p.resumo or ''}", publicado=_data_iso(p.data))
+        return self.estado._marca_da_pagina(f"{p.link} {prazo or ''}")
 
     def _cadeia(self, f: CfgFonte) -> list[Pista] | None:
         """A leitura em cadeia: os itens do último elo viram pistas; sem nada novo desde a última leitura, None."""
@@ -1440,7 +1451,9 @@ class MotorCanal(Motor):
                     fila.setdefault(u, {"em": dia})
 
         def conferir() -> None:
-            agora, abertos = vistas(), pedidos - {x.endereco for x in relato if isinstance(x, Falha)}
+            falhas = [x for x in relato if isinstance(x, Falha)]
+            agora, abertos = vistas(), pedidos - {x.endereco for x in falhas}
+            responderam = pedidos - {x.endereco for x in falhas if "não existe" not in str(x.motivo)}     # o dia com 404 é dia sem edição
 
             def lida(n: int) -> bool | None:
                 x = caderno["faltam"][str(n)]
@@ -1452,7 +1465,7 @@ class MotorCanal(Motor):
                         return True
                     return False if all(u in pedidos and u not in fila for u in x["enderecos"]) else None    # pedido, e o site disse que não existe
                 if por_dia:
-                    return False if all(preencher(f.url, date.fromisoformat(d)) in abertos for d in dias(x)) else None
+                    return False if all(preencher(f.url, date.fromisoformat(d)) in responderam for d in dias(x)) else None
                 return False if len(agora) > 1 else None             # a lista do ano sem o número; a página só da edição do dia nada prova
             self.relatorio.extend(f"{f.nome}: {x}" for x in edicoes.conferir(caderno, hoje, lida))
         return conferir
@@ -1911,6 +1924,8 @@ class MotorCanal(Motor):
         degrau_lista = getattr(self.escada, "ultimo_degrau", None)
         r = None
         documento = None
+        if fonte.municipios and fonte.tipo == "metabusca":          # 02/01/2027: a vez desta página na busca por grupo de cidades
+            self.estado.olhou(fonte.nome, self._marca_olhada(pista), hoje_local())
         # o link encontrado é a DIVULGAÇÃO; a origem é só o candidato da busca cega (seguir_oficial), decidida por livro depois
         oficial, divulgacao = None, pista.link
         # 08/11/2026: o "arquivo.pdf/view" do Plone (gov.br, MPT) é a página de exibição; o arquivo é o endereço sem o /view
