@@ -1167,7 +1167,11 @@ class MotorCanal(Motor):
         if f.tipo == "feed":
             return estrutura_site.feed(buscar, f.url)
         if f.tipo == "mapa":
-            return estrutura_site.mapa_do_site(buscar, f.url)
+            pistas = estrutura_site.mapa_do_site(buscar, f.url, prefere=f.filtro.get("link"))
+            if pistas:                                       # 02/01/2027: a medida do mapa (o parecer, item 3): a página mais nova que ele trouxe
+                nova = max((d for p in pistas if (d := _data_iso(p.data))), default=None)
+                self.relatorio.append(f"{f.nome}: mapa do site com {len(pistas)} página(s); a mais nova é {'de ' + nova if nova else 'sem data'}")
+            return pistas
         if f.tipo == "wordpress":
             try:
                 pistas = estrutura_site.wordpress(buscar, f.url, f.termos)
