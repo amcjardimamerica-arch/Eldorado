@@ -21,7 +21,7 @@ const ESTADOS=[["em_preparacao","Em preparo"],["submetida","Inscrição enviada"
   ["em_execucao","Em execução"],["prestacao_de_contas","Prestação de contas"],["encerrada","Encerrada"],["dispensada","Dispensada"]];
 /* os documentos no modelo do órgão e a conferência final (R78); sem o arquivo, o Farol segue com os documentos gerais */
 const DOC=typeof module!=="undefined"&&module.exports?require("./farol-documentos.js"):raiz.FarolDocumentos,PLA=typeof module!=="undefined"&&module.exports?require("./farol-plano.js"):raiz.FarolPlano;
-const PERFIL=[["razao_social","Nome completo da associação"],["cnpj","CNPJ"],["fundada_em","Data de fundação","date"],["endereco","Endereço da sede"],["municipio","Município"],["uf","Estado"],
+const PERFIL=[["razao_social","Nome completo da associação"],["cnpj","CNPJ"],["fundada_em","Abertura do CNPJ","date"],["endereco","Endereço da sede"],["municipio","Município"],["uf","Estado"],
   ["representante","Representante legal"],["cargo","Cargo"],["mandato_fim","Fim do mandato da diretoria","date"],["email","E-mail"],["telefone","Telefone"]];
 const PROJETO=[["diagnostico","O problema e os números do território","Inciso I do artigo 22: a realidade e a ligação dela com as atividades"],["publico","Quem será atendido e quantas pessoas",""],
   ["objetivo","Objetivo geral",""],["especificos","Objetivos específicos","um por linha"],["metas","Metas e como medir","uma por linha: meta | indicador | prazo"],
@@ -77,7 +77,7 @@ function cadastroPermanente(k,prm,est,dia){
     return {...r,situacao:v.ok&&!fim?"pronto":"falta",porque:fim?`o mandato da diretoria terminou em ${br(pf.mandato_fim)}`:v.porque,emitir:def.emitir||""};
   });
   if(k.anos){const lim=ehData(pf.fundada_em)?String(+pf.fundada_em.slice(0,4)+k.anos)+pf.fundada_em.slice(4,10):"";
-    itens.unshift({texto:`${plural(k.anos,"ano","anos")} de existência`,situacao:!lim?"conferir":lim<=dia?"pronto":"falta",porque:!lim?"informe a data de fundação no perfil":lim<=dia?"a associação tem":"a associação ainda não tem"});}
+    itens.unshift({texto:`${plural(k.anos,"ano","anos")} de existência`,situacao:!lim?"conferir":lim<=dia?"pronto":"falta",porque:!lim?"informe a abertura do CNPJ no perfil":lim<=dia?"a associação tem":"a associação ainda não tem"});}
   const n=s=>itens.filter(x=>x.situacao===s).length;
   return {itens,prontos:n("pronto"),faltam:n("falta"),conferir:n("conferir"),registro:registro(pf,k.id)};
 }
@@ -115,7 +115,7 @@ function portao(e,caso,est,c,hoje){
   else if(comum.length||dele.includes("qualquer"))por("area","Área","atende",comum.length?"a área coincide":"o edital aceita qualquer área social");
   else por("area","Área",caso.lido?"nao":"conferir",caso.lido?"a área do edital não é da associação":"a área lida não coincide com as da associação");
   if(caso.anos){
-    if(!ehData(p.fundada_em))por("anos","Tempo de existência","conferir",`pede ${plural(caso.anos,"ano","anos")}; informe a data de fundação`);
+    if(!ehData(p.fundada_em))por("anos","Tempo de existência","conferir",`pede ${plural(caso.anos,"ano","anos")}; informe a abertura do CNPJ`);
     else{const lim=String(+p.fundada_em.slice(0,4)+caso.anos)+p.fundada_em.slice(4,10);const ok=lim<=dia;
       por("anos","Tempo de existência",ok?"atende":"nao",`pede ${plural(caso.anos,"ano","anos")}; a associação ${ok?"tem":"ainda não tem"}`);}
   }
@@ -274,7 +274,7 @@ function pecas(e,caso,av,cs,est,c,prm,hoje){
   const pv=(k)=>v(pj&&pj[k],PROJETO.find(x=>x[0]===k)[1].toLowerCase());
   const lin=k=>cheio(pj&&pj[k])?partes(pj[k]):[[pv(k)]];
   const o=orcamento(pj&&pj.orcamento),tb=(cab,k,larg)=>["tabela",[cab,...lin(k).map(x=>cab.map((_,i)=>x[i]||""))],larg,true];
-  L.push(fecha("03 Projeto",temPlano?"Plano de trabalho completo, de apoio (o oficial é o do modelo do edital)":"Plano de trabalho","Plano de trabalho",[["h2","1. Identificação"],["tabela",[["Organização",pf("razao_social")],["CNPJ",pf("cnpj")],["Fundação",pf("fundada_em")],["Endereço",`${pf("endereco")}, ${pf("municipio")}/${pf("uf")}`],["Representante legal",`${pf("representante")}, ${pf("cargo")}`],["Contato",`${pf("email")} · ${pf("telefone")}`],["Projeto",v(pj&&pj.nome,"nome do projeto")]],[2600,6900]],
+  L.push(fecha("03 Projeto",temPlano?"Plano de trabalho completo, de apoio (o oficial é o do modelo do edital)":"Plano de trabalho","Plano de trabalho",[["h2","1. Identificação"],["tabela",[["Organização",pf("razao_social")],["CNPJ",pf("cnpj")],["Abertura do CNPJ",pf("fundada_em")],["Endereço",`${pf("endereco")}, ${pf("municipio")}/${pf("uf")}`],["Representante legal",`${pf("representante")}, ${pf("cargo")}`],["Contato",`${pf("email")} · ${pf("telefone")}`],["Projeto",v(pj&&pj.nome,"nome do projeto")]],[2600,6900]],
     ["h2","2. Realidade do território e razão do projeto"],["p",pv("diagnostico")],["h2","3. Público atendido"],["p",pv("publico")],["h2","4. Objetivos"],["p",pv("objetivo")],...lin("especificos").map(x=>["li",x.join(" ")]),
     ["h2","5. Metas e como serão medidas"],tb(["Meta","Indicador","Prazo"],"metas",[4500,3000,2000]),["h2","6. Atividades e cronograma"],tb(["Atividade","Quando","Responsável"],"cronograma",[4500,2500,2500]),
     ...(cheio(pj&&pj.metodologia)?[["h3","Como será feito"],...linhasDe(pj.metodologia).map(x=>["p",x])]:[]),["h2","7. Equipe"],...lin("equipe").map(x=>["li",x.join(" · ")]),["h2","8. Previsão de receitas e despesas"],

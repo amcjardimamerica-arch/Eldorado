@@ -1,4 +1,4 @@
-"""R141 e R142 (titular, 01/01/2027, 19h56 e 21h10): a paisagem de dia nas páginas do Eldorado, menos o Calendário; o Calendário e o Farol no céu de estrelas."""
+"""R141 e R144 (titular, 01/01/2027, 19h56 e 21h10): a paisagem de dia nas páginas do Eldorado, menos o Calendário; o Calendário e o Farol no céu de estrelas."""
 import re
 import shutil
 import subprocess
@@ -17,7 +17,7 @@ HTML, JS, CENA, CSS, MENU, FAROL = ((P / n).read_text(encoding="utf-8") for n in
 def test_a_paisagem_esta_em_todas_as_paginas_do_eldorado():
     paginas = set(re.findall(r'"(v-[a-z-]+)"', JS[JS.index("PAGINAS=["): JS.index("];", JS.index("PAGINAS=["))]))
     todas = set(re.findall(r'<section id="(v-[a-z-]+)"', HTML)) - {"v-piloto-posto", "v-interceptador-posto"}
-    assert paginas == {x for x in todas if not x.startswith("v-f-")} - {"v-calendario"} == {"v-inicio", "v-editais", "v-bussola", "v-cartorio"}   # R142
+    assert paginas == {x for x in todas if not x.startswith("v-f-")} - {"v-calendario"} == {"v-inicio", "v-editais", "v-bussola", "v-cartorio"}   # R144
     assert HTML.count('<div id="eld-dia" aria-hidden="true" hidden><canvas></canvas></div>') == 1
     assert HTML.index('src="fundo-serra.js"') < HTML.index('src="eldorado-dia.js"') and 'href="eldorado-dia.css"' in HTML
     assert "#eld-dia{position:fixed;inset:0;z-index:-1;pointer-events:none" in CSS   # atrás de tudo, sem tomar o clique
@@ -32,7 +32,7 @@ def test_o_farol_continua_no_ceu_de_estrelas():
     assert '<script src="ceu-estrelado.js"></script>' in FAROL and '<div id="fg-ceu" aria-hidden="true"><canvas id="fg-estrelas"></canvas></div>' in FAROL
     for n in ("fundo-serra", "eldorado-dia", "eld-dia", "arte/dia"):
         assert n not in FAROL, n
-    assert "ceuEm(" not in HTML and 'ESCURAS=["v-calendario"]' in MENU   # R142: no Eldorado, as estrelas só no Calendário
+    assert "ceuEm(" not in HTML and 'ESCURAS=["v-calendario"]' in MENU   # R144: no Eldorado, as estrelas só no Calendário
     assert all(r.lstrip().startswith(("body.eld-dia", "#eld-dia", "@media", "/*")) for r in CSS.splitlines() if "{" in r)   # o estilo só vale no Eldorado
 
 
@@ -54,7 +54,7 @@ def test_a_paisagem_para_quando_ninguem_ve_ou_quem_olha_pede_menos_movimento():
 
 
 def test_o_calendario_tem_o_ceu_de_estrelas_de_antes():
-    """R142: «Na parte eldorado, calendário, volte ao fundo preto estrelado que estava antes»."""
+    """R144: «Na parte eldorado, calendário, volte ao fundo preto estrelado que estava antes»."""
     ceu = (P / "ceu-estrelado.js").read_text(encoding="utf-8")
     assert '<div id="sj"><canvas class="estrelas" id="sj-estrelas" aria-hidden="true"></canvas>' in HTML
     assert 'ceuEm("sj-estrelas","sj");' in ceu and '<script src="ceu-estrelado.js"></script>' in HTML
@@ -63,7 +63,7 @@ def test_o_calendario_tem_o_ceu_de_estrelas_de_antes():
 
 
 def test_o_inicio_tem_so_a_trilha_sobre_a_paisagem():
-    """R142: «remova o desenho do topo. Mantenha apenas a trilha do sistema […] da forma que está, apenas removendo o fundo. Não refaça»."""
+    """R144: «remova o desenho do topo. Mantenha apenas a trilha do sistema […] da forma que está, apenas removendo o fundo. Não refaça»."""
     menu = (P / "amc-menu.css").read_text(encoding="utf-8")
     assert "url(arte/trilha-inicio.webp)" in menu and "cabecalho-sem-logo" not in menu + HTML
     dado = (P / "arte/trilha-inicio.webp").read_bytes()
@@ -74,7 +74,7 @@ def test_o_inicio_tem_so_a_trilha_sobre_a_paisagem():
 
 @pytest.mark.skipif(not shutil.which("node"), reason="sem o Node")
 def test_a_faixa_dos_livros_nunca_mostra_data_invalida():
-    """R142: a faixa azul saiu com «Dados dos livros de Invalid Date», porque a hora dos livros veio «desconhecida»."""
+    """R144: a faixa azul saiu com «Dados dos livros de Invalid Date», porque a hora dos livros veio «desconhecida»."""
     funcao = HTML[HTML.index("function textoDosLivros(L){"): HTML.index('document.addEventListener("DOMContentLoaded",()=>{ try{ const L=(window.DADOS||{}).livros_de')]
     casos = '["2027-01-01T23:41:09+00:00","desconhecida","","2027-99-99T00:00","01/01/2027",null,0]'
     r = subprocess.run(["node", "-e", funcao + f"for(const c of {casos}) console.log(textoDosLivros(c))"], capture_output=True, text=True,
@@ -86,7 +86,7 @@ def test_a_faixa_dos_livros_nunca_mostra_data_invalida():
 
 
 def test_a_guarda_apagada_durante_o_download_e_pedida_de_novo():
-    """R142, a origem da faixa: o ciclo apagava a guarda de uma hora antes enquanto a publicação a baixava, e os livros saíam velhos."""
+    """R144, a origem da faixa: o ciclo apagava a guarda de uma hora antes enquanto a publicação a baixava, e os livros saíam velhos."""
     passos = yaml.safe_load(Path(".github/workflows/painel.yml").read_text(encoding="utf-8"))["jobs"]["publicar"]["steps"]
     um, dois = (next(i for i, p in enumerate(passos) if p.get("id") == n) for n in ("guarda_restaurada", "guarda_de_novo"))
     assert dois == um + 1 and passos[dois]["if"] == "${{ !steps.guarda_restaurada.outputs.cache-matched-key }}"

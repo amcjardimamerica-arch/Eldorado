@@ -57,4 +57,4 @@ def test_os_arquivos_grandes_so_vem_com_a_pagina_que_os_usa():
     assert 'if(e.detail==="cartorio"){ler();' in HTML and 'if(vAtual==="bussola") carregaAchadosDia()' in HTML
     assert r"GRANDES=/^dados\/(empresas|" in HTML and 'cache:"no-cache"' in HTML               # e só baixam de novo se mudaram
     assert HTML.count('fetch("dados/fluxo_oportunidades.json?v=') == 1 and "window._CEDO" in HTML   # o calendário e o mapa leem uma vez
-    assert (PAGINA / "arte/trilha-inicio.webp").stat().st_size < 130_000   # R142: no topo do Início, só a trilha
+    assert (PAGINA / "arte/trilha-inicio.webp").stat().st_size < 130_000   # R144: no topo do Início, só a trilha

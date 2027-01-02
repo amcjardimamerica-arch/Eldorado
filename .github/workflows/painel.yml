@@ -70,7 +70,7 @@ jobs:
           restore-keys: |
             eldorado-bancos-
             painel-bancos-
-      - name: De novo, se a guarda sumiu durante o download (R142)
+      - name: De novo, se a guarda sumiu durante o download (R144)
         # 01/01/2027: em duas publicações seguidas (19h52 e 20h59) o ciclo apagou a guarda de uma hora antes enquanto esta a baixava («The
         # specified blob does not exist»). Sem ela a aplicação não coube no tempo, o site saiu com livros velhos, e a faixa azul, com «Invalid
         # Date». O ciclo guarda a nova antes de apagar a anterior: pedir de novo encontra a nova

@@ -925,7 +925,7 @@ footer{color:var(--suave);font-size:12px;text-align:center;padding-top:26px}
 <svg id="i-fila" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#23272E" stroke-width="1.9" stroke-linecap="round" style="display:none">
 <path d="M4 6.5h16M4 12h11M4 17.5h7"/></svg>
 </svg>
-<!-- R141 (titular, 01/01/2027): a paisagem de dia atrás das páginas do Eldorado, menos o Calendário (R142); o Calendário e o Farol têm o céu de estrelas -->
+<!-- R141 (titular, 01/01/2027): a paisagem de dia atrás das páginas do Eldorado, menos o Calendário (R144); o Calendário e o Farol têm o céu de estrelas -->
 <div id="eld-dia" aria-hidden="true" hidden><canvas></canvas></div>
 <main id="app" class="oculto">
 <header style="text-align:center;padding-top:4px">
@@ -1091,7 +1091,7 @@ a régua do mês, o início, hoje e o selo do último dia. O fundo jade e latão
 body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.oculto)) #nav-eldorado{display:none!important}
 #sj{--fundo1:#3A6250;--fundo2:#284A3B;--fundo3:#1E3B2F;--cartao:#203D31;--cab:#264837;--linha:#355848;--grade:#2F5040;--tinta:#F0E7D1;--suave:#B3C4B2;--latao:#D6A84A;
  width:100vw;margin-left:calc(50% - 50vw);position:relative;overflow:clip;color:var(--tinta);font-family:"Alegreya Sans",system-ui,sans-serif;
- /* R142 (titular, 01/01/2027, 21h10: «volte ao fundo preto estrelado que estava antes»): o céu de estrelas de antes, com a rotina de ceu-estrelado.js */
+ /* R144 (titular, 01/01/2027, 21h10: «volte ao fundo preto estrelado que estava antes»): o céu de estrelas de antes, com a rotina de ceu-estrelado.js */
  background:radial-gradient(ellipse 60% 60% at 38% 48%,#1E2742 0,#121A31 42%,#0A0F1F 78%,#070A15 100%);padding:0 clamp(14px,2vw,32px) 32px;box-sizing:border-box;min-height:100vh}
 #sj .estrelas{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}   /* 30/10/2026: só a janela visível (leve) */
 #sj>nav,#sj .duas{position:relative;z-index:1}
@@ -2440,7 +2440,7 @@ async function _lerFonte(cam,u){
   }
 }
 /* 23/11/2026 (C-03): a aplicação dos eventos não terminou no tempo da publicação — os livros são os de uma hora anterior.
-   R142 (01/01/2027): sem hora conhecida (livros_de «desconhecida»), a faixa diz isso em palavras; «Invalid Date» nunca mais chega à tela */
+   R144 (01/01/2027): sem hora conhecida (livros_de «desconhecida»), a faixa diz isso em palavras; «Invalid Date» nunca mais chega à tela */
 function textoDosLivros(L){ const d=/^\d{4}-\d\d-\d\d/.test(String(L))?new Date(L):new Date(NaN);
   return isNaN(d)?"Os números desta página podem estar atrasados. A próxima atualização entra sozinha em alguns minutos."
     :`Os números desta página são de ${d.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}. A próxima atualização entra sozinha em alguns minutos.`; }

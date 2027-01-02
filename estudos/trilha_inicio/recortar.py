@@ -1,4 +1,4 @@
-"""R142 (titular, 01/01/2027): a trilha do topo do Início recortada do desenho original, sem o fundo.
+"""R144 (titular, 01/01/2027): a trilha do topo do Início recortada do desenho original, sem o fundo.
 
 Cada ponto fica com a sua cor e com a transparência que falta para o papel em volta: nada é redesenhado. Os círculos continuam brancos por dentro, e
 as letras ganham uma claridade por trás, para se lerem sobre a pedra e a mata.

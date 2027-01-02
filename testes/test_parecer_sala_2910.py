@@ -580,7 +580,7 @@ def test_o_botao_passaro_guia_e_o_topo_novo():
     assert 'arquivos["abas.json"]' in Path("eldorado/base/painel/dados.py").read_text(encoding="utf-8")
     # a página inicial também: o topo novo; a imagem do cabeçalho (a logomarca e os botões desenhados) sai
     assert "#v-inicio .hero-arte{display:none!important}" in css and "'Início'" in js
-    # R142 (titular, 01/01/2027): o desenho do topo saiu; ficou só a trilha dele, sem o fundo
+    # R144 (titular, 01/01/2027): o desenho do topo saiu; ficou só a trilha dele, sem o fundo
     assert "url(arte/trilha-inicio.webp)" in css and Path("eldorado/base/painel/pagina/arte/trilha-inicio.webp").exists()
     # o botão fixo no topo: Eldorado à esquerda e Farol à direita da logomarca, as opções embaixo de cada um; encolhe ao rolar
     assert (

@@ -1,6 +1,6 @@
 """02/11/2026 (titular): a Sala de controle sob o céu estrelado. R140 (01/01/2027): a Sala mora no Farol, e o céu dela é o do Farol.
 R141 (01/01/2027): o Calendário e as Oportunidades abertas passaram à paisagem de dia; o céu de estrelas ficou no Farol.
-R142 (01/01/2027, 21h10): e voltou ao Calendário, só a ele."""
+R144 (01/01/2027, 21h10): e voltou ao Calendário, só a ele."""
 from pathlib import Path
 
 CEU = "radial-gradient(ellipse 60% 60% at 38% 48%,#1E2742 0,#121A31 42%,#0A0F1F 78%,#070A15 100%)"
