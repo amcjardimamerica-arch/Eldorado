@@ -68,25 +68,59 @@ EXTRATO_DO_EDITAL = re.compile(r"\bextratos? (?:de |do |da )?(?:publicacao (?:de
 CONVOCA_A_SELECAO = re.compile(
     rf"\bconvocac(?:ao|oes) (?:publica )?(?:para |de |d[ao]s? )(?:a )?(?=(?:selecao|chamamento|apresentacao|apresentar|envio|{_OSC})"
     rf"(?:(?!\b{_NAO_E_A_ENTIDADE}).)*$)(?=.{{0,120}}\b(?:{_OSC}|projetos|propostas))", re.S)
+# revisão de 02/01/2027: «apoia» e «financia» contam também o que já se faz («financia projetos há 10 anos», «vereador apoia entidades»): só chamam
+# com uma palavra de quem abre no mesmo título. «seleciona» já é a seleção aberta
+_QUEM_APOIA = (rf"(?:ate \d+ )?(?:novas? )?(?:{_OSC}|projetos (?:sociais|comunitarios|socioambientais"
+               r"|de (?:organizac\w+|oscs?|ongs?|entidades|associac\w+)))")
+APOIA = re.compile(rf"\b(?:apoia|apoiam|apoiara|financia|financiam|financiara) {_QUEM_APOIA}")
+SELECIONA = re.compile(rf"\b(?:seleciona|selecionam|selecionara) {_QUEM_APOIA}")
+ABERTURA = re.compile(r"\b(?:edita(?:l|is)|inscri\w+|inscrev\w+|chamadas?|chamamentos?|selecao|selecoes|seleciona\w*|candidatur\w+|candidate\w*|propostas?"
+                      r"|recebe(?:m|ra)? (?:projetos|iniciativas)|prazos?|abert[oa]s?|abre|abrem|abrira|lanca|lancam|premios?"
+                      r"|oportunidades?|(?<!desde )(?:202[6-9]|20[3-9]\d)"
+                      r"|ate (?:r\$|us\$|u\$|€|\d))")
+# o que se compra ou contrata, escrito antes do «chamamento público» ou dentro do extrato. Mais estreita que _COMPRA, porque antes do número costuma
+# vir o nome do órgão («Hospital Municipal – Chamamento Público nº 5», «Setor de Compras», «Secretaria da Agricultura Familiar»)
+_PRESTADOR = (r"(?:medic\w+|clinicas?|laborator\w+|hospita\w+|farmacias?|dentistas?|odontolog\w+|psicolog\w+|enfermeir\w+|empresas?|leiloeir\w+"
+              r"|profissiona\w+|professor\w*|instrutor\w*|oficineir\w+|prestador\w*|fornecedor\w*|pessoas? (?:fisicas?|juridicas?)|peritos?"
+              r"|estagiari\w+|arbitros?|motoristas?|bancos?|instituicoes (?:financeiras?|bancarias?)|pareceristas?)")
+_OBJETO_DE_COMPRA = (r"(?:(?:produtos?|alimentos?|generos?|itens|hortifrut\w+) (?:\w+ )?d[ae] agricultura familiar|generos alimenticios|alimentacao escolar"
+                     r"|pnae|(?:aquisic(?:ao|oes)|compras?) (?:de|d[ao]s?|para)|fornecimento|fornecedor\w*|locac(?:ao|oes)|aluguel|imove\w+|permissao de uso"
+                     r"|leilo\w+|ambulantes|feirantes|expositores|quiosques|barracas"
+                     rf"|(?:credenciamento|contratacao|cadastr\w+) (?:de|d[ao]s?|para) (?:\w+ ){{0,4}}?{_PRESTADOR})\b")
+COMPRA_ANTES = re.compile(rf"\b{_OBJETO_DE_COMPRA}.{{0,200}}?\bchamamentos? publicos?\b", re.S)
+CHAMAMENTO = re.compile(rf"\bchamamentos? publicos?\b(?!.*\b{_COMPRA})", re.S)
+# o edital que o extrato resume é de licitação, de cargo ou de aviso a alguém: o «extrato» continua barrando
+_LICITACAO = (r"(?:pregao|pregoes|concorrencias?|tomadas? de precos?|carta[ -]convite|leil\w+|dispensas?|inexigibilidades?|licitac\w+|registro de precos?"
+              r"|intimac\w+|notificac\w+|citac\w+)\b")
+EXTRATO_DE_LICITACAO = re.compile(r"(?:aviso d[eo] )?edital\b(?:(?!\b(?:chama(?:da|mento)|selec|credenc|comiss|setor|departamento|secretaria|agente)).){0,60}?"
+                                  rf"\b{_LICITACAO}", re.S)
+EXTRATO_DE_COMPRA = re.compile(rf"\b(?:{_OBJETO_DE_COMPRA}|concurso publico\b|processo seletivo\b"
+                               r"|convocac\w+ (?:de|d[ao]s?|para) (?:\w+ ){0,3}?(?:aprovad|candidat|classificad|assembleia)\w*)")
 CHAMA_EDITAL = re.compile(
-    rf"\bchamamentos? publicos?\b(?!.*\b{_COMPRA})"
-    rf"|\b(?:apoia|apoiam|apoiara|financia|financiam|financiara|seleciona|selecionam|selecionara) (?:ate \d+ )?(?:novas? )?"
-    rf"(?:{_OSC}|projetos (?:sociais|comunitarios|socioambientais|de (?:organizac\w+|oscs?|ongs?|entidades|associac\w+)))"
-    rf"|\b{_ABRE}\b(?:(?!\b(?:{_OUTRO}|{_AULA}|{_JA_FOI})).){{0,120}}?\b{_CULTURA}\b"
+    rf"\b{_ABRE}\b(?:(?!\b(?:{_OUTRO}|{_AULA}|{_JA_FOI})).){{0,120}}?\b{_CULTURA}\b"
     rf"|\b{_CULTURA}\b(?:(?!\b(?:{_OUTRO}|{_AULA}|{_JA_FOI})).){{0,80}}?\b{_ABRE}\b", re.S)
 
 # a lista inteira num texto só: quando ela muda, as páginas já lidas são lidas de novo uma vez (canal/motor.py, _regra_da_fonte)
-EXPRESSOES = "|".join(x.pattern for x in (CHAMADA_A_ENTIDADES, CHAMADA_DE_FOMENTO, CHAMA_EDITAL, CONCURSO_DE_PROJETOS, CONVOCA_A_SELECAO, EXTRATO_DO_EDITAL))
+EXPRESSOES = "|".join(x.pattern for x in (CHAMADA_A_ENTIDADES, CHAMADA_DE_FOMENTO, CHAMA_EDITAL, CONCURSO_DE_PROJETOS, CONVOCA_A_SELECAO, EXTRATO_DO_EDITAL,
+                                             CHAMAMENTO, COMPRA_ANTES, APOIA, SELECIONA, ABERTURA, EXTRATO_DE_LICITACAO, EXTRATO_DE_COMPRA))
 
 
 def chama_edital(titulo: str) -> bool:
     """O título (sem acento) chama entidade, projeto de fomento ou chamamento público: entra em qualquer motor de busca."""
     return bool(chama_entidades_ou_projetos(titulo) or CHAMA_EDITAL.search(titulo) or CONCURSO_DE_PROJETOS.search(titulo)
-                or CONVOCA_A_SELECAO.search(titulo))
+                or CONVOCA_A_SELECAO.search(titulo) or (CHAMAMENTO.search(titulo) and not COMPRA_ANTES.search(titulo))
+                or (APOIA.search(titulo) and ABERTURA.search(titulo)) or SELECIONA.search(titulo))
+
+
+def _solta_o_extrato(m: re.Match) -> str:
+    """Tira o «extrato do» só quando o edital que vem depois pode ser o da entidade; o de compra, de licitação e de cargo segue barrado."""
+    edital = m.string[m.end():m.end() + 400]
+    compra = EXTRATO_DE_LICITACAO.match(edital) or (EXTRATO_DE_COMPRA.search(edital) and not chama_entidades_ou_projetos(edital))
+    return m[0] if compra else ""
 
 
 def sem_falsos_barrados(titulo: str) -> str:
     """O título como os vetos o leem: sem a palavra que só barra quando está solta."""
     t = CONCURSO_DE_PROJETOS.sub(lambda m: f"selecao de {m['o']}", titulo)
-    t = EXTRATO_DO_EDITAL.sub("", t)
+    t = EXTRATO_DO_EDITAL.sub(_solta_o_extrato, t)
     return CONVOCA_A_SELECAO.sub("", t)

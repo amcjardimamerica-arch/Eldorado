@@ -105,28 +105,58 @@ def _data_de_ordem(mod: str | None) -> str:
     return mod if mod and _DATA_ISO.match(mod) else ""
 
 
-def _mapas_do_mais_novo(itens: list[tuple[str, str | None]]) -> list[tuple[str, str | None]]:
+def _familia(url: str) -> str:
+    """O nome do mapa sem os números: «post-sitemap7.xml» e «post-sitemap.xml» são da mesma família."""
+    return re.sub(r"\d+", "", url)
+
+
+def _nome_do_filtro(loc: str, prefere: str | None) -> bool:
+    """O mapa interno é o da pasta que a fonte procura: «editais-sitemap.xml» e «posts-edital-1.xml» para o filtro «/editais/»."""
+    if not prefere:
+        return False
+    if re.search(prefere, loc, re.I):
+        return True
+    raiz = lambda p: re.sub(r"(?:is|l|s)$", "", p)   # noqa: E731 — edital e editais, chamada e chamadas
+    nome = re.findall(r"[a-zà-ú]+", loc.split("://", 1)[-1].rstrip("/").rsplit("/", 1)[-1].lower())
+    pastas = re.findall(r"[a-zà-ú]{4,}", re.sub(r"\(\?<?![^)]*\)|\\\w", " ", prefere).lower())
+    return any(n.startswith(raiz(p)) for n in nome for p in pastas)
+
+
+def _mapas_do_mais_novo(itens: list[tuple[str, str | None]], prefere: str | None = None) -> list[tuple[str, str | None]]:
     """02/01/2027: os mapas internos na ordem da novidade. Com datas diferentes no índice, a data; sem elas (ou com a mesma em todos),
     o de número maior, porque os sites numeram do mais velho para o mais novo. O mais novo de cada família (publicações, páginas,
-    editais) abre antes do segundo de qualquer uma: vinte mapas de notícias não tiram o lugar do mapa dos editais."""
-    if len({_data_de_ordem(m) for _l, m in itens}) > 1:
-        return sorted(itens, key=lambda x: (not SEM_PAGINA.search(x[0]), _data_de_ordem(x[1])), reverse=True)
+    editais) abre antes do segundo de qualquer uma: vinte mapas de notícias não tiram o lugar do mapa dos editais.
+    Com datas, os dois mais novos do índice abrem antes do rodízio: na virada do mês, o mapa do mês que acabou ainda é o que importa.
+    prefere: o mapa com o nome da pasta que a fonte procura abre primeiro de todos."""
+    com_datas = len({_data_de_ordem(m) for _l, m in itens}) > 1
     vez: dict[str, int] = {}
     ordem = []
-    for loc, mod in sorted(itens, key=lambda x: _numeros(x[0]), reverse=True):
-        familia = re.sub(r"\d+", "", loc)
+    for loc, mod in sorted(itens, key=lambda x: _data_de_ordem(x[1]) if com_datas else _numeros(x[0]), reverse=True):
+        familia, secundario = _familia(loc), bool(SEM_PAGINA.search(loc))
         vez[familia] = vez.get(familia, -1) + 1
-        ordem.append((bool(SEM_PAGINA.search(loc)), vez[familia], loc, mod))
-    return [(loc, mod) for _s, _v, loc, mod in sorted(ordem, key=lambda x: x[:2])]
+        na_frente = com_datas and not secundario and sum(not o[1] for o in ordem) < 2
+        ordem.append((secundario or not _nome_do_filtro(loc, prefere), secundario, -1 if na_frente else vez[familia], loc, mod))
+    return [(loc, mod) for _p, _s, _v, loc, mod in sorted(ordem, key=lambda x: x[:3])]
 
 
-def _as_mais_novas(paginas: list[tuple[str, str | None, str, bool]], limite: int) -> list[tuple[str, str | None, str, bool]]:
+def _as_mais_novas(paginas: list[tuple[str, str | None, str, bool, str]], limite: int) -> list[tuple[str, str | None, str, bool, str]]:
     """As `limite` páginas mais novas: pela data, a maior primeiro; depois as sem data, na ordem em que foram lidas; por fim as de
-    assunto e autor. A página sem data pode ser a nova: no mapa misturado, um quarto do lugar é delas."""
+    assunto e autor. A página sem data pode ser a nova: no mapa misturado, um quarto do lugar é delas. Outro quarto se reparte entre as
+    famílias de mapas: o edital do mapa pequeno não some atrás de milhares de notícias mais novas."""
     com = sorted((p for p in paginas if p[2] and not p[3]), key=lambda p: p[2], reverse=True)
     sem = [p for p in paginas if not p[2] and not p[3]]
     if len(com) + len(sem) > limite:
-        com = com[:max(limite - len(sem), limite - limite // 4)]
+        familias = {p[4] for p in com + sem}
+        cota, vez, garantidas = limite // (4 * len(familias)), dict.fromkeys(familias, 0), set()
+        for p in com + sem:
+            vez[p[4]] += 1
+            if len(familias) > 1 and vez[p[4]] <= cota:
+                garantidas.add(p[0])
+        outras_com, outras_sem = ([p for p in lista if p[0] not in garantidas] for lista in (com, sem))
+        vagas = limite - len(garantidas)
+        outras_com = outras_com[:max(vagas - len(outras_sem), vagas - vagas // 4)]
+        entram = garantidas | {p[0] for p in (outras_com + outras_sem)[:vagas]}
+        com, sem = ([p for p in lista if p[0] in entram] for lista in (com, sem))
     return (com + sem + [p for p in paginas if p[3]])[:limite]
 
 
@@ -138,11 +168,11 @@ def mapa_do_site(buscar: Buscar, url: str, limite: int = 2000, profundidade: int
     falhas seguidas encerram a leitura.
     02/01/2027 (parecer dos motores, item 3): o corte no `limite` vem depois de juntar tudo, com as páginas mais novas primeiro; antes
     ele valia na ordem do site, e no site grande só as páginas velhas eram vistas. prefere: o filtro de endereço da fonte; o que
-    casa com ele tem o lugar antes das outras páginas."""
+    casa com ele tem o lugar antes das outras páginas, e o mapa interno com o nome da pasta dele abre primeiro."""
     import time as _t
     relogio = relogio or _t.monotonic
     inicio = relogio()
-    lidas: dict[str, tuple[str, str | None, str, bool]] = {}
+    lidas: dict[str, tuple[str, str | None, str, bool, str]] = {}
     fila: list[tuple[str, int, str | None]] = [(url, 0, None)]
     abertos = falhas = 0
     while fila:
@@ -161,7 +191,7 @@ def mapa_do_site(buscar: Buscar, url: str, limite: int = 2000, profundidade: int
             continue
         if tipo == "indice":
             if nivel < profundidade:
-                fila = [(loc, nivel + 1, mod or do_indice) for loc, mod in _mapas_do_mais_novo(itens)[:mapas_internos]] + fila
+                fila = [(loc, nivel + 1, mod or do_indice) for loc, mod in _mapas_do_mais_novo(itens, prefere)[:mapas_internos]] + fila
             continue
         if _numeros(atual):                                  # o mapa numerado escreve a página mais nova no fim
             itens = itens[::-1]
@@ -170,7 +200,7 @@ def mapa_do_site(buscar: Buscar, url: str, limite: int = 2000, profundidade: int
             # a página sem data entra na fila pela data que o índice dá ao mapa dela; a pista continua sem data
             antes, ordem = lidas.get(loc), _data_de_ordem(mod) or _data_de_ordem(do_indice)
             if antes is None or (not antes[1] and mod):
-                lidas[loc] = (loc, mod, ordem, secundario and (antes is None or antes[3]))
+                lidas[loc] = (loc, mod, ordem, secundario and (antes is None or antes[3]), _familia(atual))
     paginas = list(lidas.values())
     if prefere:
         rx = re.compile(prefere, re.I)
@@ -179,7 +209,7 @@ def mapa_do_site(buscar: Buscar, url: str, limite: int = 2000, profundidade: int
     else:
         escolhidas = _as_mais_novas(paginas, limite)
     return [Pista(titulo=loc.rstrip("/").rsplit("/", 1)[-1].replace("-", " "), link=loc, origem="mapa do site", data=mod)
-            for loc, mod, _ordem, _sec in escolhidas]
+            for loc, mod, _ordem, _sec, _fam in escolhidas]
 
 
 def feed(buscar: Buscar, url: str) -> list[Pista]:
