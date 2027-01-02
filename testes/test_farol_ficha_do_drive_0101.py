@@ -245,3 +245,36 @@ def test_a_emenda_entra_quando_a_espera_acaba_e_o_arquivo_grande_nao_some_do_avi
       brutoEm=null;est().docs={ata:{tem:true,arquivos:[{id:"f1",nome:"x.pdf"}]}};F.gravar();cofre.todos=async()=>[{id:"f1",nome:"x.pdf",tamanho:20000000,dados:new ArrayBuffer(5)}];await enviaDrive(1);await enviaDrive(1);sai({antes,depois,aviso:AVISOS.at(-1),erro:dr.erro});""")
     assert v["antes"] is False and v["depois"] is True
     assert v["aviso"] == "O Drive já estava em dia, menos 1 arquivo grande." and "1 arquivo grande ficou" in v["erro"]
+
+
+def test_a_excluida_do_lugar_padrao_nao_volta_sozinha():
+    v = _tela(ESP + LENTO + """registra=regL;PADRAO="a";comeca(ficha("Primeira",9));await enviaDrive();await olhaDrive();guardaNoLixo("a","Primeira");saiDaLista("a");await olhaDrive();const of=dr.mais.length,n=await trazFichas();await enviaDrive(1);sai({lista:lista().length,of,n,la:nv()});""")
+    assert v == {"lista": 1, "of": 0, "n": 0, "la": "Primeira"}
+
+
+def test_desfazer_a_exclusao_nao_faz_da_propria_ficha_uma_novidade():
+    v = _tela(ESP + DUAS + """comeca(ficha("A1",1));duas();await enviaDrive(1);await olhaDrive();const b=lerAssoc("b");b.perfil.telefone="9";GUARDA.set("amc_farol_v1_b",JSON.stringify(b));guardaNoLixo("b","B1");saiDaLista("b");volta(lixo()[0].k);await enviaDrive(1);sai({of:dr.mais.length,subiu:NUVEM.b.txt.includes("telefone")});""")
+    assert v == {"of": 0, "subiu": True}
+
+
+def test_o_cadastro_completa_a_daqui_mesmo_com_uma_repetida_no_drive():
+    v = _tela(ESP + CAD + """comeca(ficha("A1",1));await enviaDrive();await olhaDrive();poeNuvem("z",ficha("A1",4));cad("11222333000181","A1");await olhaDrive();sai({visto,n:lista().length,cad:(est().cadastros||lerAssoc("a").cadastros||[]).length});""")
+    assert v == {"visto": 1, "n": 1, "cad": 1}
+
+
+def test_a_do_drive_nao_desaloja_associacao_de_outro_cnpj():
+    v = _tela(ESP + LENTO + """registra=regL;PADRAO="a";comeca(ficha("Um",3));await enviaDrive();await olhaDrive();guardaNoLixo("a","Um");saiDaLista("a");await esp(5);Object.assign(est().perfil,{razao_social:"Outra",cnpj:"99888777000166"});registra();F.gravar();await olhaDrive();ficaDaqui("a");await esp(200);
+      volta(lixo().find(x=>x.como==="a do Drive, não usada").k);await enviaDrive(1);sai({n:lista().length,la:nv()});""")
+    assert v == {"n": 2, "la": "Outra"}
+
+
+def test_o_que_sai_enquanto_o_farol_olha_nao_e_oferecido():
+    v = _tela(ESP + DUAS + LENTO + """comeca(ficha("A1",1));duas();await enviaDrive(1);await olhaDrive();poeNuvem("b",ficha("B2",5));poeNuvem("c",ficha("C",5));lento(60,d=>d.acao==="baixa");const p=olhaDrive();await esp(90);guardaNoLixo("b","B1");saiDaLista("b");await p;const um=dr.mais.map(x=>x.id);
+      dr.mais=[];const q=olhaDrive();await esp(20);DR.desliga();await q;sai({um,dois:dr.mais.length});""")
+    assert v == {"um": ["c"], "dois": 0}
+
+
+def test_a_falha_de_leitura_nao_vira_falha_da_gravacao_e_a_guardada_leva_os_links():
+    v = _tela(ESP + DUAS + """comeca(ficha("A1",1));duas();await enviaDrive(1);await olhaDrive();const D2=ficha("B2",5);D2.docs={ata:{tem:true,arquivos:[{id:"f9",nome:"x.pdf"}]}};poeNuvem("b",D2);const bx=DR.baixa;DR.baixa=async()=>{throw new Error("x")};est().perfil.telefone="1";F.gravar();await enviaDrive(1);const falha=GUARDA.get("amc_farol_drive_falha")||"";
+      DR.baixa=bx;await olhaDrive();dr.tudo.find(a=>a.pasta==="pb").arquivos=[{farol:"f9",id:"q",url:"https://drive.google.com/file/d/q"}];ficaDaqui("b");sai({falha,url:JSON.parse(GUARDA.get("amc_farol_lixo_"+lixo()[0].k)).docs.ata.arquivos[0].url});""")
+    assert v == {"falha": "", "url": "https://drive.google.com/file/d/q"}
