@@ -79,12 +79,12 @@ def atividade(bib: sqlite3.Connection, cer: sqlite3.Connection | None, agora: da
               ap: dict[str, str] | None = None) -> dict[str, dict[str, Any]]:
     """09/11/2026 (o mostrador 3D Radar + Funil): a atividade real de cada motor — em 30 dias (execuções, falhas, achados,
     aceitos, livros trazidos e com estrela), hoje (leituras e achados) e os últimos 8 dias, classificados como no calendário
-    do motor: verde (livro com os 12 itens), amarelo (achado aceito, parcial), azul (leu e não havia oportunidade),
-    vermelho (todas as leituras falharam), cinza (não executou)."""
+    do motor (R159): verde (achado aceito), amarelo (leu e não havia oportunidade), vermelho (todas as leituras falharam), cinza (não
+    leu nenhuma fonte). O azul (achado com edital conhecido) e a contagem final do dia saem de painel/bussola_motores.montar."""
     hoje = agora.date()
     d30, dias8 = (hoje - timedelta(days=29)).isoformat(), [(hoje - timedelta(days=k)).isoformat() for k in range(7, -1, -1)]
     A: dict[str, dict[str, Any]] = defaultdict(lambda: {"exec": 0, "falhas": 0, "ach": 0, "acc": 0, "livros": 0, "estrelas": 0, "hl": 0, "ha": 0,
-                                                         "rodou": set(), "por_dia": defaultdict(lambda: [0, 0, 0, 0])})
+                                                         "por_dia": defaultdict(lambda: [0, 0, 0])})
     def _q(con, sql, args):   # a coluna ausente (um banco antigo ou de teste) zera só aquela parte da atividade
         try:
             return con.execute(sql, args).fetchall() if con is not None else []
@@ -103,7 +103,6 @@ def atividade(bib: sqlite3.Connection, cer: sqlite3.Connection | None, agora: da
     ap = ap or {}
     for m, dia, n, f in _execs:
         x = A[ap.get(m, m)]
-        x["rodou"].add(dia)
         n, f = n or 0, f or 0
         x["exec"] += n
         x["falhas"] += f or 0
@@ -124,24 +123,38 @@ def atividade(bib: sqlite3.Connection, cer: sqlite3.Connection | None, agora: da
     _ha_espiao = _q(cer, "SELECT COUNT(*) FROM espiao_missao WHERE em >= ? AND achados > 0", ((agora - timedelta(hours=24)).isoformat(),))
     if _ha_espiao and _ha_espiao[0][0]:
         A["espiao"]["ha"] = max(A["espiao"]["ha"], _ha_espiao[0][0])
-    for m, dia, est in _q(
-            bib, "SELECT a.motor, substr(l.criado_em, 1, 10), COALESCE(l.estrela, 'sem') FROM livro l JOIN (SELECT livro_id, motor, MIN(encontrado_em) "
+    for m, est in _q(
+            bib, "SELECT a.motor, COALESCE(l.estrela, 'sem') FROM livro l JOIN (SELECT livro_id, motor, MIN(encontrado_em) "
             "FROM achado WHERE livro_id IS NOT NULL GROUP BY livro_id) a ON a.livro_id = l.id WHERE l.criado_em >= ?", (d30,)):
         x = A[ap.get(m, m)]
         x["livros"] += 1
         x["estrelas"] += int(est != "sem")
-        if est == "ouro":
-            x["por_dia"][dia][3] += 1
     for x in A.values():
         cols = []
         for dia in dias8:
-            e, f, acc, ouro = x["por_dia"].get(dia, [0, 0, 0, 0])
-            cols.append(["cinza", 0] if dia not in x["rodou"] else ["vermelho", 0] if e and f >= e else ["verde", ouro] if ouro
-                        else ["amarelo", acc] if acc else ["azul", 0])
+            e, f, acc = x["por_dia"].get(dia, [0, 0, 0])
+            cols.append(["verde", acc] if acc else ["cinza", 0] if not e else ["vermelho", 0] if f >= e else ["amarelo", 0])
         x["dias"] = cols
         x["diasRot"] = rotulo_dias(agora)
-        del x["por_dia"], x["rodou"]
+        del x["por_dia"]
     return A
+
+
+def regras_de_erro(prm: dict[str, Any]) -> list[tuple[str, re.Pattern[str], str]]:
+    return [(r["tipo"], re.compile(r["padrao"], re.I), r["indicacao"]) for r in prm["melhoria"]["regra"]]
+
+
+def resultado_do_livro(estado: tuple, veredito: tuple[str, str] | None, regras: list) -> tuple[str | None, str | None]:
+    """A régua única do resultado de um livro: (acertos | erros | andamento, o tipo do erro). O livro unido a outro não tem resultado
+    próprio (None). A nota do motor e o rio da Bússola (R159) usam esta mesma régua. estado = (situação, fase, criado em, justificativa)."""
+    sit, fase, _criado, just = estado
+    dec, motivo = veredito or (None, "")
+    if dec in REAIS or (dec is None and fase == "farol" and sit not in ("excluido", "unido")):
+        return "acertos", None
+    if dec == "descartar" or (dec is None and sit == "excluido"):
+        texto = motivo or just
+        return "erros", next((t for t, rx, _ in regras if rx.search(texto)), "outros")
+    return (None, None) if sit == "unido" else ("andamento", None)
 
 
 def calcular(bib: sqlite3.Connection, cer: sqlite3.Connection | None = None, raiz: Path = RAIZ,
@@ -149,7 +162,7 @@ def calcular(bib: sqlite3.Connection, cer: sqlite3.Connection | None = None, rai
     prm = prm or parametros(raiz / "config/pontuacao_motores.toml")
     agora = agora or datetime.now(timezone.utc)
     pesos, faixas, minimos = prm["pesos"], prm["faixas"], prm["minimos"]
-    regras = [(r["tipo"], re.compile(r["padrao"], re.I), r["indicacao"]) for r in prm["melhoria"]["regra"]]
+    regras = regras_de_erro(prm)
     ver = _vereditos(raiz)
     AP = apelidos_leves()   # 09/11/2026 (R50): o motor extinto conta no motor que o reúne (os nomes anteriores)
     origem = {lid: AP.get(m, m) for lid, m, _ in bib.execute(
@@ -166,21 +179,13 @@ def calcular(bib: sqlite3.Connection, cer: sqlite3.Connection | None = None, rai
         e = estado.get(lid)
         if not e:
             continue
-        sit, fase, criado, just = e
-        dec, motivo = ver.get(lid, (None, ""))
-        if dec in REAIS or (dec is None and fase == "farol" and sit not in ("excluido", "unido")):
-            res = "acertos"
-        elif dec == "descartar" or (dec is None and sit == "excluido"):
-            res = "erros"
-            texto = motivo or just
-            tipo = next((t for t, rx, _ in regras if rx.search(texto)), "outros")
-            tipos[motor][tipo] += 1
-        elif sit == "unido":
+        res, tipo = resultado_do_livro(e, ver.get(lid), regras)
+        if res is None:
             continue
-        else:
-            res = "andamento"
+        if tipo:
+            tipos[motor][tipo] += 1
         C[motor][res] += 1
-        s = _semana(criado)
+        s = _semana(e[2])
         if s in semanas and res != "andamento":
             serie[motor][s][res] += 1
     maior = max((c["acertos"] for c in C.values()), default=0)

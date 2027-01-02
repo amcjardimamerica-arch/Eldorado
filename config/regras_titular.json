@@ -3116,6 +3116,32 @@
     "testes/test_telas_0201.py::test_a_barra_de_prazo_nao_tem_texto_nenhum",
     "testes/test_telas_0201.py::test_na_tela_de_verdade_a_pagina_nao_rola_e_o_filtro_funciona"
    ]
+  },
+  {
+   "id": "R159",
+   "data": "2027-01-02",
+   "tema": "Bússola: os motores em lista, com os dias em quadrados, o rio do destino e quem achou primeiro",
+   "regra": "Os motores da Bússola aparecem na lista «Nascente»: o fogo em movimento com o fósforo embaixo dele, à esquerda; o nome e a situação; os dias do mês em quadrados, 1 a 15 em cima e o resto embaixo, cada um com o número de oportunidades achadas; o rio do destino; a nota; e os botões de melhorias, ferramentas e falhas. Clicar no dia mostra quais oportunidades foram achadas e a situação de cada uma. Cores do dia: cinza, não executado; amarelo, funcionou sem oportunidade; verde, achou sem edital conhecido; azul, achou com edital conhecido; vermelho, falha ou inoperante. Cores do destino: azul, aproveitados; verde, em verificação; ciano, já conhecidos; laranja, descarte; vermelho, ruído. A oportunidade é do primeiro motor que a achou: nele tem a cor do resultado; no segundo motor, ou quando já havia histórico dela na Biblioteca, é ciano. Quando o dia é azul em dois motores, um indicador diz qual achou primeiro. A janela dos detalhes do motor é a da segunda parte da imagem aprovada: os dias e o rio em cima e oito quadros embaixo.",
+   "porque": "titular, 02/01/2027: «Use este design mesmo para os motores. Requalifique as cores apenas. No lugar das barras coloque o design atual de quadrados com 15 dias encima e restante do mês embaixo, com o numero de oportunidades encontradas em cada ddia. Ao selecionar o dia deve apresentar quais oportunidades foram encontradas e qual situação de cada»; «cinza para não executado; amarelo funcionou, sem oportunidade; verde achou sem edital conhecido; Azul achou, com edital conhecido; vermelho falha / inoperante»; «Na parte do fluxo indique azul para aproveitados; verde para em verificação; ciano para ja conhecidos; laranja para descarte; e vermelho para ruído»; «Ao ser encontrado em mais de um motor ou ja existindo histórico da oportunidade, a cor deve ser ciano no segundo e azul no primeiro. Caso seja azul em dois motores, coloque um indicador ou icone indicando o primeiro motor que encontrou»; «O icone de fogo deve ter movimento. Traga o fósforo para abaixo do icone de fogo na esquerda para acionamento imediato»; «Implante tudo no eldorado».",
+   "revoga": {
+    "calendário de cada motor (cores de 28/09/2026)": "azul, funcionou sem oportunidade; amarelo, achou e faltam camadas; verde, 12 itens obtidos",
+    "mostradores do motor (05/11 e 09/11/2026)": "o mostrador em 3D ao lado dos dados e encostado ao fósforo, à direita: agora ele abre dentro dos detalhes do motor"
+   },
+   "onde": "eldorado/base/painel/bussola_motores.py, eldorado/base/painel/pagina/bussola-motores.js e bussola-motores.css",
+   "travas": [
+    "testes/test_bussola_motores_0201.py::test_a_oportunidade_e_azul_no_primeiro_motor_e_ciano_no_segundo",
+    "testes/test_bussola_motores_0201.py::test_o_livro_que_ja_existia_e_ciano_em_todos_e_o_unido_conta_no_que_ficou",
+    "testes/test_bussola_motores_0201.py::test_o_interceptador_completa_e_nunca_e_o_primeiro",
+    "testes/test_bussola_motores_0201.py::test_o_rio_tem_as_cinco_cores_da_titular_e_a_soma_fecha",
+    "testes/test_bussola_motores_0201.py::test_a_data_aberta_nunca_aparece_como_encerrada",
+    "testes/test_bussola_motores_0201.py::test_edital_conhecido_exige_endereco_proprio_e_prova",
+    "testes/test_bussola_motores_0201.py::test_o_dia_diz_se_o_motor_leu_de_verdade",
+    "testes/test_bussola_motores_0201.py::test_a_lista_tem_os_dias_em_duas_fileiras_com_o_numero_e_o_indicador_do_primeiro",
+    "testes/test_bussola_motores_0201.py::test_as_cores_dos_dias_e_do_rio_sao_as_da_titular",
+    "testes/test_bussola_motores_0201.py::test_o_fogo_se_move_e_os_detalhes_tem_as_oito_partes",
+    "testes/test_pontuacao_motores.py::test_os_pesos_somam_100_e_o_indicador_substitui_os_botoes",
+    "testes/test_telas_revisada_2512.py::test_o_calendario_do_motor_volta_ao_mes_anterior_tambem_em_janeiro"
+   ]
   }
  ]
 }

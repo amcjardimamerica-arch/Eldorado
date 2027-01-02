@@ -35,7 +35,9 @@ def test_os_pesos_somam_100_e_o_indicador_substitui_os_botoes():
     h = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
     # 05/11/2026 (titular): ao lado dos dados de cima, acima do calendário, encostado ao fósforo; azul e laranja
     # 09/11/2026 (titular): o mostrador 3D Radar + Funil no lugar do indicador anterior (o mesmo lugar, encostado ao fósforo)
-    assert '</div>${m3dVaga(o.id)}</div>' in h and '<div class="mt-lado-dir">${iconesAcao(o.id,o.nome)}</div>' in h
+    # 02/01/2027 (titular, R159): a lista «Nascente»: o fósforo embaixo do fogo, à esquerda, e os mostradores em 3D dentro dos detalhes do motor
+    js = Path("eldorado/base/painel/pagina/bussola-motores.js").read_text(encoding="utf-8")
+    assert "${F.iconeMotor(m.id,F.mtAtivo(m.id))}${F.iconesAcao(m.id,m.n)}" in js and 'data-bmo="m3d">Mostradores em 3D' in js and "m3dJanela(" in js
     assert "mt-ico upload" not in h and "mt-ico link" not in h and "pmIndicador" not in h
     assert Path("eldorado/base/painel/pagina/m3d-motores.js").exists() and 'sc.src="m3d-motores.js?v="' in h
 

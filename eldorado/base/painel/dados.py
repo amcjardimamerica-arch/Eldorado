@@ -311,8 +311,9 @@ def _diagnostico_motor(ultima, t: Counter) -> dict:
 
 def _motores_de_busca(sis: Sistema) -> list[dict]:
     """Os motores de busca no formato do Eldorado0 (a lista 'oficiais' do quadro): cada motor com o calendário do mês
-    anterior ao fim do mês corrente (cinza não executou · azul funcionou, sem oportunidade · amarelo achou, faltam itens ·
-    verde achou um livro com os 12 itens · vermelho falhou), cada oportunidade contada só no dia da PRIMEIRA leitura que a
+    anterior ao fim do mês corrente (R159: cinza não executou · amarelo funcionou, sem oportunidade · verde achou, sem edital
+    conhecido · azul achou, com edital conhecido · vermelho falhou; o azul e a contagem do dia saem de bussola_motores.montar),
+    cada oportunidade contada só no dia da PRIMEIRA leitura que a
     achou; a última leitura, os achados, a situação, o diagnóstico e o rendimento dos últimos 30 dias."""
     import calendar as _cal
     from datetime import date as _date
@@ -322,8 +323,6 @@ def _motores_de_busca(sis: Sistema) -> list[dict]:
     fim = hoje.replace(day=_cal.monthrange(hoje.year, hoje.month)[1])
     d30 = (hoje - timedelta(days=30)).isoformat()
     ex = sis.execucoes()
-    completos = {r[0] for r in sis.bib.execute(
-        "SELECT livro_id FROM certidao WHERE situacao IN ('comprovado','dispensado') GROUP BY livro_id HAVING COUNT(DISTINCT item) >= 12")}
     vivos = {r[0]: (r[1], r[2]) for r in sis.bib.execute("SELECT id, estrela, situacao FROM livro")}
     primeira: dict[str, dict[str, tuple]] = defaultdict(dict)        # motor → livro → (o dia da primeira leitura, o título, o link)
     tot: dict[str, Counter] = defaultdict(Counter)
@@ -351,9 +350,12 @@ def _motores_de_busca(sis: Sistema) -> list[dict]:
         por_dia: dict[str, dict] = {}
         for e in execs:
             d = _data_br(e["inicio"])
-            r = por_dia.setdefault(d, {"execucoes": 0, "falhas": 0})
+            r = por_dia.setdefault(d, {"execucoes": 0, "falhas": 0, "lidas": 0, "bloqueios": 0})
             r["execucoes"] += 1
             r["falhas"] += bool(e["erro"])
+            piloto = isinstance(e, dict)                           # o voo do piloto não conta fontes: voar já é ler
+            r["lidas"] += 1 if piloto else e["fontes_lidas"] or 0
+            r["bloqueios"] += 0 if piloto else e["bloqueios"] or 0
         novos: dict[str, list] = defaultdict(list)
         for lid, (d, tit, url) in primeira.get(mid, {}).items():
             novos[d].append((lid, tit, url))
@@ -369,11 +371,13 @@ def _motores_de_busca(sis: Sistema) -> list[dict]:
             d0 += timedelta(days=1)
             r, nv = por_dia.get(d), novos.get(d, [])
             if nv:
-                cor = "verde" if any(lid in completos for lid, _t, _u in nv) else "amarelo"
-            elif r:
-                cor = "vermelho" if r["falhas"] == r["execucoes"] else "azul"
+                cor = "verde"
+            elif r and (r["falhas"] == r["execucoes"] or not r["lidas"] and r["bloqueios"]):
+                cor = "vermelho"
+            elif r and r["lidas"]:
+                cor = "amarelo"                                     # R45: só diz que funcionou quem leu alguma fonte de verdade
             else:
-                cor = "cinza" if d <= sis.hoje else "futuro"
+                cor = "cinza" if d <= sis.hoje else "futuro"        # não saiu, ou saiu e não leu nenhuma fonte (R20, R56)
             dias.append({"d": d, "cor": cor, "n": len(nv), "f": (r or {}).get("falhas", 0), "t": nv[0][1] if nv else None, "u": nv[0][2] if nv else None})
         e30 = [e for e in execs if _data_br(e["inicio"]) >= d30]
         t = tot.get(mid, Counter())
@@ -988,7 +992,8 @@ VERSIONADOS = ("amc-menu.css", "amc-menu.js", "livro3d.css", "livro3d.js", "perg
                "oscs-trilha.js", "oscs-parlamentares.js", "oscs-emendas.js", "oscs-processos.js", "biblioteca-historico.js", "biblioteca-historico.css",
                "farol.css", "farol.js",
                "giroscopio/giroscopio.html", "farol-documentos.js", "farol-plano.js", "farol-motor.js", "farol-gestao.css", "farol-gestao.js", "farol-cena.js",
-               "farol-drive.js", "farol-acervo.js", "farol-agua.js", "ceu-estrelado.js", "fundo-serra.js", "eldorado-dia.css", "eldorado-dia.js",
+               "farol-drive.js", "farol-acervo.js", "farol-agua.js", "ceu-estrelado.js", "fundo-serra.js",
+               "bussola-motores.css", "bussola-motores.js", "eldorado-dia.css", "eldorado-dia.js",
                "empresas-pedido.js", "farol-empresas.js", "farol-empresas.css",
                "sala-controle.css", "sala-controle.js", "github-pedido.js")
 
@@ -1213,6 +1218,18 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
                              "oscs": arquivos["oscs_goias.json"]["total"], "financiadores": arquivos["financiadores.json"]["total"]}
     arquivos["mapa_arquivos.json"] = mapa_vivo                        # R53: o mapa medido pela produção, como está
     arquivos.update(_tabelas(sis, status, descricao, agora))
+    # R159 (titular, 02/01/2027): os motores na Bússola (a lista com os dias e o rio; os detalhes, num arquivo por motor)
+    from . import bussola_motores as _bus
+    detalhes_motores: dict[str, dict] = {}
+    try:
+        _pt = arquivos["pontuacao_motores.json"]["motores"]
+        arquivos["bussola_motores.json"], detalhes_motores = _bus.montar(
+            sis, arquivos["motores.json"]["oficiais"], status, _pt, raiz, set(fichas_cartorio),
+            (arquivos.get("esquadrilha.json") or {}).get("abates"))
+        arquivos["bussola_motores.json"].update({"gerado_em": agora, "pesos": arquivos["pontuacao_motores.json"].get("pesos", {})})
+    except Exception as e:  # noqa: BLE001 — a Bússola não derruba o painel; o motivo aparece no lugar da lista
+        arquivos["bussola_motores.json"] = {"gerado_em": agora, "erro": f"{type(e).__name__}: {str(e)[:200]}", "motores": []}
+        print(f"::warning::Bússola, motores: {type(e).__name__}: {str(e)[:200]}")
     for p in MOLDE.glob("*.json"):  # os demais arquivos: a estrutura, vazia (sem dado do Eldorado0)
         if p.name not in arquivos and p.name not in ("dashboard-dados.json", "itens.json"):
             arquivos[p.name] = _molde(p.name)
@@ -1223,6 +1240,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     (saida / "dados" / "cartorio").mkdir(exist_ok=True)
     for lid, ficha in fichas_cartorio.items():                          # a ficha de cada livro (aberta ao clicar)
         (saida / "dados" / "cartorio" / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', lid)}.json").write_text(_json(ficha), encoding="utf-8")
+    _bus.gravar(saida, detalhes_motores)                                # R159: os detalhes de cada motor (lidos ao abrir)
     try:                                                                # R121: o texto de cada lei da Biblioteca do Farol, aberto ao clicar
         from ..farol import acervo as _acervo
         _acervo.publicar(raiz, saida / "dados" / "leis")

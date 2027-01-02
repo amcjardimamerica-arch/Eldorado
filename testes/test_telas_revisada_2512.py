@@ -300,13 +300,17 @@ def test_a_certidao_do_edital_vale_em_todas_as_telas(gravador, bancos, tmp_path)
 # ------------------------------------------------------------------------------- 7. o calendário do motor na virada do ano
 def test_o_calendario_do_motor_volta_ao_mes_anterior_tambem_em_janeiro():
     """R40: o botão liga quando há registro do mês anterior ao que está na tela, em qualquer mês do ano."""
-    pagina = PAINEL.read_text(encoding="utf-8")
-    funcao = pagina[pagina.index("  const calendarioMotor=o=>{"):pagina.index("  const trintaDias=calendarioMotor;")]
+    # R159 (titular, 02/01/2027): o calendário do motor são os quadrados da lista (bussola-motores.js); a regra do botão é a mesma
+    js = (PAINEL.parent / "bussola-motores.js").read_text(encoding="utf-8")
+    funcao = js[js.index("const mesDe="):js.index("const oMes=")]
+    meses = js[js.index("const MES="):].split(", SE=")[0]
+    assert '${temAntes(B.motores,B.hoje,mes)?"":"disabled"} aria-label="Mês anterior"' in js
 
     def tela(hoje, dias, recuo=0):
-        html = _node(f"const window={{_mtMes:{{m:{recuo}}}}},HOJE=new Date('{hoje}T12:00:00Z'),MES=['janeiro',...Array(9),'novembro','dezembro'],SEMd=[],ROT={{}},esc=String;{funcao}"
-                     f"console.log(calendarioMotor({{id:'m',dias:{json.dumps([{'d': d, 'cor': 'azul'} for d in dias])}}}))")
-        return re.search("motor — (.*?)</span>", html).group(1), " disabled" not in re.search('<button[^>]*title="mês anterior"', html).group(0)
+        saida = _node(f"{meses};{funcao}const q=mesDe('{hoje}',{recuo});"
+                      f"console.log(MES[q.m]+' '+q.a+'|'+temAntes([{{dias:{json.dumps([[d, 'azul', 1] for d in dias])}}}],'{hoje}',{recuo}))")
+        rotulo, volta = saida.strip().split("|")
+        return rotulo, volta == "true"
     dezembro, novembro = "2026-12-24", "2026-11-30"
     assert tela("2027-01-05", [dezembro]) == ("janeiro 2027", True)
     assert tela("2027-01-05", [dezembro], -1) == ("dezembro 2026", False) and tela("2027-01-05", [novembro, dezembro], -1) == ("dezembro 2026", True)
