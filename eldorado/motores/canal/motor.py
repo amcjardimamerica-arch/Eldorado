@@ -399,6 +399,15 @@ def enderecos_do_ano(modelo: str, hoje: date) -> list[str]:
     return [atual.replace(caminho, re.sub(rf"(?<!\d){escrito}(?!\d)", str(ano), caminho), 1) for ano in sorted(candidatos, reverse=True)]
 
 
+def modelos_da_virada(modelo: str, hoje: date) -> list[str]:
+    """02/01/2027 (parecer dos motores): a lista que leva o ano depois do «?» («…?ano={hoje:%Y}») responde em 1º de janeiro, mas vazia, e o
+    que saiu nos últimos dias de dezembro só está na do ano anterior (a edição de 31/12 do Diário de Goiânia se perdia). Ali a do ano
+    anterior não é reserva: durante todo janeiro as duas são lidas. Nos outros meses, ou com o mês e o dia no endereço: só a do ano."""
+    if hoje.month != 1 or "{hoje:%Y}" not in modelo.partition("?")[2] or {m.group(0) for m in DATA_MODELO.finditer(modelo)} != {"{hoje:%Y}"}:
+        return [modelo]
+    return [modelo, modelo.replace("{hoje:%Y}", str(hoje.year - 1))]
+
+
 def _agora() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
@@ -1206,14 +1215,15 @@ class MotorCanal(Motor):
             return itens, motivos
         itens: list[dict[str, Any]] = []
         motivos: list[Exception] = []
-        for vals in combinacoes(f.valores, hoje):   # 24/12/2026: a busca do Diário Oficial de Goiás pedia o texto literal «{termo}»
+        # 24/12/2026: a busca do Diário Oficial de Goiás pedia o texto literal «{termo}»
+        for modelo, vals in itertools.product(modelos_da_virada(f.url, hoje), combinacoes(f.valores, hoje)):
             if f.paginacao is None:
-                novos, falhou = ler(preencher(f.url, hoje, vals))
+                novos, falhou = ler(preencher(modelo, hoje, vals))
                 itens, motivos = itens + novos, motivos + falhou
                 continue
             pg = f.paginacao.inicio                 # 17/11/2026 (C-20): a lista inteira, página após página, até vir vazia
             for pg in range(f.paginacao.inicio, f.paginacao.inicio + f.paginacao.maximo):
-                novos, falhou = ler(preencher(f.url, hoje, {**vals, "pagina": pg, "deslocamento": (pg - f.paginacao.inicio) * f.paginacao.passo}))
+                novos, falhou = ler(preencher(modelo, hoje, {**vals, "pagina": pg, "deslocamento": (pg - f.paginacao.inicio) * f.paginacao.passo}))
                 itens, motivos = itens + novos, motivos + falhou
                 if not novos:
                     break
@@ -1305,10 +1315,10 @@ class MotorCanal(Motor):
             abriu = True
             fila.pop(url, None)
             return doc
-        for vals in combinacoes(f.valores, hoje):
+        for modelo, vals in itertools.product(modelos_da_virada(f.url, hoje), combinacoes(f.valores, hoje)):
             paginas = range(f.paginacao.inicio, f.paginacao.inicio + f.paginacao.maximo) if f.paginacao else [None]
             for pg in paginas:
-                url = preencher(f.url, hoje, {**vals, **({"pagina": pg, "deslocamento": (pg - f.paginacao.inicio) * f.paginacao.passo}
+                url = preencher(modelo, hoje, {**vals, **({"pagina": pg, "deslocamento": (pg - f.paginacao.inicio) * f.paginacao.passo}
                                                           if pg is not None else {})})
                 doc = ler(url, {k: (v[:30] + "…" if len(v) > 30 else v) for k, v in vals.items()})
                 if doc is None:

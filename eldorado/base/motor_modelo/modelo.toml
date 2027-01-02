@@ -60,6 +60,8 @@ nomes_anteriores = «nomes_anteriores»       # os motores antigos reunidos nest
 # O ANO no endereço de uma página ("…/edital-2026-pnab/" ou "…/editais/{hoje:%Y}"), nas fontes e nos alvos: na virada, o motor
 # tenta primeiro a página do ano corrente e, enquanto ela não existe, segue lendo a do ano anterior, sem acusar falha
 # (24/12/2026; motor.enderecos_do_ano). Não é preciso trocar o endereço todo janeiro.
+# O ano depois da interrogação ("…/lista?ano={hoje:%Y}"), nos tipos cadeia e api: a lista do ano novo responde vazia, e por isso durante todo
+# janeiro o motor lê as duas, a do ano e a do anterior (02/01/2027; motor.modelos_da_virada).
 # ---------------------------------------------------------------------------------------------------------------------
 # «rotas_candidatas»
 #
