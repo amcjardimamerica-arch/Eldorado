@@ -29,6 +29,14 @@ from ..acesso.local import DegrauLocal
 from ..acesso.navegador import DegrauLightpanda, DegrauNavegador
 from ..descoberta import arquivos_web, dados_abertos, estrutura_site, vigilancia
 from ..descoberta.metabusca import Metabusca
+from ..descoberta.palavras_de_entrada import (  # noqa: F401
+    CHAMADA_A_ENTIDADES,
+    CHAMADA_DE_FOMENTO,
+    EXPRESSOES,
+    chama_edital,
+    chama_entidades_ou_projetos,
+    sem_falsos_barrados,
+)
 from ..descoberta.pistas import Pista
 from ..leitura import leitores
 from ..leitura.pdf import LeitorPDF
@@ -207,6 +215,9 @@ class CfgLexico(_Base):
     lugar_poupa: list[str] = Field(default_factory=list)
     # 31/12/2026 (R70, «contínuo sem fim é aberto»): com exige_prazo, a página que diz inscrição em fluxo contínuo entra sem a data
     aceita_continuo: bool = False
+    # 02/01/2027 (item 4 do parecer dos motores): entrada_comum — a lista única de palavras que chamam edital (descoberta/palavras_de_entrada.py)
+    # vale além dos termos deste léxico, e as palavras soltas dela não barram. false, com o motivo: a lista da fonte é estreita de propósito
+    entrada_comum: bool = True
 
 
 CfgFonte.model_rebuild()        # 09/11/2026: o léxico por fonte (CfgLexico é declarado depois de CfgFonte)
@@ -567,43 +578,6 @@ def _prazo_vigente_no_texto(texto: str, horizonte_dias: int = 400, publicado: st
 # esse trecho no título (o edital da prefeitura e o da vara raramente dizem no título que chamam entidades)
 DUVIDOSO = "duvidoso:"
 _DUVIDOSO_PROPRIO = re.compile(r"duvidoso\[(.+?)\]:(?=re:|\S)")
-# (a expressão foi medida contra os 427 títulos bons e os 9.039 descartados do banco de 31/12: o que chama e quem é chamado precisam estar na
-# mesma frase, sem outro chamado no meio — o parecerista, a empresa, a assembleia —, e a inscrição para o curso da entidade não é chamada a ela)
-_CHAMA = r"chamamentos?|editais|edital|chamadas?|selecao|credenciamento de (?:entidades|osc|organizac)"
-_INSCREVE = r"seleciona\w*|inscric\w+|inscrev\w+|cadastr\w+"
-_ENTIDADE = (r"oscs?|oscips?|ongs?(?! news)|organizac(?:ao|oes)[ -](?:da[ -]|de[ -])?(?:sociedade[ -]civil|sociais|nao[ -]governamenta\w+)"
-             r"|organizacoes(?! criminosas)"
-             r"|entidades|associacoes|(?:a|uma|de|da|por|com|para|seleciona\w*) (?:entidade|associacao)|cooperativas? de catador\w+"
-             r"|sem[ -]fins[ -](?:lucrativos|economicos)|terceiro[ -]setor|termos? de (?:fomento|colaboracao)|acordos? de cooperacao"
-             r"|(?:projetos?|iniciativas?) (?:soci\w+|cultura\w+|esportiv\w+|ambienta\w+|comunitari\w+)"
-             r"|pontos? de cultura|grupos? de cultura|comunidades terapeuticas|coletivos"
-             r"|instituicoes(?! (?:de (?:ensino|pesquisa|credito)|financeir|bancari|federa|publicas|cientific|de saude))"
-             r"|institu\w+ (?:sociais|filantropic\w+|beneficentes|comunitari\w+|conveniad\w+|de (?:longa permanencia|assistencia|acolhimento))"
-             r"|apaes?|santas? casas?|(?:creches?|escolas?|hospita\w+) (?:conveniad\w+|comunitari\w+|filantropic\w+)|clubes? (?:de servico|esportivos?)")
-# quem está sendo chamado é outro: a pessoa, a empresa ou os sócios
-_OUTRO = (r"(?:pareceristas?|bachare\w+|leiloeir\w+|peritos?|estagiari\w+|assembleia"
-          r"|(?:contratacao|credenciamento|selecao|cadastro) de (?:empresas?|pessoa\w*|profissiona\w+|professor\w*|instrutor\w*|medic\w+))\b")
-_AULA = r"(?:cursos?|oficinas?|palestras?|webinars?|seminarios?|encontros?)\b"
-_JA_FOI = r"(?:selecionad\w+|aprovad\w+|vencedor\w+|apoiad\w+|contemplad\w+)\b"
-CHAMADA_A_ENTIDADES = re.compile(
-    rf"\b(?!{_OUTRO})(?:{_CHAMA})\b(?:(?!\b{_OUTRO}).){{0,400}}?\b(?:{_ENTIDADE})\b"
-    rf"|\b(?:{_INSCREVE})\b(?:(?!\b(?:{_OUTRO}|{_AULA})).){{0,400}}?\b(?:{_ENTIDADE})\b"
-    rf"|\b(?:{_ENTIDADE})\b(?:(?!\b(?:{_OUTRO}|{_AULA}|{_JA_FOI})).){{0,120}}?\b(?:{_CHAMA}|{_INSCREVE})\b", re.S)
-# a chamada de projetos ou de fomento, sem citar entidade: o edital e o dinheiro (ou o verbo de quem apoia) na mesma frase
-_EDITAL = r"editais|edital|chamamentos?|chamadas? publicas?|chamadas? de projetos|inscric\w+|selecao publica"
-_FOMENTO = (r"pnab|aldir blanc|lei (?:\w+ )?de incentivo|patrocinios?|subvenc\w+|fomento (?:cultura\w*|a|ao|aos|as|para|de)"
-            r"|edital de premiacao|premiacao (?:d[aeo]s? )?(?:cultura\w*|mestres|grupos|pontos|coletivos|iniciativas|projetos|pnab)"
-            r"|fundos? (?:\w+ ){0,5}?(?:idos[oa]s?|infancia|crianca)|fia|tecnologias? socia\w+|edital de apoio|apoio a projetos"
-            r"|(?:selecao|financiamento|chamada publica) de (?:projetos|propostas|iniciativas)"
-            r"|(?:seleciona|financia|apoia)\w* (?:\w+ )?(?:projetos|iniciativas)")
-CHAMADA_DE_FOMENTO = re.compile(rf"\b(?=(?:{_EDITAL})\b)(?:(?!\b(?:{_OUTRO}|{_AULA})).){{0,120}}?\b(?:{_FOMENTO})\b"
-                                rf"|\b(?:{_FOMENTO})\b(?:(?!\b(?:{_OUTRO}|{_AULA}|{_JA_FOI})).){{0,80}}?\b(?:editais|edital|chamamentos?)\b", re.S)
-
-
-def _chama_entidades_ou_projetos(titulo: str) -> bool:
-    return bool(CHAMADA_A_ENTIDADES.search(titulo) or CHAMADA_DE_FOMENTO.search(titulo))
-
-
 # 31/12/2026 (R70): o contínuo dito da inscrição; o «contínuo» solto (o serviço, a formação) não vale por prazo
 _INSCRICAO_CONTINUA = re.compile(r"(?:inscric|prazo|submiss|propost)[^.;\n]{0,60}(?:fluxo|carater) continuo"
                                  r"|fluxo continuo[^.;\n]{0,60}(?:inscric|prazo|submiss|propost)"
@@ -1128,6 +1102,8 @@ class MotorCanal(Motor):
         import hashlib
         partes = [str(f.seletor), str(f.blocos_sem_link), repr(sorted(f.filtro.items())), f.releitura,
                   (f.lexico or self.cfg.lexico).model_dump_json(exclude_defaults=True), self.cfg.leitura.model_dump_json(exclude_defaults=True)]
+        if self._usa_lista_comum(f.lexico or self.cfg.lexico):      # 02/01/2027: palavra nova na lista comum manda reler a página uma vez
+            partes.append(EXPRESSOES)
         return hashlib.sha256("|".join(partes).encode()).hexdigest()[:12]
 
     def _assinatura_com_a_regra(self, f: CfgFonte, conteudo: str) -> str:
@@ -1381,7 +1357,7 @@ class MotorCanal(Motor):
                 x = DUVIDOSO + x[m.end():]
             if x.startswith(DUVIDOSO):
                 if poupa is None:
-                    poupa = _chama_entidades_ou_projetos(texto if titulo is None else titulo)
+                    poupa = chama_entidades_ou_projetos(texto if titulo is None else titulo)
                 if poupa:
                     continue
                 x = x[len(DUVIDOSO):]
@@ -1709,11 +1685,18 @@ class MotorCanal(Motor):
                     return "governo de outro estado (o motor lê só Goiás e nacional)"
         return None
 
+    def _usa_lista_comum(self, lx: CfgLexico) -> bool:
+        """02/01/2027: a lista única de palavras que chamam edital vale em todo motor que busca edital; não no que só acompanha ou vigia."""
+        return lx.entrada_comum and self.cfg.motor.papel in ("busca", "claude")
+
     def _passa_lexico(self, titulo: str, resumo: str = "", link: str = "") -> bool:
         lx = self._lx()
         t, tudo = _sem_acento(titulo), _sem_acento(f"{titulo} {resumo}")
-        if lx.termos and not self._casa(t if lx.termos_em == "titulo" else tudo, lx.termos):
+        comum = self._usa_lista_comum(lx)
+        if lx.termos and not self._casa(t if lx.termos_em == "titulo" else tudo, lx.termos) and not (comum and chama_edital(t)):
             return False
+        if comum:                                                      # «extrato do edital», «concurso de projetos»: a palavra solta não barra
+            t, tudo = sem_falsos_barrados(t), sem_falsos_barrados(tudo)
         if lx.vetos_endereco and link and self._casa(link.lower(), lx.vetos_endereco, tudo) and not self._casa(t, lx.salvos):
             return False
         if lx.vetos_inicio and self._casa(tudo, lx.vetos_inicio):      # 31/12/2026: o objeto está no começo do ato, não no título

@@ -25,7 +25,8 @@ url = "https://www.gov.br/cnpq/pt-br/chamadas/abertas-para-submissao"
 tipo = "pagina"
 seletor = "#content-core"
 papel = "principal"
-lexico = { termos = ["re:(chamada|edital|chamamento).{0,200}(extens[ãa]o|tecnolog\\w* socia|sociedade civil|organiza[çc][õo]es (sociais|da sociedade)|\\boscs?\\b|popular|solid[aá]ri|cooperativ|divulga[çc][ãa]o cient|feiras? de ci[êe]ncia|museus?)"], vetos = ["re:compartilhe|copiar|^faq|^anexo|plano de trabalho|declara[çc]|carta de|resultado|bolsa|mestrado|doutorado|p[óo]s-?doutor|produtividade|^busca|encerrad|coopera[çc][ãa]o (internacional|bilateral|afro)"], termos_em = "titulo" }   # 09/11/2026: o léxico do motor cnpq-extensao (cada fonte reunida mantém o próprio filtro)
+# 02/01/2027: só extensão e sociedade civil; a lista comum traria a pesquisa
+lexico = { entrada_comum = false, termos = ["re:(chamada|edital|chamamento).{0,200}(extens[ãa]o|tecnolog\\w* socia|sociedade civil|organiza[çc][õo]es (sociais|da sociedade)|\\boscs?\\b|popular|solid[aá]ri|cooperativ|divulga[çc][ãa]o cient|feiras? de ci[êe]ncia|museus?)"], vetos = ["re:compartilhe|copiar|^faq|^anexo|plano de trabalho|declara[çc]|carta de|resultado|bolsa|mestrado|doutorado|p[óo]s-?doutor|produtividade|^busca|encerrad|coopera[çc][ãa]o (internacional|bilateral|afro)"], termos_em = "titulo" }   # 09/11/2026: o léxico do motor cnpq-extensao (cada fonte reunida mantém o próprio filtro)
 
 # 09/11/2026: veio do motor cnpq-extensao (organização dos 43 motores)
 
@@ -35,7 +36,8 @@ url = "https://www.gov.br/cnpq/pt-br/chamadas"
 tipo = "pagina"
 seletor = "#content-core"
 papel = "alternativa"
-lexico = { termos = ["re:(chamada|edital|chamamento).{0,200}(extens[ãa]o|tecnolog\\w* socia|sociedade civil|organiza[çc][õo]es (sociais|da sociedade)|\\boscs?\\b|popular|solid[aá]ri|cooperativ|divulga[çc][ãa]o cient|feiras? de ci[êe]ncia|museus?)"], vetos = ["re:compartilhe|copiar|^faq|^anexo|plano de trabalho|declara[çc]|carta de|resultado|bolsa|mestrado|doutorado|p[óo]s-?doutor|produtividade|^busca|encerrad|coopera[çc][ãa]o (internacional|bilateral|afro)"], termos_em = "titulo" }   # 09/11/2026: o léxico do motor cnpq-extensao (cada fonte reunida mantém o próprio filtro)
+# 02/01/2027: só extensão e sociedade civil; a lista comum traria a pesquisa
+lexico = { entrada_comum = false, termos = ["re:(chamada|edital|chamamento).{0,200}(extens[ãa]o|tecnolog\\w* socia|sociedade civil|organiza[çc][õo]es (sociais|da sociedade)|\\boscs?\\b|popular|solid[aá]ri|cooperativ|divulga[çc][ãa]o cient|feiras? de ci[êe]ncia|museus?)"], vetos = ["re:compartilhe|copiar|^faq|^anexo|plano de trabalho|declara[çc]|carta de|resultado|bolsa|mestrado|doutorado|p[óo]s-?doutor|produtividade|^busca|encerrad|coopera[çc][ãa]o (internacional|bilateral|afro)"], termos_em = "titulo" }   # 09/11/2026: o léxico do motor cnpq-extensao (cada fonte reunida mantém o próprio filtro)
 
 # 09/11/2026: veio do motor empresas-editais-incentivados (organização dos 43 motores)
 
@@ -298,7 +300,8 @@ papel = "principal"
 [[fonte]]
 nome = "FINEP — chamadas públicas abertas (a lista da própria FINEP)"
 url = "https://www.finep.gov.br/o/c/chamadapublicas?filter=situacao%20eq%20%27aberta%27&pageSize=100&fields=id,titulo,descricaoRawText,prazoProposto,publicoAlvo,tipoDeOportunidade,regiao"
-lexico = { termos = ["re:terceiro setor|sociedade civil|\\boscs?\\b|sem fins lucrativos|associac(ao|oes) (de|comunit|sem)|cooperativas? (de|sociais)|tecnologia(s)? socia|impacto social|extensao"], termos_em = "tudo", barra_encerrada = true }   # a FINEP é quase toda para empresa e pesquisa: só o que fala de entidade
+# 02/01/2027: só o terceiro setor; a lista comum traria a pesquisa e a empresa
+lexico = { entrada_comum = false, termos = ["re:terceiro setor|sociedade civil|\\boscs?\\b|sem fins lucrativos|associac(ao|oes) (de|comunit|sem)|cooperativas? (de|sociais)|tecnologia(s)? socia|impacto social|extensao"], termos_em = "tudo", barra_encerrada = true }   # a FINEP é quase toda para empresa e pesquisa: só o que fala de entidade
 tipo = "api"
 papel = "alternativa"
 
@@ -350,7 +353,8 @@ orgao = "Ministério da Cultura / SALIC"
 [[fonte]]
 nome = "API do PNCP — propostas abertas"
 url = "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta?dataFinal={hoje+500:%Y%m%d}&codigoModalidadeContratacao={mod}&uf={uf}&pagina={pagina}&tamanhoPagina=50"
-lexico = { termos = ["re:13\\.019|termo de (fomento|colaboracao)|organizac(ao|oes) da sociedade civil|\\boscs?\\b|mrosc|associac(ao|oes) (de )?estudant|gremios? estudant|centros? academic|\\bilpis?\\b|longa permanencia|cooperativas? (e|ou|/)? ?associac(ao|oes) de catadores|associac(ao|oes) de catadores|acordo de cooperacao(?! tecnica)|entidades? (socioassistencia|de assistencia social)|\\bcmas\\b|\\bcmdca\\b|pnab|aldir blanc|paulo gustavo|agentes? cultura|pontos? de cultura|(entidades|instituicoes) (de assistencia social|privadas sem fins|filantropicas|sem fins)|termo de execucao cultural"], vetos = ["re:\\bpregao\\b|\\bconcorrencia\\b|\\bleilao\\b|registro de precos?|\\baquisicao de\\b|\\bfornecimento de\\b|contratacao de empresa|empresas? especializadas?|menor preco|\\bme/epp\\b|microempresas?|eventuais e futuras contratacoes|contratac(ao|oes) de servicos?|generos alimenticios|alimentacao escolar|\\bpnae\\b"], territorio = "goias", salvos = ["re:13\\.019|termo de (fomento|colaboracao)|mrosc|termo de execucao cultural"] }   # o léxico do motor pncp-api (cada fonte reunida mantém o próprio filtro)
+# 02/01/2027: a base das compras do país; só o que diz OSC ou parceria
+lexico = { entrada_comum = false, termos = ["re:13\\.019|termo de (fomento|colaboracao)|organizac(ao|oes) da sociedade civil|\\boscs?\\b|mrosc|associac(ao|oes) (de )?estudant|gremios? estudant|centros? academic|\\bilpis?\\b|longa permanencia|cooperativas? (e|ou|/)? ?associac(ao|oes) de catadores|associac(ao|oes) de catadores|acordo de cooperacao(?! tecnica)|entidades? (socioassistencia|de assistencia social)|\\bcmas\\b|\\bcmdca\\b|pnab|aldir blanc|paulo gustavo|agentes? cultura|pontos? de cultura|(entidades|instituicoes) (de assistencia social|privadas sem fins|filantropicas|sem fins)|termo de execucao cultural"], vetos = ["re:\\bpregao\\b|\\bconcorrencia\\b|\\bleilao\\b|registro de precos?|\\baquisicao de\\b|\\bfornecimento de\\b|contratacao de empresa|empresas? especializadas?|menor preco|\\bme/epp\\b|microempresas?|eventuais e futuras contratacoes|contratac(ao|oes) de servicos?|generos alimenticios|alimentacao escolar|\\bpnae\\b"], territorio = "goias", salvos = ["re:13\\.019|termo de (fomento|colaboracao)|mrosc|termo de execucao cultural"] }   # o léxico do motor pncp-api (cada fonte reunida mantém o próprio filtro)
 tipo = "api"
 valores = { mod = [12, 3, 10, 11], uf = ["GO", "DF"] }   # 08/11/2026: + DF (os órgãos federais e a capital)
 paginacao = { inicio = 1, maximo = 5, total = "totalPaginas" }
@@ -373,7 +377,8 @@ resumo = "informacaoComplementar"
 [[fonte]]
 nome = "PNCP — busca de editais (termo \"chamamento\")"
 url = "https://pncp.gov.br/app/editais?q=chamamento%20p%C3%BAblico&status=recebendo_proposta"
-lexico = { termos = ["re:13\\.019|termo de (fomento|colaboracao)|organizac(ao|oes) da sociedade civil|\\boscs?\\b|mrosc|associac(ao|oes) (de )?estudant|gremios? estudant|centros? academic|\\bilpis?\\b|longa permanencia|cooperativas? (e|ou|/)? ?associac(ao|oes) de catadores|associac(ao|oes) de catadores|acordo de cooperacao(?! tecnica)|entidades? (socioassistencia|de assistencia social)|\\bcmas\\b|\\bcmdca\\b|pnab|aldir blanc|paulo gustavo|agentes? cultura|pontos? de cultura|(entidades|instituicoes) (de assistencia social|privadas sem fins|filantropicas|sem fins)|termo de execucao cultural"], vetos = ["re:\\bpregao\\b|\\bconcorrencia\\b|\\bleilao\\b|registro de precos?|\\baquisicao de\\b|\\bfornecimento de\\b|contratacao de empresa|empresas? especializadas?|menor preco|\\bme/epp\\b|microempresas?|eventuais e futuras contratacoes|contratac(ao|oes) de servicos?|generos alimenticios|alimentacao escolar|\\bpnae\\b"], territorio = "goias", salvos = ["re:13\\.019|termo de (fomento|colaboracao)|mrosc|termo de execucao cultural"] }   # o léxico do motor pncp-api (cada fonte reunida mantém o próprio filtro)
+# 02/01/2027: a base das compras do país; só o que diz OSC ou parceria
+lexico = { entrada_comum = false, termos = ["re:13\\.019|termo de (fomento|colaboracao)|organizac(ao|oes) da sociedade civil|\\boscs?\\b|mrosc|associac(ao|oes) (de )?estudant|gremios? estudant|centros? academic|\\bilpis?\\b|longa permanencia|cooperativas? (e|ou|/)? ?associac(ao|oes) de catadores|associac(ao|oes) de catadores|acordo de cooperacao(?! tecnica)|entidades? (socioassistencia|de assistencia social)|\\bcmas\\b|\\bcmdca\\b|pnab|aldir blanc|paulo gustavo|agentes? cultura|pontos? de cultura|(entidades|instituicoes) (de assistencia social|privadas sem fins|filantropicas|sem fins)|termo de execucao cultural"], vetos = ["re:\\bpregao\\b|\\bconcorrencia\\b|\\bleilao\\b|registro de precos?|\\baquisicao de\\b|\\bfornecimento de\\b|contratacao de empresa|empresas? especializadas?|menor preco|\\bme/epp\\b|microempresas?|eventuais e futuras contratacoes|contratac(ao|oes) de servicos?|generos alimenticios|alimentacao escolar|\\bpnae\\b"], territorio = "goias", salvos = ["re:13\\.019|termo de (fomento|colaboracao)|mrosc|termo de execucao cultural"] }   # o léxico do motor pncp-api (cada fonte reunida mantém o próprio filtro)
 tipo = "pagina"
 papel = "alternativa"
 

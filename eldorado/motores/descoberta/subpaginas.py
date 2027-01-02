@@ -23,7 +23,7 @@ from .pistas import Pista
 SEM_ROTA = "sem mapa do site nem feed"
 CANDIDATOS = ("/sitemap_index.xml", "/sitemap.xml", "/wp-sitemap.xml")
 PREFERIDOS = re.compile(r"(?i)post|edita|chamad|noticia|oportun|aviso|publica|page")
-SINAL = re.compile(r"(?i)edita|chamad|chamament|selec|premi|inscri|fomento|credenc|concurso-cultural|oportunidad|call|grant")
+SINAL = re.compile(r"(?i)edita|chamad|chamament|selec|premi|inscri|fomento|credenc|concurso-(?:cultural|de-projetos)|oportunidad|call|grant")
 NUMERO = re.compile(r"(\d+)\.xml")
 SEM_DOMINIO = re.compile(r"(?i)(^api[.-]|dadosabertos|queridodiario|wp-json|\.json\b|legisla\.|pncp\.gov\.br$|in\.gov\.br$)")
 
