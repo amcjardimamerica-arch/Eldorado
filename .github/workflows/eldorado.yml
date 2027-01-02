@@ -124,8 +124,15 @@ jobs:
         run: |
           r=$(eldorado ponte-br 2>&1 | tail -2); echo "$r"
           echo "::notice::$(echo "$r" | head -1)"
+      - name: O navegador das travas de tela (02/01/2027 — sem ele, as travas da R146 à R148 eram puladas; em pasta própria, fora do alcance dos motores)
+        timeout-minutes: 6
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: /tmp/navegador-das-travas
+        run: timeout 300 playwright install chromium > /dev/null 2>&1 || echo "::warning::o navegador das travas não instalou"
       - name: O portão das regras da titular (sem as regras de pé, o ciclo não começa)
-        timeout-minutes: 15
+        timeout-minutes: 30   # 02/01/2027: eram 15; com mais de mil travas, o tempo acabava e centenas ficavam sem conferir
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: /tmp/navegador-das-travas
         run: eldorado travas
       # 11/11/2026 (reanálise da Sala): o laço para aos 300 min OU quando a próxima passagem não couber no trabalho inteiro
       # (345 min desde o começo, menos 25 de reserva para o fim) — a execução #381 passou das 6 h e foi cancelada.

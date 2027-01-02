@@ -30,7 +30,7 @@ from .eventos import Diario, agora
 REGISTRO = Path("config/regras_titular.json")
 MESTRE = "testes/test_regras_titular.py"        # o teste-mestre: nenhuma regra sem trava, nenhuma trava inexistente
 RESULTADO = "portao_regras.json"                # em dados/: o portão grava, o ciclo lê e avisa a Sala
-LIMITE_S = 720                                  # o passo do fluxo tem 15 minutos: o portão para antes, dizendo o que faltou
+LIMITE_S = 1500                                 # o passo do fluxo tem 30 minutos: o portão para antes, dizendo o que faltou (eram 12 de 15 até 02/01/2027)
 PARTES = 4
 PESADA = re.compile(r"dados/(?:\{|biblioteca\.db|cerebro\.db)")   # a trava que lê os bancos vivos (2,9 GB): começa primeiro
 _LOTE = "ELDORADO_PORTAO_LOTE"                    # o lote deste processo do pytest: <pasta>/<n>.json (as travas) e .jsonl (os casos e os resultados)

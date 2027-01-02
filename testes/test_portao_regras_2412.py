@@ -118,3 +118,17 @@ def test_o_portao_que_cai_no_meio_aparece_na_sala(tmp_path):
     fluxo = Path(".github/workflows/eldorado.yml").read_text(encoding="utf-8")
     passo = fluxo[fluxo.index("O portão das regras da titular"):]
     assert P.LIMITE_S < 60 * int(passo.split("timeout-minutes: ")[1].split()[0])    # o portão termina (e diz) antes de o fluxo o cortar
+
+
+def test_o_portao_tem_tempo_e_navegador_para_todas_as_travas():
+    """02/01/2027: em 12 minutos ficavam até 706 travas sem conferir, e as de tela (R146 a R148) eram puladas por falta do navegador.
+    O navegador fica em pasta própria: os motores não o enxergam, e a escada de acesso não muda."""
+    assert P.LIMITE_S >= 1500
+    fluxo = Path(".github/workflows/eldorado.yml").read_text(encoding="utf-8")
+    passos = fluxo.split("      - name: ")
+    navegador = [i for i, p in enumerate(passos) if "playwright install chromium" in p]
+    portao = [i for i, p in enumerate(passos) if "run: eldorado travas" in p]
+    assert len(navegador) == len(portao) == 1 and navegador[0] < portao[0]
+    com_a_pasta = [i for i, p in enumerate(passos) if "PLAYWRIGHT_BROWSERS_PATH: /tmp/navegador-das-travas" in p]
+    assert com_a_pasta == [navegador[0], portao[0]]                          # só estes dois passos
+    assert "playwright install chromium" in Path(".github/workflows/qualidade.yml").read_text(encoding="utf-8")
