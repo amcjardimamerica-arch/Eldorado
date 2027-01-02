@@ -557,7 +557,7 @@ body:has(#emp-caixa:not(.oculto)) #ed-legenda{display:none}
 .pil-aviao-vivo.voando img{animation:pil-balanco 1.6s ease-in-out infinite}
 .hist-barra{height:8px;background:#0B4EA2;border-radius:4px}.pil-aviao-vivo{position:absolute;left:0;top:0;width:130px;height:130px;z-index:60;backface-visibility:hidden;
   pointer-events:auto;cursor:pointer;opacity:0;transition:opacity .45s ease;will-change:transform}
-.pil-aviao-vivo.visivel{opacity:1}
+.pil-aviao-vivo.visivel{opacity:1}body:has(#v-bussola.oculto) .pil-aviao-vivo{display:none}   /* 02/01/2027: os aviões são só da Bússola; parados lá embaixo, esticavam a rolagem das outras páginas */
 .pil-aviao-vivo img{width:100%;height:100%;display:block;
   filter:drop-shadow(0 4px 5px rgba(14,42,85,.28));transform-origin:50% 55%}
 .pil-aviao-vivo:hover img{filter:drop-shadow(0 6px 8px rgba(14,42,85,.38))}
@@ -1107,15 +1107,17 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
 #sj .menu::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
 #sj .menu button{display:block;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--tinta);font:500 14px "Alegreya Sans",sans-serif;text-align:left;cursor:pointer}
 #sj .menu button:hover,#sj .menu button:focus-visible{background:#2A4E3E;color:#FFE7B0;outline:none}
-#sj .duas{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,4fr);gap:clamp(14px,1.6vw,24px);align-items:stretch}
+#sj .duas{display:grid;grid-template-columns:var(--esq,3fr) minmax(0,1fr);align-items:stretch}
 #sj .palco{position:relative;min-height:0}
 @media (min-width:981px){
  html:has(#v-calendario:not(.oculto)){overflow:hidden}
  #sj{position:fixed;inset:0;width:auto;margin:0;min-height:0;padding:0 clamp(12px,1.4vw,26px) 0 0;overflow:clip}   /* clip, e não hidden: nem o teclado nem o foco empurram o quadro */
  body:has(#v-calendario:not(.oculto)) #app>header{pointer-events:none}   /* a faixa vazia do alto não cobre as setas do mês */
- #sj .duas{height:100%;grid-template-rows:minmax(0,1fr)}#sj .palco{margin-top:calc(8px + 5vh);height:calc(100vh - 16px);min-height:560px}   /* o tamanho de sempre do objeto: a altura da janela menos 16 */
- #sj .agenda{margin:84px 0 14px;min-height:0}
- body:has(#v-calendario:not(.oculto)) #pv-titulo{position:fixed;z-index:6;left:0;top:24px;width:31%;margin:0}body:has(#v-calendario:not(.oculto)) #pv-titulo::before{width:330px}
+ #sj{--esq:max(min(94vh,100vw - 600px),100vw - 1240px)}   /* a parte do objeto: só o que o anel e as placas de data ocupam; o resto é da janela */
+ #sj .duas{height:100%;grid-template-rows:minmax(0,1fr)}
+ #sj .palco{--lado:max(100vh - 16px,560px);width:calc(var(--lado)*1.06);height:var(--lado);margin:calc(8px + 5vh) 0 0 calc((var(--esq) - var(--lado)*1.06)/2)}   /* o tamanho de sempre do objeto: a altura da janela menos 16 */
+ #sj .agenda{margin:196px 0 12px;min-height:0}
+ body:has(#v-calendario:not(.oculto)) #pv-titulo{position:relative;z-index:6;pointer-events:none}   /* o título no centro, no lugar de sempre */
 }
 #sj .palco iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;z-index:2;pointer-events:none}
 @keyframes sj-gira{to{transform:rotate(360deg)}}@keyframes sj-giraR{to{transform:rotate(-360deg)}}
@@ -1129,44 +1131,39 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
 #sj .agenda{--c-fundo:#F7F4EC;--c-cab:#EEF4F0;--c-linha:#DCE5DF;--c-grade:#DDE7E1;--c-tinta:#17261F;--c-suave:#4F6359;--dias:31;container:agenda/inline-size;display:flex;flex-direction:column;
  position:relative;z-index:3;background:var(--c-fundo);color:var(--c-tinta);border:1px solid #CFDDD5;border-radius:16px;overflow:clip;box-shadow:0 18px 50px rgba(12,34,24,.35),0 0 0 1px rgba(214,168,74,.25)}
 #sj .agenda button{font-family:"Alegreya Sans",sans-serif;cursor:pointer;padding:0}#sj .agenda :is(button,.lin):focus-visible{outline:2px solid #1F6E60;outline-offset:-2px}
-#sj .agenda-topo{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--c-cab);border-bottom:1px solid var(--c-linha)}
+#sj .agenda-topo{display:flex;align-items:center;gap:6px;padding:5px 12px 5px 10px;background:var(--c-cab);border-bottom:1px solid var(--c-linha)}
 #sj .agenda-topo h2{margin:0;font:400 20px/1.1 Marcellus,Georgia,serif;color:var(--c-tinta);min-width:9.2em;text-align:center}
 #sj .agenda-topo button{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid #C9D8CF;background:#fff;color:var(--c-tinta);font-size:16px;line-height:1}
 #sj .agenda-topo #sj-hoje{width:auto;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600}
 /* o filtro por tema: uma lista de seleção, com a conta de cada um; «Todos os temas» é o começo */
 #sj .agenda-topo select{flex:0 1 250px;min-width:0;margin-left:auto;height:32px;padding:0 8px;border:1px solid #C9D8CF;border-radius:10px;background:#fff;color:var(--c-tinta);font:600 14px/1 "Alegreya Sans",sans-serif;cursor:pointer}
 #sj .agenda-topo select:focus-visible{outline:2px solid #1F6E60;outline-offset:1px}#sj .agenda-topo select.on{background:#1F4D40;border-color:#1F4D40;color:#fff}#sj .agenda-topo select option{background:#fff;color:var(--c-tinta)}
-/* a régua: um campo só dos dias, na mesma coluna em todas as linhas. Nenhum nome, letra ou aviso entra nele (titular, 02/01/2027) */
-#sj .grade2{display:grid;grid-template-columns:46px minmax(0,1.05fr) minmax(0,1fr);column-gap:8px;padding:0 10px 0 0}
-#sj .cabd{background:var(--c-cab);border-bottom:1px solid #C9D8CF;padding-right:calc(10px + var(--barra,0px));align-items:end}
-#sj .cabd .rot{padding:4px 0;font:600 11.5px/1.1 "Alegreya Sans",sans-serif;color:var(--c-suave)}#sj .cabd .rot:first-child{text-align:center}
-#sj .cabd .dd{display:grid;grid-template-columns:repeat(var(--dias),minmax(0,1fr))}
-#sj .cabd .dd div{display:grid;place-items:center;height:20px;font:600 11px/1 "Alegreya Sans",sans-serif;color:var(--c-tinta);white-space:nowrap}
-#sj .cabd .dd .hoje{color:#fff;background:#C9341E;border-radius:4px 4px 0 0;min-width:14px;justify-self:center}
-#sj .cabd .dd .par b{visibility:hidden}#sj .cabd .dd b{font-weight:600}
-@container agenda (min-width:960px){#sj .cabd .dd .par b{visibility:visible}}
+/* cada edital: os dias que faltam, o nome e o valor em cima; embaixo, a linha do prazo na largura toda, com um quadrinho para cada dia do mês */
+#sj .grade2{display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:10px;padding:0 12px 0 0}
+#sj .cabd{background:var(--c-cab);border-bottom:1px solid #C9D8CF;padding-right:calc(12px + var(--barra,0px));align-items:center}
+#sj .cabd .rot{font:600 11.5px/1 "Alegreya Sans",sans-serif;color:var(--c-suave);text-align:center;margin-left:4px}
+#sj .cabd .dd{grid-column:2/4;display:grid;grid-template-columns:repeat(var(--dias),minmax(0,1fr))}
+#sj .cabd .dd div{display:grid;place-items:center;height:24px;font:700 12px/1 "Alegreya Sans",sans-serif;font-variant-numeric:lining-nums tabular-nums;color:var(--c-tinta);white-space:nowrap}
+#sj .cabd .dd .hoje{color:#fff;background:#C9341E;border-radius:5px 5px 0 0}#sj .cabd .dd b{font-weight:700}
 #sj #sj-lista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9DB8AB transparent}
 #sj .sep{position:sticky;top:0;z-index:4;display:flex;gap:7px;padding:3px 12px;background:#E9E3D2;font:700 12px/1.35 "Alegreya Sans",sans-serif;color:#3A3322}#sj .sep small{font-size:12px;font-weight:600}
-#sj .lin{position:relative;justify-content:stretch;row-gap:0;font-size:13px;grid-template-rows:auto auto;align-content:center;min-height:40px;padding-block:2px;border-bottom:1px solid var(--c-linha);transition:background-color .15s;scroll-margin-top:24px}
+#sj .lin{position:relative;isolation:isolate;justify-content:stretch;row-gap:2px;grid-template-rows:auto 13px;padding-block:3px 4px;border-bottom:1px solid var(--c-linha);transition:background-color .15s;scroll-margin-top:24px}
 #sj .lin:hover,#sj .lin.sel{background-color:#E3F1EA}#sj .lin.fora{opacity:.62}
 #sj .lin::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cor)}
-#sj .resta{grid-row:1/3;align-self:center;margin-left:4px;text-align:center;font:500 10.5px/1 "Alegreya Sans",sans-serif;color:var(--c-suave)}
-#sj .resta b{display:block;font:700 18px/1 "Alegreya Sans",sans-serif;color:#24685A}#sj .resta.logo b{color:#8C5A08}#sj .resta.urg,#sj .resta.urg b{color:#C22F17}#sj .resta.hj b{font-size:14px}
-#sj .nome{align-self:end;font:700 13.5px/16px "Alegreya Sans",sans-serif;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
-#sj .det{grid-column:2;grid-row:2;font:500 12px/15px "Alegreya Sans",sans-serif;color:var(--c-suave);white-space:nowrap;display:flex;min-width:0;overflow:hidden}
-#sj .det b{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:#2F4439}#sj .det b+span:not(:empty)::before{content:"·";margin:0 4px}#sj .det span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-#sj .regua{--dia:calc(100%/var(--dias));position:relative;grid-column:3;grid-row:1/3;margin:-2px 0;background:linear-gradient(90deg,#E3EBE5 1px,transparent 1px) 0 0/var(--dia) 100%}
-#sj .hojecol{position:absolute;top:0;bottom:-1px;width:var(--dia);background:rgba(201,52,30,.16);box-shadow:inset 1px 0 0 #C9341E,inset -1px 0 0 #C9341E;pointer-events:none}
-#sj .faixa{position:absolute;top:calc(50% - 5px);height:10px;border-radius:5px;background:var(--cor);z-index:1}#sj .faixa.antes{border-top-left-radius:0;border-bottom-left-radius:0}#sj .faixa.segue{border-top-right-radius:0;border-bottom-right-radius:0}
-#sj .faixa.passou{opacity:.35}
-#sj .ini{position:absolute;top:calc(50% - 8px);width:3px;height:16px;border-radius:2px;background:#0F7E8C;z-index:2}
-#sj .selo{position:absolute;top:calc(50% - 9px);right:auto;min-width:18px;height:18px;padding:0 2px;border:0;letter-spacing:0;transform:translateX(-50%);display:grid;place-items:center;border-radius:9px;background:#24685A;color:#fff;font:700 11.5px/1 "Alegreya Sans",sans-serif;box-shadow:0 0 0 1.5px #fff;z-index:3}#sj .selo.urg{background:#C22F17}
+#sj .resta{grid-row:1/3;align-self:center;margin-left:4px;text-align:center;font:500 11px/1 "Alegreya Sans",sans-serif;color:var(--c-suave)}
+#sj .resta b{display:block;font:700 19px/1 "Alegreya Sans",sans-serif;font-variant-numeric:lining-nums;color:#24685A}#sj .resta.logo b{color:#8C5A08}#sj .resta.urg,#sj .resta.urg b{color:#C22F17}#sj .resta.hj b{font-size:14px}
+#sj .nome,#sj .val{font:700 14px/16px "Alegreya Sans",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:lining-nums}#sj .val{max-width:260px;text-align:right;color:#24685A}
+#sj .regua{--dia:calc(100%/var(--dias));position:relative;grid-column:2/4;height:13px}
+#sj .regua::before,#sj .regua::after{content:"";position:absolute;inset:0;background:#DFE8E2}#sj .regua::after{z-index:2;background:linear-gradient(90deg,var(--c-fundo) 2px,transparent 2px) -1px 0/var(--dia) 100%}#sj :is(.lin:hover,.lin.sel) .regua::after{background-image:linear-gradient(90deg,#E3F1EA 2px,transparent 2px)}
+#sj .faixa{position:absolute;top:0;height:13px;background:var(--cor);z-index:1}#sj .faixa.passou{opacity:.38}
+#sj .hojecol{position:absolute;top:-2px;bottom:-2px;width:var(--dia);border:2px solid #C9341E;border-radius:3px;z-index:3;pointer-events:none}
+#sj .selo{position:absolute;top:-2px;right:auto;width:max(var(--dia),18px);height:17px;padding:0;border:0;letter-spacing:0;transform:translateX(-50%);display:grid;place-items:center;border-radius:5px;background:#1F4D40;color:#fff;font:700 12px/1 "Alegreya Sans",sans-serif;font-variant-numeric:lining-nums;z-index:4}#sj .selo.urg{background:#C22F17}
 /* o edital sob o mouse, por inteiro */
-#sj .destaque{box-sizing:border-box;height:76px;padding:7px 12px 8px;background:#1F4D40;color:#fff}
-#sj .destaque b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:700 14px/1.2 "Alegreya Sans",sans-serif}
-#sj .destaque span{display:block;margin-top:2px;font:500 12.5px/1.25 "Alegreya Sans",sans-serif;color:#D5E8DF;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#sj .destaque{box-sizing:border-box;flex:none;height:86px;padding:6px 14px;background:#1F4D40;color:#fff}
+#sj .destaque b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font:700 15px/19px "Alegreya Sans",sans-serif}
+#sj .destaque span{display:block;margin-top:3px;font:500 13.5px/17px "Alegreya Sans",sans-serif;color:#D5E8DF;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 #sj .vazio{padding:20px 14px;color:var(--c-suave);font-size:14px}#sj .vazio button{margin-top:10px;min-height:32px;padding:0 14px;border:1px solid #C9D8CF;border-radius:10px;background:#fff;color:var(--c-tinta);font-weight:600}
-@media (max-width:980px){#sj .duas{grid-template-columns:1fr}#sj .palco{height:560px}}
+@media (max-width:980px){#sj .duas{grid-template-columns:1fr}#sj .palco{height:560px}#sj #sj-lista{max-height:70vh}}
 </style>
 <div id="sj"><canvas class="estrelas" id="sj-estrelas" aria-hidden="true"></canvas>
   <nav class="nav" aria-label="Navegação">
@@ -1222,7 +1219,7 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
     const s=document.querySelector("#sj .lin.sel");if(s)enviar({tipo:"selecionar",indice:+s.dataset.k})}   // a lista reenviada não troca o edital escolhido
   obj.addEventListener("load",()=>{[800,2500,6000].forEach(t=>setTimeout(prazos,t))});
   function selecionar(el){const x=LISTA[+el.dataset.k];if(!x)return;document.querySelectorAll("#sj .lin.sel").forEach(l=>l.classList.remove("sel"));el.classList.add("sel");
-    const t=`${temas(x).join(", ")}${x.orgao?". "+x.orgao:""}`,p=(x.inicio?"De "+br(x.inicio)+" a ":"Até ")+br(x.fim)+", "+falta(x.fim),v=valor(x);
+    const t=`${temas(x).join(", ")}${x.orgao?". "+x.orgao:""}`,ano4=d=>br(d)+(d.slice(0,4)===HJ.slice(0,4)?"":"/"+d.slice(0,4)),p=(x.inicio?(x.inicio>HJ?"Abre em ":"De ")+ano4(x.inicio)+(x.inicio>HJ?" e vai até ":" a "):"Até ")+ano4(x.fim)+", "+falta(x.fim),v=valor(x);
     $("sj-nome").textContent=nome(x);$("sj-info").textContent=[p,LUGAR(x),v,t].filter(Boolean).join(" · ");$("sj-info").title=$("sj-info").textContent;
     enviar({tipo:"selecionar",indice:+el.dataset.k})}
   const LUGAR=x=>x.uf==="BR"?"Brasil":x.uf||"";
@@ -1238,19 +1235,19 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
     vale.forEach(x=>temas(x).forEach(t=>g[t]=(g[t]||0)+1));if(TEMA&&!g[TEMA])g[TEMA]=0;
     const fecham=vale.filter(x=>x.fim<=fim).length,sel=$("sj-tema");
     sel.innerHTML=`<option value="">Todos os temas (${vale.length})</option>`+Object.keys(g).sort((a,b)=>(a===GER[0])-(b===GER[0])||a.localeCompare(b,"pt-BR")).map(t=>`<option value="${E(t)}">${E(t)} (${g[t]})</option>`).join("");sel.value=TEMA;sel.classList.toggle("on",!!TEMA);
-    let cab="";for(let d=1;d<=nd;d++)cab+=`<div class="${d===hj?"hoje":d%2&&!(hj&&Math.abs(d-hj)===1)?"":"par"}"><b>${d}</b></div>`;
-    $("sj-dias").innerHTML=`<div class="rot">Faltam</div><div class="rot">Edital</div><div class="dd">${cab}</div>`;
+    let cab="";for(let d=1;d<=nd;d++)cab+=`<div${d===hj?' class="hoje"':""}><b>${d}</b></div>`;
+    $("sj-dias").innerHTML=`<div class="rot">Faltam</div><div class="dd">${cab}</div>`;
     LISTA=vale.filter(x=>!TEMA||temas(x).includes(TEMA)).sort((a,b)=>a.fim.localeCompare(b.fim)||String(a.titulo).localeCompare(String(b.titulo)));prazos();
     const cx=$("sj-lista");const noMes=MES[mes].toLowerCase(),ne=n=>`${n} ${n===1?"edital":"editais"}`;
     $("sj-nome").textContent=TEMA?`${TEMA}: ${ne(LISTA.length)} em ${noMes}`:`${ne(vale.length)} em ${noMes}, ${fecham} ${fecham===1?"fecha":"fecham"} no mês`;$("sj-info").textContent=LISTA.length?"Passe o mouse num edital: aqui aparecem os dados dele, e a esfera mostra o prazo.":"";$("sj-info").title="";
     if(!LISTA.length){cx.innerHTML=`<div class="vazio">${TEMA&&vale.length?`Nenhum edital de ${E(TEMA)} em ${noMes}.<br><button type="button" id="sj-todos">Ver os ${vale.length} do mês</button>`:"Nenhuma inscrição aberta com data neste mês."}</div>`+BF;const q=$("sj-todos");if(q)q.onclick=()=>{TEMA="";desenhar();sel.focus()};alinha();return}
     const pc=n=>(n/nd*100).toFixed(2)+"%";
-    const linha=(x,k)=>{const n=dias(x.fim),antes=!x.inicio||x.inicio<ini,s=antes?1:+x.inicio.slice(8,10),fecha=x.fim<=fim,f=fecha?+x.fim.slice(8,10):nd,urg=n<=3,cor=COR[TEMA||area(x)],v=curto(x),abre=x.inicio&&x.inicio>HJ?`abre ${br(x.inicio)}`:"",ate=fecha?"":`até ${br(x.fim)}${x.fim.slice(0,4)===String(ano)?"":"/"+x.fim.slice(0,4)}`,fixo=[abre,ate,v].filter(Boolean).map(E).join(" · ");
+    const linha=(x,k)=>{const n=dias(x.fim),antes=!x.inicio||x.inicio<ini,s=antes?1:+x.inicio.slice(8,10),fecha=x.fim<=fim,f=fecha?+x.fim.slice(8,10):nd,urg=n<=3,cor=COR[TEMA||area(x)],v=curto(x);
       return `<div class="lin grade2${x.fora?" fora":""}" style="--cor:${cor}" data-k="${k}" role="button" tabindex="0" aria-label="${E(nome(x))}, ${falta(x.fim)}" title="${E([nome(x),falta(x.fim),valor(x),LUGAR(x),x.orgao].filter(Boolean).join(" · "))}${x.fora?", não serve à associação: "+E(x.fora):""}. Clique para abrir o livro">
         <div class="resta${n<=0?" hj":""}${urg?" urg":n<=10?" logo":""}">${n<=0?"<b>hoje</b>":`<b>${n}</b>${n===1?"dia":"dias"}`}</div>
-        <div class="nome">${E(nome(x))}</div><div class="det">${fixo?`<b>${fixo}</b>`:""}<span>${[TEMA?temas(x).filter(t=>t!==TEMA).slice(0,2).join(", "):area(x),LUGAR(x),x.orgao].filter(Boolean).map(E).join(" · ")}</span></div>
-        <div class="regua">${hj?`<i class="hojecol" style="left:${pc(hj-1)}"></i>`:""}${hj>s?`<i class="faixa passou${antes?" antes":""} segue" style="left:${pc(s-1)};width:${pc(hj-s)}"></i>`:""}<i class="faixa${antes&&hj<=s||hj>s?" antes":""}${fecha?"":" segue"}" style="left:${pc(Math.max(s,hj)-1)};width:${pc(f-Math.max(s,hj)+1)}"></i>
-          ${antes?"":`<i class="ini" style="left:${pc(s-1)}"></i>`}${fecha?`<b class="selo${urg?" urg":""}" style="left:clamp(9px,${pc(f-.5)},calc(100% - 9px))">${f}</b>`:""}</div></div>`};
+        <div class="nome">${E(nome(x))}</div><div class="val">${E(v)}</div>
+        <div class="regua">${hj?`<i class="hojecol" style="left:${pc(hj-1)}"></i>`:""}${hj>s?`<i class="faixa passou" style="left:${pc(s-1)};width:${pc(hj-s)}"></i>`:""}<i class="faixa" style="left:${pc(Math.max(s,hj)-1)};width:${pc(f-Math.max(s,hj)+1)}"></i>
+          ${fecha?`<b class="selo${urg?" urg":""}" style="left:clamp(9px,${pc(f-.5)},calc(100% - 9px))">${f}</b>`:""}</div></div>`};
     const partes=[["Fecham em até 7 dias",x=>agora&&dias(x.fim)<=7],[`Fecham em ${MES[mes].toLowerCase()}`,x=>x.fim<=fim],["Seguem abertas depois do mês",()=>true]],postos=new Set();
     cx.innerHTML=partes.map(([r,q])=>{const l=LISTA.map((x,k)=>[x,k]).filter(([x,k])=>!postos.has(k)&&q(x));l.forEach(y=>postos.add(y[1]));return l.length?`<div class="sep">${r}<small>${l.length}</small></div>`+l.map(y=>linha(...y)).join(""):""}).join("")+(BF?`<div style="padding:4px 12px">${BF}</div>`:"");cx.scrollTop=0;
     cx.querySelectorAll(".lin").forEach(l=>{l.addEventListener("click",()=>abrir(l))});
@@ -1378,7 +1375,7 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
 <section id="v-cartorio" class="oculto" style="margin-top:14px">
 <style>
 /* CARTÓRIO DENTRO DO PAINEL (titular, 10/10): seção do Eldorado, sem endereço próprio; estilo restrito a esta seção */
-#v-cartorio /* Paleta PROVISÓRIA do painel (config/identidade_visual.json aguarda o design de referência). Só tons claros. */
+#v-cartorio /* Só tons claros. */
 :root{--fundo:#FBFBFA;--cartao:#FFFFFF;--tinta:#23272E;--suave:#68707C;--linha:#E4E1D8;--marca:#1F5B99;--realce:#EEF3F9;
 --ok:#1E7E4B;--okf:#E8F4EC;--disp:#1F4F8A;--dispf:#E8F0FB;--falta:#B23A2E;--faltaf:#FBEAE7;--ja:#8A919C;
 box-sizing:border-box;}
@@ -1392,7 +1389,7 @@ box-sizing:border-box;}
 #v-cartorio *{box-sizing:inherit}
 
 #v-cartorio{margin:0;background:transparent;color:var(--tinta);font:15px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-#v-cartorio .car-main{max-width:1180px;margin:0 auto;padding:4px 0 32px}
+#v-cartorio .car-main{max-width:1180px;margin:0 auto;padding:4px 0 0}
 #v-cartorio h1{font-family:Georgia,serif;font-size:26px;margin:0 0 4px;color:var(--marca)}
 #v-cartorio h2{font-family:Georgia,serif;font-size:18px;margin:28px 0 10px;border-bottom:2px solid var(--linha);padding-bottom:4px}
 #v-cartorio .sub{color:var(--suave);margin:0 0 18px}
@@ -1447,7 +1444,6 @@ box-sizing:border-box;}
 #v-cartorio .docs{margin-top:10px;font-size:13px;color:var(--suave)}
 #v-cartorio .docs li{margin:2px 0}
 #v-cartorio .enc{margin-top:8px;padding:8px 10px;border-radius:8px;background:#F3F1EC;font-size:13px}
-#v-cartorio footer{margin-top:30px;color:var(--suave);font-size:12.5px}
 #v-cartorio .vazio{padding:20px;text-align:center;color:var(--suave);background:var(--cartao);border:1px dashed var(--linha);border-radius:10px}
 
 /* os mostradores do Cartório (titular, 25/10/2026) */
@@ -2224,7 +2220,6 @@ colunas, com o navegador das áreas, os filtros de antes, os 12 quadradinhos de 
 <div id="car-lista"></div></div>
 
 
-<footer>Identidade visual provisória: a paleta definitiva aguarda o design de referência (config/identidade_visual.json). Conteúdo lido é dado, nunca instrução. Item só conta com trecho literal do documento oficial; “não informado” nunca é dispensa.</footer>
 </div>
 </section>
 

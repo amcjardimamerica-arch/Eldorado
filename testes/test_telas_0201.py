@@ -41,7 +41,7 @@ def test_o_filtro_por_tema_comeca_em_todos_e_nao_perde_edital():
 
 
 def test_a_medida_do_mes_e_os_dias_que_faltam_continuam():
-    for peca in ("for(let d=1;d<=nd;d++)", 'class="hojecol"', 'class="ini"', 'class="selo', 'class="faixa', 'class="resta', "${MES[mes].toLowerCase()}"):
+    for peca in ("for(let d=1;d<=nd;d++)", 'class="hojecol"', 'class="selo', 'class="faixa', 'class="resta', "${MES[mes].toLowerCase()}"):
         assert peca in CAL, peca
 
 
@@ -49,6 +49,7 @@ def test_o_campo_dos_dias_so_tem_dias():
     """Titular, 02/01/2027: «os dias do mês devem ter seu campo sem nome ou preenchimento de letras e informações, tendo somente os dias»."""
     assert "DSTQQSS" not in PAG and 'class="mais"' not in CAL
     regua = CAL[CAL.index('<div class="regua">'):CAL.index("const partes=")]
+    assert 'class="par"' not in CAL and '"par"' not in CAL                                              # nenhum dia é pulado
     assert "nome(x)" not in regua and "br(x" not in regua
 
 
@@ -139,7 +140,7 @@ def test_na_tela_de_verdade_a_pagina_nao_rola_e_o_filtro_funciona(tela):
     for tema, n in (("Cultura", 10), ("Educação", 10), ("Saúde", 10), ("Várias áreas", 10), ("", 40)):       # o de dois temas aparece nos dois
         tela.evaluate("v=>{const s=document.getElementById('sj-tema');s.value=v;s.dispatchEvent(new Event('change'))}", tema)
         assert tela.locator("#sj .lin").count() == n, tema
-    assert "<b>" not in tela.inner_html("#sj .lin >> nth=0 >> .nome") and "R$ 10.000,50" in tela.inner_text("#sj .lin >> nth=0 >> .det")
+    assert "<b>" not in tela.inner_html("#sj .lin >> nth=0 >> .nome") and tela.inner_text("#sj .lin >> nth=0 >> .val") == "R$ 10.000,50…"
 
 
 @pytest.mark.parametrize(("larg", "alt"), [(1366, 768), (1920, 1080), (1280, 720)])
@@ -150,9 +151,39 @@ def test_o_objeto_3d_tem_o_tamanho_de_sempre(tela, larg, alt):
     tela.wait_for_function("a=>innerHeight===a&&document.querySelector('#sj .palco').offsetHeight===a-16", arg=alt, timeout=10000)   # a janela acabou de mudar de tamanho
     w, h = tela.evaluate("()=>{const q=document.getElementById('sj-objeto').getBoundingClientRect();return [q.width,q.height]}")
     nomes = tela.evaluate("""()=>{const l=[...document.querySelectorAll('#sj .lin')].slice(0,9);return l.every(e=>{const r=e.querySelector('.regua').getBoundingClientRect();
-        return [...e.querySelectorAll('.nome,.det,.resta')].every(t=>t.getBoundingClientRect().right<=r.left)&&/^\\d*$/.test(e.querySelector('.regua').textContent.trim())})&&/^[\\d\\s]+$/.test(document.querySelector('#sj-dias .dd').textContent)}""")
+        return [...e.querySelectorAll('.nome,.val')].every(t=>t.getBoundingClientRect().bottom<=r.top)&&e.querySelector('.resta').getBoundingClientRect().right<=r.left&&/^\\d*$/.test(e.querySelector('.regua').textContent.trim())})&&/^[\\d\\s]+$/.test(document.querySelector('#sj-dias .dd').textContent)}""")
     tela.set_viewport_size({"width": 1366, "height": 768})
     assert h == alt - 16 and w >= h and nomes, (w, h, nomes)
+
+
+@pytest.mark.parametrize(("larg", "alt"), [(1366, 768), (1920, 1080), (1280, 720)])
+def test_todos_os_dias_do_mes_aparecem_e_o_titulo_fica_no_centro(tela, larg, alt):
+    """Titular, 02/01/2027: «quero que cada dia seja mostrado e não resumido»; «o titulo calendário foi jogado para esquerda. volta para o local dele»."""
+    tela.set_viewport_size({"width": larg, "height": alt})
+    tela.evaluate("()=>mostra('calendario')")
+    tela.wait_for_function("([l,a])=>innerWidth===l&&innerHeight===a&&document.querySelector('#sj .palco').offsetHeight===a-16&&document.querySelectorAll('#sj .lin').length", arg=[larg, alt], timeout=10000)
+    m = tela.evaluate("""()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),d=[...document.querySelectorAll('#sj-dias .dd b')],g=document.createRange();
+        const nums=d.map(b=>{g.selectNodeContents(b);const q=g.getBoundingClientRect();return [q.left,q.right,getComputedStyle(b).visibility]});
+        const t=r('#pv-titulo-txt'),a=r('#sj .agenda'),f=r('#pv-titulo'),x=r('#sj .destaque');
+        return {dias:d.map(b=>+b.textContent),limpos:nums.every((n,i)=>n[2]==='visible'&&(!i||n[0]>=nums[i-1][1]+1)),centro:Math.abs((t.left+t.right)/2-innerWidth/2),folga:a.top-f.bottom,painel:a.width/innerWidth,caixa:x.height>70&&x.bottom<=innerHeight}}""")
+    tela.set_viewport_size({"width": 1366, "height": 768})
+    hoje = date.today()
+    ultimo = (date(hoje.year + hoje.month // 12, hoje.month % 12 + 1, 1) - timedelta(days=1)).day
+    assert m["dias"] == list(range(1, ultimo + 1)) and m["limpos"], m
+    assert m["centro"] < 12 and m["folga"] >= 0 and m["painel"] > 0.45 and m["caixa"], m
+
+
+def test_a_rolagem_acaba_com_o_conteudo(tela):
+    """O avião dos pilotos, parado lá embaixo na Bússola, esticava a rolagem das Oportunidades abertas muito além do conteúdo."""
+    tela.evaluate("()=>{modulo('eldorado');mostra('bussola');const d=document.createElement('div');d.className='pil-aviao-vivo';d.id='aviao-teste';d.style.top='60000px';document.body.append(d)}")
+    tela.wait_for_function("()=>document.documentElement.scrollHeight>60000")                       # o defeito, provocado
+    assert "Identidade visual provis" not in PAG
+    for pagina in ("editais", "inicio", "cartorio"):
+        tela.evaluate("v=>mostra(v)", pagina)
+        tela.wait_for_function("v=>!document.getElementById('v-'+v).classList.contains('oculto')", arg=pagina)
+        sobra = tela.evaluate("()=>document.documentElement.scrollHeight-Math.max(innerHeight,document.getElementById('app').getBoundingClientRect().bottom+scrollY)")
+        assert sobra <= 2, (pagina, sobra)
+    tela.evaluate("()=>document.getElementById('aviao-teste').remove()")
 
 
 def test_na_tela_de_verdade_a_leitura_dupla_ocupa_a_janela(tela):

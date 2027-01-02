@@ -2738,10 +2738,10 @@
    "id": "R146",
    "data": "2027-01-02",
    "tema": "Calendário: o objeto 3D travado, a lista que rola e o filtro por tema",
-   "regra": "Na página do Calendário a página não rola: o objeto 3D fica travado na tela, no tamanho que sempre teve (a altura da janela menos 16 pontos), e só a janela lateral de seleção rola. Quem se ajusta ao espaço são os outros itens da tela, nunca o tamanho do objeto. O filtro por tema é uma lista de seleção no alto da janela, com a conta de cada tema, e o padrão é Todos; o edital entra em cada tema que o campo da área cita. Cada edital traz os dias que faltam, o nome, o tema, o valor, o lugar e o órgão de um lado; do outro fica o campo dos dias do mês, que tem só os dias: a coluna de cada dia, hoje, o começo, a faixa e o último dia, sem nome, letra da semana nem outro aviso. A lista mostra todos os editais do mês, pelo que fecha antes. O que não serve à associação continua a um clique (R67).",
-   "porque": "titular, 02/01/2027: «Trave o objeto 3D do calendário para não ficar rolando pela página, deixando apenas a janela lateral de seleção com rolagem. Aprimore a apresentação desta janela lateral […] ocupe menos espaço e permita visualizar mais editais. Crie um filtro por tema para seleção rápida no topo tendo como padrão todos. A metodologia de medição do edital com apresentação de 30 dias do mês e dias restantes deve ser mantido». No mesmo dia, ao ver a primeira versão: «Não é para diminuir o tamanho do objeto 3D que tem no calendário / Ele deve ter o mesmo tamanho anterior e ser apenas resposicionado e organizado demais itens da tela / Os icones de cultura e demais podem ser feitos por seleção de uma lista e não um botão individual para cada / os dias do mês devem ter seu campo sem nome ou preenchimento de letras e informações, tendo somente os dias».",
+   "regra": "Na página do Calendário a página não rola: o título fica no centro, abaixo do botão central, como nas outras páginas; o objeto 3D fica travado à esquerda, no tamanho que sempre teve (a altura da janela menos 16 pontos), e só a janela da direita rola. Quem se ajusta ao espaço são os outros itens da tela, nunca o tamanho do objeto: a janela fica com toda a largura que o anel e as placas de data não ocupam. O filtro por tema é uma lista de seleção no alto da janela, com a conta de cada tema, e o padrão é Todos; o edital entra em cada tema que o campo da área cita. Cada edital traz os dias que faltam, o nome e o valor e, embaixo deles, a linha do prazo na largura inteira, com um quadrinho para cada dia do mês: todos os dias aparecem com o seu número, nenhum é resumido, e no campo deles não entra nome, letra nem aviso. Os detalhes (datas, lugar, valor inteiro, tema e órgão) ficam na caixa de descrição no fim da janela. A lista mostra todos os editais do mês, pelo que fecha antes. O que não serve à associação continua a um clique (R67).",
+   "porque": "titular, 02/01/2027: «Trave o objeto 3D do calendário para não ficar rolando pela página, deixando apenas a janela lateral de seleção com rolagem. Aprimore a apresentação desta janela lateral […] ocupe menos espaço e permita visualizar mais editais. Crie um filtro por tema para seleção rápida no topo tendo como padrão todos. A metodologia de medição do edital com apresentação de 30 dias do mês e dias restantes deve ser mantido». No mesmo dia, ao ver a primeira versão: «Não é para diminuir o tamanho do objeto 3D que tem no calendário / Ele deve ter o mesmo tamanho anterior e ser apenas resposicionado e organizado demais itens da tela / Os icones de cultura e demais podem ser feitos por seleção de uma lista e não um botão individual para cada / os dias do mês devem ter seu campo sem nome ou preenchimento de letras e informações, tendo somente os dias». Ainda em 02/01/2027, ao ver a segunda: «na parte eldorado calendário foi alterado o design e ficou pior. quero que cada dia seja mostrado e não resumido […] mantenha o resumo do edital na barra ao final da tela de rolagem, como está. o titulo calendário foi jogado para esquerda. volta para o local dele. ajuste o enquadramento do painel direito. O painel direito deve ter o nome, valor e a linha de prazo com os detalhes na caixa de texto descritivo. organize para esquerda o objeto 3D e aumente lateralmente o painel de informações de texto e barra de prazo e adeque a altura para o titulo voltar e caber a caixa de descrição dos editais com prazo».",
    "revoga": {
-    "decisão de 28/10/2026 (calendário)": "o quadro «sem rolagem própria (o objeto acompanha a página)» e «as 10 que vencem primeiro por área»: agora a janela rola e mostra todas, com o filtro por tema"
+    "decisão de 28/10/2026 (calendário)": "o quadro «sem rolagem própria (o objeto acompanha a página)» e «as 10 que vencem primeiro por área»: agora a janela rola e mostra todas, com o filtro por tema; o giroscópio «em 3/5 da tela» e o quadro em 40%: agora o objeto fica à esquerda e a janela leva o resto"
    },
    "onde": "eldorado/base/painel/pagina/dashboard.html (#sj)",
    "travas": [
@@ -2753,7 +2753,8 @@
     "testes/test_telas_0201.py::test_o_campo_dos_dias_so_tem_dias",
     "testes/test_telas_0201.py::test_o_tema_nao_sai_de_pedaco_de_palavra",
     "testes/test_telas_0201.py::test_o_valor_nunca_e_cortado_no_meio_do_numero",
-    "testes/test_telas_0201.py::test_o_dia_do_calendario_e_o_daqui"
+    "testes/test_telas_0201.py::test_o_dia_do_calendario_e_o_daqui",
+    "testes/test_telas_0201.py::test_todos_os_dias_do_mes_aparecem_e_o_titulo_fica_no_centro"
    ]
   },
   {
@@ -2767,6 +2768,18 @@
    "travas": [
     "testes/test_telas_0201.py::test_a_leitura_dupla_usa_a_largura_toda_e_filtra",
     "testes/test_telas_0201.py::test_na_tela_de_verdade_a_leitura_dupla_ocupa_a_janela"
+   ]
+  },
+  {
+   "id": "R148",
+   "data": "2027-01-02",
+   "tema": "A rolagem da página acaba onde o conteúdo acaba",
+   "regra": "A barra de rolagem de cada página vai até o fim do conteúdo daquela página, e não mais. Nada de outra página (como o avião dos pilotos, que é só da Bússola) pode esticar a rolagem. O Cartório não mostra o texto de bastidor que havia no fim dele (a «identidade visual provisória»).",
+   "porque": "titular, 02/01/2027: «na parte eldorado, oportunidades abertas, a barra de rolagem da pagina está maior do que o conteúdo.» E, no mesmo dia: «o cartório também está com a barra de rolagem maior do que as informações e ainda está com texto \"Identidade visual provisória: […]\" corrija».",
+   "revoga": {},
+   "onde": "eldorado/base/painel/pagina/dashboard.html (.pil-aviao-vivo)",
+   "travas": [
+    "testes/test_telas_0201.py::test_a_rolagem_acaba_com_o_conteudo"
    ]
   }
  ]

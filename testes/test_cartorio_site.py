@@ -141,13 +141,13 @@ def test_o_lago_dos_prazos():
     sem servidor externo, sempre na versão nova; o mouse não o move; ao passar o mouse numa oportunidade, o mostrador da
     esfera mostra o prazo dela); sem a gaiola; o giroscópio mais rápido; as serpentes no enquadramento; os raios centrados
     na esfera; à direita, em 40%, o quadro claro, com os dias em colunas. R146 (titular, 02/01/2027): a página não rola, o objeto fica travado e só a
-    lista rola, com todas as do mês e o filtro por tema (no lugar de «sem rolagem própria» e das 10 por área)."""
+    lista rola, o objeto à esquerda e a janela com o resto da largura (no lugar dos 3/5), com todas as do mês e o filtro por tema (no lugar de «sem rolagem própria» e das 10 por área)."""
     from pathlib import Path
 
     p = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
     g = Path("eldorado/base/painel/pagina/giroscopio/giroscopio.html").read_text(encoding="utf-8")
     assert '<div id="sj">' in p and 'src="giroscopio/giroscopio.html?v=20261030d"' in p   # R141 (01/01/2027): a paisagem de dia no lugar do céu estrelado
-    assert "grid-template-columns:minmax(0,6fr) minmax(0,4fr)" in p and "html:has(#v-calendario:not(.oculto)){overflow:hidden}" in p   # R146
+    assert "grid-template-columns:var(--esq,3fr) minmax(0,1fr)" in p and "html:has(#v-calendario:not(.oculto)){overflow:hidden}" in p   # R146
     assert "--c-fundo:#F7F4EC" in p and "#sj #sj-lista{flex:1;min-height:0;overflow-y:auto" in p and "overflow:clip" in p  # o quadro claro; só a lista rola (R146)
     assert "#sj .raios,#sj .raios2,#sj .halo{position:absolute;left:50%;top:50%" in p  # no centro da esfera (deslocada 6%, 29/10/2026)
     bloco = p[p.index('<div id="sj">') : p.index("</nav>", p.index('<div id="sj">'))]
