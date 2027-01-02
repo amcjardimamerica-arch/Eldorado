@@ -588,12 +588,13 @@ def test_o_botao_passaro_guia_e_o_topo_novo():
         and ".row:nth-child(1){right:calc(100% + 22px)}" in css
         and ".row:nth-child(2){left:calc(100% + 22px)}" in css
     )
-    assert "body.amc-compacto #amc-topo .pg{transform:scale(.58)}" in css and "amc-compacto" in js
+    # R144 (titular, 02/01/2027): o botão menor em todas as páginas (46% ao rolar) e o alto da página mais curto
+    assert "body.amc-compacto #amc-topo .pg{transform:scale(.46)}" in css and "amc-compacto" in js
     assert "if (!mouse(e)) return; if (!st.open) { st.open = true; }" in js and "m.tabIndex = 0;" in js
     # a linha divisória totalmente transparente
     assert (
         ".faixa-total,#cl2{border-top-color:transparent!important}" in css
-        and "#app > header{background:transparent!important;padding:150px 0 0!important" in css
+        and "#app > header{background:transparent!important;padding:104px 0 0!important" in css
     )
 
 

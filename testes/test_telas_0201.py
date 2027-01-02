@@ -1,0 +1,150 @@
+"""R144, R145 e R146 (titular, 02/01/2027): o botão central menor, o calendário travado com filtro por tema e a leitura dupla na largura toda."""
+import functools
+import http.server
+import json
+import re
+import shutil
+import threading
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+
+P = Path("eldorado/base/painel/pagina")
+PAG, CSS, FAROL = ((P / n).read_text(encoding="utf-8") for n in ("dashboard.html", "amc-menu.css", "farol-gestao.css"))
+SJ = PAG[PAG.index('<div id="sj">'):PAG.index("</section>\n<section id=\"v-piloto-posto\"")]
+CAL = PAG[PAG.index("  const CANON=["):PAG.index("let larg=0;")]
+
+
+def test_o_botao_central_menor_em_todas_as_paginas():
+    """O tamanho mora num lugar só (amc-menu.css), que o Eldorado e o Farol carregam; nenhuma página o aumenta de volta."""
+    assert "transform:scale(.7);transform-origin:50% 0" in CSS and "#amc-topo .pg{transform:scale(.46)}" in CSS
+    assert all("amc-menu.css" in (P / n).read_text(encoding="utf-8") for n in ("dashboard.html", "farol.html"))
+    for css in (CSS, FAROL, PAG):
+        for regra, escala in re.findall(r"([^{}]*#amc-topo[^{}]*\.pg[^{} ]*)\{transform:(none|scale\([\d.]+\))", css):
+            assert escala != "none" and float(escala[6:-1]) <= 0.7, regra
+
+
+def test_as_letras_do_botao_menor_continuam_legiveis():
+    botao, opcao = (float(re.search(rx, CSS).group(1)) for rx in (r"#amc-topo \.amc-main b\{font-size:([\d.]+)px", r"\.amc-sub \.amc-opt\.b3d\{font-size:([\d.]+)px"))
+    assert botao * 0.7 >= 13.5 and opcao * 0.7 >= 12.5
+
+
+def test_o_calendario_trava_o_objeto_e_so_a_lista_rola():
+    assert "html:has(#v-calendario:not(.oculto)){overflow:hidden}" in PAG and "#sj{position:fixed;inset:0" in PAG
+    assert "#sj #sj-lista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain" in PAG
+
+
+def test_o_filtro_por_tema_comeca_em_todos_e_nao_perde_edital():
+    assert 'TEMA=""' in PAG and ">Todos <small>${vale.length}</small>" in CAL and "return l.length?l:[GER[0]]" in CAL     # sem tema conhecido, Várias áreas
+    assert "semFora(DOMES)" in CAL and "botaoFora(DOMES)" in CAL                                                       # R67: a um clique
+
+
+def test_a_medida_do_mes_e_os_dias_que_faltam_continuam():
+    for peca in ("for(let d=1;d<=nd;d++)", 'class="hojecol"', 'class="ini"', 'class="selo', 'class="faixa', 'class="resta', "${MES[mes].toLowerCase()}"):
+        assert peca in CAL, peca
+
+
+def test_a_leitura_dupla_usa_a_largura_toda_e_filtra():
+    assert '<div id="s3-dupla-corpo">' in PAG and 'id="s3-dupla-corpo" class="ps"' not in PAG       # a classe «ps» prendia o corpo em 110 letras
+    assert "Nada é liberado nem descartado por esta leitura" in PAG and 'aria-pressed' in PAG and "/^https?:/.test(x.documento" in PAG
+
+
+@pytest.fixture(scope="module")
+def tela(tmp_path_factory):
+    """A página inteira num servidor local, com dados inventados e um navegador de verdade."""
+    sync = pytest.importorskip("playwright.sync_api")
+    raiz = tmp_path_factory.mktemp("site")
+    shutil.copytree(P, raiz, dirs_exist_ok=True)
+    (raiz / "dados").mkdir(exist_ok=True)
+    hoje = date.today()
+    fim = (date(hoje.year + hoje.month // 12, hoje.month % 12 + 1, 1) - timedelta(days=1)).isoformat()
+    areas = ["Cultura", "Saúde; educação", "Meio ambiente", "assunto sem tema"]
+    itens = [{"id": f"i{k}", "titulo": f"Edital {k} <b>x</b>", "orgao": "Órgão", "uf": "GO", "area": areas[k % 4], "inicio": None, "fim": fim,
+              "checklist": {"Valor": {"s": "comprovado", "v": "R$ 10.000,50, em duas vezes"}}} for k in range(40)]
+    (raiz / "dados/fluxo_oportunidades.json").write_text(json.dumps({"itens_por_uf": {"GO": itens}}), encoding="utf-8")
+    lado = {"decisao": "pode", "motivo": "", "prazo": "", "anos": 0, "encerrado": False}
+    grupos = ["discordam"] * 40 + ["sem prazo"] * 5 + ["concordam"] * 3
+    dupla = [{"id": str(k), "titulo": f"Leitura {k} <img src=x>", "orgao": "Órgão", "documento": "javascript:alert(1)" if k else "https://exemplo.org", "na_divulgacao": False,
+              "resultado": g, "divergencias": ["prazo"] if g == "discordam" else [], "sistema": lado, "ia": {**lado, "prazo": "2027-02-01"}, "provas": {"prazo": {"trecho": "até <i>1</i>", "existe": False}},
+              "claude": None} for k, g in enumerate(grupos)]
+    tot = {"lidos": 48, "concordam": 3, "discordam": 40, "sem_prazo": 5, "nao_abriram": 2, "aguardam_a_leitura_dupla": 0, "na_divulgacao": 0}
+    (raiz / "dados/leitura_dupla.json").write_text(json.dumps({"totais": tot, "conferidos_pelo_claude": {}, "itens": dupla}), encoding="utf-8")
+
+    class Mudo(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Mudo, directory=str(raiz)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    with sync.sync_playwright() as pw:
+        try:
+            nav = pw.chromium.launch()
+        except Exception as e:  # noqa: BLE001
+            srv.shutdown()
+            pytest.skip(f"sem navegador: {str(e)[:80]}")
+        pg = nav.new_page(viewport={"width": 1366, "height": 768}, reduced_motion="reduce")
+        for pesado in ("**/giroscopio/**", "**/fundo-serra.js*"):                               # o 3D sem placa de vídeo prende o navegador do teste
+            pg.route(pesado, lambda r: r.abort())
+        pg.set_default_timeout(12000)
+        pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/dashboard.html")
+        pg.wait_for_load_state("networkidle")
+        pg.add_style_tag(content="#dec-janela{display:none!important}")
+        pg.evaluate("()=>{document.getElementById('portao').classList.add('oculto');document.getElementById('app').classList.remove('oculto')}")           # sem os outros dados do site, a entrada não abre sozinha
+        yield pg
+        nav.close()
+    srv.shutdown()
+
+
+def test_arquivo_que_falta_nao_trava_a_pagina(tela):
+    """Sem dados/esquadrilha.json a página pedia o arquivo de novo na mesma hora, sem parar, e o navegador travava."""
+    assert "if(window._ESQ) desenhaPostoPiloto(alvo)" in PAG
+    pedidos = []
+    tela.on("request", lambda r: pedidos.append(r.url) if "esquadrilha.json" in r.url else None)
+    tela.evaluate("()=>{mostra('cartorio')}")
+    tela.wait_for_timeout(1500)
+    assert len(pedidos) <= 12, len(pedidos)
+
+
+def toca(pg, seletor):
+    """O clique pelo próprio elemento: sem placa de vídeo, o navegador do teste demora a dizer que a página parou de se mexer."""
+    pg.eval_on_selector(seletor, "e=>e.click()")
+
+
+def test_na_tela_de_verdade_a_pagina_nao_rola_e_o_filtro_funciona(tela):
+    tela.evaluate("()=>{modulo('eldorado');mostra('calendario')}")
+    tela.wait_for_function("()=>document.querySelectorAll('#sj .lin').length===40&&document.querySelector('#sj .palco').offsetHeight>0")
+    topo = "()=>document.querySelector('#sj .palco').getBoundingClientRect().top"
+    antes = tela.evaluate(topo)
+    tela.mouse.move(1100, 400)
+    tela.mouse.wheel(0, 400)
+    tela.wait_for_function("()=>document.getElementById('sj-lista').scrollTop>100")
+    tela.mouse.move(200, 500)
+    tela.mouse.wheel(0, 900)
+    assert tela.evaluate("()=>scrollY") == 0 and tela.evaluate(topo) == antes
+    tela.evaluate("()=>{document.getElementById('sj-seg').focus();[...document.querySelectorAll('#sj .lin')].pop().focus();document.querySelector('#sj .destaque').scrollIntoView()}")
+    assert tela.evaluate(topo) == antes and tela.evaluate("()=>document.querySelector('#sj .agenda').getBoundingClientRect().bottom<=innerHeight")      # nem o foco empurra o quadro
+    for alvo in ("sj-ant", "sj-seg"):                                                       # nada por cima das setas do mês
+        assert tela.evaluate("i=>{const b=document.getElementById(i).getBoundingClientRect();return document.elementFromPoint(b.x+b.width/2,b.y+b.height/2).id}", alvo) == alvo
+    assert tela.get_attribute('#sj-temas [data-t=""]', "aria-pressed") == "true"
+    vistos = tela.evaluate("()=>{const c=document.getElementById('sj-lista');c.scrollTop=0;const r=c.getBoundingClientRect();return [...c.querySelectorAll('.lin')].filter(l=>{const b=l.getBoundingClientRect();return b.top>=r.top&&b.bottom<=r.bottom}).length}")
+    assert vistos >= 9, vistos                                                              # antes eram 5 nesta mesma tela
+    for tema, n in (("Cultura", 10), ("Educação", 10), ("Saúde", 10), ("Várias áreas", 10), ("", 40)):       # o de dois temas aparece nos dois
+        toca(tela, f'#sj-temas [data-t="{tema}"]')
+        assert tela.locator("#sj .lin").count() == n, tema
+    assert "<b>" not in tela.inner_html("#sj .lin >> nth=0 >> .nome") and "R$ 10.000,50" in tela.inner_text("#sj .lin >> nth=0 >> .det")
+
+
+def test_na_tela_de_verdade_a_leitura_dupla_ocupa_a_janela(tela):
+    tela.evaluate("()=>mostra('cartorio')")
+    tela.wait_for_function("()=>{const l=document.querySelectorAll('#ld-lista .ld-l');return l.length===30&&l[0].offsetHeight>0}")
+    larg = tela.evaluate("()=>{const p=document.getElementById('s3-dupla'),s=getComputedStyle(p),u=p.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);return ['.ld-k','#ld-lista'].map(q=>p.querySelector(q).getBoundingClientRect().width/u)}")
+    assert min(larg) > 0.98, larg
+    assert tela.locator("#ld-lista .ld-l").count() == 30
+    toca(tela, "#s3-dupla .ld-mais")
+    assert tela.locator("#ld-lista .ld-l").count() == 40
+    toca(tela, "#s3-dupla .ld-b")
+    assert tela.locator("#s3-dupla .ld-p >> nth=0").is_visible() and tela.locator("#s3-dupla :is(img,blockquote i)").count() == 0
+    assert tela.locator('#ld-lista a[href^="javascript"]').count() == 0
+    toca(tela, '#s3-dupla [data-r="concordam"]')
+    assert tela.locator("#ld-lista .ld-l").count() == 3

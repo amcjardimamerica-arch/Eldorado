@@ -92,14 +92,14 @@ body.inicial #app > header::before{content:"";position:absolute;top:-18px;left:5
 body.inicial #app > header{padding-top:calc(100vw * 343 / 1536 - 18px)!important}
 /* a página escura (o Calendário) assume o céu também atrás do topo transparente */
 body:has(#v-calendario:not(.oculto)){background:radial-gradient(ellipse 60% 60% at 38% 48%,#1E2742 0,#121A31 42%,#0A0F1F 78%,#070A15 100%) fixed!important}
-#app > header{background:transparent!important;padding:150px 0 0!important;text-align:center;position:relative;z-index:40;border:0!important;box-shadow:none!important;outline:0!important}
+#app > header{background:transparent!important;padding:104px 0 0!important;text-align:center;position:relative;z-index:40;border:0!important;box-shadow:none!important;outline:0!important}
 /* O BOTÃO FIXO NO TOPO (titular, 01/11/2026): a logomarca no centro; o Eldorado à esquerda e o Farol de Alexandria à
    direita, na mesma linha, cada um com as opções abrindo embaixo dele; acima, o espaço para o pássaro voar */
-#amc-topo{position:fixed;top:0;left:0;right:0;height:150px;display:flex;justify-content:center;z-index:900;pointer-events:none;background:transparent!important;border:0!important}
+#amc-topo{position:fixed;top:0;left:0;right:0;height:104px;display:flex;justify-content:center;z-index:900;pointer-events:none;background:transparent!important;border:0!important}
 #amc-topo .stage,#amc-topo #w,#amc-topo .pg{background:transparent!important;box-shadow:none!important;border:0!important;min-height:0!important}
 #amc-topo .stage{position:relative;height:auto!important;display:block!important;overflow:visible!important;width:auto;margin:0 auto;padding:0!important}
 #amc-topo .pg{position:relative;height:auto!important;padding:38px 0 0!important;gap:0!important;justify-content:flex-start!important;align-items:center!important;overflow:visible!important;
-  pointer-events:auto;transform-origin:50% 0;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  pointer-events:auto;transform:scale(.7);transform-origin:50% 0;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 /* a notinha musical do piado (vnote) aparece quando o pássaro canta; nas páginas escuras, em azul-céu (titular, 01/11/2026:
    "o piado sumiu; antes fazia um símbolo de som") */
 body.pv-escura #amc-topo .vnote{color:#85C1EA}
@@ -129,14 +129,16 @@ body.pv-escura #amc-topo .vnote{color:#85C1EA}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.18),0 6px 18px -6px color-mix(in srgb,var(--c) 70%,transparent),0 2px 6px rgba(0,0,0,.25)!important}
 #amc-topo .amc-sub .amc-opt.b3d:hover{background:linear-gradient(160deg,rgba(255,255,255,.52) 0%,rgba(255,255,255,.14) 46%,rgba(255,255,255,.04) 60%,rgba(255,255,255,.2) 100%),
   color-mix(in srgb,var(--c) 88%,transparent)!important;transform:translateY(-2px)}
-/* ao rolar a página: só a logomarca, menor; ao passar o mouse, o tamanho cheio e os botões */
-body.amc-compacto #amc-topo .pg{transform:scale(.58)}
+/* R144 (titular, 02/01/2027: «Reduza o tamanho do icone central de navegação das paginas em todas as paginas»): 70% do tamanho no alto e 46% com a página
+   rolada, onde fica só a logomarca; ao passar o mouse, volta aos 70% com os botões. As letras dos botões cresceram por dentro, para continuarem legíveis */
+body.amc-compacto #amc-topo .pg{transform:scale(.46)}
 body.amc-compacto #amc-topo .pg .row{opacity:0!important;pointer-events:none!important}
-body.amc-compacto #amc-topo .pg:is(:hover,.is-open),body.amc-compacto #amc-topo .pg:focus-within{transform:none}
+body.amc-compacto #amc-topo .pg:is(:hover,.is-open),body.amc-compacto #amc-topo .pg:focus-within{transform:scale(.7)}
 body.amc-compacto #amc-topo .pg:is(:hover,.is-open) .row,body.amc-compacto #amc-topo .pg:focus-within .row{opacity:1!important;pointer-events:auto!important}
 /* os botões principais só com o nome; o Eldorado em amarelo-ouro */
 #amc-topo .amc-main .ic,#amc-topo .amc-main small{display:none!important}
-#amc-topo .amc-main{min-width:0!important;padding:14px 26px!important;justify-content:center;white-space:nowrap}
+#amc-topo .amc-main{min-width:0!important;padding:12px 24px!important;justify-content:center;white-space:nowrap}
+#amc-topo .amc-main b{font-size:20.5px;line-height:24px}#amc-topo .amc-sub .amc-opt.b3d{font-size:18.5px!important}
 /* o Eldorado no amarelo mais claro da logomarca (#F6EA07), sem o pé alaranjado */
 #amc-topo .amc-main[data-i="0"]{background:linear-gradient(180deg,color-mix(in srgb,#F6EA07 72%,#fff) 0%,#F6EA07 42%,#F6EA07 100%)!important;color:#211915!important}
 #amc-topo .amc-main[data-i="0"] b{color:#211915!important}

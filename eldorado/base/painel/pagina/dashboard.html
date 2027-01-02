@@ -1085,8 +1085,8 @@ se fecha; nada inserido nas outras páginas. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <!-- SERPENTES DE JADE · O CALENDÁRIO (titular, 28/10/2026): o giroscópio 3D à esquerda, em 2/3 da tela (giroscopio/giroscopio.html,
 embutido; recebe a lista de prazos uma vez e se move sozinho, sem interferência do site); os raios radiais girando atrás
-dele, centrados na esfera; à direita, em 1/3, o calendário: por área, as 10 oportunidades que vencem primeiro, cada uma com
-a régua do mês, o início, hoje e o selo do último dia. O fundo jade e latão, sem preto. A fonte é a Biblioteca. -->
+dele, centrados na esfera; à direita, a janela das oportunidades. R145 (titular, 02/01/2027): a página não rola, o objeto fica
+travado e só a lista rola; no alto, o filtro por tema; cada edital em duas linhas, com a régua dos dias do mês e os dias que faltam. O fundo jade e latão, sem preto. A fonte é a Biblioteca. -->
 <style>
 body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.oculto)) #nav-eldorado{display:none!important}
 #sj{--fundo1:#3A6250;--fundo2:#284A3B;--fundo3:#1E3B2F;--cartao:#203D31;--cab:#264837;--linha:#355848;--grade:#2F5040;--tinta:#F0E7D1;--suave:#B3C4B2;--latao:#D6A84A;
@@ -1106,8 +1106,15 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
 #sj .menu::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
 #sj .menu button{display:block;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--tinta);font:500 14px "Alegreya Sans",sans-serif;text-align:left;cursor:pointer}
 #sj .menu button:hover,#sj .menu button:focus-visible{background:#2A4E3E;color:#FFE7B0;outline:none}
-#sj .duas{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,4fr);gap:clamp(14px,1.6vw,24px);align-items:start}
-#sj .palco{position:sticky;top:8px;height:calc(100vh - 16px);min-height:560px}
+#sj .duas{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,4fr);gap:clamp(14px,1.6vw,24px);align-items:stretch}
+#sj .palco{position:relative;min-height:0}
+@media (min-width:981px){
+ html:has(#v-calendario:not(.oculto)){overflow:hidden}
+ #sj{position:fixed;inset:0;width:auto;margin:0;min-height:0;padding:0 clamp(12px,1.4vw,26px) 0 0;overflow:clip}   /* clip, e não hidden: nem o teclado nem o foco empurram o quadro */
+ body:has(#v-calendario:not(.oculto)) #app>header{pointer-events:none}   /* a faixa vazia do alto não cobre as setas do mês */
+ #sj .duas{height:100%;grid-template-rows:minmax(0,1fr)}#sj .palco{margin-top:84px}#sj .agenda{margin:84px 0 14px;min-height:0}
+ body:has(#v-calendario:not(.oculto)) #pv-titulo{position:fixed;z-index:6;left:0;top:24px;width:31%;margin:0}body:has(#v-calendario:not(.oculto)) #pv-titulo::before{width:330px}
+}
 #sj .palco iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;z-index:2;pointer-events:none}
 @keyframes sj-gira{to{transform:rotate(360deg)}}@keyframes sj-giraR{to{transform:rotate(-360deg)}}
 #sj .raios,#sj .raios2{display:none}   /* 29/10/2026: os raios deram lugar ao céu estrelado */
@@ -1117,49 +1124,53 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
 #sj .raios{background:repeating-conic-gradient(from 0deg,rgba(226,180,96,.24) 0deg 6deg,transparent 6deg 45deg);animation:sj-gira 120s linear infinite}
 #sj .raios2{background:repeating-conic-gradient(from 22.5deg,rgba(150,226,206,.16) 0deg 4deg,transparent 4deg 45deg);animation:sj-giraR 180s linear infinite}
 #sj .halo{width:1100px;height:1100px;margin:-550px 0 0 -550px;background:radial-gradient(circle,rgba(255,200,140,.05) 0,rgba(255,200,140,.025) 30%,transparent 62%)}   /* um calor muito difuso (sem disco à vista atrás da estrela) */
-#sj .agenda{--c-fundo:#F7F4EC;--c-cab:#EEF4F0;--c-linha:#DCE5DF;--c-grade:#E3EBE6;--c-tinta:#17261F;--c-suave:#5A6E64;
+#sj .agenda{--c-fundo:#F7F4EC;--c-cab:#EEF4F0;--c-linha:#DCE5DF;--c-grade:#DDE7E1;--c-tinta:#17261F;--c-suave:#4F6359;--dias:31;container:agenda/inline-size;display:flex;flex-direction:column;
  position:relative;z-index:3;background:var(--c-fundo);color:var(--c-tinta);border:1px solid #CFDDD5;border-radius:16px;overflow:clip;box-shadow:0 18px 50px rgba(12,34,24,.35),0 0 0 1px rgba(214,168,74,.25)}
-#sj .agenda-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--c-cab);border-bottom:1px solid var(--c-linha)}
-#sj .agenda-topo h2{margin:0;font:400 22px Marcellus,Georgia,serif;color:var(--c-tinta)}
-#sj .agenda-topo button{width:44px;height:44px;border-radius:50%;border:1px solid #C9D8CF;background:#fff;color:var(--c-tinta);font-size:18px;cursor:pointer}
-#sj .destaque{padding:9px 14px;background:#E6F2EC;border-bottom:1px solid var(--c-linha)}
-#sj .destaque b{display:block;font:700 14px/1.3 "Alegreya Sans",sans-serif;color:var(--c-tinta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sj .destaque span{display:block;margin-top:1px;font:500 12.5px "Alegreya Sans",sans-serif;color:var(--c-suave)}
-#sj .grade2{display:grid;grid-template-columns:132px minmax(0,1fr)}
-#sj .cabd{position:sticky;top:0;z-index:3;background:var(--c-cab);border-bottom:1px solid var(--c-linha)}
-#sj .cabd .rot{padding:8px 10px;font:700 11.5px "Alegreya Sans",sans-serif;color:var(--c-suave)}
-#sj .cabd .dd{display:grid}
-#sj .cabd .dd div{text-align:center;padding:6px 0 5px;font:600 10.5px/1 "Alegreya Sans",sans-serif;color:var(--c-tinta)}
-#sj .cabd .dd small{display:block;margin-top:2px;font-weight:500;font-size:9px;color:var(--c-suave)}
-#sj .cabd .dd .hoje{color:#D2401F}
-#sj .area{display:flex;align-items:center;gap:8px;padding:9px 12px 7px;background:#F1EDE2;border-bottom:1px solid var(--c-linha);border-top:1px solid var(--c-linha);font:700 13.5px "Alegreya Sans",sans-serif;color:var(--c-tinta)}
-#sj .area i{width:11px;height:11px;border-radius:3px;flex:none}
-#sj .area small{margin-left:auto;font-weight:500;color:var(--c-suave)}
-#sj .lin{border-bottom:1px solid var(--c-linha);cursor:pointer;transition:background-color .2s}
-#sj .lin:hover,#sj .lin.sel{background-color:#E9F4EE}
-#sj .tipo{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:6px 10px;border-right:1px solid var(--c-linha)}
-#sj .tipo b{font:700 12px/1.2 "Alegreya Sans",sans-serif;color:var(--c-tinta)}
-#sj .tipo small{font:600 11px "Alegreya Sans",sans-serif;color:var(--c-suave)}
-#sj .tipo small.urg{color:#D2401F}
-#sj .faixas{position:relative;height:44px;background-image:linear-gradient(90deg,var(--c-grade) 1px,transparent 1px)}
-#sj .hojecol{position:absolute;top:0;bottom:0;background:rgba(242,193,78,.16);box-shadow:inset 1px 0 0 rgba(210,64,31,.45),inset -1px 0 0 rgba(210,64,31,.45);pointer-events:none}
-#sj .faixa{position:absolute;top:9px;height:26px;display:flex;align-items:center;padding:0 18px 0 9px;overflow:hidden;font:600 12px/1 "Alegreya Sans",sans-serif;color:var(--c-tinta);white-space:nowrap;border-radius:999px;transition:box-shadow .25s,transform .25s}
-#sj .faixa span{position:relative;z-index:1;overflow:hidden;text-overflow:ellipsis}
-#sj .faixa::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 0,rgba(255,255,255,0) 35%,rgba(255,255,255,.75) 50%,rgba(255,255,255,0) 65%,transparent 100%);background-size:300% 100%;animation:sj-flui 6s ease-in-out infinite;pointer-events:none}
-@keyframes sj-flui{0%{background-position:120% 0}100%{background-position:-20% 0}}
-#sj .lin:hover .faixa{transform:translateY(-1px)}
-#sj .lin:hover .faixa,#sj .lin.sel .faixa{box-shadow:0 0 0 2px #C99A3A,0 6px 14px rgba(120,90,20,.2)}
-#sj .ini{position:absolute;top:6px;width:3px;height:32px;margin-left:-1.5px;border-radius:2px;background:#1FA8B8;box-shadow:0 0 6px rgba(31,168,184,.6);z-index:2}
-#sj .selo{position:absolute;top:8px;width:28px;height:28px;margin-left:-14px;z-index:2}
-#sj .selo i{position:absolute;inset:0;border-radius:50%;border:2px solid #E5482D;animation:sj-onda 2s ease-out infinite}
-#sj .selo i+i{animation-delay:1s}
-@keyframes sj-onda{from{transform:scale(.5);opacity:1}to{transform:scale(1.6);opacity:0}}
-#sj .selo b{position:absolute;inset:3px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#C9341E;color:#fff;font:700 10px "Alegreya Sans",sans-serif;box-shadow:0 0 0 2px #fff}
-#sj .selo.calmo i{border-color:#2E9C8C;animation-duration:3s}#sj .selo.calmo b{background:#2E8B7C}
-#sj .mais{position:absolute;right:4px;top:11px;font:700 16px "Alegreya Sans",sans-serif;color:#2E8B7C}
+#sj .agenda button{font-family:"Alegreya Sans",sans-serif;cursor:pointer;padding:0}#sj .agenda :is(button,.lin):focus-visible{outline:2px solid #1F6E60;outline-offset:-2px}
+#sj .agenda-topo{display:flex;align-items:center;gap:6px;padding:7px 10px 6px 12px;background:var(--c-cab)}
+#sj .agenda-topo h2{margin:0;font:400 20px/1.1 Marcellus,Georgia,serif;color:var(--c-tinta);min-width:9.2em;text-align:center}
+#sj .agenda-topo button{width:30px;height:30px;border-radius:50%;border:1px solid #C9D8CF;background:#fff;color:var(--c-tinta);font-size:16px;line-height:1}
+#sj .agenda-topo #sj-hoje{width:auto;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600}
+#sj .agenda-topo p{margin:0 0 0 auto;font:500 13px/1.2 "Alegreya Sans",sans-serif;color:var(--c-suave);text-align:right}#sj .agenda-topo p b{color:#C9341E;font-weight:700}
+/* o filtro por tema: um toque, com a conta de cada um; Todos é o começo */
+#sj .temas{display:flex;flex-wrap:wrap;gap:4px;padding:2px 12px 8px;background:var(--c-cab);border-bottom:1px solid var(--c-linha)}
+#sj .temas button{display:flex;align-items:center;gap:5px;height:25px;padding:0 9px;border:1px solid #CBDAD1;border-radius:999px;background:#fff;color:var(--c-tinta);font-size:13px;font-weight:600;white-space:nowrap}
+#sj .temas button[hidden]{display:none}#sj .temas button i{width:8px;height:8px;border-radius:50%;flex:none}#sj .temas button small{font-size:12px;font-weight:500;color:var(--c-suave)}
+#sj .temas #sj-mais-t{border-style:dashed;color:#1F4D40}
+#sj .temas button:hover{border-color:#6E9C8A;background:#F4FAF6}
+#sj .temas button[aria-pressed="true"]{background:#1F4D40;border-color:#1F4D40;color:#fff}#sj .temas button[aria-pressed="true"] small{color:#CFE5DB}
+/* a régua: os dias do mês na mesma coluna em todas as linhas */
+#sj .grade2{display:grid;grid-template-columns:46px minmax(0,1fr) minmax(0,1.75fr);column-gap:8px;padding:0 10px 0 0}
+#sj .cabd{background:var(--c-cab);border-bottom:1px solid #C9D8CF;padding-right:calc(10px + var(--barra,0px));align-items:end}
+#sj .cabd .rot{padding:4px 0;font:600 11.5px/1.1 "Alegreya Sans",sans-serif;color:var(--c-suave)}#sj .cabd .rot:first-child{text-align:center}
+#sj .cabd .dd{display:grid;grid-template-columns:repeat(var(--dias),minmax(0,1fr))}
+#sj .cabd .dd div{text-align:center;padding:4px 0 3px;font:600 10.5px/1 "Alegreya Sans",sans-serif;color:var(--c-tinta);white-space:nowrap;display:flex;flex-direction:column;align-items:center}
+#sj .cabd .dd small{display:block;margin-bottom:2px;font-weight:500;font-size:9.5px;color:var(--c-suave)}#sj .cabd .dd .fds small{color:#A1601B}
+#sj .cabd .dd .hoje{color:#fff;background:#C9341E;border-radius:4px 4px 0 0}#sj .cabd .dd .hoje small{color:#fff}
+#sj .cabd .dd .par b{visibility:hidden}#sj .cabd .dd b{font-weight:600}#sj .cabd .dd .hoje b{visibility:visible!important}
+@container agenda (min-width:640px){#sj .cabd .dd .par b{visibility:visible}}
+#sj #sj-lista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9DB8AB transparent}
+#sj .sep{position:sticky;top:0;z-index:4;display:flex;justify-content:space-between;padding:3px 12px;background:#E9E3D2;font:700 12px/1.35 "Alegreya Sans",sans-serif;color:#3A3322}#sj .sep small{font-size:12px;font-weight:600}
+#sj .lin{position:relative;justify-content:stretch;row-gap:0;font-size:13px;grid-template-rows:18px 17px;padding-block:3px 4px;border-bottom:1px solid var(--c-linha);transition:background-color .15s;scroll-margin-top:24px}
+#sj .lin:hover,#sj .lin.sel{background-color:#E3F1EA}#sj .lin.fora{opacity:.62}
+#sj .lin::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cor)}
+#sj .resta{grid-row:1/3;align-self:center;margin-left:4px;text-align:center;font:500 10.5px/1 "Alegreya Sans",sans-serif;color:var(--c-suave)}
+#sj .resta b{display:block;font:700 18px/1 "Alegreya Sans",sans-serif;color:#24685A}#sj .resta.logo b{color:#8C5A08}#sj .resta.urg,#sj .resta.urg b{color:#C22F17}#sj .resta.hj b{font-size:14px}
+#sj .nome{grid-column:2/4;font:700 13.5px/18px "Alegreya Sans",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sj .det{font:500 12px/17px "Alegreya Sans",sans-serif;color:var(--c-suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sj .regua{position:relative;height:15px;margin-top:1px;border-radius:3px;background-color:#EDF2EE;background-image:linear-gradient(90deg,#fff 1px,transparent 1px);background-size:calc(100%/var(--dias)) 100%}
+#sj .hojecol{position:absolute;top:-1px;bottom:-1px;width:calc(100%/var(--dias));box-shadow:inset 0 0 0 1.5px #C9341E;border-radius:3px;z-index:2;pointer-events:none}
+#sj .faixa{position:absolute;top:3px;height:9px;border-radius:5px;background:var(--cor);z-index:1}#sj .faixa.antes{border-top-left-radius:0;border-bottom-left-radius:0}#sj .faixa.segue{border-top-right-radius:0;border-bottom-right-radius:0}
+#sj .faixa.passou{opacity:.35}
+#sj .ini{position:absolute;top:0;width:3px;height:15px;border-radius:2px;background:#0F7E8C;z-index:2}
+#sj .selo{position:absolute;top:-1px;right:auto;min-width:17px;height:17px;padding:0 2px;border:0;letter-spacing:0;transform:translateX(-50%);display:grid;place-items:center;border-radius:9px;background:#24685A;color:#fff;font:700 11px/1 "Alegreya Sans",sans-serif;box-shadow:0 0 0 1.5px #fff;z-index:3}#sj .selo.urg{background:#C22F17}
+#sj .mais{position:absolute;right:0;top:0;height:15px;display:grid;place-items:center;padding:0 5px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px var(--cor);font:700 11px/1 "Alegreya Sans",sans-serif;color:var(--c-tinta);z-index:3}
+/* o edital sob o mouse, por inteiro */
+#sj .destaque{min-height:58px;padding:7px 12px 8px;background:#1F4D40;color:#fff}
+#sj .destaque b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:700 14px/1.2 "Alegreya Sans",sans-serif}
+#sj .destaque span{display:block;margin-top:2px;font:500 12.5px/1.25 "Alegreya Sans",sans-serif;color:#D5E8DF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sj .vazio{padding:20px 14px;color:var(--c-suave)}
-@media (prefers-reduced-motion:reduce){#sj .raios,#sj .raios2,#sj .faixa::after,#sj .selo i{animation:none}}
-@media (max-width:980px){#sj .duas{grid-template-columns:1fr}#sj .palco{position:relative;top:0;height:560px;min-height:0}}
+@media (max-width:980px){#sj .duas{grid-template-columns:1fr}#sj .palco{height:560px}}
 </style>
 <div id="sj">
   <nav class="nav" aria-label="Navegação">
@@ -1174,10 +1185,12 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
       <div class="raios" aria-hidden="true"></div><div class="raios2" aria-hidden="true"></div><div class="halo" aria-hidden="true"></div>
       <iframe id="sj-objeto" src="giroscopio/giroscopio.html?v=20261030d" title="O giroscópio Serpentes de Jade: o anel dos meses e dos dias, com a seta do início e a do fim do prazo" loading="lazy"></iframe>
     </div>
-    <section class="agenda" aria-label="O calendário das oportunidades, por área">
-      <div class="agenda-topo"><button type="button" id="sj-ant" aria-label="Mês anterior">‹</button><h2 id="sj-mes"></h2><button type="button" id="sj-seg" aria-label="Mês seguinte">›</button></div>
-      <div class="destaque" aria-live="polite"><b id="sj-nome">Carregando as oportunidades…</b><span id="sj-info">Passe o mouse numa oportunidade: a esfera mostra o prazo dela.</span></div>
+    <section class="agenda" aria-label="O calendário das oportunidades">
+      <div class="agenda-topo"><button type="button" id="sj-ant" aria-label="Mês anterior">‹</button><h2 id="sj-mes" aria-live="polite"></h2><button type="button" id="sj-seg" aria-label="Mês seguinte">›</button><button type="button" id="sj-hoje" hidden title="Voltar ao mês de hoje">Hoje</button><p id="sj-conta"></p></div>
+      <div class="temas" id="sj-temas" role="group" aria-label="Filtrar por tema"></div>
+      <div class="cabd grade2" id="sj-dias" aria-hidden="true"></div>
       <div id="sj-lista"></div>
+      <div class="destaque"><b id="sj-nome">Carregando as oportunidades…</b><span id="sj-info">Passe o mouse numa oportunidade: a esfera mostra o prazo dela.</span></div>
     </section>
   </div>
 </div>
@@ -1192,16 +1205,14 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
   const $=i=>document.getElementById(i);
   const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const MES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
-  const AREAS={Cultura:["Cultura","#D6A84A"],"Saúde":["Saúde","#5FB0C8"],"Educação":["Educação","#7FA8D8"],"Meio ambiente":["Meio ambiente","#8FC46A"],
-    "Assistência social":["Assistência social","#C47A48"],"Ciência e tecnologia":["Ciência e tecnologia","#3BB3A3"],Esporte:["Esporte","#7CC46A"],GER:["Várias áreas","#A9BDB4"]};
-  // a área: a primeira citada no livro, juntada nas áreas canônicas ("Cultura: música" → Cultura); sem área → Várias áreas
-  const CORES=["#D6A84A","#3BB3A3","#5FB0C8","#C47A48","#8FC46A","#7FA8D8","#D88FA8","#E2C45A","#5FC4C0","#C2A87A","#B49BD8","#E09A6A"];
-  const CANON=[["Cultura",/^cultur/i],["Saúde",/^sa[uú]de/i],["Educação",/^educa/i],["Meio ambiente",/meio ambiente|^ambient|clim/i],["Assistência social",/assist[eê]ncia social/i],
-    ["Ciência e tecnologia",/ci[eê]ncia|tecnolog|inova/i],["Esporte",/^esport/i],["Criança e adolescente",/crian|adolesc/i],["Trabalho e renda",/empreend|inclus[aã]o produtiva|trabalho|renda/i],
-    ["Direitos humanos e justiça",/direitos humanos|igualdade|g[eê]nero|justi[cç]a/i],["Agricultura e campo",/agricult|rural|extens[aã]o/i],["Moradia e cidade",/moradia|urban|habita/i]];
-  const area=x=>{const t=String(x.area||"").split(/[,;/(–—]/)[0].trim();if(!t)return"GER";const c=CANON.find(([,r])=>r.test(t));const n=c?c[0]:"GER";
-    if(!AREAS[n]){let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;AREAS[n]=[n,CORES[h%CORES.length]]}return n};
-  const hoje=new Date(),HJ=hoje.toISOString().slice(0,10);let ano=hoje.getFullYear(),mes=hoje.getMonth(),TODOS=[];
+  // os temas de cada edital: todos os que o campo da área cita, na ordem em que aparecem; o primeiro dá a cor. Sem tema conhecido → Várias áreas
+  const CANON=[["Cultura","#C08A1E",/cultur|\bartes?\b|cinema|audiovisual|patrim[oô]nio|m[uú]sica|teatro|literat/i],["Educação","#3F78BE",/educa|escola|ensino/i],["Meio ambiente","#4F9A3A",/ambient|clim|biodivers|natureza|carbono|energia|res[ií]duo|sustent/i],
+    ["Saúde","#2C93B4",/sa[uú]de|m[eé]dic/i],["Assistência social","#B4602C",/assist[eê]ncia social|socioassist|vulnerab|situa[cç][aã]o de rua/i],["Criança e adolescente","#C75C84",/crian|adolesc|inf[aâ]nc/i],["Juventude","#8C6BC8",/juven|jovens/i],["Pessoa idosa","#8A7A58",/idos/i],
+    ["Pessoa com deficiência","#5A66C4",/defici[eê]ncia|acessibilid/i],["Esporte","#2F9E6B",/esport/i],["Direitos humanos","#B03A5B",/direitos|igualdade|g[eê]nero|justi[cç]a|mulher|racis|racia|lgbt|migrant|democr/i],
+    ["Trabalho e renda","#B5761A",/empreend|inclus[aã]o produtiva|trabalh|renda|economia|qualifica|forma[cç][aã]o t[eé]cnica|neg[oó]cio/i],["Ciência e tecnologia","#1F8F88",/ci[eê]ncia|tecnolog|inova|digital|pesquisa/i],["Segurança alimentar","#9A7B12",/aliment|agricult|rural|agro/i],["Moradia e cidade","#6C7A89",/moradia|urban|habita|cidade\b/i],["Turismo","#3D8FA8",/turis/i]];
+  const GER=["Várias áreas","#7D9489"],COR=Object.fromEntries([...CANON.map(c=>[c[0],c[1]]),GER]);
+  const temas=x=>x._t||(x._t=(()=>{const t=String(x.area||""),l=CANON.map(([n,,r])=>[n,t.search(r)]).filter(y=>y[1]>=0).sort((a,b)=>a[1]-b[1]).map(y=>y[0]);return l.length?l:[GER[0]]})()),area=x=>temas(x)[0];
+  const hoje=new Date(),HJ=hoje.toISOString().slice(0,10);let ano=hoje.getFullYear(),mes=hoje.getMonth(),TODOS=[],TEMA="",TUDO=false;
   const dias=d=>Math.round((new Date(d+"T12:00:00")-new Date(HJ+"T12:00:00"))/864e5);
   const falta=d=>{const n=dias(d);return n<=0?"fecha hoje":n===1?"fecha amanhã":"fecha em "+n+" dias"};
   const br=d=>d?d.slice(8,10)+"/"+d.slice(5,7):"";
@@ -1214,37 +1225,53 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
   function prazos(){if(!LISTA.length)return;enviar({tipo:"prazos",itens:LISTA.map(x=>({nome:x.titulo,inicio:x.inicio||undefined,data:x.fim,hora:"23:59"}))})}
   obj.addEventListener("load",()=>{[800,2500,6000].forEach(t=>setTimeout(prazos,t))});
   function selecionar(el){const x=LISTA[+el.dataset.k];if(!x)return;document.querySelectorAll("#sj .lin.sel").forEach(l=>l.classList.remove("sel"));el.classList.add("sel");
-    $("sj-nome").textContent=x.titulo;$("sj-info").textContent=AREAS[area(x)][0]+", "+(x.inicio?"de "+br(x.inicio)+" ":"")+"até "+br(x.fim)+", "+falta(x.fim);
+    const t=`${temas(x).join(", ")}${x.orgao?". "+x.orgao:""}`,p=(x.inicio?"De "+br(x.inicio)+" a ":"Até ")+br(x.fim)+", "+falta(x.fim),v=valor(x);
+    $("sj-nome").textContent=nome(x);$("sj-info").textContent=[p,LUGAR(x),v,t].filter(Boolean).join(" · ");$("sj-info").title=$("sj-info").textContent;
     enviar({tipo:"selecionar",indice:+el.dataset.k})}
+  const LUGAR=x=>x.uf==="BR"?"Brasil":x.uf||"";
+  const nome=x=>{const t=String(x.titulo||"").replace(/\.(html?|pdf|php)$/i,"").replace(/\s+(?:[0-9a-f]{8}(?:\s[0-9a-f]{1,4}){1,3}(?:\s[0-9a-f]{1,12})?|(?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{6,8})$/i,"").replace(/^\s*[-–—]\s*/,"").trim();return t.charAt(0).toUpperCase()+t.slice(1)};
+  /* o valor como está no livro, até a primeira vírgula ou parêntese: nada é somado nem arredondado */
+  const valor=x=>{const v=((x.checklist||{}).Valor||{});return v.s==="comprovado"?String(v.v||"").split(/;|\(|,(?!\d)/)[0].trim():""};
+  /* os temas ficam em até duas linhas; os menores esperam em «Mais temas», e o escolhido nunca se esconde */
+  function enxuga(){const cx=$("sj-temas"),v=$("sj-mais-t"),cl=$("sj-lista");if(v)v.remove();const b=[...cx.children];b.forEach(y=>{y.hidden=false});document.querySelector("#sj .agenda").style.setProperty("--barra",cl.offsetWidth-cl.clientWidth+"px");if(!b.length)return;   // a barra: a régua de cima continua em cima da de baixo
+    const topo=b[0].offsetTop,lin=y=>Math.round((y.offsetTop-topo)/29);if(!b[0].offsetHeight||lin(b[b.length-1])<2)return;
+    const m=document.createElement("button");m.type="button";m.id="sj-mais-t";m.setAttribute("aria-expanded",TUDO);cx.append(m);if(TUDO){m.textContent="Menos temas";return}
+    let n=0;const rot=()=>{m.textContent=`Mais ${n} temas`};rot();for(let i=b.length-1;i>0&&lin(m)>1;i--){if(b[i].dataset.t===TEMA)continue;b[i].hidden=true;n++;rot()}}
   function desenhar(){
-    const nd=new Date(ano,mes+1,0).getDate(),mm=String(mes+1).padStart(2,"0"),ini=`${ano}-${mm}-01`,fim=`${ano}-${mm}-${nd}`,SEM="DSTQQSS";
-    $("sj-mes").textContent=MES[mes]+" de "+ano;
-    const DOMES=TODOS.filter(x=>x.fim>=ini&&(x.inicio||x.fim)<=fim),BF=botaoFora(DOMES);
-    const g={};semFora(DOMES).forEach(x=>{const a=area(x);(g[a]=g[a]||[]).push(x)});
-    Object.values(g).forEach(xs=>xs.sort((a,b)=>a.fim.localeCompare(b.fim)||String(a.titulo).localeCompare(String(b.titulo))));
-    const ordem=Object.keys(g).sort((a,b)=>(a==="GER")-(b==="GER")||g[a][0].fim.localeCompare(g[b][0].fim));
-    if(!ordem.length){$("sj-lista").innerHTML='<div class="vazio">Nenhuma inscrição aberta com data neste mês.</div>'+BF;return}
-    const vis=ordem.flatMap(a=>g[a].slice(0,10));
-    LISTA=vis.slice().sort((a,b)=>a.fim.localeCompare(b.fim)||String(a.titulo).localeCompare(String(b.titulo)));prazos();
-    const hj=(HJ>=ini&&HJ<=fim)?+HJ.slice(8,10):0,col=`repeat(${nd},minmax(0,1fr))`,bs=`background-size:calc(100%/${nd}) 100%`;
-    const hojecol=hj?`<span class="hojecol" style="left:calc(${hj-1}/${nd}*100%);width:calc(100%/${nd})"></span>`:"";
-    let cab="";for(let d=1;d<=nd;d++){const iso=`${ano}-${mm}-${String(d).padStart(2,"0")}`;cab+=`<div class="${iso===HJ?"hoje":""}">${d}<small>${SEM[new Date(ano,mes,d).getDay()]}</small></div>`}
-    $("sj-lista").innerHTML=`<div class="cabd grade2"><div class="rot">Período e prazo</div><div class="dd" style="grid-template-columns:${col}">${cab}</div></div>`+ordem.map(a=>{const [nome,cor]=AREAS[a],xs=g[a];
-      return `<div class="area"><i style="background:${cor}"></i>${E(nome)}<small>${Math.min(10,xs.length)} de ${xs.length}, as que vencem primeiro</small></div>`+xs.slice(0,10).map(x=>{
-        const antes=!x.inicio||x.inicio<ini,s=antes?1:+x.inicio.slice(8,10),fecha=x.fim<=fim,f=fecha?+x.fim.slice(8,10):nd,urg=dias(x.fim)<=3;
-        const esq=(s-1)/nd*100,larg=(f-s+1)/nd*100,cf=(f-.5)/nd*100;
-        return `<div class="lin grade2" data-k="${LISTA.indexOf(x)}" role="button" tabindex="0" title="${E(x.titulo)}, ${falta(x.fim)}${x.fora?", não serve à associação: "+E(x.fora):""} — clique para abrir o livro"${x.fora?' style="opacity:.6"':""}>
-          <div class="tipo"><b>${x.inicio?br(x.inicio)+" a ":"até "}${br(x.fim)}</b><small class="${urg?"urg":""}">${falta(x.fim)}</small></div>
-          <div class="faixas" style="${bs}">${hojecol}
-          ${antes?"":`<span class="ini" style="left:calc(${esq.toFixed(2)}% + 3px)"></span>`}
-          <div class="faixa" style="left:calc(${esq.toFixed(2)}% + 3px);width:calc(${larg.toFixed(2)}% - ${fecha?6:3}px);${antes?"border-top-left-radius:5px;border-bottom-left-radius:5px;":""}background:linear-gradient(90deg,${cor}40,#FFFFFF);border:1px solid ${cor}"><span>${antes?"‹ ":""}${E(x.titulo)}</span></div>
-          ${fecha?`<span class="selo${urg?"":" calmo"}" style="left:${cf.toFixed(2)}%"><i></i><i></i><b>${f}</b></span>`:'<span class="mais" aria-hidden="true">›</span>'}</div></div>`}).join("")}).join("")+BF;
-    // 01/11/2026 (titular): clicar no prazo abre o livro da oportunidade (a mesma porta das Oportunidades abertas:
-    // o livro em 3D, ou a ficha quando o 3D não está disponível); passar o mouse só destaca e mostra no giroscópio
-    const abrir=l=>{selecionar(l);const x=LISTA[+l.dataset.k];if(x&&window.fichaOportunidade)window.fichaOportunidade(x)};
-    document.querySelectorAll("#sj .lin").forEach(l=>{l.addEventListener("mouseenter",()=>selecionar(l));l.addEventListener("click",()=>abrir(l));
-      l.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();abrir(l)}})});
+    const nd=new Date(ano,mes+1,0).getDate(),mm=String(mes+1).padStart(2,"0"),ini=`${ano}-${mm}-01`,fim=`${ano}-${mm}-${nd}`,SEM="DSTQQSS",agora=HJ>=ini&&HJ<=fim,hj=agora?+HJ.slice(8,10):0;
+    $("sj-mes").textContent=MES[mes]+" de "+ano;$("sj-hoje").hidden=agora;document.querySelector("#sj .agenda").style.setProperty("--dias",nd);
+    const DOMES=TODOS.filter(x=>x.fim>=ini&&(x.inicio||x.fim)<=fim),BF=botaoFora(DOMES),vale=semFora(DOMES),g={};
+    vale.forEach(x=>temas(x).forEach(t=>g[t]=(g[t]||0)+1));if(TEMA&&!g[TEMA])g[TEMA]=0;
+    const fecham=vale.filter(x=>x.fim<=fim).length;$("sj-conta").innerHTML=`<b>${fecham}</b> ${fecham===1?"fecha":"fecham"} no mês, de ${vale.length} ${vale.length===1?"aberta":"abertas"}`;
+    $("sj-temas").innerHTML=`<button type="button" data-t="" aria-pressed="${!TEMA}">Todos <small>${vale.length}</small></button>`+Object.keys(g).sort((a,b)=>(a===GER[0])-(b===GER[0])||g[b]-g[a]||a.localeCompare(b)).map(t=>`<button type="button" data-t="${E(t)}" aria-pressed="${t===TEMA}"><i style="background:${COR[t]}"></i>${E(t)} <small>${g[t]}</small></button>`).join("");
+    let cab="";for(let d=1;d<=nd;d++){const s=new Date(ano,mes,d).getDay();cab+=`<div class="${d===hj?"hoje ":""}${d%2?"":"par "}${s%6?"":"fds"}"><small>${SEM[s]}</small><b>${d}</b></div>`}
+    $("sj-dias").innerHTML=`<div class="rot">Faltam</div><div class="rot">Edital</div><div class="dd">${cab}</div>`;
+    LISTA=vale.filter(x=>!TEMA||temas(x).includes(TEMA)).sort((a,b)=>a.fim.localeCompare(b.fim)||String(a.titulo).localeCompare(String(b.titulo)));prazos();
+    const cx=$("sj-lista");if(!LISTA.length){cx.innerHTML='<div class="vazio">Nenhuma inscrição aberta com data neste mês.</div>'+BF;enxuga();return}
+    const pc=n=>(n/nd*100).toFixed(2)+"%";
+    const linha=(x,k)=>{const n=dias(x.fim),antes=!x.inicio||x.inicio<ini,s=antes?1:+x.inicio.slice(8,10),fecha=x.fim<=fim,f=fecha?+x.fim.slice(8,10):nd,urg=n<=3,cor=COR[TEMA||area(x)],v=valor(x);
+      return `<div class="lin grade2${x.fora?" fora":""}" style="--cor:${cor}" data-k="${k}" role="button" tabindex="0" aria-label="${E(nome(x))}, ${falta(x.fim)}" title="${E(nome(x))}, ${falta(x.fim)}${x.fora?", não serve à associação: "+E(x.fora):""}. Clique para abrir o livro">
+        <div class="resta${n<=0?" hj":""}${urg?" urg":n<=10?" logo":""}">${n<=0?"<b>hoje</b>":`<b>${n}</b>${n===1?"dia":"dias"}`}</div>
+        <div class="nome">${E(nome(x))}</div><div class="det">${[TEMA?temas(x).filter(t=>t!==TEMA).slice(0,2).join(", "):area(x),v,LUGAR(x),x.orgao].filter(Boolean).map(E).join(" · ")}</div>
+        <div class="regua">${hj?`<i class="hojecol" style="left:${pc(hj-1)}"></i>`:""}${hj>s?`<i class="faixa passou${antes?" antes":""} segue" style="left:${pc(s-1)};width:${pc(hj-s)}"></i>`:""}<i class="faixa${antes&&hj<=s||hj>s?" antes":""}${fecha?"":" segue"}" style="left:${pc(Math.max(s,hj)-1)};width:${pc(f-Math.max(s,hj)+1)}"></i>
+          ${antes?"":`<i class="ini" style="left:${pc(s-1)}"></i>`}${fecha?`<b class="selo${urg?" urg":""}" style="left:clamp(9px,${pc(f-.5)},calc(100% - 9px))">${f}</b>`:`<b class="mais">${br(x.fim)}${x.fim.slice(0,4)===String(ano)?"":"/"+x.fim.slice(2,4)} ›</b>`}</div></div>`};
+    const partes=[["Fecham em até 7 dias",x=>agora&&dias(x.fim)<=7],[`Fecham em ${MES[mes].toLowerCase()}`,x=>x.fim<=fim],["Seguem abertas depois do mês",()=>true]],postos=new Set();
+    cx.innerHTML=partes.map(([r,q])=>{const l=LISTA.map((x,k)=>[x,k]).filter(([x,k])=>!postos.has(k)&&q(x));l.forEach(y=>postos.add(y[1]));return l.length?`<div class="sep">${r}<small>${l.length}</small></div>`+l.map(y=>linha(...y)).join(""):""}).join("")+(BF?`<div style="padding:4px 12px">${BF}</div>`:"");cx.scrollTop=0;
+    cx.querySelectorAll(".lin").forEach(l=>{l.addEventListener("click",()=>abrir(l))});
+    enxuga();
+    $("sj-nome").textContent=TEMA?`${TEMA}: ${LISTA.length} ${LISTA.length===1?"edital":"editais"}`:`${LISTA.length} ${LISTA.length===1?"edital aberto":"editais abertos"} em ${MES[mes].toLowerCase()}`;$("sj-info").textContent="Passe o mouse num edital: aqui aparecem os dados dele, e a esfera mostra o prazo.";
   }
+  // 01/11/2026 (titular): clicar no prazo abre o livro da oportunidade (a mesma porta das Oportunidades abertas: o livro em 3D, ou a ficha quando o 3D
+  // não está disponível); passar o mouse só destaca e mostra no giroscópio. Pelo teclado, as setas andam de edital em edital
+  const abrir=l=>{selecionar(l);const x=LISTA[+l.dataset.k];if(x&&window.fichaOportunidade)window.fichaOportunidade(x)};
+  const daLinha=ev=>ev.target.closest("#sj .lin"),cxl=$("sj-lista");
+  cxl.addEventListener("mouseover",ev=>{const l=daLinha(ev);if(l&&!l.classList.contains("sel"))selecionar(l)});
+  cxl.addEventListener("focusin",ev=>{const l=daLinha(ev);if(l)selecionar(l)});
+  cxl.addEventListener("keydown",ev=>{const l=daLinha(ev);if(!l)return;if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();abrir(l)}
+    else if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ev.preventDefault();const t=[...cxl.querySelectorAll(".lin")],p=t[t.indexOf(l)+(ev.key==="ArrowDown"?1:-1)];if(p)p.focus()}});
+  $("sj-temas").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;if(b.id==="sj-mais-t"){TUDO=!TUDO;desenhar();const n=$("sj-mais-t");if(n)n.focus({preventScroll:true});return}TEMA=b.dataset.t;desenhar();const n=[...$("sj-temas").children].find(y=>y.dataset.t===TEMA);if(n)n.focus({preventScroll:true})});
+  let larg=0;new ResizeObserver(()=>{const w=$("sj-temas").offsetWidth;if(w&&w!==larg){larg=w;enxuga()}}).observe($("sj-temas"));   // a página abre escondida: a medida sai quando ela aparece
+  $("sj-hoje").onclick=()=>{ano=hoje.getFullYear();mes=hoje.getMonth();desenhar()};
   $("sj-ant").onclick=()=>{mes--;if(mes<0){mes=11;ano--}desenhar()};$("sj-seg").onclick=()=>{mes++;if(mes>11){mes=0;ano++}desenhar()};
   document.addEventListener("amc-fora",()=>{if(TODOS.length)desenhar()});
   (window._CEDO=window._CEDO||{})["dados/fluxo_oportunidades.json"]=fetch("dados/fluxo_oportunidades.json?v="+Date.now());   // o mapa usa esta mesma leitura
@@ -1849,7 +1876,21 @@ de margem a margem, com a dica do cursor, a gaveta da esteira e a trajetória do
 #cl3 .s3-tip .g{display:grid;grid-template-columns:auto auto;gap:2px 14px;margin-top:6px}
 #cl3 .s3-tip .g span:nth-child(odd){color:#AEB7C4}#cl3 .s3-tip .g span:nth-child(even){text-align:right;font-weight:650}
 #cl3 .s3-tip .x{margin-top:7px;color:#AEB7C4;font-size:11.5px}
-@media (max-width:1180px){#cl3 .duo{grid-template-columns:1fr}}
+#cl3 .ld-alto{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px 34px;align-items:start;margin-bottom:12px}#cl3 .ld-alto .ps{margin-bottom:0}#cl3 #ld-acerto h4{margin:3px 0 8px;font-size:13px;font-weight:650;color:var(--t)}
+#cl3 .ld-m3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}#cl3 .ld-m3>div{display:grid;grid-template-columns:1fr auto;gap:5px 8px;font-size:12.5px;color:var(--s)}#cl3 .ld-m3 b{color:var(--t)}#cl3 .ld-m3 i{grid-column:1/3;height:8px;border-radius:4px;background:#DCE3EB;overflow:hidden}#cl3 .ld-m3 u{display:block;height:100%;border-radius:4px;background:var(--az)}
+#cl3 .ld-k{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}#cl3 .ld-k>*{position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 11px;padding:10px 14px 14px;border:1px solid #DCE3EB;border-radius:12px;background:#fff;color:var(--t);font:inherit;text-align:left;min-width:0}
+#cl3 .ld-k b{font:700 26px/1 Georgia,serif}#cl3 .ld-k span{font-size:13.5px;line-height:1.2}#cl3 .ld-k small{font-size:12.5px;color:var(--s)}#cl3 .ld-k i{position:absolute;left:0;bottom:0;height:4px}
+#cl3 .ld-k div{background:#F4F6F9}#cl3 .ld-k button{cursor:pointer}#cl3 .ld-k button:hover{border-color:var(--az2)}#cl3 .ld-k button[aria-pressed="true"]{border-color:var(--az);box-shadow:0 0 0 1.5px var(--az);background:#F1F6FC}
+#cl3 .ld-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 10px;font-size:13px;color:var(--s)}#cl3 #ld-pts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}#cl3 .ld-f button{min-height:32px;padding:0 12px;border:1px solid #CFD8E3;border-radius:999px;background:#fff;color:var(--t);font:600 13px/1 inherit;font-family:inherit;cursor:pointer}#cl3 .ld-f button small{font-weight:400;color:var(--s)}
+#cl3 .ld-f button[aria-pressed="true"]{background:var(--az);border-color:var(--az);color:#fff}#cl3 .ld-f button[aria-pressed="true"] small{color:#DCE9F7}#cl3 .ld-f input{margin-left:auto;width:min(280px,100%);min-height:34px;padding:0 12px;border:1px solid #CFD8E3;border-radius:10px;background:#fff;color:var(--t);font:inherit}#cl3 #ld-n{min-width:74px;text-align:right;font-variant-numeric:tabular-nums}
+#cl3 :is(.ld-cab,.ld-l){display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1.25fr) minmax(0,1.25fr) minmax(0,.75fr);gap:0 18px}#cl3 .ld-cab{position:sticky;top:0;z-index:2;padding:7px 10px 7px 14px;background:#E6ECF3;font-size:12.5px;font-weight:650;color:#33404F}
+#cl3 #ld-lista{max-height:min(560px,calc(100vh - 190px));overflow-y:auto;overscroll-behavior:auto;scrollbar-width:thin;border:1px solid #DCE3EB;border-radius:10px;background:#fff}#cl3 #ld-lista:focus-visible{outline:2px solid var(--az2);outline-offset:2px}
+#cl3 .ld-l{padding:8px 10px 8px 14px;border-bottom:1px solid #E8EDF3;font-size:13px;line-height:1.35;color:var(--t)}#cl3 .ld-l:hover{background:#F6F9FC}#cl3 .ld-l p{margin:0}#cl3 .ld-t b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:650}#cl3 .ld-t small{display:block;font-size:12px;color:var(--s);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cl3 .ld-a{display:flex;gap:14px;font-size:12.5px}#cl3 .ld-a :is(a,button){padding:0;border:0;background:none;color:var(--az);font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}#cl3 .ld-r{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#cl3 .ld-c{position:relative;min-width:0}#cl3 .ld-c b{font-weight:600}
+#cl3 .dif{background:#FFE9DC;color:#9A3209;border-radius:4px;padding:0 5px;margin-left:-5px}#cl3 .ld-c em{margin-left:8px;font-style:normal;font-size:12px;font-weight:650}#cl3 .ld-c .sim{color:var(--ok)}#cl3 .ld-c .nao{color:#B3261E}#cl3 .ld-m{color:var(--s);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#cl3 .ld-p{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px;margin-top:8px}#cl3 .ld-p[hidden]{display:none}#cl3 blockquote{margin:0;padding:8px 12px;border-radius:8px;background:#EEF3F9;font-size:12.5px;line-height:1.45;color:var(--t)}#cl3 blockquote b{display:block;color:#B3261E}
+#cl3 .ld-mais{display:block;width:100%;min-height:40px;border:0;background:#F1F6FC;color:var(--az);font:600 13px/1 system-ui;cursor:pointer}#cl3 :is(.ld-vz,.ld-nota){margin:0;padding:10px 14px;font-size:12.5px;color:var(--s)}#cl3 .ld-nota{padding:8px 0 0}#cl3 #s3-dupla button:focus-visible{outline:2px solid var(--az2);outline-offset:2px}
+@media (max-width:1180px){#cl3 .duo{grid-template-columns:1fr}#cl3 .ld-alto{grid-template-columns:1fr}#cl3 .ld-k{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:980px){#cl3 .s3-topo{grid-template-columns:1fr}#cl3 .s3-kpis{grid-template-columns:repeat(2,1fr)}
  #cl3 .ab .ln,#cl3 .ab .cab,#cl3 .ba .ln,#cl3 .ba .cab{grid-template-columns:1fr;gap:6px}#cl3 .cab{display:none}}
 </style>
@@ -1865,29 +1906,46 @@ de margem a margem, com a dica do cursor, a gaveta da esteira e a trajetória do
   <div class="pn ba"><h3>Os balcões: de onde vêm os livros</h3><p class="ps">Cada fonte de origem, da maior para a menor: quantos livros ela traz, a parte dos 12 itens já certificada (verde) e a parte com o site oficial (azul).</p>
     <div id="s3-aviso-ba"></div><div class="cab"><span>Balcão e livros</span><span>Itens certificados · site oficial</span></div><div class="linhas" id="s3-ba"></div></div></div>
   <!-- 24/12/2026 (titular: «Ligar em observação»): a leitura dupla dos editais que aguardam o Claude; só mostra, nada é decidido aqui -->
-  <div class="pn" id="s3-dupla"><h3>Leitura dupla, em observação</h3><p class="ps">Cada edital que aguarda o Claude é lido também pelo código do sistema e pela inteligência própria do Eldorado. Aqui estão os que os dois entenderam de forma diferente. Nada é liberado nem descartado por esta leitura: o Claude continua lendo todos.</p>
-    <div id="s3-dupla-corpo" class="ps">carregando…</div></div>
+  <div class="pn" id="s3-dupla"><div class="ld-alto"><div><h3>Leitura dupla, em observação</h3><p class="ps">Cada edital que aguarda o Claude é lido também pelo código do sistema e pela inteligência própria do Eldorado. Nada é liberado nem descartado por esta leitura: o Claude continua lendo todos.</p></div><div id="ld-acerto"></div></div>
+    <div id="s3-dupla-corpo">carregando…</div></div>
   <div class="s3-tip" id="s3-tip"></div>
 </section>
 <script>
 (function(){
-  const a=document.getElementById("s3-dupla-corpo"),E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const D=p=>!p?"não achou o prazo":p==="continuo"?"sem data final":"até "+p.split("-").reverse().join("/");
-  const L=(n,r,ok)=>`<div style="flex:1 1 260px;min-width:0"><b>${n}</b>${ok==null?"":ok?' <span style="color:#1E7E4B">acertou</span>':' <span style="color:#B3261E">errou</span>'}<br>${r.decisao==="fora"?"não é para a associação"+(r.motivo?": "+E(r.motivo):""):"pode participar"} · ${D(r.prazo)}${r.encerrado?" (já encerrou)":""}${r.anos?` · ${E(r.anos)} ano${r.anos>1?"s":""} de existência`:""}</div>`;
-  const X=x=>{const c=x.claude,url=/^https?:/.test(x.documento||"")?x.documento:"";
-    const pr=Object.values(x.provas||{}).filter(p=>p&&p.trecho);
-    return `<div style="border:1px solid #E3E7ED;border-radius:12px;padding:12px 14px;margin:0 0 8px;font-size:13px;line-height:1.5;color:#23272E">
-      <div style="font-weight:650">${E(x.titulo)}</div><div style="color:#5E6672;margin-bottom:6px">${x.orgao?E(x.orgao)+" · ":""}${(x.divergencias||[]).length?"discordam em: "+x.divergencias.map(E).join(", "):x.resultado==="sem prazo"?"nenhum dos dois achou o prazo":"concordam"}${url?` · <a href="${E(url)}" target="_blank" rel="noopener noreferrer">${x.na_divulgacao?"abrir a página de divulgação (o edital não foi achado)":"abrir o edital"} ↗</a>`:""}</div>
-      <div style="display:flex;gap:16px;flex-wrap:wrap">${L("Código do sistema",x.sistema,c&&c.sistema_acertou)}${L("Inteligência própria",x.ia,c&&c.ia_acertou)}</div>
-      ${c?`<div style="margin-top:6px"><b>Claude:</b> ${c.decisao==="fora"?"não é para a associação":"pode participar"} · ${D(c.prazo)}</div>`:""}
-      ${pr.length?`<details style="margin-top:6px"><summary style="cursor:pointer;color:#1F5B99">As frases do edital que a inteligência própria citou</summary>${pr.map(p=>`<p style="margin:6px 0 0">“${E(p.trecho)}”${p.existe?"":' <b style="color:#B3261E">esta frase não foi encontrada no edital</b>'}</p>`).join("")}</details>`:""}</div>`;};
+  /* R146 (titular, 02/01/2027: «aprimore a apresentação destes indicadores com UX design para aproveitar melhor todo o espaço»): os indicadores ocupam a largura toda e são
+     também o filtro; embaixo, uma tabela põe as duas leituras e a do Claude lado a lado, com o ponto em que discordam marcado. As frases citadas abrem na própria linha */
+  const a=document.getElementById("s3-dupla-corpo"),E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),$=i=>document.getElementById(i);
+  const D=p=>!p?"sem prazo":p==="continuo"?"sem data final":"até "+p.split("-").reverse().join("/"),pct=(x,n)=>n?Math.round(100*x/n):0,PAG=30;
+  const T=[["discordam","Discordam","#C2410C"],["sem prazo","Nenhum achou o prazo","#B8862B"],["concordam","Concordam","#1E7E4B"]],f={r:"discordam",p:"",q:"",n:PAG};let I=[],t={};
+  const L=(r,c,ok,dif)=>`<div class="ld-c"><span class="ld-r">${c}</span><p><b class="${dif.includes("pode participar")?"dif":""}">${r.decisao==="fora"?"Não serve":"Pode participar"}</b>${ok==null?"":`<em class="${ok?"sim":"nao"}">${ok?"acertou":"errou"}</em>`}</p>
+    <p><span class="${dif.includes("prazo")?"dif":""}">${D(r.prazo)}${r.encerrado?", já encerrou":""}</span></p>${r.anos||dif.includes("tempo mínimo")?`<p><span class="${dif.includes("tempo mínimo")?"dif":""}">${r.anos?`pede ${E(r.anos)} ano${r.anos>1?"s":""} de existência`:"não achou tempo mínimo"}</span></p>`:""}${r.decisao==="fora"&&r.motivo?`<p class="ld-m" title="${E(r.motivo)}">${E(r.motivo)}</p>`:""}</div>`;
+  const X=x=>{const c=x.claude,url=/^https?:/.test(x.documento||"")?x.documento:"",pr=Object.values(x.provas||{}).filter(p=>p&&p.trecho),dv=x.divergencias||[];
+    return `<article class="ld-l"><div class="ld-t"><b title="${E(x.titulo)}">${E(x.titulo)}</b><small>${E(x.orgao||"")}</small><p class="ld-a">${url?`<a href="${E(url)}" target="_blank" rel="noopener noreferrer" title="${x.na_divulgacao?"O edital não foi achado: este é o site que o divulgou":"Abrir o edital"}">${x.na_divulgacao?"Só a divulgação":"Edital"} ↗</a>`:""}${pr.length?`<button type="button" class="ld-b" aria-expanded="false">Frases citadas (${pr.length})</button>`:""}</p></div>
+      ${L(x.sistema,"Código do sistema",c&&c.sistema_acertou,dv)}${L(x.ia,"Inteligência própria",c&&c.ia_acertou,dv)}
+      <div class="ld-c ld-cl">${c?`<span class="ld-r">Claude</span><p><b>${c.decisao==="fora"?"Não serve":"Pode participar"}</b></p><p>${D(c.prazo)}</p>`:`<span class="ld-r">Claude</span><p class="ld-m">Ainda não leu</p>`}</div>
+      ${pr.length?`<div class="ld-p" hidden>${pr.map(p=>`<blockquote>“${E(p.trecho)}”${p.existe?"":"<b>Esta frase não foi encontrada no edital</b>"}</blockquote>`).join("")}</div>`:""}</article>`;};
+  const liso=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  function lista(){const q=liso(f.q),base=I.filter(x=>f.r==="claude"?x.claude:x.resultado===f.r),l=base.filter(x=>(!f.p||(x.divergencias||[]).includes(f.p))&&(!q||liso(x.titulo+" "+(x.orgao||"")).includes(q)));
+    const pts={};base.forEach(x=>(x.divergencias||[]).forEach(y=>pts[y]=(pts[y]||0)+1));
+    a.querySelectorAll(".ld-k button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===f.r));
+    $("ld-pts").innerHTML=Object.keys(pts).length>1?`<span>Discordam em</span><button type="button" data-p="" aria-pressed="${!f.p}">Tudo</button>`+Object.entries(pts).sort((x,y)=>y[1]-x[1]).map(([k,n])=>`<button type="button" data-p="${E(k)}" aria-pressed="${f.p===k}">${E(k.charAt(0).toUpperCase()+k.slice(1))} <small>${n}</small></button>`).join(""):"";
+    $("ld-n").textContent=`${Math.min(f.n,l.length)} de ${l.length}`;
+    $("ld-lista").innerHTML=(l.length?'<div class="ld-cab" aria-hidden="true"><span>Edital</span><span>Código do sistema</span><span>Inteligência própria</span><span>Claude</span></div>':"")+(l.slice(0,f.n).map(X).join("")+(l.length>f.n?`<button type="button" class="ld-mais">Mostrar mais ${Math.min(PAG,l.length-f.n)}</button>`:"")||'<p class="ld-vz">Nenhum edital com este filtro.</p>');}
   fetch("dados/leitura_dupla.json?v="+Date.now()).then(r=>r.ok?r.json():null).then(d=>{
     if(!d||d.erro){a.textContent="A leitura dupla não foi montada nesta publicação"+(d&&d.erro?": "+d.erro:"")+".";return;}
-    const t=d.totais,q=d.conferidos_pelo_claude||{},I=d.itens||[],dis=I.filter(x=>x.resultado==="discordam"),sem=I.filter(x=>x.resultado==="sem prazo"),sim=I.filter(x=>x.resultado==="concordam");
-    const g=(n,xs,ab)=>xs.length?`<details ${ab?"open":""} style="margin-top:10px"><summary style="cursor:pointer;font-weight:650;color:#23272E">${n} (${xs.length})</summary><div style="margin-top:8px">${xs.map(X).join("")}</div></details>`:"";
-    a.innerHTML=`<div class="s3-kpis"><div class="kpi al"><b>${t.discordam}</b><span>os dois discordam</span></div><div class="kpi ok"><b>${t.concordam}</b><span>os dois concordam</span></div><div class="kpi"><b>${t.sem_prazo}</b><span>nenhum dos dois achou o prazo</span></div><div class="kpi"><b>${t.nao_abriram}</b><span>o documento não abriu</span></div><div class="kpi"><b>${t.aguardam_a_leitura_dupla}</b><span>ainda sem a leitura dupla</span></div></div>
-      <p style="margin:10px 0 0">${q.conferidos?`O Claude já confirmou ${q.conferidos} destes editais: o código acertou ${q.sistema} e a inteligência própria, ${q.ia}. Quando os dois concordavam, acertaram ${q.acordos_certos} de ${q.acordos}.`:"O acerto de cada um aparece aqui quando o Claude ler os mesmos editais."}${t.na_divulgacao?` Em ${t.na_divulgacao} deles, só a página de divulgação abriu, não o edital: ali o acordo prova menos.`:""}</p>
-      ${g("Discordam",dis,true)}${g("Nenhum achou o prazo",sem,false)}${g("Concordam",sim,false)}`;
+    t=d.totais;I=d.itens||[];const q=d.conferidos_pelo_claude||{},n={"discordam":t.discordam,"sem prazo":t.sem_prazo,"concordam":t.concordam},tot=t.discordam+t.sem_prazo+t.concordam+t.nao_abriram+t.aguardam_a_leitura_dupla,lidos=I.filter(x=>x.claude).length;
+    const cx=(r,v,c,k)=>{const m=`<b style="color:${c}">${v}</b><span>${r}</span><small>${pct(v,tot)}%</small><i style="background:${c};width:${pct(v,tot)}%"></i>`;return k?`<button type="button" data-r="${k}">${m}</button>`:`<div>${m}</div>`};
+    const me=(r,x,y)=>`<div><span>${r}</span><b>${x} de ${y}</b><i><u style="width:${pct(x,y)}%"></u></i></div>`;
+    $("ld-acerto").innerHTML=q.conferidos?`<h4>Quem acertou, nos ${q.conferidos} que o Claude já leu</h4><div class="ld-m3">${me("Código do sistema",q.sistema,q.conferidos)}${me("Inteligência própria",q.ia,q.conferidos)}${me("Quando concordavam",q.acordos_certos,q.acordos)}</div>`:`<h4>Quem acertou</h4><p class="ps">Aparece aqui quando o Claude ler os mesmos editais.</p>`;
+    a.innerHTML=`<div class="ld-k" role="group" aria-label="Escolher o grupo de editais">${T.map(([k,r,c])=>cx(r,n[k],c,k)).join("")}${cx("O documento não abriu",t.nao_abriram,"#5E6672")}${cx("Ainda sem a leitura",t.aguardam_a_leitura_dupla,"#5E6672")}</div>
+      <div class="ld-f"><div id="ld-pts" role="group" aria-label="Filtrar pelo ponto em que discordam"></div>${lidos?`<button type="button" class="ld-so" aria-pressed="false">Só os que o Claude leu <small>${lidos}</small></button>`:""}<input type="search" placeholder="Procurar edital ou órgão" aria-label="Procurar edital ou órgão"><span id="ld-n" aria-live="polite"></span></div>
+      <div id="ld-lista" tabindex="0" aria-label="Editais da leitura dupla"></div>${t.na_divulgacao?`<p class="ld-nota">Em ${t.na_divulgacao} editais só a página de divulgação abriu, não o edital: ali o acordo prova menos.</p>`:""}`;
+    const so=a.querySelector(".ld-so");lista();
+    a.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
+      if(b.classList.contains("ld-b")){const p=b.closest(".ld-l").querySelector(".ld-p");p.hidden=!p.hidden;b.setAttribute("aria-expanded",!p.hidden);return}
+      if(b.classList.contains("ld-mais")){const k=f.n;f.n+=PAG;const y=$("ld-lista").scrollTop;lista();$("ld-lista").scrollTop=y;const l=$("ld-lista").children[k+1];if(l){l.tabIndex=-1;l.focus({preventScroll:true})}return}
+      if(b===so)f.r=f.r==="claude"?"discordam":"claude";else if("r" in b.dataset)f.r=b.dataset.r;if("p" in b.dataset)f.p=b.dataset.p;else f.p="";f.n=PAG;if(so)so.setAttribute("aria-pressed",f.r==="claude");lista();$("ld-lista").scrollTop=0;});
+    a.querySelector("input").addEventListener("input",ev=>{f.q=ev.target.value;f.n=PAG;lista();$("ld-lista").scrollTop=0});
   }).catch(()=>{a.textContent="A leitura dupla não carregou agora.";});
 })();
 </script>
@@ -4579,7 +4637,7 @@ function estrelasDeAbate(n, novos, ab){
 function desenhaPostoPiloto(alvo){
   const el=$(alvo||"pil-posto"); if(!el)return; const E=window._ESQ;
   if(!window._ESPR&&!window._esprPedido){ window._esprPedido=1; fetch("dados/espiao.json?v="+Date.now()).then(r=>r.ok?r.json():null).then(j=>{ if(j){ window._ESPR=j; desenhaPostoPiloto(alvo); } }).catch(()=>{}); }
-  if(!E){ carregaEsquadrilha().then(()=>desenhaPostoPiloto(alvo)); return; }
+  if(!E){ carregaEsquadrilha().then(()=>{ if(window._ESQ) desenhaPostoPiloto(alvo); }); return; }   // sem o arquivo, espera o relógio de um minuto: pedir de novo na hora travava a página
   const at=E.missao_atual, L=E.ultimas||[], tot=E.total_abates||0;
   const motores=Object.entries(E.abates||{}).sort((a,b)=>b[1].n-a[1].n).slice(0,6);
   setTimeout(()=>{ try{ desenhaPostoInterceptador("int-posto"); desenhaPostoInterceptador("int-posto-bussola"); }catch(e){} }, 300);

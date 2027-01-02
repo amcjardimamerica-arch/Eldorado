@@ -140,18 +140,19 @@ def test_o_lago_dos_prazos():
     """28/10/2026 (titular): o calendário do Eldorado com o giroscópio Serpentes de Jade à esquerda, em 3/5 da tela (embutido,
     sem servidor externo, sempre na versão nova; o mouse não o move; ao passar o mouse numa oportunidade, o mostrador da
     esfera mostra o prazo dela); sem a gaiola; o giroscópio mais rápido; as serpentes no enquadramento; os raios centrados
-    na esfera; à direita, em 40%, o quadro claro e sem rolagem própria (o objeto acompanha a página) (os dias em colunas, o nome dentro da faixa): as 10 que vencem primeiro por área."""
+    na esfera; à direita, em 40%, o quadro claro, com os dias em colunas. R145 (titular, 02/01/2027): a página não rola, o objeto fica travado e só a
+    lista rola, com todas as do mês e o filtro por tema (no lugar de «sem rolagem própria» e das 10 por área)."""
     from pathlib import Path
 
     p = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
     g = Path("eldorado/base/painel/pagina/giroscopio/giroscopio.html").read_text(encoding="utf-8")
     assert '<div id="sj">' in p and 'src="giroscopio/giroscopio.html?v=20261030d"' in p   # R141 (01/01/2027): a paisagem de dia no lugar do céu estrelado
-    assert "grid-template-columns:minmax(0,6fr) minmax(0,4fr)" in p and "#sj .palco{position:sticky;top:8px;height:calc(100vh - 16px)" in p
-    assert "--c-fundo:#F7F4EC" in p and 'class="rolagem"' not in p and "overflow:clip" in p  # o quadro claro, sem rolagem própria  # 3/5 e 2/5
+    assert "grid-template-columns:minmax(0,6fr) minmax(0,4fr)" in p and "html:has(#v-calendario:not(.oculto)){overflow:hidden}" in p   # R145
+    assert "--c-fundo:#F7F4EC" in p and "#sj #sj-lista{flex:1;min-height:0;overflow-y:auto" in p and "overflow:clip" in p  # o quadro claro; só a lista rola (R145)
     assert "#sj .raios,#sj .raios2,#sj .halo{position:absolute;left:50%;top:50%" in p  # no centro da esfera (deslocada 6%, 29/10/2026)
     bloco = p[p.index('<div id="sj">') : p.index("</nav>", p.index('<div id="sj">'))]
     assert bloco.count('class="grupo"') == 3 and 'data-ir="farol:f-biblioteca"' in bloco
-    assert 'tipo:"prazos"' in p and 'tipo:"selecionar"' in p and "g[a].slice(0,10)" in p and "const CANON=" in p
+    assert 'tipo:"prazos"' in p and 'tipo:"selecionar"' in p and "g[a].slice(0,10)" not in p and "const CANON=" in p
     assert "z-index:2;pointer-events:none}" in p  # o mouse não move o objeto
     assert "cdn.jsdelivr.net" not in g and 'src="three.min.js"' in g and "controls.enableZoom = false;" in g
     assert "TorusGeometry(GR * 1.12" not in g and "a1 += dt * (0.44" in g and "controls.enabled = false;" in g and "rmax: 2.9" in g

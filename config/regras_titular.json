@@ -2699,6 +2699,51 @@
     "testes/test_farol_ficha_do_drive_0101.py::test_o_que_sai_enquanto_o_farol_olha_nao_e_oferecido",
     "testes/test_farol_ficha_do_drive_0101.py::test_a_falha_de_leitura_nao_vira_falha_da_gravacao_e_a_guardada_leva_os_links"
    ]
+  },
+  {
+   "id": "R144",
+   "data": "2027-01-02",
+   "tema": "Botão central menor em todas as páginas",
+   "regra": "O botão central de navegação tem 70% do tamanho que tinha no alto da tela e 46% com a página rolada, em todas as páginas do Eldorado e do Farol. Com o mouse em cima ou com o teclado, volta aos 70%. O pássaro, o lugar do pouso e a fila de opções abaixo dele continuam como na R139, e as letras dos botões continuam legíveis. O espaço que sobrou no alto das páginas é do conteúdo.",
+   "porque": "titular, 02/01/2027: «Reduza o tamanho do icone central de navegação das paginas em todas as paginas.»",
+   "revoga": {
+    "R139": "só o tamanho («grande no alto da tela», em 100%, e 58% ao rolar); o resto da R139 continua"
+   },
+   "onde": "eldorado/base/painel/pagina/amc-menu.css; eldorado/base/painel/pagina/farol-gestao.css",
+   "travas": [
+    "testes/test_telas_0201.py::test_o_botao_central_menor_em_todas_as_paginas",
+    "testes/test_telas_0201.py::test_as_letras_do_botao_menor_continuam_legiveis"
+   ]
+  },
+  {
+   "id": "R145",
+   "data": "2027-01-02",
+   "tema": "Calendário: o objeto 3D travado, a lista que rola e o filtro por tema",
+   "regra": "Na página do Calendário a página não rola: o objeto 3D fica travado na tela e só a janela lateral de seleção rola. No alto da janela fica o filtro por tema, de um toque, com a conta de cada tema, e o padrão é Todos; o edital entra em cada tema que o campo da área cita. Cada edital ocupa duas linhas, com os dias que faltam, o nome, o tema, o valor, o lugar e o órgão, e mantém a medida: os dias do mês em colunas, hoje, o começo, a faixa e o último dia. A lista mostra todos os editais do mês, pelo que fecha antes. O que não serve à associação continua a um clique (R67).",
+   "porque": "titular, 02/01/2027: «Trave o objeto 3D do calendário para não ficar rolando pela página, deixando apenas a janela lateral de seleção com rolagem. Aprimore a apresentação desta janela lateral […] ocupe menos espaço e permita visualizar mais editais. Crie um filtro por tema para seleção rápida no topo tendo como padrão todos. A metodologia de medição do edital com apresentação de 30 dias do mês e dias restantes deve ser mantido».",
+   "revoga": {
+    "decisão de 28/10/2026 (calendário)": "o quadro «sem rolagem própria (o objeto acompanha a página)» e «as 10 que vencem primeiro por área»: agora a janela rola e mostra todas, com o filtro por tema"
+   },
+   "onde": "eldorado/base/painel/pagina/dashboard.html (#sj)",
+   "travas": [
+    "testes/test_telas_0201.py::test_o_calendario_trava_o_objeto_e_so_a_lista_rola",
+    "testes/test_telas_0201.py::test_o_filtro_por_tema_comeca_em_todos_e_nao_perde_edital",
+    "testes/test_telas_0201.py::test_a_medida_do_mes_e_os_dias_que_faltam_continuam",
+    "testes/test_telas_0201.py::test_na_tela_de_verdade_a_pagina_nao_rola_e_o_filtro_funciona"
+   ]
+  },
+  {
+   "id": "R146",
+   "data": "2027-01-02",
+   "tema": "Leitura dupla: os indicadores na largura inteira",
+   "regra": "No Cartório, a Leitura dupla usa a largura inteira do quadro. Os indicadores são também o filtro da lista; as duas leituras e a do Claude ficam lado a lado, com o ponto em que discordam marcado, e as frases citadas abrem na própria linha. A tela continua dizendo que nada é liberado nem descartado por esta leitura.",
+   "porque": "titular, 02/01/2027: «os indicadores dela estão em meia página. Quero que aprimore a apresentação destes indicadores com UX design para aproveitar melhor todo o espaço e disposição da navegação, evitando espaços na janela»",
+   "revoga": {},
+   "onde": "eldorado/base/painel/pagina/dashboard.html (#s3-dupla)",
+   "travas": [
+    "testes/test_telas_0201.py::test_a_leitura_dupla_usa_a_largura_toda_e_filtra",
+    "testes/test_telas_0201.py::test_na_tela_de_verdade_a_leitura_dupla_ocupa_a_janela"
+   ]
   }
  ]
 }

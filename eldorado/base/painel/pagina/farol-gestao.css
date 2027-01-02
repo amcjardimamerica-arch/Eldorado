@@ -38,7 +38,7 @@
 /* ---- o topo: só o botão central ---- */
 .fg #amc-topo .pg .row #amc-sub-1{--dx:-280px!important}.fg #amc-topo .amc-opt[aria-current]{outline:3px solid var(--luz);outline-offset:1px}
 /* com a página rolada, a logomarca pequena fica no centro da barra do título; ao abrir, um claro separa os botões do texto de baixo */
-.fg.amc-compacto #amc-topo{top:-12px}.fg #amc-topo::before{content:"";position:absolute;inset:0 0 auto;height:254px;background:linear-gradient(var(--fundo) 84%,transparent);opacity:0;transition:opacity .15s;pointer-events:none}
+.fg.amc-compacto #amc-topo{top:-8px}.fg #amc-topo::before{content:"";position:absolute;inset:0 0 auto;height:186px;background:linear-gradient(var(--fundo) 84%,transparent);opacity:0;transition:opacity .15s;pointer-events:none}
 .fg.amc-compacto #amc-topo:has(.pg:hover,.pg.is-open,.pg:focus-within)::before{opacity:1}
 /* o céu da noite, parado e leve: as estrelas são pontos do próprio fundo */
 /* ---- o painel da associação (R91): os cartões de todas, os indicadores, o radar e o resumo; a parte tocada abre no lugar do radar ---- */
@@ -95,7 +95,7 @@ body.noite.ceu :is(.fg-cab>p,#fg-pagina>p,#fg-pagina>*>p,#pv-titulo h1){text-sha
 .fg main{max-width:1400px;margin:0 auto;padding:1px 24px 80px;outline:none;position:relative}
 /* o Voltar e as ações dividem a linha com o botão central; o nome da página fica embaixo dele, com o fio colorido, como no painel */
 #fg-topo{position:sticky;top:10px;z-index:60;display:grid;grid-template-columns:minmax(0,1fr) 600px minmax(0,1fr);gap:16px;align-items:center;height:48px;margin-top:26px;pointer-events:none}#fg-topo>*{pointer-events:auto}#fg-tit2{visibility:hidden;font:400 22px/1.1 "IM Fell English SC",Georgia,serif;color:var(--titulo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fg #pv-titulo{margin:77px 0 22px;transition:opacity .18s}.fg #pv-titulo h1{margin:0;font:400 34px/1.2 "IM Fell English SC",Georgia,serif;letter-spacing:.01em;color:var(--titulo);text-shadow:var(--brilho);text-align:center;outline:none}
+.fg #pv-titulo{margin:50px 0 22px;transition:opacity .18s}.fg #pv-titulo h1{margin:0;font:400 34px/1.2 "IM Fell English SC",Georgia,serif;letter-spacing:.01em;color:var(--titulo);text-shadow:var(--brilho);text-align:center;outline:none}
 #fg-dir{justify-content:flex-end;flex-wrap:nowrap}#fg-dir select{flex:0 1 280px;min-width:0;width:auto;max-width:280px;min-height:44px;padding:8px 14px;font-size:14.5px;text-overflow:ellipsis}#fg-dir .fg-bt{white-space:nowrap}
 /* só computador (R117): em janela menor que 900 pontos a página não encolhe, ela rola para o lado */
 html:has(>.fg){overflow-x:auto}body.fg{min-width:900px;overflow-x:clip}
@@ -217,7 +217,7 @@ button.fg-passo{border:0;background:none;width:calc(100% + 20px);text-align:left
 .fg:has(#fg-cal) #fg-aviso{bottom:104px}.fg:has(#fg-cal) #fg-aviso:not(.on){visibility:hidden}
 /* nesta tela o nome da página e as abas encolhem, para a mesa caber inteira */
 .fg:has(#fg-cal) #pv-titulo{margin:12px 0 0;height:0}.fg:has(#fg-cal) .pv-fio{display:none}.fg:has(#fg-cal) #pv-titulo h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.fg:has(#fg-cal) .pr .fg-abas{margin-bottom:10px}.fg:has(#fg-cal) .pr .fg-abas button{padding:4px 10px 6px 6px;min-height:44px}.fg:has(#fg-cal) .pr .fg-abas .pv-ic{width:32px;height:32px}.fg:has(#fg-cal) .pr .fg-abas .pv-ic svg{width:24px;height:24px}.fg:has(#fg-cal) .pr .fg-abas small{display:none}
-@media(min-width:1101px){.fg:has(#fg-cal) #fg-topo{margin-top:26px;grid-template-columns:minmax(0,1fr) 600px minmax(0,1fr)}.fg:has(#fg-cal) #pv-titulo{margin-top:26px}.fg:has(#fg-cal):not(.amc-compacto) #amc-topo .pg{transform:scale(.76)}}
+@media(min-width:1101px){.fg:has(#fg-cal) #fg-topo{margin-top:26px;grid-template-columns:minmax(0,1fr) 600px minmax(0,1fr)}.fg:has(#fg-cal) #pv-titulo{margin-top:26px}}
 /* tela baixa, de notebook: some o que se lê também no relatório, e os tanques ficam com a altura que sobra */
 @media(max-height:799px) and (min-width:1181px){.ck-tr .op button{min-height:28px;padding-block:1px}#cal-det .ck-x{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ck{--ck-h:clamp(44px,calc(100vh - 748px),150px);gap:7px;padding-top:10px!important}.ck-a{padding-block:5px 6px;gap:4px}.ck-a p{min-height:0}.ck-a p:has(.cu) small{display:none}.ck-d{padding-top:7px}.ck-d>header{margin-bottom:6px}.ck-d>header p{display:none}.ck-d>header .fg-bt{margin-left:auto;min-height:30px;padding-block:3px}.ck-d li{padding:7px 11px;gap:4px}.ck-i input,.ck-i .fg-bt.mini{min-height:34px;padding-block:3px}.ck .cl-s{padding-block:6px}}
 @media(max-height:730px) and (min-width:1181px){.ck{--ck-h:clamp(40px,calc(100vh - 688px),110px)}.ck-x{display:none}}
@@ -295,12 +295,12 @@ button.fg-passo{border:0;background:none;width:calc(100% + 20px);text-align:left
 @container (max-width:1000px){.c8,.c7,.c6,.c5,.c4,.c3{grid-column:span 12}.fu{grid-template-columns:repeat(7,minmax(0,1fr))}.pj{grid-template-columns:minmax(0,1fr) 170px}.pj .tl{grid-column:1/-1;grid-row:2}}
 @media(max-width:1400px){#fg-topo.preso .fg-volta em{display:none}}
 /* sem largura para o Voltar e as ações ao lado do botão central, eles descem para a linha do nome da página */
-@media(max-width:1400px){#fg-topo{margin-top:150px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.fg #pv-titulo{margin-top:-46px}.fg-volta em{display:none}#fg-dir select{max-width:220px}
+@media(max-width:1400px){#fg-topo{margin-top:122px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.fg #pv-titulo{margin-top:-46px}.fg-volta em{display:none}#fg-dir select{max-width:220px}
  .fg-abas:not(.passo):not(.fx-abas) button{min-width:0;gap:10px;padding:8px 14px 10px 10px}.fg-abas:not(.passo) .pv-ic{width:38px;height:38px}.fg-abas:not(.passo) .pv-ic svg{width:28px;height:28px}.fg-abas:not(.passo){gap:8px}}
 /* ao lado do botão central, a caixa da associação só vai até onde ele começa */
 @media(min-width:1401px){#fg-dir select{max-width:min(280px,calc(50vw - 490px))}}
 @media(max-width:900px){.ag .ag-barra{margin-left:0}}
-@media(max-width:1000px){#fg-topo{margin-top:130px}.fg #pv-titulo{margin-top:8px}.fg:not(.amc-compacto) #amc-topo .pg,.fg.amc-compacto #amc-topo .pg:is(:hover,:focus-within){transform:scale(.8)}}
+@media(max-width:1000px){#fg-topo{margin-top:130px}.fg #pv-titulo{margin-top:8px}.fg:not(.amc-compacto) #amc-topo .pg,.fg.amc-compacto #amc-topo .pg:is(:hover,:focus-within){transform:scale(.6)}}
 @media(prefers-reduced-motion:reduce){.fg *{transition:none!important;animation:none!important}}
 @media print{.fg-volta,#fg-dir,.tp-s,#amc-topo,#fg-mar,.grupo,.ag-pe,.fg-bts,.fg-bt,#fg-aviso,.fg-abas,.fg-filtro{display:none!important}.fg main{padding:0;margin:0}.tp-l{flex-wrap:wrap}}
 /* a lista única (R114): o ícone de prazo ou de inscrição permanente em cada oportunidade; e os modelos de projeto com os casos do banco (R115) */
