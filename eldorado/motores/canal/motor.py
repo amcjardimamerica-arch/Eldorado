@@ -1183,12 +1183,13 @@ class MotorCanal(Motor):
         m = re.search(rb"""<meta[^>]+article:published_time["'][^>]*content=["'](20\d\d-\d\d-\d\d)""", conteudo)
         publicado = m[1].decode() if m else None
         continua = lambda t: self._continuo(Pista(titulo="", link=f.url, origem=""), None, t)  # noqa: E731
-        c = chamada_da_pagina(conteudo, f.url, lambda t: _prazo_vigente_no_texto(_sem_relacionadas(t), publicado=publicado), continua)
+        c = chamada_da_pagina(conteudo, f.url, lambda t: _prazo_vigente_no_texto(_sem_relacionadas(t), publicado=publicado), continua, publicado)
         if c is None:
             return None
         fim = c.prazo.isoformat() if c.prazo else None
         nome = " ".join(re.findall(r"[a-z0-9]+", _sem_acento(c.titulo)))
-        marca = hashlib.sha256(f"{f.url.rstrip('/')}|{nome}|{fim or 'continuo'}".encode()).hexdigest()[:16]
+        # as datas divergentes sem dono não dão fim (a data errada passaria por prazo informado pela fonte): a chave guarda a última delas
+        marca = hashlib.sha256(f"{f.url.rstrip('/')}|{nome}|{fim or c.ultima or 'continuo'}".encode()).hexdigest()[:16]
         return Pista(titulo=c.titulo, link=f.url, origem="texto da própria página",
                      extra={"chave_da_chamada": f"chamada:{marca}", **({"fim": fim} if fim else {})})
 
