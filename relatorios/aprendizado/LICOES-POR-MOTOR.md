@@ -1,12 +1,12 @@
-# Lista de trabalho de cada motor (2027-01-01)
+# Lista de trabalho de cada motor (2027-01-02)
 
 Refeita todo dia com as lições que o Claude deixa a cada livro lido. «Endereços frios» são os pedaços de site de que o Claude leu oito livros ou mais e não aproveitou nenhum: o livro que vem deles vai para o fim da fila, e continua nela.
 
 | Motor | Lições | Ruídos mais comuns | Endereços frios |
 |---|---:|---|---|
-| espiao | 1894 | página de lista ou institucional (569), edição de ano anterior (490), fora do território (420) |  |
+| espiao | 1901 | página de lista ou institucional (569), edição de ano anterior (490), fora do território (420) |  |
 | site-alteditais | 290 | fora do território (166), edição de ano anterior (62), link oficial genérico (7) |  |
-| site-capitaai | 160 | fora do território (83), edição de ano anterior (22), link oficial genérico (21) | capitaai.com.br/blog, capitaai.com.br/editais-abertos |
+| site-capitaai | 162 | fora do território (83), edição de ano anterior (22), link oficial genérico (21) | capitaai.com.br/blog, capitaai.com.br/editais-abertos |
 | sem motor conhecido | 62 | página de lista ou institucional (4), credenciamento, licitação ou compra (2), link oficial genérico (2) |  |
 | dou | 49 | fonte morta (4), credenciamento, licitação ou compra (4), página de lista ou institucional (3) |  |
 | novo-fundacoes-institutos | 49 | edição de ano anterior (23), página de lista ou institucional (21), fora do território (17) |  |
@@ -17,7 +17,7 @@ Refeita todo dia com as lições que o Claude deixa a cada livro lido. «Endere�
 | governo-federal | 27 | edição de ano anterior (7), resultado ou execução (5), credenciamento, licitação ou compra (4) | gov.br/mds |
 | estaduais-go-gov | 25 | página de lista ou institucional (13), resultado ou execução (5), o portão barrou edital real (2) |  |
 | do-goias | 23 | credenciamento, licitação ou compra (6), resultado ou execução (3), fora do território (1) | goias.gov.br/governo |
-| site-radar-editais-culturais | 21 | fora do território (9), edição de ano anterior (4), link oficial genérico (2) |  |
+| site-radar-editais-culturais | 22 | fora do território (9), edição de ano anterior (4), link oficial genérico (2) |  |
 | congresso-nacional | 20 | página de lista ou institucional (12), órgão trocado pelo divulgador (5), link oficial genérico (4) | camara.leg.br/proposicoesweb, congressonacional.leg.br/web, www12.senado.leg.br/noticias, www25.senado.leg.br/web |
 | editais-do-brasil | 16 | edição de ano anterior (1), página de lista ou institucional (1), credenciamento, licitação ou compra (1) | editaisdobrasil.com/diario-oficial |
 | mpgo-destinacao | 15 | página de lista ou institucional (8), resultado ou execução (8), dado do ato vizinho (5) |  |
@@ -53,11 +53,11 @@ Refeita todo dia com as lições que o Claude deixa a cada livro lido. «Endere�
 
 | Assunto | Lições | O que fazer | Exemplo mais recente |
 |---|---:|---|---|
-| veto na porta | 1287 | transformar em regra de portão, com teste contra os livros bons | Título com clube de futebol e «patrocínio suspenso» é notícia de esporte: barrar na entrada. (L-74694b946cbbe2d7) |
-| data e edição passada | 901 | herdar o ano da publicação quando o prazo vem sem ano; não abrir livro de notícia antiga | Notícia de resultado traz a edição encerrada: levar ao arquivo pela data do resultado. (L-f5ebcf719e13eb49) |
+| veto na porta | 1288 | transformar em regra de portão, com teste contra os livros bons | Seleção de artista sem cachê não é recurso para entidade: barrar quando o regulamento diz que a participação é gratuita e sem ajuda de custo. (L-4f8a031cac84564f) |
+| data e edição passada | 904 | herdar o ano da publicação quando o prazo vem sem ano; não abrir livro de notícia antiga | Fundo social de cooperativa de crédito vale só para quem é cooperado na área dela. O mesmo programa já entrou três vezes por jornais diferentes: juntar pelo nome do programa e pelo ano. (L-8823b4e14ac93cce) |
 | link oficial | 545 | seguir a notícia ou o agregador até o site de quem financia | Endereço provisório de hospedagem (azurewebsites) não é site oficial: conferir o domínio próprio da entidade antes de aceitar. (L-92e01aa63b52fd87) |
 | território | 412 | ler quem publica e onde se pode participar antes de criar o livro | Patrocínio da Itaipu vale só na área dela (Paraná e parte de Mato Grosso do Sul): gravar o território pela página oficial. (L-de496c3dc989df61) |
-| órgão, valor e campos | 405 | tirar órgão e valor da frase que os declara, não do primeiro nome ou número | O mesmo apoio já entrou quatro vezes por divulgadores diferentes. Juntar pelo endereço oficial (iki-small-grants.de) e pelo número da chamada. O prazo certo é o da primeira etapa. O mesmo edital já estava no sistema: jun (L-4d860fa6a2e8f6d8) |
+| órgão, valor e campos | 406 | tirar órgão e valor da frase que os declara, não do primeiro nome ou número | A ficha pegou R$ 3.000.000,00 (teto de receita das microempresas) como valor e a Fundação Vanzolini (citada como certificadora) como financiador. Valor perto de receita bruta não é prêmio, e taxa de inscrição deve aparec (L-9a7c0b5535ddf327) |
 | leitura da página ou do PDF | 233 | abrir com o leitor certo (PDF, OCR, página montada por script, site que recusa robô) | O título da ficha veio do nome do arquivo («Cópia de...»). Quando o PDF está no site de quem realiza, usar o nome da página do programa. O trecho de quem NÃO pode participar traz a condição principal e devia aparecer no  (L-a9be7fc5eb0498ea) |
 
 ## site-alteditais
@@ -77,7 +77,7 @@ Refeita todo dia com as lições que o Claude deixa a cada livro lido. «Endere�
 |---|---:|---|---|
 | veto na porta | 118 | transformar em regra de portão, com teste contra os livros bons | O público «instituições de ensino superior» com sede em outro estado já basta para barrar. A data de 31/05/2031 do título é o fim da execução das bolsas, não da inscrição. (L-abfb1e3072157007) |
 | link oficial | 101 | seguir a notícia ou o agregador até o site de quem financia | A página do agregador já trazia o link do Mapa Cultural do Ceará: o sistema devia seguir esse link, ler «domicílio no Estado do Ceará» e arquivar sozinho. O texto do agregador dizia, errado, que entidade com CNPJ podia p (L-b933f60737d27c04) |
-| território | 88 | ler quem publica e onde se pode participar antes de criar o livro | O público «instituições de ensino superior» com sede em outro estado já basta para barrar. A data de 31/05/2031 do título é o fim da execução das bolsas, não da inscrição. (L-abfb1e3072157007) |
+| território | 90 | ler quem publica e onde se pode participar antes de criar o livro | Edital de fundação de pesquisa de outro estado, com PIBIC ou PIBITI no título, é só para universidade daquele estado e pode ir ao arquivo sozinho. O recurso de 2023 na ficha veio de outra edição. (L-6ecf756b63a86df8) |
 | data e edição passada | 71 | herdar o ano da publicação quando o prazo vem sem ano; não abrir livro de notícia antiga | Nas chamadas da FAPESP, ler a linha «Pré-requisitos»: vínculo com instituição paulista barra a associação. Em chamada de duas etapas, vale o prazo da primeira. (L-523167dd5fc1edb8) |
 | órgão, valor e campos | 57 | tirar órgão e valor da frase que os declara, não do primeiro nome ou número | O valor de R$ 147 da ficha é a assinatura do agregador. O sistema devia ignorar preço de assinatura do divulgador e unir este livro ao que já tem a página oficial. O mesmo edital já estava no sistema: juntar pelo número, (L-0e73b041d2c427ae) |
 | ato certo da edição | 30 | recortar um ato por vez no diário; não juntar dados do ato vizinho | Fundação estadual de pesquisa de outro estado com público «pesquisadores vinculados» deve ir direto ao arquivo. O prazo da ficha (20/01 a 19/02/2027) está na certidão, mas não foi relido por mim. (L-4d89aea9251d2a81) |
@@ -196,8 +196,8 @@ Refeita todo dia com as lições que o Claude deixa a cada livro lido. «Endere�
 
 | Assunto | Lições | O que fazer | Exemplo mais recente |
 |---|---:|---|---|
-| data e edição passada | 18 | herdar o ano da publicação quando o prazo vem sem ano; não abrir livro de notícia antiga | A ficha não trazia o prazo, que estava no texto. Chamamento de outra unidade da federação para executar evento local é fora do território. (L-901a730c9825e234) |
-| território | 14 | ler quem publica e onde se pode participar antes de criar o livro | A ficha não trazia o prazo, que estava no texto. Chamamento de outra unidade da federação para executar evento local é fora do território. (L-901a730c9825e234) |
+| data e edição passada | 19 | herdar o ano da publicação quando o prazo vem sem ano; não abrir livro de notícia antiga | A ficha não trazia o prazo, que estava no texto. Chamamento de outra unidade da federação para executar evento local é fora do território. (L-901a730c9825e234) |
+| território | 15 | ler quem publica e onde se pode participar antes de criar o livro | A ficha não trazia o prazo, que estava no texto. Chamamento de outra unidade da federação para executar evento local é fora do território. (L-901a730c9825e234) |
 | veto na porta | 12 | transformar em regra de portão, com teste contra os livros bons | descartar oportunidade CultBR com 'Investimento previsto R$ 0,00'; exigir data final de inscrição ≥ hoje lida da ficha; uf a partir de 'ENTE RESPONSÁVEL' (L-93204427ba974617) |
 | link oficial | 10 | seguir a notícia ou o agregador até o site de quem financia | A página oficial traz prazo, valor e sede em linhas curtas: ler a página antes do anexo evitaria ficha sem prazo e com valor de outro trecho (R$ 300.000,00). (L-26d89dc94cd9f60e) |
 | órgão, valor e campos | 5 | tirar órgão e valor da frase que os declara, não do primeiro nome ou número | A página oficial traz prazo, valor e sede em linhas curtas: ler a página antes do anexo evitaria ficha sem prazo e com valor de outro trecho (R$ 300.000,00). (L-26d89dc94cd9f60e) |
