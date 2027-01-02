@@ -12,8 +12,11 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from datetime import date
 from pathlib import Path
 from typing import Any
+
+NAO_ABRIU_DIAS, NAO_ABRIU_MAXIMO = 45, 60        # por quanto tempo a página que não abriu é pedida de novo, e quantas por fonte
 
 
 def caminho_do_cerebro(dados: str | Path) -> Path:
@@ -51,6 +54,7 @@ class EstadoMotor:
         self._retornos: set[str] = set()
         self._entregue_fonte: dict[str, str] = {}
         self._por_ler: dict[str, dict[str, dict[str, Any]]] = {}
+        self._paginas: dict[str, dict[str, dict[str, Any]]] = {}
 
     # ---- a entrega ao Cérebro ----
     def _entregar(self, tipo: str, dados: dict[str, Any]) -> None:
@@ -110,6 +114,49 @@ class EstadoMotor:
         ser entregue continua na fila."""
         self._por_ler[fonte] = {**novos, **json.loads(self.assinatura(f"por ler · {fonte}") or "{}")}
         return self._por_ler[fonte]
+
+    # ---- a página do achado que não abriu (02/01/2027): não foi lida, logo não foi recusada; é pedida de novo no dia seguinte ----
+    def _nao_abriu(self, fonte: str) -> dict[str, dict[str, Any]]:
+        if fonte not in self._paginas:
+            self._paginas[fonte] = json.loads(self.assinatura(f"não abriu · {fonte}") or "{}")
+        return self._paginas[fonte]
+
+    def guardar_nao_abriu(self, fonte: str, pista: Any, motivo: str, hoje: date) -> None:
+        """A página entra na fila da fonte, com o que é preciso para pedi-la de novo; sai quando abre ou depois de NAO_ABRIU_DIAS."""
+        fila = self._nao_abriu(fonte)
+        antes = fila.pop(pista.link, None)
+        if antes is None and len(fila) >= NAO_ABRIU_MAXIMO:              # o site inteiro fora do ar: ficam as mais novas
+            fila.pop(next(iter(fila)))
+        extra = {k: v for k, v in (pista.extra or {}).items() if k not in ("documento_texto", "_item")}
+        fila[pista.link] = {"em": (antes or {}).get("em") or hoje.isoformat(), "ultima": hoje.isoformat(), "titulo": (pista.titulo or "")[:300],
+                            "motivo": motivo[:160], **{k: v for k, v in (("origem", pista.origem), ("data", pista.data),
+                                                                       ("resumo", (pista.resumo or "")[:300]), ("extra", extra)) if v}}
+
+    def tirar_nao_abriu(self, fonte: str, link: str) -> None:
+        self._nao_abriu(fonte).pop(link, None)
+
+    def tentada_hoje(self, fonte: str, link: str, hoje: date) -> bool:
+        return self._nao_abriu(fonte).get(link, {}).get("ultima") == hoje.isoformat()
+
+    def tentadas_hoje(self, fonte: str, hoje: date) -> int:
+        return sum(x["ultima"] == hoje.isoformat() for x in self._nao_abriu(fonte).values())
+
+    def nao_abertas(self, hoje: date) -> dict[str, dict[str, dict[str, Any]]]:
+        """As filas que têm página esperando, por fonte (também as dos motores que este reuniu); as velhas demais já saem."""
+        prefixo = "não abriu · "
+        nomes = {r[0][len(prefixo):] for m in (self.motor, *self.anteriores)
+                 for r in self.con.execute("SELECT fonte FROM motor_assinatura WHERE motor=? AND substr(fonte, 1, ?)=? AND valor<>'{}'",
+                                           (m, len(prefixo), prefixo))}
+        for nome in nomes:
+            fila = self._nao_abriu(nome)
+            for link in [u for u, x in fila.items() if (hoje - date.fromisoformat(x["em"])).days > NAO_ABRIU_DIAS]:
+                del fila[link]
+        return {n: self._nao_abriu(n) for n in sorted(nomes)}
+
+    def gravar_nao_abriu(self, fonte: str, em: str) -> None:
+        fila = self._paginas.get(fonte)
+        if fila is not None and (valor := json.dumps(fila, ensure_ascii=False, default=str)) != (self.assinatura(f"não abriu · {fonte}") or "{}"):
+            self.gravar_assinatura(f"não abriu · {fonte}", valor, em)
 
     # ---- o mapa do site original (domínios e URLs, nunca livros) ----
     def mapa_visto(self, dominio: str) -> set[str]:
@@ -189,6 +236,7 @@ class EstadoMotor:
         fila = self._por_ler.pop(fonte, None)
         if fila is not None and (valor := json.dumps(fila, ensure_ascii=False)) != (self.assinatura(f"por ler · {fonte}") or "{}"):
             self.gravar_assinatura(f"por ler · {fonte}", valor, em)
+        self.gravar_nao_abriu(fonte, em)
 
     def retorno(self, achado: str, fonte: str | None, decisao: str, motivo: str | None, em: str) -> None:
         if achado in self._retornos or self._um("SELECT 1 FROM motor_retorno WHERE motor=? AND achado=?", (achado,)):

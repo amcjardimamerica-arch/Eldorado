@@ -154,6 +154,8 @@ termos_em = "titulo"                        # titulo | tudo (título e começo d
 idade_maxima_dias = 365                     # (08/11/2026) a pista com data conhecida mais velha que isto não entra (mapa do site, WordPress, feed, API); sem data, entra
 territorio = "livre"                        # (08/11/2026) livre | goias | goias_nacional (24/12/2026, R70: barra só o governo de outro estado): a regra territorial do portão (R27) já na entrada — só para fontes PÚBLICAS
 exige_prazo = false                         # (10/11/2026) true nos sites de divulgação: só vira livro a página lida com o prazo de inscrição vigente
+#   (02/01/2027) a leitura do prazo é uma só (motores/leitura/prazo_vigente.py): a data na linha do rótulo ou na de baixo, 2027-01-31 e os meses em
+#   seis línguas; a data de publicação, resultado, recurso ou evento nunca vale. A página que NÃO ABRIU não é recusada: volta no dia seguinte, por 45 dias
 vetos_endereco = []                          # (14/11/2026) o veto pelo endereço do achado: "re:/blog/", "/estagio/", "/noticias/"
 vetos_pagina = []                            # (10/12/2026) o veto pelo texto da página lida: "re:status:? edital encerrado", "re:\\[encerrad"
 # O veto de palavra que também aparece em edital bom leva duvidoso: na frente ("duvidoso:re:capacitacao"): não vale para chamamento a entidades (31/12/2026)
