@@ -174,7 +174,8 @@ def test_a_mudanca_automatica_nao_inverte_a_recomendacao_e_sobe():
 
 
 def test_o_cadastro_so_espera_a_ficha_que_pode_ser_a_mesma():
-    v = _tela(ESP + CAD + """comeca(ficha("A1",1));await enviaDrive();poeNuvem("z",ficha("Zeta",3));cad("99888777000166","Totalmente Outra");const b=DR.baixa;DR.baixa=async()=>{throw new Error("caiu")};await olhaDrive();sai({n:lista().map(x=>x.nome),tela:fichasDoDrive().includes("Nuvem z")});""")
+    v = _tela(ESP + CAD + """comeca(ficha("A1",1));await enviaDrive();poeNuvem("z",ficha("Zeta",3));cad("99888777000166","Totalmente Outra");const b=DR.baixa;DR.baixa=async()=>{throw new Error("caiu")};await olhaDrive();await olhaDrive();const cedo=lista().length;await olhaDrive();sai({cedo,n:lista().map(x=>x.nome),tela:fichasDoDrive().includes("Nuvem z")});""")
+    assert v["cedo"] == 1, "a queda passageira espera: ela pode ser a mesma associação, com o nome escrito de outro jeito"
     assert v["n"][-1] == "Totalmente Outra" and v["tela"], "a ilegível aparece na tela e não segura o cadastro dos outros"
 
 
@@ -193,3 +194,54 @@ def test_o_que_mudou_durante_o_envio_ou_antes_desta_versao_sobe():
     v = _tela(ESP + """comeca(ficha("Minha",1));const ff=fetch;globalThis.fetch=async(u,o)=>{if(JSON.parse(o.body).acao==="guarda")await esp(60);return ff(u,o)};const p=enviaDrive();await esp(20);est().perfil.telefone="1";salva();enviaDrive();await p;await esp(200);const um=NUVEM.a.txt.includes("telefone");
       est().perfil.email="e@e";F.gravar();const N=JSON.parse(GUARDA.get("amc_farol_drive_em"));delete N.a.marca;delete N.a.foi;GUARDA.set("amc_farol_drive_em",JSON.stringify(N));GUARDA.set("amc_farol_drive_pende","[]");await olhaDrive();await esp(250);sai({um,dois:NUVEM.a.txt.includes("e@e"),pende:pende()});""")
     assert v == {"um": True, "dois": True, "pende": []}
+
+
+# ---------- a terceira volta: o que muda enquanto um envio ou uma troca está em curso ----------
+LENTO = """const ffL=fetch,lento=(ms,f)=>globalThis.fetch=async(u,o)=>{if(f(JSON.parse(o.body)))await esp(ms);return ffL(u,o)};
+  const regL=()=>{const l=lista(),i=l.findIndex(x=>x.id===F.associacao()),n=est().perfil.razao_social||"Associação sem nome";if(i<0)l.push({id:F.associacao(),nome:n});else l[i].nome=n;GUARDA.set("amc_farol_lista",JSON.stringify(l))};"""
+AB = ESP + DUAS + LENTO + """comeca(ficha("A1",1));duas();await enviaDrive(1);await olhaDrive();est().perfil.telefone="1";F.gravar();const b=ficha("B1",1);b.perfil.email="x";GUARDA.set("amc_farol_v1_b",JSON.stringify(b));anotaPende("b",1);lento(120,d=>d.acao==="guarda"&&d.id==="a");"""
+
+
+def test_a_oferta_que_surge_durante_o_envio_segura_a_segunda():
+    v = _tela(AB + """const p=enviaDrive();await esp(50);poeNuvem("b",ficha("OutroPC",30));await olhaDrive();await p;const la=nv("b");await voltaDoDrive("pb");sai({la,aqui:lerAssoc("b").perfil.razao_social,lixo:LX()});""")
+    assert v == {"la": "OutroPC", "aqui": "OutroPC", "lixo": ["B1"]}
+
+
+def test_a_excluida_durante_o_envio_nao_sobe_vazia():
+    v = _tela(AB + """const p=enviaDrive(1);await esp(50);guardaNoLixo("b","B1");saiDaLista("b");await p;await esp(150);sai({la:nv("b"),pende:pende()});""")
+    assert v == {"la": "B1", "pende": []}
+
+
+def test_a_excluida_enquanto_subia_nao_e_trocada_pela_que_nasce_no_lugar():
+    v = _tela(ESP + LENTO + """registra=regL;comeca(ficha("Primeira",9));PADRAO="a";lento(80,d=>d.acao==="guarda");const p=enviaDrive();await esp(40);guardaNoLixo("a","Primeira");saiDaLista("a");await p;globalThis.fetch=ffL;
+      est().perfil.razao_social="Outra";registra();F.gravar();await olhaDrive();await esp(150);sai({of:dr.mais.length,la:nv()});""")
+    assert v == {"of": 1, "la": "Primeira"}
+
+
+def test_mudar_de_ideia_no_meio_da_troca_vale():
+    v = _tela(ESP + LENTO + """comeca(ficha("Daqui",2));poeNuvem("a",ficha("DoDrive",16));await olhaDrive();lento(100,d=>d.acao==="baixa");const p=voltaDoDrive("pa");await esp(20);ficaDaqui("a");await p;await esp(200);await olhaDrive();await esp(200);sai({aqui:est().perfil.razao_social,la:nv(),lixo:LX()});""")
+    assert v == {"aqui": "Daqui", "la": "Daqui", "lixo": ["DoDrive"]}
+
+
+def test_o_cadastro_espera_tambem_quando_a_daqui_esta_vazia():
+    v = _tela(ESP + CAD + """comeca();poeNuvem("a",ficha("Jardim",16));cad("11222333000181","Jardim");await olhaDrive();const cedo=visto;await trazFichas();await puxaCadastros();sai({cedo,n:lista().length,visto,nuvem:Object.keys(NUVEM)});""")
+    assert v == {"cedo": 0, "n": 1, "visto": 1, "nuvem": ["a"]}
+
+
+def test_a_trocada_nao_toma_o_lugar_de_outra_associacao():
+    v = _tela(ESP + LENTO + """registra=regL;comeca(ficha("Um",2));PADRAO="a";poeNuvem("a",ficha("Dois",5));await olhaDrive();await voltaDoDrive("pa");await esp(5);guardaNoLixo("a","Dois");saiDaLista("a");Object.assign(est().perfil,{razao_social:"Nova outra",cnpj:"99888777000166"});registra();F.gravar();
+      await olhaDrive();ficaDaqui("a");await esp(300);volta(lixo().find(x=>x.nome==="Um"||x.como==="trocada pela do Drive").k);await enviaDrive();sai({n:lista().length,la:nv()});""")
+    assert v == {"n": 2, "la": "Nova outra"}
+
+
+def test_a_apagada_de_vez_nao_volta_a_ser_oferecida():
+    v = _tela(ESP + DUAS + """comeca(ficha("A1",1));duas();await enviaDrive(1);await olhaDrive();guardaNoLixo("b","B1");saiDaLista("b");pergunta=async()=>true;await apagaDeVez(lixo()[0].k).catch(()=>0);await olhaDrive();await trazFichas();const fim=[lixo().length,dr.mais.length,lista().length];await voltaDoDrive("pb");sai({fim,lista:lista().length,fora:Object.keys(fora())});""")
+    assert v == {"fim": [0, 0, 1], "lista": 2, "fora": []}, "só volta quando a pessoa manda trazer"
+
+
+def test_a_emenda_entra_quando_a_espera_acaba_e_o_arquivo_grande_nao_some_do_aviso():
+    v = _tela(ESP + DUAS + """comeca(ficha("A1",1));duas();await enviaDrive(1);brutoEm={};EMD=null;M.emendas=()=>({nossas:[]});M.acompanhaEmendas=E=>{if(E.casos.X)return{mudou:false};E.casos.X={};return{mudou:true,novas:[1],andaram:[]}};const bx=DR.baixa;DR.baixa=async()=>{throw new Error("x")};
+      poeNuvem("b",ficha("B1",1));await olhaDrive();seguirEmendas();const antes=!!lerAssoc("b").casos.X;DR.baixa=bx;await olhaDrive();await esp(800);const depois=!!lerAssoc("b").casos.X;
+      brutoEm=null;est().docs={ata:{tem:true,arquivos:[{id:"f1",nome:"x.pdf"}]}};F.gravar();cofre.todos=async()=>[{id:"f1",nome:"x.pdf",tamanho:20000000,dados:new ArrayBuffer(5)}];await enviaDrive(1);await enviaDrive(1);sai({antes,depois,aviso:AVISOS.at(-1),erro:dr.erro});""")
+    assert v["antes"] is False and v["depois"] is True
+    assert v["aviso"] == "O Drive já estava em dia, menos 1 arquivo grande." and "1 arquivo grande ficou" in v["erro"]

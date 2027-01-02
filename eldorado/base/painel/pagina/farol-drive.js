@@ -39,11 +39,12 @@ D.baixa=async id=>{const r=await pede("baixa",{arquivo:id});return {nome:r.nome,
 D.visto=(pasta,cadastro)=>pede("visto",{pasta,cadastro});
 /* guarda uma associação: o que está escrito e só os arquivos que o Drive ainda não tem */
 let fila=Promise.resolve();
-D.guarda=(id,E,arquivos)=>fila=fila.catch(()=>0).then(async()=>{const T=le(K+"_em",{}),txt=JSON.stringify(E),ja=T[id]||{},sel=D.selo(txt);if(ja.sel===sel&&!ja.falta)return {igual:true};
+D.guarda=(id,E,arquivos)=>fila=fila.catch(()=>0).then(async()=>{const T=le(K+"_em",{}),txt=JSON.stringify(E),ja=T[id]||{},sel=D.selo(txt);if(ja.sel===sel)return {igual:true,falta:ja.grandes||0};
   {const N=le(K+"_em",{}),x=N[id]=N[id]||{};x.foi=[sel,...(x.foi||[]).filter(y=>y!==sel)].slice(0,3);poe(K+"_em",N);}
   const p=E.perfil||{},r=await pede("guarda",{id,nome:p.razao_social||"Associação sem nome",cnpj:p.cnpj||"",dados:txt}),tem=new Set(r.tem||[]);let falta=0;
   for(const a of arquivos){if(tem.has(a.id))continue;if(a.tamanho>18874368){falta++;continue;}await pede("arquivo",{id,arquivo:{id:a.id,nome:a.nome,tipo:a.tipo||"application/octet-stream",b64:b64(a.dados)}});}
-  const N=le(K+"_em",{});N[id]={...(N[id]||{}),em:new Date().toISOString(),sel,url:/^https:\/\/drive\.google\.com\//.test(r.url||"")?r.url:"",grandes:falta};poe(K+"_em",N);return {falta};});
+  const N=le(K+"_em",{});if(!N[id])return {falta};   // excluída enquanto subia: a marca apagada não volta
+  N[id]={...N[id],em:new Date().toISOString(),sel,url:/^https:\/\/drive\.google\.com\//.test(r.url||"")?r.url:"",grandes:falta};poe(K+"_em",N);return {falta};});
 const soma=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36);};
 /* o cadastro que chegou pelo link vira a ficha da associação: só preenche o que está vazio, nunca troca o que já foi escrito no Farol. Devolve o que entrou, com
    o valor, para a pessoa poder desfazer, e o que veio diferente do que já estava aqui, para ela escolher (R92) */
