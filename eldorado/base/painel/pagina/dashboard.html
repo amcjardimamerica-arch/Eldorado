@@ -543,6 +543,7 @@ body:has(#emp-caixa:not(.oculto)) #ed-legenda{display:none}
 .ed-motor:hover span{text-decoration:underline;color:#0B4EA2}
 .bz-rosa-n{font-size:15px;color:#0B4EA2;font-variant-numeric:tabular-nums}
 .uf-n{font-variant-numeric:tabular-nums}
+#pil-ceu{position:absolute;left:0;top:0;width:100%;min-width:900px;height:0;overflow-x:clip;overflow-y:visible}
 @keyframes pil-vaivem{from{transform:translate3d(var(--x0),var(--y),0)}to{transform:translate3d(var(--x1),var(--y),0)}}
 @keyframes pil-balanco{0%,100%{translate:0 0}50%{translate:0 3px}}
 .pil-aviao-vivo{transform:translate3d(var(--x0,0px),var(--y,0px),0)}
@@ -555,7 +556,7 @@ body:has(#emp-caixa:not(.oculto)) #ed-legenda{display:none}
   filter:drop-shadow(0 4px 5px rgba(14,42,85,.28));transform-origin:50% 55%}
 .pil-aviao-vivo:hover img{filter:drop-shadow(0 6px 8px rgba(14,42,85,.38))}
 .pil-aviao-vivo .pil-balao{position:absolute;left:50%;bottom:calc(100% + 2px);top:auto;
-  transform:translateX(-50%);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s}
+  transform:translateX(-50%);white-space:normal;width:max-content;max-width:200px;box-sizing:border-box;text-align:center;background:#fff;color:#14213D;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.35;box-shadow:0 3px 12px rgba(14,42,85,.25);opacity:0;pointer-events:none;transition:opacity .2s}
 .pil-aviao-vivo:hover .pil-balao,.pil-aviao-vivo.mostra-balao .pil-balao{opacity:1}
 /* o lugar de trabalho ganha um contorno discreto enquanto ele está lá */
 .pil-trabalhando{outline:2px dashed rgba(11,78,162,.45);outline-offset:3px;border-radius:8px;
@@ -4892,6 +4893,9 @@ window.lugarDoTrabalho=function(m){
   return _visivel(el)?el:null;
 };
 const AV={el:null,alvo:null,x:0,y:0,dir:1,esq:false,pausaAte:0,raf:0,ultimo:0,reduz:false};
+/* 02/01/2027 (titular): os dois aviões voam numa camada da largura da página. O balão, mesmo invisível, passava da margem direita na
+   ponta do trajeto e abria a rolagem para o lado: agora ele quebra em linhas, e a camada corta o que ainda passar (R148) */
+function ceuDosAvioes(){ let c=document.getElementById("pil-ceu"); if(!c){ c=document.createElement("div"); c.id="pil-ceu"; document.body.appendChild(c); } return c; }
 const AV_T=130;                      // caixa do avião na tela; o ARQUIVO é o original, sem redução
 function montarAviao(){
   if(AV.el) return AV.el;
@@ -4901,13 +4905,15 @@ function montarAviao(){
   d.addEventListener("mouseenter",()=>{AV.pausaAte=Infinity;});
   d.addEventListener("mouseleave",()=>{AV.pausaAte=performance.now()+400;});
   d.addEventListener("click",e=>{e.stopPropagation(); d.classList.toggle("mostra-balao");});
-  document.body.appendChild(d); AV.el=d; return d;
+  ceuDosAvioes().appendChild(d); AV.el=d; return d;
 }
 /* O CORREDOR: a faixa logo acima do topo do motor, de ponta a ponta do cartão. Ele vai e
    volta ali em cima, como um sinal de alerta apontando onde a missão está acontecendo. */
 function corredor(el){
   const r=el.getBoundingClientRect(), x0=r.left+window.scrollX, y0=r.top+window.scrollY;
-  return {x0:x0-AV_T*.08, x1:Math.max(x0-AV_T*.08, x0+r.width-AV_T*.92), y:y0-AV_T*.62};
+  // 02/01/2027 (titular): o avião vira antes da margem da página
+  const fim=document.body.getBoundingClientRect().right+window.scrollX-AV_T, a=Math.max(0,x0-AV_T*.08);
+  return {x0:a, x1:Math.max(a, Math.min(fim, x0+r.width-AV_T*.92)), y:y0-AV_T*.62};
 }
 /* MOVIMENTO NO COMPOSITOR (titular, 24/09). O vaivém deixa de ser calculado quadro a quadro em
    JavaScript — a página trava sempre que a Bússola redesenha seus 29 quadros, e o avião travava
@@ -5798,7 +5804,7 @@ function montarAviaoInt(){
   const d=document.createElement("div"); d.className="pil-aviao-vivo int-aviao"; d.id="int-aviao-vivo"; d.setAttribute("role","img");
   d.innerHTML=`<img src="${GIF_SRC}" alt="" draggable="false"><span class="pil-balao"></span>`;
   d.addEventListener("click",e=>{e.stopPropagation(); d.classList.toggle("mostra-balao");});
-  document.body.appendChild(d); AVI.el=d; return d;
+  ceuDosAvioes().appendChild(d); AVI.el=d; return d;
 }
 function aplicarCorredorInt(){ const c=corredor(AVI.alvo); AVI.corr=c;
   AVI.el.style.setProperty("--x0",c.x0.toFixed(1)+"px"); AVI.el.style.setProperty("--x1",c.x1.toFixed(1)+"px"); AVI.el.style.setProperty("--y",c.y.toFixed(1)+"px"); }

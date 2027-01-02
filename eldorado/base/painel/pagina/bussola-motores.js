@@ -42,7 +42,7 @@ function rio(m,H){ const T=m.f.uni, p=FLUXO.map(x=>[...x,m.f[x[0]]||0]), h=H/5, 
   if(!T) o=`<path d="M0 ${H/2}H200" stroke="#B9C4D6" stroke-width="2" stroke-dasharray="5 6"/>`;
   else p.forEach((x,i)=>{ if(!x[3]) return; const a=e*x[3]/T, f=Math.min(h-3,Math.max(2.5,(h-3)*Math.sqrt(x[3]/mx))), c=h*i+h/2;
     o+=`<path fill="${x[1]}" d="M0 ${y}H30C100 ${y} 90 ${c-f/2} 165 ${c-f/2}H200V${c+f/2}H165C90 ${c+f/2} 100 ${y+a} 30 ${y+a}H0z"><title>${x[2]}: ${x[3]}</title></path>`; y+=a; });
-  return `<div class="bmo-rio"><div><b>${N(T)}</b><small>${m.id==="piloto-interceptador"?"livros trabalhados":"achados"}</small></div><svg viewBox="0 0 200 ${H}" preserveAspectRatio="none" style="height:${H}px" role="img" aria-label="${p.map(x=>x[2]+" "+x[3]).join(", ")}">${o}</svg><ul>${p.map(x=>`<li class="${x[3]?"":"z"}" style="height:${h}px"><b>${N(x[3])}</b>${x[2]}</li>`).join("")}</ul></div>`; }
+  return `<div class="bmo-rio"><div><b>${N(T)}</b><small>${m.id==="piloto-interceptador"?"livros":"achados"}</small></div><svg viewBox="0 0 200 ${H}" preserveAspectRatio="none" style="height:${H}px" role="img" aria-label="${p.map(x=>x[2]+" "+x[3]).join(", ")}">${o}</svg><ul>${p.map(x=>`<li class="${x[3]?"":"z"}" style="height:${h}px"><b>${N(x[3])}</b>${x[2]}</li>`).join("")}</ul></div>`; }
 const nota=m=>`<div class="bmo-nota">${m.nota==null?"—":Math.round(m.nota)}<small>nota, ${FX[m.fx]||"sem medida"}</small></div>`;
 
 /* a lista, nos grupos da organização dos motores (R50) */

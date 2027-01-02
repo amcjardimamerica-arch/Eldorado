@@ -199,6 +199,26 @@ def test_a_rolagem_acaba_com_o_conteudo(tela):
     tela.evaluate("()=>document.getElementById('aviao-teste').remove()")
 
 
+def test_os_avioes_dos_pilotos_nao_abrem_rolagem_para_o_lado(tela):
+    """02/01/2027: na ponta direita do trajeto, o balão do avião (mesmo invisível) passava da margem e a tela andava para o lado."""
+    tela.evaluate("()=>{modulo('eldorado');mostra('bussola')}")
+    tela.wait_for_function("()=>{const l=document.getElementById('mt-lista');return l&&l.offsetParent&&l.offsetWidth>0}")
+    medidas = tela.evaluate("""async()=>{
+      const L=document.documentElement, lista=document.getElementById('mt-lista'), agora=()=>new Date().toISOString(), saida=[];
+      const linha=id=>{ let x=lista.querySelector(`[data-id="${id}"]`); if(!x){ x=document.createElement('div'); x.className='mt-item'; x.dataset.id=id; x.style.height='90px'; lista.append(x); } };
+      for(const id of ['do-goias','piloto-interceptador']) linha(id);
+      window._POS={estado:'em_voo',atualizado_em:agora(),missao:{motor:'do-goias',tipo:'resgate',alvo_titulo:'Um título bem comprido de edital, '.repeat(3)}};
+      window._INT_VIVO={estado:'em_voo',atualizado_em:agora(),etapa:'lendo o edital',alvo:{titulo:'Um título bem comprido de edital, '.repeat(3)}};
+      atualizarAviao(); atualizarAviaoInterceptador();
+      for(const d of document.querySelectorAll('.pil-aviao-vivo')) for(const ponta of [0,.9999]){
+        d.getAnimations().forEach(a=>{ a.pause(); a.currentTime=a.effect.getTiming().duration*ponta; });
+        const q=d.getBoundingClientRect(), b=d.querySelector('.pil-balao').getBoundingClientRect();
+        saida.push([d.id,L.scrollWidth-L.clientWidth,Math.min(q.left,b.left)>=0,Math.max(q.right,b.right)<=L.clientWidth]); }
+      window._POS=null; window._INT_VIVO=null; atualizarAviao(); atualizarAviaoInterceptador(); return saida; }""")
+    assert {m[0] for m in medidas} == {"pil-aviao-vivo", "int-aviao-vivo"} and len(medidas) == 4
+    assert all(m[1:] == [0, True, True] for m in medidas), medidas
+
+
 def test_na_tela_de_verdade_a_leitura_dupla_ocupa_a_janela(tela):
     tela.evaluate("()=>mostra('cartorio')")
     tela.wait_for_function("()=>{const l=document.querySelectorAll('#ld-lista .ld-l');return l.length===30&&l[0].offsetHeight>0}")
