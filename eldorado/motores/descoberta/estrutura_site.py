@@ -94,6 +94,9 @@ FALHAS_SEGUIDAS = 2
 # 02/01/2027 (parecer dos motores, item 3): os mapas internos que só repetem as páginas por assunto ou autor ficam para o fim
 SEM_PAGINA = re.compile(r"(?i)(?:category|post_tag|tag|author|users|taxonomies|taxonomy|product_cat|format)[^/]*\.xml")
 _DATA_ISO = re.compile(r"\d{4}-\d{2}")
+# o nome de mapa que lembra edital tem sempre a sua vez; a família parada há mais de PARADA_DIAS que o resto do índice, não
+_NOME_DE_EDITAL = re.compile(r"(?i)edita[il]|chama(?:da|mento)|convocat|sele[cç]|oportunidad|premio|concurso|grant|call|fund|bando|appel")
+PARADA_DIAS = 90
 
 
 def _numeros(url: str) -> tuple[int, ...]:
@@ -103,6 +106,12 @@ def _numeros(url: str) -> tuple[int, ...]:
 
 def _data_de_ordem(mod: str | None) -> str:
     return mod if mod and _DATA_ISO.match(mod) else ""
+
+
+def _dia(mod: str | None) -> int:
+    """O dia da data do índice («2026-12», «2026-12-22T10:00»), em número; sem data, o mais velho de todos."""
+    a, m, d = [*(int(n) for n in re.findall(r"\d+", _data_de_ordem(mod)[:10])), 1, 1, 1][:3]
+    return a * 365 + m * 30 + d
 
 
 def _familia(url: str) -> str:
@@ -126,14 +135,19 @@ def _mapas_do_mais_novo(itens: list[tuple[str, str | None]], prefere: str | None
     """02/01/2027: os mapas internos na ordem da novidade. Com datas diferentes no índice, a data; sem elas (ou com a mesma em todos),
     o de número maior, porque os sites numeram do mais velho para o mais novo. O mais novo de cada família (publicações, páginas,
     editais) abre antes do segundo de qualquer uma: vinte mapas de notícias não tiram o lugar do mapa dos editais.
-    Com datas, os dois mais novos do índice abrem antes do rodízio: na virada do mês, o mapa do mês que acabou ainda é o que importa.
+    Com datas, os dois mais novos do índice abrem antes do rodízio: na virada do mês, o mapa do mês que acabou ainda é o que importa. E a
+    família parada há anos («galeria», «equipe») não passa na frente das notícias novas: fica no lugar que a data dela dá.
     prefere: o mapa com o nome da pasta que a fonte procura abre primeiro de todos."""
     com_datas = len({_data_de_ordem(m) for _l, m in itens}) > 1
     vez: dict[str, int] = {}
-    ordem = []
+    ordem: list[tuple[bool, bool, int, str, str | None]] = []
+    novo = max((_data_de_ordem(m) for _l, m in itens), default="")
     for loc, mod in sorted(itens, key=lambda x: _data_de_ordem(x[1]) if com_datas else _numeros(x[0]), reverse=True):
         familia, secundario = _familia(loc), bool(SEM_PAGINA.search(loc))
         vez[familia] = vez.get(familia, -1) + 1
+        parada = com_datas and not vez[familia] and not _NOME_DE_EDITAL.search(loc.rsplit("/", 1)[-1]) and _dia(mod) < _dia(novo) - PARADA_DIAS
+        if parada:
+            vez[familia] = len(ordem)
         na_frente = com_datas and not secundario and sum(not o[1] for o in ordem) < 2
         ordem.append((secundario or not _nome_do_filtro(loc, prefere), secundario, -1 if na_frente else vez[familia], loc, mod))
     return [(loc, mod) for _p, _s, _v, loc, mod in sorted(ordem, key=lambda x: x[:3])]

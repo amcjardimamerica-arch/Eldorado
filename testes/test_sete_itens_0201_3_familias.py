@@ -54,3 +54,24 @@ def test_na_virada_do_mes_o_mapa_do_mes_que_acabou_ainda_abre():
              (f"{B}sitemap-post-2026-11.xml", "2026-11-30")]
     ordem = [u for u, _ in _mapas_do_mais_novo(itens)]
     assert ordem[:2] == [f"{B}sitemap-post-2027-01.xml", f"{B}sitemap-post-2026-12.xml"]
+
+
+def test_a_familia_parada_ha_anos_nao_tira_a_vez_das_noticias_novas():
+    """Oito mapas de 2020 (equipe, galeria, banner…) tomavam seis das oito vagas, e os editais de meados de dezembro sumiam."""
+    velhas = ("page", "evento", "time", "galeria", "video", "parceiro", "banner", "slide")
+    site = {MAPA: _indice(*((f"{B}post-sitemap{n}.xml", f"2026-12-{10 + n}") for n in range(1, 13)), *((f"{B}{v}-sitemap.xml", "2020-01-01") for v in velhas))}
+    for n in range(1, 13):
+        site[f"{B}post-sitemap{n}.xml"] = _paginas((f"{B}edital-osc-{n}/", f"2026-12-{10 + n}"), *((f"{B}noticia-{n}-{j}/", f"2026-12-{10 + n}") for j in range(199)))
+    for v in velhas:
+        site[f"{B}{v}-sitemap.xml"] = _paginas((f"{B}{v}/", "2020-01-01"))
+    pedidos: list[str] = []
+    links = {p.link for p in _ler(site, pedidos)}
+    assert pedidos[1:] == [f"{B}post-sitemap{n}.xml" for n in range(12, 4, -1)]
+    assert {f"{B}edital-osc-{n}/" for n in range(5, 13)} <= links
+
+
+def test_a_familia_recente_e_a_que_lembra_edital_continuam_com_a_vez():
+    noticias = [(f"{B}post-sitemap{n}.xml", f"2026-12-{10 + n}") for n in range(1, 13)]
+    for nome, dia in (("page", "2026-11-20"), ("edital", "2020-01-01"), ("chamadas", "2021-05-01"), ("oportunidade", "2019-01-01"), ("grants", None), ("projeto", "2026-10-15")):
+        ordem = [u for u, _ in _mapas_do_mais_novo([*noticias, (f"{B}{nome}-sitemap.xml", dia)])]
+        assert ordem.index(f"{B}{nome}-sitemap.xml") <= 2, nome
