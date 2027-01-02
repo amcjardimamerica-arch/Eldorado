@@ -29,6 +29,7 @@ from ..acesso.local import DegrauLocal
 from ..acesso.navegador import DegrauLightpanda, DegrauNavegador
 from ..descoberta import arquivos_web, dados_abertos, estrutura_site, vigilancia
 from ..descoberta.metabusca import Metabusca
+from ..descoberta.municipios import citados, na_pergunta
 from ..descoberta.palavras_de_entrada import (  # noqa: F401
     CHAMADA_A_ENTIDADES,
     CHAMADA_DE_FOMENTO,
@@ -150,6 +151,12 @@ class CfgFonte(_Base):
     # 31/12/2026 (Prosas): os outros sites cujos links também são da lista. A central de editais fica num subdomínio e abre cada edital em
     # prosas.com.br: só os links do próprio subdomínio contavam, e a lista vinha vazia
     links_de: list[str] = Field(default_factory=list)
+    # 02/01/2027 (item 5 do parecer): os municípios que esta fonte cobre (a relação dos 246: cobertura_municipios.py). Na metabusca, entram na
+    # pergunta no lugar de {municipios}, e só fica a página que cita um deles
+    municipios: list[str] = Field(default_factory=list)
+    # as perguntas em rodízio, uma por dia: a fonte é lida todo dia (R49), e o que muda é o assunto
+    termos_do_dia: list[str] = Field(default_factory=list)
+    exige_prazo: bool = False                 # o mesmo do léxico, só para esta fonte, com o resto do léxico do motor
 
 
 class CfgAcesso(_Base):
@@ -386,6 +393,7 @@ UM_DIA = re.compile(r"\{hoje(?:-1)?:[^}]*%d")                 # um só no endere
 POR_LER_POR_VEZ = 6
 POR_LER_ATE_S = 120                          # a leitura da fonte, com as listas do dia, que já passou disto não pede mais nada da fila
 POR_LER_DIAS = 45
+PAGINAS_POR_GRUPO = 6                        # 02/01/2027: as páginas abertas por dia em cada busca por grupo de cidades
 DE_NOVO_POR_VEZ = 12                         # 02/01/2027: as páginas que não abriram, pedidas de novo por acionamento do motor
 
 
@@ -760,7 +768,7 @@ class MotorCanal(Motor):
         for fonte in fontes:
             if self._acabou_o_tempo("as fontes restantes"):
                 return
-            self._lexico_fonte = fonte.lexico                     # 09/11/2026 (R50): o léxico desta fonte, quando ela tem o próprio
+            self._lexico_fonte = self._lexico_da(fonte)           # 09/11/2026 (R50): o léxico desta fonte, quando ela tem o próprio
             if self._lida_hoje(fonte.nome):                      # R49: cada local uma vez por dia
                 self.relatorio.append(f"{fonte.nome}: já lida hoje (R49: uma leitura por dia em cada local)")
                 continue
@@ -850,7 +858,7 @@ class MotorCanal(Motor):
             if base is None and not nome.startswith(("subpáginas · ", "alvo · ")):       # a fonte saiu da configuração
                 fila.clear()
             fonte = base or CfgFonte(nome=nome, url=next(iter(fila), "https://"), tipo="pagina", papel="alternativa")
-            self._lexico_fonte = fonte.lexico
+            self._lexico_fonte = self._lexico_da(fonte)
             entregues = 0
             for link, x in list(fila.items()):
                 site = urllib.parse.urlsplit(link).netloc
@@ -1171,9 +1179,27 @@ class MotorCanal(Motor):
         if f.tipo == "wayback":
             from ..acesso.escada import dominio
             return arquivos_web.indice_wayback(buscar, dominio(f.url))
+        if f.municipios:
+            return self._busca_por_cidades(f)
         pistas, relato = Metabusca(buscar, searxng=f.url or None).consultar(f.termos or "")
         self.relatorio.extend(f"{f.nome}: {x}" for x in relato)
         return pistas
+
+    def _busca_por_cidades(self, f: CfgFonte) -> list[Pista]:
+        """02/01/2027 (item 5 do parecer): a busca aberta por um grupo de municípios sem endereço oficial conhecido. Um só canivete de busca
+        para todos os grupos: o buscador que falhou num descansa também nos outros."""
+        perguntas = f.termos_do_dia or [f.termos or ""]
+        pergunta = preencher(perguntas[hoje_local().toordinal() % len(perguntas)], hoje_local(), {"municipios": na_pergunta(f.municipios)})
+        if not hasattr(self, "_busca_das_cidades"):
+            self._busca_das_cidades = Metabusca(self.escada.buscar, searxng=f.url or None, tematicas=False)
+        pistas, relato = self._busca_das_cidades.consultar(pergunta)
+        self.relatorio.extend(f"{f.nome}: {x}" for x in relato)
+        if not any(re.search(r": \d+ pista", x) for x in relato):       # ninguém respondeu: a cidade não foi olhada, e a fonte tenta de novo
+            raise Indisponivel("nenhum buscador respondeu: " + "; ".join(relato)[:200])
+        ficam = [p for p in pistas if citados(f"{p.titulo} {p.resumo or ''}", f.municipios, p.link) and self._passa_entrada(p)
+                 and not self._ja_entregue(p.link)]
+        self._lista_vazia = not ficam
+        return ficam[:PAGINAS_POR_GRUPO]
 
     def _cadeia(self, f: CfgFonte) -> list[Pista] | None:
         """A leitura em cadeia: os itens do último elo viram pistas; sem nada novo desde a última leitura, None."""
@@ -1618,6 +1644,10 @@ class MotorCanal(Motor):
         vezes. Confere o endereço e as variantes dele no registro de entregues (o registro não muda: compatível com o que já
         foi entregue)."""
         return any(self.estado.ja_entregue(v) for v in _variantes_do_endereco(link))
+
+    def _lexico_da(self, fonte: CfgFonte) -> CfgLexico | None:
+        """O léxico próprio da fonte (None: o do motor); com exige_prazo na fonte, o mesmo léxico pedindo prazo aberto."""
+        return (fonte.lexico or self.cfg.lexico).model_copy(update={"exige_prazo": True}) if fonte.exige_prazo else fonte.lexico
 
     def _lx(self) -> CfgLexico:
         """09/11/2026 (R50): o léxico em uso — o da fonte que está sendo lida, quando ela tem o próprio, ou o do motor."""
