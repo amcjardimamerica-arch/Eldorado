@@ -14,7 +14,7 @@ from datetime import date, timedelta
 from typing import Callable
 from urllib.parse import unquote, urlsplit
 
-from .estrutura_site import FALHAS_SEGUIDAS, MAPAS_INTERNOS, ler_mapa, mapa_do_site
+from .estrutura_site import FALHAS_SEGUIDAS, MAPAS_INTERNOS, SEM_PAGINA, ler_mapa, mapa_do_site
 from .pistas import Pista
 from .subpaginas import mapas_declarados
 
@@ -68,8 +68,6 @@ def urls(buscar: Callable[[str], object], raiz: str, limite: int = 5000) -> list
     return list(vistas.values())[:limite]
 
 
-# os mapas internos que só repetem as páginas por assunto ou autor: nenhum edital está só ali
-SEM_PAGINA = re.compile(r"(?i)(?:category|post_tag|tag|author|users|taxonomies|taxonomy|product_cat|format)[^/]*\.xml")
 RESPONDEU = re.compile(r"não existe|bloqueado|status \d{3}|\b404\b")
 _DA_PONTE = re.compile(r"P · [^;]*")                         # a recusa da ponte é da nossa lista, não uma resposta do site
 

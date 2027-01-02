@@ -12,8 +12,14 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
+
+NAO_ABRIU_DIAS, NAO_ABRIU_MAXIMO = 45, 60        # por quanto tempo a página que não abriu é pedida de novo, e quantas por fonte
+OLHADAS_DIAS = 30                                # por quanto tempo se lembra a vez de cada página da busca por cidades
+EDITAL_ESPERA_DIAS = 7                           # a página que abriu, com o edital citado fora do ar: a espera dobra (1, 2, 4) até este teto
+SEM_RELEITURA = ("subpáginas · ", "alvo · ")     # os lugares que não têm lista para reler: a página que sai da fila deles não volta
 
 
 def caminho_do_cerebro(dados: str | Path) -> Path:
@@ -51,6 +57,10 @@ class EstadoMotor:
         self._retornos: set[str] = set()
         self._entregue_fonte: dict[str, str] = {}
         self._por_ler: dict[str, dict[str, dict[str, Any]]] = {}
+        self._paginas: dict[str, dict[str, dict[str, Any]]] = {}
+        self._cadernos: dict[str, dict[str, Any]] = {}
+        self._de_fora: dict[str, set[str]] = {}
+        self._olhadas: dict[str, dict[str, str]] = {}
 
     # ---- a entrega ao Cérebro ----
     def _entregar(self, tipo: str, dados: dict[str, Any]) -> None:
@@ -110,6 +120,103 @@ class EstadoMotor:
         ser entregue continua na fila."""
         self._por_ler[fonte] = {**novos, **json.loads(self.assinatura(f"por ler · {fonte}") or "{}")}
         return self._por_ler[fonte]
+
+    def abrir_caderno(self, fonte: str) -> dict[str, Any]:
+        """02/01/2027: o caderno de edições de um diário numerado (descoberta/edicoes.py): a última vista e as que faltam ler. Como a fila, só é
+        gravado com a leitura terminada: a cortada pelo tempo não entregou os atos."""
+        self._cadernos[fonte] = json.loads(self.assinatura(f"edições · {fonte}") or "{}")
+        return self._cadernos[fonte]
+
+    # ---- a página do achado que não abriu (02/01/2027): não foi lida, logo não foi recusada; é pedida de novo no dia seguinte ----
+    def _nao_abriu(self, fonte: str) -> dict[str, dict[str, Any]]:
+        if fonte not in self._paginas:
+            self._paginas[fonte] = json.loads(self.assinatura(f"não abriu · {fonte}") or "{}")
+        return self._paginas[fonte]
+
+    def guardar_nao_abriu(self, fonte: str, pista: Any, motivo: str, hoje: date, edital: str | None = None) -> None:
+        """A página entra na fila da fonte, com o que é preciso para pedi-la de novo; sai quando abre ou depois de NAO_ABRIU_DIAS. edital: o
+        site do edital citado, quando a página abriu e foi ele que não abriu."""
+        fila = self._nao_abriu(fonte)
+        antes = fila.pop(pista.link, None)
+        if antes is None and len(fila) >= NAO_ABRIU_MAXIMO:
+            # a fila cheia (o site inteiro fora do ar): a lista traz a mais nova primeiro, então quem chega depois não tira quem já está. A
+            # página que não abriu passa na frente da que abriu e só espera o edital. O que fica de fora volta pela lista, relida (de_fora)
+            sai = next((u for u in reversed(fila) if fila[u].get("edital")), None) if not edital else None
+            if sai is None and fonte.startswith(SEM_RELEITURA) and (velha := min(x["em"] for x in fila.values())) < hoje.isoformat():
+                sai = next(u for u in reversed(fila) if fila[u]["em"] == velha)
+            self._de_fora.setdefault(fonte, set()).add(sai or pista.link)
+            if sai is None:
+                return
+            del fila[sai]
+        extra = {k: v for k, v in (pista.extra or {}).items() if k not in ("documento_texto", "_item")}
+        fila[pista.link] = {"em": (antes or {}).get("em") or hoje.isoformat(), "ultima": hoje.isoformat(), "titulo": (pista.titulo or "")[:300],
+                            "motivo": motivo[:160], **{k: v for k, v in (("edital", edital), ("origem", pista.origem), ("data", pista.data),
+                                                                       ("resumo", (pista.resumo or "")[:300]), ("extra", extra)) if v}}
+
+    # ---- a vez de cada página na busca por cidades (02/01/2027): a marca do endereço e o dia em que foi aberta. É só a ordem: nenhuma é recusada ----
+    def olhadas(self, fonte: str) -> dict[str, str]:
+        if fonte not in self._olhadas:
+            self._olhadas[fonte] = json.loads(self.assinatura(f"olhadas · {fonte}") or "{}")
+        return self._olhadas[fonte]
+
+    def olhou(self, fonte: str, marca: str, hoje: date) -> None:
+        desde = (hoje - timedelta(days=OLHADAS_DIAS)).isoformat()
+        self._olhadas[fonte] = {k: d for k, d in self.olhadas(fonte).items() if d >= desde} | {marca: hoje.isoformat()}
+
+    def tirar_nao_abriu(self, fonte: str, link: str) -> None:
+        self._nao_abriu(fonte).pop(link, None)
+
+    def de_fora(self, fonte: str) -> set[str]:
+        """As páginas que não abriram nesta leitura e não couberam na fila: a fonte não pode ser dada como «sem mudança»."""
+        return self._de_fora.get(fonte, set())
+
+    def transbordo(self, fonte: str) -> tuple[date | None, str]:
+        """Desde que dia a fila desta fonte não cabe (None: cabe), e a assinatura da lista nesse tempo: a gravada passa a ser a de «reler»."""
+        dia, _, assinatura = (self.assinatura(f"transbordou · {fonte}") or "").partition(" ")
+        return (date.fromisoformat(dia) if dia else None), assinatura
+
+    def guardar_transbordo(self, fonte: str, desde: date | None, em: str, manter: bool = False) -> None:
+        """manter: só o dia muda; a assinatura da lista continua a guardada."""
+        lista = self.transbordo(fonte)[1] if manter else self.assinatura(fonte) or ""
+        valor = f"{desde.isoformat()} {lista}" if desde else ""
+        if valor != (self.assinatura(f"transbordou · {fonte}") or ""):
+            self.gravar_assinatura(f"transbordou · {fonte}", valor, em)
+
+    def na_fila(self, fonte: str, link: str) -> dict[str, Any] | None:
+        return self._nao_abriu(fonte).get(link)
+
+    @staticmethod
+    def e_a_vez(x: dict[str, Any], hoje: date) -> bool:
+        """A página que não abriu é pedida todo dia; a que abriu e espera o edital citado, em intervalos que dobram."""
+        ultima = date.fromisoformat(x["ultima"])
+        espera = min(max((ultima - date.fromisoformat(x["em"])).days, 1), EDITAL_ESPERA_DIAS) if x.get("edital") else 1
+        return (hoje - ultima).days >= espera
+
+    def tentada_hoje(self, fonte: str, link: str, hoje: date) -> bool:
+        return self._nao_abriu(fonte).get(link, {}).get("ultima") == hoje.isoformat()
+
+    def tentadas_hoje(self, fonte: str, hoje: date) -> int:
+        return sum(x["ultima"] == hoje.isoformat() for x in self._nao_abriu(fonte).values())
+
+    def nao_abertas(self, hoje: date) -> dict[str, dict[str, dict[str, Any]]]:
+        """As filas que têm página esperando, por fonte (também as dos motores que este reuniu); as velhas demais já saem."""
+        prefixo = "não abriu · "
+        nomes = {r[0][len(prefixo):] for m in (self.motor, *self.anteriores)
+                 for r in self.con.execute("SELECT fonte FROM motor_assinatura WHERE motor=? AND substr(fonte, 1, ?)=? AND valor<>'{}'",
+                                           (m, len(prefixo), prefixo))}
+        for nome in nomes:
+            fila = self._nao_abriu(nome)
+            for link in [u for u, x in fila.items() if (hoje - date.fromisoformat(x["em"])).days > NAO_ABRIU_DIAS]:
+                del fila[link]
+        return {n: self._nao_abriu(n) for n in sorted(nomes)}
+
+    def gravar_nao_abriu(self, fonte: str, em: str) -> None:
+        vez = self._olhadas.get(fonte)
+        if vez is not None and (valor := json.dumps(vez)) != (self.assinatura(f"olhadas · {fonte}") or "{}"):
+            self.gravar_assinatura(f"olhadas · {fonte}", valor, em)
+        fila = self._paginas.get(fonte)
+        if fila is not None and (valor := json.dumps(fila, ensure_ascii=False, default=str)) != (self.assinatura(f"não abriu · {fonte}") or "{}"):
+            self.gravar_assinatura(f"não abriu · {fonte}", valor, em)
 
     # ---- o mapa do site original (domínios e URLs, nunca livros) ----
     def mapa_visto(self, dominio: str) -> set[str]:
@@ -182,6 +289,8 @@ class EstadoMotor:
     def leitura(self, fonte: str, em: str, achados: int = 0, sem_mudanca: bool = False, erro: str | None = None,
                 detalhe: str | None = None) -> None:
         f = self._fonte(fonte)
+        if erro and f["ultima"] and f["situacao"] != "erro":        # 02/01/2027: a falha de hoje não apaga a leitura boa (a relação dos municípios)
+            self.gravar_assinatura(f"última boa · {fonte}", f["ultima"], em)
         f.update(leituras=f["leituras"] + 1, sem_mudanca=f["sem_mudanca"] + int(sem_mudanca), achados=f["achados"] + achados,
                  falhas=f["falhas"] + int(bool(erro)), ultimo_erro=erro or f["ultimo_erro"], ultima=em,
                  situacao="erro" if erro else ("sem mudança" if sem_mudanca else (detalhe or "lida")))   # R70: a fonte muda com o motivo
@@ -189,6 +298,10 @@ class EstadoMotor:
         fila = self._por_ler.pop(fonte, None)
         if fila is not None and (valor := json.dumps(fila, ensure_ascii=False)) != (self.assinatura(f"por ler · {fonte}") or "{}"):
             self.gravar_assinatura(f"por ler · {fonte}", valor, em)
+        caderno = self._cadernos.pop(fonte, None)
+        if caderno is not None and (valor := json.dumps(caderno, ensure_ascii=False)) != (self.assinatura(f"edições · {fonte}") or "{}"):
+            self.gravar_assinatura(f"edições · {fonte}", valor, em)
+        self.gravar_nao_abriu(fonte, em)
 
     def retorno(self, achado: str, fonte: str | None, decisao: str, motivo: str | None, em: str) -> None:
         if achado in self._retornos or self._um("SELECT 1 FROM motor_retorno WHERE motor=? AND achado=?", (achado,)):

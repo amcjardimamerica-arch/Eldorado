@@ -38,6 +38,11 @@ nomes_anteriores = «nomes_anteriores»       # os motores antigos reunidos nest
 # blocos_sem_link = true                    # 24/12/2026 (R70): o edital descrito num bloco da página, sem link próprio, vira achado
 # releitura = ""   # 25/12/2026: mudar este texto manda reler a página uma vez, mesmo sem mudança no site
 # links_de = ["outro-site.org.br"]          # 31/12/2026: na lista de links, os outros sites (e os subdomínios deles) cujos links também contam
+# municipios = ["Guapó"]                    # 02/01/2027: os municípios goianos que a fonte cobre (a relação dos 246: `eldorado municipios`). Na
+#                                           # metabusca, uma busca por grupo de cidades: {municipios} na pergunta vira os nomes, e só fica a página que cita um
+# termos_do_dia = ['"chamamento público" ({municipios}) Goiás', 'edital cultura ({municipios}) Goiás']   # as perguntas em rodízio, uma por dia
+# exige_prazo = true                        # 02/01/2027: só nesta fonte, a página precisa ter prazo de inscrição aberto (o resto do léxico é o do motor)
+# texto_da_pagina = false                   # 02/01/2027: só nesta fonte, o contrário do que diz a [leitura] (a página de quem só divulga edital de outros)
 # cria_livro = true                         # 24/12/2026 (R70): no motor que só acompanha ou só vigia, a fonte que abre edital
 # cria_livro_se = 'edital|chamamento'         # 31/12/2026 (R70): o mesmo, só para o título que casa (o portal que mistura notícia e edital); vale também no alvo
 
@@ -48,7 +53,7 @@ nomes_anteriores = «nomes_anteriores»       # os motores antigos reunidos nest
 # Os 10 tipos de rota, cada um com o seu exemplo (descomente e ajuste):
 #   pagina     a página de editais; os links extraídos (seletor: a região do conteúdo, CSS ou "xpath:...", adaptável)
 #   feed       RSS e Atom
-#   mapa       o mapa do site (sitemap.xml, índices, compactados)
+#   mapa       o mapa do site (sitemap.xml, índices, compactados): as 2.000 páginas mais novas; o filtro de link da fonte vale antes do corte (02/01/2027)
 #   wordpress  a API do WordPress (/wp-json/wp/v2/posts, ou um tipo próprio como /_editais); termos = a busca
 #   ckan       portais de dados abertos CKAN
 #   api        API JSON ou XML: caminhos (jmespath), valores (para várias consultas), paginacao, json_em (JSON na página)
@@ -60,6 +65,8 @@ nomes_anteriores = «nomes_anteriores»       # os motores antigos reunidos nest
 # O ANO no endereço de uma página ("…/edital-2026-pnab/" ou "…/editais/{hoje:%Y}"), nas fontes e nos alvos: na virada, o motor
 # tenta primeiro a página do ano corrente e, enquanto ela não existe, segue lendo a do ano anterior, sem acusar falha
 # (24/12/2026; motor.enderecos_do_ano). Não é preciso trocar o endereço todo janeiro.
+# O ano depois da interrogação ("…/lista?ano={hoje:%Y}"), nos tipos cadeia e api: a lista do ano novo responde vazia, e por isso durante todo
+# janeiro o motor lê as duas, a do ano e a do anterior (02/01/2027; motor.modelos_da_virada).
 # ---------------------------------------------------------------------------------------------------------------------
 # «rotas_candidatas»
 #
@@ -102,6 +109,9 @@ nomes_anteriores = «nomes_anteriores»       # os motores antigos reunidos nest
 # link = "https://exemplo.gov.br/materia/{id}"
 # resumo = "{caminho}"
 # texto = "{texto}"                  # o texto do ato já lido (o documento, sem baixar de novo)
+# 02/01/2027: o diário NUMERADO. Onde estão, em cada item do primeiro elo, o número e a data da edição (a mesma escrita dos campos do elo). O
+# Cérebro guarda a última edição vista; o número pulado é cobrado até ser lido, pelo endereço que a lista traz ou pelos dias entre as duas edições
+# edicoes = { numero = "numero", data = "data" }   # antes de [[fonte.cadeia]]; em html: 're:_0*(\d+)\.pdf'
 
 # ---------------------------------------------------------------------------------------------------------------------
 # OS ALVOS: [[alvo]], os pontos de captação do estudo, vigiados na janela prevista da próxima edição (a previsão se aprende).
@@ -142,6 +152,8 @@ paginas_dos_achados = true                  # ler a página de cada achado
 seguir_oficial = true                       # a busca cega: da divulgação a um documento candidato à origem
 tabelas = "nao"                             # PDF: extrair tabelas (nao | sim)
 max_documentos = 30
+# texto_da_pagina = true                    # 02/01/2027: nas fontes do tipo pagina do site de quem PAGA, a própria página pode ser o edital: com a chamada, o
+#                                           # público de entidades e o prazo aberto no texto, vira achado; só volta quando a chamada ou o prazo muda
 
 # O LÉXICO PRÓPRIO DA FONTE (o comum da missão é herdado): o que abrir e o que vetar.
 [lexico]
@@ -152,6 +164,8 @@ termos_em = "titulo"                        # titulo | tudo (título e começo d
 idade_maxima_dias = 365                     # (08/11/2026) a pista com data conhecida mais velha que isto não entra (mapa do site, WordPress, feed, API); sem data, entra
 territorio = "livre"                        # (08/11/2026) livre | goias | goias_nacional (24/12/2026, R70: barra só o governo de outro estado): a regra territorial do portão (R27) já na entrada — só para fontes PÚBLICAS
 exige_prazo = false                         # (10/11/2026) true nos sites de divulgação: só vira livro a página lida com o prazo de inscrição vigente
+#   (02/01/2027) a leitura do prazo é uma só (motores/leitura/prazo_vigente.py): a data na linha do rótulo ou na de baixo, 2027-01-31 e os meses em
+#   seis línguas; a data de publicação, resultado, recurso ou evento nunca vale. A página que NÃO ABRIU não é recusada: volta no dia seguinte, por 45 dias
 vetos_endereco = []                          # (14/11/2026) o veto pelo endereço do achado: "re:/blog/", "/estagio/", "/noticias/"
 vetos_pagina = []                            # (10/12/2026) o veto pelo texto da página lida: "re:status:? edital encerrado", "re:\\[encerrad"
 # O veto de palavra que também aparece em edital bom leva duvidoso: na frente ("duvidoso:re:capacitacao"): não vale para chamamento a entidades (31/12/2026)
@@ -161,6 +175,9 @@ vetos_pagina = []                            # (10/12/2026) o veto pelo texto da
 # lugar_da_pagina = false                    # (31/12/2026, R27/R52) true, nos sites de divulgação: a prefeitura do interior de outro estado sai pela ficha ou pelo endereço
 # lugar_poupa = []                           # (31/12/2026) o que fica mesmo com a cidade de fora na ficha
 # aceita_continuo = false                    # (31/12/2026, R70) true: com exige_prazo, a página que diz inscrição em fluxo contínuo entra sem a data
+# entrada_comum = true                       # (02/01/2027) a lista única de palavras que chamam edital (motores/descoberta/palavras_de_entrada.py) vale
+#   além dos termos daqui: palavra nova de entrada vai lá, para todos os motores de busca. "extrato do edital", "concurso de projetos" e "convocação
+#   para seleção de OSC" não caem no veto da palavra solta. false, com o motivo escrito, só na fonte estreita de propósito (a base de compras, as leis)
 # Sempre ligado (08/11/2026): o texto de link genérico ("Clique aqui", "Saiba mais", "arquivo.pdf") não é título — na página
 # a pista sai na entrada; no documento, o título vem da primeira linha que diz o que ele é. Sem termos, o alvo entrega só a página.
 

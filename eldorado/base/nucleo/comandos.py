@@ -52,6 +52,20 @@ def memoria_buscar(consulta: str, config: Path = CONFIG, limite: int = 10):
         typer.echo(f"  {x['em'][:16]} · {x['tabela']} {x['ref']} · {x['trecho']}")
 
 
+@app.command()
+def municipios(config: Path = CONFIG):
+    """A cobertura dos 246 municípios goianos: a fonte ou a busca de cada um, se respondeu nos últimos 7 dias, e o motivo (02/01/2027)."""
+    from ...motores.canal.cobertura_municipios import relacao, resumo
+
+    _c, dados, _e = _cfg(config)
+    con = sqlite3.connect(f"file:{dados / 'cerebro.db'}?mode=ro", uri=True) if (dados / "cerebro.db").exists() else None
+    itens = relacao(cerebro=con)
+    for x in itens:
+        typer.echo(f"{x['municipio']} · {x['situacao']} · {x['fontes'][0]['url'] or x['fontes'][0]['nome'] if x['fontes'] else '-'} · "
+                   f"{x.get('ultima') or 'sem leitura'}{' · ' + x['motivo'] if x['motivo'] else ''}")
+    typer.echo(json.dumps(resumo(itens), ensure_ascii=False))
+
+
 @app.command("ponte-br")
 def ponte_br_teste(url: str = "https://cese.org.br/wp-json/wp/v2/edital"):
     """Testa a ponte da HostGator (o IP brasileiro) com uma página da lista (25/10/2026)."""
