@@ -265,12 +265,14 @@ def test_na_fila_o_site_que_abriu_uma_pagina_so_e_calado_depois_de_tres_falhas_s
     assert acionar(HOJE + timedelta(days=1), site)[0] == [nove[0], nove[3]]               # duas falhas entre as boas não calam o site
 
 
-def test_a_lista_mudada_com_o_site_fora_do_ar_para_depois_de_vinte_falhas(acionar):  # noqa: F811
+def test_a_lista_mudada_com_o_site_fora_do_ar_pede_cada_pagina_uma_vez_no_dia(acionar):  # noqa: F811
+    """Antes, vinte falhas seguidas paravam a leitura, e a página boa depois delas esperava dias (a conferência de 02/01/2027)."""
     site = {LISTA: _lista(SETENTA[:50]), **dict.fromkeys(SETENTA, FORA)}
     acionar(HOJE, site)
     site[LISTA] = _lista([NOVAS[0], *SETENTA[:50]])
     site[NOVAS[0]] = VENCIDA
-    assert len({u for u in acionar(HOJE + timedelta(days=1), site)[1]} - {LISTA, NOVAS[0]}) <= 21
+    primeiro, segundo = (acionar(HOJE + timedelta(days=1), site)[1] for _ in range(2))
+    assert set(SETENTA[:50]) <= set(primeiro) and not set(SETENTA[:50]) & set(segundo)
 
 
 # ------------------------------------------------------------------ o limpador do contador

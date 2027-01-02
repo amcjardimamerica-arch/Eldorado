@@ -240,7 +240,8 @@ _SEGUE_O_CONTADOR = re.compile(r"(?i)^\s*(?:$|(?:as?\s+|os?\s+)?(?:inscri|prazo|
 def _tira_o_contador(m: re.Match[str]) -> str:
     """«Edital 30 dias para o fim do racismo», «Edital Últimos dias», «Edital D-10»: a duração colada ao nome, sem pontuação, é parte dele."""
     antes = m.string[:m.start()]
-    nome = _E_NOME.match(antes) and _DURACAO_NO_NOME.match(m[0]) and (len(antes.split()) == 1 or not m[0].startswith("D-"))      # «Edital Semear D-12» conta
+    nome = _E_NOME.match(antes) and _DURACAO_NO_NOME.match(m[0]) and \
+        (len(antes.split()) == 1 or not re.match(r"(?i)D-|[uú]ltim", m[0]))      # «Edital Semear D-12» e «Edital Semear Últimos dias» contam
     return m[0] if nome and not (re.search(r"(?i)\sd[aeo]s?$", m[0]) and _SEGUE_O_CONTADOR.match(m.string[m.end():])) else " "
 
 
