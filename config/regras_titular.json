@@ -2702,6 +2702,25 @@
   },
   {
    "id": "R144",
+   "data": "2027-01-01",
+   "tema": "o Calendário no céu de estrelas, só a trilha no topo do Início e a faixa dos livros sem data inválida",
+   "regra": "O Calendário do Eldorado tem o fundo preto estrelado de antes, e não a paisagem. Na página inicial, a paisagem aparece inteira, desde o topo; o desenho que havia ali saiu, e dele ficou só a trilha (Descobrir, Confirmar, Enquadrar, Decidir e Preparar), igual ao desenho original e sem o fundo: ela é recortada dele, nunca refeita. A faixa azul que avisa quando os números são de uma hora anterior diz a data, ou diz em palavras que eles podem estar atrasados: uma data inválida nunca aparece.",
+   "porque": "titular, 01/01/2027, 21h10: «Na parte eldorado, calendário, volte ao fundo preto estrelado que estava antes / Coloque o fundo na pagina inicial também e remova o desenho do topo. Mantenha apenas a trilha do sistema com descobrir, confirmar, enquadrar, decidir e preparar, da forma que está, apenas removendo o fundo. Não refaça, quero o mesmo desenho atual so removendo o fundo da tela / No topo da tela tem um texto com uma faixa azul dizendo \"Dados dos livros de Invalid Date [...]\" corrija isso».",
+   "revoga": {
+    "R141": "só a paisagem no Calendário, que volta ao céu de estrelas; as outras quatro páginas do Eldorado continuam com ela",
+    "decisões de 29/10/2026": "só a imagem do cabeçalho no topo da página inicial: dela fica a trilha"
+   },
+   "onde": "eldorado/base/painel/pagina/eldorado-dia.js (em que páginas), ceu-estrelado.js, dashboard.html (#sj e textoDosLivros), amc-menu.css e arte/trilha-inicio.webp (a trilha); estudos/trilha_inicio/recortar.py (como foi recortada); .github/workflows/painel.yml (a guarda pedida de novo)",
+   "travas": [
+    "testes/test_eldorado_dia_0101.py::test_a_paisagem_esta_em_todas_as_paginas_do_eldorado",
+    "testes/test_eldorado_dia_0101.py::test_o_calendario_tem_o_ceu_de_estrelas_de_antes",
+    "testes/test_eldorado_dia_0101.py::test_o_inicio_tem_so_a_trilha_sobre_a_paisagem",
+    "testes/test_eldorado_dia_0101.py::test_a_faixa_dos_livros_nunca_mostra_data_invalida",
+    "testes/test_eldorado_dia_0101.py::test_a_guarda_apagada_durante_o_download_e_pedida_de_novo"
+   ]
+  },
+  {
+   "id": "R145",
    "data": "2027-01-02",
    "tema": "Botão central menor em todas as páginas",
    "regra": "O botão central de navegação tem 70% do tamanho que tinha no alto da tela e 46% com a página rolada, em todas as páginas do Eldorado e do Farol. Com o mouse em cima ou com o teclado, volta aos 70%. O pássaro, o lugar do pouso e a fila de opções abaixo dele continuam como na R139, e as letras dos botões continuam legíveis. O espaço que sobrou no alto das páginas é do conteúdo.",
@@ -2716,7 +2735,7 @@
    ]
   },
   {
-   "id": "R145",
+   "id": "R146",
    "data": "2027-01-02",
    "tema": "Calendário: o objeto 3D travado, a lista que rola e o filtro por tema",
    "regra": "Na página do Calendário a página não rola: o objeto 3D fica travado na tela, no tamanho que sempre teve (a altura da janela menos 16 pontos), e só a janela lateral de seleção rola. Quem se ajusta ao espaço são os outros itens da tela, nunca o tamanho do objeto. O filtro por tema é uma lista de seleção no alto da janela, com a conta de cada tema, e o padrão é Todos; o edital entra em cada tema que o campo da área cita. Cada edital traz os dias que faltam, o nome, o tema, o valor, o lugar e o órgão de um lado; do outro fica o campo dos dias do mês, que tem só os dias: a coluna de cada dia, hoje, o começo, a faixa e o último dia, sem nome, letra da semana nem outro aviso. A lista mostra todos os editais do mês, pelo que fecha antes. O que não serve à associação continua a um clique (R67).",
@@ -2738,7 +2757,7 @@
    ]
   },
   {
-   "id": "R146",
+   "id": "R147",
    "data": "2027-01-02",
    "tema": "Leitura dupla: os indicadores na largura inteira",
    "regra": "No Cartório, a Leitura dupla usa a largura inteira do quadro. Os indicadores são também o filtro da lista; as duas leituras e a do Claude ficam lado a lado, com o ponto em que discordam marcado, e as frases citadas abrem na própria linha. A tela continua dizendo que nada é liberado nem descartado por esta leitura.",

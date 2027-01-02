@@ -548,6 +548,7 @@ POR_DESENHO = {
 }
 SOB_DEMANDA = {                       # os estudos concluídos: a finalidade é o estudo registrado; rodam só se pedidos
     "estudos/bench_rede_2026_11_02.py": "estudo concluído (02/11/2026): os parâmetros da rede (taxa, L2, limiar por pergunta); só sob demanda",
+    "estudos/trilha_inicio/recortar.py": "estudo concluído (R144, 01/01/2027): a trilha do topo do Início recortada do desenho original; só sob demanda",
     ".github/workflows/ponte-teste.yml": "o teste da ponte da HostGator, sob demanda (o ciclo testa a ponte no início)",
 }
 AGUARDAM_DECISAO = {

@@ -29,7 +29,7 @@ def test_a_fila_de_opcoes_e_o_passaro_pousado_ficam_abaixo_do_botao_central():
 
 
 def test_o_botao_grande_no_alto_e_pequeno_ao_rolar_continua():
-    # R144 (titular, 02/01/2027): o tamanho passou de 100% e 58% para 70% e 46%; o resto da R139 continua
+    # R145 (titular, 02/01/2027): o tamanho passou de 100% e 58% para 70% e 46%; o resto da R139 continua
     assert "body.amc-compacto #amc-topo .pg{transform:scale(.46)}" in CSS
     assert ".pg:is(:hover,.is-open),body.amc-compacto #amc-topo .pg:focus-within{transform:scale(.7)}" in CSS      # aberto, não encolhe no meio do caminho
     for movimento in ("flourish(bird)", "bird.chirp()", "bird.anim('peck', 500)", "V.life(root, bird"):

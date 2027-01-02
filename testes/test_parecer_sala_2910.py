@@ -529,7 +529,7 @@ def test_o_ceu_do_calendario_e_o_ranking_em_uma_linha():
     p = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
     # R141: um desenho só, atrás das páginas do Eldorado (.estrelas segue sendo só o nome das estrelinhas de avaliação)
     dia = Path("eldorado/base/painel/pagina/eldorado-dia.js").read_text(encoding="utf-8")
-    assert '"v-calendario","v-editais"' in dia and p.count('id="eld-dia"') == 1 and "oa-estrelas" not in p and "#v-editais .estrelas{" not in p
+    assert '"v-inicio","v-editais"' in dia and p.count('id="eld-dia"') == 1 and "oa-estrelas" not in p and "#v-editais .estrelas{" not in p
     rk = "".join(Path("eldorado/base/painel/pagina", n).read_text(encoding="utf-8") for n in ("farol-empresas.js", "farol-empresas.css"))   # R128
     assert "#emp-ranking-caixa .ep-nome .ep-nivel{order:-1" in rk and "#emp-ranking-caixa .ep-esg small{display:none!important}" in rk
     assert "critérios levantados" not in p + rk and "ep-quando" in rk and "_ve.dataset.aba=aba" in p
@@ -580,15 +580,15 @@ def test_o_botao_passaro_guia_e_o_topo_novo():
     assert 'arquivos["abas.json"]' in Path("eldorado/base/painel/dados.py").read_text(encoding="utf-8")
     # a página inicial também: o topo novo; a imagem do cabeçalho (a logomarca e os botões desenhados) sai
     assert "#v-inicio .hero-arte{display:none!important}" in css and "'Início'" in js
-    # a imagem refeita sem a logomarca, por trás do botão na página inicial
-    assert "url(arte/cabecalho-sem-logo.png)" in css and Path("eldorado/base/painel/pagina/arte/cabecalho-sem-logo.png").exists()
+    # R144 (titular, 01/01/2027): o desenho do topo saiu; ficou só a trilha dele, sem o fundo
+    assert "url(arte/trilha-inicio.webp)" in css and Path("eldorado/base/painel/pagina/arte/trilha-inicio.webp").exists()
     # o botão fixo no topo: Eldorado à esquerda e Farol à direita da logomarca, as opções embaixo de cada um; encolhe ao rolar
     assert (
         "#amc-topo{position:fixed;top:0" in css
         and ".row:nth-child(1){right:calc(100% + 22px)}" in css
         and ".row:nth-child(2){left:calc(100% + 22px)}" in css
     )
-    # R144 (titular, 02/01/2027): o botão menor em todas as páginas (46% ao rolar) e o alto da página mais curto
+    # R145 (titular, 02/01/2027): o botão menor em todas as páginas (46% ao rolar) e o alto da página mais curto
     assert "body.amc-compacto #amc-topo .pg{transform:scale(.46)}" in css and "amc-compacto" in js
     assert "if (!mouse(e)) return; if (!st.open) { st.open = true; }" in js and "m.tabIndex = 0;" in js
     # a linha divisória totalmente transparente

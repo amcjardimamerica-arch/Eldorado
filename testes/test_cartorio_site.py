@@ -140,15 +140,15 @@ def test_o_lago_dos_prazos():
     """28/10/2026 (titular): o calendário do Eldorado com o giroscópio Serpentes de Jade à esquerda, em 3/5 da tela (embutido,
     sem servidor externo, sempre na versão nova; o mouse não o move; ao passar o mouse numa oportunidade, o mostrador da
     esfera mostra o prazo dela); sem a gaiola; o giroscópio mais rápido; as serpentes no enquadramento; os raios centrados
-    na esfera; à direita, em 40%, o quadro claro, com os dias em colunas. R145 (titular, 02/01/2027): a página não rola, o objeto fica travado e só a
+    na esfera; à direita, em 40%, o quadro claro, com os dias em colunas. R146 (titular, 02/01/2027): a página não rola, o objeto fica travado e só a
     lista rola, com todas as do mês e o filtro por tema (no lugar de «sem rolagem própria» e das 10 por área)."""
     from pathlib import Path
 
     p = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
     g = Path("eldorado/base/painel/pagina/giroscopio/giroscopio.html").read_text(encoding="utf-8")
     assert '<div id="sj">' in p and 'src="giroscopio/giroscopio.html?v=20261030d"' in p   # R141 (01/01/2027): a paisagem de dia no lugar do céu estrelado
-    assert "grid-template-columns:minmax(0,6fr) minmax(0,4fr)" in p and "html:has(#v-calendario:not(.oculto)){overflow:hidden}" in p   # R145
-    assert "--c-fundo:#F7F4EC" in p and "#sj #sj-lista{flex:1;min-height:0;overflow-y:auto" in p and "overflow:clip" in p  # o quadro claro; só a lista rola (R145)
+    assert "grid-template-columns:minmax(0,6fr) minmax(0,4fr)" in p and "html:has(#v-calendario:not(.oculto)){overflow:hidden}" in p   # R146
+    assert "--c-fundo:#F7F4EC" in p and "#sj #sj-lista{flex:1;min-height:0;overflow-y:auto" in p and "overflow:clip" in p  # o quadro claro; só a lista rola (R146)
     assert "#sj .raios,#sj .raios2,#sj .halo{position:absolute;left:50%;top:50%" in p  # no centro da esfera (deslocada 6%, 29/10/2026)
     bloco = p[p.index('<div id="sj">') : p.index("</nav>", p.index('<div id="sj">'))]
     assert bloco.count('class="grupo"') == 3 and 'data-ir="farol:f-biblioteca"' in bloco
@@ -201,7 +201,7 @@ def test_o_calendario_dias_na_esfera_objeto_enquadrado_e_inicio_sem_menu():
     assert "depthTest: false, toneMapped: false" in g and "drawEstrela(x, S)" not in g and "* (1 - 2 * DESLOCAMENTO)" not in g
     assert "g.add(new T.Mesh(new T.SphereGeometry(GR * 1.07, 48, 24), M.glass));" not in g
     p_ = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
-    assert 'id="sj-estrelas"' not in p_ and '"v-calendario"' in Path("eldorado/base/painel/pagina/eldorado-dia.js").read_text(encoding="utf-8") and "#sj .raios,#sj .raios2{display:none}" in p_
+    assert 'id="sj-estrelas"' in p_ and '"v-calendario"' not in Path("eldorado/base/painel/pagina/eldorado-dia.js").read_text(encoding="utf-8") and "#sj .raios,#sj .raios2{display:none}" in p_
     assert "RMAX_SERPENTES = 2.9" in g and "RAIO_LIMITE / Math.sin(meia)" in g and "o palco oculto (largura zero)" in g
     p = Path("eldorado/base/painel/pagina/dashboard.html").read_text(encoding="utf-8")
     assert '<button type="button" id="sj-inicio">Início</button>' in p and 'data-ir="eldorado:neural">Sala de controle</button></div></div>\n    <div class="grupo"><button type="button" aria-haspopup="true">Eldorado' not in p

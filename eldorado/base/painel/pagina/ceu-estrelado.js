@@ -1,6 +1,6 @@
 /* O CÉU ESTRELADO DO ELDORADO NO FAROL (R118; titular, 31/12/2026: «Coloque o fundo das paginas do farol com o mesmo fundo estrelado do Eldorado. Na parte
    de oportunidades abertas, painel de controle o fundo estrelado é o padrão. Aplique ele no Farol, exceto na agenda»).
-   A rotina é a mesma das Oportunidades abertas (dashboard.html), linha por linha: quem mudar uma muda a outra, e o teste confere.
+   É a única rotina do céu: serve às páginas do Farol e ao Calendário do Eldorado (R144).
    A caixa #fg-ceu só existe à noite e fora da Agenda (body.ceu); escondida, o desenho para sozinho. */
 (function(){
   const $=i=>document.getElementById(i);
@@ -48,4 +48,5 @@
     addEventListener("resize",()=>{montar();pintar(performance.now()/1000);});
   }
   ceuEm("fg-estrelas","fg-ceu",0.7);
+  ceuEm("sj-estrelas","sj");   /* R144 (01/01/2027): o Calendário do Eldorado voltou ao céu dele, com a densidade inteira; em cada página só existe uma das duas telas */
 })();
