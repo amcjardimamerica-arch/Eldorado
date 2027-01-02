@@ -8,13 +8,19 @@ primeira que a frase cita («resultado das inscrições» é resultado; «inscri
 de recurso, de evento, de vigência, de execução, do relatório ou do fim do projeto nunca vale. Na dúvida, não há prazo: a data errada põe no Farol
 um edital fechado. O OBJETO do edital não é etapa: «chamamento para celebração de termo de fomento: prazo até…» é o prazo do chamamento.
 
+A rede de segurança: a pergunta do exige_prazo tem três respostas. O prazo lido (prazo_vigente); o PRAZO DUVIDOSO (prazo_duvidoso), quando este leitor
+não acha nada, mas a leitura larga de antes acha uma data vigente cuja frase não é claramente de outra etapa; e nenhum. A página duvidosa não é
+recusada: o edital perdido é pior do que o edital a conferir.
+
 Só lê texto; não grava nada.
 """
 from __future__ import annotations
 
 import re
 import unicodedata
-from datetime import date
+from collections.abc import Iterator
+from dataclasses import dataclass
+from datetime import date, timedelta
 
 # os meses nas seis línguas em que as fontes escrevem (português, inglês, espanhol, francês, alemão e italiano), já sem acento
 _POR_MES = (
@@ -30,7 +36,7 @@ _MES = _alternativas({x for nomes in _POR_MES for x in nomes.split()})
 _QUALQUER_MES = _alternativas(MESES)                                            # o mês abreviado só vale com o ano («31 mar» pode ser outra coisa)
 _ORD = r"(?:o|a|st|nd|rd|th|er)?\.?"
 DATA = re.compile(
-    r"(?<![\d/.])(?:"
+    r"(?<![\d/])(?<!\d\.)(?:"                                                         # «inscrição.....31/01/2027»: o pontilhado não esconde a data
     r"(?P<a4>20\d\d)(?P<s4>[-/.])(?P<m4>\d{1,2})(?P=s4)(?P<d4>\d{1,2})(?![\d/-])|"                                      # 2027-01-31
     r"(?P<d1>\d{1,2})(?P<s1>[/.])(?P<m1>\d{1,2})(?P=s1)(?P<a1>20\d\d|\d\d)\b(?![/.]\d)|"                               # 31/01/2027, 31.01.2027, 31/01/27
     r"(?P<d5>\d{1,2})-(?P<m5>\d{1,2})-(?P<a5>20\d\d)\b(?![-/]\d)|"                                                     # 31-01-2027
@@ -44,6 +50,9 @@ DATA = re.compile(
 _ENTREGA = (r"(?:entreg|receb|envi|encaminh|protocol|apresent)\w* (?:(?:d?[ao]s?|de|su[ao]s?|seus?|toda|inicial|novos?|novas?) ){0,3}"
             r"(?:envelopes?|documentac\w+|documentos|formularios?|propostas?|projetos?|planos? de trabalho)\b(?! (?:de|para) habilitac)|"
             r"\b(?:documentos|propostas?|projetos?|pedidos|solicitacoes) (?:\w+ ){0,5}(?:receb|envi|entreg|encaminh|protocol|cadastr)(?:ad|id|u)[ao]s?\b")
+# a proposta que vai «para análise» está sendo entregue: a análise, aí, não é etapa
+_VAI_PARA_ANALISE = re.compile(r"\b((?:enviad|encaminhad|recebid|submetid|cadastrad|protocolad)[ao]s?|envi[ea]\w*|encaminh[ea]\w*|submet[ae]\w*)\b"
+                               r"([^.;:\d]{0,60}?) para (?:a )?(?:analise|avaliacao)\b")
 _INSCRICAO = (rf"{_ENTREGA}|inscric\w+|inscrev\w+|inscripc\w+|submiss\w+|submit\w*|submet\w+(?! a[os]? )|soumi\w+|candidatur\w+|candidat(?:ar|e|er)\b|"
               r"postulac\w+|bewerb\w+|einreich\w+|"
               r"antragst\w+|"
@@ -69,9 +78,18 @@ _FIM_DO_PROJETO = (
 _E_DO_PROJETO = re.compile(_FIM_DO_PROJETO)
 # «inscrições de projetos, atividades e ações terminam em»: quem termina é a inscrição
 _LISTA_DA_INSCRICAO = re.compile(r"\binscric\w+ (?:abertas )?(?:de|para|d[ao]s) (?!.*\b(?:acab|encerr|dev|ser|ja)\w*)[^.;:\d]{0,80}$")
+# o evento que acaba, e a proposta que é aberta ou julgada, não são o fim da inscrição
+_EVENTO = (r"(?:eventos?|festiva(?:l|is)|feiras?|exposic(?:ao|oes)|mostras?|shows?|congressos?|seminarios?|encontros?|oficinas?|cursos?|aulas?|cerimonias?|"
+           r"campanhas?|mandatos?)")
+_EVENTO_ACABA = (rf"{_EVENTO}\b(?: (?!inscri|prazo|ate\b)\w+){{0,4}} (?:(?:termin|acab|finaliz|comec|acontec|ocorr)\w*|vai (?=ate |de )|fica em cartaz)|"
+                 r"(?:propostas|candidaturas|projetos)(?: (?!envi|receb|submet)\w+){0,2} (?:sera|serao|foram) (?:\w+ )?"
+                 r"(?:abert|julgad|apreciad|conhecid|aprovad)[ao]s\b(?! (?:ate|para)\b)|"
+                 r"(?:proposals|applications)(?: \w+)? (?:will be|are) (?:opened|judged|evaluated)")
+_ACABA = re.compile(_EVENTO_ACABA)
+_DONO_DO_EVENTO = re.compile(r"\b(?:prazo|periodo|inscric\w+|chamada|edital|selecao)(?: \w+)? (?:d[aeo]s?|para) (?:[oa]s? )?$")
 # as outras etapas: a data delas nunca é o prazo de inscrição. «Recursos», no plural, é quase sempre o dinheiro
 OUTRA = re.compile(
-    rf"\b(?:{_FIM_DO_PROJETO}|"
+    rf"\b(?:{_FIM_DO_PROJETO}|{_EVENTO_ACABA}|"
     r"relatorios? (?:fina\w+|parcia\w+|anua\w+|tecnic\w+|d[aeo]s? (?:\w+ )?(?:execuc|prestac|atividade|cumpriment|conclus|resultad|monitor)\w*)|"
     r"(?:entreg|envi|apresent)\w* (?:d?[ao]s? |de |su?[ao]s? )?relatorios?|(?:final|progress|interim|grant) reports?\b|"
     r"submit (?:\w+ ){0,3}reports?\b|rapport final|informe final|"
@@ -79,7 +97,7 @@ OUTRA = re.compile(
     r"recursos (?:\w+ )?(?:dev|pod|ser)\w+ (?:ser )?(?:apresent|interpost|protocol|envi)\w+|resultad\w+|divulga\w+|publica(?:d[ao]s?|cao|coes|r)\b|publicou|"
     r"postad\w+|atualizad\w+|homologa\w+|recurso\b|recursa(?:l|is)\b|(?:interposic\w+|fase|p[rl]azos?|"
     r"periodo|apresentacao|julgamento|analise|resposta\w*) (?:d[eo]s?|para|aos) recursos|impugna\w+|contrarraz\w+|esclareciment\w+|julgament\w+|"
-    r"reconsiderac\w+|questionament\w+|avaliac\w+|(?<!nviadas para )(?<!nviados para )analise\b|checagem|verificac\w+|classificac\w+|classificad\w+|"
+    r"reconsiderac\w+|questionament\w+|avaliac\w+|analise\b|checagem|verificac\w+|classificac\w+|classificad\w+|"
     r"abertura d[aeo]s? (?:propostas|envelopes)|sess(?:ao|oes)|(?:escolhid|selecionad|realizad|comunicad)[ao]s?|eventos?|seminarios?|congressos?|"
     r"webinar\w*|palestras?|oficinas?|reuniao|audiencias?|entrevistas?|cerimonia\w*|premiacao|solenidade|sorteio|"
     r"vigencia\w*|vigora\w*|execuc\w+(?! cultural)|executad\w+|prestacao de contas|assinatura\w*|celebrac\w+|pagamento\w*|desembolso\w*|repasse\w*|"
@@ -94,6 +112,8 @@ OUTRA = re.compile(
     r"publicad\w+|publicacion|actualizad\w+|ganador\w+|ceremonia)")
 
 # o que também é objeto de edital («para execução de serviço», «edital de premiação», «quem quer dar oficinas»): só é etapa quando rotula a data
+_SO_TERMINA = re.compile(r"(?:termin|finaliz|acab)(?:a|am|ara|arao|ando)")            # «a feira acaba em»: o verbo sozinho não diz que é a inscrição
+_DONO_DO_FIM = re.compile(r"\b(?:prazo|chamad|edita|chamament|selec|convocatori|programa|periodo|ciclo|rodada|adesao)\w*")
 _TEMA = re.compile(r"eventos?|events?|seminarios?|congressos?|conference|workshops?|webinar\w*|palestras?|oficinas?|premiacao|execuc\w+|celebrac\w+|"
                    r"assinatura\w*|repasse\w*|convocac\w+")
 _ROTULA = re.compile(r"\b(?:prazos?|periodo|tempo|datas?|inicio|termino|fase|etapa|conclusao|cronograma|previs\w+)(?: (?:previst|estimad|maxim|final)\w*)? "
@@ -166,6 +186,7 @@ _MIUDAS = frozenset("""de da do das dos e o a os as para por no na em ao aos fin
     projects project projets projekte progetti proyectos recebimento termino""".split())
 _ABERTA = re.compile(r"(?:\b(?:ate|ate o|dia|de|a|em|no dia|on|by|is|until|le|au|jusqu'au|am|bis|bis zum|il|al|entro il|el|hasta|hasta el)|:|[–—-])$")
 _COMECO = re.compile(r"\b(?:inicio|abertura|a partir|desde|abrem|opens?|opening|start\w*|ouverture|beginn|apertura|inizio)\b")
+_OUTRO_ASSUNTO = re.compile(rf"{OUTRA.pattern}|{_COMECO.pattern}|\b{_EVENTO}\b")
 _ANTES_DA_DATA = re.compile(
     r"^[\s:,()–—-]*(?:(?:ate|de|do|dia|o|as|das|ao|entre|until|by|from|the|no later than|bis|zum|vom|am|a|e|entro|il|dal|le|au|du|jusqu'au|hasta|el|del|"
     r"segunda|terca|quarta|quinta|sexta|sabado|domingo|feira|monday|tuesday|wednesday|thursday|friday|saturday|sunday|lundi|mardi|mercredi|jeudi|vendredi|"
@@ -180,6 +201,14 @@ _OUTRO_SUJEITO = re.compile(r"(?:^|[,(]|\be\b|\bcuj[ao]s?\b|\bquando\b)\s*"
 _A_DEFINIR = re.compile(rf"(?:a (?:definir|confirmar|divulgar)|em breve|[-–—]+|(?:(?:previs\w+|em|ate|mes de|inicio de|final de|a partir de)[: ]+)*"
                         rf"(?:{_MES})(?:(?: de |/| )(?:20)?\d\d)?|(?:em )?(?:ate )?\d+ (?:\([a-z ]+\) )?dias\b.{{0,60}}|"
                         rf"(?:a partir d|apos |conforme ).{{0,60}})$")
+_CURTA = 200                                                                    # a linha já juntada tem fim: mil datas seguidas não viram uma linha só
+_QUEBRA_CLARA = re.compile(r"[;|•]|[.!?](?=\s|$)(?<!\b\w\.)")
+_PONTILHADO = re.compile(r"\.{4,}|…{2,}|(?:\.{2,}|…)\s*(?=\d)|(?<=\dh)\.(?=\d)")                          # «inscrição.....31/01/2027», «às 18h.31/01/2027»
+_NOTA_COLADA = re.compile(r"(?<!\d)(\d{1,2}/\d{1,2}/20\d\d)\d(?=\s|$)")           # «03/07/20261»: o número da nota de rodapé colado à data
+_O_VALOR = re.compile(r"[\s,;]*(?:e )?(?:r\$|us\$|€) ?[\d.,]+(?: [a-z]+){0,5} (?:de|ate|a partir de|entre)\s*")
+_NOME_E_DATA = re.compile(r"\s*[^.;:|\d]{2,40}:\s*")
+_SEM_ANO = re.compile(rf"(?:\bate (?:(?:as )?\d{{1,2}}h\d{{0,2}}(?:min)? (?:de |do ))?(?:o )?(?:dia )?|\b\d{{1,2}}(?: de [a-z]+|/\d{{1,2}})? a )"
+                      rf"(?P<dia>\d{{1,2}})(?:/(?P<mes>\d{{1,2}})|o? de (?P<nome>{_MES}))\b(?![/.-]?\d|(?:,|/| de)? ?(?:de )?20\d\d)")
 _JANELA = 160                                                                   # até onde a data ainda é do que a anunciou
 
 
@@ -207,9 +236,11 @@ def _juntar(s: str) -> list[str]:
     i = 0
     while i + 1 < len(linhas):
         a, b = linhas[i], linhas[i + 1]
-        if (re.search(r"\b\d{1,2}o?(?: de)?$", a) and re.match(rf"(?:de )?(?:{_MES})\b", b)) or \
-                (re.search(r"\b20\d\d$", a) and re.match(r"(?:a|ate|e|to|until|bis|al|au|hasta) ", b) and _comeca_por_data(b)) or \
-                (re.search(rf"\b\d{{1,2}}o? (?:de )?(?:{_MES})(?: de)?,?$", a) and re.match(r"(?:de )?20\d\d\b", b)):
+        fim = a[-40:]
+        if len(a) < _CURTA and (
+                re.search(r"\b\d{1,2}o?(?: de)?$", fim) and re.match(rf"(?:de )?(?:{_MES})\b", b) or
+                re.search(r"\b20\d\d$", fim) and re.match(r"(?:a|ate|e|to|until|bis|al|au|hasta) ", b) and _comeca_por_data(b) or
+                re.search(rf"\b\d{{1,2}}o? (?:de )?(?:{_MES})(?: de)?,?$", fim) and re.match(r"(?:de )?20\d\d\b", b)):
             linhas[i:i + 2] = [f"{a} {b}"]
         else:
             i += 1
@@ -276,6 +307,8 @@ def _outra(parte: str, depois: str = "", cima: str = "") -> re.Match[str] | None
     for m in OUTRA.finditer(parte):
         antes, resto = parte[:m.start()], parte[m.end():] + " " + depois
         do_projeto = _E_DO_PROJETO.match(m[0])
+        if _ACABA.match(m[0]) and _DONO_DO_EVENTO.search(antes):                 # «o prazo da feira acaba em»
+            continue
         if do_projeto or re.match(r"selecionad|escolhid", m[0]) and re.search(r"\bser(?:ao|a) $", antes):
             # «… concluídos em 12 meses, e as propostas enviadas até», «serão selecionados 20 projetos, que devem ser inscritos até»: a mais perto
             if any(not _SO_PROPOSTA.match(x[0]) or re.match(_ENTREGA, x[0]) for x in _E_INSCRICAO.finditer(parte[m.end():])):
@@ -303,10 +336,30 @@ def _outra(parte: str, depois: str = "", cima: str = "") -> re.Match[str] | None
     return None
 
 
+def _segue_a_lista(linha: str, ini: int, antes: list[tuple[int, int, bool | None]]) -> bool:
+    """A segunda data da mesma lista de prazos («• 15/01 para…  • 31/01 para…», «R$ 90 até 15/01 e R$ 100 de 16/01 a…», «Cultura: … Saúde: …») responde
+    como a primeira. Só quando o que está entre elas não cita outra etapa nem evento."""
+    do_item = lambda onde: bool(re.search(r"•\s*$", linha[max(0, onde - 9):onde]))  # noqa: E731
+    if do_item(ini):                                                            # «• 9 July for films completed in October. • 24 September for…»
+        item = next((f for a, f, v in reversed(antes[-6:]) if v and do_item(a)), None)
+        meio = linha[item:ini] if item else ""
+        return bool(re.fullmatch(r"[^•]*•\s*", meio)) and len(meio) <= _JANELA and not _OUTRO_ASSUNTO.search(meio)
+    if not antes or not antes[-1][2]:
+        return False
+    comeco, fim, _ = antes[-1]
+    if len(antes) > 1 and _LIGA.fullmatch(linha[antes[-2][1]:comeco]):
+        comeco = antes[-2][0]
+    meio = linha[fim:ini]
+    if len(meio) > _JANELA or _OUTRO_ASSUNTO.search(meio):
+        return False
+    nome = re.search(r":(\s*[^.;:|\d]{2,40}:\s*)$", linha[max(0, comeco - 60):comeco])
+    return bool(_O_VALOR.fullmatch(meio) or _NOME_E_DATA.fullmatch(meio) and nome and not ANUNCIA.search(nome[1]))
+
+
 def _da_inscricao(linha: str, ini: int, fim_da_data: int, antes: list[tuple[int, int, bool | None]]) -> bool | None:
     """A data que começa em `ini` é de um prazo de inscrição (True), de outra etapa (False), ou a frase não diz (None)? `antes`: as datas já
     vistas na linha (começo, fim, resposta)."""
-    desde = 0
+    desde, da_data = 0, ini
     if depois := _DATA_ANTES.match(linha[fim_da_data:fim_da_data + 120]):                         # «25/01/2027: período de inscrições · 04/02/2027: resultado»
         inscricao, outra = _E_INSCRICAO.search(depois[1]), _outra(depois[1])
         if inscricao or outra:
@@ -334,7 +387,12 @@ def _da_inscricao(linha: str, ini: int, fim_da_data: int, antes: list[tuple[int,
             return False
         if inscricao:
             return True
-        if ANUNCIA.search(parte):                                               # «… O resultado sai depois. Até 10/02/2027»: o «até» não diz de quem é
+        anuncios = [x[0] for x in ANUNCIA.finditer(parte)]
+        if anuncios and all(map(_SO_TERMINA.fullmatch, anuncios)) and not _DONO_DO_FIM.search(parte):
+            if re.search(r"\w", parte[:_SO_TERMINA.search(parte).start()]):      # «a festa termina em»; «Inscrições abertas. Termina em» segue a anterior
+                return None
+            continue
+        if anuncios:                                                            # «… O resultado sai depois. Até 10/02/2027»: o «até» não diz de quem é
             anterior = partes[len(partes) - n - 2] if n + 2 <= len(partes) else ""
             if (fica := _PARA_CONCORRER.match(linha[fim_da_data:fim_da_data + 90])) and not OUTRA.search(linha[fim_da_data:fim_da_data + fica.end() + 30]):
                 return True
@@ -345,15 +403,37 @@ def _da_inscricao(linha: str, ini: int, fim_da_data: int, antes: list[tuple[int,
                                                                _NOME_DE_ETAPA.fullmatch(anterior) and not _TEM_VERBO.search(anterior)):
                 return True
             return not (outra and not any(x.start() < outra.start() or not _SO_PROPOSTA.match(x[0]) for x in _E_INSCRICAO.finditer(anterior)))
-    return None
+    return _segue_a_lista(linha, da_data, antes) or None
 
 
-def prazo_vigente(texto: str, hoje: date, horizonte_dias: int = 400, publicado: str | None = None) -> date | None:
-    """O último prazo de inscrição do texto que ainda não passou, até `horizonte_dias` à frente (a vigência do projeto, anos à frente, não conta);
-    None se não houver. «Até 31 de janeiro», sem o ano, só vale com a data da publicação (é a primeira depois dela)."""
-    base = date.fromisoformat(publicado[:10]) if re.match(r"20\d\d-\d\d-\d\d", publicado or "") else None
-    melhor = None
-    for linha in _juntar(sem_acento((texto or "")[:200000])):
+def _com_o_ano(linha: str, base: date | None) -> str:
+    """«As inscrições vão até 31 de janeiro. O resultado sai até 20/03/2027»: a inscrição sem ano toma o da data completa que vem depois dela na
+    linha. É a última ocorrência antes dessa data, com a folga da notícia datada («até 23 de novembro 03/11/2026», «publicado em 08/10/2026»).
+    Com a data da publicação conhecida, é ela que diz."""
+    def por(m: re.Match[str]) -> str:
+        dia, mes = int(m["dia"]), int(m["mes"]) if m["mes"] else MESES[m["nome"]]
+        try:
+            if base:
+                if m["nome"]:                                                   # a leitura da data já põe o ano da publicação
+                    return m[0]
+                ano = base.year + (date(base.year, mes, dia) < base)
+            else:
+                d = next((x for x in DATA.finditer(linha, m.end()) if x["d3"] is None), None)
+                if d is None or not (vizinha := _data(d, None)):
+                    return m[0]
+                folga = 180 if re.search(r"public|atualiz|postad|posted|updated", linha[max(m.end(), d.start() - 40):d.start()]) else 60
+                ano = next(a for a in (vizinha.year + 1, vizinha.year, vizinha.year - 1) if date(a, mes, dia) <= vizinha + timedelta(days=folga))
+            date(ano, mes, dia)
+        except ValueError:
+            return m[0]
+        return f"{m[0]}/{ano}" if m["mes"] else f"{m[0]} de {ano}"
+    return _SEM_ANO.sub(por, linha)
+
+
+def _datas_de_inscricao(s: str, hoje: date, base: date | None) -> Iterator[tuple[str, int, date]]:
+    """Cada data que é prazo de inscrição, com a linha e onde ela começa. `s`: o texto sem acento."""
+    for linha in _juntar(s):
+        linha = _com_o_ano(_VAI_PARA_ANALISE.sub(r"\1\2", _NOTA_COLADA.sub(r"\1", _PONTILHADO.sub(" ", linha))), base)
         antes: list[tuple[int, int, bool | None]] = []
         for m in DATA.finditer(linha):
             vale = _da_inscricao(linha, m.start(), m.end(), antes)
@@ -363,6 +443,176 @@ def prazo_vigente(texto: str, hoje: date, horizonte_dias: int = 400, publicado: 
                     not (antes and _LIGA.fullmatch(linha[antes[-1][1]:m.start()])):
                 d = None
             antes.append((m.start(), m.end(), vale))
-            if d and 0 <= (d - hoje).days <= horizonte_dias and (melhor is None or d > melhor):
-                melhor = d
-    return melhor
+            if d:
+                yield linha, m.start(), d
+
+
+def _publicacao(publicado: str | None) -> date | None:
+    return date.fromisoformat(publicado[:10]) if re.match(r"20\d\d-\d\d-\d\d", publicado or "") else None
+
+
+def prazo_vigente(texto: str, hoje: date, horizonte_dias: int = 400, publicado: str | None = None) -> date | None:
+    """O último prazo de inscrição do texto que ainda não passou, até `horizonte_dias` à frente (a vigência do projeto, anos à frente, não conta);
+    None se não houver. «Até 31 de janeiro», sem o ano, só vale com a data da publicação (é a primeira depois dela) ou com uma data completa depois,
+    na mesma linha."""
+    datas = _datas_de_inscricao(sem_acento((texto or "")[:200000]), hoje, _publicacao(publicado))
+    return max((d for _l, _i, d in datas if 0 <= (d - hoje).days <= horizonte_dias), default=None)
+
+
+# ------------------------------------------------------------------ a rede de segurança: o prazo duvidoso
+@dataclass(frozen=True)
+class Duvida:
+    dia: date
+    frase: str                                                                  # o pedaço da página em que a data está, para quem confere
+
+
+_ANUNCIO_AMPLO = re.compile(r"(inscri|prazo|\bate\b|encerr|limite|periodo|deadline|closing date|\bcloses\b|apply by|\bplazo|\bhasta\b)(.{0,160})")
+# português, inglês e espanhol
+_MES_AMPLO = "|".join(sorted({m for linha in _POR_MES for m in linha.split()[:3] if m not in ("avril", "aout")}, key=len, reverse=True))
+_DATA_AMPLA = re.compile(
+    r"\b(?P<d1>\d{1,2})(?P<sep>[/.])(?P<m1>\d{1,2})(?P=sep)(?P<a1>20\d\d|\d\d)\b(?![/.]\d)|"
+    rf"\b(?P<d2>\d{{1,2}})(?:o|st|nd|rd|th)?\.? (?:de |of )?(?P<m2>{_MES_AMPLO})\b(?:,? (?:de |del )?(?P<a2>20\d\d)\b)?|"
+    rf"\b(?P<m3>{_MES_AMPLO}) (?P<d3>\d{{1,2}})(?:st|nd|rd|th)?,? (?P<a3>20\d\d)\b")
+
+# as outras etapas, na régua estreita: só quando o nome dela rotula ou rege a data
+_ETAPA_CLARA = re.compile(
+    r"\b(?:(?P<estrita>(?:publicad|atualizad|postad|divulgad)[ao]s?|publicacao|atualizacao|published|posted|updated)|"
+    r"resultados?\b(?! (?:soci|esper|positiv|ambient|concret|d[ao] (?:projet|trabalh)))|results?|"
+    r"recursos?\b(?! (?:financeir|public|d[ao] (?:fundo|lei|emenda)))|"
+    r"recursa(?:l|is)|homologac\w+|impugnac\w+|contrarraz\w+|vigencia(?! d[ao] (?:chamada|edital|credenciamento|inscric))|"
+    r"(?:periodo|prazo|fase|etapa) (?:de|da|para) (?:a )?execuc\w+|execucao(?=(?: d\w+ \w+){0,3}\s*:)|pagamentos?|desembolsos?|"
+    r"relatorios? (?:fin|parc|anu|tecn|d)\w*|"
+    r"divulgacao d[aeo]s? (?:\w+ )?(?:aprovad|selecionad|vencedor|contemplad|resultad)\w*|"
+    r"(?:periodo|prazo|fase|etapa) (?:de|da|para) (?:a )?(?:analise|avaliac\w+)|"
+    r"(?:selecionad|aprovad|vencedor|contemplad|finalista)\w* (?:\w+ ){0,3}(?:anunciad|divulgad|comunicad|notificad|conhecid)\w*|"
+    r"(?:final|progress) reports?|prestacao de contas|julgamentos?|abertura d[aeo]s? (?:propostas|envelopes)|assinatura d[aeo]s? \w+|"
+    r"(?:propostas|candidaturas|proposals) (?:\w+ ){0,2}(?:sera|serao|foram|will be) (?:abert|julgad|apreciad|conhecid|opened|judged|reviewed)\w*|"
+    r"(?:os|as|projetos|atividades|acoes) (?:\w+ ){0,3}(?:devem|deverao|serao|terao de) ser (?:concluid|finalizad|executad)[ao]s|"
+    rf"(?P<evento>{_EVENTO})(?= (?:\w+ ){{0,4}}(?:acontec|ocorr|vai|segue|dura|realizad|fica em cartaz|termin|acab|comec|finaliz)|\s*:))\b")
+# o que a entidade faz para concorrer: entre a etapa e a data, desfaz a certeza
+_PARA_ENTRAR = re.compile(r"\b(?:envi|encaminh|entreg|submet|submiss|submit|protocol|cadastr|inscrev|inscrit|particip|ader[ei]|adir|adesao|candidat|concorr|"
+                          r"solicit|receb|aceit|apresent|manifest|manda|mande|apply|applicat|abert[ao]s?\b|propor)\w*")
+_DEPOIS_DA_INSCRICAO = re.compile(r"(?:inscric|propost|envelopes|receb|entreg|envi|submiss)\w*(?: d[aeo]s? \w+)? (?:e|ou) (?:a |o |as |os )?$")
+_DO_EVENTO = re.compile(r"\b(?:inscric|propost|projet|solicit|pedid|chamad|patrocin|apoi|edita|ades|ader)[^.;,]*$")
+_OUTRO_MES = re.compile(rf"\b(?:{_MES})\b")
+# a inscrição que a própria página dá por fechada. «Com as inscrições encerradas», «não», e a edição anterior não fecham esta
+_FECHADA = re.compile(r"\binscric\w+ (?:(?:ja|agora|estao|esta|foram|foi|online) ){0,3}(?:encerrad|finalizad|fechad|terminad)[ao]s?\b|"
+                      r"\binscric\w+ (?:ja )?(?:se )?(?:terminaram|encerraram|acabaram|fecharam)\b|\bencerradas as inscric|"
+                      r"\b(?:edital|chamada|chamamento|selecao|status|situacao)(?: publica?o?)?:? (?:(?:ja|esta|foi) ){0,2}encerrad[ao]\b(?! em)|"
+                      r"\b(?:applications?|submissions?|registration|call)(?: \w+){0,2} (?:is|are|has|have)(?: now| already| been)* closed\b|"
+                      r"\b(?:inscripcion\w*|convocatoria) (?:ya )?(?:esta |estan )?cerrad[ao]s?\b")
+_NAO_FECHA = re.compile(r"\b(?:nao|nem|com|apos|quando|depois|uma vez|se|ate|anterior\w*|passad[ao]|ultima edicao|not|once|after|if|when)\b[^.;\n]*$")
+
+# o que diz que a inscrição pode ter voltado, o fim e o começo dela
+PODE_TER_VOLTADO = re.compile(r"(?i)prorrog|reabert|reabr|retificac|novo prazo|nova data|novas inscric|extended|serao abert|dias[^.]{0,40} contad"
+                              r"|ampliad|ampliac\w+ d[eo] prazo|estendid|dilatad|dilac\w+ d[eo] prazo|adiad|postergad|errata|aditivo|prazo (?:\w+ ){0,3}alterad"
+                              # o outro lote, ciclo ou edição, que pode estar aberto
+                              r"|\b(?:nov|proxim|segund|terceir|quart)[ao] (?:edital|edicao|chamad|chamament|ciclo|lote|etapa|fase|turma|rodada|selecao)"
+                              r"|\b[2-9][ao]?\.? (?:edicao|chamada|ciclo|lote|etapa|fase|turma|rodada)|\b(?:edicao|chamada|ciclo|lote|etapa|fase|turma|rodada)"
+                              r" (?:n\S* )?(?:0?[2-9]|ii+|iv)\b")
+DIZ_O_FIM = re.compile(r"(?i)\bate\b|prazo|encerr|termin|limite|ultimo dia|deadline|\bdue\b|clos(?:e|ing)|\bby\b")
+DO_COMECO_AO_FIM = re.compile(r"(?i)[\w/.]{0,10}(?: de \d{4})?\s*(?:a|ao|e|to|-|–)\s*(?:o )?(?:dia )?")      # «…/2026 a », entre as duas datas
+DIZ_O_COMECO = re.compile(r"(?i)\binici|\bcomec|\babert(?:ura|[oa]s? (?:em|desde))|\babr(?:em|iu|iram|e)\b|a partir|\bdesde\b|\bopen|\bstart")
+
+def leitura_ampla(texto: str, hoje: date, horizonte_dias: int = 400, publicado: str | None = None) -> Iterator[tuple[str, int, int, date]]:
+    """A leitura de antes de 02/01/2027, sem mudança: toda data vigente até 160 caracteres depois de «inscrição», «prazo», «até»…, na mesma linha.
+    Devolve a linha, onde a data começa e acaba, e o dia."""
+    base = _publicacao(publicado)
+    for linha in re.sub(r"[ \t\xa0]+", " ", sem_acento(texto or "")[:200000]).split("\n"):
+        for g in _ANUNCIO_AMPLO.finditer(linha):
+            for m in _DATA_AMPLA.finditer(g[2]):
+                dia, mes, ano = m["d1"] or m["d2"] or m["d3"], m["m1"] or m["m2"] or m["m3"], m["a1"] or m["a2"] or m["a3"]
+                mes = int(mes) if mes.isdigit() else MESES[mes]
+                try:
+                    if ano:
+                        d = date(int(ano) + (2000 if len(ano) == 2 else 0), mes, int(dia))
+                    elif base:
+                        d = date(base.year, mes, int(dia))
+                        d = d if d >= base else date(base.year + 1, mes, int(dia))
+                    else:
+                        continue
+                except ValueError:
+                    continue
+                if 0 <= (d - hoje).days <= horizonte_dias:
+                    yield linha, g.start(2) + m.start(), g.start(2) + m.end(), d
+
+
+def _comeco_da_frase(linha: str, ini: int) -> int:
+    """De onde a data que começa em `ini` é anunciada: a data anterior fecha a frase, salvo no mesmo período («de 05/01 até 31/01»)."""
+    desde = max(0, ini - _JANELA)
+    for m in reversed(list(DATA.finditer(linha, desde, ini))):
+        if not _LIGA.fullmatch(linha[m.end():ini]):
+            return m.end()
+        ini = m.start()
+    return desde
+
+
+def _claramente_de_outra_etapa(linha: str, ini: int, fim: int, de_cima: str = "") -> bool:
+    """O nome da outra etapa rotula ou rege a data, sem nada de envio, inscrição, participação ou adesão entre os dois? `de_cima`: a linha anterior."""
+    desde = _comeco_da_frase(linha, ini)
+    partes = _QUEBRA_CLARA.split(linha[desde:ini])
+    frase = partes[-1]
+    anterior = partes[-2] if len(partes) > 1 else de_cima if desde == 0 else ""
+    if not OUTRA.search(frase) and not _E_INSCRICAO.search(frase) and len(frase.split()) < 7 and OUTRA.search(anterior) and \
+            not _OUTRO_MES.search(anterior) and (_e_rotulo(anterior.strip()) or _NOME_DE_ETAPA.fullmatch(anterior) and not _TEM_VERBO.search(anterior)):
+        return True                                                             # «Recurso. Prazo: até…»: a anterior é só o nome da etapa
+    depois = linha[fim:fim + 120]
+    if _PARA_OUTRA.match(depois) and not _PARA_CONCORRER.match(depois):
+        return True
+    etapas = list(_ETAPA_CLARA.finditer(frase))
+    if not etapas:
+        return False
+    m = etapas[-1]
+    meio, antes = frase[m.end():], frase[:m.start()]
+    if m["estrita"]:                                                            # «publicado em 31/01»; «publicado hoje, recebe projetos até» não
+        return bool(re.fullmatch(r"[\s:|(–—-]*(?:(?:em|no dia|dia|on|ate|a|as|o|:|d[aeo]s? \w+)[\s:]+)*", meio))
+    if _PARA_ENTRAR.search(meio) or _E_INSCRICAO.search(re.sub(r"\b(?:d[aeo]s?|n[ao]s?|contra)(?: \w+){0,3} (?:inscric|propost|candidatur)\w*", " ", meio)):
+        return False
+    if len(meio.split()) > 12 or _OUTRO_MES.search(DATA.sub(" ", meio)) or _DEPOIS_DA_INSCRICAO.search(antes):
+        return False
+    return not (m["evento"] and _DO_EVENTO.search(antes))
+
+
+def _inscricao_fechada(s: str, hoje: date, base: date | None, propria: str = "") -> bool:
+    """A página diz que a inscrição já venceu (a última data dela passou) ou está encerrada? Na que fala em prorrogação ou em outro lote, e
+    quando a própria frase da data fala de inscrição (`propria`), só vale o «encerradas»."""
+    for m in _FECHADA.finditer(s):
+        comeco = s.rfind("\n", 0, m.start()) + 1
+        antes = s[max(comeco, m.start() - 90):m.start()]
+        if not _NAO_FECHA.search(antes) and not any(int(a) < hoje.year for a in re.findall(r"\b20\d\d\b", antes)):
+            return True
+    if PODE_TER_VOLTADO.search(s) or re.search(r"abert[ao]s?\b|inscri", propria):
+        return False
+    datas = [(d, linha, i) for linha, i, d in _datas_de_inscricao(s, hoje, base) if (hoje - d).days <= 366]
+    if not datas:
+        return False
+    ultima, linha, ini = max(datas, key=lambda x: x[0])
+    anuncio = linha[max(0, ini - 90):ini]
+    anterior = list(DATA.finditer(anuncio))
+    if anterior:
+        anuncio = anuncio[anterior[-1].end():]
+    return ultima < hoje and not DIZ_O_COMECO.search(anuncio) and bool(DIZ_O_FIM.search(anuncio) or anterior and _LIGA.fullmatch(anuncio))
+
+
+def prazo_duvidoso(texto: str, hoje: date, horizonte_dias: int = 400, publicado: str | None = None) -> Duvida | None:
+    """A segunda resposta do exige_prazo, para quando prazo_vigente não achou nada: a leitura larga acha data vigente cuja frase não é claramente de
+    outra etapa, e a página não diz que a inscrição já venceu nem que está encerrada. Não é prazo: é motivo para conferir em vez de recusar."""
+    base, achada, linhas, propria = _publicacao(publicado), None, None, ""
+    vistas: set[tuple[int, str]] = set()
+    for linha, ini, fim, d in leitura_ampla(texto, hoje, horizonte_dias, publicado):
+        if achada and d <= achada.dia or (ini, linha) in vistas:
+            continue
+        vistas.add((ini, linha))
+        trecho = linha[max(0, ini - _JANELA):ini]
+        if d in (hoje, base) and not _DIZ_O_FIM.search(_QUEBRA_CLARA.split(trecho)[-1]):        # a data da própria notícia
+            continue
+        de_cima = ""
+        if ini < 40:                                                            # «Prazo de recurso» na linha de cima
+            if linhas is None:
+                limpas = [x.strip() for x in re.sub(r"[ \t\xa0]+", " ", sem_acento(texto or "")[:200000]).split("\n") if x.strip()]
+                linhas = dict(zip(limpas[1:], limpas[:-1], strict=True))
+            de_cima = linhas.get(linha.strip(), "")
+        if not _claramente_de_outra_etapa(linha, ini, fim, de_cima):
+            achada = Duvida(d, linha[max(0, ini - 120):fim + 40].strip())
+            propria = _QUEBRA_CLARA.split(linha[_comeco_da_frase(linha, ini):ini])[-1]
+    return achada if achada and not _inscricao_fechada(sem_acento((texto or "")[:200000]), hoje, base, propria) else None

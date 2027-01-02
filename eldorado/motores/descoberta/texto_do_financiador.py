@@ -174,8 +174,9 @@ _RESTO_DA_DATA = re.compile(r"(?i)[\s,:;(–—-]*(?:\b(?:at[eé]|a|o|as|de|do|d
 
 # o contador de dias muda a cada leitura e não é nome de edital: «Faltam 12 dias para o fim do Programa Semear» é «Programa Semear»
 _QTD = r"(?:\d+|uma?|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|one|two|three|four|five|six|seven|eight|nine|ten)"
-_TEMPO = rf"{_QTD}\s*(?:dias?|semanas?|m[eê]s(?:es)?|horas?|hs?|minutos?|min|segundos?|d[ií]as|horas|days?|weeks?|hours?|minutes?)\b"
-_TEMPO = rf"(?:{_TEMPO}|\d+d\b)(?:(?:\s*,|\s+e|\s+and)?\s*{_TEMPO})*(?:\s+(?:[uú]teis|corridos))?"
+# cada unidade uma vez só: «dias» escrito em duas alternativas fazia a lista de durações custar 2^n
+_TEMPO = rf"{_QTD}\s*(?:d[ií]as?|semanas?|m[eê]s(?:es)?|horas?|hs?|minutos?|min|segundos?|days?|weeks?|hours?|minutes?)\b"
+_TEMPO = rf"(?:{_TEMPO}|\d+d\b)(?:(?:\s*,|\s+e|\s+and)?\s*{_TEMPO}){{0,5}}(?:\s+(?:[uú]teis|corridos))?"
 _PARA_O_FIM = (r"\s+(?:para|pra|to|until|before|at[eé]|d[eo]|das)\s+(?:(?:o|a|se|as|the)\s+)?(?:fim|final|t[eé]rmino|encerramento|fechamento|prazo"
                r"|inscri[cç][aã]o|inscri[cç][oõ]es"
                r"|inscrever(?:-se)?|participar|(?:enviar|inscrever)\s+(?:a\s+|o\s+)?(?:sua\s+|seu\s+)?(?:propostas?|projetos?)|apply|end|close"
@@ -231,8 +232,20 @@ def nome_na_chave(titulo: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", fixo))
 
 
+_E_NOME = re.compile(r"(?i)^\W*(?:edital|pr[eêé]mio|chamada|concurso|programa|festival|projeto|fundo)\b(?:.*\w)?\s$")
+_DURACAO_NO_NOME = re.compile(r"(?i)^(?:\d+\s+\w+\s+(?:para|at[eé])\s+o\s+\w+\s+d[aeo]s?|[uú]ltim[oa]s?\s+\w+|D-\d+)$")
+_SEGUE_O_CONTADOR = re.compile(r"(?i)^\s*(?:$|(?:as?\s+|os?\s+)?(?:inscri|prazo|edital|chamada|candidat|submiss))")
+
+
+def _tira_o_contador(m: re.Match[str]) -> str:
+    """«Edital 30 dias para o fim do racismo», «Edital Últimos dias», «Edital D-10»: a duração colada ao nome, sem pontuação, é parte dele."""
+    antes = m.string[:m.start()]
+    nome = _E_NOME.match(antes) and _DURACAO_NO_NOME.match(m[0]) and (len(antes.split()) == 1 or not m[0].startswith("D-"))      # «Edital Semear D-12» conta
+    return m[0] if nome and not (re.search(r"(?i)\sd[aeo]s?$", m[0]) and _SEGUE_O_CONTADOR.match(m.string[m.end():])) else " "
+
+
 def sem_contador(titulo: str) -> str:
-    limpo = _CONTADOR.sub(" ", titulo)
+    limpo = _CONTADOR.sub(_tira_o_contador, titulo)
     if limpo == titulo:
         return titulo
     limpo = re.sub(r"\(\s*\)|\[\s*\]", " ", limpo)
