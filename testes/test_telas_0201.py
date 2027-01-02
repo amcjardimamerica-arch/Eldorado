@@ -151,7 +151,7 @@ def test_o_objeto_3d_tem_o_tamanho_de_sempre(tela, larg, alt):
     tela.wait_for_function("a=>innerHeight===a&&document.querySelector('#sj .palco').offsetHeight===a-16", arg=alt, timeout=10000)   # a janela acabou de mudar de tamanho
     w, h = tela.evaluate("()=>{const q=document.getElementById('sj-objeto').getBoundingClientRect();return [q.width,q.height]}")
     nomes = tela.evaluate("""()=>{const l=[...document.querySelectorAll('#sj .lin')].slice(0,9);return l.every(e=>{const r=e.querySelector('.regua').getBoundingClientRect();
-        return [...e.querySelectorAll('.nome,.val')].every(t=>t.getBoundingClientRect().bottom<=r.top)&&e.querySelector('.resta').getBoundingClientRect().right<=r.left&&/^\\d*$/.test(e.querySelector('.regua').textContent.trim())})&&/^[\\d\\s]+$/.test(document.querySelector('#sj-dias .dd').textContent)}""")
+        return [...e.querySelectorAll('.nome,.val')].every(t=>t.getBoundingClientRect().bottom<=r.top)&&e.querySelector('.resta').getBoundingClientRect().right<=r.left&&e.querySelector('.regua').textContent.trim()===''})&&/^[\\d\\s]+$/.test(document.querySelector('#sj-dias .dd').textContent)}""")
     tela.set_viewport_size({"width": 1366, "height": 768})
     assert h == alt - 16 and w >= h and nomes, (w, h, nomes)
 
@@ -171,6 +171,15 @@ def test_todos_os_dias_do_mes_aparecem_e_o_titulo_fica_no_centro(tela, larg, alt
     ultimo = (date(hoje.year + hoje.month // 12, hoje.month % 12 + 1, 1) - timedelta(days=1)).day
     assert m["dias"] == list(range(1, ultimo + 1)) and m["limpos"], m
     assert m["centro"] < 12 and m["folga"] >= 0 and m["painel"] > 0.45 and m["caixa"], m
+
+
+def test_a_barra_de_prazo_nao_tem_texto_nenhum(tela):
+    """Titular, 02/01/2027: a barra de prazo não deve ter texto dentro dela. Nem o número do último dia, nem conteúdo posto pelo estilo."""
+    tela.evaluate("()=>mostra('calendario')")
+    tela.wait_for_function("()=>document.querySelectorAll('#sj .lin').length")
+    textos = tela.evaluate("""()=>[...document.querySelectorAll('#sj .regua,#sj .regua *')].flatMap(e=>[e.textContent.trim(),
+        ...['::before','::after'].map(q=>getComputedStyle(e,q).content)]).filter(t=>!['','none','normal','""'].includes(t))""")
+    assert tela.locator("#sj .regua .selo").count() and textos == [], textos[:5]
 
 
 def test_a_rolagem_acaba_com_o_conteudo(tela):

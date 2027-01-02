@@ -1157,7 +1157,7 @@ body:has(#v-calendario:not(.oculto)) #topo-modulos,body:has(#v-calendario:not(.o
 #sj .regua::before,#sj .regua::after{content:"";position:absolute;inset:0;background:#DFE8E2}#sj .regua::after{z-index:2;background:linear-gradient(90deg,var(--c-fundo) 2px,transparent 2px) -1px 0/var(--dia) 100%}#sj :is(.lin:hover,.lin.sel) .regua::after{background-image:linear-gradient(90deg,#E3F1EA 2px,transparent 2px)}
 #sj .faixa{position:absolute;top:0;height:13px;background:var(--cor);z-index:1}#sj .faixa.passou{opacity:.38}
 #sj .hojecol{position:absolute;top:-2px;bottom:-2px;width:var(--dia);border:2px solid #C9341E;border-radius:3px;z-index:3;pointer-events:none}
-#sj .selo{position:absolute;top:-2px;right:auto;width:max(var(--dia),18px);height:17px;padding:0;border:0;letter-spacing:0;transform:translateX(-50%);display:grid;place-items:center;border-radius:5px;background:#1F4D40;color:#fff;font:700 12px/1 "Alegreya Sans",sans-serif;font-variant-numeric:lining-nums;z-index:4}#sj .selo.urg{background:#C22F17}
+#sj .selo{position:absolute;top:0;width:var(--dia);height:13px;padding:0;border:0;border-radius:0;box-shadow:none;background:#1F4D40;z-index:1}#sj .selo.urg{background:#C22F17}   /* o último dia, só pela cor: dentro da barra não entra texto nem número (titular, 02/01/2027) */
 /* o edital sob o mouse, por inteiro */
 #sj .destaque{box-sizing:border-box;flex:none;height:86px;padding:6px 14px;background:#1F4D40;color:#fff}
 #sj .destaque b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font:700 15px/19px "Alegreya Sans",sans-serif}
@@ -1247,7 +1247,7 @@ window.botaoFora=L=>{const n=L.filter(x=>x.fora).length;return n?`<button type="
         <div class="resta${n<=0?" hj":""}${urg?" urg":n<=10?" logo":""}">${n<=0?"<b>hoje</b>":`<b>${n}</b>${n===1?"dia":"dias"}`}</div>
         <div class="nome">${E(nome(x))}</div><div class="val">${E(v)}</div>
         <div class="regua">${hj?`<i class="hojecol" style="left:${pc(hj-1)}"></i>`:""}${hj>s?`<i class="faixa passou" style="left:${pc(s-1)};width:${pc(hj-s)}"></i>`:""}<i class="faixa" style="left:${pc(Math.max(s,hj)-1)};width:${pc(f-Math.max(s,hj)+1)}"></i>
-          ${fecha?`<b class="selo${urg?" urg":""}" style="left:clamp(9px,${pc(f-.5)},calc(100% - 9px))">${f}</b>`:""}</div></div>`};
+          ${fecha?`<i class="selo${urg?" urg":""}" style="left:${pc(f-1)}"></i>`:""}</div></div>`};
     const partes=[["Fecham em até 7 dias",x=>agora&&dias(x.fim)<=7],[`Fecham em ${MES[mes].toLowerCase()}`,x=>x.fim<=fim],["Seguem abertas depois do mês",()=>true]],postos=new Set();
     cx.innerHTML=partes.map(([r,q])=>{const l=LISTA.map((x,k)=>[x,k]).filter(([x,k])=>!postos.has(k)&&q(x));l.forEach(y=>postos.add(y[1]));return l.length?`<div class="sep">${r}<small>${l.length}</small></div>`+l.map(y=>linha(...y)).join(""):""}).join("")+(BF?`<div style="padding:4px 12px">${BF}</div>`:"");cx.scrollTop=0;
     cx.querySelectorAll(".lin").forEach(l=>{l.addEventListener("click",()=>abrir(l))});
