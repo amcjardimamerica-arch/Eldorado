@@ -144,6 +144,27 @@ def _rodar(lotes: list[list[str]], partes: int, limite_s: float, raiz: Path) -> 
     return anotados, porques
 
 
+def _conferir_de_novo(travas: list[str], anotados: dict[str, list[dict[str, Any]]], resta_s: float, raiz: Path) -> list[str]:
+    """02/01/2027: a trava que falhou com a máquina cheia (quatro partes ao mesmo tempo) é conferida mais uma vez, sozinha, antes de a regra ser
+    dita quebrada. A da R24 mede 0,95 s no relógio, levou 0,98 s e acendeu o alarme vermelho sem nada quebrado. A regra quebrada de verdade
+    falha nas duas vezes; a que só passou na segunda fica dita no resultado (instaveis). Sem tempo para a segunda vez, vale a primeira."""
+    dela = lambda nome, t: nome == t or nome.startswith(f"{t}::")  # noqa: E731
+    falhou = [t for t in travas if any(r["estado"] == "failed" for nome, rs in anotados.items() if dela(nome, t) for r in rs)]
+    if not falhou or len(falhou) > 5 or resta_s < 20:            # muitas falhas juntas não são o relógio: é regra quebrada
+        return []
+    de_novo, _ = _rodar([falhou], 1, resta_s, raiz)
+    passaram = []
+    for t in falhou:
+        casos = {r["caso"] for nome, rs in anotados.items() if dela(nome, t) for r in rs}
+        segunda = [r for nome, rs in de_novo.items() if dela(nome, t) for r in rs]
+        if casos <= {r["caso"] for r in segunda if r["estado"] == "passed"} and all(r["estado"] in (ESPERADO, "passed") for r in segunda):
+            for nome in [n for n in anotados if dela(n, t)]:
+                del anotados[nome]
+            anotados[t] = segunda
+            passaram.append(t)
+    return passaram
+
+
 def conferir(raiz: Path = Path("."), partes: int = 0, limite_s: float = LIMITE_S) -> dict[str, Any]:
     """Todas as travas do registro e o teste-mestre: as quebradas e as não conferidas, cada uma com as regras que defende."""
     comeco = time.monotonic()
@@ -157,11 +178,13 @@ def conferir(raiz: Path = Path("."), partes: int = 0, limite_s: float = LIMITE_S
     quebradas, sem, lentas = [], [], []
     existentes = [t for t in sorted(regras) if _existe(t, raiz)]
     quebradas += [{"trava": t, "regras": regras[t], "motivo": "a trava não existe mais"} for t in sorted(set(regras) - set(existentes))]
+    instaveis: list[str] = []
     if importlib.util.find_spec("pytest") is None:
         anotados, porques = {}, {t: "o pytest não está instalado (o grupo 'testes')" for t in existentes}
     else:
         partes = partes or min(PARTES, os.cpu_count() or 1)
         anotados, porques = _rodar(repartir(existentes, partes, raiz), partes, limite_s, raiz)
+        instaveis = _conferir_de_novo(existentes, anotados, comeco + limite_s - time.monotonic(), raiz)
     for t in existentes:
         anotacoes = [r for nome, rs in anotados.items() if nome == t or nome.startswith(f"{t}::") for r in rs]
         da_trava = [r for r in anotacoes if r["estado"] != ESPERADO]
@@ -177,7 +200,7 @@ def conferir(raiz: Path = Path("."), partes: int = 0, limite_s: float = LIMITE_S
             sem.append({"trava": t, "regras": regras[t], "motivo": f"pulada: {da_trava[0]['motivo']}" if da_trava else porques.get(t, "sem resultado")})
         lentas += [(r["s"], r["trava"]) for r in da_trava]
     return {"em": agora(), "duracao_s": round(time.monotonic() - comeco, 1), "regras": len(registro), "travas": len(regras),
-            "conferidas": len(regras) - len(sem), "quebradas": quebradas, "nao_conferidas": sem,
+            "conferidas": len(regras) - len(sem), "quebradas": quebradas, "nao_conferidas": sem, "instaveis": instaveis,
             "lentas": [f"{s:.0f} s {t}" for s, t in sorted(lentas, reverse=True)[:6]]}
 
 

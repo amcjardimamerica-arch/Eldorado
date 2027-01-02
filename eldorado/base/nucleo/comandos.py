@@ -493,6 +493,8 @@ def travas(
     if r["nao_conferidas"]:   # a infraestrutura não para o sistema (R18), mas nunca passa por conferido
         typer.echo(f"::error::o portão conferiu {r['conferidas']} das {r['travas']} travas; ficaram sem conferir: "
                    + "; ".join(f"{x['trava'].split('::')[-1]} ({', '.join(x['regras'])}: {x['motivo'][:160]})" for x in r["nao_conferidas"][:8]))
+    if r.get("instaveis"):
+        typer.echo("::warning::travas que falharam com a máquina cheia e passaram sozinhas: " + "; ".join(t.split("::")[-1] for t in r["instaveis"]))
     typer.echo("::notice::as travas mais lentas: " + " | ".join(r["lentas"]))
     if r["quebradas"]:
         raise typer.Exit(1)

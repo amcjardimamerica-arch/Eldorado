@@ -251,6 +251,23 @@ GENERICAS = frozenset("""edital editais projeto projetos social sociais inscrica
     noticias lanca lancado para pela pelo como mais seus suas esta este prazo final convoca destina oferece milhao milhoes""".split())
 
 
+_REGIONAL = re.compile(r"([a-z]{2,}-?)(\d{1,2})")      # a unidade regional no nome do site: prt18, trt18, crefito11
+
+
+def de_outra_regional(do_livro: str | None, url: str | None) -> bool:
+    """02/01/2027: a unidade regional do mesmo órgão que não é a do livro (só o número do site muda: prt18.mpt.mp.br e prt9.mpt.mp.br). Os
+    editais de destinação do MPT em Goiás têm o mesmo título em todas as regionais, e a página do Paraná virou o valor, o território (Minas
+    Gerais) e o objeto de livros de Goiás."""
+    partes = [(urlsplit(u or "").hostname or "").lower().removeprefix("www.").split(".") for u in (do_livro, url)]
+    if len(partes[0]) < 2 or len(partes[0]) != len(partes[1]):
+        return False
+    diferentes = [(a, b) for a, b in zip(*partes, strict=True) if a != b]
+    if len(diferentes) != 1:
+        return False
+    a, b = (_REGIONAL.fullmatch(x) for x in diferentes[0])
+    return bool(a and b and a[1] == b[1] and int(a[2]) != int(b[2]))
+
+
 def documento_e_do_livro(texto: str, titulo: str | None, orgao: str | None = None, numero: str | None = None) -> bool:
     """31/12/2026: o documento que veio da BUSCA só entra no livro se falar da mesma oportunidade. Sem esta conferência, o
     edital de fomento da LBV (prazo de 31/12/2026) virou o prazo e o valor de livros sem relação com ele (BrazilFoundation, Light, Sabin…).
@@ -630,7 +647,7 @@ class Interceptador:
                     achados = self.metabusca(termo) or []
                 except Exception:  # noqa: BLE001 — a busca que falha não derruba o motor
                     achados = []
-                bons = [u for u in achados if not self.AGREGADORES.search(u)]
+                bons = [u for u in achados if not self.AGREGADORES.search(u) and not de_outra_regional(lv.base, u)]
                 bons.sort(key=lambda u: 0 if re.search(r"(?i)\.gov\.br|\.leg\.br|\.jus\.br", u) else 1 if re.search(r"(?i)\.org\.br", u) else 2)
                 da_busca.update(u for u in bons[:3] if u not in oficiais and u not in enderecos)
                 oficiais += bons[:3]
@@ -666,7 +683,11 @@ class Interceptador:
     def _a10(self, lv: Livro) -> list[str]:
         if not (self.metabusca and lv.base):
             return []
-        dom = urlsplit(lv.base).hostname
+        dom = urlsplit(lv.base).hostname or ""
+        # 02/01/2027: o ato de um diário de municípios fica num servidor que guarda os diários de vários estados: a busca no domínio trazia a
+        # edição inteira de outro estado, e o prazo e o município dela entravam no livro (o credenciamento de São Simão/GO saiu como «Caicó»)
+        if re.search(r"#ato-\d+$", lv.base) and not dom.endswith(".gov.br"):
+            return []
         return [u for u in self.metabusca(f"site:{dom} {lv.numero or ''} {lv.titulo[:80]}") if urlsplit(u).hostname == dom][:4]
 
     # ------------------------------------------------------------------ uma investigação

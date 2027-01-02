@@ -184,6 +184,28 @@ RUIDO_ENDERECO_3112 = [
     (re.compile(r"(?i)/organograma[^/?#]*(?:[?#]|/?$)"),
      "organograma do órgão — não é edital"),
 ]
+
+
+# 02/01/2027: as barreiras novas do dia valem SÓ na entrada (o achado novo, sem livro). A auditoria reaplica o portão aos livros que já estão no
+# sistema, e o titular não quer nada retirado do Eldorado sem ele pedir: os livros já na fila ficam até a decisão dele (portao.motivo_na_entrada)
+RUIDO_ENDERECO_0201 = [
+    (re.compile(r"(?i)^https?://(?:[\w-]+\.)*(?:sosconcursos|aprovaconcursos|legalleconcursos)\.com(?:\.br)?(?:[:/?#]|$)"),
+     "site de curso ou banca de concurso — não é edital para a associação"),
+    # 02/01/2027: o menu do Transferegov («Consulta», «Programa», «Sub-rogação», «Termo de Uso») virou 13 livros na madrugada; em 12/2026 outros
+    # 22 do mesmo portal tinham sido descartados um a um. O programa de verdade traz o número no endereço (/programa/69000) e continua entrando
+    (re.compile(r"(?i)^https?://(?:cadastro|fundos|portal)\.transferegov\.sistema\.gov\.br(?:/[a-z-]+)*/?$"),
+     "menu do portal Transferegov — não é edital nem programa"),
+]
+
+
+def ruido_novo_na_entrada(r: dict) -> str | None:
+    """O motivo das barreiras de 02/01/2027 (RUIDO_ENDERECO_0201), pelo endereço do achado novo."""
+    for rx, motivo in RUIDO_ENDERECO_0201:
+        if any(rx.search(str(r.get(k) or "")) for k in ("url", "endereco", "link_oficial", "link_divulgacao")):
+            return motivo
+    return None
+
+
 # o ENDEREÇO de página que não é edital (vale só quando o título não diz edital, chamada, prêmio ou PDF)
 RUIDO_ENDERECO_1012 = [
     (re.compile(r"(?i)https?://[^/]+/(?:[^?#]*/)?(?:trabalhe-conosco|carreiras|careers|jobs|vagas)(?:/|$|[?#])"), "página de carreiras — não é edital"),

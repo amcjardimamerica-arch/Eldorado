@@ -78,6 +78,8 @@ def motivo_na_entrada(a: dict, hoje: str | None = None) -> str | None:
     e a leitura do Chrome), nem para a informação pedida para um livro."""
     if a.get("livro_id"):
         return None
+    if m := R.ruido_novo_na_entrada(a):                 # 02/01/2027: só o achado novo; o livro que já está no sistema fica (titular)
+        return m
     hoje = hoje or date.today().isoformat()
     titulo = str(a.get("titulo") or "").strip()
     inicio = a.get("inicio") or (a.get("resumo") if DIARIO_OFICIAL.search(str(a.get("link_divulgacao") or "")) else "")
