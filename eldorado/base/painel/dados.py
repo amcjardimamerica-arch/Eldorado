@@ -174,8 +174,11 @@ def _agora() -> datetime:
 def _data_br(iso: str | None) -> str | None:
     if not iso:
         return None
+    if len(iso) == 10:                                                        # só a data: já é o dia, não há hora para converter (02/01/2027)
+        return iso
     try:
-        return datetime.fromisoformat(iso).astimezone(BR).date().isoformat()
+        quando = datetime.fromisoformat(iso)
+        return (quando if quando.tzinfo else quando.replace(tzinfo=timezone.utc)).astimezone(BR).date().isoformat()
     except ValueError:
         return iso[:10]
 
@@ -309,6 +312,22 @@ def _diagnostico_motor(ultima, t: Counter) -> dict:
     return {}
 
 
+def _motores_na_bussola(sis: Sistema, arquivos: dict[str, Any], status: list[dict], raiz: Path, fichas: set[str], agora: str) -> dict[str, dict]:
+    """R159: põe bussola_motores.json nos arquivos e devolve os detalhes de cada motor. A falha daqui não derruba o painel: o motivo
+    aparece no lugar da lista, e o calendário de motores.json fica como estava (nunca metade numa régua e metade na outra)."""
+    from . import bussola_motores as _bus
+    try:
+        pt = arquivos["pontuacao_motores.json"]
+        lista, detalhes = _bus.montar(sis, arquivos["motores.json"]["oficiais"], status, pt["motores"], raiz, fichas,
+                                      (arquivos.get("esquadrilha.json") or {}).get("abates"))
+        arquivos["bussola_motores.json"] = {**lista, "gerado_em": agora, "pesos": pt.get("pesos", {})}
+        return detalhes
+    except Exception as e:  # noqa: BLE001 — a Bússola não derruba o painel; o motivo aparece no lugar da lista
+        arquivos["bussola_motores.json"] = {"gerado_em": agora, "erro": f"{type(e).__name__}: {str(e)[:200]}", "motores": []}
+        print(f"::warning::Bússola, motores: {type(e).__name__}: {str(e)[:200]}")
+        return {}
+
+
 def _motores_de_busca(sis: Sistema) -> list[dict]:
     """Os motores de busca no formato do Eldorado0 (a lista 'oficiais' do quadro): cada motor com o calendário do mês
     anterior ao fim do mês corrente (R159: cinza não executou · amarelo funcionou, sem oportunidade · verde achou, sem edital
@@ -378,7 +397,8 @@ def _motores_de_busca(sis: Sistema) -> list[dict]:
                 cor = "amarelo"                                     # R45: só diz que funcionou quem leu alguma fonte de verdade
             else:
                 cor = "cinza" if d <= sis.hoje else "futuro"        # não saiu, ou saiu e não leu nenhuma fonte (R20, R56)
-            dias.append({"d": d, "cor": cor, "n": len(nv), "f": (r or {}).get("falhas", 0), "t": nv[0][1] if nv else None, "u": nv[0][2] if nv else None})
+            dias.append({"d": d, "cor": cor, "n": len(nv), "f": (r or {}).get("falhas", 0), "x": (r or {}).get("execucoes", 0),
+                         "t": nv[0][1] if nv else None, "u": nv[0][2] if nv else None})
         e30 = [e for e in execs if _data_br(e["inicio"]) >= d30]
         t = tot.get(mid, Counter())
         livros = primeira.get(mid, {})
@@ -1220,16 +1240,7 @@ def gerar(saida: Path, raiz: Path = Path(".")) -> dict[str, int]:
     arquivos.update(_tabelas(sis, status, descricao, agora))
     # R159 (titular, 02/01/2027): os motores na Bússola (a lista com os dias e o rio; os detalhes, num arquivo por motor)
     from . import bussola_motores as _bus
-    detalhes_motores: dict[str, dict] = {}
-    try:
-        _pt = arquivos["pontuacao_motores.json"]["motores"]
-        arquivos["bussola_motores.json"], detalhes_motores = _bus.montar(
-            sis, arquivos["motores.json"]["oficiais"], status, _pt, raiz, set(fichas_cartorio),
-            (arquivos.get("esquadrilha.json") or {}).get("abates"))
-        arquivos["bussola_motores.json"].update({"gerado_em": agora, "pesos": arquivos["pontuacao_motores.json"].get("pesos", {})})
-    except Exception as e:  # noqa: BLE001 — a Bússola não derruba o painel; o motivo aparece no lugar da lista
-        arquivos["bussola_motores.json"] = {"gerado_em": agora, "erro": f"{type(e).__name__}: {str(e)[:200]}", "motores": []}
-        print(f"::warning::Bússola, motores: {type(e).__name__}: {str(e)[:200]}")
+    detalhes_motores = _motores_na_bussola(sis, arquivos, status, raiz, set(fichas_cartorio), agora)
     for p in MOLDE.glob("*.json"):  # os demais arquivos: a estrutura, vazia (sem dado do Eldorado0)
         if p.name not in arquivos and p.name not in ("dashboard-dados.json", "itens.json"):
             arquivos[p.name] = _molde(p.name)

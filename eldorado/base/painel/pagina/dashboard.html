@@ -2459,7 +2459,8 @@ window.fetch=async function(u,o){
     const x=_lendo[cam];
     if(x&&Date.now()-x.t<20000){ const r=await x.p; return r?r.clone():new Response(null,{status:503}); }
     const pr=_lerFonte(cam,u).catch(()=>null); _lendo[cam]={t:Date.now(),p:pr};
-    const r=await pr; return r?r.clone():new Response(null,{status:503});
+    const r=await pr; if(!(r&&r.ok)&&_lendo[cam]&&_lendo[cam].p===pr) delete _lendo[cam];   // a leitura que falhou não fica guardada: «tentar de novo» vai à rede
+    return r?r.clone():new Response(null,{status:503});
   }
   return _fetchOriginal(u,o);
 };
@@ -5182,8 +5183,6 @@ window.htmlInterceptadorAgora=function(V){
     ${(V.passos||[]).length?`<ol class="int-passos">${V.passos.map(s=>`<li><span class=meta>${esc(horaMin(s.em).slice(6))}</span> <b>${esc(s.etapa)}</b>${s.detalhe?` — ${esc(String(s.detalhe).slice(0,150))}`:""}</li>`).join("")}</ol>`:""}</div>`;
 };
 setInterval(()=>{ try{ lerInterceptadorVivo(); }catch(e){} }, 15000);
-window._ACHADOS=null;
-(async()=>{ try{ const r=await fetch("dados/achados_motores.json?v="+Date.now()); if(r.ok){ window._ACHADOS=await r.json(); if(window.desenhaMotores) desenhaMotores(); } }catch(e){} })();
 /* FLUXO DAS OPORTUNIDADES (27/09): números do mapa e prazos do calendário vindos do servidor. Lido direto do ramo
    main (atualiza assim que o monitoramento ou um voo do Interceptador grava), com a cópia do site como reserva. */
 window._FLUXO=null;
@@ -6412,7 +6411,7 @@ function ligaFarol(){
 /* ═══ ATUALIZAÇÃO A CADA 4 MINUTOS (titular, 27/09) — todas as caixas relidas e redesenhadas ═══ */
 const SELOS=[   // [caixa, arquivo, de onde vem a data de geração, minutos até considerar o gerador atrasado]
   ["ed-grade","dashboard-dados.js",()=>D&&D.gerado_em,90], ["cal-grade","dashboard-dados.js",()=>D&&D.gerado_em,90],
-  ["bz-mapa","dados/fluxo_oportunidades.json",()=>(window._FLUXO||{}).em,90], ["mt-lista","dados/achados_motores.json",()=>(window._ACHADOS||{}).em,1500],
+  ["bz-mapa","dados/fluxo_oportunidades.json",()=>(window._FLUXO||{}).em,90], ["mt-lista","dados/bussola_motores.json",()=>window.BussolaMotores&&BussolaMotores.gerado(),90],
   ["int-posto-bussola","dados/interceptador.json",()=>(window._INT||{}).em,60],
   ["int-posto","dados/interceptador.json",()=>(window._INT||{}).em,60],
   ["g-corpo","dados/fluxo_oportunidades.json",()=>(window._FLUXO||{}).em,90],
@@ -6442,7 +6441,6 @@ window.atualizarAgora=async function(forcar){
   // os dados do Espião eram carregados UMA vez e travados por sinalizadores — soltos a cada ciclo
   window._ESQ=null; window._esqPronta=false; window._RADAR=null; window._radarPronto=false;
   window._BRIEF=null; window._briefPronto=false; window._RESG=null;
-  try{ const r=await fetch("dados/achados_motores.json"); if(r.ok) window._ACHADOS=await r.json(); }catch(e){}
   try{ const r=await fetch("dados/descricao_motores.json"); if(r.ok){ const j=await r.json(); window._DESC=j.motores||window._DESC; } }catch(e){}
   const passos=[()=>desenhaRadar(),()=>desenhaFarolResumo(),()=>desenhaGantt(),()=>desenhaFila(),()=>desenhaCal(),()=>desenhaEditais(),
     ()=>desenhaBussola(),()=>(typeof desenhaBzMapa==="function")&&desenhaBzMapa(),()=>(typeof desenhaMotores==="function")&&desenhaMotores(),()=>desenhaBiblioteca(),

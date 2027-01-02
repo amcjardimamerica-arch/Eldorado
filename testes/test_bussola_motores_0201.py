@@ -105,6 +105,67 @@ def test_a_data_aberta_nunca_aparece_como_encerrada():
     assert _montar(bib, MOTORES)[1]["dou"]["op"]["A"]["s"] == "No arquivo: inscrições até 12/02/2027"
 
 
+def test_o_achado_so_com_a_data_fica_no_dia_dele():
+    """O achado guarda só a data. Lida como meia-noite universal, ela virava o dia anterior em Brasília."""
+    assert dados._data_br("2027-01-02") == "2027-01-02" and dados._data_br("2027-01-02T02:12:31+00:00") == "2027-01-01" == dados._data_br("2027-01-02T02:12:31")
+    bib = _banco([("A", "farol", "aberta", "2026-12-28T10:00:00Z", "ausente", OFICIAL, None), ("B", "farol", "aberta", "2026-12-28T01:00:00Z", "ausente", OFICIAL, None)],
+                 [("dou", "A", "2026-12-28"), ("dou", "B", "2026-12-28")])
+    dia = _montar(bib, MOTORES)[2]["dou"]
+    assert dia["2026-12-28"][2] == 1 and dia["2026-12-27"][2] == 1                                  # o B nasceu às 22h do dia 27 em Brasília
+
+
+def test_a_uniao_desfeita_ou_invertida_nao_manda_no_livro_vivo():
+    d = "2026-12-20T10:00:00Z"
+    bib = _banco([("V", "farol", "aberta", d, "ausente", OFICIAL, None), ("M", "preparacao", "unido", d, "ausente", OFICIAL, None)], [("dou", "V", d)],
+                 unioes=[("V", "M", "2026-12-21"), ("M", "V", "2026-12-22")])
+    m, det, _ = _montar(bib, MOTORES)
+    assert m["dou"]["f"]["ap"] == 1 and list(det["dou"]["op"]) == ["V"]
+
+
+def test_a_conferencia_do_livro_unido_vale_para_o_que_ficou(monkeypatch):
+    d = "2026-12-20T10:00:00Z"
+    bib = _banco([("F", "arquivo", "aguardando", d, "ausente", OFICIAL, None), ("U", "arquivo", "unido", d, "ausente", OFICIAL, None)], [("dou", "F", d)],
+                 unioes=[("U", "F", "2026-12-23")])
+    assert _montar(bib, MOTORES)[0]["dou"]["f"]["de"] == 1
+    monkeypatch.setattr(B, "_vereditos", lambda _raiz: {"U": ("valido", "")})
+    assert _montar(bib, MOTORES)[0]["dou"]["f"]["ap"] == 1
+
+
+def test_o_conferido_como_encerrado_nunca_aparece_com_inscricao_aberta(monkeypatch):
+    d = "2026-12-20T10:00:00Z"
+    monkeypatch.setattr(B, "_vereditos", lambda _raiz: {"A": ("encerrada", "o prazo foi em 2026"), "B": ("encerrada", "")})
+    bib = _banco([("A", "arquivo", "aguardando", d, "ausente", OFICIAL, "2027-10-31"), ("B", "validacao", "aguardando", d, "ausente", OFICIAL, "2026-12-01")],
+                 [("dou", "A", d), ("dou", "B", d)])
+    op = _montar(bib, MOTORES)[1]["dou"]["op"]
+    assert op["A"]["s"] == "Edital conferido, no arquivo: encerrada na conferência do edital" and op["A"]["p"] == ""
+    assert op["B"]["s"] == "Edital conferido, de volta à validação: encerrada em 01/12/2026"
+
+
+def test_com_varios_primeiros_cada_um_aparece_com_a_sua_contagem():
+    d, e = "2026-12-20T10:00:00Z", "2026-12-28T10:00:00Z"
+    bib = _banco([("A", "farol", "aberta", d, "ausente", OFICIAL, None), ("B", "farol", "aberta", d, "ausente", OFICIAL, None), ("C", "farol", "aberta", d, "confirmado", OFICIAL, None)],
+                 [("do-goias", "A", d), ("do-goias", "B", d), ("espiao", "C", d), *(("dou", x, e) for x in "ABC")])
+    # o dia é azul pelo edital do C: quem o achou vem primeiro, mesmo com menos oportunidades
+    assert _montar(bib, MOTORES)[2]["dou"]["2026-12-28"][1:5] == ["azul", 3, "Piloto Espião — busca aberta (1), Diário Oficial de Goiás (2)", 3]
+
+
+def test_se_a_montagem_falha_o_painel_segue_e_o_calendario_fica_inteiro(monkeypatch):
+    of = [{"id": x, "nome": x, "dias": [{"d": "2026-12-28", "cor": "verde", "n": 1}]} for x in ("do-goias", "dou")]
+    bib = _banco([("L1", "farol", "aberta", "2026-12-28T10:00:00Z", "confirmado", OFICIAL, None)], [("do-goias", "L1", "2026-12-28")])
+    cer = sqlite3.connect(":memory:")
+    cer.execute("CREATE TABLE motor_retorno (motor, motivo, decisao, em)")
+
+    def estado(m):
+        if m == "dou":
+            raise ValueError("queda no segundo motor")
+        return []
+    sis = SimpleNamespace(bib=bib, cer=cer, hoje=HOJE, configs={}, agenda={}, estado=estado, estudo=[{"id": o["id"], "nome": o["id"], "tipo": "x"} for o in of])
+    arq = {"motores.json": {"oficiais": of}, "pontuacao_motores.json": {"motores": {}}}
+    assert dados._motores_na_bussola(sis, arq, [], Path("."), set(), "agora") == {}
+    assert "queda no segundo motor" in arq["bussola_motores.json"]["erro"] and arq["bussola_motores.json"]["motores"] == []
+    assert [o["dias"][0]["cor"] for o in of] == ["verde", "verde"]
+
+
 def test_edital_conhecido_exige_endereco_proprio_e_prova():
     assert B.edital_conhecido("confirmado", OFICIAL, False) and B.edital_conhecido("ausente", OFICIAL, True)
     assert not B.edital_conhecido("ausente", OFICIAL, False) and not B.edital_conhecido("confirmado", None, True)
@@ -118,24 +179,65 @@ def test_o_dia_diz_se_o_motor_leu_de_verdade():
           ("dou", "2026-12-13T12:00:00Z", 0, 0, "queda"), ("dou", "2026-12-15T09:00:00Z", 2, 0, None), ("dou", "2026-12-15T12:00:00Z", 0, 0, None)]
     dia = _montar(bib, MOTORES, ex)[2]["dou"]
     assert [dia[f"2026-12-{d}"][1] for d in (10, 11, 12, 13, 14, 15)] == ["amarelo", "vermelho", "cinza", "vermelho", "cinza", "amarelo"]
-    assert dia["2027-01-31"][1] == "futuro"
+    assert dia["2027-01-31"][1] == "futuro" and dia["2026-12-12"][6] == 1 and dia["2026-12-14"][6] == 0      # cinza que saiu não é «não executado»
 
 
 # ------------------------------------------------------------------------------------------------------------------- a tela
-def _tela():
-    dias = [[f"2027-01-{d:02d}", "azul" if d == 1 else "amarelo" if d == 2 else "futuro", 4 if d == 1 else 0, "Diário Oficial da União" if d == 1 else "", int(d == 1), 0]
+OP = {"t": "Edital <b>X</b>", "c": "ap", "s": "No Farol, inscrições até 01/02/2027", "e": True, "l": OFICIAL, "p": "2027-02-01", "r": 0, "em": "2027-01-01", "q": None, "k": 2, "f": True}
+DET = {"id": "do-goias", "desc": "x", "res": "", "obs": [], "diag": "", "uf": "GO", "url": "", "rend": {}, "reg": 1, "hora": [], "porque": "", "agr": [], "comp": {}, "prec": 0,
+       "ac": [1, 1], "serie": [], "afazer": [], "m3": {}, "motivos": {}, "barrados": [], "lic": [], "fer": {"esc": [], "nf": 0}, "fal": [], "aposentados": [], "abates": {},
+       "dias": {"2027-01-01": ["L1", "L2", "L3"]}, "recentes": ["L1"],
+       "op": {"L1": OP, "L2": {**OP, "t": "Ruído já visto", "c": "ja", "r": 1, "s": "Ruído: notícia", "e": False, "q": ["Diário Oficial da União", "2026-12-30"]},
+              "L3": {**OP, "t": "Outra", "c": "ja", "s": "Em verificação (validação), sem data de fim", "e": False, "q": ["Diário Oficial da União", "2026-12-30"]}}}
+
+
+def _tela(depois="", mostra="els['mt-lista'].innerHTML"):
+    """A tela de verdade, sem navegador: a lista desenhada e, com `depois`, as janelas."""
+    dias = [[f"2027-01-{d:02d}", "azul" if d == 1 else "amarelo" if d == 2 else "futuro", 4 if d == 1 else 0, "Diário Oficial da União" if d == 1 else "", int(d == 1), 0, 1]
             for d in range(1, 32)]
     mot = {"id": "do-goias", "r": 3, "n": "Diário Oficial de Goiás — x", "g": "", "piloto": False, "fam": "Diários oficiais", "luz": "verde", "ult": "", "nota": 43, "fx": "bom",
            "f": {"uni": 10, "ap": 1, "ve": 2, "ja": 3, "de": 4, "ru": 0}, "dias": dias, "mel": 1, "fon": 2, "nfal": [0, 0, 0], "ab": 0}
-    banco = {"hoje": HOJE, "gerado_em": "x", "pesos": {}, "motores": [mot]}
+    banco = {"hoje": HOJE, "gerado_em": "x", "pesos": {}, "motores": [mot, {**mot, "id": "dou", "r": 4, "dias": [["2027-01-01", "cinza", 0, "", 0, 0, 3]]}]}
     js = (PAGINA / "bussola-motores.js").read_text(encoding="utf-8")
-    prog = f"""const els={{'mt-lista':{{innerHTML:'',contains:()=>false,querySelectorAll:()=>[]}},'v-bussola':{{classList:{{contains:()=>false}}}}}};
-global.window=global;global.setInterval=()=>0;global.fetch=async()=>({{ok:true,json:async()=>({json.dumps(banco)})}});
-global.document={{getElementById:i=>els[i]||null,querySelectorAll:()=>[],addEventListener(){{}},activeElement:null,hidden:false}};
+    prog = f"""const els={{}}, no=()=>({{innerHTML:'',dataset:{{}},hidden:false,style:{{}},classList:{{contains:()=>false,add(){{}},remove(){{}},toggle(){{}}}},contains:()=>false,
+  querySelectorAll:()=>[],querySelector(s){{return this['q'+s]=this['q'+s]||no();}},addEventListener(){{}},setAttribute(){{}},focus(){{}},append(v){{els[v.id]=v;}},scrollIntoView(){{}},matches:()=>false}});
+els['mt-lista']=no(); els['v-bussola']=no(); const ouve={{}};
+global.window=global;global.setInterval=()=>0;global.CSS={{escape:x=>x}};
+global.fetch=async u=>({{ok:true,json:async()=>u.includes('bussola_motores')?{json.dumps(banco)}:{json.dumps(DET)}}});
+global.document={{getElementById:i=>els[i]||null,querySelectorAll:()=>[],querySelector:()=>null,addEventListener(t,f){{(ouve[t]=ouve[t]||[]).push(f);}},activeElement:null,hidden:false,body:no(),
+  documentElement:no(),createElement(){{const v=no();v.firstElementChild=no();return v;}}}};
 {js}
-BussolaMotores.desenha({{iconeMotor:()=>'[fogo]',iconesAcao:()=>'[fosforo]',mtAtivo:()=>true,statusMotor:()=>({{luz:'verde'}})}});
-setTimeout(()=>console.log(els['mt-lista'].innerHTML),30);"""
+const clica=(k,d,motor)=>{{const L={{dataset:{{id:motor}},matches:()=>true}},b={{dataset:{{bmo:k,...d}},closest:()=>null}};ouve.click.forEach(f=>f({{target:{{closest:s=>s==='[data-bmo]'?b:s.includes('bmo-li')?L:null}}}}));}};
+let livro=null; const espera=()=>new Promise(r=>setTimeout(r,25));
+BussolaMotores.desenha({{iconeMotor:()=>'[fogo]',iconesAcao:()=>'[fosforo]',mtAtivo:()=>true,statusMotor:()=>({{luz:'verde'}}),orgaosEstaduaisHtml:()=>'',fichaOportunidade:x=>{{livro=x;}}}});
+(async()=>{{await espera();{depois};await espera();console.log({mostra});}})();"""
     return subprocess.run(["node", "-e", prog], capture_output=True, text=True, check=True, timeout=30).stdout
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="sem node")
+def test_clicar_no_dia_mostra_cada_oportunidade_com_a_situacao_e_separa_o_ruido():
+    h = _tela("clica('dia',{d:'2027-01-01'},'do-goias')", "els['bmo-dia'].firstElementChild.innerHTML+els['bmo-dia']['q.bmo-rola'].innerHTML")
+    assert "sex, 1 de janeiro" in h and "achou, com edital conhecido, 4 oportunidades" in h
+    contam, ruido = h.split("Ruído do dia, que não conta (1)")
+    assert contam.count('class="bmo-op"') == 2 and "No Farol, inscrições até 01/02/2027" in contam and "edital oficial" in contam and "&lt;b&gt;X" in contam
+    assert "Em verificação (validação), sem data de fim · edital ainda não conhecido" in contam and "Achada primeiro por Diário Oficial da União, em 30/12/2026" in contam
+    assert ruido.count('class="bmo-op"') == 1 and "Ruído: notícia" in ruido                       # ciano, mas é ruído: não conta no dia
+    h = _tela("clica('dia',{d:'2027-01-01'},'dou')", "els['bmo-dia'].firstElementChild.innerHTML+els['bmo-dia']['q.bmo-rola'].innerHTML")
+    assert "saiu 3 vezes e não leu nenhuma fonte" in h and "não foi executado" not in h
+    assert _tela("clica('dia',{d:'2027-01-01'},'do-goias');await espera();clica('livro',{l:'L1'},'do-goias')", "livro.id+' '+livro.prazo_fim").strip() == "L1 2027-02-01"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="sem node")
+def test_a_linha_tem_o_rio_a_nota_e_os_botoes_e_os_detalhes_trazem_os_dias_e_o_rio_em_cima():
+    h = _tela()
+    linha = h[h.index('data-id="do-goias"'):h.index('data-id="dou"')]
+    assert re.findall(r'style="height:[\d.]+px"><b>(\d+)</b>([^<]+)</li>', linha) == [("1", "aproveitados"), ("2", "em verificação"), ("3", "já conhecidos"), ("4", "descarte"), ("0", "ruído")]
+    assert re.findall(r'<path fill="(#\w+)"', linha) == ["#1F5FD0", "#1E9A55", "#14B8D4", "#EF8A17"]           # cada braço na cor da titular; o zerado não tem braço
+    assert 'class="bmo-nota">43<' in linha and re.findall(r'class="bmo-ic" data-bmo="(\w+)"', linha) == ["mel", "fer", "fal"]
+    d = _tela("clica('abre',{},'do-goias')", "els['bmo-det'].firstElementChild.innerHTML")
+    capa, corpo = d.split('<div class="bmo-pan">')
+    assert 'class="bmo-capa"' in capa and 'class="bmo-dias"' in capa and 'class="bmo-rio"' in capa and "[fogo][fosforo]" in capa
+    assert re.findall(r"<h3>([^<]+)</h3>", corpo) == ["Resumo", "Destino dos achados", "Desempenho", "Calendário", "Oportunidades", "Melhorias", "Ferramentas", "Falhas"]
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="sem node")
@@ -158,6 +260,13 @@ def test_as_cores_dos_dias_e_do_rio_sao_as_da_titular():
         import colorsys
         r, g, b = (int(hexa[i:i + 2], 16) / 255 for i in (1, 3, 5))
         return colorsys.rgb_to_hls(r, g, b)[0] * 360
+    # o fundo de cada quadrado e as colunas dos dias no mostrador 3D
+    painel = (PAGINA / "dashboard.html").read_text(encoding="utf-8")
+    tres = dict(re.findall(r"(\w+):\[0x(\w{6}),", painel.split("sc.onload=()=>{ const C={")[1].split("};")[0]))
+    for cor, (a, b) in {"amarelo": (40, 55), "verde": (120, 165), "azul": (205, 235), "vermelho": (0, 12)}.items():
+        fundo = re.search(rf"\.bmo \.bq-{cor},\.bmo-j \.bq-{cor}\{{background:(?:var\(--ap,)?(#\w{{6}})", css).group(1)
+        assert a <= matiz(fundo) <= b and a <= matiz("#" + tres[cor]) <= b
+    assert "M3D.DIA[k]=C[k]; M3D.DIA_SALA[k]=C[k][0];" in painel
     faixa = {"aproveitados": (205, 235), "em verificação": (120, 165), "já conhecidos": (180, 200), "descarte": (20, 45), "ruído": (0, 12)}
     fluxo = re.findall(r'\["(\w\w)","(#\w{6})","([^"]+)"\]', js.split("FLUXO=")[1].split("\n")[0])
     assert len(fluxo) == 5

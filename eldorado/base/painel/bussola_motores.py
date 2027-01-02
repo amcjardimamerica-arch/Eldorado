@@ -9,7 +9,8 @@ A metodologia (a mesma para todos os motores):
   - na linha do Interceptador, que trabalha nos livros dos outros, a cor é a do resultado, também com o nome de quem achou primeiro;
   - o DIA: cinza não executado · amarelo funcionou, sem oportunidade · verde achou, sem edital conhecido · azul achou, com edital
     conhecido · vermelho falha. O dia em que o motor saiu e não leu nenhuma fonte é vermelho se o site a
-    recusou e cinza se não. O número é o de oportunidades achadas no dia; o que era ruído aparece na lista do dia, mas não conta;
+    recusou e cinza se não, e o texto do dia diz que ele saiu. O número é o de oportunidades achadas no dia; o que era ruído aparece
+    na lista do dia, mas não conta;
   - EDITAL CONHECIDO: a origem confirmada no site do órgão ou do financiador, ou o documento oficial já lido pelo sistema, num
     endereço que é da oportunidade (nunca a página inicial de um site nem a de quem só divulgou).
 
@@ -26,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from ..cartorio import origem as O
-from ..cerebro.pontuacao_motores import _vereditos, apelidos_leves, parametros, regras_de_erro, resultado_do_livro
+from ..cerebro.pontuacao_motores import REAIS, _vereditos, apelidos_leves, parametros, regras_de_erro, resultado_do_livro
 
 NAO_DESCOBREM = {"interceptador", "analise-externa"}
 NOME_PILOTO = {"espiao": "piloto-aberto", "interceptador": "piloto-interceptador"}          # a Biblioteca grava o nome curto
@@ -58,6 +59,12 @@ def _dia(iso: str | None) -> str:
     return _data_br(iso) or ""
 
 
+def _dia_do_achado(em: str, criado: str) -> str:
+    """O dia de Brasília. O achado guarda só a data, em hora universal: o que nasceu depois das 21h de Brasília está com a data do dia
+    seguinte, e quem diz a hora é a criação do livro, no mesmo dia universal."""
+    return _dia(criado) if len(em) == 10 and criado[:10] == em else _dia(em)
+
+
 def _br(iso: str | None) -> str:
     return f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}" if iso and len(iso) >= 10 else ""
 
@@ -67,12 +74,13 @@ def _momento(iso: str) -> datetime:
 
 
 def _uniao(bib: sqlite3.Connection) -> dict[str, str]:
-    """Cada livro unido → o livro que ficou (seguindo a corrente até o fim)."""
-    direto = {r[0]: r[1] for r in bib.execute("SELECT livro_unido, livro_que_fica FROM uniao ORDER BY em")}
+    """Cada livro unido → o livro que ficou (a corrente para no primeiro livro vivo: a união desfeita ou invertida não manda nele)."""
+    direto = {r[0]: r[1] for r in bib.execute("SELECT livro_unido, livro_que_fica FROM uniao ORDER BY em, rowid")}
+    unidos = {r[0] for r in bib.execute("SELECT id FROM livro WHERE situacao = 'unido'")}
     saida = {}
-    for lid in direto:
+    for lid in direto.keys() & unidos:
         vistos, x = {lid}, lid
-        while x in direto and direto[x] not in vistos:
+        while x in unidos and x in direto and direto[x] not in vistos:
             x = direto[x]
             vistos.add(x)
         saida[lid] = x
@@ -84,21 +92,30 @@ def destinos(bib: sqlite3.Connection, raiz: Path, hoje: str) -> dict[str, dict[s
     regras, ver = regras_de_erro(parametros(raiz / "config/pontuacao_motores.toml")), _vereditos(raiz)
     lidos = {r[0] for r in bib.execute("SELECT DISTINCT c.livro_id FROM certidao c JOIN documento d ON d.id = c.documento_id "
                                        "WHERE d.oficial = 1 AND c.situacao = 'comprovado'")}
+    unido, herdado = _uniao(bib), {}
+    for lid, v in ver.items():                                                 # a oportunidade conferida num livro que depois foi unido
+        if v[0] in REAIS and unido.get(lid, lid) != lid:
+            herdado[unido[lid]] = v                                            # do mais antigo para o mais novo: fica o último
     saida = {}
     for r in bib.execute("SELECT l.id, l.titulo, l.situacao, p.fase, l.criado_em, COALESCE(l.justificativa_exclusao, ''), l.link_oficial, "
                          "l.link_divulgacao, d.origem, d.situacao_prazo, d.inscricao_fim FROM livro l "
                          "LEFT JOIN livro_dados d ON d.livro_id = l.id LEFT JOIN passaporte p ON p.livro_id = l.id"):
         lid, titulo, sit, fase, criado, just, link, divulga, orig, sp, fim = tuple(r)
-        res, tipo = resultado_do_livro((sit, fase, criado, just), ver.get(lid), regras)
+        veredito = ver.get(lid) or (herdado.get(lid) if sit != "excluido" else None)
+        res, tipo = resultado_do_livro((sit, fase, criado, just), veredito, regras)
         fim = (fim or "")[:10]
         venceu = fim < hoje if fim else sp == "encerrada"                       # a data lida vale mais que o rótulo do arquivo
-        dec = ver.get(lid, ("", ""))[0]
+        dec = (veredito or ("", ""))[0]
         prazo = (f"encerrada em {_br(fim)}" if fim else "encerrada") if venceu else f"inscrições até {_br(fim)}" if fim else "sem data de fim"
+        if dec == "encerrada" and not venceu and fase != "farol":              # a conferência no edital vale mais que a data projetada
+            venceu, fim, prazo = True, "", "encerrada na conferência do edital"
         if res == "erros":
             cor, txt = ("ru", f"Ruído: {RUIDO[tipo]}") if tipo in RUIDO else ("de", f"Descartada: {DESCARTE.get(tipo or '', 'outro motivo da conferência')}")
             motivo = RUIDO.get(tipo or "") or DESCARTE.get(tipo or "", DESCARTE["outros"])
         elif res == "acertos":
-            cor, motivo, txt = "ap", "", (f"No Farol, {prazo}" if fase == "farol" else f"Oportunidade real, fora do perfil da associação: {prazo}" if dec == "arquivar"
+            cor, motivo, txt = "ap", "", (f"No Farol, {prazo}" if fase == "farol"
+                                   else f"Oportunidade real, fora do perfil da associação: {prazo}" if dec == "arquivar"
+                                   else f"Edital conferido, de volta à {VERIFICA[fase]}: {prazo}" if fase in VERIFICA
                                    else f"Edital conferido, no arquivo: {prazo}")
         elif fase in VERIFICA:
             cor, motivo, txt = "ve", "", f"Em verificação ({VERIFICA[fase]}), {prazo}"
@@ -131,7 +148,7 @@ def antes_dele(lid: str, mot: str, destino: dict[str, Any], primeiro: dict[str, 
     dono = primeiro.get(lid)
     if dono is None or _momento(destino["criado"]) < _momento(dono[1]) - ANTES:
         return "biblioteca", _dia(destino["criado"])                            # o livro já existia antes de qualquer motor o achar
-    return None if dono[0] == mot else (dono[0], _dia(dono[1]))
+    return None if dono[0] == mot else (dono[0], _dia_do_achado(dono[1], destino["criado"]))
 
 
 def claro(erro: str | None) -> tuple[str, str, str]:
@@ -189,6 +206,15 @@ def _ferramentas(cfg: dict[str, Any], fontes: list[Any]) -> dict[str, Any]:
             + [[a.get("nome", ""), (a.get("enderecos") or [""])[0]] for a in cfg.get("alvo", [])]}
 
 
+def _primeiros(conhecidas: list[tuple[str, bool]]) -> tuple[str, int]:
+    """(quem achou primeiro as oportunidades do dia, quantas já eram conhecidas). Com mais de um, cada nome com a sua contagem, e vem
+    antes quem achou a que tem edital conhecido, que é a que dá a cor azul ao dia."""
+    conta = Counter(n for n, _ in conhecidas)
+    com_edital = {n for n, e in conhecidas if e}
+    ordem = sorted(conta, key=lambda n: (n not in com_edital, -conta[n], n))
+    return ("" if not ordem else ordem[0] if len(ordem) == 1 else ", ".join(f"{n} ({conta[n]})" for n in ordem)), len(conhecidas)
+
+
 def montar(sis: Any, oficiais: list[dict], status: list[dict], pontuacao: dict[str, Any], raiz: Path, fichas: set[str] | None = None,
            abates: dict[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
     """(a lista da Bússola, {motor: os detalhes}). oficiais: a lista de motores.json (o calendário e o rendimento de cada motor)."""
@@ -206,7 +232,7 @@ def montar(sis: Any, oficiais: list[dict], status: list[dict], pontuacao: dict[s
     unido = _uniao(bib)
     for lid, em in bib.execute("SELECT livro_id, em FROM tentativa WHERE ferramenta LIKE 'abordagem %' ORDER BY em"):
         investigados[_dia(em)][unido.get(lid, lid)] = em
-    lista, detalhes = [], {}
+    lista, detalhes, mudar = [], {}, []                                         # mudar: só se aplica no fim, com todos os motores prontos
     for o in oficiais:
         mid, curto = o["id"], CURTO.get(o["id"], o["id"])
         cfg, pt, st = sis.configs.get(mid, {}), pontuacao.get(curto) or {}, luzes.get(mid, {})
@@ -231,7 +257,7 @@ def montar(sis: Any, oficiais: list[dict], status: list[dict], pontuacao: dict[s
                 do_dia[d] = [lid for lid in livros if lid in dest]
         else:
             for lid, em in meus.items():
-                do_dia[_dia(em)].append(lid)
+                do_dia[_dia_do_achado(em, dest[lid]["criado"])].append(lid)
         usados: dict[str, dict[str, Any]] = {}
         dias, porque = [], {}
         for x in o["dias"]:
@@ -239,10 +265,9 @@ def montar(sis: Any, oficiais: list[dict], status: list[dict], pontuacao: dict[s
             serve = [lid for lid in livros if dest[lid]["c"] != "ru"]
             cor = ("azul" if any(dest[lid]["e"] for lid in serve) else "verde") if serve else \
                 "amarelo" if livros or x["cor"] == "verde" else x["cor"]          # só ruído no dia, ou o livro saiu da Biblioteca: funcionou
-            conhecidas = Counter(quem[lid][0] for lid in serve if lid in quem)
-            x.update(cor=cor, n=len(serve))                                   # a mesma régua no calendário de motores.json (R46)
-            dias.append([d, cor, len(serve), nomes.get(conhecidas.most_common(1)[0][0], "a Biblioteca") if conhecidas else "",
-                         sum(conhecidas.values()), x.get("f", 0)])
+            mudar.append((x, {"cor": cor, "n": len(serve)}))                   # a mesma régua no calendário de motores.json (R46)
+            dias.append([d, cor, len(serve), *_primeiros([(nomes.get(quem[lid][0], "a Biblioteca"), dest[lid]["e"]) for lid in serve if lid in quem]),
+                         x.get("f", 0), x.get("x", 0)])
             if livros:
                 porque[d] = livros
                 for lid in livros:
@@ -252,7 +277,7 @@ def montar(sis: Any, oficiais: list[dict], status: list[dict], pontuacao: dict[s
         nfal = [sum(f["agora"] and f["g"] != "local" for f in fal), sum(f["agora"] and f["g"] == "local" for f in fal), sum(not f["agora"] for f in fal)]
         m3 = pt.get("m3d") or {}
         if m3.get("dias"):                                                    # o mostrador 3D: os mesmos 8 dias, com as mesmas cores
-            m3["dias"] = [[z[1], z[2]] for z in dias if z[0] <= hoje][-8:]
+            mudar.append((m3, {"dias": [[z[1], z[2]] for z in dias if z[0] <= hoje][-8:]}))
         lista.append({"id": mid, "r": o.get("rank"), "n": o["nome"], "g": o.get("tipo") or "", "piloto": mid in CURTO,
                       "fam": (cfg.get("motor") or {}).get("grupo") or estudo.get(mid, {}).get("tipo") or "", "luz": st.get("luz") or "cinza",
                       "ult": st.get("ultima_leitura") or o.get("ultima_leitura") or "", "nota": pt.get("nota"), "fx": pt.get("faixa"),
@@ -272,10 +297,12 @@ def montar(sis: Any, oficiais: list[dict], status: list[dict], pontuacao: dict[s
             "m3": {k: m3.get(k, 0) for k in ("exec", "falhas", "ach", "acc", "livros", "estrelas", "hl", "ha")},
             "motivos": {k: v.most_common() for k, v in motivos.items()}, "barrados": barrados[curto].most_common(8), "lic": lic, "fer": fer, "fal": fal[:60],
             "aposentados": (cfg.get("aprendizado") or {}).get("rotas_que_falharam", []), "abates": a, "dias": porque, "recentes": recentes,
-            "op": {lid: {"t": v["t"][:170], "c": cores.get(lid) or v["c"], "s": v["s"], "e": v["e"], "l": v["l"], "p": v["p"],
-                         "em": _dia(meus.get(lid)) if lid in meus else "",
+            "op": {lid: {"t": v["t"][:170], "c": cores.get(lid) or v["c"], "s": v["s"], "e": v["e"], "l": v["l"], "p": v["p"], "r": int(v["c"] == "ru"),
+                         "em": _dia_do_achado(meus[lid], v["criado"]) if lid in meus else "",
                          "q": [nomes.get(quem[lid][0], "a Biblioteca"), quem[lid][1]] if lid in quem else None,
                          "k": vai[lid], "f": fichas is None or lid in fichas} for lid, v in usados.items()}}
+    for alvo, novo in mudar:
+        alvo.update(novo)
     return {"hoje": hoje, "metodologia": __doc__.split("\n\n")[1], "motores": lista}, detalhes
 
 

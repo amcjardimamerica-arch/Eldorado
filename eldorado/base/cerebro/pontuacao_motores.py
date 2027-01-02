@@ -29,13 +29,14 @@ def parametros(caminho: Path = CONFIG) -> dict[str, Any]:
 
 
 def _vereditos(raiz: Path) -> dict[str, tuple[str, str]]:
-    """livro → (decisão, motivo), dos vereditos do Chrome (os importados e os ainda na entrada)."""
+    """livro → (decisão, motivo), dos vereditos do Chrome (os importados e os ainda na entrada), do mais antigo para o mais novo."""
     saida: dict[str, tuple[str, str]] = {}
     pasta = raiz / "verificacao" / "vereditos"
     for f in sorted([*pasta.glob("importados/*.json"), *pasta.glob("*.json")]):
         try:
             for v in json.loads(f.read_text(encoding="utf-8")).get("vereditos") or []:
                 if v.get("livro_id") and v.get("decisao"):
+                    saida.pop(v["livro_id"], None)                         # o veredito novo vai para o fim: a ordem é a da idade
                     saida[v["livro_id"]] = (str(v["decisao"]), str(v.get("motivo") or ""))
         except (OSError, ValueError, AttributeError):
             continue
