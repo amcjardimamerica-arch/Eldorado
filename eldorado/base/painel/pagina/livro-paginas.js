@@ -192,7 +192,8 @@
   function quadro() {
     const LP = window.LivroPopup; if (!LP || !camada) return;
     const a = LP.areas(), st = LP._state;
-    if (!a || st.phase === "hidden") { camada.style.display = "none"; laco = 0; clearInterval(renova); return; }
+    if (st.phase === "hidden") { camada.style.display = "none"; laco = 0; clearInterval(renova); return; }
+    if (!a) { camada.style.display = "none"; laco = requestAnimationFrame(quadro); return; }   // 02/01/2027: na primeira vez o livro 3D ainda se monta; a camada espera por ele
     camada.style.display = ""; pintar(false);
     const capaVis = st.phase === "cover" || (st.phase === "appear" && st.a > 0.97);
     encaixa(camada.querySelector(".lp2-sc"), a.capa, capaVis);

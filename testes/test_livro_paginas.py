@@ -3,6 +3,8 @@ valores), página 1 (dados), 2 (placar, escada, esteira, tentativas), 3 (diário
 cada análise do Chrome, legislação e previsão) e 4 (a anterior em laranja, com o parecer) — montado com a história completa."""
 from pathlib import Path
 
+import pytest
+
 P = Path("eldorado/base/painel/pagina")
 
 
@@ -53,3 +55,32 @@ def test_textos_reais_sobre_o_livro_e_fechar_so_fora():
 def test_oportunidades_sem_o_texto_do_checklist():
     h = (P / "dashboard.html").read_text(encoding="utf-8")
     assert 'conhecido(s) · ${n("disp")} dispensado(s) · ${n("buscar")} a buscar' not in h
+
+
+def test_na_primeira_abertura_as_paginas_mostram_o_texto():
+    """02/01/2027 (R158): o livro 3D demora a se montar na primeira vez, e a camada dos textos desistia antes dele:
+    as páginas ficavam em branco e só na segunda abertura o texto aparecia."""
+    pw = pytest.importorskip("playwright.sync_api")
+    with pw.sync_playwright() as p:
+        try:
+            navegador = p.chromium.launch()
+        except Exception:                                                                                     # noqa: BLE001
+            pytest.skip("sem navegador neste ambiente")
+        pagina = navegador.new_page()
+        pagina.set_content('<div class="lp-overlay"><div class="lp-dialog"></div></div>')
+        pagina.evaluate("""()=>{window.pronto=false;const q={x:0,y:0,w:310,h:434},st={phase:'appear',a:0,o:0,f:0};
+            window.LivroPopup={_state:st,areas:()=>window.pronto?{capa:q,esq:q,dir:q}:null,proxima(){}}}""")
+        pagina.add_script_tag(path=str(P / "livro-paginas.js"))
+        livro = {"historia": {"livro": {"id": "L-1", "titulo": "Edital do teste"}, "dados": {}, "documentos": [], "motores": []}}
+        pagina.evaluate("o=>LivroPaginas.conteudo3D(o).then(()=>true)", livro)
+        pagina.wait_for_timeout(300)                                                                          # o livro ainda se monta
+        pagina.evaluate("()=>{window.pronto=true;Object.assign(LivroPopup._state,{phase:'open',a:1,o:1})}")
+        pagina.wait_for_timeout(300)
+        visto = pagina.evaluate("""()=>{const c=document.querySelector('.lp2-camada'),e=c.querySelector('.lp2-se');
+            return [c.style.display,e.style.visibility,e.innerText.includes('Edital do teste')]}""")
+        pagina.evaluate("()=>{LivroPopup._state.phase='hidden'}")
+        pagina.wait_for_timeout(200)
+        fechado = pagina.evaluate("()=>document.querySelector('.lp2-camada').style.display")
+        navegador.close()
+    assert visto == ["", "visible", True]
+    assert fechado == "none"
