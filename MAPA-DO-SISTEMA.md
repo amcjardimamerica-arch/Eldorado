@@ -21,8 +21,8 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 1 | `.github/workflows/implantar.yml` | name: Implantar (parar, implantar e religar) A regra R09 da titular (25/10/2026, a segunda forma): nunca o mei | em funcionamento | passagem |  | 2 |
 | 2 | `config/arquivos.json` | O catálogo dos arquivos do sistema (o inventário). | em funcionamento |  | inventario, mapa_arquivos, medicao, comandos | 2 |
 | 3 | `config/eldorado.toml` | Configuração do Eldorado. Validada na carga: chave desconhecida ou valor fora do limite impede a passagem. | em funcionamento |  | comandos, config | 4 |
-| 4 | `eldorado/__init__.py` |  | pacote |  |  | 284 |
-| 5 | `eldorado/base/__init__.py` |  | pacote |  |  | 232 |
+| 4 | `eldorado/__init__.py` |  | pacote |  |  | 285 |
+| 5 | `eldorado/base/__init__.py` |  | pacote |  |  | 233 |
 | 6 | `eldorado/base/nucleo/comandos.py` | Os comandos da plataforma: os mesmos no GitHub, no computador da titular e (depois) no painel. | em funcionamento | consolidar, copia_livros, drive, manutencao, memoria, analise_externa, releitura, fila, governador, inventario, pilotos, pilotos_permanentes, regencia, relatorio_turno, retencao, pilotos, solucao, agenda, definicao, executor, fila, nos, config, correcoes, eventos, gravador, ia, portao_regras, dados, vivo, api, escada, leve, navegador, ponte_br, fabrica, motor, otimizacao | .github/workflows/eldorado.yml (eldorado permanente) | 11 |
 | 7 | `scripts/gerar_ponte.py` | 14/11/2026 (R56, S6): gera a lista DOMINIOS do ponte/ponte.php a partir de config/ponte_dominios.txt (os sites | em funcionamento |  | qualidade | 1 |
 | 8 | `scripts/gravar.sh` | !/usr/bin/env bash Grava o trabalho no repositório: os eventos sempre (texto, pequeno); o banco uma vez por di | em funcionamento |  | eldorado | 19 |
@@ -282,7 +282,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 |---|---|---|---|---|---|---|
 | 203 | `eldorado/base/analise/__init__.py` |  | pacote |  |  | 4 |
 | 204 | `eldorado/base/analise/programas.py` | Os programas que se repetem: o mesmo edital, ano após ano, em livros diferentes (23/12/2026). | em funcionamento | edicao, identidade | previsao, cartorio | 2 |
-| 205 | `eldorado/base/painel/__init__.py` |  | pacote |  |  | 56 |
+| 205 | `eldorado/base/painel/__init__.py` |  | pacote |  |  | 57 |
 | 206 | `eldorado/base/painel/enquadramento.py` | O Enquadramento: quais oportunidades abertas servem à associação (22/12/2026, auditoria). A aba existia desde  | em funcionamento | edicao, aptidao, territorio | casos, dados | 7 |
 | 207 | `eldorado/base/painel/impacto_social.py` | A nota de impacto social da empresa (R74, titular, 24/12/2026: «Revise os critérios de nota para ser 100 apena | em funcionamento |  | ranking | 1 |
 | 208 | `eldorado/base/painel/oscs_biblioteca.py` | R106 (titular, 29/12/2026): «O banco de dados está completo com todos planos de tabalho aprovados compactados? | em funcionamento |  | oscs, oscs_planos | 2 |
@@ -296,7 +296,7 @@ Gerado pelo comando `eldorado inventario` a partir do código, da passagem e da 
 | 216 | `eldorado/base/painel/cartorio.py` | O Cartório no site, ligado aos dados (titular, 25/10/2026: a página estava estática). | em funcionamento | programas, localizador, regua, itens | dados | 6 |
 | 217 | `eldorado/base/painel/oscs_processos.py` | R110 (titular, 31/12/2026): «Quero um repositório completo com todo o processo de aprovação dos recursos, send | em funcionamento | oscs_sei | oscs | 3 |
 | 218 | `eldorado/base/painel/ranking.py` | O ranking de empresas (titular, 25/10/2026: a aba "Ranking de empresas" estava zerada: o arquivo ranking_apoia | em funcionamento | ativas, impacto_social, porte_fiscal | dados | 7 |
-| 219 | `eldorado/base/painel/dados.py` | Os dados do painel, gerados do sistema novo (titular, 23/10/2026): o site é a imagem atual do sistema. | em funcionamento | previsao, historia, regua, pontuacao_motores, rede, sinais_motores, ativas, acervo, casos, entrega, gestao, normas, itens, cartorio, enquadramento, legado, oscs, pilotos, ranking, vivo, estado | comandos, legado, vivo | 22 |
+| 219 | `eldorado/base/painel/dados.py` | Os dados do painel, gerados do sistema novo (titular, 23/10/2026): o site é a imagem atual do sistema. | em funcionamento | previsao, historia, regua, pontuacao_motores, rede, sinais_motores, ativas, acervo, casos, entrega, gestao, normas, itens, cartorio, enquadramento, legado, oscs, pilotos, ranking, vivo, estado | comandos, legado, vivo | 23 |
 | 220 | `eldorado/base/painel/legado.py` | Os arquivos do painel que o gerador nunca preenchia (titular, 25/10/2026: "pedi para consertar diversas vezes  | em funcionamento | ativas, dados | dados | 1 |
 | 221 | `eldorado/base/painel/vivo.py` | A SALA DE CONTROLE DA PRODUÇÃO (titular, 10/11/2026 — R53). | em funcionamento | mapa_arquivos, entrega, dados, pilotos, sala | comandos, dados | 5 |
 | 222 | `eldorado/base/painel/oscs.py` | As organizações da sociedade civil de Goiás e os financiadores de projetos (R83, titular, 24/12/2026), na aba  | em funcionamento | oscs_biblioteca, oscs_emendas, oscs_entidade_emendas, oscs_guarda, oscs_novos, oscs_parlamentares, oscs_processos, oscs_sei, oscs_trilha | dados, oscs_emendas, oscs_novos, oscs_parlamentares, oscs_trilha | 16 |

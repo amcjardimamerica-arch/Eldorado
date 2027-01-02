@@ -2331,7 +2331,7 @@
     "testes/test_farol_calculadora_custos_3112.py::test_o_percentual_fica_ao_lado_do_nome_de_cada_area",
     "testes/test_farol_calculadora_custos_3112.py::test_cada_forma_diz_quanto_chega_quanto_desconta_e_quanto_custa",
     "testes/test_farol_calculadora_custos_3112.py::test_a_nota_da_doacao_direta_fica_no_relatorio_logo_abaixo_da_mesa",
-    "testes/test_farol_calculadora_custos_3112.py::test_o_ceu_do_farol_e_o_mesmo_do_eldorado_menos_na_agenda"
+    "testes/test_farol_calculadora_custos_3112.py::test_o_ceu_do_farol_e_estrelado_em_todas_as_paginas_menos_na_agenda"
    ]
   },
   {
@@ -2627,6 +2627,37 @@
   {
    "id": "R141",
    "data": "2027-01-01",
+   "tema": "a paisagem de dia no Eldorado, e o Farol no céu de estrelas",
+   "regra": "Todas as páginas do Eldorado (Início, Calendário, Oportunidades abertas, Bússola e Cartório) têm por trás a paisagem de dia aprovada pela titular: a Amazônia vista do alto de uma pirâmide de ouro, com dois tepuis, a cachoeira, o rio, o sol, as nuvens que andam e fazem sombra, quatro araras, três tucanos que voam juntos, cinco garças e o pássaro da associação pousado na pirâmide, de bico de canário. Os quadros são de vidro claro, fosco, e nenhum texto fica solto sobre o desenho. O Farol não recebe a paisagem: segue com o tema escuro e o céu de estrelas. Quem pede menos movimento recebe a paisagem parada, e ela para quando a página não está à vista.",
+   "porque": "titular, 01/01/2027, 19h56: «O restante está bom / Ao finalizar pode implantar em todas as páginas do eldorado. O farol deve manter o tema escuro de estrelas / Os tucanos devem voar mais juntos», depois de onze versões do desenho.",
+   "revoga": {
+    "decisões de 01/11 e 02/11/2026": "o céu estrelado no Calendário, nas Oportunidades abertas e no Cartório: no Eldorado agora é dia",
+    "R118": "só o exemplo do céu «do Eldorado»: o céu de estrelas agora é só do Farol, e continua como estava"
+   },
+   "onde": "eldorado/base/painel/pagina/fundo-serra.js (o desenho), eldorado-dia.js (em que páginas), eldorado-dia.css (o vidro claro), arte/dia/ (as imagens) e dashboard.html; eldorado/base/painel/dados.py (VERSIONADOS)",
+   "travas": [
+    "testes/test_eldorado_dia_0101.py::test_a_paisagem_esta_em_todas_as_paginas_do_eldorado",
+    "testes/test_eldorado_dia_0101.py::test_o_farol_continua_no_ceu_de_estrelas",
+    "testes/test_eldorado_dia_0101.py::test_as_aves_e_o_passaro_sao_os_que_a_titular_aprovou",
+    "testes/test_eldorado_dia_0101.py::test_a_paisagem_para_quando_ninguem_ve_ou_quem_olha_pede_menos_movimento",
+    "testes/test_cartorio_ceu.py::test_o_cartorio_tem_o_fundo_das_outras_etapas"
+   ]
+  },
+  {
+   "id": "R142",
+   "data": "2027-01-01",
+   "tema": "o gráfico mostra a atuação cadastrada por baixo da comprovada",
+   "regra": "O gráfico das áreas da associação mostra duas coisas: a atuação cadastrada, em linha tracejada e por baixo, e a comprovada, na mancha cheia e por cima. Só a comprovada vale ponto: a conta da R91 não muda, e a linha tracejada vai até onde a área chega quando os eventos já contados ganharem prova. O desenho pequeno de cada associação segue o mesmo jeito.",
+   "porque": "titular, 01/01/2027: «por qual motivo a associação ainda não tem […] apresentação do grafico de pontos de atuação». Sem prova guardada, o gráfico só tinha bolinhas soltas e parecia quebrado. Proposto à titular e autorizado: «faça»",
+   "revoga": {},
+   "onde": "eldorado/base/painel/pagina/farol-gestao.js (radarSvg, radarMini, areasDo) e farol-gestao.css (.ra-d)",
+   "travas": [
+    "testes/test_farol_ficha_do_drive_0101.py::test_a_atuacao_cadastrada_aparece_sem_valer_ponto"
+   ]
+  },
+  {
+   "id": "R143",
+   "data": "2027-01-01",
    "tema": "a ficha mais nova do Drive é oferecida sempre que o Farol abre",
    "regra": "Com o Drive ligado, o Farol confere a ficha de cada associação ao abrir, ao voltar para a página e antes de enviar. Se outro computador guardou uma ficha diferente, a Associação mostra as duas, com a data e o que há em cada uma, e a pessoa escolhe: usar a do Drive ou ficar com a daqui. Nada é trocado sozinho, e a que não for escolhida vai para Excluídas. Enquanto a pessoa não escolhe, ou se o Farol não conseguiu olhar o Drive, a ficha daqui não sobe por cima da que está lá. A associação que só está no Drive também é oferecida, e quem deixa para depois a vê de novo na próxima abertura; a que a pessoa excluiu, não. Ligar um computador ao Drive traz só o que ele não tem: a ficha com algo escrito dos dois lados espera a escolha. A que saiu na troca volta ao mesmo lugar com um toque. O que não conseguiu subir fica anotado e sobe sozinho quando o Drive responde. O que este navegador mesmo enviou não volta como novidade. O navegador que ainda não tem a ficha mostra, à vista, os dois jeitos de ela chegar: ligar ao Drive ou trazer o arquivo do cadastro.",
    "porque": "titular, 01/01/2027: «faça um diagnóstico do farol, na parte associações, por qual motivo a associação ainda não tem seus dados preenchidos». A ficha só era buscada no Drive na hora de ligar o computador: o que mudava num deles não chegava ao outro, e o computador com a ficha velha podia gravar por cima da nova. Proposto à titular e autorizado: «faça»",
@@ -2653,18 +2684,6 @@
     "testes/test_farol_ficha_do_drive_0101.py::test_deixar_para_depois_nao_esconde_o_que_o_cadastro_espera",
     "testes/test_farol_ficha_do_drive_0101.py::test_excluir_esquece_o_drive_e_a_troca_dupla_nao_repete",
     "testes/test_farol_ficha_do_drive_0101.py::test_o_que_mudou_durante_o_envio_ou_antes_desta_versao_sobe"
-   ]
-  },
-  {
-   "id": "R142",
-   "data": "2027-01-01",
-   "tema": "o gráfico mostra a atuação cadastrada por baixo da comprovada",
-   "regra": "O gráfico das áreas da associação mostra duas coisas: a atuação cadastrada, em linha tracejada e por baixo, e a comprovada, na mancha cheia e por cima. Só a comprovada vale ponto: a conta da R91 não muda, e a linha tracejada vai até onde a área chega quando os eventos já contados ganharem prova. O desenho pequeno de cada associação segue o mesmo jeito.",
-   "porque": "titular, 01/01/2027: «por qual motivo a associação ainda não tem […] apresentação do grafico de pontos de atuação». Sem prova guardada, o gráfico só tinha bolinhas soltas e parecia quebrado. Proposto à titular e autorizado: «faça»",
-   "revoga": {},
-   "onde": "eldorado/base/painel/pagina/farol-gestao.js (radarSvg, radarMini, areasDo) e farol-gestao.css (.ra-d)",
-   "travas": [
-    "testes/test_farol_ficha_do_drive_0101.py::test_a_atuacao_cadastrada_aparece_sem_valer_ponto"
    ]
   }
  ]

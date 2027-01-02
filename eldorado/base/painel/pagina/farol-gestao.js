@@ -106,7 +106,7 @@ async function excluir(id){
   saiDaLista(id);const na=rota.p==="hoje"||rota.p==="conta";if(na)desenhar();else vai("hoje");
   janela("Associação excluída",`<p><b>${esc(x.nome)}</b> saiu do Farol. ${ok?"O arquivo para recuperar foi baixado neste computador.":"O arquivo não pôde ser baixado, mas ela está em Excluídas."}</p>`,k===true?"":`${bt("excluidas","Ver as excluídas")}${bt("volta","Desfazer",{k},"forte")}`);}
 /* volta para o lugar que tinha; se ele já está ocupado, entra como outra associação e nada se mistura. A que saiu numa troca com o Drive destroca: ela volta ao lugar, e a que
-   estava nele vai para Excluídas (R141) */
+   estava nele vai para Excluídas (R143) */
 function lugarPara(id){if(id&&!lista().some(y=>y.id===id))return id;if(id&&!temEscrito(lerAssoc(id)))return id;return novoId("a");}
 function entra(id,nome,txt){if(id===F.associacao())F.gravar();try{localStorage.setItem("amc_farol_v1_"+id,txt);}catch(e){avisa("Falta espaço no navegador. Nada mudou.");return false;}const l=lista(),i=l.findIndex(y=>y.id===id);if(i<0)l.push({id,nome});else l[i].nome=nome;grava("amc_farol_lista",JSON.stringify(l));_ctx=null;_em.clear();tela.mesa={as:"",f:""};F.trocar(id);if(brutoEm)cruzaEmendas();registra();return true;}
 function volta(k){const x=lixo().find(y=>y.k===k),t=x&&ler(`${kLixo}_${k}`);if(!t)return avisa("Ela não está mais neste navegador. Use o arquivo baixado.");
@@ -531,7 +531,7 @@ const temConteudo=v=>v&&typeof v==="object"?Object.values(v).some(temConteudo):v
 /* o que mudou aqui e ainda não chegou ao Drive, por associação: fica anotado até a gravação dar certo, mesmo que a página feche ou a internet caia */
 const kPende="amc_farol_drive_pende",pende=()=>{try{const l=JSON.parse(ler(kPende)||"[]");return Array.isArray(l)?l:[];}catch(e){return [];}},anotaPende=(id,sim)=>grava(kPende,JSON.stringify([...pende().filter(x=>x!==id),...(sim?[id]:[])]));
 async function enviaDrive(ja){if(!DR.ligado())return;if(dr.indo){dr.denovo=ja?2:dr.denovo||1;return;}dr.indo=true;dr.denovo=0;if(ja)desenhar();let n=0;
-  /* antes de gravar, olha se outro computador não guardou outra ficha: a daqui nunca passa por cima dela sem a pessoa escolher, e sem conseguir olhar nada sobe (R141) */
+  /* antes de gravar, olha se outro computador não guardou outra ficha: a daqui nunca passa por cima dela sem a pessoa escolher, e sem conseguir olhar nada sobe (R143) */
   for(const id of ja?lista().map(x=>x.id):[F.associacao()])if(temEscrito(lerAssoc(id)))anotaPende(id,1);
   try{if(!await olhaDrive())throw new Error(dr.erro||"O Drive não respondeu. Tente de novo.");
     const T=(ja?lista().map(x=>x.id):[...new Set([F.associacao(),...pende().filter(id=>lista().some(x=>x.id===id))])]).filter(id=>temEscrito(lerAssoc(id))),vao=T.filter(id=>!espera(id)),ficam=T.filter(espera),r={falta:0,igual:true},nomes=l=>l.map(nomeDe).join(", "),falhou=[];n=vao.length;
@@ -546,7 +546,7 @@ async function olhaDrive(){if(!DR.ligado())return false;return olhaDrive.vez=olh
 /* devolve se conseguiu olhar; o que ficou por enviar de uma vez que falhou sai aqui, sozinho */
 async function olhaAgora(){let viu=false;try{dr.tudo=await DR.lista();dr.erro="";await confereFichas();dr.visto=Date.now();viu=true;dr.novos=dr.tudo.flatMap(a=>(a.cadastros||[]).filter(c=>!c.visto).map(c=>({...c,pasta:a.pasta,url:a.url,pessoais:a.pessoais,nome:c.nome||a.nome,arquivos:(a.arquivos||[]).filter(x=>x.cadastro===c.id)})));if(dr.novos.length)await puxaCadastros();}catch(e){dr.erro=e.message;}
   if(viu&&!dr.indo&&pende().some(id=>!espera(id)&&temEscrito(lerAssoc(id))&&lista().some(x=>x.id===id)))setTimeout(()=>enviaDrive(),0);return viu;}
-/* R141 (titular, 01/01/2027): a ficha que outro computador guardou no Drive é oferecida, nunca trocada sozinha. O Farol baixa a ficha só quando a versão do Drive mudou, e não oferece
+/* R143 (titular, 01/01/2027): a ficha que outro computador guardou no Drive é oferecida, nunca trocada sozinha. O Farol baixa a ficha só quando a versão do Drive mudou, e não oferece
    a que ele mesmo enviou nem a que diz a mesma coisa. Enquanto a pessoa não escolhe, a daqui não sobe por cima */
 const espera=id=>dr.duvida.has(id)||dr.mais.some(x=>x.id===id),marcaDe=a=>String(a.farol.em||a.farol.arquivo||"");
 const arruma=o=>Array.isArray(o)?o.map(arruma):o&&typeof o==="object"?Object.fromEntries(Object.keys(o).sort().filter(k=>!["lido","vistos"].includes(k)).map(k=>[k,arruma(o[k])])):o;
@@ -638,7 +638,7 @@ async function voltaDoDrive(p){const a=(dr.tudo||[]).find(x=>x.pasta===p);if(!a|
     /* os anexos entram antes: daqui até a troca não há espera, para o que a pessoa digitou enquanto eles vinham ir junto para Excluídas */
     await poeArquivos(A,id);const em=document.activeElement;if(em&&em.blur)em.blur();if(id===F.associacao())F.gravar();if((id===F.associacao()||lista().some(y=>y.id===id))&&temEscrito(lerAssoc(id))&&!mesmaFicha(lerAssoc(id),novo)&&!guardaNoLixo(id,nomeDe(id),"trocada pela do Drive"))return avisa(SEM_ESPACO);
     if(!entra(id,nome,JSON.stringify(novo)))return;conhece(a,id);vai("associacao");avisa(`${nome} veio do Drive.`);if(dr.novos.length)puxaCadastros();}catch(e){avisa(e.message||"Não veio inteira. Tente de novo.");}finally{dr.troca=0;}}
-/* um computador recém-ligado recebe as fichas que ainda não tem. A que tem algo escrito nos dois lugares não é trocada: a pessoa escolhe (R141) */
+/* um computador recém-ligado recebe as fichas que ainda não tem. A que tem algo escrito nos dois lugares não é trocada: a pessoa escolhe (R143) */
 async function trazFichas(){let n=0;for(const a of (dr.tudo||[]).filter(x=>x.farol&&x.farol.id)){const id=a.farol.id,tem=lista().some(x=>x.id===id),cheia=()=>(tem||id===F.associacao())&&temEscrito(lerAssoc(id));if(lixo().some(x=>x.id===id)&&!tem||cheia())continue;
     try{const f=await buscaFicha(a);await poeArquivos(f.A,id);if(cheia())continue;if(id===F.associacao())F.gravar();localStorage.setItem("amc_farol_v1_"+id,JSON.stringify(f.novo));const l=lista(),y=l.find(x=>x.id===id);if(y)y.nome=f.nome;else l.push({id,nome:f.nome});grava("amc_farol_lista",JSON.stringify(l));if(id===F.associacao())F.reler();conhece(a,id);_ctx=null;_em.clear();n++;}catch(e){dr.erro=e.message;}}return n;}
 const janLink=()=>{const u=DR.pagina();janela("Link do cadastro",u?`<p>Mande este endereço para a associação. Quem recebe responde sem senha e não vê nada do Farol.</p><div class="fg-copia"><span class="meta">Endereço</span><span>${esc(u)}</span>${bt("cola-t","Copiar",{t:u},"mini forte")}</div><div class="fg-copia"><span class="meta">Mensagem pronta</span><span>${esc(convite(u))}</span>${bt("cola-t","Copiar",{t:convite(u)},"mini")}</div>`:`<p>O link nasce quando o Drive é ligado: é lá que as respostas chegam.</p>`,u?elo(u,"Ver a página","fg-bt nu"):bt("dr-liga","Ligar ao Drive",{},"forte"));};

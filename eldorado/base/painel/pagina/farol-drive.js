@@ -25,7 +25,7 @@ const D={ligado:()=>!!le(K),pagina:()=>(le(K)||{}).p||"",em:id=>(le(K+"_em",{})[
 D.liga=async t=>{const c=abreCodigo(t),r=await pede("teste",{},c);if(PAGINA_.test(r.pagina||""))c.p=r.pagina;outroDrive(c.u);poe(K,c);return r;};
 /* a chave deste navegador nasce aqui e vai uma vez só, para o programa da própria pessoa, que guarda apenas a impressão dela */
 D.ligaPor=async o=>{const k=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,"0")).join(""),r=await pede("ligar",{token:o.t,nova:k},{u:o.u,k:""});outroDrive(o.u);poe(K,{u:o.u,k,p:PAGINA_.test(r.pagina||"")?r.pagina:o.p});return r;};
-/* a marca da última versão do Drive que este navegador já conhece (R141): sem ela, a ficha mudada em outro computador passaria despercebida */
+/* a marca da última versão do Drive que este navegador já conhece (R143): sem ela, a ficha mudada em outro computador passaria despercebida */
 D.marca=id=>(le(K+"_em",{})[id]||{}).marca||"";D.selo=t=>t.length+":"+soma(t);
 D.vi=(id,marca,sel,em)=>{const N=le(K+"_em",{}),x=N[id]=N[id]||{};x.marca=marca;if(sel!=null)x.sel=sel;if(em&&!x.em)x.em=em;poe(K+"_em",N);};
 /* o que já saiu daqui: o último inteiro (sel) e os três últimos textos mandados (foi), mesmo que um anexo tenha falhado depois. É assim que este navegador reconhece a própria ficha */

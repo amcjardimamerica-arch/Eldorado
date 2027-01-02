@@ -1,4 +1,4 @@
-"""R141 e R142 (titular, 01/01/2027: «faça», ao plano de mostrar no gráfico a atuação cadastrada por baixo da comprovada e de o Farol oferecer a ficha mais nova do
+"""R143 e R142 (titular, 01/01/2027: «faça», ao plano de mostrar no gráfico a atuação cadastrada por baixo da comprovada e de o Farol oferecer a ficha mais nova do
 Drive sempre que abrir). As associações, os CNPJs e o Drive daqui são inventados."""
 import json
 import re

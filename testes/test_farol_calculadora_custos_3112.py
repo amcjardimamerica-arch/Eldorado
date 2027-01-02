@@ -51,8 +51,8 @@ def test_a_nota_da_doacao_direta_fica_no_relatorio_logo_abaixo_da_mesa():
     assert '$("cal-nota").innerHTML=calNota(r)' in CAL and '"cal-nota":' in JS
 
 
-def test_o_ceu_do_farol_e_o_mesmo_do_eldorado_menos_na_agenda():
-    assert rotina("ceu-estrelado.js") == rotina("dashboard.html")
+def test_o_ceu_do_farol_e_estrelado_em_todas_as_paginas_menos_na_agenda():
+    assert "imagem(s)" in rotina("ceu-estrelado.js") and "ceuEm(" not in (PAGINA / "dashboard.html").read_text(encoding="utf-8")   # R141: no Eldorado é dia; o céu de estrelas é só do Farol
     html = (PAGINA / "farol.html").read_text(encoding="utf-8")
     assert '<div id="fg-ceu" aria-hidden="true"><canvas id="fg-estrelas"></canvas></div>' in html and '<script src="ceu-estrelado.js"></script>' in html
     assert 'toggle("ceu",rota.p!=="agenda"&&' in JS and f"body.noite.ceu{{--fundo:#0A0F1F;background:{CEU} fixed}}" in CSS
