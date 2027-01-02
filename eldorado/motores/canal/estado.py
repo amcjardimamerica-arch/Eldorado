@@ -17,6 +17,8 @@ from pathlib import Path
 from typing import Any
 
 NAO_ABRIU_DIAS, NAO_ABRIU_MAXIMO = 45, 60        # por quanto tempo a página que não abriu é pedida de novo, e quantas por fonte
+EDITAL_ESPERA_DIAS = 7                           # a página que abriu, com o edital citado fora do ar: a espera dobra (1, 2, 4) até este teto
+SEM_RELEITURA = ("subpáginas · ", "alvo · ")     # os lugares que não têm lista para reler: a página que sai da fila deles não volta
 
 
 def caminho_do_cerebro(dados: str | Path) -> Path:
@@ -56,6 +58,7 @@ class EstadoMotor:
         self._por_ler: dict[str, dict[str, dict[str, Any]]] = {}
         self._paginas: dict[str, dict[str, dict[str, Any]]] = {}
         self._cadernos: dict[str, dict[str, Any]] = {}
+        self._de_fora: dict[str, set[str]] = {}
 
     # ---- a entrega ao Cérebro ----
     def _entregar(self, tipo: str, dados: dict[str, Any]) -> None:
@@ -128,19 +131,42 @@ class EstadoMotor:
             self._paginas[fonte] = json.loads(self.assinatura(f"não abriu · {fonte}") or "{}")
         return self._paginas[fonte]
 
-    def guardar_nao_abriu(self, fonte: str, pista: Any, motivo: str, hoje: date) -> None:
-        """A página entra na fila da fonte, com o que é preciso para pedi-la de novo; sai quando abre ou depois de NAO_ABRIU_DIAS."""
+    def guardar_nao_abriu(self, fonte: str, pista: Any, motivo: str, hoje: date, edital: str | None = None) -> None:
+        """A página entra na fila da fonte, com o que é preciso para pedi-la de novo; sai quando abre ou depois de NAO_ABRIU_DIAS. edital: o
+        site do edital citado, quando a página abriu e foi ele que não abriu."""
         fila = self._nao_abriu(fonte)
         antes = fila.pop(pista.link, None)
-        if antes is None and len(fila) >= NAO_ABRIU_MAXIMO:              # o site inteiro fora do ar: ficam as mais novas
-            fila.pop(next(iter(fila)))
+        if antes is None and len(fila) >= NAO_ABRIU_MAXIMO:
+            # a fila cheia (o site inteiro fora do ar): a lista traz a mais nova primeiro, então quem chega depois não tira quem já está. A
+            # página que não abriu passa na frente da que abriu e só espera o edital. O que fica de fora volta pela lista, relida (de_fora)
+            sai = next((u for u in reversed(fila) if fila[u].get("edital")), None) if not edital else None
+            if sai is None and fonte.startswith(SEM_RELEITURA) and (velha := min(x["em"] for x in fila.values())) < hoje.isoformat():
+                sai = next(u for u in reversed(fila) if fila[u]["em"] == velha)
+            self._de_fora.setdefault(fonte, set()).add(sai or pista.link)
+            if sai is None:
+                return
+            del fila[sai]
         extra = {k: v for k, v in (pista.extra or {}).items() if k not in ("documento_texto", "_item")}
         fila[pista.link] = {"em": (antes or {}).get("em") or hoje.isoformat(), "ultima": hoje.isoformat(), "titulo": (pista.titulo or "")[:300],
-                            "motivo": motivo[:160], **{k: v for k, v in (("origem", pista.origem), ("data", pista.data),
+                            "motivo": motivo[:160], **{k: v for k, v in (("edital", edital), ("origem", pista.origem), ("data", pista.data),
                                                                        ("resumo", (pista.resumo or "")[:300]), ("extra", extra)) if v}}
 
     def tirar_nao_abriu(self, fonte: str, link: str) -> None:
         self._nao_abriu(fonte).pop(link, None)
+
+    def de_fora(self, fonte: str) -> set[str]:
+        """As páginas que não abriram nesta leitura e não couberam na fila: a fonte não pode ser dada como «sem mudança»."""
+        return self._de_fora.get(fonte, set())
+
+    def na_fila(self, fonte: str, link: str) -> dict[str, Any] | None:
+        return self._nao_abriu(fonte).get(link)
+
+    @staticmethod
+    def e_a_vez(x: dict[str, Any], hoje: date) -> bool:
+        """A página que não abriu é pedida todo dia; a que abriu e espera o edital citado, em intervalos que dobram."""
+        ultima = date.fromisoformat(x["ultima"])
+        espera = min(max((ultima - date.fromisoformat(x["em"])).days, 1), EDITAL_ESPERA_DIAS) if x.get("edital") else 1
+        return (hoje - ultima).days >= espera
 
     def tentada_hoje(self, fonte: str, link: str, hoje: date) -> bool:
         return self._nao_abriu(fonte).get(link, {}).get("ultima") == hoje.isoformat()
